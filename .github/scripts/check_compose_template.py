@@ -2091,9 +2091,10 @@ LITELLM_ROUTER_RETIRED_NAMES = {
     "auto-tts": "Auto-TTS",
 }
 # The members of "code" that "claude-code" leaves out: its calls must be strict tool calls on at least
-# 128k of context, and nothing says that of the model OmniRoute's free combo picks. The entries on a keyless
-# base below are left out too, whatever they are: that router is reserved for keyed providers.
-LITELLM_CLAUDE_CODE_LEAVES_OUT = frozenset({"omniroute-free-code"})
+# 128k of context, and nothing says that of the model OmniRoute's free combo picks, nor that the anonymous AI
+# Playground serves tool calls the way its model page lists them. The entries on a keyless base below are left
+# out too, whatever they are: that router is reserved for keyed providers.
+LITELLM_CLAUDE_CODE_LEAVES_OUT = frozenset({"omniroute-free-code", "omniroute-cfp-glm-4-7-flash"})
 # The one entry that is neither a model nor an alias of a router: it picks one of the text routers by the complexity of
 # the request and has no cascade of its own, since the router it picks has one. It is a model_list entry under the
 # name a client types, served exactly when the three routers its tiers name are, and its configuration is held to
@@ -2104,6 +2105,8 @@ LITELLM_TIER_ROUTER_MODEL = "auto_router/complexity_router"
 LITELLM_TIER_ROUTER_TIERS = {"SIMPLE": "flash-lite", "MEDIUM": "flash", "COMPLEX": "pro", "REASONING": "pro"}
 LITELLM_TIER_ROUTER_SETTINGS = {"max_tokens_from_tier_model": False, "context_compaction": False}
 
+# What the reasons of OmniRoute's routes called by name have in common.
+_OMNIROUTE_BY_NAME = "no router takes it, so it is kept for whoever asks for it by name, and untried"
 # The entries of a mode that has a router which are in no cascade and behind no alias on purpose, each with its
 # reason: the models of a router are the ones it serves, and an entry no router reaches is a model nobody is given
 # unless they name it. A specialised model (a translator, a guard, a summariser, a domain fine-tune...) is one of them
@@ -2178,6 +2181,40 @@ LITELLM_CALLED_BY_NAME = {
     "ling-3-0-flash-sante-vercel": "a health and medicine fine-tune, which the general cascades do not hold",
     "ultramarine-1-flash-vercel": "a fine-tune for knowledge work in enterprise operations, finance, law and "
                                   "consulting, which the general cascades do not hold",
+    "omniroute-auto": f"the bare \"auto\" id of OmniRoute, every connected provider with a last-known-good-provider "
+                      f"strategy and balanced weights: {_OMNIROUTE_BY_NAME}",
+    "omniroute-lkgp": f"OmniRoute's last-known-good-provider strategy written out, the same as its bare \"auto\" id: "
+                      f"{_OMNIROUTE_BY_NAME}",
+    "omniroute-chat": f"OmniRoute's chat route, with no weight profile of its own: {_OMNIROUTE_BY_NAME}",
+    "omniroute-best-chat": f"OmniRoute's best-chat route, with no weight profile of its own, like its chat route: "
+                           f"{_OMNIROUTE_BY_NAME}",
+    "omniroute-cheap": f"OmniRoute's cost-optimised profile, the cheapest model first: {_OMNIROUTE_BY_NAME}",
+    "omniroute-thrifty": f"OmniRoute's cost-optimised profile with a tier overlay of its own, \"thrifty\": "
+                         f"{_OMNIROUTE_BY_NAME}",
+    "omniroute-fast": f"OmniRoute's latency-first profile, the one of omniroute-free-fast: {_OMNIROUTE_BY_NAME}",
+    "omniroute-best-coding-fast": f"OmniRoute's best-coding-fast route, which its catalogue maps to the latency-first "
+                                  f"profile of omniroute-free-fast: {_OMNIROUTE_BY_NAME}",
+    "omniroute-coding": f"OmniRoute's coding profile, the one of omniroute-free-code: {_OMNIROUTE_BY_NAME}",
+    **{f"omniroute-coding-{tier}": f"OmniRoute's coding category with the {tier} tier: {_OMNIROUTE_BY_NAME}"
+       for tier in ("fast", "cheap", "free", "reliable")},
+    "omniroute-reasoning": f"OmniRoute's reasoning category, with no tier: {_OMNIROUTE_BY_NAME}",
+    "omniroute-smart": f"OmniRoute's quality-first profile with a higher exploration rate, the one of "
+                       f"omniroute-free-reasoning: {_OMNIROUTE_BY_NAME}",
+    "omniroute-chaos": f"OmniRoute's parallel fan-out, which sends one request to several models at once, one per "
+                       f"provider, and so spends the allowance of each: {_OMNIROUTE_BY_NAME}",
+    "omniroute-best-chaos": f"OmniRoute's parallel fan-out under its best-chaos name, which sends one request to "
+                            f"several models at once and so spends the allowance of each: {_OMNIROUTE_BY_NAME}",
+    **{f"omniroute-family-{family}": f"OmniRoute's selector of the {family} family, which sends the request to a "
+                                     f"model of that family among its connected providers: {_OMNIROUTE_BY_NAME}"
+       for family in ("deepseek", "gemini", "gemma", "glm", "gpt", "kimi", "llama", "minimax", "qwen")},
+    **{name: f"a model of DuckDuckGo AI Chat through OmniRoute, anonymous, with no tool calls and no vision, routed "
+             f"at the risk its terms state: {_OMNIROUTE_BY_NAME}"
+       for name in ("omniroute-ddgw-claude-haiku-4-5",
+                    "omniroute-ddgw-gpt-5-4-mini",
+                    "omniroute-ddgw-gpt-5-6-luna",
+                    "omniroute-ddgw-mistral-small-2603",
+                    "omniroute-ddgw-tinfoil-gemma4-31b",
+                    "omniroute-ddgw-tinfoil-gpt-oss-120b")},
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
@@ -2477,7 +2514,9 @@ LITELLM_DATA_GROUPS = {
         "kilo.ai/docs/gateway/models-and-providers, kilo.ai/terms, 2026-11-24"),
     "OmniRoute": (
         LITELLM_DATA_PUBLIC,
-        "a local router that sends each request to whichever keyless free provider answers, none of them chosen or read",
+        "a local router that sends each request to whichever keyless free provider answers, none of them chosen or read; "
+        "the entries that name a model reach the one provider the name gives (Cloudflare's anonymous AI Playground, "
+        "AI Horde's volunteers), whose handling of prompts was not read",
         "github.com/diegosouzapw/OmniRoute, 2026-11-24"),
     "VERCEL_AI_GATEWAY_API_KEY": (
         LITELLM_DATA_PUBLIC,
