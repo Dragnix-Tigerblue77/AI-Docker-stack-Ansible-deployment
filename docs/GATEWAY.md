@@ -210,7 +210,7 @@ pas un fichier), ni `configs.content` (que `docker stack` refuse).
 ## Le `model_list` du compte de la passerelle (périmètre v1)
 
 `LiteLLM_config.yaml.j2` porte désormais le `model_list` réel du compte de la passerelle -- ses entrées actives, à
-travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas) et OmniRoute en
+travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Azure AI Speech (voix seulement) et OmniRoute en
 dernier recours -- repris de son propre POC fonctionnel plutôt que ré-inventé. DeepSeek s'y ajoute en accès direct, payant
 comme Mistral : placé en dernier recours dans chaque cascade où il apparaît, juste
 avant OmniRoute, qui reste le seul vraiment gratuit. La liste suit la règle du mainteneur
@@ -322,6 +322,7 @@ Tout le reste est `Public-Data-Only`, et **un fournisseur dont les conditions n'
 | ![OmniRoute][badge-OmniRoute] OmniRoute | `Public-Data-Only` | Un routeur local qui envoie chaque requête au fournisseur gratuit sans clé qui répond, aucun n'étant choisi ni lu ; la documentation ne dit rien de la journalisation des requêtes ([dépôt](https://github.com/diegosouzapw/OmniRoute)) |
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | `Public-Data-Only` | Les conditions de Vercel n'ont pas pu être lues. Le catalogue donne par modèle s'il s'engage à ne pas s'entraîner sur les prompts (`no_training`) et à ne rien conserver (`zdr`), et la valeur varie d'un modèle à l'autre : elle n'a pas été relevée entrée par entrée. Un fournisseur dont les conditions n'ont pas pu être lues est `Public-Data-Only` par défaut ([catalogue](https://ai-gateway.vercel.sh/v1/models), lu le 2026-11-24) |
 | ![Anthropic][badge-Anthropic] Anthropic | `Private-Data` | Conditions commerciales, celles d'une clé de la Claude Console : « Anthropic may not train models on Customer Content from Services », et le contractant d'un client de l'EEE, de Suisse ou du Royaume-Uni est Anthropic Ireland. Pour l'API, « we automatically delete inputs and outputs on our backend within 30 days of receipt or generation », jusqu'à deux ans seulement pour ce que la surveillance des abus signale, et « By default, no Anthropic personnel can read your retained conversations ». Traitement sous l'accord de traitement des données, qui porte des clauses contractuelles types. Le lieu de traitement est mondial par défaut, hors de l'UE ([conditions](https://www.anthropic.com/legal/commercial-terms), [conservation](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [modèles couverts](https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-mythos-class-models), [accord](https://www.anthropic.com/legal/data-processing-addendum), lus le 2026-11-25) |
+| ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech (palier F0) | `Private-Data`, **sous condition** | « Microsoft doesn't retain or store the text that you provide with the real-time synthesis text to speech API. » : rien n'est conservé ni relu, donc rien n'entraîne un modèle ; la région de traitement est celle de la ressource, que l'appelant choisit (une région de l'UE ou de la Suisse l'y garde) ; l'accord de traitement n'a pas été relu sur cette page ([protection des données de la synthèse vocale](https://learn.microsoft.com/legal/cognitive-services/speech-service/text-to-speech/data-privacy-security)) |
 
 </details>
 
@@ -337,7 +338,7 @@ Les entrées d'embeddings, de transcription, de synthèse vocale, de décision e
 
 ### Les clés fournisseurs : au moins une, et seuls les fournisseurs dont la clé est donnée sont rendus
 
-Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic), et échoue en les
+Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Azure AI Speech), et échoue en les
 nommant toutes quand aucune n'est renseignée. Chaque personne choisit son fournisseur : le rôle n'impose ni
 Mistral ni DeepSeek, qui sont payants, à qui n'en veut pas. Un fournisseur sans clé n'a **aucune entrée** dans
 `LiteLLM_config.yaml.j2` et aucun emplacement dans les cascades : un modèle listé sans clé échouerait à chaque
@@ -390,7 +391,7 @@ donc LibreChat les propose toujours. À connaître :
 
 Chaque clé fournisseur arrive à LiteLLM comme un **identifiant nommé** du `credential_list` de `LiteLLM_config.yaml.j2`
 (`gemini`, `mistral`, `groq`, `openrouter`, `deepseek`, `cloudflare`, `zai`, `requesty`, `nvidia-nim`, `cent-ai`,
-`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
+`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `azure-speech`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
 là où elles disaient `api_key`. L'onglet « LLM Credentials » de `/ui` les liste donc, avec la source `config` : la
 valeur y est masquée (il en reste les deux premiers et les deux derniers caractères, pour l'administrateur seul : un
 utilisateur interne reçoit un 401 sur `GET /credentials`), et LiteLLM refuse de la modifier ou de la supprimer depuis `/ui` ou l'API.
@@ -502,7 +503,7 @@ Pages officielles lues le 2026-11-22 :
 
 ### La synthèse vocale : le routeur `Auto-TTS`
 
-`Auto-TTS` est un routeur comme `Auto-Pro` ou `Auto-Flash` -- un alias du premier membre de sa cascade dont la clé est donnée, avec sa cascade sous ce nom -- mais pour `/v1/audio/speech` : le client envoie le texte et un nom de voix, la réponse est un fichier audio. Il n'ajoute aucune variable : il existe dès que la clé Gemini est donnée, et n'existe pas sans elle. Il n'est ni classé ni soumis à un contrat de `.github/LiteLLM_router_contracts.yaml` (aucun classement de modèles vocaux n'a été lu ici) : l'ordre de sa cascade est décidé à la main, et `check_compose_template.py` tient le routeur aux mêmes règles que les cinq autres, plus une : un modèle vocal (`model_info.mode: audio_speech`) n'entre dans aucune cascade de texte, et un modèle de texte dans aucune cascade vocale.
+`Auto-TTS` est un routeur comme `Auto-Pro` ou `Auto-Flash` -- un alias du premier membre de sa cascade dont la clé est donnée, avec sa cascade sous ce nom -- mais pour `/v1/audio/speech` : le client envoie le texte et un nom de voix, la réponse est un fichier audio. Il existe dès que la clé Gemini ou celle d'Azure AI Speech (avec sa région) est donnée, et n'existe pas sans elles. Il n'est ni classé ni soumis à un contrat de `.github/LiteLLM_router_contracts.yaml` (aucun classement de modèles vocaux n'a été lu ici) : l'ordre de sa cascade est décidé à la main, et `check_compose_template.py` tient le routeur aux mêmes règles que les cinq autres, plus une : un modèle vocal (`model_info.mode: audio_speech`) n'entre dans aucune cascade de texte, et un modèle de texte dans aucune cascade vocale.
 
 **Ce qui a été lu dans le code de LiteLLM** (le 2026-11-22), parce que la documentation ne le dit pas : le routeur applique `fallbacks` et `model_group_alias` à `/audio/speech` comme au chat, et un essai contre un faux serveur Google l'a confirmé (une réponse 429 de la tête de cascade fait répondre le membre suivant). Les deux modèles Gemini sont servis par le fournisseur `gemini/` de LiteLLM, qui traduit les noms de voix d'OpenAI vers les voix de Gemini.
 
@@ -510,6 +511,7 @@ Pages officielles lues le 2026-11-22 :
 | --- | --- | --- |
 | 1 | `gemini-3.8-flash-tts` | Le modèle complet ; le français est listé comme pris en charge par la page « Speech » de la documentation de l'API Gemini |
 | 2 | `gemini-3.8-flash-lite-tts` | Le même fournisseur, un modèle à lui : il répond quand le premier est refusé pour quota : Google compte le quota par modèle, 10 requêtes par jour chacun au palier gratuit |
+| 3 | `fr-fr-henri-azure` | La voix masculine française d'Azure AI Speech (`fr-FR-HenriNeural`), derrière Gemini : 0,5 million de caractères neuronaux par mois sur une ressource F0, 20 requêtes par 60 secondes |
 
 Les trois modèles de préversion plus anciens ne sont pas routés : la page « Deprecations » les arrête au plus tôt le 2026-12-18.
 
@@ -517,7 +519,8 @@ Les trois modèles de préversion plus anciens ne sont pas routés : la page « 
 
 - Un fichier **WAV** par défaut (mono, 16 bits, un en-tête à 24 kHz écrit par LiteLLM : le débit réel de Google n'a pas été relu), ou du **PCM brut** avec `response_format: pcm`. Gemini ne produit rien d'autre : `mp3`, `opus`, `aac` ou `flac` sont refusés par LiteLLM avant tout appel, pour les deux membres à la fois. Convertir en mp3 ou en opus est l'affaire de l'appelant.
 - Les noms de voix d'OpenAI `alloy`, `ash`, `ballad`, `cedar`, `coral`, `echo`, `fable`, `marin`, `onyx`, `sage`, `shimmer` et `verse` sont traduits en voix Gemini. **`nova` ne l'est pas** : LiteLLM le transmet tel quel, et ce n'est pas un nom de voix Gemini. Un nom de voix Gemini (`Kore`, `Puck`, `Sulafat`...) passe directement. La page « Speech » en liste trente, avec un descripteur de style et sans genre.
-- Aucune voix masculine française n'est établie ici : ni la page de Gemini ni celle de Mistral n'en donne.
+- Aucune voix masculine française n'est établie du côté de Gemini ni de Mistral, dont les pages n'en donnent pas. Celle d'Azure AI Speech, `fr-FR-HenriNeural`, est le troisième membre de la cascade ; elle répond en MP3 par défaut, ou en WAV, en PCM, en Opus, et LiteLLM refuse les autres formats.
+- **Une voix de la cascade se choisit par le champ `voice` de la requête, et il l'emporte sur la voix que l'entrée fixe** : sans `voice`, l'entrée Azure parle sa voix française ; avec `alloy`, LiteLLM la traduit en `en-US-JennyNeural`, une voix **anglaise**. Pour une voix précise d'Azure, on demande son nom d'entrée, par exemple `fr-fr-denise-azure`, ou on envoie `voice: fr-FR-DeniseNeural`.
 
 **Mistral Voxtral est appelé par son nom et n'est pas dans la cascade.** LiteLLM traduit six noms d'OpenAI vers des voix **anglaises** de Mistral et transmet les autres tels quels comme identifiants de voix Mistral, et la langue se règle par la voix, non par un paramètre : un appelant qui demande `alloy` pour du texte français serait lu par une voix anglaise. Ses voix françaises (quatre, toutes féminines : Marie, Manon, Lea, Camille) se demandent par leur propre identifiant, ce qu'une cascade partagée avec Gemini ne permet pas. L'entrée `voxtral-mini-tts-mistral` est active dans `LiteLLM_config.yaml.j2`, hors de toute cascade, avec cette raison.
 
@@ -533,12 +536,9 @@ Les trois modèles de préversion plus anciens ne sont pas routés : la page « 
 | Mistral Voxtral | Aucune : la clé du dépôt est payante, le prix à la minute et un palier d'essai n'ont pas été trouvés | Sortie mp3, wav, pcm, flac ou opus ; la langue se règle par la voix ; quatre voix françaises, toutes féminines | Routé par son nom, hors de `Auto-TTS` : les noms de voix d'OpenAI y donnent des voix anglaises, les voix françaises se demandent par leur identifiant (payant, comme tout Mistral) |
 | ![Groq][badge-Groq] Groq (Orpheus) | Palier gratuit : 10 requêtes par minute, 100 par jour et 3,6 K jetons par jour pour l'anglais et pour l'arabe (saoudien), d'après la page des limites lue le 2026-11-24 ; les deux sont des modèles en préversion | Pas de français ; la route `/audio/speech` de ces identifiants par le fournisseur `groq/` de LiteLLM n'est confirmée par aucune page lue | Routé par son nom (`orpheus-v1-english-groq`, `orpheus-arabic-saudi-groq`), **non essayé**, hors de `Auto-TTS` qui demande du français |
 | ![OVHcloud][badge-OVHcloud] OVHcloud AI Endpoints (`nvr-tts-*`) | Dans le catalogue sans clé, à 0 : quatre voix NVIDIA Riva, en anglais, espagnol, italien et allemand (lu le 2026-11-24) | Pas de français ; les appels de la session ont tous répondu « API rate limit exceeded » | Routé par son nom, **non essayé**, hors de `Auto-TTS` |
+| ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech (palier F0) | « Always » : 0,5 million de caractères neuronaux par mois sur une ressource F0, dont les quotas ne se règlent pas ; 20 requêtes (« transactions ») par 60 secondes et 10 minutes d'audio au plus par requête (pages « Pricing » et « Quotas and limits » lues le 2026-11-24). Voix **françaises** de la page des langues (lue le 2026-11-24), toutes ajoutées, une entrée chacune, appelées par leur nom : fr-FR, standard (Alain, Brigitte, Celeste, Claude, Coralie, Denise, Eloise, Henri, Jacqueline, Jerome, Josephine, Maurice, Yves, Yvette) et multilingues (Lucien, Remy, Vivienne), fr-CA (Antoine, Jean, Sylvie, Thierry), fr-CH (Ariane, Fabrice) et fr-BE (Charline, Gerard). Les voix « HD » (Remy et Vivienne en fr-FR, Sylvie et Thierry en fr-CA) sont écartées : le tarif « Neural HD » est à part de l'allocation « Neural ». Fournisseur `azure/speech/` de LiteLLM, qu'il distingue de la voix d'Azure OpenAI par le préfixe `speech/` | 20 requêtes par 60 secondes, non réglable ; 10 minutes d'audio par requête. Le tarif des voix multilingues n'est pas écrit sur la page lue (ses prix s'affichent par script) : sur une ressource F0, rien ne se facture dans les deux cas | Routé : `fr-fr-henri-azure` (`fr-FR-HenriNeural`, voix masculine) est le troisième membre de `Auto-TTS`, derrière Gemini ; les autres voix s'appellent par leur nom, hors cascade, parce que deux voix d'un même quota ne se remplacent pas. **Sous réserve** : la ressource F0 ne peut pas être facturée, mais **le compte Azure n'est pas plafonné** : numéro de téléphone et carte non prépayée à l'inscription, passage obligatoire au paiement à l'usage dans les 30 jours pour garder les services gratuits (« your account and services will be disabled » sinon), et aucun plafond de dépense. Une ressource créée par erreur au palier payant se facture : le rôle demande la clé et la région d'une ressource F0, et rien d'autre. **Lu par le contrôle de dérive** : la liste des voix de la région, avec la clé, sans synthétiser un caractère ; **adresse non vérifiée** : la page lue le 2026-11-24 ne documente la route que sur l'adresse propre de la ressource (`<ressource>.cognitiveservices.azure.com/tts/cognitiveservices/voices/list`), dont le nom n'est pas une région, et l'adresse régionale utilisée ici vient de l'ancienne documentation ; un 404 est l'erreur de ce fournisseur, jamais un retrait |
 
-**Groupe 2 -- à ajouter.**
-
-| Fournisseur | Offre gratuite | Limites | Verdict |
-| --- | --- | --- | --- |
-| Azure AI Speech (palier F0) | « Always » : 0,5 million de caractères neuronaux par mois, sur une ressource au palier F0 dont les quotas ne se règlent pas (page des tarifs et page des quotas lues le 2026-11-24) ; voix françaises masculines HenriNeural, ClaudeNeural, AlainNeural, JeromeNeural, MauriceNeural, YvesNeural et RemyMultilingualNeural, d'après la page des langues. LiteLLM sait appeler le service (route de synthèse « Azure AVA » vers `tts.speech.microsoft.com`, clé et région) | 20 transactions par 60 secondes au palier F0, 10 minutes d'audio au plus par requête. Un compte Azure exige un numéro de téléphone et une carte non prépayée ; avec le compte gratuit il faut passer au paiement à l'usage « within 30 days or after you've used your credit » pour garder les services gratuits, sinon « your account and services will be disabled » | À ajouter, **sous réserve** : le plafond à zéro est celui de la ressource F0, qui ne peut pas facturer, et non celui du compte, qui passe au paiement à l'usage sans plafond de dépense ; une ressource créée par erreur au palier payant se facture. Ajouter le fournisseur demande une clé et une région, soit deux nouvelles variables, et la création d'une ressource Speech au palier F0 |
+**Groupe 2 -- à ajouter.** Aucun.
 
 **Groupe 3 -- écartés, avec la raison.**
 
@@ -896,6 +896,7 @@ des fournisseurs sans clé d'OmniRoute sont émulés depuis le prompt ou ignoré
 <!-- Les pastilles des fournisseurs : même couleur que PROVIDER_COLOURS dans .github/scripts/generate_catalog.py, que `--check` vérifie. -->
 [badge-Aion_Labs]: https://img.shields.io/badge/Aion%20Labs-061929
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
+[badge-Azure_Speech]: https://img.shields.io/badge/Azure%20AI%20Speech-0078D4
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

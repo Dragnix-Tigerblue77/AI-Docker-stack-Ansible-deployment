@@ -86,6 +86,7 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![Aion Labs][badge-Aion_Labs] Aion Labs | six modèles de jeu de rôle, `Auto-Fiction` seul | 15 requêtes par minute, 20 000 jetons par minute et 20 000 jetons par jour, tous les modèles ensemble | compte | non relevé |
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | sous-ensemble de modèles, `Auto-Pro`, `Auto-Flash` et `Auto-Flash-Lite` seuls | crédit gratuit mensuel commun à toutes ses entrées, dont le montant n'est publié sur aucune page lue (une version plus ancienne des pages disait 5 $ tous les 30 jours, sans renouvellement observé) ; limites par modèle abaissées, non chiffrées ; 402 une fois le crédit épuisé | compte | non relevé |
 | ![Anthropic][badge-Anthropic] Anthropic | modèles Claude, `Auto-Paid` seul | aucune : payant, sur le solde de l'organisation de la clé, que le crédit mensuel d'un forfait Claude Max (100 $), Ultra (200 $) ou Team (jusqu'à 500 $) alimente ; ce crédit expire à la fin de chaque cycle de facturation et ne couvre pas Claude Code ; sans autre crédit, une demande est refusée une fois le crédit dépensé | organisation | chaque cycle de facturation du forfait |
+| ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | voix françaises ; `fr-fr-henri-azure` dans `Auto-TTS`, les autres par leur nom | 0,5 million de caractères neuronaux par mois, 20 requêtes par 60 secondes, 10 minutes d'audio par requête, sur une ressource F0 | ressource | non relevé |
 | ![Mistral][badge-Mistral] Mistral | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![DeepSeek][badge-DeepSeek] DeepSeek | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![OmniRoute][badge-OmniRoute] OmniRoute | tous | agrégateur local, aucun quota | — | — |
@@ -536,6 +537,7 @@ python3 .github/scripts/check_routing_document.py
 <!-- Les pastilles des fournisseurs : même couleur que PROVIDER_COLOURS dans .github/scripts/generate_catalog.py, que `--check` vérifie. -->
 [badge-Aion_Labs]: https://img.shields.io/badge/Aion%20Labs-061929
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
+[badge-Azure_Speech]: https://img.shields.io/badge/Azure%20AI%20Speech-0078D4
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

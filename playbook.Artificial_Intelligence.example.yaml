@@ -108,6 +108,11 @@
         # that plan's monthly API credit, which does not cover Claude Code. Add no payment method and leave Auto-reload
         # off on the organisation, so that nothing is spent past the credit. Its models are only in "Auto-Paid".
         Artificial_Intelligence_LiteLLM_Anthropic_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Anthropic_API_key }}"
+        # Azure AI Speech, French voices for "Auto-TTS" and by name: the key and the region of a Speech resource of the
+        # FREE F0 tier, given together. Only an F0 resource is free and cannot be billed; the Azure account itself must
+        # move to pay-as-you-go within 30 days of sign-up to keep its free services, and has no spending cap.
+        Artificial_Intelligence_LiteLLM_Azure_Speech_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Azure_Speech_API_key }}"
+        Artificial_Intelligence_LiteLLM_Azure_Speech_region: "{{ vault_Artificial_Intelligence_LiteLLM_Azure_Speech_region }}"
 
         # A LIST (#103), empty by default: one entry per additional person, each becoming their own
         # restricted "internal_user" LiteLLM login with one virtual key -- which reaches every model
