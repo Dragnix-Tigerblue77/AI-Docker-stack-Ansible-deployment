@@ -417,6 +417,19 @@ Artificial_Intelligence_LiteLLM_Azure_Speech_API_key: ""
 # The region of that Speech resource, as Azure writes it in the endpoint address ("<region>.tts.speech.microsoft.com"),
 # lowercase letters and digits only.
 Artificial_Intelligence_LiteLLM_Azure_Speech_region: ""
+# Voyage AI serves embedding and rerank models only, reached through LiteLLM's "voyage/" provider, which reads the
+# key as "VOYAGE_API_KEY" and sends it to Voyage's own endpoint. Its pricing page (read 2026-11-24) gives every
+# account a ONE-TIME free quota per model, 200 million tokens for most current models and 50 million for the
+# older domain ones, and then bills per token: no renewal is written, and no page read says a spend can be capped
+# at zero. Rate limits are written for an account with a payment method (tier 1) and not for one without. FOR WHOEVER
+# GIVES THIS KEY: Voyage's privacy policy and FAQ (read 2026-11-24) say that, unless the account opts out,
+# Voyage may use the content sent to it "to train, improve, and otherwise further develop the Service", and the
+# opt-out needs a payment method on file and an organization administrator (Terms of Service section of the
+# organization's page of the dashboard, a switch that cannot be turned back on there), and applies only to content
+# sent after it. So: do not send private or third-party documents through this key before that opt-out is made, and
+# adding a payment method makes any model whose free quota is used up, or that has none, billable. ONE account.
+# The container reads the key as "VOYAGE_API_KEY".
+Artificial_Intelligence_LiteLLM_Voyage_AI_API_key: ""
 
 # GitHub Models retired 2026-07-30 (#109): every "github/*" entry of "LiteLLM_config.yaml.j2" that
 # used to read this key is commented out, so nothing consumes it any more. It is no longer a secret

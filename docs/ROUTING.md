@@ -87,6 +87,7 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | sous-ensemble de modèles, `Auto-Pro`, `Auto-Flash` et `Auto-Flash-Lite` seuls | crédit gratuit mensuel commun à toutes ses entrées, dont le montant n'est publié sur aucune page lue (une version plus ancienne des pages disait 5 $ tous les 30 jours, sans renouvellement observé) ; limites par modèle abaissées, non chiffrées ; 402 une fois le crédit épuisé | compte | non relevé |
 | ![Anthropic][badge-Anthropic] Anthropic | modèles Claude, `Auto-Paid` seul | aucune : payant, sur le solde de l'organisation de la clé, que le crédit mensuel d'un forfait Claude Max (100 $), Ultra (200 $) ou Team (jusqu'à 500 $) alimente ; ce crédit expire à la fin de chaque cycle de facturation et ne couvre pas Claude Code ; sans autre crédit, une demande est refusée une fois le crédit dépensé | organisation | chaque cycle de facturation du forfait |
 | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | voix françaises ; `fr-fr-henri-azure` dans `Auto-TTS`, les autres par leur nom | 0,5 million de caractères neuronaux par mois, 20 requêtes par 60 secondes, 10 minutes d'audio par requête, sur une ressource F0 | ressource | non relevé |
+| ![Voyage AI][badge-Voyage_AI] Voyage AI | modèles de vecteurs et de reclassement, appelés par leur nom, dans aucun routeur | quota gratuit unique par modèle et par compte (200 ou 50 millions de jetons), puis facturé ; limites écrites pour le palier 1 (2 000 requêtes par minute), qui exige un moyen de paiement | compte | jamais : le quota ne se renouvelle pas |
 | ![Mistral][badge-Mistral] Mistral | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![DeepSeek][badge-DeepSeek] DeepSeek | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![OmniRoute][badge-OmniRoute] OmniRoute | tous | agrégateur local, aucun quota | — | — |
@@ -575,4 +576,5 @@ python3 .github/scripts/check_routing_document.py
 [badge-OpenRouter]: https://img.shields.io/badge/OpenRouter-7624F4
 [badge-Requesty]: https://img.shields.io/badge/Requesty-1677FF
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
+[badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
 [badge-Zai]: https://img.shields.io/badge/Zai-808080

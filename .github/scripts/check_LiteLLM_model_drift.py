@@ -160,12 +160,12 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 and, as "openai/<id>" with
 an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
 OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
-("api.cent-ai.dev"), Aion Labs ("api.aionlabs.ai") and, as "azure/speech/<voice>", Azure AI Speech. Every provider the model list routes to has its catalogue read here, one that needs
+("api.cent-ai.dev"), Aion Labs ("api.aionlabs.ai") and Voyage AI ("voyage/") and, as "azure/speech/<voice>", Azure AI Speech. Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
 model, and the Auto router, which calls only other routers, are exempt, and the report says how many
 there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai", Aion
-Labs' "aionlabs" and Azure AI Speech's "azurespeech": the workflow's tables read a name as plain letters.
+Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai": the workflow's tables read a name as plain letters.
 
   provider    catalogue, and how its key is sent       what the provider's own filter keeps, for NEW
   openrouter  openrouter.ai/api/v1/models              ":free" and both prices "0"
@@ -198,6 +198,8 @@ Labs' "aionlabs" and Azure AI Speech's "azurespeech": the workflow's tables read
               -- Bearer and "anthropic-version"        organisation may call, none of them free
   azurespeech <region>.tts.speech.microsoft.com/cognitiveservices/voices/list
               -- "Ocp-Apim-Subscription-Key"             none: a voice is listed with no price
+  voyageai    docs.voyageai.com/docs/choose-a-model.md and /docs/embeddings.md -- no key, Markdown pages
+                                                       none: its pages call no model free
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -303,6 +305,15 @@ with a "drift-ignore:" line, since their price is not in the free allowance), a 
 a NOTICE. That is a deliberate exception to the rule that no filter drops a model for what it is for: the list holds
 several hundred voices of languages nothing of this stack speaks, a weekly report of all of them would bury the one
 voice that matters, and a person who wants another language reads the list the report links.
+
+Voyage AI has no list of its models to ask: its documentation is the catalogue. The run reads the page of its
+model lifecycles ("Deprecations", one table per kind of model with the status, the deprecation and retirement dates
+and the recommended replacement of each) and the page of its text embeddings, as Markdown, which the documentation
+serves beside every page, and takes every model they table as a member. A model a lifecycle table gives a status other
+than "Active" is a NOTICE, with its retirement date and its replacement; one that is Active is offered as NEW with the
+usage of the table it is in, "embeddings" or "rerank", and it is never read as free, since the free quota of Voyage is
+written in sentences of its pricing page, where it contradicts itself, and in no table the run reads. A page that
+tables no model is that provider's error and deletes nothing. No model is called: the run reads two pages.
 
 Kilo Gateway lists all of its models, paid ones included, and flags the free ones with "isFree" (and
 whether it "mayTrainOnYourPrompts"). Its entries are the keyless ones, served without an account, so only
@@ -410,7 +421,7 @@ NEW        an id the file does not know. Known ids are those of the active and t
            entries, and those a "# drift-ignore: <provider>/<id> -- <reason>" line names, which is
            how a model examined and turned down stops being reported without an entry of its own.
            <provider> is one of the names above: "sambanova/<id>" for SambaNova, "kilo/<id>" for
-           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "azurespeech/<voice>", and "nvidia/<id>" for
+           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "azurespeech/<voice>", "voyageai/<id>", and "nvidia/<id>" for
            the entries that read "nvidia_nim/<id>", where the entry itself reads "openai/<id>". A Mistral id is known when one
            of its "aliases" is. Each carries its usage (see above), shown on its line.
 
@@ -1062,7 +1073,7 @@ DRIFT_IGNORE = re.compile(r"^\s*drift-ignore\s*:\s*(?P<target>\S+)\s+--\s+(?P<re
 PROVIDER_KEY_VARIABLES = tuple(
     "Artificial_Intelligence_LiteLLM_%s_API_key" % provider
     for provider in ("Gemini", "Mistral", "Groq", "OpenRouter", "DeepSeek", "Cloudflare", "Zai", "Requesty", "NVIDIA",
-                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Azure_Speech")
+                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Azure_Speech", "Voyage_AI")
 )
 # What the template reads besides the keys: switches of the configuration itself, which have no say in its model
 # list. They are given here at their default, which is the state every deployment starts in, so that reading one is
@@ -1345,9 +1356,9 @@ def comment_content(line):
 
 # The "model:" prefix LiteLLM routes each provider it has a provider for by, where it is not the name this check
 # gives the provider.
-LITELLM_PREFIXES = {"nvidia": "nvidia_nim", "vercel": "vercel_ai_gateway", "azurespeech": "azure/speech"}
+LITELLM_PREFIXES = {"nvidia": "nvidia_nim", "vercel": "vercel_ai_gateway", "azurespeech": "azure/speech", "voyageai": "voyage"}
 NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openrouter", "cloudflare", "nvidia", "zai",
-                    "vercel", "anthropic")
+                    "vercel", "anthropic", "voyageai")
 # The providers LiteLLM has no provider of its own for, reached as "openai/<id>" on the host their "api_base" names.
 # OVHcloud's entries name the relay in front of its endpoint, which drops the Authorization header the endpoint refuses;
 # its catalogue is read at the endpoint's own address, below.
@@ -2333,6 +2344,85 @@ def azure_key(key):
     return {"Ocp-Apim-Subscription-Key": key}
 
 
+# Voyage AI publishes no list of its models: its documentation is the catalogue, as Markdown pages whose tables carry
+# the ids in backticks. The first page tables the lifecycle of every current model of every kind (one table per tab,
+# titled by the kind), the second the text embeddings with the older ones.
+VOYAGE_PAGES = ("https://docs.voyageai.com/docs/choose-a-model.md", "https://docs.voyageai.com/docs/embeddings.md")
+VOYAGE_TABS = {"reranker": "rerank"}
+VOYAGE_TAB = re.compile(r'<Tab\s+title="([^"]*)"')
+VOYAGE_ID = re.compile(r"`([^`\s|]+)`")
+VOYAGE_LIMIT = 1_000_000  # bytes of a page: a page of the documentation is a few tens of kilobytes
+
+
+def voyage_cells(line):
+    """The cells of a Markdown table row, or None for a line that is no row."""
+    line = line.strip()
+    if not (line.startswith("|") and line.endswith("|")):
+        return None
+    return [cell.strip() for cell in line.strip("|").split("|")]
+
+
+def read_voyageai(pages):
+    """Voyage AI, from two pages of its documentation: a model a table of either lists is a member, so an entry
+    whose id is on neither page has been retired. The lifecycle tables say more: a status other than "Active" is a
+    notice with its retirement date and its recommended replacement, and an Active model is offered as NEW with the
+    usage of its tab ("rerank" under "Reranker", "embeddings" under the others), never as free. A page with no
+    table of models is that provider's error, since a page that moved would otherwise retire everything."""
+    catalogue = new_catalogue()
+    lifecycle, embeddings = pages
+    usage, columns, tables = "embeddings", None, 0
+    for line in lifecycle.splitlines():
+        tab = VOYAGE_TAB.search(line)
+        if tab:
+            usage = VOYAGE_TABS.get(tab.group(1).strip().lower(), "embeddings")
+            columns = None
+            continue
+        cells = voyage_cells(line)
+        if cells is None:
+            columns = None
+            continue
+        lowered = [cell.lower() for cell in cells]
+        if columns is None:
+            if "model" in lowered and "status" in lowered:
+                columns = {name: lowered.index(name) for name in ("model", "status", "retirement date",
+                                                                   "recommended replacement") if name in lowered}
+                tables += 1
+            continue
+        if all(re.fullmatch(r":?-+:?", cell) for cell in cells if cell):
+            continue
+        found = VOYAGE_ID.fullmatch(cells[columns["model"]]) if columns["model"] < len(cells) else None
+        if not found:
+            continue
+        identifier = found.group(1)
+        catalogue["members"].add(identifier)
+        status = cells[columns["status"]] if columns["status"] < len(cells) else ""
+        if status.lower() == "active":
+            offer(catalogue, identifier, usage=usage)
+            continue
+        date = cells[columns["retirement date"]] if columns.get("retirement date", len(cells)) < len(cells) else ""
+        replacement = VOYAGE_ID.search(cells[columns["recommended replacement"]]) \
+            if columns.get("recommended replacement", len(cells)) < len(cells) else None
+        catalogue["notices"][identifier] = {
+            "what": "expiration", "date": safe_text(date) if re.search(r"\d", date) else None,
+            "replacement": safe_text(replacement.group(1)) if replacement else None}
+    if not tables or not catalogue["members"]:
+        raise FetchError("the lifecycle page holds no table of models this check reads")
+    for line in embeddings.splitlines():
+        cells = voyage_cells(line)
+        found = VOYAGE_ID.fullmatch(cells[0]) if cells else None
+        if found and found.group(1) not in catalogue["notices"]:
+            catalogue["members"].add(found.group(1))
+    return catalogue
+
+
+def voyage_next(url, page):
+    return VOYAGE_PAGES[1] if url == VOYAGE_PAGES[0] else None
+
+
+# The readers of providers whose pages are Markdown and not JSON.
+TEXT_READERS = (read_voyageai,)
+
+
 def read_flagged(pages):
     """Cerebras and SambaNova: an OpenAI-style list, with a "deprecated" flag where there is one."""
     catalogue = new_catalogue()
@@ -2593,6 +2683,8 @@ PROVIDERS = (
     # Azure AI Speech's list of voices: the key of the F0 resource, and its region where "{account_id}" stands.
     ("azurespeech", "https://{account_id}.tts.speech.microsoft.com/cognitiveservices/voices/list",
      "MODEL_DRIFT_AZURE_SPEECH_API_KEY", azure_key, read_azurespeech, None),
+    # Voyage AI lists no model anywhere but in its documentation, which is read as Markdown, with no key.
+    ("voyageai", VOYAGE_PAGES[0], None, None, read_voyageai, voyage_next),
 )
 PROVIDER_NAMES = tuple(provider[0] for provider in PROVIDERS)
 # The providers whose catalogue omits models they serve. An entry of theirs that the catalogue does not
@@ -2671,6 +2763,7 @@ PRICING_PAGES = {
     "aionlabs": "https://www.aionlabs.ai/docs/rate-limits/",
     "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
     "azurespeech": "https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/",
+    "voyageai": "https://docs.voyageai.com/docs/pricing",
 }
 
 
@@ -2690,10 +2783,20 @@ def pricing_page_problems(providers, free_readable, pages):
     return problems
 
 
+def fetch_text(opener, url, headers):
+    raw = fetch_raw(opener, url, dict(headers, Accept="text/markdown"), VOYAGE_LIMIT)
+    if len(raw) > VOYAGE_LIMIT:
+        raise FetchError("the page is too big to read")
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise FetchError("the page is not text") from None
+
+
 def read_catalogue(opener, url, headers, reader, next_page):
     pages = []
     while url and len(pages) < MAX_PAGES:
-        page = fetch_json(opener, url, headers)
+        page = fetch_text(opener, url, headers) if reader in TEXT_READERS else fetch_json(opener, url, headers)
         pages.append(page)
         url = next_page(url, page) if next_page else None
     try:
@@ -6518,7 +6621,7 @@ PROVIDER_LABELS = {
     "cloudflare": "Cloudflare",
     "kilo": "Kilo Gateway",
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
-    "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "azurespeech": "Azure AI Speech",
+    "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "azurespeech": "Azure AI Speech", "voyageai": "Voyage AI",
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
@@ -6888,7 +6991,7 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "cerebras": "-cerebras", "sambanova": "-sambanova", "deepseek": "-direct",
                  "cloudflare": "-cloudflare", "kilo": "-kilo", "nvidia": "-nvidia", "zai": "-zai",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
-                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "azurespeech": "-azure"}
+                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "azurespeech": "-azure", "voyageai": "-voyage"}
 DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
                  "ovhcloud": "http://ovhcloud_relay:8080/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
@@ -6906,7 +7009,7 @@ DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare"
                "openrouter": "Public-Data-Only", "groq": "Public-Data-Only", "deepseek": "Public-Data-Only",
                "zai": "Public-Data-Only", "requesty": "Public-Data-Only", "nvidia": "Public-Data-Only",
                "centai": "Public-Data-Only", "kilo": "Public-Data-Only", "cerebras": "Public-Data-Only",
-               "sambanova": "Public-Data-Only", "vercel": "Public-Data-Only"}
+               "sambanova": "Public-Data-Only", "vercel": "Public-Data-Only", "voyageai": "Public-Data-Only"}
 DEFAULT_DATA_GROUP = "Public-Data-Only"
 
 
@@ -7752,6 +7855,10 @@ FREE_TIER_CHECKS = {
     "azurespeech": "la page « Pricing » : l'allocation gratuite est celle de la ressource F0 (0,5 million de caractères "
                    "neuronaux par mois), non celle d'une voix ; les voix HD sont facturées à part, et la liste des voix "
                    "ne donne aucun prix",
+    "voyageai": "la page « Pricing » : le quota gratuit de Voyage AI est écrit dans des phrases de cette page, qui se "
+                "contredit sur quelques modèles, et dans un tableau par type de modèle ; aucun catalogue ne le dit par "
+                "modèle. Un modèle de Voyage AI est un modèle de vecteurs ou de reclassement, jamais de texte, et "
+                "s'appelle par son nom, hors de toute cascade",
     "cloudflare": "la note qui nomme les modèles demandant un moyen de facturation payant : un modèle qui "
                   "n'y est pas est gratuit dans la limite des 10 000 neurons par jour de tout le compte, "
                   "mais la page ne le dit pas, et rien dans l'API ne le dit : c'est une déduction, que "

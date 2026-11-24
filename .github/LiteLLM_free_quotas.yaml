@@ -172,6 +172,13 @@ providers:
     limits:
       - {unit: requests, amount: 20, period: minute}
     note: "ressource F0 : 0,5 million de caractères neuronaux par mois, une unité que le tableau ne compte pas, et 10 minutes d'audio au plus par requête ; les 20 requêtes par 60 secondes sont les « transactions » de la page des quotas"
+  Voyage_AI:
+    scope: model
+    source: https://docs.voyageai.com/docs/pricing
+    read: "2026-11-24"
+    limits:
+      - {unit: unknown}
+    note: "un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour la plupart des modèles courants, 50 millions pour les modèles de domaine plus anciens ; la page ne le donne pas par période, donc aucun chiffre n'est compté"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés

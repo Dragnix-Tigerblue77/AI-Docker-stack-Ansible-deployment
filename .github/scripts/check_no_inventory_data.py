@@ -133,6 +133,8 @@ ALLOWED_HOSTS = {
     "selftestregion.tts.speech.microsoft.com": "the made-up region the drift check's own cases read the voices of Azure AI Speech from: no resource has it",
     "cognitiveservices.azure.com": "the address Microsoft documents for the REST routes of a Speech resource, whose own name stands in front of it: cited as UNVERIFIED in the drift check's documentation and the providers registry (docs/PROVIDERS.md), never called",
     "tts.speech.microsoft.com": "the regional address of Azure AI Speech's text-to-speech endpoint, in which the region of the caller's own resource stands and which the role builds from it: only its domain is written here",
+    "docs.voyageai.com": "Voyage AI's own documentation, whose lifecycle, text embeddings and pricing pages the drift check reads as its catalogue and the providers registry (docs/PROVIDERS.md) cites",
+    "www.voyageai.com": "Voyage AI's own privacy policy, cited in the comments of the role's variable and in the providers registry (docs/PROVIDERS.md)",
     "kilo.ai": "Kilo's own gateway models page and terms, cited in the providers registry (docs/PROVIDERS.md)",
     "docs.requesty.ai": "Requesty's own documentation of the limits of its free models, cited in .github/LiteLLM_free_quotas.yaml and in the catalogue generated from it",
     "ai-gateway.kilo.ai": "Kilo's own OpenAI-compatible gateway, the api_base of its entries in the model list: a public service address, not the caller's",

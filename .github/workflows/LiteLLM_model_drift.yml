@@ -164,7 +164,7 @@ name: LiteLLM model drift
 #
 # Secrets, each optional. A provider without one is listed as "not covered (no key)" in the summary
 # at every run, rather than skipped in silence; OpenRouter, Cerebras, SambaNova, Kilo Gateway, NVIDIA, OVHcloud,
-# Requesty and Vercel AI Gateway publish their catalogue without one and need none. A missing key is no failed read: it opens no
+# Requesty, Aion Labs, Vercel AI Gateway and Voyage AI (whose documentation pages are its catalogue) publish theirs without one and need none. A missing key is no failed read: it opens no
 # issue and starts no retry. Vercel's free tier is read from its public models page (vercel.com/ai-gateway/models?freeTier=true),
 # which needs none either: the script reads the "availableToFreeTier" flag of the objects of the "models" array its HTML carries,
 # and a page that no longer has that shape is an unreadable catalogue like any other.
@@ -792,7 +792,7 @@ jobs:
             const PROVIDERS = {
               openrouter: 'OpenRouter', cerebras: 'Cerebras', sambanova: 'SambaNova', gemini: 'Gemini',
               groq: 'Groq', mistral: 'Mistral', deepseek: 'DeepSeek', cloudflare: 'Cloudflare', kilo: 'Kilo Gateway',
-              nvidia: 'NVIDIA', ovhcloud: 'OVHcloud', requesty: 'Requesty', zai: 'Z AI', centai: 'Cent AI', aionlabs: 'Aion Labs', azurespeech: 'Azure AI Speech',
+              nvidia: 'NVIDIA', ovhcloud: 'OVHcloud', requesty: 'Requesty', zai: 'Z AI', centai: 'Cent AI', aionlabs: 'Aion Labs', azurespeech: 'Azure AI Speech', voyageai: 'Voyage AI',
               vercel: 'Vercel AI Gateway', anthropic: 'Anthropic',
             };
             const CLASSES = {
@@ -1236,6 +1236,7 @@ jobs:
               vercel: { prefix: 'vercel_ai_gateway/', label: 'Vercel AI Gateway', free: 'vercel.com/ai-gateway/models?freeTier=true', data: 'Public-Data-Only' },
               anthropic: { prefix: 'anthropic/', label: 'Anthropic', data: 'Private-Data' },
               azurespeech: { prefix: 'azure/speech/', label: 'Azure AI Speech', data: 'Private-Data' },
+              voyageai: { prefix: 'voyage/', label: 'Voyage AI', data: 'Public-Data-Only' },
             };
             // The usages other than chat an item may carry, each with the "model_info.mode" and the access
             // group the template holds its entries to (check_compose_template.py). The first five are served
@@ -1349,6 +1350,7 @@ jobs:
               if (prefix === 'vercel_ai_gateway') return 'vercel';
               if (prefix === 'openai' && typeof apiBase === 'string' && Object.hasOwn(ADDITION_ENV_BASES, apiBase)) return ADDITION_ENV_BASES[apiBase];
               if (prefix === 'azure' && model.startsWith('azure/speech/')) return 'azurespeech';
+              if (prefix === 'voyage') return 'voyageai';
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.sambanova.ai')) return 'sambanova';
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.kilo.ai')) return 'kilo';
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ovhcloud_relay')) return 'ovhcloud';

@@ -31,7 +31,8 @@
   'Aion_Labs': Artificial_Intelligence_LiteLLM_Aion_Labs_API_key is string and Artificial_Intelligence_LiteLLM_Aion_Labs_API_key | length > 0,
   'Vercel_AI_Gateway': Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key is string and Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key | length > 0,
   'Anthropic': Artificial_Intelligence_LiteLLM_Anthropic_API_key is string and Artificial_Intelligence_LiteLLM_Anthropic_API_key | length > 0,
-  'Azure_Speech': Artificial_Intelligence_LiteLLM_Azure_Speech_API_key is string and Artificial_Intelligence_LiteLLM_Azure_Speech_API_key | length > 0
+  'Azure_Speech': Artificial_Intelligence_LiteLLM_Azure_Speech_API_key is string and Artificial_Intelligence_LiteLLM_Azure_Speech_API_key | length > 0,
+  'Voyage_AI': Artificial_Intelligence_LiteLLM_Voyage_AI_API_key is string and Artificial_Intelligence_LiteLLM_Voyage_AI_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
@@ -162,6 +163,12 @@ credential_list:
     credential_values:
       api_key: "os.environ/AZURE_SPEECH_API_KEY"
 {% endif %}
+{% if has.Voyage_AI %}
+  - credential_name: voyage
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/VOYAGE_API_KEY"
+{% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
   #   credential_info: {}
@@ -182,7 +189,7 @@ credential_list:
 # "Auto-Flash" and "Auto-Flash-Lite" for each request, by how complex the request looks, and it has no cascade and no
 # alias of its own, since the router it picks has its own. Its entry, at the end of the model list, says why it is built so.
 # Every entry is in exactly one access group, by its "model_info.mode": "LLM" for a text model, "STT" for
-# transcription, "TTS" for speech, "Embeddings" for vectors, "Decisions" for Clef's decisions ("evaluation") and
+# transcription, "TTS" for speech, "Embeddings" for vectors, "Rerank" for rerankers, "Decisions" for Clef's decisions ("evaluation") and
 # "Extraction" for Clairic's extraction. A virtual key limited to a group in "/ui" reaches
 # the entries of that type, and the routers with them, since a router is an alias of its head and LiteLLM lets a
 # key call an alias when the entry it resolves to is allowed. "check_compose_template.py" holds each entry to it.
@@ -3343,6 +3350,187 @@ model_list:
       max_retries: 0
       api_base: "https://api.aionlabs.ai/v1"
       litellm_credential_name: "aion-labs"
+
+{% endif %}
+
+{% if has.Voyage_AI %}
+  # ============================================================================
+  # Voyage AI ("voyage/", embedding and rerank models, each reached by its own name alone)
+  #
+  # Checked 2026-11-24. LiteLLM's "voyage/" provider (read in its source, 1.110.2) calls Voyage's own endpoint for
+  # embeddings, for the contextualized and the multimodal ones (it picks the route by the model's name) and for
+  # "/rerank", and reads the key as "VOYAGE_API_KEY". No call was made, there being no key. Voyage has no list of its
+  # models to read, so the drift run reads its Deprecations page and its page of text embeddings ("docs.voyageai.com").
+  #
+  # THE FREE QUOTA is one-time and per model, not a renewing allowance ("docs.voyageai.com/docs/pricing", read
+  # 2026-11-24): "the first 200 million tokens" of the current text, contextualized and code models, 50 million of the
+  # older domain ones, 200 million text tokens and 150 billion pixels of the multimodal ones, and 200 million tokens of
+  # the two current rerankers, "free for every account"; afterwards 0.02 to 0.12 dollar a million tokens. THAT PAGE
+  # CONTRADICTS ITSELF on some models: its sentences also call free "voyage-code-3" and "voyage-multilingual-2" and the
+  # older rerankers ("rerank-2.5", "rerank-2.5-lite", "rerank-2", "rerank-2-lite"), and its table of older
+  # models says "we do not offer free tokens for them" and lists those very ids. They are routed all the same, one
+  # entry each and marked, so that the list a person decides from is complete: an account with NO payment method cannot be
+  # billed, and one that adds a method, which the opt-out of training needs (see the variable's comment), can be.
+  # Rate limits are written for tier 1, which needs a payment method; none is read for an account without one.
+  # The older models of the pricing page's last table ("voyage-3-large", "voyage-3.5", "voyage-3", "voyage-large-2" and the
+  # rest, "rerank-1") are NOT routed: it gives them a price and says "we do not offer free tokens for them", and
+  # nothing else on the page says otherwise, so a call is billed from the first token on an account with a payment method.
+  #
+  # The vectors of two models are in two spaces, and the scores of two rerankers on two scales, so every entry stands
+  # alone: no cascade, no alias, for the reason given at "gemini-embedding-2" above. Those of the same "4 series"
+  # ("voyage-4-large", "voyage-4", "voyage-4-lite", "voyage-code-4") are compatible with each other on Voyage's own word,
+  # which makes no one of them a stand-in for another here. The vector size is 1024 by default, 256, 512 or 2048 where
+  # the model has a choice, passed as "dimensions". Voyage advises an "input_type" of "query" or "document" that
+  # LiteLLM does not map from the OpenAI request: untried here.
+  # ============================================================================
+  # Text embeddings, free by the pricing page's table (200 million tokens, 50 million for the three domain ones):
+  - model_name: voyage-4-large-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-4-large
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-4-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-4
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-4-lite-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-4-lite
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-code-4-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-code-4
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-finance-2-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-finance-2
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-law-2-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-law-2
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-code-2-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-code-2
+      litellm_credential_name: "voyage"
+
+  # Contextualized chunk embeddings (200 million tokens): the request is a list of lists of chunks, Voyage's own shape and not the OpenAI one, which LiteLLM sends to its contextualized route by the model's name, untried here. And the multimodal ones (200 million text tokens, 150 billion pixels), whose inputs are lists of text and images in Voyage's shape:
+  - model_name: voyage-context-4-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-context-4
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-multimodal-3-5-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-multimodal-3.5
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-multimodal-3-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-multimodal-3
+      litellm_credential_name: "voyage"
+
+  # CONTRADICTED: free by the sentence of the pricing page, and not free by its table of older models (see above):
+  - model_name: voyage-code-3-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-code-3
+      litellm_credential_name: "voyage"
+
+  - model_name: voyage-multilingual-2-voyage
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/voyage-multilingual-2
+      litellm_credential_name: "voyage"
+
+  # Rerankers, free by the pricing table (200 million tokens) and the two current ones of its Deprecations page. The tokens of a call are "the number of query tokens x the number of documents + the sum of the tokens of all documents", so one call with a hundred documents is far from one hundred tokens:
+  - model_name: rerank-3-voyage
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/rerank-3
+      litellm_credential_name: "voyage"
+
+  - model_name: rerank-3-lite-voyage
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/rerank-3-lite
+      litellm_credential_name: "voyage"
+
+  # CONTRADICTED, rerankers: free by the sentence of the pricing page, not by its table of older models:
+  - model_name: rerank-2-5-voyage
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/rerank-2.5
+      litellm_credential_name: "voyage"
+
+  - model_name: rerank-2-5-lite-voyage
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/rerank-2.5-lite
+      litellm_credential_name: "voyage"
+
+  - model_name: rerank-2-voyage
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/rerank-2
+      litellm_credential_name: "voyage"
+
+  - model_name: rerank-2-lite-voyage
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: voyage/rerank-2-lite
+      litellm_credential_name: "voyage"
 
 {% endif %}
 
