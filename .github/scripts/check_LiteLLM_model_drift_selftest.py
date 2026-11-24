@@ -117,6 +117,10 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/VOYAGE_API_KEY_SELFTEST"
+  - credential_name: axforge-selftest
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/AXFORGE_API_KEY_SELFTEST"
   - credential_name: sambanova-selftest
     credential_info: {}
     credential_values:
@@ -211,6 +215,12 @@ model_list:
     litellm_params:
       model: voyage/rerank-one
       litellm_credential_name: "voyage-selftest"
+
+  - model_name: axforge-one
+    litellm_params:
+      model: openai/axforge-one
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge-selftest"
 
   # Served, but not routed to: paid only.
   # - model_name: paid-one
@@ -602,6 +612,11 @@ def voyage_pages(lifecycle=None, embeddings=VOYAGE_EMBEDDINGS_PAGE):
         ("voyage-one", "Active", None, None), ("rerank-one", "Active", None, None)), "embeddings": embeddings}}
 
 
+def axforge_model(identifier, kind="chat"):
+    """A model of AxForge's public catalogue: a type, a name and no price at all."""
+    return {"id": identifier, "object": "model", "owned_by": "axforge", "display_name": identifier, "type": kind}
+
+
 def selftest_answers():
     """Canned catalogues matching SELFTEST_TEMPLATE exactly: no drift at all."""
     return {
@@ -643,6 +658,7 @@ def selftest_answers():
         "aionlabs": {"object": "list", "data": [aion_model("aion-labs/aion-one")], "models": []},
         "azurespeech": [azure_voice("fr-FR-OneNeural"), azure_voice("en-US-OneNeural")],
         **voyage_pages(),
+        "axforge": {"object": "list", "data": [axforge_model("axforge-one")]},
         # SELFTEST_TEMPLATE has no Cloudflare entry: its catalogue holds a model that is no chat model.
         "cloudflare": [{"result": [{"name": "@cf/vendor/embed-9", "task": {"name": "Text Embeddings"}}],
                         "success": True}],
@@ -689,6 +705,7 @@ def answers_listing(text, without=()):
         "azurespeech": [azure_voice(i) for i in sorted(ids["azurespeech"])] or [azure_voice("en-US-NoneNeural")],
         **voyage_pages(voyage_lifecycle(*[(i, "Active", None, None) for i in sorted(ids["voyageai"])] or
                                         [("voyage-none", "Legacy", "1 December 2027", None)])),
+        "axforge": {"data": [axforge_model(i) for i in sorted(ids["axforge"])]},
         "cloudflare": [{"result": [{"name": i, "task": {"name": "Text Generation"}}
                                    for i in sorted(ids["cloudflare"])], "success": True}],
         "nvidia": {"data": [{"id": i} for i in sorted(ids["nvidia"])]},
@@ -947,6 +964,30 @@ def online_cases():
             return "a key was sent to Voyage AI, whose documentation is public"
         if any(headers.get("Accept") != "text/markdown" for _, headers in asked):
             return "the pages were not asked for as Markdown"
+        return None
+
+    def axforge_with(*extra, without=()):
+        data = [model for model in base["axforge"]["data"] if model["id"] not in without]
+        return {"data": data + list(extra)}
+
+    def axforge_asked_without_a_key(result, calls, report, body):
+        asked = [(url, headers) for url, headers in calls if "api.axforge.ai" in url]
+        if not asked:
+            return "the AxForge catalogue was never read"
+        if any("Authorization" in headers or "authorization" in headers for _, headers in asked):
+            return "a key was sent to AxForge, whose public catalogue needs none"
+        if len(asked) != 1:
+            return "AxForge was asked %d times, where its list is all a deletion rests on" % len(asked)
+        if not asked[0][0].endswith("/v1/public/models"):
+            return "the catalogue read is %s and not the public one, which answers without a key" % asked[0][0]
+        return None
+
+    def axforge_new_to_examine(result, calls, report, body):
+        line = next((line for line in report.splitlines() if "axforge-two" in line), "")
+        if "openai/axforge-two on AxForge: to examine, its free tier is not machine-readable" not in line:
+            return "the report does not list the new AxForge model as one to examine, with no claim that it is free"
+        if "## Nouveaux modèles à examiner" not in body or "axforge.ai/pricing" not in body:
+            return "the summary does not list the new AxForge model to examine, with the page that states its free tier"
         return None
 
     def aion_asked_without_a_key(result, calls, report, body):
@@ -1297,6 +1338,31 @@ def online_cases():
          SELFTEST_TEMPLATE, SELFTEST_KEYS, voyage_changed(voyage_pages("# Deprecations\n\nMoved.\n")), no_drift, 2, None),
         ("a Voyage AI documentation that is down is an error, not a catalogue of zero models",
          SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("voyageai", urllib.error.URLError("selftest: no route")),
+         no_drift, 2, None),
+        ("an active AxForge id the public catalogue no longer lists is RETIRED, read without a key",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("axforge", axforge_with(without=("axforge-one",))),
+         [("retired", "axforge-one")], 1, axforge_asked_without_a_key),
+        ("an active AxForge id the catalogue still lists is kept, and the public catalogue is read once without a key",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS, base, no_drift, 0, axforge_asked_without_a_key),
+        ("a new AxForge chat model is NEW and never free, since its catalogue states no price and no free tier",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("axforge", axforge_with(axforge_model("axforge-two"))),
+         [("new", "axforge-two")], 1, axforge_new_to_examine),
+        ("a new AxForge embedding model is NEW with its usage, by its type",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS,
+         changed("axforge", axforge_with(axforge_model("axforge-vectors", kind="embeddings"))),
+         [("new", "axforge-vectors")], 1,
+         lambda result, calls, report, body: (
+             None if "openai/axforge-vectors on AxForge" in report and "usage: embeddings" in report
+             else "the report does not give the usage of the AxForge embedding model")),
+        ("a new AxForge reranking model is NEW with its usage, by its type",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS,
+         changed("axforge", axforge_with(axforge_model("axforge-sorter", kind="rerank"))),
+         [("new", "axforge-sorter")], 1,
+         lambda result, calls, report, body: (
+             None if "openai/axforge-sorter on AxForge" in report and "usage: rerank" in report
+             else "the report does not give the usage of the AxForge reranking model")),
+        ("an AxForge catalogue that is down is an error, not a catalogue of zero models",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("axforge", urllib.error.URLError("selftest: no route")),
          no_drift, 2, None),
         ("a Groq model listed as inactive is a NOTICE",
          SELFTEST_TEMPLATE, SELFTEST_KEYS,
@@ -3389,6 +3455,19 @@ def online_apply_cases():
         return None
 
     aion_without_one = {"data": [aion_model("aion-labs/aion-other")]}
+    axforge_without_one = {"data": [axforge_model("axforge-other")]}
+
+    def deletes_axforge_one(result, new_text, report, summary, pr, commit):
+        if "model: openai/axforge-one\n" in new_text or "model_name: axforge-one\n" in new_text:
+            return "the retired entry is still in the file"
+        if undeleted_count(result) != 0:
+            return "a model that was deleted is counted as left to a person"
+        for name, needle in (("pr", "`openai/axforge-one` chez AxForge"),
+                             ("pr", "<https://api.axforge.ai/v1/public/models>, lu le 2026-01-01"),
+                             ("commit", "found 1 id it no longer lists, from AxForge (1)")):
+            if needle not in " ".join({"pr": pr, "commit": commit}[name].split()):
+                return "the %s lacks %r" % (name, needle)
+        return None
 
     def deletes_aion_one(result, new_text, report, summary, pr, commit):
         if "aion-labs/aion-one" in new_text or "model_name: aion-one\n" in new_text:
@@ -3699,6 +3778,10 @@ def online_apply_cases():
          SELFTEST_TEMPLATE,
          changed(aionlabs=aion_without_one),
          deletes_aion_one, 1),
+        ("a retired entry of AxForge is deleted on its public catalogue alone, and the pull request names it",
+         SELFTEST_TEMPLATE,
+         changed(axforge=axforge_without_one),
+         deletes_axforge_one, 1),
         ("a deletion that leaves nothing for a person to read has no section asking for it",
          SELFTEST_TEMPLATE,
          changed(groq=groq_without_fast),
@@ -4040,6 +4123,10 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/AION_LABS_API_KEY"
+  - credential_name: axforge
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/AXFORGE_API_KEY"
   - credential_name: deepseek
     credential_info: {}
     credential_values:
@@ -4093,6 +4180,12 @@ model_list:
       model: openai/aion-labs/aion-one
       api_base: "https://api.aionlabs.ai/v1"
       litellm_credential_name: "aion-labs"
+
+  - model_name: axforge-one
+    litellm_params:
+      model: openai/axforge-one
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
 
   - model_name: literal-key
     litellm_params:
@@ -4630,6 +4723,21 @@ def run_proposal_cases():
                 in aion_text, "the entry is not in the group Fiction, or lost the key or the base of its provider's"),
                (addition_problem(ADDITIONS_TEMPLATE, aion_text, aion_items) is None, "the file does not read back"),
                ("free tier, and only" in (build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", aion_items)[1] or ""),
+                "a ready addition of a provider whose catalogue flags no model free was let through")))
+    # An entry of a provider whose catalogue flags no model free: modelled on its own entry, in the group every text
+    # model is in, and never ready.
+    axforge_items = [{"provider": "axforge", "id": "axforge-two", "name": "axforge-two-axforge"}]
+    axforge_text, axforge_problem = build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "to_verify", axforge_items)
+    judged("an entry of AxForge is modelled on its own entry, with its credential and its base, in the group LLM",
+           first_wrong(
+               (axforge_problem is None and axforge_text, "refused for %r" % axforge_problem),
+               (("  - model_name: axforge-two-axforge\n    model_info:\n      access_groups: [\"LLM\", \"Private-Data\"]\n"
+                 "    litellm_params:\n      model: openai/axforge-two\n      max_retries: 0\n"
+                 '      api_base: "https://api.axforge.ai/v1"\n      litellm_credential_name: "axforge"\n')
+                in axforge_text, "the entry lost the key or the base of its provider's, or is not in the groups LLM and Private-Data"),
+               (addition_problem(ADDITIONS_TEMPLATE, axforge_text, axforge_items) is None,
+                "the file does not read back"),
+               ("free tier, and only" in (build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", axforge_items)[1] or ""),
                 "a ready addition of a provider whose catalogue flags no model free was let through")))
     entries = addition_entries(ADDITIONS_TEMPLATE.split("\n"))
     # An OpenRouter embedding entry written last is not the one a new chat model is written after.
@@ -6047,7 +6155,7 @@ def run_pricing_page_cases():
                    "deepseek": "api-docs.deepseek.com", "cloudflare": "developers.cloudflare.com",
                    "nvidia": "build.nvidia.com", "ovhcloud": "www.ovhcloud.com", "zai": "docs.z.ai",
                    "centai": "cent-ai.dev",
-                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "azurespeech": "azure.microsoft.com", "voyageai": "docs.voyageai.com"}
+                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "azurespeech": "azure.microsoft.com", "voyageai": "docs.voyageai.com", "axforge": "axforge.ai"}
 
     def foreign(table):
         return ["%s -> %s" % (name, urllib.parse.urlparse(url).hostname)

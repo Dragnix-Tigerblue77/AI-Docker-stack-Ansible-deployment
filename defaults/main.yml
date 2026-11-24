@@ -430,6 +430,18 @@ Artificial_Intelligence_LiteLLM_Azure_Speech_region: ""
 # adding a payment method makes any model whose free quota is used up, or that has none, billable. ONE account.
 # The container reads the key as "VOYAGE_API_KEY".
 Artificial_Intelligence_LiteLLM_Voyage_AI_API_key: ""
+# AxForge, a European service of open models (hosted in Stockholm) behind an OpenAI-compatible endpoint, which
+# LiteLLM has no provider of its own for: the entries are "openai/<id>" with its "api_base". Its pricing page
+# (read 2026-11-24) says "Every new account includes 3M free serverless tokens every 30 days, after a card check
+# (nothing charged)", the models themselves being priced per token, and its limits page says up to 8 calls at
+# once per account, "no hidden quotas", and that an account whose allowance and balance are used up gets a 402
+# until it is topped up. The balance is prepaid and the free allowance is called a launch offer that may change,
+# so BUY NO CREDIT: any top-up turns the allowance into a balance that is spent. A card unlocks the allowance
+# once in 12 months and a prepaid card cannot. Its privacy policy says prompts are processed in memory, never
+# written to disk and never used to train a model, and its terms say not to share, publish or resell a key,
+# which a gateway of one's own, serving one household, is not read to do (not validated by AxForge). ONE account.
+# The container reads the key as "AXFORGE_API_KEY".
+Artificial_Intelligence_LiteLLM_AxForge_API_key: ""
 
 # GitHub Models retired 2026-07-30 (#109): every "github/*" entry of "LiteLLM_config.yaml.j2" that
 # used to read this key is commented out, so nothing consumes it any more. It is no longer a secret

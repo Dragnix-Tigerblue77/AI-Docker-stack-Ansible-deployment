@@ -35,7 +35,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
 
 ## Capacité gratuite
 
-Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile donne accès jusqu'à 237 575 requêtes par jour (dont 172 775 garanties ; 7 127 250 par mois, dont 5 183 250 garanties) et 2 293 273 866 jetons par jour (dont 936 552 746 garantis) ; à part : sans limite annoncée : Cent AI, OmniRoute ; chiffre inconnu : Vercel AI Gateway, Zai, Voyage AI.
+Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile donne accès jusqu'à 237 575 requêtes par jour (dont 172 775 garanties ; 7 127 250 par mois, dont 5 183 250 garanties) et 2 293 273 866 jetons par jour (dont 936 552 746 garantis) ; à part : sans limite annoncée : Cent AI, OmniRoute ; chiffre inconnu : Vercel AI Gateway, Zai, Voyage AI ; par mois : 3 000 000 jetons par mois de AxForge.
 
 La pile donne accès jusqu'à ces totaux, et chaque chiffre dit s'il est garanti ou variable. **Garanti** veut dire connu avec une bonne certitude, sauf changement du fournisseur : ce n'est pas un engagement de sa part. C'est toute limite que le fournisseur énonce pour notre compte, sur une page publique ou sur celle du compte, y compris un débit par minute ou par heure ramené à 24 h (la capacité est là, seul son usage suppose que la pile tourne sans arrêt), une limite par adresse IP (la pile n'en a qu'une) et une offre temporaire, dont les chiffres d'aujourd'hui sont repris et mis à jour plus tard. **Variable** ne vaut que dans trois cas : un fournisseur qui dit lui-même que sa limite change selon le modèle ou la charge, la part d'un débit de jetons que les requêtes du même modèle empêchent d'atteindre (seules les requêtes par jour × la fenêtre de contexte du modèle sont garanties), et un chiffre dont sa propre source dit qu'il peut ne pas être le nôtre. La raison de chacun est dans la colonne « Garanti ou variable, pourquoi ».
 
@@ -72,6 +72,7 @@ xychart-beta
 | ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | compte | — | — | — | — | — |  | aucune limite annoncée ; gratuit jusqu'à la fin de novembre, la suite est inconnue | 22/11/2026 | [registre](PROVIDERS.md#cent-ai--un-modèle-gratuit-jusquau-30-novembre-et-ce-qui-suit-est-inconnu) |
 | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | compte | 28 800 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h |  | ressource F0 : 0,5 million de caractères neuronaux par mois, une unité que le tableau ne compte pas, et 10 minutes d'audio au plus par requête ; les 20 requêtes par 60 secondes sont les « transactions » de la page des quotas | 24/11/2026 | [azure.microsoft.com](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/) |
 | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | modèle | — | — | — | — | — | 18 modèles routés | limite inconnue ; un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour la plupart des modèles courants, 50 millions pour les modèles de domaine plus anciens ; la page ne le donne pas par période, donc aucun chiffre n'est compté | 24/11/2026 | [docs.voyageai.com](https://docs.voyageai.com/docs/pricing) |
+| ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | compte | — | — | — | — | — |  | 3 000 000 jetons par mois ; 3 millions de jetons par période glissante de 30 jours pour tout le compte, après une vérification de carte sans débit ; 8 appels simultanés au plus ; la page dit « a launch offer » qui peut changer | 24/11/2026 | [axforge.ai](https://axforge.ai/pricing/) |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | compte | — | — | — | — | — |  | aucune limite annoncée ; agrégateur local sans quota à lui | 21/11/2026 | [registre](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés) |
 
 Payants, sans palier gratuit : ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral, ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek, ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic.
@@ -106,6 +107,7 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 | `Private-Data` | `Extraction` |
 | `Private-Data` | `Fiction` |
 | `Private-Data` | `LLM` |
+| `Private-Data` | `Rerank` |
 | `Private-Data` | `STT` |
 | `Private-Data` | `TTS` |
 | `Claude-Code` | `LLM` |
@@ -170,6 +172,9 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 | `gpt-5-2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 | `gpt-5-2-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
+| `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
+| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
 | `beam-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | — | — |
 | `nemotron-ultra-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | `high` | — |
 | `nemotron-ultra-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | `max` | — |
@@ -211,6 +216,9 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `ling-3-1-flash-1019-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 | `muse-spark-open-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 | `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
+| `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
+| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
 | `gemini-3-6-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gpt-5-2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 | `gpt-5-2-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
@@ -230,6 +238,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gpt-5-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 | `gpt-5-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 | `o4-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
 | `gpt-oss-120b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | défaut : medium | — |
 | `gpt-oss-120b-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | défaut : medium | — |
 | `gpt-oss-120b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
@@ -398,10 +407,12 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | défaut : max | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | défaut : high | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
 | `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | défaut : non-reasoning | — |
 | `gemini-3-6-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `laguna-xs-2-1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
@@ -431,10 +442,12 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | défaut : max | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | défaut : high | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
 | `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | défaut : non-reasoning | — |
 | `gemini-3-6-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `laguna-xs-2-1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
@@ -530,6 +543,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | `Artificial_Intelligence_LiteLLM_Anthropic_API_key` |
 | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `Artificial_Intelligence_LiteLLM_Azure_Speech_API_key` |
 | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `Artificial_Intelligence_LiteLLM_Voyage_AI_API_key` |
+| ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | `Artificial_Intelligence_LiteLLM_AxForge_API_key` |
 | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | sans clé |
 | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | sans clé |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | sans clé |
@@ -609,6 +623,11 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Voyage_AI_API_key`
 - Routeurs où il figure : —
 
+### ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge
+
+- Variable de la clé : `Artificial_Intelligence_LiteLLM_AxForge_API_key`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code`
+
 ### ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo
 
 - Variable de la clé : aucune, il est sans clé
@@ -631,7 +650,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (360 entrées)</summary>
+<summary>Le tableau des modèles (366 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -826,6 +845,12 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `arctic-embed-l-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nvclip-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `hy4-flash-cent-ai` | ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite` | — | 1 048 576 | — | — | — | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 262 144 | 65 536 | — | — | — |
+| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 500 000 | 65 536 | — | — | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 500 000 | 65 536 | — | — | — |
+| `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 262 144 | 65 536 | — | — | — |
+| `qwen3-embed-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
+| `bge-reranker-v2-m3-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | `rerank` | `Rerank`, `Private-Data` | — | — | — | — | — | — | — |
 | `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 32 768 | 32 768 | — | — | — |
@@ -1010,7 +1035,7 @@ Les chiffres sont ceux d'Artificial Analysis et d'Epoch AI : l'enregistrement et
 Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark data, CC BY 4.0.
 
 <details>
-<summary>Le tableau des scores (145 entrées)</summary>
+<summary>Le tableau des scores (149 entrées)</summary>
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1077,6 +1102,10 @@ Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark dat
 | `step-5-preview-nvidia` | `step-5` | 28,5 | 55,55 | — | — | — |
 | `gemma-3-12b-nvidia` | `gemma-3-12b` | — | 2,02 | — | — | — |
 | `gemma-3-4b-nvidia` | `gemma-3-4b` | — | 1,43 | — | — | — |
+| `qwen3-8-27b-axforge` | `qwen3-8-27b` | — | — | `Qwen 3.8 27B` | — | — |
+| `qwen3-8-flash-next-axforge` | `qwen3-8-flash-next` | — | — | — | — | — |
+| `glm-5-3-flash-axforge` | `glm-5-3-flash` | — | — | `GLM-5.3-Flash` | — | — |
+| `mimo-v2-6-flash-axforge` | `mimo-v2-6-flash` | — | — | — | — | — |
 | `muse-spark-open-vercel` | `muse-spark-open` | 24,9 | 8,51 | `Muse Spark Open` | 155,47 | — |
 | `inkling-2-small-vercel` | `inkling-2-small` | 30,7 | 44,87 | — | — | — |
 | `mimo-v2-6-flash-vercel` | `mimo-v2-6-flash` | 26,8 | 31,19 | — | — | — |

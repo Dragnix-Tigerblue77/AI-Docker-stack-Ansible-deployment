@@ -187,6 +187,9 @@ PROVIDER_COLOURS = {
     "Anthropic": "D97757",
     # The fill of the V, in www.voyageai.com/icon.svg.
     "Voyage_AI": "012E33",
+    # No colour: the logo, axforge.ai/assets/favicon.svg, is a glass cube of pale blues and white bands with no fill
+    # that is the main one.
+    "AxForge": NEUTRAL,
     # The fill of the square behind the mark, in kilo.ai/favicon/favicon.svg.
     "Kilo": "FFDD00",
     # The fill of the mark, "cls-1", in www.ovhcloud.com/icon.svg.
