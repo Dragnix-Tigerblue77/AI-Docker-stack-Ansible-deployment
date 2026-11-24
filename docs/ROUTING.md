@@ -61,7 +61,7 @@ Ce niveau n'est qu'une valeur par défaut : si un client envoie son propre nivea
 Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tous les types de modèles. La colonne « Comptée par » dit ce qui partage un même compteur : un modèle (ses entrées seules), un compte (toutes les entrées du fournisseur ensemble) ou une adresse IP. Les chiffres viennent du [registre des fournisseurs](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés), qui donne la page lue et sa date pour chacun ; ceux de Google sont ceux de la page des limites de Google AI Studio du projet de la passerelle, niveau sans frais, lue le 2026-11-22.
 
 <details open>
-<summary>Tableau : Fournisseur · Modèles · Limite gratuite · Comptée par · Remise à zéro (24 lignes)</summary>
+<summary>Tableau : Fournisseur · Modèles · Limite gratuite · Comptée par · Remise à zéro (25 lignes)</summary>
 
 | Fournisseur | Modèles | Limite gratuite | Comptée par | Remise à zéro |
 | --- | --- | --- | --- | --- |
@@ -158,7 +158,7 @@ Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Raisonnement long, le temps n'es
 Tête : `gemini-4-hydrogen`, au niveau `xhigh`, comme `Auto-Pro`. L'assistant de tous les jours : le meilleur score, au prix d'une attente plus longue.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (138 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (135 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -300,7 +300,7 @@ Tête : `gemini-4-hydrogen`, au niveau `xhigh`, comme `Auto-Pro`. L'assistant de
 Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 points par seconde d'attente, puis les membres sans indice, puis ceux qui partagent un quota.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (70 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (69 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -420,7 +420,7 @@ Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Classé par position de code (Ep
 Tête : `gemini-4-hydrogen`, au niveau `xhigh`. La cascade de `Auto-Code` sans les membres qui ne prennent pas les appels d'outils, dans le même ordre. Ses membres, et eux seuls, sont aussi dans le groupe d'accès `Claude-Code`, celui de la clé de l'agent : LiteLLM vérifie la clé avant chaque secours, et cette clé n'atteint ainsi que des modèles qui prennent les appels d'outils.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (20 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (19 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -472,7 +472,7 @@ Tête : `claude-fable-5-2-anthropic`. La dernière version de chaque gamme d'Ant
 Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les place, ou aucun routeur ne peut les tenir (un niveau sous ce que demande chaque routeur, un modèle de garde ou de traduction qui ne répond pas comme un modèle de conversation) ; elles sont dans la liste pour qu'une personne choisisse dans la liste entière. Ce sont les seules entrées d'un mode qui a un routeur à n'être dans aucune cascade : `check_compose_template.py` refuse toute autre, et `check_routing_document.py` vérifie que cette section liste exactement celles qu'il déclare.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (27 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (51 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -500,6 +500,30 @@ Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les 
 | 25 | `voxtral-mini-tts-mistral` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | — | synthèse vocale de Mistral : ses voix françaises se demandent par leur identifiant, ce que ne peut pas faire une cascade partagée avec les membres de Gemini, qui prennent les noms de voix d'OpenAI |
 | 26 | `orpheus-v1-english-groq` | ![Groq][badge-Groq] Groq | à la requête, 10 par minute et 100 par jour | défaut du fournisseur | — | — | synthèse vocale sans voix française, que demande `Auto-TTS` ; jamais essayée : aucune page lue ne confirme la route de LiteLLM pour cet identifiant |
 | 27 | `orpheus-arabic-saudi-groq` | ![Groq][badge-Groq] Groq | à la requête, 10 par minute et 100 par jour | défaut du fournisseur | — | — | synthèse vocale en arabe, sans voix française, mêmes raisons ; même quota que le précédent |
+| 28 | `fr-fr-alain-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 29 | `fr-fr-brigitte-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 30 | `fr-fr-celeste-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 31 | `fr-fr-claude-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 32 | `fr-fr-coralie-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 33 | `fr-fr-denise-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 34 | `fr-fr-eloise-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 35 | `fr-fr-jacqueline-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 36 | `fr-fr-jerome-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 37 | `fr-fr-josephine-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 38 | `fr-fr-maurice-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 39 | `fr-fr-yves-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 40 | `fr-fr-yvette-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 41 | `fr-fr-lucien-multilingual-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS`; voix multilingue, dont la page lue ne dit pas si elle est comptée comme une voix neuronale |
+| 42 | `fr-fr-remy-multilingual-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS`; voix multilingue, dont la page lue ne dit pas si elle est comptée comme une voix neuronale |
+| 43 | `fr-fr-vivienne-multilingual-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS`; voix multilingue, dont la page lue ne dit pas si elle est comptée comme une voix neuronale |
+| 44 | `fr-ca-antoine-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 45 | `fr-ca-jean-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 46 | `fr-ca-sylvie-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 47 | `fr-ca-thierry-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 48 | `fr-ch-ariane-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 49 | `fr-ch-fabrice-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 50 | `fr-be-charline-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
+| 51 | `fr-be-gerard-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
 
 </details>
 

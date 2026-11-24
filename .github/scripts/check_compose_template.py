@@ -2142,6 +2142,22 @@ OVHCLOUD_RELAY_SERVICE = "ovhcloud_relay"
 OVHCLOUD_RELAY_PORT = 8080
 OVHCLOUD_RELAY_BASE = f"http://{OVHCLOUD_RELAY_SERVICE}:{OVHCLOUD_RELAY_PORT}/v1"
 OVHCLOUD_DIRECT_BASE = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+
+# The French voices of Azure AI Speech other than the one "Auto-TTS" holds: they share one monthly allowance of
+# characters, so two of them behind one another would be no stand-in, and a person picks a voice by its name.
+LITELLM_CALLED_BY_NAME.update({
+    f"fr-{locale}-{voice}-azure": "a voice of Azure AI Speech, called by its name: the voices share one allowance of "
+                                  "characters, so none stands in for another in a cascade"
+    for locale, voices in (
+        ("fr", ("alain", "brigitte", "celeste", "claude", "coralie", "denise", "eloise", "jacqueline", "jerome",
+                "josephine", "maurice", "yves", "yvette", "lucien-multilingual", "remy-multilingual",
+                "vivienne-multilingual")),
+        ("ca", ("antoine", "jean", "sylvie", "thierry")),
+        ("ch", ("ariane", "fabrice")),
+        ("be", ("charline", "gerard")),
+    ) for voice in voices
+})
+
 # The bases of the keyless gateways, which an entry reaches with a literal marker as its key. OVHcloud's is the
 # relay's, and the entry never names the endpoint itself.
 LITELLM_KEYLESS_BASES = {
