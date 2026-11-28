@@ -5,7 +5,7 @@
 # mean two different verdicts on one same file. Dependabot (pip ecosystem) keeps them up to date; it
 # is ".github/dependabot.yml" that asks it to, and without that file nothing would move.
 ansible-core==2.22.0
-ansible-lint==26.11.0
+ansible-lint==26.11.1
 yamllint==1.38.0
 
 # Checks that every file carries a copyright line and an SPDX identifier, and that every identifier
@@ -25,7 +25,7 @@ reuse==6.3.0
 # ".github/scripts/check_required_checks.py" reads the workflows with it too, since it was already
 # paid for, and "check_LiteLLM_model_drift.py" the model list; that one's weekly workflow installs
 # this pin and the next one, each read from its line.
-PyYAML==6.0.3
+PyYAML==6.0.4
 
 # The Python SDK that the modules of "community.docker" reach the Docker Engine API through. The role
 # needs it on the MANAGED NODE (README, "Prérequis"); it is listed here because the "role run" jobs of
