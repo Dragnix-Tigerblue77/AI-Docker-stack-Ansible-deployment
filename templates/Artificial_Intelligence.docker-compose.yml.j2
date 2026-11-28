@@ -773,6 +773,11 @@ services:
       # it would be the alias, whose cascade can take longer than the 60 s Claude Code waits for each answer
       # before it refuses the action.
       CLAUDE_CODE_AUTO_MODE_MODEL: {{ Artificial_Intelligence_Claude_code_auto_mode_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      # Behind a gateway, Claude Code first asks the server to review those actions inside its model
+      # requests, which no model behind LiteLLM does: it then falls back to the router above, but only after
+      # holding the first such action on a notice about classifier charges until someone answers it. "0"
+      # sends every review to the router from the start.
+      CLAUDE_CODE_AUTO_MODE_SERVER: "0"
       # The alias resolves to a model Claude Code does not recognise by name, so its own context
       # window enforcement -- built around the models it DOES know -- has to be told what to allow
       # rather than refusing an unrecognised one outright.

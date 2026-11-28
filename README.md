@@ -2346,6 +2346,12 @@ et le rôle ajoute ce nom à la liste blanche de la clé quelle que soit `Artifi
 La clé n'atteint que la tête de ce routeur, ses autres membres n'étant pas du groupe `Claude-Code` : une fois le
 quota gratuit de cette tête épuisé, les actions à juger sont refusées jusqu'à ce qu'il revienne, jamais lancées sans
 avis. Ce n'est pas un modèle Claude, le seul genre qu'Anthropic prend en charge pour ce rôle, et il juge moins finement.
+Le bloc pose aussi `CLAUDE_CODE_AUTO_MODE_SERVER` à `"0"`. Derrière une passerelle, Claude Code demande d'abord au serveur de
+juger ces actions dans ses propres requêtes au modèle (le champ `safeguards`), ce qu'aucun modèle derrière LiteLLM ne
+fait ; il se rabat alors sur le routeur ci-dessus, mais une session interactive retient d'abord la première action à
+juger derrière un avis sur la facturation des requêtes du classificateur, jusqu'à ce qu'on le valide (Entrée), ou
+l'interrompt (Échap). L'avis ne revient pas une fois validé, la réponse étant gardée dans `~/.claude.json`, donc dans le
+volume du répertoire personnel. Avec `"0"`, ni champ `safeguards` ni avis : chaque jugement part vers le routeur.
 Ces comportements ont été mesurés avec Claude Code 2.1.326 face à une passerelle simulée, pas face à LiteLLM ni à un
 vrai modèle.
 

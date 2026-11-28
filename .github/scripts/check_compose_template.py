@@ -233,6 +233,9 @@ CLAUDE_CODE_MODEL_ENVIRONMENT = (
 # the alias's cascade can keep waiting past the 60 s Claude Code gives that answer before it refuses the action.
 CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE = "Artificial_Intelligence_Claude_code_auto_mode_model"
 CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT = "CLAUDE_CODE_AUTO_MODE_MODEL"
+# And what keeps that router the one asked: without "0", Claude Code first asks for a review no model behind the
+# gateway gives, and holds the first action it would judge on a notice until someone answers it.
+CLAUDE_CODE_AUTO_MODE_SERVER_ENVIRONMENT = ("CLAUDE_CODE_AUTO_MODE_SERVER", "0")
 # The two rendered states the token is judged between, named once: a label written twice is one that can
 # drift apart, and "main" would then skip the comparison without a word.
 CLAUDE_CODE_STATE = "Claude Code agent enabled"
@@ -738,7 +741,8 @@ def check_agent_auto_mode_model(document, state, expected, failures):
     """Hold the agent's environment to naming, as `expected`, the router auto mode asks whether an action may run.
 
     Without the variable, auto mode asks the Sonnet variable, which holds the alias. `expected` is what the parsed
-    document holds, a "$" doubled, as for the alias.
+    document holds, a "$" doubled, as for the alias. The server review stays off beside it, or that router is only
+    asked once Claude Code has given up on a review the gateway never returns.
     """
     if CLAUDE_CODE_SERVICE not in mapping(document, "services"):
         failures.append(f"[{state}] service {CLAUDE_CODE_SERVICE!r} is not rendered: its auto mode model cannot be judged")
@@ -753,6 +757,13 @@ def check_agent_auto_mode_model(document, state, expected, failures):
         failures.append(
             f"[{state}] {CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT} is {value!r} in the agent's environment, "
             f"expected {CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE}, {expected!r}"
+        )
+    key, wanted = CLAUDE_CODE_AUTO_MODE_SERVER_ENVIRONMENT
+    if agent_environment(document).get(key) != wanted:
+        failures.append(
+            f"[{state}] {key} is {agent_environment(document).get(key)!r} in the agent's environment, expected "
+            f"{wanted!r}: Claude Code would first ask for a review no model behind the gateway gives, and hold the "
+            "first action it judges on a notice until someone answers it"
         )
 
 
@@ -1830,15 +1841,26 @@ AGENT_MODEL_CASES = [
 
 # (name, document, the router auto mode asks, expected substring or None).
 _AGENT_AUTO_MODE_MODEL = "flash-lite"
+_AGENT_AUTO_MODE = {CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: _AGENT_AUTO_MODE_MODEL,
+                    CLAUDE_CODE_AUTO_MODE_SERVER_ENVIRONMENT[0]: CLAUDE_CODE_AUTO_MODE_SERVER_ENVIRONMENT[1]}
 AGENT_AUTO_MODE_MODEL_CASES = [
-    ("the router written", agent({**_AGENT_ENVIRONMENT, CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: _AGENT_AUTO_MODE_MODEL}),
+    ("the router written, the server review off", agent({**_AGENT_ENVIRONMENT, **_AGENT_AUTO_MODE}),
      _AGENT_AUTO_MODE_MODEL, None),
-    ("the variable missing, so auto mode asks the alias", agent(_AGENT_ENVIRONMENT), _AGENT_AUTO_MODE_MODEL,
+    ("the router missing, so auto mode asks the alias",
+     agent({**_AGENT_ENVIRONMENT, CLAUDE_CODE_AUTO_MODE_SERVER_ENVIRONMENT[0]: "0"}), _AGENT_AUTO_MODE_MODEL,
      "CLAUDE_CODE_AUTO_MODE_MODEL is missing"),
-    ("the alias written instead", agent({**_AGENT_ENVIRONMENT, CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: _AGENT_ALIAS}),
+    ("the alias written instead",
+     agent({**_AGENT_ENVIRONMENT, **_AGENT_AUTO_MODE, CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: _AGENT_ALIAS}),
      _AGENT_AUTO_MODE_MODEL, "CLAUDE_CODE_AUTO_MODE_MODEL is 'claude-code'"),
-    ("a '$' arrived single", agent({**_AGENT_ENVIRONMENT, CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: "a$b"}), "a$$b",
+    ("a '$' arrived single",
+     agent({**_AGENT_ENVIRONMENT, **_AGENT_AUTO_MODE, CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: "a$b"}), "a$$b",
      "CLAUDE_CODE_AUTO_MODE_MODEL is 'a$b'"),
+    ("the server review left on",
+     agent({**_AGENT_ENVIRONMENT, CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: _AGENT_AUTO_MODE_MODEL}),
+     _AGENT_AUTO_MODE_MODEL, "CLAUDE_CODE_AUTO_MODE_SERVER is None"),
+    ("the server review asked for",
+     agent({**_AGENT_ENVIRONMENT, **_AGENT_AUTO_MODE, CLAUDE_CODE_AUTO_MODE_SERVER_ENVIRONMENT[0]: "1"}),
+     _AGENT_AUTO_MODE_MODEL, "CLAUDE_CODE_AUTO_MODE_SERVER is '1'"),
     ("the agent not rendered", {"services": {}}, _AGENT_AUTO_MODE_MODEL, "service 'claude_code' is not rendered"),
 ]
 
