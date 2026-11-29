@@ -491,7 +491,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 Un fournisseur est celui que lit l'entrée : la clé dont la variable est donnée, ou une passerelle qui n'en demande aucune. Un fournisseur dont la clé n'est pas donnée n'a aucune entrée dans la configuration rendue. La couleur de la pastille est celle du logo du fournisseur, et le générateur dit d'où chacune vient.
 
-Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de ROUTAGE.md](../ROUTAGE.md#les-limites-gratuites-des-fournisseurs), et ce catalogue n'en garde pas de copie. Celles que le modèle de configuration fixe à une entrée, `rpm`, `tpm` et `rpd`, sont dans le tableau des modèles.
+Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs), et ce catalogue n'en garde pas de copie. Celles que le modèle de configuration fixe à une entrée, `rpm`, `tpm` et `rpd`, sont dans le tableau des modèles.
 
 | Fournisseur | Variable de la clé |
 | --- | --- |
@@ -596,7 +596,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 
 ## Les modèles
 
-Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTAGE.md](../ROUTAGE.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section qui suit.
+Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section qui suit.
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

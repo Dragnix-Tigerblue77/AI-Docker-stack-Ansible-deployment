@@ -11,7 +11,7 @@ What the gateway serves is spread over three places: the model list and the casc
 router contracts in ".github/LiteLLM_router_contracts.yaml". A person who wants the picture, which groups exist,
 which routers there are and what is in them, which provider holds which entries, has to read all three. An
 overview written by hand is true on the day it is written and false the day after a model is added, which is what
-"ROUTAGE.md" accepts for the reasons it gives. This one is generated, so that it cannot drift: the CI refuses a copy
+"docs/ROUTING.md" accepts for the reasons it gives. This one is generated, so that it cannot drift: the CI refuses a copy
 that is not what the sources produce.
 
 WHAT IT WRITES
@@ -30,7 +30,7 @@ sections:
 3. The providers: a badge in the colour of the provider's logo (GitHub strips colour from Markdown, so the colour is
    in a picture of the badge service, once in the table and once at the head of the provider's section, and never
    on a row of a model, where hundreds of pictures would slow the page), the key variable (or none) and the routers
-   it appears in. Its free limits are in "ROUTAGE.md", whose table is linked and not copied; "--check" holds its
+   it appears in. Its free limits are in "docs/ROUTING.md", whose table is linked and not copied; "--check" holds its
    heading to be there.
 4. The models: one row per entry of the model list with its provider, type, groups, routers, the level of
    reasoning (the static "reasoning_effort" of the template, else the level the contracts say the provider calls it
@@ -51,12 +51,12 @@ the file steers no routing and says nothing.
 
 WHAT IT DELIBERATELY DOES NOT WRITE
 -----------------------------------
-No figure no source holds: a dash. No offer or quota prose of its own, since "ROUTAGE.md" keeps the free limits of the
+No figure no source holds: a dash. No offer or quota prose of its own, since "docs/ROUTING.md" keeps the free limits of the
 providers with the page read and its day. Nothing is dated by the day it was generated, so that the same sources give
 the same bytes on any day: the only days in the file are those of the figures file.
 
 A row is one fact about one thing and no count, no total and no number of rank is written, so that an entry that goes
-takes its rows and nothing else of the file changes; the order of a cascade is the order of its rows, and "ROUTAGE.md"
+takes its rows and nothing else of the file changes; the order of a cascade is the order of its rows, and "docs/ROUTING.md"
 keeps the ranks. Nothing relies on that any more, since the gate that merges the deletion pull request lets the catalogue
 change by whatever lines and trusts the check below instead, but a deletion that only removes lines is a diff a person
 reads in a minute.
@@ -109,9 +109,10 @@ NAMED_FALLBACKS = "Les entrées qui ont un repli"
 SCORES_TITLE = "Les scores d'Artificial Analysis et d'Epoch AI"
 # Where the free limits of every provider are written once, with the page read and its day: the catalogue links to
 # it and keeps no copy. "--check" holds the heading to be there, so that the link cannot die unseen.
-LIMITS_FILE = "ROUTAGE.md"
+LIMITS_FILE = "docs/ROUTING.md"
+LIMITS_NAME = "ROUTING.md"
 LIMITS_HEADING = "Les limites gratuites des fournisseurs"
-LIMITS_LINK = "../%s#%s" % (LIMITS_FILE, "les-limites-gratuites-des-fournisseurs")
+LIMITS_LINK = "%s#%s" % (LIMITS_NAME, "les-limites-gratuites-des-fournisseurs")
 SCORES = drift.SCORES
 NO_VALUE = "—"
 # What an entry that calls no provider is shown as: the entry that picks a router.
@@ -505,7 +506,7 @@ def providers_section(document, entries, contracts):
         "rendue. La couleur de la pastille est celle du logo du fournisseur, et le générateur dit d'où chacune vient.\n\n"
         "Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de %s](%s), "
         "et ce catalogue n'en garde pas de copie. Celles que le modèle de configuration fixe à une entrée, `rpm`, "
-        "`tpm` et `rpd`, sont dans le tableau des modèles.\n\n" % (LIMITS_FILE, LIMITS_LINK)
+        "`tpm` et `rpd`, sont dans le tableau des modèles.\n\n" % (LIMITS_NAME, LIMITS_LINK)
         + table(("Fournisseur", "Variable de la clé"), rows)
     )
     for name in names:
@@ -605,7 +606,7 @@ def models_section(document, entries, contracts, scores):
         "des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune "
         "source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur "
         "entier sont dans [le tableau de %s](%s). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section "
-        "qui suit.\n\n" % (LIMITS_FILE, LIMITS_LINK)
+        "qui suit.\n\n" % (LIMITS_NAME, LIMITS_LINK)
         + table(("Entrée", "Fournisseur", "Type", "Groupes", "Routeurs", "Niveau", "Contexte", "Sortie max",
                  "rpm", "tpm", "rpd"), rows)
     )
@@ -830,7 +831,7 @@ def selftest_cases():
          lambda: next((name for name in list(compose.LITELLM_PROVIDERS) + list(compose.LITELLM_KEYLESS_BASES) + ["OmniRoute"]
                        if not re.fullmatch(r"[0-9A-F]{6}", PROVIDER_COLOURS.get(name, ""))), None)),
         ("the limits of the providers are a link and no copy, and the quotas of an entry are columns",
-         lambda: expect(good, "[le tableau de ROUTAGE.md](../ROUTAGE.md#les-limites-gratuites-des-fournisseurs)",
+         lambda: expect(good, "[le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs)",
                         "| rpm | tpm | rpd |", "| 5 | 250\u202f000 | 20 |") if "a declared quota" not in good
          else "the catalogue copies a quota of the contracts"),
         ("the heading the catalogue links to is the one the routing document has, and a missing one is refused",

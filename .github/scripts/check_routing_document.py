@@ -2,11 +2,11 @@
 # SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 
-"""Refuse "ROUTAGE.md" when it says something the LiteLLM template does not.
+"""Refuse "docs/ROUTING.md" when it says something the LiteLLM template does not.
 
 WHY THIS CHECK EXISTS
 ---------------------
-"ROUTAGE.md" is kept by hand: it records which model sits where in each router, at which reasoning
+"docs/ROUTING.md" is kept by hand: it records which model sits where in each router, at which reasoning
 level and why. A document nobody holds to the template is true on the day it is written and false the
 day after, silently, and its readers are the people who decide what to change next. The two things in
 it that the template can contradict are the ones this check holds it to; the figures and the reasons
@@ -62,7 +62,7 @@ import check_LiteLLM_model_drift as drift  # noqa: E402  (the one place that kno
 import check_compose_template  # noqa: E402  (the one place that declares the entries called by name)
 
 ROOT = Path(__file__).resolve().parents[2]
-DOCUMENT = ROOT / "ROUTAGE.md"
+DOCUMENT = ROOT / "docs" / "ROUTING.md"
 TEMPLATE = drift.CONFIG
 ROUTERS = tuple(router for router, _ in drift.RANKING_ROUTERS)
 NAMED_SECTION = "Entrées appelées par leur nom"
@@ -396,24 +396,24 @@ def main(argv=None):
         template_text = TEMPLATE.read_bytes().decode("utf-8")
         document_text = DOCUMENT.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError) as error:
-        print("%s: unreadable (%s)." % ("ROUTAGE.md or the template", error.__class__.__name__))
+        print("%s: unreadable (%s)." % ("docs/ROUTING.md or the template", error.__class__.__name__))
         return 2
     status, problems, notices = check(template_text, document_text)
     if status == 2:
         print("The template cannot be read: %s" % problems[0])
         return 2
     if problems:
-        print("Routing document: %d problem(s) in ROUTAGE.md.\n" % len(problems))
+        print("Routing document: %d problem(s) in docs/ROUTING.md.\n" % len(problems))
         for problem in problems:
             print("- " + problem)
-        print("\nROUTAGE.md is kept by hand: edit it to say what the template says (see this check's docstring).")
+        print("\ndocs/ROUTING.md is kept by hand: edit it to say what the template says (see this check's docstring).")
         return 1
     for notice in notices:
         print("Notice: " + notice)
     template, _ = drift.read_template(template_text)
     lists = drift.fallback_lists(template["document"])
     fixed = sum(1 for entry in template["active"] if entry["item"].get("litellm_params", {}).get("reasoning_effort") is not None)
-    print("Routing document: ROUTAGE.md holds the cascade of each of the %d routers of the template, in its order, "
+    print("Routing document: docs/ROUTING.md holds the cascade of each of the %d routers of the template, in its order, "
           "and the %d static levels the template sets."
           % (sum(1 for router in ROUTERS if (drift.CONTRACT_FALLBACKS, router) in lists), fixed))
     return 0

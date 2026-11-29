@@ -98,7 +98,7 @@ Every entry of a mode that has a router (text, speech to text, speech, decisions
 apart) has to be a member of a cascade or the target of an alias: a model that can be called is routed, and one
 that cannot is deleted or commented out with its reason. The entries called by name on purpose are declared in
 "LITELLM_CALLED_BY_NAME", each with its reason, and an entry declared there that a router reaches is refused as
-well; "check_routing_document.py" holds the set to the section of "ROUTAGE.md" that lists them. An embedding model,
+well; "check_routing_document.py" holds the set to the section of "docs/ROUTING.md" that lists them. An embedding model,
 which no router serves and which is addressed by its own name alone, and any other mode the gateway has no router
 for, are exempt.
 
@@ -2093,7 +2093,7 @@ LITELLM_TIER_ROUTER_SETTINGS = {"max_tokens_from_tier_model": False, "context_co
 
 # The entries of a mode that has a router which are in no cascade and behind no alias on purpose, each with its
 # reason: the models of a router are the ones it serves, and an entry no router reaches is a model nobody is given
-# unless they name it. "check_routing_document.py" holds this set to the section of "ROUTAGE.md" that lists them.
+# unless they name it. "check_routing_document.py" holds this set to the section of "docs/ROUTING.md" that lists them.
 LITELLM_CALLED_BY_NAME = {
     "gemini-flash-latest": "an alias Google moves to the latest Flash release, with no quota stated for it, kept for "
                            "whoever wants to follow releases without editing the file",
@@ -2817,7 +2817,7 @@ def check_litellm_config(document, keys, failures):
             failures.append(
                 f"[{state}] the entry {name!r} is declared as called by name and a cascade or an alias reaches it: "
                 "it belongs to that router, so take it out of LITELLM_CALLED_BY_NAME and out of the section of "
-                "ROUTAGE.md that lists the entries called by name"
+                "docs/ROUTING.md that lists the entries called by name"
             )
         elif name not in LITELLM_CALLED_BY_NAME and name not in reached:
             failures.append(
@@ -3179,7 +3179,7 @@ def check_litellm_configs(failures):
         if name not in named:
             failures.append(
                 f"[LiteLLM config] LITELLM_CALLED_BY_NAME declares {name!r}, which no rendering has as an entry: "
-                "drop it from the set, and from the section of ROUTAGE.md that lists the entries called by name"
+                "drop it from the set, and from the section of docs/ROUTING.md that lists the entries called by name"
             )
     for switch in (False, True):
         try:
