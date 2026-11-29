@@ -227,7 +227,7 @@ services:
 
     healthcheck:
       # "redis-cli" ships with the image, so this needs nothing it does not already have -- unlike
-      # Qdrant (#3) or OmniRoute (#73), where the same reasoning ruled a healthcheck OUT instead.
+      # OmniRoute (#73), where the same reasoning ruled a healthcheck OUT instead.
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
@@ -573,13 +573,19 @@ services:
     # the internal network -- unlike LiteLLM's "/ui" or OmniRoute's dashboard, nothing here is meant
     # for a human browser.
 
-    # No "healthcheck:" here, deliberately, per the template's own model below ("only write one to do
-    # better, not to do the same"): the official image ships neither a HEALTHCHECK of its own nor a
-    # shell tool to call one with -- no "curl", no interpreter, by design (an intentional hardening
-    # upstream, not an oversight). A "CMD" naming a binary that is not there would fail on every
-    # single check, marking the service permanently unhealthy for a reason that has nothing to do
-    # with Qdrant itself. "/livez" stays reachable unauthenticated for whoever adds one later once an
-    # HTTP-capable sidecar exists to call it.
+    healthcheck:
+      # The image ships no "curl" and no interpreter, but it is a Debian slim one, so "bash" is there and
+      # its "/dev/tcp" opens the connection: a plain GET on "/readyz", which answers without the API key
+      # and 200 only once every shard is ready. The "$$" is Compose's escape for a literal "$".
+      test:
+        - "CMD"
+        - "bash"
+        - "-c"
+        - "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3 && read -r -t 3 status <&3 && [[ $$status == *' 200 '* ]]"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
 
     deploy:
       restart_policy:

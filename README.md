@@ -264,11 +264,7 @@ demande une dimension de vecteur, et cette dimension dépend du modèle d'embedd
 encore choisi -- en créer une maintenant serait deviner, exactement le genre de désalignement
 silencieux que #3 met en garde contre. #21 crée les collections une fois le modèle choisi.
 
-**Aucun `healthcheck:` ici, et c'est délibéré.** L'image officielle n'embarque ni sonde propre ni
-outil pour en écrire une -- pas de `curl`, pas d'interpréteur, un durcissement amont volontaire, pas
-un oubli. Un `CMD` qui nomme un binaire absent échouerait à chaque contrôle, rendant le service
-*unhealthy* en permanence pour une raison étrangère à Qdrant lui-même -- exactement le piège que le
-modèle commenté du template met en garde contre.
+**La sonde est une commande `bash`, faute de `curl` et d'interpréteur.** L'image officielle n'embarque aucun des deux, mais c'est une Debian slim : `bash` y est, et son `/dev/tcp` ouvre la connexion. La commande envoie un `GET /readyz` sur `127.0.0.1:6333` et n'est vraie que sur un `200`, c'est-à-dire quand tous les fragments sont prêts. `/readyz` répond sans clé d'API, même quand `Artificial_Intelligence_Qdrant_API_key` est posée : la clé n'apparaît donc pas dans la sonde, ni dans `docker inspect`.
 
 ## LibreChat -- l'interface humaine du stack Artificial Intelligence (#76)
 

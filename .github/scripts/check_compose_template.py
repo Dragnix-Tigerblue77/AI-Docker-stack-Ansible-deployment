@@ -196,9 +196,6 @@ MEMORY_LIMIT_FORM = re.compile(r"^[1-9][0-9]*[bkmgBKMG]?$")
 # image ships a probe of its own, Docker inherits it and the service needs no key; that is a reason of the same
 # kind and goes here the same way.
 NO_HEALTHCHECK = {
-    "qdrant": "the official image ships no probe of its own and no tool to write one with (no curl, no "
-              "interpreter), so a command naming a binary that is not there would mark the service unhealthy "
-              "for a reason that has nothing to do with Qdrant",
     "claude_code": "a command line tool held open for 'docker exec', with no server and no port: there is "
                    "nothing for a probe to ask it, and its image ships none",
 }
@@ -1420,8 +1417,8 @@ CONVENTION_CASES = [
     # Any value of the key is a decision, the probe's quality being nobody's to judge from the text.
     ("healthcheck disabled", {"services": {"svc": service(healthcheck={"disable": True})}}, None),
     ("healthcheck NONE", {"services": {"svc": service(healthcheck={"test": ["NONE"]})}}, None),
-    ("listed service with no healthcheck", {"services": {"qdrant": service(healthcheck=_ABSENT)}}, None),
-    ("listed service that has a healthcheck", {"services": {"qdrant": service()}},
+    ("listed service with no healthcheck", {"services": {"claude_code": service(healthcheck=_ABSENT)}}, None),
+    ("listed service that has a healthcheck", {"services": {"claude_code": service()}},
      "declares a healthcheck but is listed in NO_HEALTHCHECK"),
     # A build context beside an image name. Refused in each spelling Compose accepts, because the
     # check reads the key and not what it holds.
@@ -1479,9 +1476,9 @@ CONVENTION_CASES = [
 # (name, the rendered states, expected substring or None). The agent is left out of one state and in another.
 NO_HEALTHCHECK_TABLE_CASES = [
     ("every entry rendered in some state",
-     [{"services": {"qdrant": service(), "claude_code": service()}}, {"services": {"qdrant": service()}}], None),
+     [{"services": {"svc": service(), "claude_code": service()}}, {"services": {"svc": service()}}], None),
     ("an entry no state renders",
-     [{"services": {"qdrant": service()}}, {"services": {"qdrant": service()}}],
+     [{"services": {"svc": service()}}, {"services": {"svc": service()}}],
      "NO_HEALTHCHECK names 'claude_code', which no render of the template has as a service"),
     ("no state at all", [], "NO_HEALTHCHECK names"),
     ("a state with services written empty", [{"services": None}], "NO_HEALTHCHECK names"),
