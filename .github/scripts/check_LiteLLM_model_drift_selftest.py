@@ -9076,6 +9076,9 @@ def sheet_answers(openrouter=None, gemini=None, mistral=None, groq=None, cloudfl
     answers["groq"] = {"data": [dict({"id": "vendor/fast", "active": True}, **(groq or {}))]}
     answers["cloudflare"] = [{"result": [dict(cloudflare_model("@cf/vendor/seeing-9"), **(cloudflare or {}))],
                               "success": True}]
+    # Azure AI Speech answers a list of voices, and an empty one is a failed read: it lists one voice of no locale
+    # served, which proposes nothing, as the others list nothing.
+    answers["azurespeech"] = [azure_voice("en-US-NoneNeural")]
     return answers
 
 
