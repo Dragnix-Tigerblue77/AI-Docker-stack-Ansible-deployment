@@ -32,31 +32,36 @@
   'Vercel_AI_Gateway': Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key is string and Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key | length > 0,
   'Anthropic': Artificial_Intelligence_LiteLLM_Anthropic_API_key is string and Artificial_Intelligence_LiteLLM_Anthropic_API_key | length > 0,
   'Azure_Speech': Artificial_Intelligence_LiteLLM_Azure_Speech_API_key is string and Artificial_Intelligence_LiteLLM_Azure_Speech_API_key | length > 0,
-  'Voyage_AI': Artificial_Intelligence_LiteLLM_Voyage_AI_API_key is string and Artificial_Intelligence_LiteLLM_Voyage_AI_API_key | length > 0
+  'Voyage_AI': Artificial_Intelligence_LiteLLM_Voyage_AI_API_key is string and Artificial_Intelligence_LiteLLM_Voyage_AI_API_key | length > 0,
+  'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
 # by the way the names are built (the proxy accepts a name only if it is a model_list entry or an alias, so a
 # router that exists as a cascade alone would be refused). A router is left out when no model of its cascade
-# has a key or needs none, which "Auto-Claude-Code" and the two audio routers can come to. "check_compose_template.py" renders the file for
-# sets of keys that cover every case of the keys one condition reads, and holds each alias to the first member of its cascade. Kilo's members sit ahead of
+# has a key or needs none, which "Auto-Claude-Code" and the two audio routers can come to. The cascade of a router is
+# written head first and rendered without its head, for the reason given above "fallbacks". "check_compose_template.py"
+# renders the file for sets of keys that cover every case of the keys one condition reads, and holds each alias to the
+# first member of its cascade as written, and the cascade it renders to the others. Kilo's members sit ahead of
 # the paid providers in "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite", and OmniRoute's behind them, so none of those ever
 # heads one of the three, and Kilo heads "Auto-Flash-Lite" when neither Gemini nor OpenRouter has a key: the table
 # below stops at Kilo. OVHcloud's sit behind every other free member of "Auto-Pro",
 # "Auto-Flash", "Auto-Flash-Lite" and "Auto-Code", ahead of the paid ones, so they head "Auto-Code" when no keyed free provider
 # does. Requesty's members sit behind their OpenRouter twins, in the same routers as those twins.
 # Cent AI's sit behind Kilo's in "Auto-Pro" and "Auto-Flash", and among the last of "Auto-Flash-Lite", and in no other
-# router, so it heads none. Aion Labs' sit in "Auto-Fiction" and in no other router, which they alone make up, so
+# router, so it heads none. AxForge's sit among NVIDIA's by their figures in "Auto-Pro", "Auto-Flash", "Auto-Code" and
+# "Auto-Claude-Code", right behind the NVIDIA twin where there is one, so they head those routers when no earlier provider has
+# a key. Aion Labs' sit in "Auto-Fiction" and in no other router, which they alone make up, so
 # it heads that one and no other. Vercel AI Gateway's sit by their figures, in "Auto-Pro" and "Auto-Flash" right behind
 # Gemini 3.8 Flash and ahead of the first of Groq's, so it heads both when neither Gemini nor NVIDIA has a key; in
 # "Auto-Flash-Lite" they sit behind their twins, and in no other router. Anthropic's sit in "Auto-Paid" and in no other
 # router, which they alone make up, so it heads that one and no other.
 {% set head = {
-  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'beam-kilo',
-  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'gemma-4-31b-free' if has.OpenRouter else 'gemma-4-31b-requesty' if has.Requesty else 'particle-1-kilo',
+  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'beam-kilo',
+  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'gemma-4-31b-free' if has.OpenRouter else 'gemma-4-31b-requesty' if has.Requesty else 'particle-1-kilo',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
-  'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'deepseek-v4-1-flash-ovh',
-  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else false,
+  'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'deepseek-v4-1-flash-ovh',
+  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else 'fr-fr-henri-azure' if has.Azure_Speech else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else false,
@@ -169,6 +174,12 @@ credential_list:
     credential_values:
       api_key: "os.environ/VOYAGE_API_KEY"
 {% endif %}
+{% if has.AxForge %}
+  - credential_name: axforge
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/AXFORGE_API_KEY"
+{% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
   #   credential_info: {}
@@ -203,7 +214,9 @@ credential_list:
 # left out. Read 2026-11-24 from: Gemini "ai.google.dev/gemini-api/docs/models/<model>" and, for Gemma,
 # "ai.google.dev/gemma/docs/core"; Groq "console.groq.com/docs/model/<id>"; Cloudflare
 # "developers.cloudflare.com/workers-ai/models/<slug>/"; OpenRouter, Kilo, Requesty, OVHcloud and Aion Labs, the
-# "/models" list of their API ("openrouter.ai/api/v1/models" and the same path on the others' "api_base");
+# "/models" list of their API ("openrouter.ai/api/v1/models" and the same path on the others' "api_base"), AxForge's
+# public catalogue ("api.axforge.ai/v1/public/models", which gives each chat model its window, its longest answer and
+# whether it reads images);
 # NVIDIA "build.nvidia.com/<publisher>/<model>/modelcard"; Mistral "docs.mistral.ai/models/<model>.md"; DeepSeek
 # "api-docs.deepseek.com/quick_start/pricing"; Z AI "docs.z.ai/guides/llm/glm-4.7" and, for GLM-4.5-Flash, "docs.z.ai/guides/llm/glm-4.5"; Cent AI "cent-ai.dev/models"; Vercel AI Gateway
 # "ai-gateway.vercel.sh/v1/models", the "context_window" and "max_tokens" of each model; Anthropic
@@ -217,8 +230,8 @@ credential_list:
 # other group is a label and no key is ever given it. The routers are in no group and their cascades mix
 # both, so such a key must not be given a router. The provider decides it, in "check_compose_template.py", with the
 # reason and the page read.
-# The members of "Auto-Claude-Code" are also in "Claude-Code", written last, after their data group, and no other
-# entry is: the agent's key holds that group, since LiteLLM checks the calling key before each fallback and skips a member it does not allow, and the
+# The members of "Auto-Claude-Code", its head included, are also in "Claude-Code", written last, after their data
+# group, and no other entry is: the agent's key holds that group, since LiteLLM checks the calling key before each fallback and skips a member it does not allow, and the
 # cascade's members are the models that take strict tool calls on enough context, which the agent cannot do without.
 # An "openai/" entry also sets "max_retries: 0", which "check_compose_template.py" requires. The OpenAI client under
 # LiteLLM retries a failed or timed-out call twice by itself, out of the router's sight and below its "num_retries" of
@@ -3226,6 +3239,135 @@ model_list:
 
 {% endif %}
 
+{% if has.AxForge %}
+  # ============================================================================
+  # AxForge ("openai/" through its OpenAI-compatible endpoint, chat models served from Stockholm)
+  #
+  # Checked 2026-11-24. AxForge's public catalogue, "api.axforge.ai/v1/public/models" (no key), lists its chat
+  # models beside its embedding, rerank, speech, image, OCR and decision ones, and its LiteLLM page
+  # ("dev.axforge.ai/docs/connect/litellm/") gives the form of an entry: "openai/<id>" with "api_base"
+  # "https://api.axforge.ai/v1", the key read from the environment. LiteLLM has no provider of that name, so the
+  # prefix is cut once and the id reaches AxForge as written. No call was made while writing this, there being no
+  # key: the form is the one of the provider's own page, and "tools" below is what its catalogue declares.
+  #
+  # The free tier is the allowance of the whole account, not a price of a model: "Every new account includes 3M
+  # free serverless tokens every 30 days, after a card check (nothing charged)" ("axforge.ai/pricing/"), the
+  # models being listed at 0.12 euro per million input tokens and 0.62 output. The check is a card on Stripe's page,
+  # a card unlocks the allowance once in 12 months and a prepaid one cannot, and the terms ("axforge.ai/terms.html",
+  # of 2026-11-21) call the allowance "a launch offer" that "may change with notice on the pricing page". Beyond it
+  # the balance is prepaid, and a call is answered 402 ("insufficient_quota") once allowance and balance are used up,
+  # so the spend stays at zero while no credit is bought: give the account none, since a top-up would be spent.
+  # A free account runs one call at a time, after paying customers' calls (its console, 2026-11-29), though the
+  # errors and limits page says 8 per account and "no hidden quotas" ("dev.axforge.ai/docs/errors-limits/"). The privacy
+  # policy says prompts and completions are processed in memory in Stockholm, never written to disk and never used to
+  # train a model. The terms say a key is personal and not to be shared, published or resold, which a gateway of
+  # one's own is not read to do.
+  # ============================================================================
+  # Alibaba's Qwen3.8 27B, a dense model that reads images, with 262,144 tokens of context and 65,536 of output. It
+  # thinks by default on the model's own card, and what AxForge sets was not read, so the level is unknown. Artificial
+  # Analysis measures it at several levels (read 2026-11-21): 10 non-reasoning in 5.1 s, 15.7 low, 17.5 medium, 20.1
+  # xhigh in 135.4 s, so on that record it is worth more than its Groq twin, which is called at the non-reasoning level: it stands
+  # ahead of that twin in "Auto-Flash", "Auto-Code" and "Auto-Claude-Code", where the code position estimated from the
+  # index places it between "mistral-large-4-nvidia" and the twin.
+  - model_name: qwen3-8-27b-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      max_input_tokens: 262144
+      max_output_tokens: 65536
+      supports_vision: true
+    litellm_params:
+      model: openai/qwen3.8-27b
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Alibaba's Qwen3.8 Flash Next, with 500,000 tokens of context. Artificial Analysis gives it an index of 28.6
+  # in 89.6 s (read 2026-11-21), level not stated; neither the capabilities index nor a code benchmark of Epoch AI
+  # holds it, so it is in "Auto-Pro" and "Auto-Flash" and in no coding router. It is a preview of an architecture
+  # that is not yet a release.
+  - model_name: qwen3-8-flash-next-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+      max_input_tokens: 500000
+      max_output_tokens: 65536
+      supports_vision: true
+    litellm_params:
+      model: openai/qwen3.8-flash-next
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Z AI's GLM-5.3-Flash, with 500,000 tokens of context. Its twin through NVIDIA is routed, and this one stands right
+  # behind it, a quota of its own: index 27.8 in 87.3 s (Artificial Analysis, read 2026-11-21), and the model card
+  # says "reasoning_effort" defaults to "max", which AxForge's own page on the model was not read to change.
+  - model_name: glm-5-3-flash-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      max_input_tokens: 500000
+      max_output_tokens: 65536
+      supports_vision: true
+    litellm_params:
+      model: openai/glm-5.3-flash
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Xiaomi's MiMo-V2.6-Flash, with 262,144 tokens of context and the fastest of AxForge's chat models by its own account:
+  # index 26.7 in 48.6 s (Artificial Analysis, read 2026-11-21). Epoch AI's capabilities index does not hold it and
+  # one coding benchmark only does, so it has no code position and is in "Auto-Pro" and "Auto-Flash" alone.
+  - model_name: mimo-v2-6-flash-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+      max_input_tokens: 262144
+      max_output_tokens: 65536
+      supports_vision: true
+    litellm_params:
+      model: openai/mimo-v2.6-flash
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+
+  # An embedding model and a reranker, in no cascade and behind no alias, each reached by its own name alone, for the
+  # reason given at "gemini-embedding-2" above. Both are on AxForge's public catalogue ("api.axforge.ai/v1/public/models",
+  # read 2026-11-24), with 32,768 and 4,096 tokens of context, and the models page and the "llms-full.txt" of its
+  # documentation give their routes, "/v1/embeddings" (1024-dimension vectors) and "/v1/rerank", both on the base address
+  # above. They are priced per token like the chat models (0.008 euro per million input tokens for the vectors, 0.01 for the
+  # reranker), and the allowance is counted in "serverless tokens" of the account: no page read says it covers them, and no
+  # call was made. With no balance bought nothing can be billed, since a call is refused with a 402 once the allowance is used.
+  - model_name: qwen3-embed-axforge
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Private-Data"]
+    litellm_params:
+      model: openai/qwen3-embed
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # LiteLLM's "openai/" provider has no rerank route, and its "cohere/" one, given this base, posts to "/v1/v2/rerank". Its
+  # "jina_ai/" provider posts a "query", "documents" and "top_n" to "<api_base>/rerank", which is the shape AxForge's reference
+  # gives ("Cohere's shape", "/v1/rerank"), so the entry is "jina_ai/" on the base above. Played against a local stand-in
+  # server on 2026-11-24 (litellm 1.110.2, no AxForge address, no key): it posted to "/v1/rerank" with that body and read
+  # a Cohere-shaped answer. Nothing was sent to AxForge.
+  - model_name: bge-reranker-v2-m3-axforge
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Private-Data"]
+    litellm_params:
+      model: jina_ai/bge-reranker-v2-m3
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Looked at on 2026-11-24 and turned down: the drift report stops listing these ids, and each line says why.
+  # drift-ignore: axforge/whisper -- priced per minute of audio (0.005 euro) and not per token: the allowance of "3M free serverless tokens" says nothing of it, so nothing here shows it free; it would be an "audio_transcription" entry of "Auto-STT" the day a page says so
+  # drift-ignore: axforge/piper -- priced per million characters (2.95 euro) and not per token, so not shown free by an allowance counted in tokens; its voices were not read
+  # drift-ignore: axforge/ernie-image-turbo -- priced per image (0.05 euro), not free under an allowance counted in tokens, and the gateway serves no image model
+  # drift-ignore: axforge/flux2-klein-4b -- priced per edit (0.06 euro), not free under an allowance counted in tokens, and the gateway serves no image model
+  # drift-ignore: axforge/ocr-eu -- priced per page (0.003 euro), not free under an allowance counted in tokens, and its "/v1/ocr" route is no route LiteLLM calls
+  # drift-ignore: axforge/xev-latest -- its own "/v1/systemone" route, no route LiteLLM calls, and priced per input token only beyond the allowance
+{% endif %}
+
 {% if has.Aion_Labs %}
   # ============================================================================
   # Aion Labs ("openai/" through its OpenAI-compatible endpoint, models for role-play and fiction)
@@ -5402,9 +5544,8 @@ model_list:
 {% endif %}
 router_settings:
   # A member that fails is not retried: the cascade below is the retry. Each retry was paid in full by
-  # every member, and the head of a cascade is both what its alias points at and the first slot of its
-  # list, so a head that answered 429 or stayed silent used up several attempts, and a dead head cost
-  # that again on every request, since a cooldown is not kept for a member reached through an alias.
+  # every member, so a head that answered 429 or stayed silent used up several attempts, and a dead head
+  # cost that again on every request, since a cooldown is not kept for a member reached through an alias.
   num_retries: 0
   retry_after: 2
   cooldown_time: 60
@@ -5447,6 +5588,15 @@ router_settings:
   # in this file for v1 (see the note at the top), so there is nothing yet for a cascade to cross.
   # "check_LiteLLM_account_isolation.py" (#32) is what keeps that true once a second account's models
   # land here.
+  #
+  # Each cascade is written in its router's order, head first, and rendered WITHOUT its head: the router's alias
+  # already calls that model, and when it fails LiteLLM calls it a second time, as the first member of the cascade,
+  # before it moves on ("github.com/BerriAI/litellm/issues/54968": a dead head is waited for twice, a head that
+  # answers 429 costs a second round trip). The "filter" around each cascade takes the head's line out, and writes
+  # "[]" for a router whose head is its only member, since LiteLLM refuses to start on a cascade with nothing under it.
+  # That is a WORKAROUND, not the fix: the two "filter" lines of each cascade go once LiteLLM calls a failed head no
+  # more than once. "check_compose_template.py" holds every rendering to it, and the other checks read a router's order
+  # as its alias's target followed by its rendered cascade.
   fallbacks:
     # Ordering rule inside every cascade below: rank by capability first, most capable to least --
     # general-intelligence leaderboards (LMArena, Artificial Analysis) for "Auto-Pro"/"Auto-Flash"/"Auto-Flash-Lite",
@@ -5482,6 +5632,7 @@ router_settings:
     # Vercel AI Gateway's entries that reach the floor sit by their figures behind "gemini-3-8-flash" and the first
     # NVIDIA ones, ahead of Kilo's; its two Nemotron entries sit right behind their NVIDIA twins, ahead of Kilo's.
 {% if head['pro'] %}
+{% filter replace('    - Auto-Pro:\n        - ' ~ head['pro'] ~ '\n', '    - Auto-Pro: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Pro:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -5515,6 +5666,11 @@ router_settings:
         - mimo-v2-6-flash-vercel
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
+{% endif %}
+{% if has.AxForge %}
+        - mimo-v2-6-flash-axforge
+        - glm-5-3-flash-axforge
+        - qwen3-8-flash-next-axforge
 {% endif %}
         - beam-kilo
 {% if has.OpenRouter %}
@@ -5557,6 +5713,7 @@ router_settings:
         - qwen3-5-397b-ovh
         - gpt-oss-120b-ovh
         - omniroute-free-reasoning
+{% endfilter %}
 {% endif %}
 
     # 2. FLASH -- balanced daily driver.
@@ -5579,6 +5736,7 @@ router_settings:
     # "nemotron-super-vl-vercel" behind their twins; the ones below "gemma-4-31b-requesty" are in the range of its figures
     # and ahead of the entries that no figure places.
 {% if head['flash'] %}
+{% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -5611,6 +5769,11 @@ router_settings:
         - muse-spark-open-vercel
         - mimo-v2-6-flash-vercel
 {% endif %}
+{% if has.AxForge %}
+        - mimo-v2-6-flash-axforge
+        - glm-5-3-flash-axforge
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
 {% if has.Vercel_AI_Gateway %}
@@ -5635,6 +5798,9 @@ router_settings:
         - gpt-5-mini-vercel
         - gpt-5-mini-fast-vercel
         - o4-mini-vercel
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-120b-groq
@@ -5756,6 +5922,7 @@ router_settings:
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
         - omniroute-free-auto
+{% endfilter %}
 {% endif %}
 
     # 3. FLASH-LITE -- simple, short asks: the time to the first answer token is its measure, and between
@@ -5779,6 +5946,7 @@ router_settings:
     # that "Auto-Pro" or "Auto-Flash" holds, whose quota it would eat.
     # "docs/ROUTING.md" gives each member's figures and the reason of its place.
 {% if head['flash-lite'] %}
+{% filter replace('    - Auto-Flash-Lite:\n        - ' ~ head['flash-lite'] ~ '\n', '    - Auto-Flash-Lite: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-Lite:
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
@@ -5907,6 +6075,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
+{% endfilter %}
 {% endif %}
 
     # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models.
@@ -5918,6 +6087,7 @@ router_settings:
     # of the paid ones: none of the figures this ranking reads measures them. OVHcloud's entries follow, heaviest
     # first and with Laguna last, ahead of the paid ones.
 {% if head['code'] %}
+{% filter replace('    - Auto-Code:\n        - ' ~ head['code'] ~ '\n', '    - Auto-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -5926,10 +6096,18 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
+{% if has.NVIDIA %}
         - kimi-k3-1-pro-nvidia
         - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
@@ -5965,6 +6143,7 @@ router_settings:
 {% if has.OpenRouter %}
 {% endif %}
         - omniroute-free-code
+{% endfilter %}
 {% endif %}
 
     # 5. CLAUDE-CODE -- 100% agentic CLI (strict tool/function calling, 128k+ context). It is the "Auto-Code"
@@ -5977,6 +6156,7 @@ router_settings:
     # Claude Code agent asks for: whatever it resolves to must never be an Anthropic model reached through
     # a subscription's own login, and never an entry of "Auto-Paid", whose credit does not cover Claude Code.
 {% if head['claude-code'] %}
+{% filter replace('    - Auto-Claude-Code:\n        - ' ~ head['claude-code'] ~ '\n', '    - Auto-Claude-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Claude-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -5985,10 +6165,18 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
+{% if has.NVIDIA %}
         - kimi-k3-1-pro-nvidia
         - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
@@ -6015,6 +6203,7 @@ router_settings:
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
 {% endif %}
+{% endfilter %}
 {% endif %}
 
     # 6. STT -- speech to text, for "/audio/transcriptions". Not ranked by a script and held to no
@@ -6025,6 +6214,7 @@ router_settings:
     # free tier does with the audio (see its entry above).
     # Mistral's Voxtral is not routed, being paid (see its commented entry).
 {% if head['stt'] %}
+{% filter replace('    - Auto-STT:\n        - ' ~ head['stt'] ~ '\n', '    - Auto-STT: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-STT:
 {% if has.Groq %}
         - whisper-large-v3-groq
@@ -6033,6 +6223,7 @@ router_settings:
 {% if has.Gemini %}
         - gemini-3-5-transcribe
 {% endif %}
+{% endfilter %}
 {% endif %}
 
     # 7. TTS -- text to speech, for /audio/speech. Not ranked by a leaderboard and with no contract: no
@@ -6048,6 +6239,7 @@ router_settings:
     # that provider being called by name, and a client that sends no voice, or the voice of Azure by name, reaches it when
     # Gemini fails. Azure speaks MP3, WAV, PCM and Opus, so it takes the formats Gemini refuses.
 {% if head['tts'] %}
+{% filter replace('    - Auto-TTS:\n        - ' ~ head['tts'] ~ '\n', '    - Auto-TTS: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-TTS:
 {% if has.Gemini %}
         - gemini-3-8-flash-tts
@@ -6058,6 +6250,7 @@ router_settings:
 {% if has.Azure_Speech %}
         - fr-fr-henri-azure
 {% endif %}
+{% endfilter %}
 {% endif %}
 
     # 8. DECISION -- Clef's typed decisions, for "/v1/systemone" and "/v1/decisions". Not ranked by a leaderboard
@@ -6068,19 +6261,23 @@ router_settings:
     # can hold is answered instead of refused. Clef Omni is also called by name for a request that carries audio or
     # video, which Clef does not read.
 {% if head['decision'] %}
+{% filter replace('    - Auto-Decision:\n        - ' ~ head['decision'] ~ '\n', '    - Auto-Decision: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Decision:
         - clef-cloudflare
         - clef-omni-cloudflare
         - clef-flash-cloudflare
+{% endfilter %}
 {% endif %}
 
     # 9. EXTRACTION -- Clairic's typed extraction, for "/v1/extraction". Ordered by hand like the router above,
     # by the same rule: Clairic Flash takes the same fields, text, images and PDFs, and the same 65,536 tokens, so
     # it stands behind Clairic, whose earlier preview it is.
 {% if head['extraction'] %}
+{% filter replace('    - Auto-Extraction:\n        - ' ~ head['extraction'] ~ '\n', '    - Auto-Extraction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Extraction:
         - clairic-cloudflare
         - clairic-flash-cloudflare
+{% endfilter %}
 {% endif %}
 
     # 10. FICTION -- the role-play and fiction models of Aion Labs, and only those: no other router holds them and
@@ -6089,10 +6286,12 @@ router_settings:
     # the newest and largest first ("aion-3-5-aion-labs", with 262,144 tokens of context) and the smallest last
     # ("aion-rp-llama-3-1-8b-aion-labs", with 32,768).
 {% if head['fiction'] %}
+{% filter replace('    - Auto-Fiction:\n        - ' ~ head['fiction'] ~ '\n', '    - Auto-Fiction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Fiction:
         - aion-3-5-aion-labs
         - aion-3-5-mini-aion-labs
         - aion-rp-llama-3-1-8b-aion-labs
+{% endfilter %}
 {% endif %}
 
     # 11. PAID -- the models paid from a credit, Anthropic's, and only those: no other router holds them and no other
@@ -6102,11 +6301,13 @@ router_settings:
     # capabilities index (read 2026-11-25), the one figure that measures every member at once, converted and estimated
     # as for the other routers; the router's contract says how.
 {% if head['paid'] %}
+{% filter replace('    - Auto-Paid:\n        - ' ~ head['paid'] ~ '\n', '    - Auto-Paid: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Paid:
         - claude-fable-5-2-anthropic
         - claude-opus-5-5-anthropic
         - claude-sonnet-5-5-anthropic
         - claude-haiku-5-5-anthropic
+{% endfilter %}
 {% endif %}
 
   # Transparent alias mappings.

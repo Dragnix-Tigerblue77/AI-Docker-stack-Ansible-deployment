@@ -53,7 +53,13 @@ in the same change.
   their own without Gemini -- is not rendered, so nothing that would only fail there is seen; the
   names it reads are still held to the provider keys, since that check reads the template without
   rendering it. Rendering the file for the other sets of keys and holding each alias to the first member
-  of its cascade is "check_compose_template.py"'s job.
+  of its cascade as written is "check_compose_template.py"'s job.
+* A router's cascade is written head first and rendered without its head, which its alias calls: LiteLLM
+  calls a failed head a second time when its cascade holds it too (github.com/BerriAI/litellm/issues/54968),
+  and the template's filter around each cascade is the workaround. What this reads as a router's order
+  (router_orders) is therefore its alias's target followed by its rendered cascade, the order the file
+  writes, or the cascade alone where it starts with its head already, so that undoing the workaround
+  changes nothing here; what it reads as a cascade (fallback_lists) is what LiteLLM gets.
 * A template that does not render -- a Jinja syntax error, a variable that is none of the provider
   keys or of the configuration's switches (TEMPLATE_SWITCHES, rendered at their default), however the
   template reads it -- is a finding that names the problem, and ends the run with
@@ -160,12 +166,12 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 and, as "openai/<id>" with
 an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
 OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
-("api.cent-ai.dev"), Aion Labs ("api.aionlabs.ai") and Voyage AI ("voyage/") and, as "azure/speech/<voice>", Azure AI Speech. Every provider the model list routes to has its catalogue read here, one that needs
+("api.cent-ai.dev"), Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Voyage AI ("voyage/") and, as "azure/speech/<voice>", Azure AI Speech. Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
 model, and the Auto router, which calls only other routers, are exempt, and the report says how many
 there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai", Aion
-Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai": the workflow's tables read a name as plain letters.
+Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai" and AxForge's "axforge": the workflow's tables read a name as plain letters.
 
   provider    catalogue, and how its key is sent       what the provider's own filter keeps, for NEW
   openrouter  openrouter.ai/api/v1/models              ":free" and both prices "0"
@@ -200,6 +206,7 @@ Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai":
               -- "Ocp-Apim-Subscription-Key"             none: a voice is listed with no price
   voyageai    docs.voyageai.com/docs/choose-a-model.md and /docs/embeddings.md -- no key, Markdown pages
                                                        none: its pages call no model free
+  axforge     api.axforge.ai/v1/public/models -- no key  none: no model of it is flagged free
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -326,6 +333,13 @@ usage of the table it is in, "embeddings" or "rerank", and it is never read as f
 written in sentences of its pricing page, where it contradicts itself, and in no table the run reads. A page that
 tables no model is that provider's error and deletes nothing. No model is called: the run reads two pages.
 
+AxForge's public catalogue ("/v1/public/models", which answers without a key, where "/v1/models" answers 401
+without one) lists every model it serves with its "type" ("chat", "embeddings", "rerank", "transcription",
+"speech", "image", "ocr", "decision"), and no price and no free flag: its free tier is the 3 million tokens a
+period of the account. No model of it is read as free, so a NEW one is listed to examine and proposed only in the
+pull request of models to verify, with the usage its type gives it. It is read as a list and nothing else: the
+request asks the catalogue and calls no model, so no token of the allowance is spent by the run.
+
 Kilo Gateway lists all of its models, paid ones included, and flags the free ones with "isFree" (and
 whether it "mayTrainOnYourPrompts"). Its entries are the keyless ones, served without an account, so only
 the free ids are offered as NEW. Every id is a member, though: a model that stops being free is still
@@ -432,7 +446,7 @@ NEW        an id the file does not know. Known ids are those of the active and t
            entries, and those a "# drift-ignore: <provider>/<id> -- <reason>" line names, which is
            how a model examined and turned down stops being reported without an entry of its own.
            <provider> is one of the names above: "sambanova/<id>" for SambaNova, "kilo/<id>" for
-           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "azurespeech/<voice>", "voyageai/<id>", and "nvidia/<id>" for
+           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "azurespeech/<voice>", "voyageai/<id>", "axforge/<id>", and "nvidia/<id>" for
            the entries that read "nvidia_nim/<id>", where the entry itself reads "openai/<id>". A Mistral id is known when one
            of its "aliases" is. Each carries its usage (see above), shown on its line.
 
@@ -661,11 +675,12 @@ for that model (all of its entries or none):
 
 THE HEAD TABLE
 --------------
-A router is an alias of the first model of its cascade whose provider has a key, and the template
+A router is an alias of the first model of its cascade, as written, whose provider has a key, and the template
 says which in a "set head" table, one row per router: "'flash': 'a' if has.Groq else 'b' if
 has.Mistral else 'c'". That is a copy of the order of the cascades, and a deletion that takes a
 model a row names has to write the row again. It is written FROM THE CASCADES and never patched: the
-file is rendered for the sets of providers that key_set_plan gives, the first member of each router's cascade is read, and
+file is rendered for the sets of providers that key_set_plan gives with each row naming a model no entry is, so
+that no head is left out of its cascade, the first member of each router's cascade is read, and
 the row is made of the providers in the order their first member comes in the cascade, with the
 model that is there whatever the keys as its last term (or "false" when there is none). The row is
 checked against those sets before it is kept. Taking a provider's first model out can
@@ -673,8 +688,8 @@ move the provider behind another, which is why a name is not simply replaced.
 
 A row is written again only when the same writing gives exactly the row as it stands in the
 untouched file: a row tuned by hand, or already out of step with its cascade, is not trusted, and
-its models are refused as before. The result must also leave every alias on the first member of the
-cascade kept under its name, for those sets. A pull request that rewrites a row ADDS
+its models are refused as before. The result must also leave every router's order, its alias's target and then
+its cascade, the original's without the deleted models, for those sets. A pull request that rewrites a row ADDS
 lines, so `dependabot-auto-merge.yml` does not merge it by itself: a person reads the rows, which
 the pull request lists. And the job of "LiteLLM_model_drift.yml" that pushes it, which holds the
 token that writes, accepts a changed line only if it is such a row, naming entries of the file and
@@ -689,7 +704,7 @@ Artificial Analysis's free API (GET https://artificialanalysis.ai/api/v2/languag
 in the "x-api-key" header, 100 requests per 24 hours, one made per page of the answer and at most
 MAX_PAGES per run) and the summary gains a table of each
 NEW chat model's intelligence index, coding index, output speed and blended price, then a suggested place
-per router: before the first member of that router's cascade the ranking scores lower on the figure
+per router: before the first member of that router's order (its head, then its cascade) the ranking scores lower on the figure
 that decides it (intelligence for "pro", "flash" and "claude-code", coding for "code", speed for
 "flash-lite"), or after the last one. The source is named in the summary with its day, as the terms of
 use of that API ask, and the figures are shown as published.
@@ -1084,7 +1099,7 @@ DRIFT_IGNORE = re.compile(r"^\s*drift-ignore\s*:\s*(?P<target>\S+)\s+--\s+(?P<re
 PROVIDER_KEY_VARIABLES = tuple(
     "Artificial_Intelligence_LiteLLM_%s_API_key" % provider
     for provider in ("Gemini", "Mistral", "Groq", "OpenRouter", "DeepSeek", "Cloudflare", "Zai", "Requesty", "NVIDIA",
-                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Azure_Speech", "Voyage_AI")
+                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Azure_Speech", "Voyage_AI", "AxForge")
 )
 # What the template reads besides the keys: switches of the configuration itself, which have no say in its model
 # list. They are given here at their default, which is the state every deployment starts in, so that reading one is
@@ -1422,12 +1437,17 @@ NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openro
 # its catalogue is read at the endpoint's own address, below.
 OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
                 "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
-                "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai"}
+                "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
 # machine itself holds, so its virtual "auto/..." routes are listed nowhere upstream and no reader could cover them.
 # An "api_base" read whole from the environment, because the address holds the account's identifier: LiteLLM's
 # "cloudflare/" provider has no embedding route, so Cloudflare's embedding entries are "openai/<id>" on it.
 OPENAI_ENV_BASES = {"os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE": "cloudflare"}
+# The prefixes an entry on one of those hosts may carry: "openai/" for chat, speech and vectors, and "jina_ai/" for
+# AxForge's reranker, whose route LiteLLM's "openai/" provider does not have and whose request shape its "jina_ai/"
+# provider speaks. The workflow's builder of additions reads "openai/" alone, so an entry of the second kind is never
+# the one a new model is written after.
+OPENAI_PREFIXES = ("openai", "jina_ai")
 OMNIROUTE_BASE = re.compile(r"https?://omniroute[:/]")
 
 
@@ -1443,7 +1463,7 @@ def attribute(model, api_base):
         return "azurespeech", identifier[len("speech/"):]
     if prefix == "openai" and api_base in OPENAI_ENV_BASES:
         return OPENAI_ENV_BASES[api_base], identifier
-    if prefix == "openai" and isinstance(api_base, str):
+    if prefix in OPENAI_PREFIXES and isinstance(api_base, str):
         for provider, host in OPENAI_HOSTS.items():
             if host in api_base:
                 return provider, identifier
@@ -1522,6 +1542,25 @@ def fallback_lists(document):
     return found
 
 
+def router_orders(document):
+    """fallback_lists, with each cascade of a router that is an alias of the same section led by the model the alias
+    calls: the template renders a router's cascade without its head, which LiteLLM would otherwise call a second time
+    when it fails, so the order the file writes is that head and then the rendered cascade. A cascade that starts
+    with its head already, the shape the file had before that workaround and will have again once LiteLLM is fixed,
+    is that order as it stands; that a cascade holds its head is "check_compose_template.py"'s to refuse."""
+    found = fallback_lists(document)
+    for section_name in SETTINGS_SECTIONS:
+        section = document.get(section_name) if isinstance(document, dict) else None
+        aliases = section.get("model_group_alias") if isinstance(section, dict) else None
+        for alias, target in (aliases.items() if isinstance(aliases, dict) else []):
+            if isinstance(target, dict):
+                target = target.get("model")
+            key = ("%s.fallbacks" % section_name, router_id(alias))
+            if key in found and isinstance(target, str) and found[key][:1] != [target]:
+                found[key] = [target] + found[key]
+    return found
+
+
 # The key sets a template is rendered for are a covering array, not every set: a template that reads n keys has
 # 2^n - 1 of them, which doubled with each provider until the checks that render them outran their time. Each
 # condition of the file reads some of the keys, "strength" of them at most; a covering array of that strength gives
@@ -1530,7 +1569,7 @@ def fallback_lists(document):
 # that none reads more keys than that. A condition that is a decision list over its keys (a router's head, the
 # first provider given along a chain) reads all of them, which is why the limit sits above what one plain
 # condition reads.
-KEY_SET_STRENGTH_LIMIT = 8
+KEY_SET_STRENGTH_LIMIT = 10
 
 
 class KeySetRefusal(ValueError):
@@ -2500,6 +2539,27 @@ def voyage_next(url, page):
 TEXT_READERS = (read_voyageai,)
 
 
+# What a type of the public catalogue of AxForge is, as the usage the report names it by.
+AXFORGE_TYPE_USAGES = {"chat": CHAT, "embeddings": "embeddings", "rerank": "rerank", "transcription": "transcription",
+                       "speech": "speech", "image": "image"}
+
+
+def read_axforge(pages):
+    """AxForge: a public list of the models it serves, each with a "type" and no price. Its free tier is the
+    allowance of the account and no model's own, so nothing here says one is free: every model is offered as NEW,
+    with the usage its type gives it, and the free tier is checked by a person. It lists no retirement either:
+    a model is retired by leaving the list."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        identifier = model["id"]
+        catalogue["members"].add(identifier)
+        kind = model.get("type")
+        usage = AXFORGE_TYPE_USAGES.get(kind) if isinstance(kind, str) else None
+        offer(catalogue, identifier, model.get("display_name") or "",
+              usage or usage_of_id(identifier, UNCLASSIFIED))
+    return catalogue
+
+
 def read_flagged(pages):
     """Cerebras and SambaNova: an OpenAI-style list, with a "deprecated" flag where there is one."""
     catalogue = new_catalogue()
@@ -2763,6 +2823,8 @@ PROVIDERS = (
      "MODEL_DRIFT_AZURE_SPEECH_API_KEY", azure_key, read_azurespeech, None),
     # Voyage AI lists no model anywhere but in its documentation, which is read as Markdown, with no key.
     ("voyageai", VOYAGE_PAGES[0], None, None, read_voyageai, voyage_next),
+    # AxForge's "/v1/models" answers 401 without a key, and its public catalogue is the same list without one.
+    ("axforge", "https://api.axforge.ai/v1/public/models", None, None, read_axforge, None),
 )
 PROVIDER_NAMES = tuple(provider[0] for provider in PROVIDERS)
 # The providers whose catalogue omits models they serve. An entry of theirs that the catalogue does not
@@ -2842,6 +2904,7 @@ PRICING_PAGES = {
     "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
     "azurespeech": "https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/",
     "voyageai": "https://docs.voyageai.com/docs/pricing",
+    "axforge": "https://axforge.ai/pricing/",
 }
 
 
@@ -3312,7 +3375,7 @@ def suggest_places(model, template, models):
     is known: a slower one gets {"ineligible": "slower", ...} and no place, one whose speed is unknown
     (or against which no member has a speed) gets {"ineligible": "model" | "members"}. A model with no
     figure at all is left out everywhere, not said unevaluated."""
-    lists = fallback_lists(template["document"])
+    lists = router_orders(template["document"])
     entries = {entry["name"]: entry for entry in template["active"] if isinstance(entry["name"], str)}
     has_figures = any(model.get(key) is not None for key in ("intelligence", "coding", "speed"))
     places = {}
@@ -4404,7 +4467,7 @@ def contracts_report(template, ranking, contracts, epoch=None):
     {"status": "computed", "routers": [...], "unmapped": [...], ...}. A pure reading, it changes
     nothing and judges nothing: every violation in it is information."""
     archive = epoch if epoch and epoch["status"] == "read" else None
-    lists = fallback_lists(template["document"])
+    lists = router_orders(template["document"])
     names = [entry["name"] for entry in template["active"]
              if isinstance(entry["name"], str) and entry["model"] != COMPLEXITY_ROUTER_MODEL]
     mappings = contracts["models"]
@@ -5559,27 +5622,38 @@ def changed_heads(before, after):
             if router in old and old[router]["chain"] != row["chain"]]
 
 
-def repoint_aliases(document, gone):
-    """"document" with each alias that pointed at a deleted model pointing at the first member left
-    in its own cascade, which is what the table is meant to say: the oracle of verify_removal for the
-    aliases, written from the cascades and not from the rows that were written."""
+def repoint_aliases(document, gone, slots):
+    """"document" with each alias that pointed at a deleted model ("gone") pointing at the first member of its
+    router's order (router_orders) whose slots are not deleted ("slots"), which is what the table is meant to say,
+    and that member taken out of the cascade where the cascade is rendered without its head: the oracle of
+    verify_removal for the aliases, written from the cascades and not from the rows that were written. The deleted
+    slots are still in the cascades: strip_names takes them out after."""
     fixed = copy.deepcopy(document)
-    lists = fallback_lists(fixed)
     for section_name in SETTINGS_SECTIONS:
         section = fixed.get(section_name)
         aliases = section.get("model_group_alias") if isinstance(section, dict) else None
         if not isinstance(aliases, dict):
             continue
+        cascades = {router_id(source): targets for mapping in section.get("fallbacks") or []
+                    if isinstance(mapping, dict) for source, targets in mapping.items() if isinstance(targets, list)}
         for alias, target in list(aliases.items()):
-            members = lists.get(("%s.fallbacks" % section_name, router_id(alias)))
-            if isinstance(target, str) and target in gone and members:
-                aliases[alias] = members[0]
+            members = cascades.get(router_id(alias))
+            if not isinstance(target, str) or target not in gone or members is None:
+                continue
+            headless = members[:1] != [target]
+            left = [name for name in ([target] + members if headless else members) if name not in slots]
+            if left:
+                aliases[alias] = left[0]
+                if headless and left[0] in members:
+                    members.remove(left[0])
     return fixed
 
 
 def alias_drift(document):
-    """{alias: (target, first member of its cascade)} for the aliases of a rendering that do not
-    point at the first member of the cascade kept under their own name."""
+    """{alias: (target, its cascade)} for the aliases of a rendering whose cascade, kept under their own name,
+    holds the model the alias calls: the template renders a cascade without its head, and a head left in it is
+    called twice when it fails. That the head is the first member as written is held by the comparison of the
+    routers' orders, which a wrong head changes."""
     drifted = {}
     if not isinstance(document, dict):
         return drifted
@@ -5589,8 +5663,8 @@ def alias_drift(document):
         aliases = section.get("model_group_alias") if isinstance(section, dict) else None
         for alias, target in (aliases.items() if isinstance(aliases, dict) else []):
             members = lists.get(("%s.fallbacks" % section_name, router_id(alias)))
-            if members and target != members[0]:
-                drifted[alias] = (target, members[0])
+            if members and target in members:
+                drifted[alias] = (target, members)
     return drifted
 
 
@@ -6041,7 +6115,7 @@ def verify_removal(text, keys, new_text, original=None):
     expected = dict(template["document"])
     expected["model_list"] = [item for item in template["document"]["model_list"]
                               if id(item) not in removed]
-    if repoint_aliases(strip_names(expected, slot_names), slot_names | deleted_active) != result["document"]:
+    if strip_names(repoint_aliases(expected, slot_names | deleted_active, slot_names), slot_names) != result["document"]:
         return "the result is not the original without the deleted entries and their cascade slots"
 
     # And on every set of keys, which is where a cascade is emptied: the model list is the original's
@@ -6061,14 +6135,23 @@ def verify_removal(text, keys, new_text, original=None):
         if left_names != [name for name in names if name not in deleted_names]:
             return "the model list of the result is not the original's without the deleted entries " \
                    "when only %s given" % given_text(given)
-        lists_before, lists_after = fallback_lists(before), fallback_lists(after)
-        # An alias of a router stands for the first member of the cascade kept under its name: a
-        # deletion that leaves one on a model that is gone, or on another than the first, is the
-        # "head" table written wrong. Only what the original did right is held against the result.
-        for alias, (target, first) in alias_drift(after).items():
+        # A router's order is the model its alias calls and then its cascade, which the template renders without
+        # that head: a deletion that leaves an alias on a model that is gone, or on another than the first, is the
+        # "head" table written wrong, and shows in the order. Only what the original did right is held against
+        # the result.
+        settings = after.get("router_settings")
+        aliases = settings.get("model_group_alias") if isinstance(settings, dict) else None
+        for alias, target in (aliases.items() if isinstance(aliases, dict) else []):
+            if isinstance(target, dict):
+                target = target.get("model")
+            if isinstance(target, str) and target in deleted_names and target not in left_names:
+                return "the alias %s points at %s, a model deleted, when only %s given" % (alias, target,
+                                                                                           given_text(given))
+        lists_before, lists_after = router_orders(before), router_orders(after)
+        for alias, (target, members) in alias_drift(after).items():
             if alias not in alias_drift(before):
-                return "the alias %s points at %s but its cascade starts at %s when only %s given" \
-                       % (alias, target, first, given_text(given))
+                return "the alias %s points at %s, which its cascade holds too, when only %s given" \
+                       % (alias, target, given_text(given))
         if set(lists_after) - set(lists_before):
             return "the result has a fallback list the original did not when only %s given" \
                    % given_text(given)
@@ -6139,7 +6222,7 @@ def static_refusals(layout, keys):
     # A cascade that is left with nothing is judged for each set of keys, not on the union: the one
     # that holds the members of a single provider is empty for every set that leaves it out.
     for given, document in layout["keysets"]:
-        for group, targets in fallback_lists(document).items():
+        for group, targets in router_orders(document).items():
             if targets and all(target in owners for target in targets):
                 for target in targets:
                     refuse_name(target, "emptied", "%s, when only %s given" % (place(group),
@@ -6699,7 +6782,7 @@ PROVIDER_LABELS = {
     "cloudflare": "Cloudflare",
     "kilo": "Kilo Gateway",
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
-    "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "azurespeech": "Azure AI Speech", "voyageai": "Voyage AI",
+    "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "azurespeech": "Azure AI Speech", "voyageai": "Voyage AI", "axforge": "AxForge",
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
@@ -6798,7 +6881,7 @@ def conflict_text(notice, french=False):
 # The providers whose entries are "openai/<id>" with the provider's "api_base", by the name the report gives them.
 OPENAI_COMPATIBLE = {"sambanova": "SambaNova", "kilo": "Kilo Gateway", "ovhcloud": "OVHcloud",
                      "requesty": "Requesty", "centai": "Cent AI",
-                     "aionlabs": "Aion Labs"}
+                     "aionlabs": "Aion Labs", "axforge": "AxForge"}
 
 
 def litellm_id(provider, identifier):
@@ -7077,11 +7160,11 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "cerebras": "-cerebras", "sambanova": "-sambanova", "deepseek": "-direct",
                  "cloudflare": "-cloudflare", "kilo": "-kilo", "nvidia": "-nvidia", "zai": "-zai",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
-                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "azurespeech": "-azure", "voyageai": "-voyage"}
+                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "azurespeech": "-azure", "voyageai": "-voyage", "axforge": "-axforge"}
 DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
                  "ovhcloud": "http://ovhcloud_relay:8080/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
-                 "aionlabs": "https://api.aionlabs.ai/v1"}
+                 "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1"}
 # The access group of an entry written for a provider whose models are kept out of "LLM" on purpose, and the one
 # every other provider's entries are in. "check_compose_template.py" holds the template to the same table.
 ACCESS_GROUPS = {"aionlabs": "Fiction"}
@@ -7091,7 +7174,7 @@ DEFAULT_ACCESS_GROUP = "LLM"
 # them, so an entry written here with the wrong one fails that check on the pull request that adds it. A provider
 # whose terms were not read is "Public-Data-Only", which is also what a provider this table lacks gets.
 DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare": "Private-Data",
-               "aionlabs": "Private-Data", "ovhcloud": "Private-Data", "anthropic": "Private-Data", "azurespeech": "Private-Data",
+               "aionlabs": "Private-Data", "ovhcloud": "Private-Data", "anthropic": "Private-Data", "azurespeech": "Private-Data", "axforge": "Private-Data",
                "openrouter": "Public-Data-Only", "groq": "Public-Data-Only", "deepseek": "Public-Data-Only",
                "zai": "Public-Data-Only", "requesty": "Public-Data-Only", "nvidia": "Public-Data-Only",
                "centai": "Public-Data-Only", "kilo": "Public-Data-Only", "cerebras": "Public-Data-Only",
@@ -7945,6 +8028,9 @@ FREE_TIER_CHECKS = {
                 "contredit sur quelques modèles, et dans un tableau par type de modèle ; aucun catalogue ne le dit par "
                 "modèle. Un modèle de Voyage AI est un modèle de vecteurs ou de reclassement, jamais de texte, et "
                 "s'appelle par son nom, hors de toute cascade",
+    "axforge": "la page « Pricing » : l'offre gratuite est celle du compte (3 millions de jetons par période de 30 "
+               "jours, après une vérification de carte sans débit) et non celle d'un modèle, dont le catalogue ne "
+               "donne ni prix ni gratuité ; ses conditions la disent « a launch offer » qui peut changer",
     "cloudflare": "la note qui nomme les modèles demandant un moyen de facturation payant : un modèle qui "
                   "n'y est pas est gratuit dans la limite des 10 000 neurons par jour de tout le compte, "
                   "mais la page ne le dit pas, et rien dans l'API ne le dit : c'est une déduction, que "
@@ -8117,7 +8203,7 @@ ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini", "azurespeech"},
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
-                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "azurespeech": "has.Azure_Speech",
+                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "azurespeech": "has.Azure_Speech", "axforge": "has.AxForge",
                    "kilo": None, "ovhcloud": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
@@ -8462,7 +8548,7 @@ def slot_keysets_problem(text, new_text, slotted, written):
         if set(lists_after) != set(lists_before):
             return "a cascade appears or disappears when only %s given" % given_text(given)
         if set(alias_drift(after)) - set(alias_drift(before)):
-            return "an alias leaves the head of its cascade when only %s given" % given_text(given)
+            return "an alias calls a model its cascade holds too when only %s given" % given_text(given)
         # A slot whose entry renders is in a cascade, and a cascade that renders names entries that render.
         for _, router, name in slotted:
             if name in names_after and not any(name in members for key, members in lists_after.items()

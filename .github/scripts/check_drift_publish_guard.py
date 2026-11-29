@@ -1010,7 +1010,8 @@ TO_VERIFY = [item("gemini", "gemini-9-pro", "gemini-9-pro"), item("groq", "vendo
              item("aionlabs", "aion-labs/aion-9", "aion-9-aion-labs"),
              item("vercel", "vendor/fresh-ten", "fresh-ten-vercel"),
              item("anthropic", "claude-fresh-9", "claude-fresh-9-anthropic"),
-             item("voyageai", "voyage-9", "voyage-9-voyage", "embeddings")]
+             item("voyageai", "voyage-9", "voyage-9-voyage", "embeddings"),
+             item("axforge", "axforge-9", "axforge-9-axforge")]
 
 
 # One model of every usage other than chat, each of a provider that can have it and none of which has to be
@@ -2105,6 +2106,8 @@ ADDITION_MUTATIONS = [
      "if (prefix === 'vercel_ai_gateway') return null;"),
     ("attribute the entries served through Voyage's provider to it", "if (prefix === 'voyage') return 'voyageai';",
      "if (prefix === 'voyage') return null;"),
+    ("attribute the entries served through AxForge's endpoint to it", "apiBase.includes('api.axforge.ai')) return 'axforge';",
+     "apiBase.includes('api.axforge.ai')) return null;"),
     ("write the entry of a provider kept out of LLM in the group of its own",
      "[\"${spec.group ?? (usage ? usage.group : 'LLM')}\", \"${spec.data}\"]",
      "[\"${usage ? usage.group : 'LLM'}\", \"${spec.data}\"]"),

@@ -210,7 +210,7 @@ pas un fichier), ni `configs.content` (que `docker stack` refuse).
 ## Le `model_list` du compte de la passerelle (périmètre v1)
 
 `LiteLLM_config.yaml.j2` porte désormais le `model_list` réel du compte de la passerelle -- ses entrées actives, à
-travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Azure AI Speech (voix seulement), Voyage AI (vecteurs et reclassement seulement) et OmniRoute en
+travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Azure AI Speech (voix seulement), Voyage AI (vecteurs et reclassement seulement), AxForge et OmniRoute en
 dernier recours -- repris de son propre POC fonctionnel plutôt que ré-inventé. DeepSeek s'y ajoute en accès direct, mais ses
 entrées, comme celles de Mistral, sont commentées : l'un et l'autre sont payants et ne sont routés nulle part. La liste suit la règle du mainteneur
 (`CLAUDE.md`, « The model list keeps only what can be called ») : un modèle retiré par son fournisseur
@@ -323,6 +323,7 @@ Tout le reste est `Public-Data-Only`, et **un fournisseur dont les conditions n'
 | ![Anthropic][badge-Anthropic] Anthropic | `Private-Data` | Conditions commerciales, celles d'une clé de la Claude Console : « Anthropic may not train models on Customer Content from Services », et le contractant d'un client de l'EEE, de Suisse ou du Royaume-Uni est Anthropic Ireland. Pour l'API, « we automatically delete inputs and outputs on our backend within 30 days of receipt or generation », jusqu'à deux ans seulement pour ce que la surveillance des abus signale, et « By default, no Anthropic personnel can read your retained conversations ». Traitement sous l'accord de traitement des données, qui porte des clauses contractuelles types. Le lieu de traitement est mondial par défaut, hors de l'UE ([conditions](https://www.anthropic.com/legal/commercial-terms), [conservation](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [modèles couverts](https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-mythos-class-models), [accord](https://www.anthropic.com/legal/data-processing-addendum), lus le 2026-11-25) |
 | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech (palier F0) | `Private-Data`, **sous condition** | « Microsoft doesn't retain or store the text that you provide with the real-time synthesis text to speech API. » : rien n'est conservé ni relu, donc rien n'entraîne un modèle ; la région de traitement est celle de la ressource, que l'appelant choisit (une région de l'UE ou de la Suisse l'y garde) ; l'accord de traitement n'a pas été relu sur cette page ([protection des données de la synthèse vocale](https://learn.microsoft.com/legal/cognitive-services/speech-service/text-to-speech/data-privacy-security)) |
 | ![Voyage AI][badge-Voyage_AI] Voyage AI | `Public-Data-Only` | « to train, improve, and otherwise further develop the Service (such as by training the artificial intelligence models we use) » : le contenu envoyé sert à entraîner ses modèles tant que le compte ne l'a pas désactivé ; la désactivation exige un moyen de paiement enregistré et un administrateur de l'organisation, ne vaut que pour le contenu envoyé après, et ne se remet pas dans le tableau de bord ([confidentialité](https://www.voyageai.com/privacy), [FAQ](https://docs.voyageai.com/docs/faq)) |
+| ![AxForge][badge-AxForge] AxForge | `Private-Data` | Société irlandaise (AxForge LTD, Cork), sous-traitante pour le contenu envoyé par l'API, traité à Stockholm : « Customer content is never used to train, fine-tune or evaluate any AxForge model. No exception. », « never written to disk, logs or backups », seul un serveur de modèle peut garder les dernières invites en mémoire « until they are overwritten or the server restarts (every night at 04:45 UTC) », les embeddings n'en gardent aucune ; la politique ne dit rien d'une relecture humaine du contenu de l'API ([confidentialité](https://axforge.ai/privacy.html), [conditions](https://axforge.ai/terms.html)) |
 
 </details>
 
@@ -338,7 +339,7 @@ Les entrées d'embeddings, de transcription, de synthèse vocale, de décision e
 
 ### Les clés fournisseurs : au moins une, et seuls les fournisseurs dont la clé est donnée sont rendus
 
-Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Azure AI Speech, Voyage AI), et échoue en les
+Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Azure AI Speech, Voyage AI, AxForge), et échoue en les
 nommant toutes quand aucune n'est renseignée. Chaque personne choisit son fournisseur : le rôle n'impose ni
 Mistral ni DeepSeek, dont les entrées payantes ne sont pas routées, à qui n'en veut pas. Un fournisseur sans clé n'a **aucune entrée** dans
 `LiteLLM_config.yaml.j2` et aucun emplacement dans les cascades : un modèle listé sans clé échouerait à chaque
@@ -363,8 +364,16 @@ donc LibreChat les propose toujours. À connaître :
   modèle, et le rôle refuse ce déploiement, sauf si l'agent est éteint
   (`Artificial_Intelligence_Claude_code_enabled: false`) ou demande un autre routeur
   (`Artificial_Intelligence_Claude_code_model`).
-- La tête de cascade est atteinte par l'alias, puis listée de nouveau comme premier repli : une tête en échec coûte
-  une tentative de plus, une fois par fenêtre de refroidissement (`cooldown_time`).
+- La tête de cascade est atteinte par l'alias, et le template la retire de la cascade qu'il rend : listée de nouveau
+  comme premier repli, une tête en échec était rappelée une seconde fois avant le membre suivant
+  ([BerriAI/litellm#54968](https://github.com/BerriAI/litellm/issues/54968)), si bien qu'une tête muette faisait
+  attendre deux fois son délai et qu'une tête qui répond 429 coûtait un aller-retour de plus. **C'est un
+  contournement, pas le correctif** : la cascade reste écrite tête comprise, dans l'ordre du routeur, et le filtre qui
+  l'entoure dans le template part quand LiteLLM ne rappellera plus une tête en échec. Un routeur dont la tête est le
+  seul membre a une cascade vide, `[]`, que LiteLLM accepte, alors qu'il refuse de démarrer sur une cascade sans rien
+  dessous. Mesuré le 2026-11-29 sur LiteLLM 1.111.1 contre un faux fournisseur dont la tête répond 429 : deux appels à
+  la tête puis le deuxième membre avant, un seul appel puis le deuxième membre après, pour `Auto-Pro`, `Auto` (qui
+  passe par `Auto-Flash-Lite`), `Auto-STT` et `Auto-TTS`.
 - Une entrée `openai/` fixe `max_retries: 0`, et `check_compose_template.py` le lui impose. Le client OpenAI que LiteLLM utilise pour elle refait de lui-même deux fois un appel qui échoue ou qui expire, hors de la vue du routeur et sous son `num_retries` à 0 : un membre qui devait renoncer à son délai garde la requête trois fois plus longtemps avant que la cascade passe au suivant (mesuré le 2026-11-25 : 7,4 s pour un délai de 2 s, et 361 s sur la passerelle pour un membre NVIDIA mort et un délai de 120 s). Seul ce paramètre, dans l'entrée, y met fin : la variable d'environnement `DEFAULT_MAX_RETRIES` ne change rien. Les fournisseurs `groq/`, `openrouter/`, `cloudflare/`, `mistral/`, `deepseek/` et `gemini/` font un seul essai. `nvidia_nim/` et `zai/` en font trois quoi qu'on règle `max_retries`, parce que LiteLLM abandonne le paramètre avant le client de ces deux fournisseurs. Leurs entrées portent donc **un contournement**, pas le correctif : `max_retries: 0` et `allowed_openai_params: ["max_retries"]`, qui laisse passer le paramètre sans qu'il soit envoyé au fournisseur (mesuré le 2026-11-25 : un appel de 2,0 s au lieu de trois en 7,4 s, et un corps de requête qui ne contient que `messages` et `model`). `check_compose_template.py` exige les deux lignes, et elles partent quand LiteLLM honorera `max_retries` pour ces fournisseurs, ce qui est un défaut de LiteLLM.
 - Le **niveau de réflexion** qu'une entrée fixe (`reasoning_effort`) suit la façon dont son fournisseur compte la
   gratuité : le plus haut que le modèle accepte là où l'on compte des requêtes (réfléchir ne coûte que du temps),
@@ -375,7 +384,7 @@ donc LibreChat les propose toujours. À connaître :
   son niveau l'emporte. [`docs/ROUTING.md`](ROUTING.md) dit le niveau de chaque entrée.
 - Un routeur n'a qu'**un nom**, celui que tape un client (`Auto-Pro`, `Auto-Flash`...), et sa cascade est écrite sous ce nom : LiteLLM cherche les replis sous le nom qui a été demandé, donc un nom sans cascade ne retomberait sur rien quand la tête échoue. Deux noms pour un routeur seraient deux cascades à tenir au même niveau et un client qui choisit au hasard entre les deux : les anciens noms (`pro`, `flash`, `auto`, `auto-fast`, `auto-pro`...) n'existent plus, et `check_compose_template.py` refuse un routeur publié sous un autre nom que le sien.
 - `check_compose_template.py` rend la configuration pour des ensembles de clés qui couvrent chaque cas de chaque
-  condition du template (voir [ce que `check_compose_template.py` vérifie](../CONTRIBUTING.md#vérifier-une-modification-du-template)), et tient chaque rendu aux règles ci-dessus ; en particulier, un alias de routeur doit pointer sur le premier membre de sa cascade.
+  condition du template (voir [ce que `check_compose_template.py` vérifie](../CONTRIBUTING.md#vérifier-une-modification-du-template)), et tient chaque rendu aux règles ci-dessus ; en particulier, un alias de routeur doit pointer sur le premier membre de sa cascade telle que le template l'écrit, et la cascade rendue doit être le reste, sans cette tête.
   Il tient aussi le fichier compose à la même table : le conteneur de la passerelle doit recevoir chaque clé sous le
   nom que la configuration lit, qui n'est pas toujours celui du fournisseur (`NVIDIA_NIM_API_KEY`, pas
   `NVIDIA_API_KEY`). Il tient enfin les identifiants à leur forme : un par clé donnée et aucun pour une clé qui ne
@@ -391,7 +400,7 @@ donc LibreChat les propose toujours. À connaître :
 
 Chaque clé fournisseur arrive à LiteLLM comme un **identifiant nommé** du `credential_list` de `LiteLLM_config.yaml.j2`
 (`gemini`, `mistral`, `groq`, `openrouter`, `deepseek`, `cloudflare`, `zai`, `requesty`, `nvidia-nim`, `cent-ai`,
-`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `azure-speech`, `voyage`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
+`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `azure-speech`, `voyage`, `axforge`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
 là où elles disaient `api_key`. L'onglet « LLM Credentials » de `/ui` les liste donc, avec la source `config` : la
 valeur y est masquée (il en reste les deux premiers et les deux derniers caractères, pour l'administrateur seul : un
 utilisateur interne reçoit un 401 sur `GET /credentials`), et LiteLLM refuse de la modifier ou de la supprimer depuis `/ui` ou l'API.
@@ -895,6 +904,7 @@ des fournisseurs sans clé d'OmniRoute sont émulés depuis le prompt ou ignoré
 [badge-Aion_Labs]: https://img.shields.io/badge/Aion%20Labs-061929
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
 [badge-Azure_Speech]: https://img.shields.io/badge/Azure%20AI%20Speech-0078D4
+[badge-AxForge]: https://img.shields.io/badge/AxForge-808080
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

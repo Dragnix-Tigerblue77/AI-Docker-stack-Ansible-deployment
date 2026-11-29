@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+# EXPECTED: 1 CONTAINS: the head of Auto-Flash
+---
+# A router as the template renders it: its alias calls its head, and its cascade, without that head, holds
+# another account's model, on which a failed head falls back.
+model_list:
+  - model_name: gen-chat
+    litellm_params:
+      model: provider/identifier
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gen-chat-team-a
+    litellm_params:
+      model: provider/identifier
+      api_key: os.environ/GEMINI_API_KEY_TEAM_A
+
+router_settings:
+  fallbacks:
+    - Auto-Flash:
+        - gen-chat-team-a
+  model_group_alias:
+    "Auto-Flash": "gen-chat"

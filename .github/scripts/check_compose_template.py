@@ -69,10 +69,14 @@ would no longer hold all its cases: it is split. The sets are worked out by "key
 "check_LiteLLM_model_drift.py", the one place that knows how, so that both checks render the file for the same
 ones. The role asks for at least one key, and a provider without a key has to leave the file whole: its models, its slots in the cascades, and the routers it alone backs. A model listed without a key
 can only fail, and a cascade naming a model that is not listed makes LiteLLM refuse the request. Each of
-the renders is held to the rules in "check_litellm_config", among them that an alias of a
-router points at the first member of the router's own cascade, the one thing the template's two lists of
-heads and cascades could drift apart on without any single render looking wrong, and that every alias has a
-cascade under its own name (#300): LiteLLM looks for fallbacks under the name that was asked for. An entry
+the renders is held to the rules in "check_litellm_config", among them that every alias has a
+cascade under its own name, since LiteLLM looks for fallbacks under the name that was asked for, and that
+no cascade holds the model its alias calls: LiteLLM would call a head that fails a second time, as the first member
+of its cascade, so the template renders each cascade without its head, a workaround of LiteLLM's bug
+(github.com/BerriAI/litellm/issues/54968). Each is also held, by "check_litellm_heads", to the same set of keys
+rendered with the template's head table set aside, which gives each cascade as written, head first: the alias of a
+router points at the first member written and its cascade is the rest, the one thing the template's two lists of
+heads and cascades could drift apart on without any single render looking wrong. An entry
 on the base of a keyless gateway (Kilo Gateway, OVHcloud AI Endpoints) is held to the one shape such a
 provider answers to. Kilo's gateway answered a 401 to the placeholder sent as a bearer token and serves a
 call whose header is empty or absent, so each of its entries must blank the "Authorization" header LiteLLM
@@ -151,7 +155,8 @@ from jinja2 import Environment, FileSystemLoader, meta
 # The sets of keys the routing configuration is rendered for are worked out where the drift check reads the same
 # file, so that both render it for the same ones.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from check_LiteLLM_model_drift import KEY_SET_STRENGTH_LIMIT, KeySetRefusal, key_set_plan, provider_name  # noqa: E402
+from check_LiteLLM_model_drift import (  # noqa: E402
+    HEAD_PLACEHOLDER, KEY_SET_STRENGTH_LIMIT, KeySetRefusal, head_row_text, key_set_plan, provider_name, read_head)
 
 ROLE = Path(__file__).resolve().parents[2]
 
@@ -1992,13 +1997,14 @@ LITELLM_PROVIDERS = {
     "Anthropic": "ANTHROPIC_CONSOLE_API_KEY",
     "Azure_Speech": "AZURE_SPEECH_API_KEY",
     "Voyage_AI": "VOYAGE_API_KEY",
+    "AxForge": "AXFORGE_API_KEY",
 }
-# The five routers: aliases, whatever the keys, of their cascade's first member, and absent when no member
-# of the cascade has a key or needs none. None is an entry of the model list: no provider is first by
-# construction.
+# The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
+# out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
+# model list: no provider is first by construction.
 LITELLM_ROUTERS = ("pro", "flash", "flash-lite", "code", "claude-code")
 # The only providers whose models "claude-code" routes to, and so the ones its existence depends on.
-LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA"})
+LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA", "AxForge"})
 # The access group each entry of the model list is in, which is what lets a virtual key be limited to a type of
 # models in "/ui": by "model_info.mode" -- an entry with none is a text model. A router is an alias of its head, and
 # LiteLLM lets a key call an alias when the entry it resolves to is in an allowed group, so the routers follow their
@@ -2408,6 +2414,12 @@ LITELLM_DATA_GROUPS = {
         "the account opts out, and the opt-out needs a payment method on file and an organization administrator, "
         "applies only to content sent afterwards, and cannot be turned back on in the dashboard",
         "www.voyageai.com/privacy, docs.voyageai.com/docs/faq, 2026-11-24"),
+    "AXFORGE_API_KEY": (
+        LITELLM_DATA_PRIVATE,
+        "an Irish company (AxForge LTD) acting as processor for the content sent through the API, processed in "
+        "Stockholm: 'never used to train, fine-tune or evaluate any AxForge model. No exception', 'never written to "
+        "disk, logs or backups', kept only in a model server's memory until overwritten or the nightly restart",
+        "axforge.ai/privacy.html, axforge.ai/terms.html, 2026-11-24"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -2516,6 +2528,7 @@ LITELLM_FREE_API_TIER = {
         "platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, 2026-11-25"),
     "AZURE_SPEECH_API_KEY": (True, "0.5 million neural characters a month on the free F0 tier", "Azure AI Speech pricing and quotas pages, 2026-11-24"),
     "VOYAGE_API_KEY": (True, "a one-time free quota per model and account", "docs.voyageai.com/docs/pricing, 2026-11-24"),
+    "AXFORGE_API_KEY": (True, "3 million free tokens every 30 days for the whole account, after a card check that charges nothing", "AxForge pricing page and terms, 2026-11-24"),
     "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
     "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),
 }
@@ -2590,20 +2603,99 @@ def litellm_key_sets(source, providers=None):
     return [frozenset(provider_name(variable) for variable in given) for given in plan.sets], plan.strength
 
 
-def render_litellm_config(keys, disable_env_credential_login=False):
-    """The routing configuration as Ansible's "template" module writes it, for the providers in `keys`."""
-    environment = template_environment(
-        loader=FileSystemLoader(str(ROLE / "templates")),
-        undefined=jinja2.StrictUndefined,  # the file reads the provider keys' variables and nothing else
-        trim_blocks=True,  # the "template" module's default, which the compose render does not need
-        keep_trailing_newline=True,
-    )
+_LITELLM_TEMPLATES = {}
+
+
+def litellm_template(as_written=False):
+    """The routing configuration's template, compiled once and rendered for each set of keys. With "as_written", each
+    row of its head table names a model no entry is: every router is then written, and its rendering leaves no head out
+    of its cascade, so that the cascades come out as the file writes them, head first. None when that table cannot
+    be read."""
+    if as_written not in _LITELLM_TEMPLATES:
+        environment = template_environment(
+            undefined=jinja2.StrictUndefined,  # the file reads the provider keys' variables and nothing else
+            trim_blocks=True,  # the "template" module's default, which the compose render does not need
+            keep_trailing_newline=True,
+        )
+        source = (ROLE / "templates" / LITELLM_CONFIG_TEMPLATE).read_text(encoding="utf-8")
+        if as_written:
+            rows = read_head(source)
+            if rows is None:
+                _LITELLM_TEMPLATES[as_written] = None
+                return None
+            lines = source.split("\n")
+            for router, row in rows.items():
+                lines[row["line"]] = head_row_text(router, row, HEAD_PLACEHOLDER)
+            source = "\n".join(lines)
+        _LITELLM_TEMPLATES[as_written] = environment.from_string(source)
+    return _LITELLM_TEMPLATES[as_written]
+
+
+def render_litellm_config(keys, disable_env_credential_login=False, as_written=False):
+    """The routing configuration as Ansible's "template" module writes it, for the providers in `keys`; "as_written",
+    see litellm_template."""
     context = {
         f"Artificial_Intelligence_LiteLLM_{provider}_API_key": "given" if provider in keys else ""
         for provider in LITELLM_PROVIDERS
     }
     context["Artificial_Intelligence_LiteLLM_disable_env_credential_login"] = disable_env_credential_login
-    return environment.get_template(LITELLM_CONFIG_TEMPLATE).render(**context)
+    return litellm_template(as_written).render(**context)
+
+
+def litellm_written_cascades(keys):
+    """{router short id: [members]} of each router's cascade as the template writes it, head first, for the providers
+    in `keys`: an empty list for a router none of whose members is written for them. None when the head table of the
+    template cannot be read. Only "router_settings" is parsed, which is all this needs of a rendering."""
+    if litellm_template(as_written=True) is None:
+        return None
+    lines = render_litellm_config(keys, as_written=True).split("\n")
+    start = lines.index("router_settings:")
+    end = next((number for number in range(start + 1, len(lines))
+                if lines[number][:1] not in ("", " ", "#")), len(lines))
+    settings = mapping(yaml.safe_load("\n".join(lines[start:end])), "router_settings")
+    short_of = {public: short for short, public in LITELLM_ROUTER_PUBLIC_NAMES.items()}
+    return {short_of[name]: list(members or []) for item in settings.get("fallbacks") or [] if isinstance(item, dict)
+            for name, members in item.items() if name in short_of}
+
+
+def check_litellm_heads(document, written, state, failures):
+    """Hold one rendering, read with its routers under their short ids, to the cascades as the template writes them
+    for the same keys, of which only the members the rendering lists are counted (a router's members whose entries
+    its key leaves out are written all the same when the head table is set aside): a router is served exactly when
+    one of them is, its alias calls the first, the head, and its rendered cascade is the rest, without that head.
+    That is what the head table and the cascades could drift apart on with no single rendering looking wrong: a head
+    the table names out of the order of its cascade is left in the cascade by the template, or names a model the
+    cascade does not hold."""
+    router_settings = mapping(document, "router_settings")
+    aliases = mapping(router_settings, "model_group_alias")
+    cascades = {name: members if isinstance(members, list) else [] for item in router_settings.get("fallbacks") or []
+                if isinstance(item, dict) for name, members in item.items()}
+    declared = {entry.get("model_name") for entry in document.get("model_list") or [] if isinstance(entry, dict)}
+    for router, members in written.items():
+        members = [member for member in members if member in declared]
+        if not members:
+            if router in aliases:
+                failures.append(
+                    f"[{state}] {router!r} is served, and the template writes no member of its cascade for these keys"
+                )
+            continue
+        if router not in aliases:
+            failures.append(
+                f"[{state}] {router!r} is not served, although the template writes {members[0]!r} first in its cascade "
+                "for these keys"
+            )
+            continue
+        if aliases[router] != members[0]:
+            failures.append(
+                f"[{state}] the alias {router!r} points at {aliases[router]!r} but its cascade as written starts at "
+                f"{members[0]!r}: the template's list of heads and its cascade have drifted apart"
+            )
+        elif cascades.get(router) != members[1:]:
+            failures.append(
+                f"[{state}] the cascade of {router!r} renders as {cascades.get(router)!r}, where the cascade as written "
+                f"without its head {members[0]!r} is {members[1:]!r}: the template renders a cascade without the "
+                "model its alias calls, and changes nothing else in it"
+            )
 
 
 def litellm_state(keys):
@@ -2751,8 +2843,11 @@ def check_litellm_config(document, keys, failures, free_tier=None):
     aliases = mapping(router_settings, "model_group_alias")
     given = {LITELLM_PROVIDERS[provider] for provider in keys}
 
-    agent_cascade = next((members for item in router_settings.get("fallbacks") or [] if isinstance(item, dict)
-                          for name, members in item.items() if name == "claude-code" and isinstance(members, list)), [])
+    # The agent's key calls the router's head through its alias, then the members of its cascade: every one of them
+    # carries the group the key holds.
+    agent_cascade = [aliases["claude-code"]] if "claude-code" in aliases else []
+    agent_cascade += next((members for item in router_settings.get("fallbacks") or [] if isinstance(item, dict)
+                           for name, members in item.items() if name == "claude-code" and isinstance(members, list)), [])
     for entry in entries:
         info = mapping(entry, "model_info")
         parameters = mapping(entry, "litellm_params")
@@ -2816,6 +2911,7 @@ def check_litellm_config(document, keys, failures, free_tier=None):
             )
     members = {member for item in router_settings.get("fallbacks") or [] if isinstance(item, dict)
                for cascade in item.values() if isinstance(cascade, list) for member in cascade}
+    members |= {target for target in aliases.values() if isinstance(target, str)}
     windows_declared = False
     for entry in entries:
         info, parameters = mapping(entry, "model_info"), mapping(entry, "litellm_params")
@@ -2916,7 +3012,7 @@ def check_litellm_config(document, keys, failures, free_tier=None):
                 f"[{state}] a cascade is keyed on {name!r}, which is neither a model_list entry nor an alias: the "
                 "proxy refuses a name it does not recognise, so nothing could ever reach that cascade"
             )
-        if not members:
+        if not members and name not in aliases:
             failures.append(f"[{state}] the cascade of {name!r} is empty")
         for member in members:
             if member not in declared:
@@ -2935,6 +3031,12 @@ def check_litellm_config(document, keys, failures, free_tier=None):
                 f"[{state}] the alias {alias!r} has no cascade under its own name: LiteLLM looks for fallbacks "
                 "under the name that was asked for, so a request made under it would not fall back at all (#300)"
             )
+        elif target in cascades[alias]:
+            failures.append(
+                f"[{state}] the cascade of {alias!r} holds {target!r}, the model its alias already calls: when that "
+                "model fails, LiteLLM calls it a second time, as a member of the cascade, before it moves on, so the "
+                "template renders each cascade without its head"
+            )
         if alias not in LITELLM_ROUTERS and alias not in LITELLM_MEDIA_ROUTERS and alias not in LITELLM_KEPT_APART_ROUTERS:
             failures.append(
                 f"[{state}] the alias {alias!r} is no router: the only aliases of the file are its routers, each "
@@ -2947,6 +3049,11 @@ def check_litellm_config(document, keys, failures, free_tier=None):
     # embedding model, addressed by its own name alone) are exempt, and so is any other mode the gateway has no router
     # for: only the modes of the routers above are judged. The entry that picks among the text routers is a router
     # itself, which no cascade holds, and is exempt as well.
+    # A router's order is its head, which its alias calls, and then its cascade, which the template renders without
+    # that head (a cascade that holds it is refused above, and read as it stands). The rules below that are about what
+    # a router reaches read the order.
+    orders = {name: ([aliases[name]] if isinstance(aliases.get(name), str) and members[:1] != [aliases[name]] else [])
+              + members for name, members in cascades.items()}
     routed_modes = {None, "chat"} | {mode for _, mode in LITELLM_MEDIA_ROUTERS.values()}
     reached = set(aliases.values()) | {member for members in cascades.values() for member in members}
     for entry in entries:
@@ -3010,11 +3117,6 @@ def check_litellm_config(document, keys, failures, free_tier=None):
                 f"[{state}] {router!r} is {'served' if is_entry or is_alias else 'not served'} but "
                 f"{'has' if has_cascade else 'has no'} cascade: a router and its cascade stand or fall together"
             )
-        if is_alias and has_cascade and cascades[router] and aliases[router] != cascades[router][0]:
-            failures.append(
-                f"[{state}] the alias {router!r} points at {aliases[router]!r} but its cascade starts at "
-                f"{cascades[router][0]!r}: the template's list of heads and its cascade have drifted apart"
-            )
     modes = {entry.get("model_name"): mapping(entry, "model_info").get("mode") for entry in entries}
     media_modes = {mode for _, mode in LITELLM_MEDIA_ROUTERS.values()} | LITELLM_UNROUTED_MODES
     for router, (providers, mode) in LITELLM_MEDIA_ROUTERS.items():
@@ -3025,7 +3127,7 @@ def check_litellm_config(document, keys, failures, free_tier=None):
                 f"{'allow' if expected else 'do not allow'} it: it is served exactly when a provider it routes to "
                 "has a key"
             )
-    for name, members in cascades.items():
+    for name, members in orders.items():
         wanted = LITELLM_MEDIA_ROUTERS[name][1] if name in LITELLM_MEDIA_ROUTERS else None
         for member in members:
             mode = modes.get(member)
@@ -3054,7 +3156,7 @@ def check_litellm_config(document, keys, failures, free_tier=None):
         for entry in entries
     }
     kept_apart = set(LITELLM_KEPT_APART_GROUPS.values())
-    for name, members in cascades.items():
+    for name, members in orders.items():
         wanted = LITELLM_KEPT_APART_ROUTERS[name][1] if name in LITELLM_KEPT_APART_ROUTERS else None
         for member in members:
             group = groups.get(member)
@@ -3080,7 +3182,7 @@ def check_litellm_config(document, keys, failures, free_tier=None):
             owners[entry.get("model_name")] = provider_of.get(reference[len("os.environ/"):])
     held_by = {router: providers for router, (providers, group) in LITELLM_KEPT_APART_ROUTERS.items() if group is None}
     router_of = {provider: router for router, providers in held_by.items() for provider in providers}
-    for name, members in cascades.items():
+    for name, members in orders.items():
         for member in members:
             owner = owners.get(member)
             if name in held_by and owner not in held_by[name]:
@@ -3135,13 +3237,13 @@ def check_litellm_config(document, keys, failures, free_tier=None):
             f"{'allow' if claude_code_expected else 'do not allow'} it: the agent's assert in tasks/main.yml "
             "rests on exactly that"
         )
-    if "claude-code" in cascades and "code" in cascades:
+    if "claude-code" in orders and "code" in orders:
         left_out = LITELLM_CLAUDE_CODE_LEAVES_OUT | keyless
-        wanted = [member for member in cascades["code"] if member not in left_out]
-        if cascades["claude-code"] != wanted:
+        wanted = [member for member in orders["code"] if member not in left_out]
+        if orders["claude-code"] != wanted:
             failures.append(
-                f"[{state}] the cascade of 'claude-code' is {cascades['claude-code']!r}, where the cascade of 'code' "
-                f"without {sorted(left_out)} is {wanted!r}: the two lists are written by hand "
+                f"[{state}] the cascade of 'claude-code' is {orders['claude-code']!r}, head first, where the cascade of "
+                f"'code' without {sorted(left_out)} is {wanted!r}: the two lists are written by hand "
                 "side by side and have drifted apart"
             )
     check_litellm_reasoning_efforts(entries, state, failures)
@@ -3347,7 +3449,14 @@ def check_litellm_configs(failures):
         router_settings = mapping(document, "router_settings")
         state = litellm_state(keys)
         resolved = litellm_resolved_document(document, state, keys, failures)
-        check_litellm_config(litellm_logical_document(resolved, state, failures), keys, failures)
+        logical = litellm_logical_document(resolved, state, failures)
+        check_litellm_config(logical, keys, failures)
+        written = litellm_written_cascades(keys)
+        if written is None:
+            failures.append(f"[{state}] the head table of the template cannot be read, so the cascades as written "
+                            "cannot be rendered to hold each alias to the first of its members")
+        else:
+            check_litellm_heads(logical, written, state, failures)
         rendered += 1
     try:
         relay_text = RELAY_CONFIG_PATH.read_text(encoding="utf-8")
@@ -3421,9 +3530,16 @@ LITELLM_KEY_SET_CASES = [
 ]
 
 
+def _without_head(name, members, aliases):
+    """A router's cascade as the template renders it: without its head, the first of its members, when its alias
+    calls that head."""
+    return list(members[1:]) if members and aliases.get(name) == members[0] else list(members)
+
+
 def _litellm_document(entries, cascades, aliases):
     """An entry is (name, key), or (name, key, mode) for one that carries a "model_info.mode". A text entry declares a
-    window, as the template's do."""
+    window, as the template's do. A cascade is given head first, the way the template writes it, and kept the way it
+    renders it, without the head its alias calls."""
     return {
         "model_list": [
             {"model_name": name, "litellm_params": {"model": "x/" + name, "api_key": key},
@@ -3432,7 +3548,8 @@ def _litellm_document(entries, cascades, aliases):
                             + ([LITELLM_AGENT_GROUP] if name in dict(cascades).get("claude-code", []) else [])}}
             for name, key, *mode in entries
         ],
-        "router_settings": {"fallbacks": [{name: members} for name, members in cascades], "model_group_alias": aliases,
+        "router_settings": {"fallbacks": [{name: _without_head(name, members, aliases)} for name, members in cascades],
+                            "model_group_alias": aliases,
                             "enable_pre_call_checks": True},
     }
 
@@ -3454,7 +3571,7 @@ def _keyless_document(gateway="Kilo", **overrides):
                         "model_info": {"access_groups": litellm_access_groups(None, parameters.get("api_key"),
                                                                               parameters.get("api_base")),
                                        "max_input_tokens": 131072}}],
-        "router_settings": {"fallbacks": [{"flash": ["a-keyless"]}], "model_group_alias": {"flash": "a-keyless"},
+        "router_settings": {"fallbacks": [{"flash": []}], "model_group_alias": {"flash": "a-keyless"},
                             "enable_pre_call_checks": True},
     }
 
@@ -3479,7 +3596,7 @@ def _short_answer_document(mode=None, **overrides):
                                                                               parameters["api_base"])}}],
         # An entry that is no text model belongs in no text cascade, which another rule holds; the cases give it the
         # mode of embeddings, which no router serves, so that the rule that every entry is routed does not apply.
-        "router_settings": {} if mode else {"fallbacks": [{"flash": ["a-cloudflare"]}],
+        "router_settings": {} if mode else {"fallbacks": [{"flash": []}],
                                             "model_group_alias": {"flash": "a-cloudflare"},
                                             "enable_pre_call_checks": True},
     }
@@ -3497,11 +3614,20 @@ def _window_document(name="a-member", info=None, parameters=None, in_cascade=Tru
             else:
                 target[key] = value
     model_info["access_groups"] = litellm_access_groups(None, litellm_params.get("api_key"), litellm_params.get("api_base"))
-    router_settings = {"fallbacks": [{"flash": [name]}], "model_group_alias": {"flash": name}} if in_cascade else {}
+    router_settings = {"fallbacks": [{"flash": []}], "model_group_alias": {"flash": name}} if in_cascade else {}
     if pre_call:
         router_settings["enable_pre_call_checks"] = True
     return {"model_list": [{"model_name": name, "litellm_params": litellm_params, "model_info": model_info}],
             "router_settings": router_settings}
+
+
+def _with_head_again():
+    """The Mistral-only rendering with the head of "claude-code" put back at the top of its cascade, the shape the
+    template had before it rendered each cascade without its head."""
+    document = _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY"), ("codestral", "os.environ/MISTRAL_API_KEY")],
+                                 [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "mistral-large"})
+    document["router_settings"]["fallbacks"][0]["claude-code"].insert(0, "mistral-large")
+    return document
 
 
 def _keyless_member_document(gateway, left_out):
@@ -3528,7 +3654,7 @@ def _with_media(document, router="stt", variable="GROQ_API_KEY", entries=("whisp
         for name in entries
     ]
     if cascade:
-        document["router_settings"]["fallbacks"].append({router: list(entries)})
+        document["router_settings"]["fallbacks"].append({router: list(entries[1:] if head else entries)})
     if head:
         document["router_settings"]["model_group_alias"][router] = entries[0]
     return document
@@ -3575,7 +3701,9 @@ _FREE_STAND_IN_ONLY = _with_stt(_litellm_document(
 ), "GROQ_API_KEY")
 
 def _stt_alias_off_head():
+    """The head table naming the second member: the template's filter finds no head to take out first."""
     document = _stt_document(entries=("whisper-a", "whisper-b"))
+    document["router_settings"]["fallbacks"][-1]["stt"] = ["whisper-a", "whisper-b"]
     document["router_settings"]["model_group_alias"]["stt"] = "whisper-b"
     return document
 
@@ -3634,7 +3762,7 @@ def _stt_chat_member():
 
 def _stt_in_chat_cascade():
     document = _stt_document()
-    document["router_settings"]["fallbacks"].append({"flash": ["whisper-a"]})
+    document["router_settings"]["fallbacks"].append({"flash": []})
     document["router_settings"]["model_group_alias"]["flash"] = "whisper-a"
     return document
 
@@ -3660,11 +3788,12 @@ def _tts_fault(fault):
                                        "model_info": {"mode": "audio_speech", "access_groups": ["TTS"]},
                                        "litellm_params": {"api_key": "os.environ/GEMINI_API_KEY"}})
     elif fault == "off-head":
+        cascades["tts"][:] = ["a-tts", "b-tts"]
         router_settings["model_group_alias"]["tts"] = "b-tts"
     elif fault == "text-member":
         cascades["tts"].append("chat")
     elif fault == "in-text-cascade":
-        router_settings["fallbacks"].append({"pro": ["chat", "a-tts"]})
+        router_settings["fallbacks"].append({"pro": ["a-tts"]})
         router_settings["model_group_alias"]["pro"] = "chat"
     return document
 
@@ -3681,7 +3810,7 @@ def _fiction_document(entries=("aion-a", "aion-b"), cascade=True, head=True):
     """An Aion-Labs-only rendering: the router of the models kept apart, over entries in the group of their own."""
     document = _litellm_document([(name, "os.environ/AION_LABS_API_KEY") for name in entries], [], {})
     if cascade:
-        document["router_settings"]["fallbacks"].append({"fiction": list(entries)})
+        document["router_settings"]["fallbacks"].append({"fiction": list(entries[1:] if head else entries)})
     if head:
         document["router_settings"]["model_group_alias"]["fiction"] = entries[0]
     return document
@@ -3693,7 +3822,7 @@ def _fiction_fault(fault):
     if fault == "llm-group":
         document["model_list"][0]["model_info"]["access_groups"] = ["LLM"]
     elif fault == "in-text-cascade":
-        document["router_settings"]["fallbacks"].append({"flash": ["aion-a"]})
+        document["router_settings"]["fallbacks"].append({"flash": []})
         document["router_settings"]["model_group_alias"]["flash"] = "aion-a"
     elif fault == "other-member":
         document["model_list"].append({"model_name": "chat", "model_info": {"access_groups": ["LLM"]},
@@ -3709,7 +3838,7 @@ def _paid_document(entries=("claude-a", "claude-b"), cascade=True, head=True):
     """An Anthropic-only rendering: the router of the models paid from a credit, over entries in "LLM"."""
     document = _litellm_document([(name, "os.environ/ANTHROPIC_CONSOLE_API_KEY") for name in entries], [], {})
     if cascade:
-        document["router_settings"]["fallbacks"].append({"paid": list(entries)})
+        document["router_settings"]["fallbacks"].append({"paid": list(entries[1:] if head else entries)})
     if head:
         document["router_settings"]["model_group_alias"]["paid"] = entries[0]
     return document
@@ -3725,13 +3854,13 @@ def _paid_fault(fault):
                                                   "access_groups": litellm_access_groups(None, "os.environ/OPENROUTER_API_KEY")}})
     fallbacks, aliases = document["router_settings"]["fallbacks"], document["router_settings"]["model_group_alias"]
     if fault == "in-text-cascade":
-        fallbacks.append({"flash": ["chat", "claude-a"]})
+        fallbacks.append({"flash": ["claude-a"]})
     elif fault == "in-agent-cascade":
-        fallbacks.append({"claude-code": ["chat", "claude-a"]})
+        fallbacks.append({"claude-code": ["claude-a"]})
         document["model_list"][-1]["model_info"]["access_groups"].append(LITELLM_AGENT_GROUP)
         document["model_list"][0]["model_info"]["access_groups"].append(LITELLM_AGENT_GROUP)
     else:
-        fallbacks.append({"flash": ["chat"]})
+        fallbacks.append({"flash": []})
         if fault == "other-member":
             fallbacks[0]["paid"].append("chat")
     aliases.setdefault("flash", "chat")
@@ -3798,8 +3927,8 @@ def _with_extra_entry(name, mode=None, cascaded=False):
          "model_info": {**({"mode": mode} if mode else {}), "access_groups": litellm_access_groups(mode, "os.environ/GROQ_API_KEY")}})
     if cascaded:
         for cascade in document["router_settings"]["fallbacks"]:
-            for members in cascade.values():
-                if "mistral-large" in members:
+            for router, members in cascade.items():
+                if "mistral-large" in members or document["router_settings"]["model_group_alias"].get(router) == "mistral-large":
                     members.append(name)
     return document
 
@@ -3864,6 +3993,38 @@ LITELLM_CREDENTIAL_CASES = [
          {"credential_name": "zai", "credential_info": {}, "credential_values": {"api_key": "os.environ/ZAI_API_KEY"}},
          {"credential_name": "groq", "credential_info": {}, "credential_values": {"api_key": "os.environ/GROQ_API_KEY"}}]),
      {"Zai", "Groq"}, "the credential 'zai' is declared twice"),
+]
+
+
+def _heads_document(cascade=("b", "c"), alias="a", entries=("a", "b", "c")):
+    """A rendering of one router, "pro", reduced to what check_litellm_heads reads: its entries, its cascade and its
+    alias, None for no alias."""
+    return {"model_list": [{"model_name": name} for name in entries],
+            "router_settings": {"fallbacks": [{"pro": list(cascade)}] if cascade is not None else [],
+                                "model_group_alias": {"pro": alias} if alias else {}}}
+
+
+# (what it is, the rendering, the cascades as written for the same keys, a fragment every run must report -- None when
+# it must pass)
+LITELLM_HEADS_CASES = [
+    ("the alias on the first member written, the cascade the rest", _heads_document(), {"pro": ["a", "b", "c"]}, None),
+    ("a head that is its router's only member, its cascade empty", _heads_document(cascade=(), entries=("a",)),
+     {"pro": ["a"]}, None),
+    ("members written whose entries the keys leave out are not counted",
+     _heads_document(cascade=("c",), alias="b", entries=("b", "c")), {"pro": ["a", "b", "c"]}, None),
+    ("a router none of whose members is written, not served", _heads_document(cascade=None, alias=None, entries=()),
+     {"pro": ["a", "b"]}, None),
+    ("the alias on the second member written", _heads_document(cascade=("a", "c"), alias="b"),
+     {"pro": ["a", "b", "c"]}, "its cascade as written starts at 'a'"),
+    ("the cascade rendered with its head, as it was written", _heads_document(cascade=("a", "b", "c")),
+     {"pro": ["a", "b", "c"]}, "renders as ['a', 'b', 'c']"),
+    ("the cascade rendered without a member besides its head", _heads_document(cascade=("c",)),
+     {"pro": ["a", "b", "c"]}, "renders as ['c']"),
+    ("the cascade rendered in another order", _heads_document(cascade=("c", "b")),
+     {"pro": ["a", "b", "c"]}, "renders as ['c', 'b']"),
+    ("a router served with no member written", _heads_document(), {"pro": []}, "'pro' is served"),
+    ("a router not served although a member is written", _heads_document(cascade=None, alias=None),
+     {"pro": ["a", "b", "c"]}, "'pro' is not served"),
 ]
 
 
@@ -3975,18 +4136,24 @@ LITELLM_CONFIG_CASES = [
                                                [("claude-code", ["mistral-large"])],
                                                {"claude-code": "mistral-large", "flash": "claude-code"}),
      {"Groq"}, "resolves an alias once"),
-    ("an alias that is not its cascade's head",
+    ("an alias on the second member of its cascade, which the cascade still holds",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY"), ("codestral", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "codestral"}),
-     {"Groq"}, "have drifted apart"),
+     {"Groq"}, "the model its alias already calls"),
+    ("a cascade that starts again with the head its alias calls", _with_head_again(), {"Groq"},
+     "holds 'mistral-large', the model its alias already calls"),
     ("a cascade listed twice",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large"]), ("claude-code", ["mistral-large"])],
                        {"claude-code": "mistral-large"}),
      {"Groq"}, "twice"),
-    ("an empty cascade",
-     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [("claude-code", [])],
-                       {"claude-code": "mistral-large"}),
+    ("a router whose head is its only member, its cascade left empty",
+     _with_stt(_litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [("claude-code", ["mistral-large"])],
+                                 {"claude-code": "mistral-large"}), "GROQ_API_KEY"),
+     {"Groq"}, None),
+    ("an empty cascade under an entry's own name",
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
+                       [("claude-code", ["mistral-large"]), ("mistral-large", [])], {"claude-code": "mistral-large"}),
      {"Groq"}, "is empty"),
     ("claude-code missing although Groq has a key",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [], {}),
@@ -4187,7 +4354,7 @@ LITELLM_CONFIG_CASES = [
      _litellm_document([("qwen", "os.environ/GROQ_API_KEY")], [("claude-code", ["qwen"])], {"claude-code": "qwen"}),
      {"Groq"}, "'stt' is absent"),
     ("a transcription router whose alias is not its cascade's head",
-     _stt_alias_off_head(), {"Groq"}, "have drifted apart"),
+     _stt_alias_off_head(), {"Groq"}, "the model its alias already calls"),
     ("a transcription router served with no cascade", _stt_document(cascade=False), {"Groq"}, "has no cascade"),
     ("a transcription router that is only a cascade", _stt_document(head=False), {"Groq"}, "not served"),
     ("a transcription router written as an entry of the model list", _stt_entry(), {"Groq"},
@@ -4299,7 +4466,7 @@ LITELLM_CONFIG_CASES = [
     ("the speech router written as an entry of the model list", _tts_fault("entry"), {"Gemini"},
      "'tts' is a model_list entry"),
     ("the speech router's alias that is not its cascade's head", _tts_fault("off-head"), {"Gemini"},
-     "have drifted apart"),
+     "the model its alias already calls"),
     ("the speech router with no cascade", _tts_document(cascade=False), {"Gemini"},
      "a router and its cascade stand or fall together"),
     ("the speech router absent although Gemini has a key", _tts_document(head=False), {"Gemini"}, "'tts' is absent"),
@@ -4620,6 +4787,11 @@ def selftest():
             continue
         problems.extend(_verdict(name, failures, expected))
 
+    for name, document, written, expected in LITELLM_HEADS_CASES:
+        failures = []
+        check_litellm_heads(document, written, "selftest", failures)
+        problems.extend(_verdict(name, failures, expected))
+
     for name, table, expected in LITELLM_DATA_TABLE_CASES:
         failures = []
         check_litellm_data_group_table(table, failures)
@@ -4859,7 +5031,8 @@ def selftest():
         f"case(s), {len(AGENT_AUTO_MODE_MODEL_CASES)} agent auto mode model "
         f"case(s), {len(LITELLM_VARIABLE_CASES)} LiteLLM variable case(s), {len(LITELLM_KEY_SET_CASES)} LiteLLM key set "
         f"case(s), {len(LITELLM_CONFIG_CASES)} "
-        f"LiteLLM routing case(s), {len(LITELLM_DATA_TABLE_CASES)} data group table case(s), "
+        f"LiteLLM routing case(s), {len(LITELLM_HEADS_CASES)} router head case(s), "
+        f"{len(LITELLM_DATA_TABLE_CASES)} data group table case(s), "
         f"{len(LITELLM_EFFORT_CASES)} reasoning-effort case(s), "
         f"{len(LITELLM_CREDENTIAL_CASES)} LiteLLM credential case(s), "
         f"{len(LITELLM_PUBLIC_NAME_CASES)} LiteLLM public-name case(s) and "

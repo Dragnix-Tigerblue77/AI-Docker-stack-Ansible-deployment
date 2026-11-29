@@ -410,7 +410,17 @@ def check_document(path, document):
                     % (path, entry["model_name"], group, account)
                 )
 
-    # Rule 4 -- the fallbacks.
+    # Rule 4 -- the fallbacks. A cascade keyed on an alias is the cascade of the model the alias calls: a router's
+    # alias calls its head, and the cascade under the router's name, which the template renders without that head
+    # so that LiteLLM does not call it twice, is where a failed head falls back. The head is judged against it
+    # as any other source would be.
+    alias_targets = {}
+    for section_name in SETTINGS_SECTIONS:
+        section = document.get(section_name) if isinstance(document, dict) else None
+        aliases = section.get("model_group_alias") if isinstance(section, dict) else None
+        if isinstance(aliases, dict):
+            alias_targets.update({name: target for name, target in aliases.items()
+                                  if isinstance(name, str) and isinstance(target, str)})
     for section_name in SETTINGS_SECTIONS:
         section = document.get(section_name) if isinstance(document, dict) else None
         for key, source, targets in normalise_fallbacks(section):
@@ -422,7 +432,8 @@ def check_document(path, document):
                     % (path, section_name, key)
                 )
                 continue
-            source_account = account_of_model.get(source)
+            head = alias_targets.get(source, source)
+            source_account = account_of_model.get(head)
             if source_account is None:
                 continue
             for target in targets:
@@ -432,7 +443,8 @@ def check_document(path, document):
                         "%s: \"%s.%s\" makes \"%s\" (account %s) fall back on \"%s\" (account %s).\n"
                         "    A legitimate call by one would spend the other's quota. A fallback stays\n"
                         "    inside the keys of ONE SINGLE person."
-                        % (path, section_name, key, source, source_account, target, target_account)
+                        % (path, section_name, key, source if head == source else "%s, the head of %s" % (head, source),
+                           source_account, target, target_account)
                     )
 
     # Rule 5 -- a fallback names only model groups this file declares.
@@ -468,13 +480,6 @@ def check_document(path, document):
     # tier and nothing at start-up shows it. A router naming a router is a loop or a second hop nobody decided.
     # And a router whose tiers span two accounts is a group of two accounts under one name: rule 1's failure,
     # reached through the tiers instead of a shared "model_name".
-    alias_targets = {}
-    for section_name in SETTINGS_SECTIONS:
-        section = document.get(section_name) if isinstance(document, dict) else None
-        aliases = section.get("model_group_alias") if isinstance(section, dict) else None
-        if isinstance(aliases, dict):
-            alias_targets.update({name: target for name, target in aliases.items()
-                                  if isinstance(name, str) and isinstance(target, str)})
     routers = {entry["model_name"] for entry in entries if entry["is_router"]}
     for entry in entries:
         if not entry["is_router"]:
