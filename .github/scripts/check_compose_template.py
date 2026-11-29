@@ -2154,6 +2154,8 @@ LITELLM_CALLED_BY_NAME = {
                                         "router of its kind exists",
     "gemma-sea-lion-v4-27b-it-cloudflare": "a fine-tune for the languages of Southeast Asia, which the general "
                                            "cascades do not hold",
+    "omniroute-cfp-gemma-sea-lion-v4-27b": "the same fine-tune through OmniRoute's Cloudflare Playground, held out of "
+                                           "the general cascades for the same reason",
     "gpt-oss-safeguard-120b-vercel": "a safety model for content moderation, which answers with a verdict on a text "
                                      "rather than a reply",
     "gpt-oss-safeguard-20b-vercel": "a safety classifier against a policy the caller gives, which answers with a "
