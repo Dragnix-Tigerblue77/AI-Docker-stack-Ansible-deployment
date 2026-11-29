@@ -38,7 +38,7 @@ makes every other caller write that name into their inventory. The same hunt as 
 category of value: PERSON_NAMES lists the names to refuse (case-insensitively, so an upper-case
 environment variable is caught too), and INTERFACE_PATHS says where the role's interface lives --
 "defaults/", "tasks/", "templates/", "vars/", "handlers/", "files/", "meta/", the example playbook,
-and the table rows of the README, where the variables are documented. A comment in those files is
+and the table rows of the README and of docs/VARIABLES.md, where the variables are documented. A comment in those files is
 read like the rest: a rendered file's comments are deployed, and a name written there is the first
 thing the next identifier copies.
 
@@ -46,8 +46,8 @@ This one IS a denylist, unlike the hosts above, and for the opposite reason: the
 the maintainers' public handles, which are already written all over the repository (signatures,
 licence, copyright), so listing them leaks nothing. The price is that a name that is not listed is
 not seen: a new maintainer's handle is added to PERSON_NAMES in the commit that adds them. The
-exceptions are in PERSON_ALLOWED, each with its reason; prose elsewhere (the README outside its
-tables, CLAUDE.md, CONTRIBUTING.md, NOTICE, .claude/) is out of scope, since it is not the interface.
+exceptions are in PERSON_ALLOWED, each with its reason; prose elsewhere (the README and docs/ outside
+the table rows named above, CLAUDE.md, CONTRIBUTING.md, NOTICE, .claude/) is out of scope, since it is not the interface.
 
 HOW A NAME IS RECOGNISED
 ------------------------
@@ -117,9 +117,9 @@ ALLOWED_HOSTS = {
     "router.eu.requesty.ai": "Requesty's own European OpenAI-compatible endpoint, the api_base of its entries in the model list: a public service address, not the caller's",
     "api.cent-ai.dev": "Cent AI's own OpenAI-compatible endpoint, the api_base of its entry in the model list: a public service address, not the caller's",
     "api.z.ai": "Z AI's own model catalogue, read by check_LiteLLM_model_drift.py when its key is set",
-    "aistudio.google.com": "Google's own terms and abuse-monitoring pages for the Gemini API, which the old developer-site addresses redirect to, cited in the README table of data groups and in LITELLM_DATA_GROUPS",
-    "legal.mistral.ai": "Mistral AI's own commercial terms and data processing addendum, cited in the README table of data groups and in LITELLM_DATA_GROUPS",
-    "cdn.deepseek.com": "DeepSeek's own privacy policy, cited in the README table of data groups and in LITELLM_DATA_GROUPS",
+    "aistudio.google.com": "Google's own terms and abuse-monitoring pages for the Gemini API, which the old developer-site addresses redirect to, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
+    "legal.mistral.ai": "Mistral AI's own commercial terms and data processing addendum, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
+    "cdn.deepseek.com": "DeepSeek's own privacy policy, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
     "integrate.api.nvidia.com": "NVIDIA's own keyless model catalogue, read by check_LiteLLM_model_drift.py",
     "build.nvidia.com": "NVIDIA's own API catalogue home page, where its free offer is stated, linked by check_LiteLLM_model_drift.py",
     "cent-ai.dev": "Cent AI's own home page, where its free model is announced, linked by check_LiteLLM_model_drift.py",
@@ -145,7 +145,7 @@ ALLOWED_HOSTS = {
     "vercel.com": "Vercel's own AI Gateway pricing, FAQ and models pages, cited in the providers registry (docs/PROVIDERS.md) and in the comments of the model list",
     "ai-gateway.vercel.sh": "Vercel AI Gateway's own public model catalogue, read by the drift check and cited in the comments of the model list: a public service address, not the caller's",
     "api.anthropic.com": "Anthropic's own Claude API, whose list of models the drift check reads: a public service address, not the caller's",
-    "platform.claude.com": "Anthropic's own documentation of its models, prices, credits and API, cited in the comments of the model list, the role's variable and the README, and the favicon the catalogue's badge is coloured from",
+    "platform.claude.com": "Anthropic's own documentation of its models, prices, credits and API, cited in the comments of the model list, the role's variable and the documentation, and the favicon the catalogue's badge is coloured from",
     "privacy.claude.com": "Anthropic's own privacy center, whose articles on data retention decide its data group in check_compose_template.py",
     "www.anthropic.com": "Anthropic's own commercial terms and data processing addendum, which decide its data group in check_compose_template.py",
     "www.together.ai": "Together AI's own pricing page, cited in the providers registry (docs/PROVIDERS.md)",
@@ -243,12 +243,12 @@ SKIPPED_PATHS = {
 PERSON_NAMES = ("tigerblue77", "dragnix")
 
 # Where the role's interface lives: a path is in scope when it starts with one of these directories
-# or is one of these files. The README is handled separately (its table rows only, where the
+# or is one of these files. The README and docs/VARIABLES.md are handled separately (their table rows only, where the
 # variables are documented), and the checks, the workflows, CLAUDE.md, CONTRIBUTING.md, NOTICE and
 # .claude/ are deliberately outside: none of them is something a caller reads or writes.
 INTERFACE_DIRECTORIES = ("defaults/", "tasks/", "templates/", "vars/", "handlers/", "files/", "meta/")
 INTERFACE_FILES = ("playbook.Artificial_Intelligence.example.yaml",)
-README_PATH = "README.md"
+TABLE_ROW_PATHS = ("README.md", "docs/VARIABLES.md")
 
 # What may carry a name in those files, each with its reason: the pattern is removed from the line
 # before the names are looked for, so it exempts that text and nothing else on the line.
@@ -307,7 +307,7 @@ def is_ipv4(candidate):
 def is_person_scope(relative_path, line):
     """Is this line of this file part of the role's interface?"""
     path = relative_path.replace(os.sep, "/")
-    if path == README_PATH:
+    if path in TABLE_ROW_PATHS:
         return line.lstrip().startswith("|")
     return path in INTERFACE_FILES or path.startswith(INTERFACE_DIRECTORIES)
 
@@ -444,8 +444,12 @@ SELFTEST_PERSON_CASES = (
      "the example playbook is part of the interface"),
     ("README.md", "| `Artificial_Intelligence_LibreChat_Dragnix_email` | aucun | Dépréciée. |", 1,
      "a README table row, where the variables are documented, is refused"),
+    ("docs/VARIABLES.md", "| `Artificial_Intelligence_LibreChat_Dragnix_email` | aucun | Dépréciée. |", 1,
+     "a table row of docs/VARIABLES.md, where the variables are documented, is refused as well"),
     ("README.md", "décision de Dragnix, validée par tigerblue77", 0,
      "README prose outside its tables is not the interface"),
+    ("docs/GATEWAY.md", "| `Artificial_Intelligence_LibreChat_Dragnix_email` | aucun | Dépréciée. |", 0,
+     "a table row of another document of docs/ is not the interface"),
     ("CONTRIBUTING.md", "| `tigerblue77` |", 0, "a file outside the interface is not read"),
     (".claude/agents/doc-keeper.md", "tigerblue77", 0, "agent instructions are not the interface"),
     ("defaults/main.yml", "# SPDX-FileCopyrightText: 2026 Tigerblue77", 0,
