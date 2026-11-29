@@ -4805,6 +4805,8 @@ def run_usage_cases():
     slotless = {("openrouter", "vendor/voice-10:free"), ("openrouter", "fish-audio/voice-11:free"),
                 ("openrouter", "vendor/hear-11:free"), ("openrouter", "vendor/decide-11:free")}
     chat_like = {("mistral", "voxtral-mini-10"), ("openrouter", "vendor/talk-11:free")}
+    # A kind LiteLLM cannot call for their provider (UNCALLABLE_PAIRS): told, and no entry written.
+    uncallable = {("openrouter", "vendor/rank-11:free")}
     answers = usage_answers()
     result, proposals = proposal_run(SELFTEST_TEMPLATE, answers)
     ready, to_verify = proposals["ready"], proposals["to_verify"]
@@ -4820,7 +4822,7 @@ def run_usage_cases():
     other = {key: usage for key, usage in expected.items() if usage != "chat"}
     # This file has no entry of Cloudflare, so there is none to model one of its models on.
     no_model = {key for key in other if key[0] == "cloudflare"} - unknown
-    written = set(other) - unknown - slotless - no_model
+    written = set(other) - unknown - slotless - no_model - uncallable
     items = {(item["provider"], item["id"]): item for part in (ready, to_verify) for item in part["items"]}
 
     judged("a new model of every usage is NEW, with the usage its catalogue or its id gives it",
@@ -4840,6 +4842,9 @@ def run_usage_cases():
                 "a model of an unknown kind or with no slot is not marked as not proposed"),
                (all("routeur exige" in findings[key]["unproposed"]
                     for key in slotless), "a model with no slot is not told why"),
+               (all("UNCALLABLE_PAIRS" in findings[key].get("unproposed", "") and not findings[key].get("proposed")
+                    and key not in proposed_ids for key in uncallable),
+                "a model LiteLLM cannot call is proposed, or not told why"),
                (all(items[key].get("usage") == other[key] for key in written - chat_like),
                 "an item does not carry its usage: %r" % {key: items[key].get("usage") for key in written}),
                (all("usage" not in items[key] for key in chat_like), "a chat-like model carries a usage"),
