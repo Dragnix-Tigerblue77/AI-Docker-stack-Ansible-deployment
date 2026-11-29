@@ -395,6 +395,10 @@ rediscovered. New models are **added** as providers publish them, so the list tr
 current catalogue rather than the day it was written. Each claim cites the provider's own page and the
 date it was checked (#169). An active entry is therefore either usable, and then a member of a cascade
 or the target of an alias, or it is not, and then it goes: deleted, or commented out with its reason.
+A provider with no free tier is held to it by `check_compose_template.py`: `LITELLM_FREE_API_TIER` states for each provider
+whether its API costs nothing, with the page read and its date, and an active entry of a provider that says no is refused
+in every cascade but `Auto-Paid`'s. Its key may stay given with no entry, so that the drift run keeps reading its
+catalogue and proposes a model the day one is free; a new provider gets its row in the commit that adds its entries.
 The two exceptions are the embedding models, addressed by their own name because their vector space ties
 a collection to them, and the entries declared in `LITELLM_CALLED_BY_NAME` of `check_compose_template.py`,
 each with its reason, which must be the same ones as the section of `docs/ROUTING.md` that lists the entries

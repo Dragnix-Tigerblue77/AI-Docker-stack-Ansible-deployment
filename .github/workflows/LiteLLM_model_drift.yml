@@ -1268,7 +1268,7 @@ jobs:
             // provider's members are written under in a cascade (null for a provider that needs no key).
             const ADDITION_ROUTERS = {
               'flash-lite': { name: 'Auto-Flash-Lite' },
-              stt: { name: 'Auto-STT', providers: ['groq', 'gemini', 'mistral'] },
+              stt: { name: 'Auto-STT', providers: ['groq', 'gemini'] },
               tts: { name: 'Auto-TTS', providers: ['gemini', 'azurespeech'] },
               decision: { name: 'Auto-Decision', providers: ['cloudflare'] },
               extraction: { name: 'Auto-Extraction', providers: ['cloudflare'] },

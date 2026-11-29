@@ -149,7 +149,6 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. Raisonnement long, le temps n'est
 | 31 | `deepseek-v4-1-flash-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 32,0 (estimé) | 21,1 s | indice 32,0 en 21,1 s |
 | 32 | `qwen3-5-397b-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | aucun chiffre publié : garde sa place historique |
 | 33 | `gpt-oss-120b-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,2 (estimé) | 10,3 s | indice 4,2 en 10,3 s ; sous le plancher de `Auto-Pro`, mais garde sa place du gabarit |
-| 34 | `deepseek-v4-pro-direct` | ![DeepSeek][badge-DeepSeek] DeepSeek | prépayé | défaut du fournisseur | 20,8 | 48,8 s | payant : après tous les gratuits |
 | 35 | `omniroute-free-reasoning` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | routeur local sans clé et sans chiffre : tout à la fin |
 
 </details>
@@ -287,11 +286,6 @@ Tête : `gemini-4-hydrogen`, au niveau `high`, comme `Auto-Pro`. L'assistant de 
 | 122 | `qwen3-6-35b-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | aucun chiffre publié : garde sa place historique |
 | 123 | `nemotron3-omni-30b-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | pas d'indice : garde sa place historique |
 | 124 | `mistral-small-3-2-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | aucun chiffre publié : garde sa place historique |
-| 125 | `mistral-medium` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | — | niveau non vérifié, les chiffres du modèle ne s'appliquent pas à coup sûr (indice 4,6 en 26,8 s) : au-dessus du plancher de `Auto-Flash` (indice de capacités 141,6 contre 140,8 pour Gemini 2.5 Flash), sous celui de `Auto-Pro` ; devant `mistral-small`, le plus petit |
-| 126 | `mistral-small` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | — | niveau non vérifié, les chiffres du modèle ne s'appliquent pas à coup sûr : garde sa place historique |
-| 127 | `ministral-14b` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | 2,3 s | pas d'indice : garde sa place historique |
-| 128 | `ministral-8b` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | 2,0 s | pas d'indice : garde sa place historique |
-| 129 | `deepseek-flash-direct` | ![DeepSeek][badge-DeepSeek] DeepSeek | prépayé | défaut du fournisseur | 28,6 | 21,1 s | payant : après tous les gratuits |
 | 130 | `omniroute-free-auto` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | routeur local sans clé et sans chiffre : tout à la fin |
 
 </details>
@@ -372,7 +366,6 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 | 65 | `gemini-4-hydrogen-low` | Google AI Studio | à la requête, quota par modèle | `low` | 26,9 | 7,6 s | niveau gardé par `Auto-Flash-Lite` : `low`, car `medium` rapporte 2,6 points par seconde, moins que les 3 demandés ; score 4,0, mais même modèle que la tête de `Auto-Pro` : dans les derniers pour ne pas manger ses 20 requêtes par jour |
 | 66 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] Groq | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 5,1 s | score -5,2, mais c'est la même entrée que celle de `Auto-Flash` : même quota, donc dans les derniers |
 | 67 | `hy4-flash-cent-ai` | ![Cent AI][badge-Cent_AI] Cent AI | gratuit jusqu'au 30 novembre, la suite n'est pas annoncée | non fixé : valeurs acceptées non publiées | — | — | aucun chiffre publié, et c'est la même entrée que celle de `Auto-Flash` : même quota, donc dans les derniers |
-| 68 | `ministral-3b` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | 1,7 s | payant : après les gratuits |
 | 69 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | routeur local sans clé et sans chiffre : tout à la fin, après le payant |
 | 70 | `inkling-2-mini-vercel` | Vercel AI Gateway | à compléter | non fixé : à compléter | à compléter | à compléter | proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne |
 
@@ -409,9 +402,6 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. Classé par position de code (Epo
 | 20 | `qwen3-8-27b-cloudflare` | ![Cloudflare][badge-Cloudflare] Cloudflare Workers AI | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,1 | — | 135,4 s | même modèle que ses jumeaux, chez un autre fournisseur ; réfléchit en Xhigh par défaut, 135 s avant la réponse, au-delà des 90 s de patience : un repli de plus, juste derrière eux |
 | 21 | `qwen3-6-35b-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | — | aucun chiffre publié : garde sa place historique |
 | 22 | `laguna-xs-2-1-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | — | aucun chiffre publié : garde sa place historique |
-| 23 | `codestral` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | — | — | aucun chiffre publié : garde sa place historique |
-| 24 | `codestral-2508` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | — | — | aucun chiffre publié : garde sa place historique |
-| 25 | `deepseek-v4-pro-direct` | ![DeepSeek][badge-DeepSeek] DeepSeek | prépayé | défaut du fournisseur | 20,8 | 22 % | 48,8 s | payant : après tous les gratuits |
 | 26 | `omniroute-free-code` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | — | routeur local sans clé et sans chiffre : tout à la fin |
 
 </details>
@@ -441,9 +431,6 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. La cascade de `Auto-Code` sans le
 | 14 | `glm-4-5-flash-zai` | ![Zai][badge-Zai] Z AI | à la requête, limite non publiée | non fixé : non vérifié chez ce fournisseur | — | — | — | aucun chiffre publié : derrière son frère ; même compte et même limite non publiée ; 128 000 jetons de contexte, le minimum du routeur |
 | 15 | `phonellm-mini-alpha-2-cloudflare` | ![Cloudflare][badge-Cloudflare] Cloudflare Workers AI | au neurone | défaut du fournisseur | — | — | — | aucun chiffre publié : 262 140 jetons de contexte et appels d'outils |
 | 16 | `qwen3-8-27b-cloudflare` | ![Cloudflare][badge-Cloudflare] Cloudflare Workers AI | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,1 | — | 135,4 s | même modèle que ses jumeaux, chez un autre fournisseur ; réfléchit en Xhigh par défaut, 135 s avant la réponse, au-delà des 90 s de patience : un repli de plus, à la place que lui donne l'ordre de `Auto-Code` |
-| 17 | `codestral` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | — | — | aucun chiffre publié : garde sa place historique |
-| 18 | `codestral-2508` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | — | — | aucun chiffre publié : garde sa place historique |
-| 19 | `deepseek-v4-pro-direct` | ![DeepSeek][badge-DeepSeek] DeepSeek | prépayé | défaut du fournisseur | 20,8 | 22 % | 48,8 s | payant : après tous les gratuits, seul payant de ce routeur |
 
 </details>
 
@@ -498,7 +485,6 @@ Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les 
 | 22 | `nvr-tts-es-es-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : sans objet pour la parole | — | — | voix Riva de NVIDIA en espagnol, mêmes raisons |
 | 23 | `nvr-tts-it-it-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : sans objet pour la parole | — | — | voix Riva de NVIDIA en italien, mêmes raisons |
 | 24 | `nvr-tts-de-de-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : sans objet pour la parole | — | — | voix Riva de NVIDIA en allemand, mêmes raisons |
-| 25 | `voxtral-mini-tts-mistral` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | — | synthèse vocale de Mistral : ses voix françaises se demandent par leur identifiant, ce que ne peut pas faire une cascade partagée avec les membres de Gemini, qui prennent les noms de voix d'OpenAI |
 | 26 | `orpheus-v1-english-groq` | ![Groq][badge-Groq] Groq | à la requête, 10 par minute et 100 par jour | défaut du fournisseur | — | — | synthèse vocale sans voix française, que demande `Auto-TTS` ; jamais essayée : aucune page lue ne confirme la route de LiteLLM pour cet identifiant |
 | 27 | `orpheus-arabic-saudi-groq` | ![Groq][badge-Groq] Groq | à la requête, 10 par minute et 100 par jour | défaut du fournisseur | — | — | synthèse vocale en arabe, sans voix française, mêmes raisons ; même quota que le précédent |
 | 28 | `fr-fr-alain-azure` | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | 0,5 million de caractères neuronaux par mois, ressource F0 | défaut du fournisseur | — | — | voix française d'Azure AI Speech, appelée par son nom : les voix se partagent la même allocation de caractères, aucune n'en remplace une autre dans une cascade ; `fr-fr-henri-azure` est la seule dans `Auto-TTS` |
@@ -548,8 +534,7 @@ Des niveaux que la règle demanderait, mais qu'on ne peut pas fixer aujourd'hui.
 3. **Les niveaux montés sans chiffre.** `particle-1-free` (`xhigh`), `particle-1-kilo` (`max`) et les deux Nemotron de Requesty (`max`) n'ont aucun délai mesuré à ce niveau : ils gardent l'attente du routeur, et un niveau trop lent serait abandonné et passerait au suivant.
 4. **Les 20 requêtes par jour de Hydrogen et de 3.8 Flash.** Les têtes de `Auto-Pro` et de `Auto-Flash` s'épuisent vite : la cascade passe alors au membre suivant.
 5. **Dans `Auto-Flash-Lite`, les membres sans chiffres passent avant `gemini-3-8-flash-low`**, parce que la règle veut que les membres à quota partagé viennent après tous ceux qui ont un quota à eux, même ceux dont les chiffres ne s'appliquent pas. À revoir si on préfère que Gemini 3.8 Flash, à 5,1 s, passe devant des modèles de 34 s ou sans chiffre.
-6. **Le payant `ministral-3b` précède `omniroute-free-fast`** dans `Auto-Flash-Lite`, comme les payants précèdent l'entrée locale dans `Auto-Pro` et `Auto-Flash` : le contrat les déclare en dernier recours, dans cet ordre.
-7. **`Auto-Paid` est classé sur des indices estimés.** Artificial Analysis publie un enregistrement par niveau de chaque modèle Claude, mais aucun indice n'a été lu au niveau où chaque entrée est appelée : l'ordre suit l'indice de capacités d'Epoch AI, et la veille de modèles le comparera aux chiffres d'Artificial Analysis.
+6. **`Auto-Paid` est classé sur des indices estimés.** Artificial Analysis publie un enregistrement par niveau de chaque modèle Claude, mais aucun indice n'a été lu au niveau où chaque entrée est appelée : l'ordre suit l'indice de capacités d'Epoch AI, et la veille de modèles le comparera aux chiffres d'Artificial Analysis.
 
 ## Tenir ce document à jour
 

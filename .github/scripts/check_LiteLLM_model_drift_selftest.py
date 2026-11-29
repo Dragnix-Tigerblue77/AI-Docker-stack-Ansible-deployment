@@ -4589,6 +4589,17 @@ def run_proposal_cases():
            None if commented_only != ADDITIONS_TEMPLATE and problem and "follows an active entry" in problem
            else "refused for %r" % problem)
 
+    # A provider whose entries are all commented out has no free tier: what is proposed for it is modelled on a
+    # commented-out entry, so it is written commented out and is given no slot in any cascade.
+    paid_text, paid_problem = build_additions(commented_only, "2026-01-01", "to_verify",
+                                              [{"provider": "openrouter", "id": "vendor/b:free", "name": "b-free"}])
+    judged("a model of a provider with commented-out entries only is proposed commented out and in no cascade",
+           first_wrong(
+               (paid_problem is None and paid_text, "refused for %r" % paid_problem),
+               ("  # - model_name: b-free\n" in paid_text, "the entry is not commented out"),
+               ("\n  - model_name: b-free" not in paid_text, "an active entry was written"),
+               ("        - b-free\n" not in paid_text, "a slot in a cascade was written")))
+
     # A keyless gateway's entry: the literal marker copied from its last entry, the header that blanks
     # Authorization written after it, whatever the spelling of the id, and the name of the gateway.
     kilo_items = [{"provider": "kilo", "id": "vendor/gw-two:free", "name": "gw-two-kilo"},

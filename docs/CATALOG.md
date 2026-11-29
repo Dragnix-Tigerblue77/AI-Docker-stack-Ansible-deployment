@@ -151,7 +151,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 ### `Auto-Pro`
 
 - Classement : indice d'intelligence
-- Derniers recours : `deepseek-v4-pro-direct`, `omniroute-free-reasoning`
+- Derniers recours : `omniroute-free-reasoning`
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
@@ -188,13 +188,12 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | — | — |
 | `qwen3-5-397b-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | — | — |
 | `gpt-oss-120b-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | — | — |
-| `deepseek-v4-pro-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | défaut : high | dernier recours |
 | `omniroute-free-reasoning` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | — | dernier recours |
 
 ### `Auto-Flash`
 
 - Classement : indice d'intelligence
-- Derniers recours : `deepseek-flash-direct`, `omniroute-free-auto`, `openrouter-auto-free`
+- Derniers recours : `omniroute-free-auto`, `openrouter-auto-free`
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
@@ -322,18 +321,13 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `qwen3-6-35b-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | — | — |
 | `nemotron3-omni-30b-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | — | — |
 | `mistral-small-3-2-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | — | — |
-| `mistral-medium` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
-| `mistral-small` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
-| `ministral-14b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
-| `ministral-8b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
-| `deepseek-flash-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | défaut : high | dernier recours |
 | `omniroute-free-auto` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | — | dernier recours |
 
 ### `Auto-Flash-Lite`
 
 - Classement : indice d'intelligence, moins le temps jusqu'au premier jeton de la réponse
 - Quota partagé avec : `Auto-Pro`, `Auto-Flash` : un membre qui est le même modèle chez le même fournisseur que l'un de leurs membres passe en dernier
-- Derniers recours : `ministral-3b`, `omniroute-free-fast`
+- Derniers recours : `omniroute-free-fast`
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
@@ -404,14 +398,13 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemini-4-hydrogen-low` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `low` | — |
 | `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | défaut : non-reasoning | — |
 | `hy4-flash-cent-ai` | ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | — | — |
-| `ministral-3b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | dernier recours |
 | `omniroute-free-fast` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | — | dernier recours |
 | `inkling-2-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 
 ### `Auto-Code`
 
 - Classement : position dans les benchmarks de code
-- Derniers recours : `deepseek-v4-pro-direct`, `omniroute-free-code`
+- Derniers recours : `omniroute-free-code`
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
@@ -437,9 +430,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `qwen3-8-27b-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | défaut : xhigh | — |
 | `qwen3-6-35b-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | — | — |
 | `laguna-xs-2-1-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | — | — |
-| `codestral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
-| `codestral-2508` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
-| `deepseek-v4-pro-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | défaut : high | dernier recours |
 | `omniroute-free-code` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | — | dernier recours |
 
 ### `Auto-Claude-Code`
@@ -465,9 +455,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `glm-4-5-flash-zai` | ![Zai](https://img.shields.io/badge/Zai-808080) Zai | — | — |
 | `phonellm-mini-alpha-2-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | — | — |
 | `qwen3-8-27b-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | défaut : xhigh | — |
-| `codestral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
-| `codestral-2508` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
-| `deepseek-v4-pro-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | défaut : high | — |
 
 ### `Auto-STT`
 
@@ -477,7 +464,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `whisper-large-v3-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | — | — |
 | `whisper-large-v3-turbo-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | — | — |
 | `gemini-3-5-transcribe` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
-| `voxtral-mini-mistral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
 
 ### `Auto-TTS`
 
@@ -539,10 +525,8 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 | Fournisseur | Variable de la clé |
 | --- | --- |
 | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `Artificial_Intelligence_LiteLLM_Gemini_API_key` |
-| ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | `Artificial_Intelligence_LiteLLM_Mistral_API_key` |
 | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | `Artificial_Intelligence_LiteLLM_Groq_API_key` |
 | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | `Artificial_Intelligence_LiteLLM_OpenRouter_API_key` |
-| ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | `Artificial_Intelligence_LiteLLM_DeepSeek_API_key` |
 | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | `Artificial_Intelligence_LiteLLM_Cloudflare_API_key` |
 | ![Zai](https://img.shields.io/badge/Zai-808080) Zai | `Artificial_Intelligence_LiteLLM_Zai_API_key` |
 | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | `Artificial_Intelligence_LiteLLM_Requesty_API_key` |
@@ -562,11 +546,6 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Gemini_API_key`
 - Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`
 
-### ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral
-
-- Variable de la clé : `Artificial_Intelligence_LiteLLM_Mistral_API_key`
-- Routeurs où il figure : `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-STT`
-
 ### ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Groq_API_key`
@@ -576,11 +555,6 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_OpenRouter_API_key`
 - Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`
-
-### ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek
-
-- Variable de la clé : `Artificial_Intelligence_LiteLLM_DeepSeek_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code`
 
 ### ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare
 
@@ -654,7 +628,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (360 entrées)</summary>
+<summary>Le tableau des modèles (347 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -685,17 +659,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemini-2-5-flash-preview-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | — | — | — |
 | `gemini-3-1-flash-tts-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | — | — | — |
 | `gemini-3-5-transcribe` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_transcription` | `STT`, `Private-Data` | `Auto-STT` | — | — | — | 3 | 10 000 | 25 |
-| `codestral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 256 000 | — | — | — | — |
-| `codestral-2508` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 256 000 | — | — | — | — |
-| `mistral-medium` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash` | — | 262 144 | — | — | — | — |
-| `mistral-small` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash` | — | 262 144 | — | — | — | — |
-| `ministral-14b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash` | — | 262 144 | — | — | — | — |
-| `ministral-8b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash` | — | 262 144 | — | — | — | — |
-| `ministral-3b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 131 072 | — | — | — | — |
-| `mistral-embed` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
-| `codestral-embed` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
-| `voxtral-mini-mistral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | `audio_transcription` | `STT`, `Private-Data` | `Auto-STT` | — | — | — | — | — | — |
-| `voxtral-mini-tts-mistral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
 | `gpt-oss-120b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | défaut : medium | 131 072 | 65 536 | 30 | 8 000 | 1 000 |
 | `gpt-oss-20b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | défaut : medium | 131 072 | 65 536 | 30 | 8 000 | 1 000 |
 | `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code` | défaut : non-reasoning | 131 072 | 16 384 | 30 | 8 000 | 1 000 |
@@ -704,8 +667,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `whisper-large-v3-turbo-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | `audio_transcription` | `STT`, `Public-Data-Only` | `Auto-STT` | — | — | — | 20 | — | 2 000 |
 | `orpheus-v1-english-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | `audio_speech` | `TTS`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `orpheus-arabic-saudi-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | `audio_speech` | `TTS`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `deepseek-v4-pro-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Code`, `Auto-Claude-Code` | défaut : high | 1 048 576 | 393 216 | — | — | — |
-| `deepseek-flash-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | défaut : high | 1 048 576 | 393 216 | — | — | — |
 | `nemotron-ultra-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | `high` | 1 000 000 | 65 536 | — | — | — |
 | `nemotron-reasoning-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 256 000 | 65 536 | — | — | — |
 | `nemotron-lightning-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 000 000 | 65 536 | — | — | — |
@@ -1033,7 +994,7 @@ Les chiffres sont ceux d'Artificial Analysis et d'Epoch AI : l'enregistrement et
 Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark data, CC BY 4.0.
 
 <details>
-<summary>Le tableau des scores (145 entrées)</summary>
+<summary>Le tableau des scores (138 entrées)</summary>
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1048,16 +1009,9 @@ Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark dat
 | `gemini-3-flash-preview` | `gemini-3-flash-reasoning` (`reasoning`) | — | 5,72 | `Gemini 3 Flash` | 152,37 | 27,7 |
 | `gemma-4-31b-gemini` | `gemma-4-31b` | — | — | `Gemma 4 31B IT` | 144,2 | — |
 | `gemma-4-26b-gemini` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,59 | — |
-| `mistral-medium` | `mistral-medium-3-5` | 4,6 | 24,55 | `Mistral Medium 3.5` | 141,65 | — |
-| `mistral-small` | `mistral-small-4` | — | — | — | — | — |
-| `ministral-14b` | `ministral-3-14b` | — | 2,45 | — | — | — |
-| `ministral-8b` | `ministral-3-8b` | — | 2,21 | — | — | — |
-| `ministral-3b` | `ministral-3-3b` | — | 2,32 | — | — | — |
 | `gpt-oss-120b-groq` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,22 | 84,27 |
 | `gpt-oss-20b-groq` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 134,93 | 89,69 |
 | `qwen3-8-27b-groq` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,8 | `Qwen 3.8 27B` | 152,69 | — |
-| `deepseek-v4-pro-direct` | `deepseek-v4-pro-high` (`high`) | 20,8 | 54,05 | `DeepSeek V4 Pro 0813` | 155,98 | 22,6 |
-| `deepseek-flash-direct` | `deepseek-v4-1-flash-1017-high` (`high`) | 28,7 | 18,02 | `DeepSeek V4.1 Flash 1017` | 159,39 | — |
 | `nemotron-ultra-free` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 11,8 | 3,56 | `Nemotron 3 Ultra` | 147 | — |
 | `nemotron-reasoning-free` | `nemotron-3-nano-omni-30b-a3b` | — | — | — | — | — |
 | `nemotron-lightning-free` | `nemotron-3-5-lightning` | 5,5 | 9,88 | — | — | — |

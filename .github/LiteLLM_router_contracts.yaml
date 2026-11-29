@@ -238,8 +238,8 @@ routers:
       tie_margin_points: 2
       reason: "The template ranks pro by capability and the index is the one general figure the free API gives; under 2 points two members are not told apart (Gemini 3.8 Flash at Medium and High differ by 0.7), so the shorter time decides."
     last_resort:
-      members: [deepseek-v4-pro-direct, omniroute-free-reasoning]
-      reason: "The template places the paid DeepSeek and the keyless local entry after every free one on purpose, and the local entry has no record to be judged on."
+      members: [omniroute-free-reasoning]
+      reason: "The template places the keyless local entry after every free one on purpose, and it has no record to be judged on."
   flash:
     intelligence_floor:
       anchor: {epoch: "Gemini 2.5 Flash (Jun 2025)"}
@@ -259,8 +259,8 @@ routers:
       tie_margin_points: 2
       reason: "The template ranks flash by capability; under 2 points two members are not told apart, so the shorter time decides."
     last_resort:
-      members: [deepseek-flash-direct, omniroute-free-auto, openrouter-auto-free]
-      reason: "The paid DeepSeek, the keyless local entry and OpenRouter's free router, which has no record, close the cascade by design."
+      members: [omniroute-free-auto, openrouter-auto-free]
+      reason: "The keyless local entry and OpenRouter's free router, which has no record, close the cascade by design."
   flash-lite:
     intelligence_floor:
       none: true
@@ -273,8 +273,8 @@ routers:
       shared_quota_with: [pro, flash]
       reason: "The router serves simple, short asks, so the time to the first answer token stays its measure; but when two models answer about as fast the smarter one goes first, so a member is worth its intelligence index less 3 points for each second of its mean time to the first answer token (3 being the rate validated above for the levels of one model, used here between models). The members with a time and no index come after those with both, shortest time first, and the members with no time stay where they are, flagged. A member that is the same model of the same provider as a member of pro or flash comes last, after every member with a quota of its own: Gemini's free quota is counted per model, 20 requests a day for Gemini 4 Hydrogen and Gemini 3.8 Flash against 500 for Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite (see inputs, read 2026-11-22), so a Gemini 3.8 Flash at Low at the head of this router, worth more than any of its own members, would spend in a few requests the quota the heads of pro and flash need. Changed by the maintainer on 2026-11-22: it ranked by the shortest time alone, and put each Gemini model's own entry ahead of the Flash-Lite models whatever its level."
     last_resort:
-      members: [ministral-3b, omniroute-free-fast]
-      reason: "The template places the paid Mistral after every free entry on purpose, as it does the paid DeepSeek in pro and flash: it ends the cascade, after the members that share a quota too. The keyless local entry, OmniRoute's latency-first route, comes after it, as the local entry closes pro and flash after their paid members."
+      members: [omniroute-free-fast]
+      reason: "The keyless local entry, OmniRoute's latency-first route, closes the cascade after the members that share a quota, as the local entry closes pro and flash."
   code:
     intelligence_floor:
       anchor:
@@ -310,8 +310,8 @@ routers:
       tie_margin_points: 2
       reason: "Artificial Analysis publishes no coding index, so the median position over Epoch AI's code benchmarks orders the members, the shorter time deciding between two members less than 2 points of position apart, and a member with no position of its own is placed on one estimated from its intelligence index. The intelligence index orders the whole cascade, as a stand-in, when the data is not read; under 2 points two members are not told apart, so the shorter time decides."
     last_resort:
-      members: [deepseek-v4-pro-direct, omniroute-free-code]
-      reason: "The paid DeepSeek and the keyless local entry close the cascade by design, and the local entry has no record."
+      members: [omniroute-free-code]
+      reason: "The keyless local entry closes the cascade by design, and it has no record."
   claude-code:
     derives_from: code
     requires: [tools]
@@ -488,51 +488,6 @@ models:
     epoch:
       ale_bench_external: [gemma-4-26b-a4b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
-  codestral:
-    no_record: "Artificial Analysis lists no Codestral on 2026-11-21"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch: unknown
-  codestral-2508:
-    no_record: "Artificial Analysis lists no Codestral on 2026-11-21"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch:
-      ale_bench_external: [codestral-2508]
-    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
-  mistral-medium:
-    slug: mistral-medium-3-5
-    level: unknown
-    level_source: "unknown: docs.mistral.ai/capabilities/reasoning/adjustable, read 2026-11-21, gives no default for Mistral Medium 3.5"
-    eci: "Mistral Medium 3.5"
-    note: "Artificial Analysis publishes one record"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch: unknown
-  mistral-small:
-    slug: mistral-small-4
-    level: unknown
-    level_source: "unknown: docs.mistral.ai/capabilities/reasoning/adjustable, read 2026-11-21, gives no default for Mistral Small 4"
-    note: "Artificial Analysis has a Reasoning and a Non-reasoning record"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch:
-      ale_bench_external: [mistral-small-2603]
-    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
-  ministral-14b:
-    slug: ministral-3-14b
-    level: n/a
-    level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch: unknown
-  ministral-8b:
-    slug: ministral-3-8b
-    level: n/a
-    level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch: unknown
-  ministral-3b:
-    slug: ministral-3-3b
-    level: n/a
-    level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch: unknown
   gpt-oss-120b-groq:
     slug: gpt-oss-120b
     level: medium
@@ -562,23 +517,6 @@ models:
     eci: "Qwen 3.8 27B"
     tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
     epoch: unknown
-  deepseek-v4-pro-direct:
-    slug: deepseek-v4-pro-high
-    level: high
-    level_source: "api-docs.deepseek.com/guides/thinking_mode, read 2026-11-21: thinking mode is on by default, with the default effort high; api-docs.deepseek.com/quick_start/pricing names the 0813 snapshot"
-    eci: "DeepSeek V4 Pro 0813"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch:
-      swe_bench_verified: [deepseek-v4-pro_max]
-      ale_bench_external: [deepseek-v4-pro-0813_max, deepseek-v4-pro_high, deepseek-v4-pro_none]
-  deepseek-flash-direct:
-    slug: deepseek-v4-1-flash-1017-high
-    level: high
-    level_source: "api-docs.deepseek.com/guides/thinking_mode, read 2026-11-21: thinking mode is on by default, with the default effort high; api-docs.deepseek.com/quick_start/pricing names the 1017 snapshot"
-    eci: "DeepSeek V4.1 Flash 1017"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch:
-      ale_bench_external: [deepseek-v4.1-flash-1017_max, deepseek-v4.1-flash_max]
   nemotron-ultra-free:
     slug: nvidia-nemotron-3-ultra-550b-a55b
     level: reasoning

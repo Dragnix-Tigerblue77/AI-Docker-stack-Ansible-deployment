@@ -34,11 +34,6 @@
   "command-a-vercel": {
    "aa_first_answer_seconds": 4.68
   },
-  "deepseek-flash-direct": {
-   "aa_index": 28.7,
-   "aa_first_answer_seconds": 18.02,
-   "epoch_eci": 159.39
-  },
   "deepseek-r1-vercel": {
    "aa_first_answer_seconds": 10.7,
    "epoch_eci": 138.56
@@ -51,12 +46,6 @@
   },
   "deepseek-v4-1-flash-ovh": {
    "epoch_eci": 159.39
-  },
-  "deepseek-v4-pro-direct": {
-   "aa_index": 20.8,
-   "aa_first_answer_seconds": 54.05,
-   "epoch_eci": 155.98,
-   "epoch_code_position": 22.6
   },
   "gemini-2-5-flash-lite-vercel": {
    "epoch_eci": 133.02
@@ -333,15 +322,6 @@
    "aa_index": 29.1,
    "aa_first_answer_seconds": 49.46
   },
-  "ministral-14b": {
-   "aa_first_answer_seconds": 2.45
-  },
-  "ministral-3b": {
-   "aa_first_answer_seconds": 2.32
-  },
-  "ministral-8b": {
-   "aa_first_answer_seconds": 2.21
-  },
   "mistral-large-3-vercel": {
    "aa_first_answer_seconds": 2.52
   },
@@ -349,11 +329,6 @@
    "aa_index": 26.1,
    "aa_first_answer_seconds": 52.92,
    "epoch_eci": 154.6
-  },
-  "mistral-medium": {
-   "aa_index": 4.6,
-   "aa_first_answer_seconds": 24.55,
-   "epoch_eci": 141.65
   },
   "mistral-medium-3-5-vercel": {
    "aa_index": 4.6,
