@@ -23,10 +23,22 @@
 #   models  where the scope is "model" and the figures differ by model: the limits of each model, by the name its
 #           entry calls it (the "model" of the entry without its provider prefix). A routed model that neither this
 #           nor "limits" covers has no figure, and is counted as such.
+#   certainty, why  optional on an entry and on each limit (the limit's own wins over the entry's): "guaranteed" or
+#           "variable", and in French why. "Garanti" means a quantity known with good certainty barring a change by the
+#           provider, not a commitment, and it is what a limit is without them: any limit the provider states for our
+#           account, on a public page or on the account's own page, a rate per minute or per hour brought back to 24 hours
+#           included (the capacity is there, only its use assumes the stack running continuously), a limit per address
+#           (the stack has one) and a temporary offer (it takes today's figures and is updated when they change). Written
+#           out as "variable" only where the source itself says the figure may not be ours or may move: a provider that
+#           says its limit varies by model and load, and figures that are another plan's base limits and not confirmed for
+#           the free one. A certainty is always written with its why, and a why with its certainty.
 #   neuron_prices  where the unit is neurons: what a million input tokens costs in neurons, by model, so that the
 #           neurons can be told in tokens. Only the routed models that are here count, and the dearest sets the
 #           figure, which makes it a floor.
 #   note    shown beside the figures, so written in French.
+# A token rate that the request quota of the same model keeps from being reached is split by the script: what that quota
+# times the model's context window ("model_info.max_input_tokens" in the template) can carry is guaranteed, the rest of the
+# rate is variable.
 # A limit per day counts as it is, one per hour for 24 hours and one per minute for 1 440 minutes, as if the stack ran
 # round the clock; where a model has several, the smallest is the one that holds. A monthly one is shown as it is.
 providers:
@@ -52,6 +64,8 @@ providers:
     scope: model
     source: https://console.groq.com/docs/rate-limits
     read: "2026-11-29"
+    certainty: variable
+    why: "les chiffres lus sont les limites de base du palier Developer, et le registre ne confirme pas qu'elles valent pour le palier gratuit"
     note: "la page donne les limites de base du palier Developer et renvoie à la console du compte pour le palier gratuit : à confirmer ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons"
     models:
       openai/gpt-oss-120b: &groq_text [{unit: requests, amount: 1000, period: day}, {unit: requests, amount: 30, period: minute}, {unit: tokens, amount: 200000, period: day}, {unit: tokens, amount: 8000, period: minute}]
@@ -113,6 +127,8 @@ providers:
     read: "2026-11-22"
     limits:
       - {unit: requests, amount: 40, period: minute}
+    certainty: variable
+    why: "NVIDIA dit que sa limite varie selon le modèle et la charge ; 40 par minute est le chiffre de la page du compte"
     note: "40 est le chiffre de la page du compte ; NVIDIA dit que la limite varie par modèle et ne la publie pas, aucune page publique ne la donne"
   Kilo:
     scope: ip
