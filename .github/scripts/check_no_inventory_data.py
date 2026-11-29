@@ -129,6 +129,7 @@ ALLOWED_HOSTS = {
     "aionlabs.ai": "Aion Labs' own rate limits and terms pages, cited in the comments of the role's variable and of the model list",
     "www.aionlabs.ai": "Aion Labs' own rate limits, pricing, terms and privacy pages, cited in the providers registry (docs/PROVIDERS.md) and by the drift check",
     "kilo.ai": "Kilo's own gateway models page and terms, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.requesty.ai": "Requesty's own documentation of the limits of its free models, cited in .github/LiteLLM_free_quotas.yaml and in the catalogue generated from it",
     "ai-gateway.kilo.ai": "Kilo's own OpenAI-compatible gateway, the api_base of its entries in the model list: a public service address, not the caller's",
     "oai.endpoints.kepler.ai.cloud.ovh.net": "OVHcloud AI Endpoints' own keyless OpenAI-compatible endpoint, the upstream of the relay's nginx configuration and the address of the catalogue check_LiteLLM_model_drift.py reads: a public service address, not the caller's",
     "www.ovhcloud.com": "OVHcloud's own AI Endpoints service and catalogue pages, cited in the providers registry (docs/PROVIDERS.md)",

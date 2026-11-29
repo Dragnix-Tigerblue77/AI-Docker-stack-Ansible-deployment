@@ -8,12 +8,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 [README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · **Catalogue** · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
-> Ce fichier est généré par `python3 .github/scripts/generate_catalog.py` à partir du modèle de configuration de LiteLLM (`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs (`.github/LiteLLM_router_contracts.yaml`) et des scores lus en ligne (`docs/catalog_scores.json`). Ne le modifiez pas à la main : la CI refuse un fichier qui n'est pas ce que ces sources produisent, et un changement de l'une d'elles le régénère dans le même commit.
+> Ce fichier est généré par `python3 .github/scripts/generate_catalog.py` à partir du modèle de configuration de LiteLLM (`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs (`.github/LiteLLM_router_contracts.yaml`), des scores lus en ligne (`docs/catalog_scores.json`) et des quotas gratuits des fournisseurs (`.github/LiteLLM_free_quotas.yaml`). Ne le modifiez pas à la main : la CI refuse un fichier qui n'est pas ce que ces sources produisent, et un changement de l'une d'elles le régénère dans le même commit.
 
 Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les routeurs et leurs membres, les fournisseurs, et chaque modèle, avec ses limites et ses scores. Il décrit la configuration rendue avec la clé de tous les fournisseurs donnée.
 
 ## Sommaire
 
+- [Capacité gratuite](#capacité-gratuite)
 - [Les groupes d'accès et les types de LiteLLM](#les-groupes-daccès-et-les-types-de-litellm)
 - [Les routeurs](#les-routeurs)
   - [`Auto`](#auto)
@@ -31,6 +32,47 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
 - [Les fournisseurs](#les-fournisseurs)
 - [Les modèles](#les-modèles)
   - [Les scores d'Artificial Analysis et d'Epoch AI](#les-scores-dartificial-analysis-et-depoch-ai)
+
+## Capacité gratuite
+
+Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile offre ≈ 208 775 requêtes par jour (≈ 6 263 250 par mois) et ≈ 2 293 273 866 jetons par jour ; à part : sans limite annoncée : Cent AI, OmniRoute ; chiffre inconnu : Vercel AI Gateway, Zai.
+
+Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par minute vaut 1 440 minutes, une limite par heure 24 heures, et là où un modèle en a plusieurs c'est la plus petite qui tient. Un compteur de compte ou d'adresse IP compte une fois, un compteur de modèle pour chaque modèle que le modèle de configuration route. Un quota mensuel est donné tel quel, à part. Les « neurons » de Cloudflare sont dits en jetons au prix d'entrée du modèle routé le plus cher qui en a un, donc au plus bas. Une limite que nulle page ne donne reste inconnue et n'est pas comptée. Les chiffres viennent de `.github/LiteLLM_free_quotas.yaml`, que `python3 .github/scripts/generate_catalog.py` additionne ; ils se changent là, avec le jour de la page lue.
+
+| Mesure | Par jour | Par semaine (× 7) | Par mois (× 30) |
+| --- | --- | --- | --- |
+| Requêtes | 208 775 | 1 461 425 | 6 263 250 |
+| Jetons | 2 293 273 866 | 16 052 917 062 | 68 798 215 980 |
+| dont requêtes issues d'un débit par minute ou par heure | 170 400 | 1 192 800 | 5 112 000 |
+| dont jetons issus d'un débit par minute ou par heure | 2 292 480 000 | 16 047 360 000 | 68 774 400 000 |
+
+```mermaid
+xychart-beta
+    title "Requêtes gratuites par jour et par fournisseur"
+    x-axis ["OVHcloud", "NVIDIA", "Gemini", "Aion Labs", "Groq", "Kilo", "Requesty", "OpenRouter"]
+    y-axis "requêtes par jour" 0 --> 90000
+    bar [86400, 57600, 30925, 21600, 7200, 4800, 200, 50]
+```
+
+| Fournisseur | Compteur | Requêtes par jour | Jetons par jour | Calcul | À part, non additionné | Lu le | Page |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | modèle | 30 925 | 2 292 480 000 | 19 modèles routés, dont 7 sans chiffre ; un débit par minute ou par heure compte pour toute la journée | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle | 22/11/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
+| ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | modèle | 7 200 | 607 200 | 7 modèles routés | la page donne les limites de base du palier Developer et renvoie à la console du compte pour le palier gratuit : à confirmer ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons | 29/11/2026 | [console.groq.com](https://console.groq.com/docs/rate-limits) |
+| ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | compte | — | 166 666 | 10 000 « neurons » au prix d'entrée de `@cf/qwen/qwen2.5-coder-32b-instruct`, le plus cher des 13 modèles routés qui en ont un (60 000 par million de jetons) | 10 000 « neurons » par jour ; 300 requêtes par minute pour le texte, non comptées : les neurons plafonnent bien avant ; un modèle routé sans prix à la page n'entre pas dans la conversion | 29/11/2026 | [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
+| ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | compte | 50 | — |  | 1 000 par jour une fois 10 crédits achetés, ce que le compte n'a pas fait | 29/11/2026 | [openrouter.ai](https://openrouter.ai/docs/api_reference/limits) |
+| ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | compte | 200 | — |  | par organisation neuve, tous les modèles gratuits ensemble ; 1 000 par jour et 60 par minute pour une organisation qui paie | 29/11/2026 | [docs.requesty.ai](https://docs.requesty.ai/features/free-models) |
+| ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | compte | 21 600 | 20 000 | un débit par minute ou par heure compte pour toute la journée | la page ne dit pas si c'est par compte ou par modèle : le registre lit un compteur de compte (conditions du 2026-11-23) | 29/11/2026 | [www.aionlabs.ai](https://www.aionlabs.ai/docs/rate-limits/) |
+| ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | compte | 57 600 | — | un débit par minute ou par heure compte pour toute la journée | 40 est le chiffre de la page du compte ; NVIDIA dit que la limite varie par modèle et ne la publie pas, aucune page publique ne la donne | 22/11/2026 | [registre](PROVIDERS.md#nvidia--un-service-dessai-des-limites-inconnues-et-une-place-dans-chaque-cascade) |
+| ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | adresse IP | 4 800 | — | un débit par minute ou par heure compte pour toute la journée | tous les modèles gratuits ensemble, par adresse IP | 29/11/2026 | [kilo.ai](https://kilo.ai/docs/gateway/authentication) |
+| ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | modèle | 86 400 | — | 30 modèles routés ; un débit par minute ou par heure compte pour toute la journée | par adresse IP et par modèle, sans clé ; 400 par minute avec une clé, mais un moyen de paiement est alors exigé | 29/11/2026 | [docs.ovhcloud.com](https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started) |
+| ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | compte | — | — |  | limite inconnue ; crédit mensuel gratuit commun, dont ni la page des tarifs ni celle des limites ne donne le montant ; limites par modèle non chiffrées | 29/11/2026 | [vercel.com](https://vercel.com/docs/ai-gateway/pricing) |
+| ![Zai](https://img.shields.io/badge/Zai-808080) Zai | compte | — | — |  | limite inconnue ; trois modèles gratuits, aucune limite écrite sur la page | 29/11/2026 | [docs.z.ai](https://docs.z.ai/guides/overview/pricing) |
+| ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | compte | — | — |  | aucune limite annoncée ; gratuit jusqu'à la fin de novembre, la suite est inconnue | 22/11/2026 | [registre](PROVIDERS.md#cent-ai--un-modèle-gratuit-jusquau-30-novembre-et-ce-qui-suit-est-inconnu) |
+| ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | compte | — | — |  | aucune limite annoncée ; agrégateur local sans quota à lui | 21/11/2026 | [registre](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés) |
+
+Payants, sans palier gratuit : ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral, ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek, ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic.
+
+[↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
 ## Les groupes d'accès et les types de LiteLLM
 
@@ -488,7 +530,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 Un fournisseur est celui que lit l'entrée : la clé dont la variable est donnée, ou une passerelle qui n'en demande aucune. Un fournisseur dont la clé n'est pas donnée n'a aucune entrée dans la configuration rendue. La couleur de la pastille est celle du logo du fournisseur, et le générateur dit d'où chacune vient.
 
-Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs), et ce catalogue n'en garde pas de copie. Celles que le modèle de configuration fixe à une entrée, `rpm`, `tpm` et `rpd`, sont dans le tableau des modèles.
+Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs) et additionnées dans [la capacité gratuite](#capacité-gratuite). Celles que le modèle de configuration fixe à une entrée, `rpm`, `tpm` et `rpd`, sont dans le tableau des modèles.
 
 | Fournisseur | Variable de la clé |
 | --- | --- |
