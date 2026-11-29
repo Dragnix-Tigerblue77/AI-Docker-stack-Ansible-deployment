@@ -101,6 +101,10 @@ CATALOG = ROOT / "docs" / "CATALOG.md"
 COMMAND = "python3 .github/scripts/generate_catalog.py"
 
 TITLE = "Catalogue de la passerelle LiteLLM"
+# The way to the other documents, the same line as at the head of each of them, this document in bold.
+NAVIGATION = ("[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · "
+              "[Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · **Catalogue** · [Veille](DRIFT.md) · "
+              "[LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)")
 SECTION_GROUPS = "Les groupes d'accès et les types de LiteLLM"
 SECTION_ROUTERS = "Les routeurs"
 SECTION_PROVIDERS = "Les fournisseurs"
@@ -351,8 +355,19 @@ def provider_name(entry):
     return "%s %s" % (badge(entry), provider_label(entry))
 
 
+def provider_cell(name):
+    """A provider as a table cell: its badge and its name, or the gateway's name where the entry calls no provider."""
+    return provider_label(None) if name is None else provider_name(name)
+
+
 def code_list(names):
     return ", ".join("`%s`" % name for name in names)
+
+
+def folded(summary, content):
+    """A long table folded under a line that says what it holds. The blank lines around the content are what
+    makes GitHub render the Markdown inside the HTML element."""
+    return "<details>\n<summary>%s</summary>\n\n%s\n\n</details>" % (summary, content.strip("\n"))
 
 
 def section(title, body, top):
@@ -467,7 +482,7 @@ def routers_section(document, entries, contracts, purpose_of):
         rows = []
         for member in lists[public]:
             found = by_name.get(member) or {}
-            rows.append(("`%s`" % member, provider_label(provider_of(found)) if found else NO_VALUE,
+            rows.append(("`%s`" % member, provider_cell(provider_of(found)) if found else NO_VALUE,
                          level_of(found, contract_models.get(member)) if found else NO_VALUE,
                          "dernier recours" if member in last else NO_VALUE))
         bullets = "".join("- %s : %s\n" % fact for fact in facts)
@@ -552,7 +567,7 @@ def scores_section(entries, contracts, scores):
     text = (
         "Les chiffres sont ceux d'Artificial Analysis et d'Epoch AI : l'enregistrement et le niveau d'Artificial "
         "Analysis, et le modèle d'Epoch AI, sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La "
-        "CI ne peut lire aucun de ces deux sites : la vérification hebdomadaire des modèles les lit et réécrit "
+        "CI ne peut lire aucun de ces deux sites : la vérification quotidienne des modèles les lit et réécrit "
         "[`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce "
         "fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. "
         "Jours de lecture : %s. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est "
@@ -566,8 +581,9 @@ def scores_section(entries, contracts, scores):
         "code où il a un score, deux au moins, où 100 est le dernier : plus petit est meilleur.\n\n"
         "Sources : Artificial Analysis (artificialanalysis.ai) et %s.\n\n"
         % (", ".join("%s le %s" % (label, day or "jamais") for label, day in read), drift.EPOCH_ATTRIBUTION)
-        + table(("Entrée", "Enregistrement AA", "Indice AA", "Premier mot AA (s)", "Modèle Epoch", "ECI Epoch",
-                 "Position de code Epoch (%)"), rows)
+        + folded("Le tableau des scores (%d entrées)" % len(rows),
+                 table(("Entrée", "Enregistrement AA", "Indice AA", "Premier mot AA (s)", "Modèle Epoch", "ECI Epoch",
+                        "Position de code Epoch (%)"), rows))
     )
     return text
 
@@ -588,7 +604,7 @@ def models_section(document, entries, contracts, scores):
         mode = mode_of(entry)
         rows.append((
             "`%s`" % name,
-            provider_label(provider_of(entry)),
+            provider_cell(provider_of(entry)),
             "chat" if mode is None else "`%s`" % mode,
             code_list(groups_of(entry)) or NO_VALUE,
             code_list(placed[name]) or NO_VALUE,
@@ -607,8 +623,9 @@ def models_section(document, entries, contracts, scores):
         "source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur "
         "entier sont dans [le tableau de %s](%s). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section "
         "qui suit.\n\n" % (LIMITS_NAME, LIMITS_LINK)
-        + table(("Entrée", "Fournisseur", "Type", "Groupes", "Routeurs", "Niveau", "Contexte", "Sortie max",
-                 "rpm", "tpm", "rpd"), rows)
+        + folded("Le tableau des modèles (%d entrées)" % len(rows),
+                 table(("Entrée", "Fournisseur", "Type", "Groupes", "Routeurs", "Niveau", "Contexte", "Sortie max",
+                        "rpm", "tpm", "rpd"), rows))
     )
     return text + "\n\n### %s\n\n%s" % (SCORES_TITLE, scores_section(entries, contracts, scores))
 
@@ -651,6 +668,8 @@ def build(template_text, contracts, scores):
     header = (
         SPDX_HEADER + "\n"
         "# %s\n\n"
+        "%s\n\n"
+        "> [!NOTE]\n"
         "> Ce fichier est généré par `%s` à partir du modèle de configuration de LiteLLM "
         "(`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs "
         "(`.github/LiteLLM_router_contracts.yaml`) et des scores lus en ligne (`docs/catalog_scores.json`). Ne le "
@@ -660,7 +679,7 @@ def build(template_text, contracts, scores):
         "fournisseurs, et chaque modèle, avec ses limites et ses scores. Il décrit la configuration rendue avec la "
         "clé de tous les fournisseurs donnée.\n\n"
         "## Sommaire\n\n%s\n"
-    ) % (TITLE, COMMAND, "\n".join(contents))
+    ) % (TITLE, NAVIGATION, COMMAND, "\n".join(contents))
     return header + "\n" + "\n".join(section(title, body, top) for title, body, _ in sections)
 
 
@@ -674,6 +693,41 @@ def routage_problem(text):
     if text is None or ("\n## %s\n" % LIMITS_HEADING) not in "\n" + text:
         return "%s has no heading \"%s\", which docs/CATALOG.md links to" % (LIMITS_FILE, LIMITS_HEADING)
     return None
+
+
+BADGE = re.compile(r"img\.shields\.io/badge/([^)\s?]+?)-([0-9A-Fa-f]{6})(?![0-9A-Za-z])")
+DOCUMENTS = ("README.md", "docs/*.md")
+
+
+def badge_label(raw):
+    """The name a badge shows, read back from its address the way the badge service reads it: "%20" is a space, and
+    "--" and "__" are the "-" and "_" that "badge" doubles."""
+    return urllib.parse.unquote(raw).replace("--", "-").replace("__", "_")
+
+
+def badge_problems(texts):
+    """One line for each provider badge, in any of the documents, whose colour is not the one of PROVIDER_COLOURS.
+    "texts" is {path: text}. A badge of a name the table does not know is not a provider badge and is not read: the
+    README has badges of its own."""
+    wanted = {}
+    for name, colour in PROVIDER_COLOURS.items():
+        wanted[provider_label(name)] = colour
+        wanted[name] = colour
+    found = []
+    for path, text in sorted(texts.items()):
+        for number, line in enumerate(text.splitlines(), 1):
+            for raw, colour in BADGE.findall(line):
+                label = badge_label(raw)
+                if label in wanted and colour.upper() != wanted[label].upper():
+                    found.append("%s:%d: the badge of %s is %s, and PROVIDER_COLOURS says %s"
+                                 % (path, number, label, colour.upper(), wanted[label]))
+    return found
+
+
+def documents():
+    """{path: text} of the README and of every document of docs/, read from this repository."""
+    paths = [ROOT / "README.md"] + sorted((ROOT / "docs").glob("*.md"))
+    return {str(path.relative_to(ROOT)): path.read_text(encoding="utf-8") for path in paths}
 
 
 def check(template_text, contracts, scores, committed):
@@ -813,7 +867,8 @@ def selftest_cases():
          lambda: None if purposes(SELFTEST_TEMPLATE).get("tts") == "A purpose that runs over two lines"
          else "got %r" % purposes(SELFTEST_TEMPLATE).get("tts")),
         ("the members of a cascade come in order with their level and last resort, and no rank",
-         lambda: expect(good, "| `alpha` | Gemini | `high` | — |\n| `bravo` | Kilo | défaut : medium | dernier recours |")),
+         lambda: expect(good, "| `alpha` | %s | `high` | — |\n| `bravo` | %s | défaut : medium | dernier recours |"
+                        % (provider_name("Gemini"), provider_name("Kilo")))),
         ("the entry that picks a router lists what each complexity goes to",
          lambda: expect(good, "| `SIMPLE` | `Auto-Pro` |", "Aiguille chaque requête vers `Auto-Pro`")),
         ("an entry called by name with a fallback is listed",
@@ -830,6 +885,21 @@ def selftest_cases():
         ("every provider the compose check knows has a colour, in six hexadecimal digits, or is grey on purpose",
          lambda: next((name for name in list(compose.LITELLM_PROVIDERS) + list(compose.LITELLM_KEYLESS_BASES) + ["OmniRoute"]
                        if not re.fullmatch(r"[0-9A-F]{6}", PROVIDER_COLOURS.get(name, ""))), None)),
+        ("a provider badge of a document is held to the colour of PROVIDER_COLOURS, whatever the form it is written in",
+         lambda: None if not badge_problems({"a.md": "![Gemini](https://img.shields.io/badge/Gemini-3186FF) and "
+                                                     "![Aion](https://img.shields.io/badge/Aion%20Labs-061929)\n"
+                                                     "[badge]: https://img.shields.io/badge/Cent%20AI-fbbf24\n"
+                                                     "![Mine](https://img.shields.io/badge/Ansible-EE0000)"})
+         and len(badge_problems({"b.md": "x\n![Gemini](https://img.shields.io/badge/Gemini-FF0000)\n"
+                                         "[badge]: https://img.shields.io/badge/Cent%20AI-000000"})) == 2
+         and badge_problems({"b.md": "![Gemini](https://img.shields.io/badge/Gemini-FF0000)"})[0].startswith("b.md:1: ")
+         else "a wrong colour is not refused, or a right one, or a badge that is not a provider's, is"),
+        ("a model and a member of a cascade carry the badge of their provider",
+         lambda: expect(good, "| `alpha` | %s | `high` | — |" % provider_name("Gemini"),
+                        "| `alpha` | %s | chat |" % provider_name("Gemini"))),
+        ("the long tables are folded, with the blank lines GitHub needs to read the Markdown inside",
+         lambda: expect(good, "<details>\n<summary>Le tableau des modèles (", " entrées)</summary>\n\n| Entrée |",
+                        "\n\n</details>")),
         ("the limits of the providers are a link and no copy, and the quotas of an entry are columns",
          lambda: expect(good, "[le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs)",
                         "| rpm | tpm | rpd |", "| 5 | 250\u202f000 | 20 |") if "a declared quota" not in good
@@ -838,8 +908,10 @@ def selftest_cases():
          lambda: None if routage_problem("# T\n\n## %s\n\ntext\n" % LIMITS_HEADING) is None
          and routage_problem("# T\n\n## Another\n") and routage_problem(None) else "the link is not held"),
         ("a model has its type, groups, ranks, level, sizes and quotas, a dash where no source says",
-         lambda: expect(good, "| `alpha` | Gemini | chat | `LLM` | `Auto-Pro` | `high` | 1\u202f048\u202f576 | 65\u202f536 | 5 | 250\u202f000 | 20 |",
-                        "| `whisper` | Groq | `audio_transcription` | `STT` | `Auto-TTS` | — | — | — | — | — | — |")),
+         lambda: expect(good, "| `alpha` | %s | chat | `LLM` | `Auto-Pro` | `high` | 1\u202f048\u202f576 | 65\u202f536 | 5 | 250\u202f000 | 20 |"
+                        % provider_name("Gemini"),
+                        "| `whisper` | %s | `audio_transcription` | `STT` | `Auto-TTS` | — | — | — | — | — | — |"
+                        % provider_name("Groq"))),
         ("the scores of an entry are its figures with the record and the model the contracts map, a dash where none",
          lambda: expect(good, "| `alpha` | `alpha` (`high`) | 53,9 | 47,4 | `Alpha 1` | 166,81 | 9,37 |",
                         "| `bravo` | `bravo-medium` (`medium`) | 12,5 | — | — | — | — |",
@@ -998,6 +1070,15 @@ def main(argv=None):
         if status:
             print(message)
             return status
+        try:
+            wrong = badge_problems(documents())
+        except (OSError, UnicodeDecodeError) as error:
+            print("The README or a document of docs/ is unreadable (%s)." % error.__class__.__name__)
+            return 2
+        if wrong:
+            print("A provider badge has a colour that PROVIDER_COLOURS does not give it. Fix the badge, or the table if "
+                  "the logo changed:\n- %s" % "\n- ".join(wrong))
+            return 1
         print("Catalogue: docs/CATALOG.md is what the template, the router contracts and the figures produce.")
         return 0
     try:
