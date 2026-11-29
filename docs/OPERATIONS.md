@@ -25,8 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 > -- son mot de passe n'est lu nulle part. Rien ne casse, rien ne s'améliore. Si le contenu du volume ne
 > compte pas, le supprimer et redéployer suffit.
 
-Pour garder les données (clés virtuelles, comptes, consommation), vérifié de bout en bout sous Compose,
-une clé créée avant la bascule retrouvée après :
+Pour garder les données (clés virtuelles, comptes, consommation) :
 
 ```bash
 # « litellm » est le défaut du rôle comme de la base : remplacer par les vôtres s'ils diffèrent.
@@ -52,9 +51,7 @@ docker exec -i <conteneur postgres> pg_restore -U litellm -d litellm --clean --i
 > dans le même commit : laissé sur l'ancien chemin, 18 refuse de démarrer, même sur un volume vide.
 
 Sur un volume qui porte déjà un cluster, le nouveau majeur le refuse aussi, à l'un comme à l'autre
-chemin, et la politique `any` le relance en boucle : rien n'est perdu, rien ne démarre. Le passage,
-vérifié de 17 à 18 sous Compose avec LiteLLM v1.100.0 -- une clé virtuelle créée avant la montée
-retrouvée après, et l'ancien volume redémarrant toujours sous 17 :
+chemin, et la politique `any` le relance en boucle : rien n'est perdu, rien ne démarre. Le passage :
 
 ```bash
 # « litellm » est le défaut du rôle comme de la base : remplacer par les vôtres s'ils diffèrent.

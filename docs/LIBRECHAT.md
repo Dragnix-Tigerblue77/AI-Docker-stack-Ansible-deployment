@@ -18,14 +18,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 **`librechat.yaml` (`files/librechat/`) est copié, pas rendu.** Rien n'y a besoin de Jinja, et il ne
 porte aucun secret : son `apiKey` vaut `"user_provided"`, chaque compte LibreChat
-saisissant lui-même sa propre clé de la passerelle, par l'**engrenage à côté du nom de l'endpoint** (tant qu'aucune clé n'est saisie, LibreChat répond « Aucune clé trouvée » et ne montre que la liste `default` du fichier ; avec une clé il liste les modèles de la passerelle) -- Ansible n'a rien à y interpoler. Repris du POC
+saisissant lui-même sa propre clé de la passerelle, par l'**engrenage à côté du nom de l'endpoint** (ou, pour un compte qui porte `gateway_key: true`, une clé que le rôle fait et range lui-même, voir [la passerelle](GATEWAY.md#un-compte-par-personne-pas-une-paire-figée)) (tant qu'aucune clé n'est saisie, LibreChat répond « Aucune clé trouvée » et ne montre que la liste `default` du fichier ; avec une clé il liste les modèles de la passerelle) -- Ansible n'a rien à y interpoler. Repris du POC
 fonctionnel de tigerblue77, avec trois corrections : deux identifiants de modèles absents du
 `model_list` réel de la passerelle, et une `apiKey` qui portait la clé maîtresse de la passerelle plutôt qu'une
 clé virtuelle dédiée.
 
 > [!IMPORTANT]
 > **L'inscription est fermée.** Le port `3080` est publié sur le LAN, et une inscription ouverte y
-> donnerait à n'importe qui sur le réseau un accès aux quotas des deux comptes.
+> donnerait à n'importe qui sur le réseau un accès aux quotas gratuits de la passerelle.
 
 > [!IMPORTANT]
 > **Les quatre secrets de chiffrement sont obligatoires.** Sans eux, LibreChat en génère des temporaires
@@ -43,7 +43,7 @@ le premier passage reste intact. La promotion filtre sur l'e-mail en minuscules,
 ainsi. Le mot de passe voyage en argument de la commande : la tâche est en `no_log`, ce qui le garde hors
 des journaux d'Ansible, mais il reste visible un instant dans la liste des processus du conteneur.
 
-Techniquement, deux choses ont été vérifiées en direct plutôt que supposées avant d'écrire ces tâches :
+Techniquement, ces tâches tiennent au comportement de LibreChat et de Docker :
 
 - **`create-user` se bloque si on lui répond par une entrée standard multi-lignes.** Le script ouvre
   une nouvelle interface `readline` par question et la ferme aussitôt après ; si toute la réponse
@@ -60,7 +60,7 @@ Techniquement, deux choses ont été vérifiées en direct plutôt que supposée
   `com.docker.stack.namespace` sous `docker stack deploy`, sans une seule de l'autre famille dans un
   cas comme dans l'autre. Ce filtre lisait la paire Compose jusqu'à ce qu'un déploiement Swarm en aval
   le mesure sur son nœud géré : la panne est **muette**, le filtre ne correspond à rien, le bloc se
-  saute exactement comme son `when` le prévoit, et LibreChat monte sans aucun des deux comptes pendant
+  saute exactement comme son `when` le prévoit, et LibreChat monte sans aucun des comptes pendant
   que `ALLOW_REGISTRATION` vaut `false` -- une interface de chat où personne ne peut se connecter,
   sans que rien n'ait échoué.
 
@@ -75,8 +75,5 @@ Techniquement, deux choses ont été vérifiées en direct plutôt que supposée
   Swarm pour le savoir : il ne trouve alors rien et se saute proprement plutôt que d'agir sur le démon
   du mauvais nœud. Cela reste à faire le jour où la cible est un Swarm multi-nœuds.
 
-La mécanique de création de compte a été vérifiée contre un vrai `docker compose up` de ces deux services
-(création, ré-exécution idempotente, cas « compte déjà existant », promotion `ADMIN` idempotente), pas
-seulement lue dans la documentation amont. Ce que ce `docker compose up` ne pouvait pas montrer, et ce
-qui a coûté la correction ci-dessus, c'est précisément l'étiquette : sous Compose l'ancien filtre
-fonctionne, et c'est sous Swarm qu'il ne trouve rien.
+Sous Compose, un filtre sur les étiquettes `com.docker.compose.*` trouverait le conteneur ; c'est sous Swarm
+qu'il ne trouverait rien, d'où l'étiquette que le template pose lui-même.

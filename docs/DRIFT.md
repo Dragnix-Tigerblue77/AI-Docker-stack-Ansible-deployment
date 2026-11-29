@@ -377,8 +377,8 @@ qui est celle de `Auto-Code` et de `Auto-Claude-Code`, l'ancre nomme les version
 représentent un modèle (`code_epoch`). Un plancher sur l'indice peut porter une `margin`, en points d'indice (0 si elle
 est omise) : un membre est conforme tant que son chiffre n'est pas plus de la marge sous le plancher, et le rapport dit
 la marge partout où il dit le plancher. Le fichier dit aussi le gain d'indice qu'un niveau de raisonnement de plus doit
-apporter pour valoir qu'on y monte (`min_points_per_second`, rapporté seulement : le niveau fixé suit la règle de
-facturation dite plus haut), la façon d'ordonner les membres, les membres exemptés du
+apporter pour valoir qu'on y monte (`min_points_per_second`, rapporté seulement : le niveau fixé suit la règle des niveaux fixés de
+[`ROUTING.md`](ROUTING.md)), la façon d'ordonner les membres, les membres exemptés du
 plancher à dessein (le « dernier recours »), et, pour chaque entrée du modèle de configuration, l'enregistrement
 d'Artificial Analysis qui la décrit au niveau de raisonnement où elle est appelée, avec la page du fournisseur qui donne
 ce niveau, ou « unknown ». **Il n'y a aucun budget de temps** : le but est d'utiliser au maximum les modèles gratuits,

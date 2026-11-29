@@ -67,7 +67,7 @@ lecture seule et sans secret propre.
 > en direct, mais LiteLLM établit qu'un compte `internal_user` ne peut pas ajouter de modèle. Les clés
 > fournisseur restent donc des entrées du `model_list` gérées par l'administrateur. Le coût n'est pas nul : pas de TLS, et l'authentification `UI_USERNAME` / `UI_PASSWORD` (voir
 > [`Artificial_Intelligence_LiteLLM_UI_password`](VARIABLES.md)) comme seule chose entre le LAN et le conteneur qui porte la clé
-> maîtresse et les clés fournisseur des deux comptes. Un reverse proxy devant `/ui` reste la suite logique,
+> maîtresse et les clés fournisseur de la passerelle. Un reverse proxy devant `/ui` reste la suite logique,
 > pas une clause de style.
 
 > [!NOTE]
@@ -164,9 +164,10 @@ emoji en paire de substitution, que Compose et Swarm refusent. Là encore, rien 
 
 > [!IMPORTANT]
 > **La clé maîtresse ne sort pas du conteneur.** Elle sert à l'administration depuis Ansible, à rien
-> d'autre. Open WebUI, N8N, le conteneur Claude Code et le bot Discord reçoivent chacun une clé virtuelle
-> portant sa propre liste blanche de modèles — c'est le `model_list` du compte qui les crée. Un client qui détient la clé maîtresse
-> rend inutile tout le travail d'isolation par compte.
+> d'autre. Chaque consommateur a sa propre clé virtuelle : celle de chaque compte de
+> `Artificial_Intelligence_LiteLLM_internal_users`, celle que le rôle fait pour chaque compte LibreChat qui porte
+> `gateway_key: true`, et celle du conteneur Claude Code, qui porte sa propre liste blanche de modèles. Un client qui
+> détient la clé maîtresse rend inutile tout le travail d'isolation par compte.
 
 **Une migration de schéma qui échoue arrête LiteLLM, au lieu de le laisser servir sur l'ancien
 schéma.** LiteLLM applique ses migrations Prisma à chaque démarrage, et c'est une montée de tag -- celle
@@ -187,9 +188,7 @@ lui : une injection SQL préalable à toute authentification (LiteLLM en a connu
 donnait `COPY … PROGRAM` -- un shell dans le conteneur `postgres` -- et la lecture de tout fichier du
 serveur. Il se connecte désormais avec un rôle ordinaire (`LOGIN`, rien d'autre), propriétaire de sa
 base et donc, depuis PostgreSQL 15, de son schéma
-`public` : c'est tout ce dont les migrations Prisma ont besoin, vérifié en direct avec LiteLLM
-v1.100.0 (161 migrations appliquées ; `COPY … PROGRAM`, `pg_read_file` et `CREATE EXTENSION dblink`
-refusés). Le superutilisateur est un autre rôle, `Artificial_Intelligence_PostgreSQL_superuser`, avec
+`public` : c'est tout ce dont les migrations Prisma ont besoin. Le superutilisateur est un autre rôle, `Artificial_Intelligence_PostgreSQL_superuser`, avec
 son propre mot de passe.
 
 Ce rôle est créé au premier démarrage par un script de `/docker-entrypoint-initdb.d/` que la `command:`
@@ -344,13 +343,13 @@ Mistral ni DeepSeek, qui sont payants, à qui n'en veut pas. Un fournisseur sans
 `LiteLLM_config.yaml.j2` et aucun emplacement dans les cascades : un modèle listé sans clé échouerait à chaque
 requête qui le traverse, avant de passer le relais, et s'afficherait dans LibreChat sans jamais répondre.
 
-Les cinq routeurs (`Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`) ne sont des entrées du `model_list` pour
+Un routeur (`Auto-Pro` ou `Auto-Code`, par exemple ; la liste complète est en tête de `LiteLLM_config.yaml.j2`) n'est une entrée du `model_list` pour
 aucun fournisseur : un nom qui n'est ni une entrée ni un alias est refusé par le proxy même s'il a une cascade dans
 `fallbacks` (mesuré sur LiteLLM 1.100.0), et le routeur est donc, quelles que soient les clés, l'**alias** du premier
 modèle de sa cascade dont la clé est donnée. Aucun fournisseur n'est premier par la façon dont les noms sont
 construits : l'ordre de la cascade, qui suit l'intelligence et la vitesse des modèles, décide seul. Le routeur garde sa
-cascade ; quand aucun modèle de sa cascade n'a de clé ni n'en demande, il disparaît : `Auto-Claude-Code`
-seul peut s'y trouver, depuis que les entrées sans clé de Kilo Gateway, d'OVHcloud et d'OmniRoute servent les quatre autres. LiteLLM liste les alias parmi les noms de modèles (`get_model_names`, lu dans son code),
+cascade ; quand aucun modèle de sa cascade n'a de clé ni n'en demande, il disparaît, ce que le commentaire de tête du
+template dit d'`Auto-Claude-Code` et des deux routeurs audio. LiteLLM liste les alias parmi les noms de modèles (`get_model_names`, lu dans son code),
 donc LibreChat les propose toujours. À connaître :
 
 - La cascade de `Auto-Claude-Code` n'admet que des modèles à appels d'outils stricts et à 128 000 jetons de contexte au moins
@@ -359,7 +358,7 @@ donc LibreChat les propose toujours. À connaître :
   documentation dit qu'un fournisseur gratuit peut émuler les appels d'outils depuis le prompt ou les ignorer, donc rien
   ne garantit ni les outils ni le contexte. `check_compose_template.py` tient les deux listes à cette égalité. Elle ne
   contient donc que des modèles de Gemini, Groq, NVIDIA, Cloudflare, Z AI, Mistral et DeepSeek : c'est ce qui y a été retenu, pas un
-  constat que les autres fournisseurs n'en ont aucun qui convienne. Sans l'une de ces sept clés l'agent n'a aucun
+  constat que les autres fournisseurs n'en ont aucun qui convienne. Sans l'une de ces clés l'agent n'a aucun
   modèle, et le rôle refuse ce déploiement, sauf si l'agent est éteint
   (`Artificial_Intelligence_Claude_code_enabled: false`) ou demande un autre routeur
   (`Artificial_Intelligence_Claude_code_model`).
