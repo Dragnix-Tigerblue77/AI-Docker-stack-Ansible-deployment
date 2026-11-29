@@ -192,10 +192,9 @@ Artificial_Intelligence_LiteLLM_memory_limit: false
 # password, and one shipped in a public repository is a published one. The caller renders them from
 # its vault, and "tasks/main.yml" refuses to run without them.
 #
-# ! "Artificial_Intelligence_LiteLLM_master_key" is for ADMINISTRATION only. It is never handed to a consumer: Open
-# WebUI, N8N, the Claude Code container and the Discord bot each get their own virtual key carrying
-# their own model allow-list (#2). A client holding the master key makes the whole isolation work of
-# #2 pointless.
+# ! "Artificial_Intelligence_LiteLLM_master_key" is for ADMINISTRATION only. It is never handed to a consumer: each
+# internal user, each LibreChat account that asks for one and the Claude Code container get a virtual key of their
+# own. A client holding the master key makes the whole per-account isolation pointless.
 # Artificial_Intelligence_PostgreSQL_password:
 # Artificial_Intelligence_LiteLLM_master_key:
 

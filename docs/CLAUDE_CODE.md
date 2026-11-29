@@ -38,8 +38,8 @@ l'agent passe par l'image publiée elle-même, ou par une image dérivée publi�
 
 **Déployé comme les autres conteneurs, sans étape manuelle.** Le stack démarre avec l'agent : l'option
 `Artificial_Intelligence_Claude_code_enabled` n'existe que pour qu'un appelant qui n'en veut
-pas le retire (`false`). Deux entrées ne peuvent pas exister au premier passage, et le rôle les fournit
-lui-même plutôt que de les laisser à l'appelant.
+pas le retire (`false`). Le dossier de travail et la clé virtuelle de l'agent n'ont rien à préparer à la main : le
+rôle déclare l'un comme volume nommé et enregistre l'autre dans LiteLLM.
 
 **Le dossier de travail est un volume nommé par défaut.** `Artificial_Intelligence_Claude_code_workspace_directory`
 vaut `false` (« non fourni ») et `/workspace` est alors le volume
@@ -193,8 +193,7 @@ sont, pour la raison du paragraphe précédent. Les paliers du CLI (`opus`, `son
 choisissent pas de routeur : leurs variables restent sur l'alias. Un routeur dont aucun membre n'a de clé ni n'en demande n'existe pas dans la
 passerelle, et le demander est refusé par elle, pas par le rôle ; LiteLLM 1.100.0 n'examine pas les noms de `models`
 d'une clé sans équipe ni projet à sa création (lu dans son code), si bien qu'un routeur absent peut figurer dans la
-liste sans erreur. **Un agent déjà déployé ne reçoit pas la nouvelle liste** : supprimez sa clé depuis `/ui` avant de
-redéployer.
+liste sans erreur.
 
 **Ce service ne dépend pas de la passerelle pour être mergé, seulement pour tourner.** Il se déploie et se rend
 indépendamment ; c'est au démarrage du conteneur, une fois `litellm` réellement présent, que

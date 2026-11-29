@@ -126,7 +126,7 @@ l'installe, une session web en a un.
 Chacun sait se vérifier lui-même (`--selftest`) — un contrôle dont personne n'a jamais vu l'échec
 est un contrôle que personne ne croit. Le premier compare ses verdicts aux configurations de
 `.github/scripts/tests/LiteLLM_account_isolation/`, fautives exprès pour la plupart, chacune annonçant
-en tête le verdict qu'elle attend ; le second à seize lignes construites en mémoire ; celui du
+en tête le verdict qu'elle attend ; celui de `check_no_inventory_data.py` à des lignes construites en mémoire ; celui du
 sign-off construit de vrais dépôts git jetables dans un répertoire temporaire, et y rejoue aussi le
 hook de démarrage de session ; celui de la porte d'auto-fusion casse le script de l'étape une garde à la
 fois et exige qu'un scénario le remarque ; celui du contrôle de dérive des modèles est dans son propre
@@ -152,9 +152,9 @@ quand la pull request touche ce que ces cas vérifient (sur `main`, toujours).
 | `check_auto_merge_gate.py` | Une garde de l'étape qui fusionne (`dependabot-auto-merge.yml`) qui ne garde plus rien : une comparaison retournée, une condition perdue dans une modification. L'étape est du JavaScript dans une chaîne YAML, avec un jeton en écriture, et rien d'autre ne l'exécute. Le contrôle la joue avec Node contre des pull requests inventées (une mise à jour Dependabot, la suppression de modèles : ce qui doit fusionner et chaque forme qui ne le doit pas) et compare ce qu'elle a fusionné à ce qu'elle aurait dû. |
 | `check_drift_publish_guard.py` | Une garde du job de `LiteLLM_model_drift.yml` qui pousse la pull request de suppression et ne garde plus rien. Ce job détient le jeton qui écrit et n'accepte du template que le fichier de `main` avec des lignes retirées et des lignes de sa table `head` réécrites, sous une seule forme (des noms d'entrées du fichier, des fournisseurs que le modèle déclare). La règle est du JavaScript dans une chaîne YAML : le contrôle en extrait la fonction, la joue avec Node sur des modèles fictifs et sur le vrai, et son `--selftest` la casse un garde-fou à la fois. Il joue de même le job qui décide si une reprise du jour a quelque chose à faire, sur des journées fictives, et l'étape qui tient l'issue des catalogues illisibles, sur des issues fictives. |
 | `check_sign_off.py` | Une pull request dont un commit n'a pas de `Signed-off-by` exploitable : absent, cité au milieu du message plutôt qu'en trailer, sans adresse, ou qui ne nomme que l'agent. Voir *Signer son travail* plus bas. |
-| `check_compose_template.py` | Arrivé avec #31, il rend le template de compose dans ses **deux** états et analyse le résultat — lire un diff n'est pas une vérification. Rien ne le lançait jusqu'ici, faute de workflow ; c'est cette PR qui le branche. |
+| `check_compose_template.py` | Un template qui ne se rend plus, ou dont le rendu ne tient plus ses conventions : il rend le template de compose dans ses **deux** états et analyse le résultat — lire un diff n'est pas une vérification. Voir la section suivante. |
 
-Le second fonctionne par **liste blanche**, et c'est la seule forme possible : une liste noire
+`check_no_inventory_data.py` fonctionne par **liste blanche**, et c'est la seule forme possible : une liste noire
 devrait énumérer les domaines interdits, donc écrire le domaine du homelab dans un fichier
 versionné — exactement ce que la règle interdit. Un hôte amont légitime s'ajoute à `ALLOWED_HOSTS`
 **avec sa raison**, dans le même commit que le code qui le cite.
@@ -259,9 +259,9 @@ valeur, fait échouer le contrôle, et dans le rendu à `$` l'alias arrive avec 
 
 Le modèle commenté dans le template écrit les limites de ressources et la politique de redémarrage sous
 `deploy:`, et jamais sous leurs équivalents de premier niveau. C'est la seule forme que **Compose et Swarm
-honorent tous les deux**, et c'est ce qui permet au rôle de ne présupposer aucun orchestrateur : la cible
-d'aujourd'hui est une VM en Compose, celle de demain est Swarm, et la bascule ne doit pas rouvrir ce
-fichier.
+honorent tous les deux**, et c'est ce qui permet au rôle de ne présupposer ni Swarm, ni Compose, ni aucune
+machine : le rôle de déploiement que l'appelant nomme décide, et passer de l'un à l'autre ne doit pas rouvrir
+ce fichier.
 
 Écrites autrement, les mêmes intentions se perdent en silence :
 
@@ -284,10 +284,9 @@ jamais une tâche sortie proprement. Le service reste à 0 réplique, le reverse
 route à partir des tâches en cours d'exécution, et l'URL répond un 404 nu sans que rien ne soit journalisé
 nulle part. Ce n'est pas une hypothèse : c'est une panne déjà payée une fois.
 
-Que Compose v2 honore bien `deploy.resources.limits` et `deploy.restart_policy` est l'hypothèse sur
-laquelle repose ce choix. Elle est documentée par Compose, et elle **reste à confirmer sur le banc
-d'essai** avec la première issue de service : rien de ce qui est ici ne démarre de conteneur, donc rien
-ici ne la prouve.
+Que Compose honore bien `deploy.resources.limits` et `deploy.restart_policy` est l'hypothèse sur
+laquelle repose ce choix. Elle est documentée par Compose ; la CI de ce dépôt ne démarre aucun conteneur du
+stack (`docker compose config` ne fait qu'accepter le fichier rendu), donc elle ne la prouve pas.
 
 ## Conventions
 
@@ -366,13 +365,12 @@ alors inscrite dans le [`NOTICE`](NOTICE), parce qu'un licencié commercial n'a 
 d'apprendre où l'arm commercial ne va pas. Une contribution qui ne peut pas être doublement
 licenciée vaut mieux repérée en relecture qu'après la fusion.
 
-### Pourquoi cette clause arrive maintenant
+### Pourquoi cette clause existe dès le début
 
-Parce qu'elle ne peut parler que des contributions soumises **après** son existence. À la date où
-elle est écrite, `git shortlog -sne` sur `main` ne nomme que deux auteurs : le titulaire des droits,
-et l'agent qui a commité pour lui et à sa demande. **Aucune contribution extérieure n'est encore
-arrivée**, donc la clause les couvre toutes — il n'y a rien derrière elle à rattraper. Écrite six
-mois plus tard, elle aurait laissé un trou.
+Parce qu'elle ne peut parler que des contributions soumises **après** son existence. `git shortlog -sne`
+sur `main` ne nomme que le titulaire des droits, l'agent qui a commité pour lui et à sa demande, et des
+automatisations (Dependabot, GitHub Actions) : aucune contribution extérieure n'a précédé la clause, donc
+elle les couvre toutes — il n'y a rien derrière elle à rattraper. Écrite plus tard, elle aurait laissé un trou.
 
 ## Signer son travail — le *Developer Certificate of Origin*
 

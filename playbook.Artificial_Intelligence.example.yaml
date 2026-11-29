@@ -52,9 +52,9 @@
         # way: the role refuses the same one for both.
         Artificial_Intelligence_PostgreSQL_superuser_password: "{{ vault_Artificial_Intelligence_PostgreSQL_superuser_password }}"
 
-        # ADMINISTRATION ONLY. It is never handed to a consumer: Open WebUI, N8N, the Claude Code
-        # container and the Discord bot each get their own virtual key, carrying their own model
-        # allow-list, created in #2. A client holding this key makes that whole isolation pointless.
+        # ADMINISTRATION ONLY. It is never handed to a consumer: each internal user, each LibreChat
+        # account that asks for one and the Claude Code container get a virtual key of their own.
+        # A client holding this key makes the per-account isolation pointless.
         Artificial_Intelligence_LiteLLM_master_key: "{{ vault_Artificial_Intelligence_LiteLLM_master_key }}"
 
         # MANDATORY since #164, and without a default: the key LiteLLM encrypts the credentials stored
