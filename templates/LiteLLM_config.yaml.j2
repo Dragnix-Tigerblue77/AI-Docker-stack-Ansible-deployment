@@ -560,6 +560,37 @@ model_list:
       model: gemini/gemini-3.5-live-translate-preview
       litellm_credential_name: "gemini"
 
+  # Live models added 2026-11-29 on the maintainer's rule that every lasting free tier is taken, whether or not a client uses its
+  # kind: "aistudio.google.com/docs/pricing" (read that day) gives "Free of charge" in the Free Tier column for input and output of
+  # "gemini-2.5-flash-native-audio-preview-12-2025" (shut down on 2027-03-31 per "aistudio.google.com/docs/deprecations", read the
+  # same day, which names gemini-3.8-live as its replacement), "gemini-3.5-transcribe-live" and "gemini-robotics-er-2-streaming-preview"
+  # (no shutdown date announced for either). LiteLLM's "gemini/" provider has a realtime configuration that opens the Live socket
+  # for whatever model id it is given, and its price map lists the 12-2025 id with "mode: realtime" and the "/v1/realtime" endpoint;
+  # no session was opened with these three, so they are untried.
+  - model_name: gemini-2-5-flash-native-audio-preview-12-2025
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-2.5-flash-native-audio-preview-12-2025
+      litellm_credential_name: "gemini"
+
+  - model_name: gemini-3-5-transcribe-live
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-3.5-transcribe-live
+      litellm_credential_name: "gemini"
+
+  - model_name: gemini-robotics-er-2-streaming-preview
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-robotics-er-2-streaming-preview
+      litellm_credential_name: "gemini"
+
   # An embedding model, added 2026-11-22, in no cascade and behind no alias, reached by its own name
   # alone: the vectors of two models are not comparable, so a fallback or an alias that followed the
   # keys given would silently change the vector space of a collection that is already filled.
@@ -630,9 +661,10 @@ model_list:
   # Added 2026-11-29, free: "aistudio.google.com/docs/pricing" (read that day) gives "Free of charge" in the Free Tier column
   # for the input and the output of "gemini-2.5-flash-preview-tts", and "aistudio.google.com/docs/deprecations" (read the same
   # day) shuts it down on 2026-12-18, naming gemini-3.8-flash-tts, routed above, as its replacement: the drift run deletes
-  # the entry once Gemini stops listing it. Not yet called through the gateway: "gemini-2.5-flash" and
-  # "gemini-2.5-flash-lite" answered 404 "no longer available to new users" on 2026-11-24, so this one may be refused the
-  # same way, and one call is to be tried before relying on it. No request limit is written, none being read.
+  # the entry once Gemini stops listing it. Called through the deployed gateway's key on 2026-11-29, it
+  # answered 400 "Model tried to generate text, but it should only be used for TTS": it is served to this key, unlike
+  # "gemini-2.5-flash" and "gemini-2.5-flash-lite", which answered 404 "no longer available to new users" on 2026-11-24, and it
+  # refuses an input it reads as a chat prompt, so the text sent has to be plain text to read aloud. No request limit is written, none being read.
   - model_name: gemini-2-5-flash-preview-tts
     model_info:
       mode: audio_speech
@@ -669,18 +701,15 @@ model_list:
   # drift-ignore: gemini/gemini-3-pro-image -- an image generation model, paid only: "aistudio.google.com/docs/pricing" (read 2026-11-29) gives "Not available" in the Free Tier column for its input and its output
   # drift-ignore: gemini/gemini-2.5-computer-use-preview-10-2025 -- shut down on 2026-07-28 per its page "aistudio.google.com/docs/models/gemini-2.5-computer-use-preview-10-2025" and "aistudio.google.com/docs/deprecations" (read 2026-11-29), which name gemini-3.8-flash as its replacement, and computer use is "Not available" in the Free Tier column of "aistudio.google.com/docs/pricing" (read the same day); the catalogue still listed it that day
   # drift-ignore: gemini/antigravity-preview-05-2026 -- shut down on 2026-10-05 per "aistudio.google.com/docs/deprecations" (read 2026-11-29), which names antigravity-preview-09-2026 as its replacement; the catalogue still listed it that day
-  # drift-ignore: gemini/gemini-3-pro-image-preview -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output under the name "gemini-3-pro-image"; "aistudio.google.com/docs/deprecations" (read the same day) shut it down on 2026-06-25
-  # drift-ignore: gemini/gemini-3.1-flash-image -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output
-  # drift-ignore: gemini/gemini-3.1-flash-image-preview -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; "aistudio.google.com/docs/pricing" (read the same day) does not list it
-  # drift-ignore: gemini/gemini-3.1-flash-lite-image -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output
-  # drift-ignore: gemini/gemini-nano-banana-2.1 -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output
-  # drift-ignore: gemini/nano-banana-pro-preview -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output, under its name "gemini-3-pro-image" (Nano Banana Pro)
-  # drift-ignore: gemini/gemini-2.5-flash-native-audio-latest -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; "aistudio.google.com/docs/pricing" (read the same day) does not list it
-  # drift-ignore: gemini/gemini-2.5-flash-native-audio-preview-09-2025 -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; "aistudio.google.com/docs/pricing" (read the same day) does not list it
-  # drift-ignore: gemini/gemini-2.5-flash-native-audio-preview-12-2025 -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; it is free per "aistudio.google.com/docs/pricing" (read the same day), and "aistudio.google.com/docs/deprecations" shuts it down on 2027-03-31, naming gemini-3.8-live, routed above, as its replacement
-  # drift-ignore: gemini/gemini-3.5-transcribe-live -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; it is free per "aistudio.google.com/docs/pricing" (read the same day), with no shutdown date announced
-  # drift-ignore: gemini/gemini-robotics-er-2-streaming-preview -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; it is free per "aistudio.google.com/docs/pricing" (read the same day), with no shutdown date announced
-  # drift-ignore: gemini/genie-4 -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; and it is paid only, "aistudio.google.com/docs/pricing" (read the same day) saying it "does not support the Free tier"
+  # drift-ignore: gemini/gemini-3-pro-image-preview -- an image generation model, paid only: "aistudio.google.com/docs/pricing" (read 2026-11-29) gives "Not available" in the Free Tier column for its input and its output under the name "gemini-3-pro-image"; "aistudio.google.com/docs/deprecations" (read the same day) shut it down on 2026-06-25
+  # drift-ignore: gemini/gemini-3.1-flash-image -- an image generation model, paid only: "aistudio.google.com/docs/pricing" (read 2026-11-29) gives "Not available" in the Free Tier column for its input and its output
+  # drift-ignore: gemini/gemini-3.1-flash-image-preview -- an image generation model whose free tier cannot be established: "aistudio.google.com/docs/pricing" (read 2026-11-29) does not list it, only "gemini-3.1-flash-image", paid only
+  # drift-ignore: gemini/gemini-3.1-flash-lite-image -- an image generation model, paid only: "aistudio.google.com/docs/pricing" (read 2026-11-29) gives "Not available" in the Free Tier column for its input and its output
+  # drift-ignore: gemini/gemini-nano-banana-2.1 -- an image generation model, paid only: "aistudio.google.com/docs/pricing" (read 2026-11-29) gives "Not available" in the Free Tier column for its input and its output
+  # drift-ignore: gemini/nano-banana-pro-preview -- an image generation model, paid only: "aistudio.google.com/docs/pricing" (read 2026-11-29) gives "Not available" in the Free Tier column for its input and its output, under its name "gemini-3-pro-image" (Nano Banana Pro)
+  # drift-ignore: gemini/gemini-2.5-flash-native-audio-latest -- a realtime (Live) model whose free tier cannot be established: "aistudio.google.com/docs/pricing" (read 2026-11-29) does not list it, and lists only "gemini-2.5-flash-native-audio-preview-12-2025", routed above
+  # drift-ignore: gemini/gemini-2.5-flash-native-audio-preview-09-2025 -- a realtime (Live) model whose free tier cannot be established: "aistudio.google.com/docs/pricing" (read 2026-11-29) does not list it, and lists only "gemini-2.5-flash-native-audio-preview-12-2025", routed above
+  # drift-ignore: gemini/genie-4 -- paid only: "aistudio.google.com/docs/pricing" (read 2026-11-29) gives "Not available" in the Free Tier column for its input, its output and context caching, and says it "does not support the Free tier"
   # drift-ignore: gemini/gemini-embedding-2-preview -- shut down on 2026-11-06 per "aistudio.google.com/docs/deprecations" (read 2026-11-29), which routes its requests to gemini-embedding-2, routed above; "aistudio.google.com/docs/pricing" (read the same day) does not list it
   # drift-ignore: gemini/gemini-2.5-flash -- not served to this gateway's key: called through the deployed gateway on 2026-11-24, it answered 404 "no longer available to new users", the measurement for which its entry was deleted (commit 8d503454)
   # drift-ignore: gemini/gemini-2.5-flash-lite -- not served to this gateway's key: called through the deployed gateway on 2026-11-24, it answered 404 "no longer available to new users", the measurement for which its entry was deleted (commit 8d503454)
@@ -936,8 +965,19 @@ model_list:
       rpd: 1000
       tpd: 200000
 
-  # Looked at on 2026-11-29 and turned down: the drift report stops listing this id.
-  # drift-ignore: groq/meta-llama/llama-prompt-guard-2-22m -- turned down by the maintainer on 2026-11-29: no client of the gateway uses moderation (no service of the stack calls "/moderations" or a guardrail, and "docs/GATEWAY.md" says the gateway has neither router nor client for that kind)
+
+  # A prompt-injection and jailbreak classifier, added 2026-11-29 on the maintainer's rule that every lasting free tier is taken, whether or
+  # not a client uses its kind, in no cascade and behind no alias: "console.groq.com/docs/model/meta-llama/llama-prompt-guard-2-22m" (read
+  # that day) lists it as a "Preview" model at $0.03 per million tokens, with a 512-token window, and Groq's free plan covers its models with
+  # account-wide limits. Whether the free plan's own figures apply to this model was not established ("console.groq.com/docs/rate-limits"
+  # shows only the Developer plan's row), so none is stated here. Preview models "may be discontinued at short notice".
+  - model_name: llama-prompt-guard-2-22m-groq
+    model_info:
+      mode: moderation
+      access_groups: ["Moderation", "Public-Data-Only"]
+    litellm_params:
+      model: groq/meta-llama/llama-prompt-guard-2-22m
+      litellm_credential_name: "groq"
 
   # Speech to text, the first two slots of the "Auto-STT" cascade. "console.groq.com/docs/speech-to-text"
   # ("Speech to Text"), read 2026-11-22, lists "whisper-large-v3" at $0.111 per hour and
@@ -1252,8 +1292,17 @@ model_list:
       model: openrouter/recursive/flint-v1.0:free
       litellm_credential_name: "openrouter"
 
-  # Looked at on 2026-11-29 and turned down: the drift report stops listing this id.
-  # drift-ignore: openrouter/nvidia/nemotron-3.5-rerank-8b:free -- turned down by the maintainer on 2026-11-29: no client of the gateway uses rerank (no service of the stack calls "/rerank", and "docs/GATEWAY.md" says the gateway has neither router nor client for that kind), though "openrouter.ai/api/v1/models" (read that day) listed it free
+
+  # A reranker, added 2026-11-29 on the maintainer's rule that every lasting free tier is taken, whether or not a client uses its kind, in no
+  # cascade and behind no alias: "openrouter.ai/api/v1/models" (read that day) lists "nvidia/nemotron-3.5-rerank-8b:free" with a price of 0
+  # for prompt and completion and no "expiration_date".
+  - model_name: nemotron-3-5-rerank-8b-free
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3.5-rerank-8b:free
+      litellm_credential_name: "openrouter"
 
   # Added 2026-11-24, free: "openrouter.ai/api/v1/models", read that day, lists it free, with a 1,048,576-token
   # context, "tools" among its supported parameters and no "expiration_date". Artificial Analysis does not list it (its
