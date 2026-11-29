@@ -17,7 +17,7 @@
       "Artificial_Intelligence_Docker_stack_deployment_role_name" is mandatory: this role renders the Artificial Intelligence stack's
       compose file but does not deploy it, and it is the caller that names the role which does.
       It has no default because having one would presuppose an orchestrator, which #31 forbids.
-      See the "Le contrat du rôle de déploiement" section of the README.
+      See the "Le contrat du rôle de déploiement" section of docs/VARIABLES.md.
 
 # The template writes a limit only for a string, so a number or `true` would silently leave the service
 # unlimited and an empty string would write an invalid limit. The names are read off the caller's
@@ -192,7 +192,7 @@
       encrypts the credentials stored from "/ui" with. Without it LiteLLM encrypts them with the master
       key, and rotating the master key makes every one of them unreadable; an empty value is not
       "unset" to LiteLLM but a key anyone can compute. An EXISTING deployment must not simply be given
-      a fresh value: see "La clé de sel (#164)" in the README for the migration that keeps them.
+      a fresh value: see "La clé de sel chiffre ce que `/ui` enregistre" in docs/GATEWAY.md for the migration that keeps them.
 
 - name: "Check the Claude Code agent parameters are provided"
   ansible.builtin.assert:
@@ -507,7 +507,7 @@
 # With the environment login switched off, an administrator of the database is the only way into "/ui": with none
 # declared, nobody could sign in, and the first deployment would end with the gateway shut to everyone. The account
 # is created through the API, which the switch does not touch, so declaring it and switching the login off in the same
-# run is sound. The check cannot see whether the person has chosen a password yet, which the README says how to mend.
+# run is sound. The check cannot see whether the person has chosen a password yet, which docs/GATEWAY.md says how to mend.
 - name: "Check the environment login is not switched off with no administrator declared"
   ansible.builtin.assert:
     that:
@@ -936,12 +936,12 @@
 # the node hosting the "librechat" container, and finding it would mean querying the Swarm API for
 # its current placement and then acting on that node, which this role does not do. The task below
 # finds nothing and skips cleanly in that case (see "Skip cleanly" below) rather than acting on the
-# wrong node's Docker daemon. Left for whoever brings the multi-node Swarm target, per the README's
-# "Le contrat du rôle de déploiement".
+# wrong node's Docker daemon. Left for whoever brings the multi-node Swarm target, per "Le contrat du rôle de déploiement"
+# in docs/VARIABLES.md.
 #
 # ! Needs "community.docker" (see "requirements.yml") AND the "docker" Python SDK installed on the
 # MANAGED NODE: both modules talk to the Docker Engine API through it, not through the "docker" CLI.
-# Stated in the role's README rather than asserted here, because there is nothing to assert against
+# Stated in the README rather than asserted here, because there is nothing to assert against
 # -- a missing SDK fails inside the module itself, with its own clear error.
 - name: "Find the running librechat container"
   community.docker.docker_host_info:

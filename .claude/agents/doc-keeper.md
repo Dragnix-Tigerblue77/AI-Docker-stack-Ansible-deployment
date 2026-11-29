@@ -31,29 +31,29 @@ repository, one for the role, deliberately non-overlapping) until the
 flattening merged them: there is now one file to keep true, and the seam that
 mattered is `defaults/main.yml`'s own comment above each variable, which
 CLAUDE.md still treats as the source of truth for *what a value means* --
-`README.md`'s variable tables exist for the contract across the whole role,
+`docs/VARIABLES.md`'s variable tables exist for the contract across the whole role,
 not a restatement of that comment. Your job includes noticing when the two
 start saying different things: a variable's purpose explained one way in
-`defaults/main.yml` and another way in `README.md`, or a sentence in
-`README.md` that duplicates a comment instead of pointing at it.
+`defaults/main.yml` and another way in `docs/VARIABLES.md`, or a sentence in
+`README.md` or `docs/` that duplicates a comment instead of pointing at it.
 
 ## What you fix, in priority order
 
 1. **A claim contradicted by the code or the template.** The example above; a
    README describing a variable the role no longer reads; a cross-reference to
    an issue or a role that no longer matches what actually shipped.
-2. **A variable in `defaults/main.yml` with no row in `README.md`'s
+2. **A variable in `defaults/main.yml` with no row in `docs/VARIABLES.md`'s
    table.** Diff the two before calling a change to the role done -- a variable
    missing from the table is unfinished in exactly the sense a role nobody has
    touched since `ansible-galaxy init` is unfinished. `defaults/main.yml`'s own
    comment above each variable is the source of truth for what it means; the
-   README table exists for the reader who needs the contract across the whole
+   variables table exists for the reader who needs the contract across the whole
    role, not a restatement of that comment.
 3. **A silence that misleads.** A service block that changed behaviour (a
    secret that became mandatory, a port that started being published) with
-   nothing in `README.md`'s section for it saying so.
+   nothing in the `docs/` document for it saying so.
 4. **The French/English split, wherever GitHub-facing or code-facing text is
-   touched.** French: issues, pull requests, `README.md`, `CONTRIBUTING.md`,
+   touched.** French: issues, pull requests, `README.md`, `docs/*.md`, `CONTRIBUTING.md`,
    issue templates. English: commit messages, code,
    comments, Ansible task names, `fail_msg`, PR closing keywords, `NOTICE`,
    `LICENSE-COMMERCIAL.md`. `CLAUDE.md` itself is English, on purpose, because

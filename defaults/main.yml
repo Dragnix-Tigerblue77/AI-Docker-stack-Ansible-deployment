@@ -26,7 +26,7 @@ Artificial_Intelligence_Docker_compose_file_name: "Artificial_Intelligence.docke
 # ! This file holds in clear text everything the template interpolates -- and as soon as the service
 # issues land, that includes API keys. The deployment role has to write it "0600" and with
 # "diff: false": "--diff" would print the WHOLE file into the run's output, and a leak that outlives
-# the run is worse than the file itself. The contract is spelled out in the README.
+# the run is worse than the file itself. The contract is spelled out in docs/VARIABLES.md.
 #
 # The template writes a caller's value into this file through "| replace('$', '$$')": Compose and
 # "docker stack deploy" read it through their own "$VAR" interpolation after Ansible has rendered
@@ -94,7 +94,7 @@ Artificial_Intelligence_LibreChat_publish_in_host_mode: false
 # presupposition the issue forbids, and it would fail on a caller that does not have it -- on a role
 # name appearing nowhere in the call they wrote.
 #
-# The contract that role has to meet is in the README, under "Le contrat du rôle de déploiement".
+# The contract that role has to meet is in docs/VARIABLES.md, under "Le contrat du rôle de déploiement".
 # Artificial_Intelligence_Docker_stack_deployment_role_name:
 
 # --------------------------------------------------------------------------------------------------
@@ -252,7 +252,7 @@ Artificial_Intelligence_LiteLLM_disable_env_credential_login: false
 #
 # A fresh value is "openssl rand -hex 32", vaulted like the others ("ansible-vault encrypt_string").
 # An EXISTING deployment whose credentials were encrypted with the master key does not get a fresh
-# value: the README's "La clé de sel (#164)" says how to migrate it without losing them.
+# value: docs/GATEWAY.md, "La clé de sel chiffre ce que `/ui` enregistre", says how to migrate it without losing them.
 # Artificial_Intelligence_LiteLLM_salt_key:
 
 # A LIST, empty by default, never a fixed pair of named variables (#103): each entry

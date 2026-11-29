@@ -116,7 +116,7 @@ Le relais ne change rien aux limites d'OVHcloud : il les subit, par adresse IP e
 - **Depuis le réseau du mainteneur, le 2026-11-22 :** 2 requêtes par minute, par adresse IP et par modèle. Un appel anonyme à gpt-oss-120b a répondu, un second dans la minute a reçu un `429`. Ce chiffre est une observation, écrite sur aucune page lue.
 - **Depuis une adresse de sortie partagée d'un nuage, le 2026-11-24 :** Qwen3.5 397B a répondu 8 appels sur 8 (4 d'un coup, 3 une minute après, 1 deux minutes après), ce que 2 par minute n'explique pas ; gpt-oss-20b a répondu `429` à chaque appel pendant plusieurs minutes.
 
-Chaque réponse d'OVHcloud, `200` comprises, porte `ratelimit-limit: 1` et `x-ratelimit-limit-year: 1`. Les `200` contredisent ces en-têtes : ils ne décrivent pas la limite réellement appliquée, et **aucun chiffre du dépôt n'en est tiré**. La limite d'un modèle est ce qu'une adresse a pu obtenir ce jour-là, pas ce qu'OVHcloud annonce. Les routeurs qui portent des entrées `-ovh` les traitent donc comme un dernier recours gratuit, derrière tout membre gratuit et devant les membres payants (`ROUTAGE.md` dit où chacune est placée).
+Chaque réponse d'OVHcloud, `200` comprises, porte `ratelimit-limit: 1` et `x-ratelimit-limit-year: 1`. Les `200` contredisent ces en-têtes : ils ne décrivent pas la limite réellement appliquée, et **aucun chiffre du dépôt n'en est tiré**. La limite d'un modèle est ce qu'une adresse a pu obtenir ce jour-là, pas ce qu'OVHcloud annonce. Les routeurs qui portent des entrées `-ovh` les traitent donc comme un dernier recours gratuit, derrière tout membre gratuit et devant les membres payants ([`docs/ROUTING.md`](docs/ROUTING.md) dit où chacune est placée).
 
 Une conséquence qui tient au relais : toute la maison sort par l'adresse de la machine, donc par un seul compteur par modèle, et le relais n'ajoute aucun en-tête qui permettrait de distinguer les appelants.
 
@@ -124,11 +124,11 @@ Une conséquence qui tient au relais : toute la maison sort par l'adresse de la 
 
 La clé payante d'OVHcloud. Avec une clé le plafond passe à 400 requêtes par minute, mais une clé exige un moyen de paiement sur un projet Public Cloud et aucun plafond de dépense n'existe : le critère de la carte n'est pas rempli. Le registre des fournisseurs du `README.md` l'a déjà écartée, avec sa raison, et le relais n'y change rien : avec une clé, l'en-tête serait celui qu'OVHcloud attend, et le relais, qui le retire, n'aurait plus de raison d'être.
 
-## Ce qui a été vérifié, et ce qui ne l'a pas été
+## Ce qui a été mesuré
 
 **Vérifié, le 2026-11-24 :** la configuration livrée dans `files/ovhcloud_relay/nginx.conf` a passé `nginx -t`, puis a été lancée avec un nginx de la distribution (et le résolveur de la machine à la place de `127.0.0.11`, le port d'essai à la place de 8080). Contre un serveur local qui répond ce qu'il a reçu : l'en-tête `Authorization` n'arrive pas, l'en-tête `Host` est celui d'OVHcloud, aucun `X-Forwarded-For` n'est ajouté, un corps de 40 Mo passe et un de 70 Mo répond `413`, un flux dont les morceaux sont espacés de 1,5 s arrive espacé de 1,5 s (rien n'est retenu), `/v1/` passe, `/v1` et un autre chemin répondent `404`, et `/healthz` répond `200`. Contre OVHcloud, un appel direct avec un jeton factice a répondu `200` (Mistral Small 3.2 : `OK`), et un appel en flux depuis LiteLLM a répondu `200`.
 
-**Non vérifié :** les entrées d'embeddings, de transcription et de synthèse vocale **à travers le relais** : elles ont été essayées, quand elles l'ont été, directement et sans clé (voir le `README.md`), et aucun appel multipart ni aucune réponse audio n'a traversé le relais ; ce que le fichier fait de ces corps est lu dans sa configuration, pas mesuré. Le conteneur lui-même non plus. Aucune machine d'essai n'avait Docker : ni le démarrage de l'image, ni son point d'entrée avec un système de fichiers en lecture seule, ni le tmpfs, ni le DNS intégré à `127.0.0.11`, ni le comportement sous Swarm n'ont été exécutés. Les tâches « role run » de la CI déploient le stack et sont ce qui le dira ; la commande ci-dessous le dit sur la machine réelle.
+Les corps multipart et les réponses audio ne sont pas mesurés : ce que le fichier en fait est lu dans sa configuration.
 
 ## Tester après un déploiement
 

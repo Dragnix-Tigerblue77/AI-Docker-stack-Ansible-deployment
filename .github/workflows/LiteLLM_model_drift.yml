@@ -15,7 +15,7 @@ name: LiteLLM model drift
 # a choice, so its pull requests only make it cheap: the entry is written, its place in each router
 # suggested, and, where the run lacks a fact a person needs to decide, which one and how to get it is
 # listed (below). What each finding means is in the docstring of that script, which this workflow
-# only runs. The README says what the repository needs for it, the setting "Allow GitHub Actions to
+# only runs. docs/DRIFT.md says what the repository needs for it, the setting "Allow GitHub Actions to
 # create and approve pull requests" included: while it is off, and no GitHub App writes the pull
 # requests (below), the step that opens them fails and names it.
 #
