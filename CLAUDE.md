@@ -212,9 +212,13 @@ copies drift.
   dependencies impose, and where nothing imposes one, the simplest first, so that each review starts
   from a smaller diff than the last. "This is ready" makes the maintainer go and work all of that
   out from the diff, which is the work the session was supposed to have already done, done twice.
-* **Issues and pull requests are opened assigned to `tigerblue77`, and pull requests never as
-  drafts.** Draft is the owner's call and nobody else's. Open it ready for review and say in the body
-  what is not verified, rather than using draft to mean that. The assignee is set on the same call,
+* **Issues and pull requests are opened assigned to `tigerblue77`, and a pull request is a draft
+  only while a question of the session can still change it.** Otherwise draft is the owner's call and
+  nobody else's: open it ready for review and say in the body what is not verified, rather than using
+  draft to mean that. The exception is a question put to the maintainer whose answer can still change
+  the pull request: it stays a draft until they have answered, and is marked ready then, because the
+  maintainer merges what is ready, sometimes before the question has been read (asked for on
+  2026-11-29). The assignee is set on the same call,
   and missing it costs the same way: the maintainer's *Assigned* list is where the work is scheduled,
   what is not on it has to be remembered instead, and the session that would come back to set it has
   ended by then.
