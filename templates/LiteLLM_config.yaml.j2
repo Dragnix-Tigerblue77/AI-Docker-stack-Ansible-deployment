@@ -42,9 +42,7 @@
 # heads one of the three, and Kilo heads "Auto-Flash-Lite" when neither Gemini nor OpenRouter has a key: the table
 # below stops at Kilo. OVHcloud's sit behind every other free member of "Auto-Pro",
 # "Auto-Flash", "Auto-Flash-Lite" and "Auto-Code", ahead of the paid ones, so they head "Auto-Code" when no keyed free provider
-# does. Requesty's "ling-3-1-flash-requesty", which Artificial Analysis's index of 30 places behind the Gemini
-# entries and ahead of NVIDIA's lesser ones, heads "Auto-Pro" and "Auto-Flash" when neither Gemini nor NVIDIA has a
-# key, and the rest of Requesty's members sit right ahead of Kilo's in "Auto-Flash".
+# does. Requesty's members sit behind their OpenRouter twins, in the same routers as those twins.
 # Cent AI's sit behind Kilo's in "Auto-Pro" and "Auto-Flash", and among the last of "Auto-Flash-Lite", and in no other
 # router, so it heads none. Aion Labs' sit in "Auto-Fiction" and in no other router, which they alone make up, so
 # it heads that one and no other. Vercel AI Gateway's sit by their figures, in "Auto-Pro" and "Auto-Flash" right behind
@@ -52,8 +50,8 @@
 # "Auto-Flash-Lite" they sit behind their twins, and in no other router. Anthropic's sit in "Auto-Paid" and in no other
 # router, which they alone make up, so it heads that one and no other.
 {% set head = {
-  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'ling-3-1-flash-requesty' if has.Requesty else 'beam-kilo',
-  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'ling-3-1-flash-requesty' if has.Requesty else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'gemma-4-31b-free' if has.OpenRouter else 'particle-1-kilo',
+  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'beam-kilo',
+  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'gemma-4-31b-free' if has.OpenRouter else 'gemma-4-31b-requesty' if has.Requesty else 'particle-1-kilo',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'deepseek-v4-1-flash-ovh',
   'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'codestral' if has.Mistral else 'deepseek-v4-pro-direct' if has.DeepSeek else false,
@@ -665,7 +663,7 @@ model_list:
   - model_name: codestral
     model_info:
       access_groups: ["LLM", "Private-Data", "Claude-Code"]
-      max_input_tokens: 128000
+      max_input_tokens: 256000
       supports_vision: false
     litellm_params:
       model: mistral/codestral-latest
@@ -674,7 +672,7 @@ model_list:
   - model_name: codestral-2508
     model_info:
       access_groups: ["LLM", "Private-Data", "Claude-Code"]
-      max_input_tokens: 128000
+      max_input_tokens: 256000
       supports_vision: false
     litellm_params:
       model: mistral/codestral-2508
@@ -728,7 +726,7 @@ model_list:
   - model_name: ministral-3b
     model_info:
       access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
+      max_input_tokens: 131072
       supports_vision: true
     litellm_params:
       model: mistral/ministral-3b-2512
@@ -990,7 +988,7 @@ model_list:
   - model_name: deepseek-v4-pro-direct
     model_info:
       access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
-      max_input_tokens: 1000000
+      max_input_tokens: 1048576
       max_output_tokens: 393216
       supports_vision: false
     litellm_params:
@@ -1000,7 +998,7 @@ model_list:
   - model_name: deepseek-flash-direct
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1000000
+      max_input_tokens: 1048576
       max_output_tokens: 393216
       supports_vision: true
     litellm_params:
@@ -1122,7 +1120,7 @@ model_list:
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
       max_input_tokens: 1048576
-      max_output_tokens: 131072
+      max_output_tokens: 943718
       supports_vision: true
     litellm_params:
       model: openrouter/particle-ai/particle-1:free
@@ -1175,15 +1173,6 @@ model_list:
   # 2026-11-23), so it has no figure to be placed by: it ends the free entries of "Auto-Flash", behind
   # "glyph-cluster-kilo" and ahead of OpenRouter's free router, and is in no other cascade, its tool calls
   # being untried. Not tried by hand.
-  - model_name: dots-3-note-preview-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 512000
-      max_output_tokens: 460800
-      supports_vision: true
-    litellm_params:
-      model: openrouter/dots-studio/dots-3-note-preview:free
-      litellm_credential_name: "openrouter"
 
   # Added 2026-11-24, free: "openrouter.ai/api/v1/models", read that day, lists it free (":free" id), with a 262,144-token
   # context and "tools" among its supported parameters, and no "expiration_date". The catalogue calls it an open-weight
@@ -1207,15 +1196,6 @@ model_list:
   # the shared upstream pool, and a call through Kilo's twin on 2026-11-24 was refused the same way ("temporarily
   # rate-limited upstream"), so it often costs a refusal before the next member answers; it answers on the days the
   # pool has room, and a refusal is the cascade's cue to move on.
-  - model_name: ling-3-2-flash-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: openrouter/inclusionai/ling-3.2-flash:free
-      litellm_credential_name: "openrouter"
 
   # Three embedding models, added 2026-11-24, in no cascade and behind no alias, for the reason given at
   # "gemini-embedding-2" above. The catalogue "openrouter.ai/api/v1/embeddings/models", read that day, lists
@@ -1841,7 +1821,7 @@ model_list:
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
       max_input_tokens: 1048576
-      max_output_tokens: 131072
+      max_output_tokens: 943718
       supports_vision: true
     litellm_params:
       model: openai/particle-ai/particle-1:free
@@ -1943,23 +1923,6 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Added 2026-11-23, right behind "dots-3-note-preview-free", whose twin it is: the catalogue, read that day,
-  # flags it free, with the same 512,000-token context, "tools" and "tool_choice" among its supported
-  # parameters and the same "expiration_date" of 2026-12-31. Placed as its twin is, in "Auto-Flash" only.
-  - model_name: dots-3-note-preview-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 512000
-      max_output_tokens: 460800
-      supports_vision: true
-    litellm_params:
-      model: openai/dots-studio/dots-3-note-preview:free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
   # Added 2026-11-24, right behind OpenRouter's free router in "Auto-Flash": the catalogue, read that day, flags
   # "kilo-auto/free" free, with a 256,000-token context and "tools" among its supported parameters, and a call
   # without a key answered the same day, by a model of the free list. It picks a model of that list at each request
@@ -1991,24 +1954,6 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/openrouter/free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Added 2026-11-24, the twin of "ling-3-2-flash-free": the catalogue, read that day, lists it free, with a
-  # 1,048,576-token context and "tools" and "tool_choice" among its supported parameters. A call without a key on that day
-  # was refused with a 429 "temporarily rate-limited upstream", as the seven of 2026-11-22 were; it ends the free entries
-  # of "Auto-Flash" behind its OpenRouter twin, and answers on the days the shared upstream pool has room.
-  - model_name: ling-3-2-flash-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: openai/inclusionai/ling-3.2-flash:free
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -2490,23 +2435,6 @@ model_list:
       api_base: "https://router.eu.requesty.ai/v1"
       litellm_credential_name: "requesty"
       reasoning_effort: high
-
-  # Added 2026-11-24. "router.eu.requesty.ai/v1/models" and "router.requesty.ai/v1/models", read that day, price it at 0
-  # in and out, with a 262,144-token context and tool calling; the "Free models" page of the Requesty docs lists it.
-  # Artificial Analysis gives "Ling 3.1 Flash 1019" an intelligence index of 30 and no time to the first answer token
-  # ("artificialanalysis.ai/models/ling-3-1-flash", read that day; that this is the snapshot Requesty serves rests on the
-  # name alone), so it is placed by that index in "Auto-Pro" and "Auto-Flash", right behind the Gemini entry of 3.8 Flash.
-  - model_name: ling-3-1-flash-requesty
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      max_output_tokens: 32768
-      supports_vision: false
-    litellm_params:
-      model: openai/novita/ling-3.1-flash
-      max_retries: 0
-      api_base: "https://router.eu.requesty.ai/v1"
-      litellm_credential_name: "requesty"
 
 {% endif %}
 
@@ -4926,7 +4854,6 @@ router_settings:
         - inkling-2-small-vercel
 {% endif %}
 {% if has.Requesty %}
-        - ling-3-1-flash-requesty
 {% endif %}
 {% if has.NVIDIA %}
         - step-5-preview-nvidia
@@ -5005,8 +4932,7 @@ router_settings:
     # "compound-groq" dropped by #169: decommissioned by Groq 2026-09-21, with no replacement.
     # Requesty's "gemma-4-31b-requesty" sits right behind its OpenRouter twin, a pool of its own.
     # Kilo's entries sit behind their keyed twins, ahead of the paid ones. The two of its own with no
-    # figure, "flint-kilo" and "glyph-cluster-kilo", end the free entries, followed by the pair of
-    # "dots-3-note-preview-free" and "dots-3-note-preview-kilo", which no figure places either, ahead of
+    # figure, "flint-kilo" and "glyph-cluster-kilo", end the free entries, ahead of
     # OpenRouter's free router, which has no record either and closes the free ones. "hy4-flash-cent-ai", which no figure places, follows
     # that router. OVHcloud's entries follow it, behind the last free member and ahead of the paid ones, heaviest
     # first.
@@ -5031,7 +4957,6 @@ router_settings:
         - inkling-2-small-vercel
 {% endif %}
 {% if has.Requesty %}
-        - ling-3-1-flash-requesty
 {% endif %}
 {% if has.NVIDIA %}
         - step-5-preview-nvidia
@@ -5136,18 +5061,14 @@ router_settings:
         - flint-kilo
         - glyph-cluster-kilo
 {% if has.OpenRouter %}
-        - dots-3-note-preview-free
 {% endif %}
-        - dots-3-note-preview-kilo
 {% if has.OpenRouter %}
         - openrouter-auto-free
 {% endif %}
         - kilo-auto-free
         - kilo-openrouter-free
 {% if has.OpenRouter %}
-        - ling-3-2-flash-free
 {% endif %}
-        - ling-3-2-flash-kilo
 {% if has.Cent_AI %}
         - hy4-flash-cent-ai
 {% endif %}

@@ -4470,7 +4470,7 @@ def router_contracts(text, result, path):
 # ------------------------------------------------------------------------------------------------
 
 # "docs/catalog_scores.json" holds the figures that "docs/CATALOG.md" shows for each entry. The CI cannot read the
-# sites they come from, so the weekly run does, and rewrites the file in each pull request it opens; the check of
+# sites they come from, so the daily run does, and rewrites the file in each pull request it opens; the check of
 # every pull request then holds the file to its shape (below) and the catalogue to the file. The file is data
 # and nothing else: the figures are numbers, within bounds that no real figure leaves, and each belongs to an
 # entry of the template, so that what a compromised reader could put in it steers nothing and says nothing.
@@ -5976,26 +5976,49 @@ def apply_removals(text, wanted):
             refuse(by_key[key], code, detail)
             accepted.discard(key)
 
-    # Each deletion is also tried alone, and read back: what fails does so under its own name, and
-    # the others still go through.
+    # What a Jinja block takes along is judged on each deletion alone, since it costs no render and
+    # taken together two deletions can complete a block that neither completes by itself.
+    alone = {}
     for key in sorted(accepted):
-        marks, _, _ = plan_lines(layout, {key})
-        problem = jinja_refusal(layout, marks) or verify_removal(
-            text, {key}, finished(layout, marks)[0], (template, problems, layout))
+        alone[key] = plan_lines(layout, {key})[0]
+        problem = jinja_refusal(layout, alone[key])
         if problem:
             refuse(by_key[key], "verification", problem)
             accepted.discard(key)
+
+    original = (template, problems, layout)
+
+    def together():
+        """(notes, slot_names, new_text, kept, problem) of the deletion of "accepted"."""
+        marks, notes, slot_names = plan_lines(layout, accepted)
+        new_text, kept = finished(layout, marks)
+        problem = jinja_refusal(layout, marks) or verify_removal(text, accepted, new_text, original)
+        return notes, slot_names, new_text, kept, problem
+
+    # Reading a deletion back renders the file for every set of keys, and that is where the time
+    # goes, so the deletions are verified together first, which is one reading. Only when that fails
+    # is each tried alone, and read back: what fails does so under its own name, and the others
+    # still go through.
     if not accepted:
         return text, outcomes
-
-    marks, notes, slot_names = plan_lines(layout, accepted)
-    new_text, kept = finished(layout, marks)
-    problem = jinja_refusal(layout, marks) or verify_removal(
-        text, accepted, new_text, (template, problems, layout))
+    notes, slot_names, new_text, kept, problem = together()
     if problem:
-        for key in accepted:
-            refuse(by_key[key], "verification", "taken together, " + problem)
-        return text, outcomes
+        alone_refused = False
+        for key in sorted(accepted):
+            single = verify_removal(text, {key}, finished(layout, alone[key])[0], original)
+            if single:
+                refuse(by_key[key], "verification", single)
+                accepted.discard(key)
+                alone_refused = True
+        if not accepted:
+            return text, outcomes
+        # The survivors are read again only when they are not the set that has just failed.
+        if alone_refused:
+            notes, slot_names, new_text, kept, problem = together()
+        if problem:
+            for key in accepted:
+                refuse(by_key[key], "verification", "taken together, " + problem)
+            return text, outcomes
     # Positions in the new file, for the places a person is asked to look at.
     position = {number: index + 1 for index, number in enumerate(kept)}
     reviews = review_items(layout, accepted, notes, slot_names, position)

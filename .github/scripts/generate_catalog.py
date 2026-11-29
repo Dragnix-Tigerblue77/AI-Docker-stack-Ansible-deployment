@@ -42,17 +42,32 @@ THE FIGURES FILE
 The CI cannot read Artificial Analysis or Epoch AI, so the figures of the scores live in "docs/catalog_scores.json":
 the day each source was read, and for each entry the figures it gave, the intelligence index and the time to the
 first answer token of the record the entry is mapped to, at the level it is called at, the capabilities index of its
-model and its code position. The weekly drift run, which reads both sources online, rewrites the file and
+model and its code position. The daily drift run, which reads both sources online, rewrites the file and
 regenerates the catalogue in every pull request it opens. This script reads the file, and "--check" holds it to its
 shape ("check_LiteLLM_model_drift.py", "scores_problems"): nothing but numbers, each within the bounds no real
 figure leaves, for the entries that are in the template, with days that are days, written the one way the drift run
 writes it. A figure outside that is a refusal, not a rendering: what a reader of those sites could be made to put in
 the file steers no routing and says nothing.
 
+THE FREE CAPACITY
+-----------------
+The free quota of each provider is data in ".github/LiteLLM_free_quotas.yaml", taken from the providers' own pages with the
+day each was read; its header says how to keep it. The first section of the catalogue, "Capacité gratuite", adds it up
+against the rendered template: the totals a day, a week (seven days) and a month (thirty), a bar chart of the requests a
+day of each provider, and a row for each with its badge, its page and its day, under one dated line. A counter of an account
+or of an address counts once, and a counter of a model once for each model the template routes, with the figure of that
+model where the file gives one. A limit per minute or per hour counts as if the stack ran round the clock (1 440 minutes, 24
+hours), and where a counter has several the smallest holds. A monthly quota is shown as it is, a model with no figure is
+listed, and Cloudflare's neurons are told in tokens at the dearest input price of a routed model the pricing page gives,
+which makes the figure a floor. The date of the line is the newest day a page was read, never the day of the run.
+"--check" holds the file to its shape, the catalogue to what it gives, and the README and "docs/PROVIDERS.md" to a link
+to the section, since neither carries a number of its own. Being part of the catalogue, it is rewritten by the plain run,
+so the drift workflow's deletions regenerate it with the rest.
+
 WHAT IT DELIBERATELY DOES NOT WRITE
 -----------------------------------
-No figure no source holds: a dash. No offer or quota prose of its own, since "docs/ROUTING.md" keeps the free limits of the
-providers with the page read and its day. Nothing is dated by the day it was generated, so that the same sources give
+No figure no source holds: a dash. No offer prose of its own, since "docs/ROUTING.md" keeps the free limits of the
+providers with the page read and its day; the only figures it adds are the sums of the free quotas file. Nothing is dated by the day it was generated, so that the same sources give
 the same bytes on any day: the only days in the file are those of the figures file.
 
 A row is one fact about one thing and no count, no total and no number of rank is written, so that an entry that goes
@@ -81,6 +96,8 @@ disk is reachable by "ansible-lint --fix". Run it from the repository root:
 """
 
 import collections
+import copy
+import datetime
 import difflib
 import os
 import re
@@ -519,9 +536,9 @@ def providers_section(document, entries, contracts):
         "Un fournisseur est celui que lit l'entrée : la clé dont la variable est donnée, ou une passerelle qui n'en "
         "demande aucune. Un fournisseur dont la clé n'est pas donnée n'a aucune entrée dans la configuration "
         "rendue. La couleur de la pastille est celle du logo du fournisseur, et le générateur dit d'où chacune vient.\n\n"
-        "Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de %s](%s), "
-        "et ce catalogue n'en garde pas de copie. Celles que le modèle de configuration fixe à une entrée, `rpm`, "
-        "`tpm` et `rpd`, sont dans le tableau des modèles.\n\n" % (LIMITS_NAME, LIMITS_LINK)
+        "Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de %s](%s) et "
+        "additionnées dans [la capacité gratuite](#%s). Celles que le modèle de configuration fixe à une entrée, `rpm`, "
+        "`tpm` et `rpd`, sont dans le tableau des modèles.\n\n" % (LIMITS_NAME, LIMITS_LINK, slug(CAPACITY_TITLE))
         + table(("Fournisseur", "Variable de la clé"), rows)
     )
     for name in names:
@@ -644,9 +661,10 @@ def entry_names(template_text):
     return [entry.get("model_name") for entry in (document.get("model_list") or []) if isinstance(entry, dict)]
 
 
-def build(template_text, contracts, scores):
+def build(template_text, contracts, scores, quotas):
     """The text of the catalogue for this template, these contracts (a mapping, or None for none) and these figures
-    (the document of "catalog_scores.json", which holds nothing but numbers for entries of the template)."""
+    (the document of "catalog_scores.json", which holds nothing but numbers for entries of the template) and these
+    free quotas (the document of "LiteLLM_free_quotas.yaml", which the caller has already held to its shape)."""
     document = rendered_document(template_text)
     entries = [entry for entry in (document.get("model_list") or []) if isinstance(entry, dict)]
     contracts = contracts if isinstance(contracts, dict) else {}
@@ -655,6 +673,7 @@ def build(template_text, contracts, scores):
     routers_body, router_headings = routers_section(document, entries, contracts, purpose_of)
     providers_body, provider_headings = providers_section(document, entries, contracts)
     sections = [
+        (CAPACITY_TITLE, capacity_section(capacity(quotas, entries)), []),
         (SECTION_GROUPS, groups_section(entries), []),
         (SECTION_ROUTERS, routers_body, router_headings),
         (SECTION_PROVIDERS, providers_body, provider_headings),
@@ -672,7 +691,8 @@ def build(template_text, contracts, scores):
         "> [!NOTE]\n"
         "> Ce fichier est généré par `%s` à partir du modèle de configuration de LiteLLM "
         "(`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs "
-        "(`.github/LiteLLM_router_contracts.yaml`) et des scores lus en ligne (`docs/catalog_scores.json`). Ne le "
+        "(`.github/LiteLLM_router_contracts.yaml`), des scores lus en ligne (`docs/catalog_scores.json`) et des quotas "
+        "gratuits des fournisseurs (`.github/LiteLLM_free_quotas.yaml`). Ne le "
         "modifiez pas à la main : la CI refuse un fichier qui n'est pas ce que ces sources produisent, et un "
         "changement de l'une d'elles le régénère dans le même commit.\n\n"
         "Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les routeurs et leurs membres, les "
@@ -681,6 +701,347 @@ def build(template_text, contracts, scores):
         "## Sommaire\n\n%s\n"
     ) % (TITLE, NAVIGATION, COMMAND, "\n".join(contents))
     return header + "\n" + "\n".join(section(title, body, top) for title, body, _ in sections)
+
+
+# ------------------------------------------------------------------------------------------------
+# The free capacity
+# ------------------------------------------------------------------------------------------------
+
+FREE_QUOTAS = ROOT / ".github" / "LiteLLM_free_quotas.yaml"
+CAPACITY_TITLE = "Capacité gratuite"
+CAPACITY_LINK = "CATALOG.md#%s" % "capacité-gratuite"
+UNITS = ("requests", "tokens", "neurons", "usd_credit", "none", "unknown")
+UNIT_WORDS = {"requests": "requêtes", "tokens": "jetons", "neurons": "« neurons »", "usd_credit": "$ de crédit"}
+PERIODS = ("day", "month", "hour", "minute")
+PERIOD_WORDS = {"day": "jour", "month": "mois", "hour": "heure", "minute": "minute"}
+# How many of each a day holds: a limit announced per minute or per hour is counted as if the stack ran round the clock.
+RATE_FACTORS = {"day": 1, "hour": 24, "minute": 1440}
+SCOPES = {"account": "compte", "model": "modèle", "ip": "adresse IP"}
+DAYS_PER_WEEK, DAYS_PER_MONTH = 7, 30
+ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+HTTPS_SOURCE = re.compile(r"https://[^\s/]+/\S*")
+DOCUMENT_SOURCE = re.compile(r"docs/(?P<file>[A-Za-z_]+\.md)#(?P<anchor>\S+)")
+ENTRY_KEYS = {"scope", "source", "read", "limits", "models", "neuron_prices", "note"}
+
+
+def day_is_valid(value):
+    if not isinstance(value, str) or not ISO_DAY.fullmatch(value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def headings_of(text):
+    return {slug(line.lstrip("#").strip()) for line in text.splitlines() if re.match(r"#{1,6} ", line)}
+
+
+def source_problem(source, repository):
+    """Why a source is not one a reader can follow, or None: an https address, or a document of this repository and a
+    heading of it."""
+    if isinstance(source, str) and HTTPS_SOURCE.fullmatch(source):
+        return None
+    match = DOCUMENT_SOURCE.fullmatch(source) if isinstance(source, str) else None
+    if not match:
+        return "its source is neither an https address nor docs/<file>.md#<heading>"
+    path = repository / "docs" / match.group("file")
+    try:
+        anchors = headings_of(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return "its source %s cannot be read" % match.group("file")
+    return None if match.group("anchor") in anchors else "its source has no heading %s" % match.group("anchor")
+
+
+def limit_problem(limit):
+    if not isinstance(limit, dict) or limit.get("unit") not in UNITS:
+        return "a limit has no unit among %s" % ", ".join(UNITS)
+    if limit["unit"] in ("none", "unknown"):
+        return None if set(limit) == {"unit"} else "a limit of unit %s carries nothing but its unit" % limit["unit"]
+    if set(limit) != {"unit", "amount", "period"}:
+        return "a limit of unit %s has exactly a unit, an amount and a period" % limit["unit"]
+    if not compose.positive_int(limit["amount"]):
+        return "a limit has an amount that is not a positive whole number"
+    if limit["period"] not in PERIODS:
+        return "a limit has a period that is none of %s" % ", ".join(PERIODS)
+    return None
+
+
+def limits_problems(where, limits):
+    if not isinstance(limits, list) or not limits:
+        return ["%s has no limit" % where]
+    return ["%s: %s" % (where, limit_problem(limit)) for limit in limits if limit_problem(limit)]
+
+
+def entry_problems(name, entry, repository):
+    if not isinstance(entry, dict) or not {"scope", "source", "read"} <= set(entry) <= ENTRY_KEYS \
+            or not ({"limits", "models"} & set(entry)):
+        return ["%s has scope, source, read and limits or models, and nothing but %s" % (name, ", ".join(sorted(ENTRY_KEYS)))]
+    problems = []
+    if entry["scope"] not in SCOPES:
+        problems.append("%s has a scope that is none of %s" % (name, ", ".join(SCOPES)))
+    if not day_is_valid(entry["read"]):
+        problems.append("%s has a read day that is not a day written YYYY-MM-DD" % name)
+    reason = source_problem(entry["source"], repository)
+    if reason:
+        problems.append("%s: %s" % (name, reason))
+    if "note" in entry and not (isinstance(entry["note"], str) and entry["note"].strip()):
+        problems.append("%s has an empty note" % name)
+    if "limits" in entry:
+        problems += limits_problems(name, entry["limits"])
+    if "models" in entry:
+        models = entry["models"]
+        if entry["scope"] != "model":
+            problems.append("%s has models, which only a counter of a model has" % name)
+        if not isinstance(models, dict) or not models or not all(isinstance(each, str) for each in models):
+            problems.append("%s has models that are not a mapping from a model name to its limits" % name)
+        else:
+            for model, limits in models.items():
+                problems += limits_problems("%s, %s" % (name, model), limits)
+    if "neuron_prices" in entry:
+        prices = entry["neuron_prices"]
+        if not isinstance(prices, dict) or not prices or not all(
+                isinstance(each, str) and compose.positive_int(price) for each, price in prices.items()):
+            problems.append("%s has neuron_prices that are not a mapping from a model to a positive whole price" % name)
+        if not any(isinstance(limit, dict) and limit.get("unit") == "neurons" for limit in entry.get("limits") or []):
+            problems.append("%s has neuron_prices and no limit in neurons" % name)
+    return problems
+
+
+def free_quota_problems(data, repository=ROOT):
+    """What is wrong with the shape of the free quotas file: the provider each entry names, its scope, source, day and
+    limits, and that no provider of PROVIDER_COLOURS is left out."""
+    if not isinstance(data, dict) or set(data) != {"providers", "paid"}:
+        return ["the file has exactly the keys providers and paid"]
+    providers, paid = data["providers"], data["paid"]
+    if not isinstance(providers, dict) or not isinstance(paid, dict):
+        return ["providers and paid are mappings"]
+    problems = []
+    for name in PROVIDER_COLOURS:
+        if (name in providers) == (name in paid):
+            problems.append("%s is in %s: a provider is in one of providers and paid" % (
+                name, "both" if name in providers else "neither"))
+    for name in [*providers, *paid]:
+        if name not in PROVIDER_COLOURS:
+            problems.append("%s is no provider of PROVIDER_COLOURS" % name)
+    for name, reason in paid.items():
+        if not isinstance(reason, str) or not reason.strip():
+            problems.append("%s is paid with no reason" % name)
+    for name, entry in providers.items():
+        problems += entry_problems(name, entry, repository)
+    return problems
+
+
+def read_free_quotas(path=FREE_QUOTAS):
+    """(the file's document or None, its problems)."""
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+        return None, ["%s is unreadable (%s)" % (path.name, error.__class__.__name__)]
+    problems = free_quota_problems(data)
+    return (None if problems else data), problems
+
+
+def model_name(entry):
+    """What an entry calls its model, without the provider's prefix: the name its quota is filed under."""
+    parameters = entry.get("litellm_params") if isinstance(entry.get("litellm_params"), dict) else {}
+    model = parameters.get("model")
+    return model.split("/", 1)[1] if isinstance(model, str) and "/" in model else model
+
+
+def routed_models(entries):
+    """{provider: the models its entries call}, for each provider that has an entry. Two levels of one model are two
+    entries of one model, which share its counter."""
+    models = collections.defaultdict(set)
+    for entry in entries:
+        name = provider_of(entry)
+        if name is not None:
+            models[name].add(model_name(entry))
+    return {name: sorted(found, key=str) for name, found in models.items()}
+
+
+def limit_words(limit):
+    return "%s %s par %s" % (number(limit["amount"]), UNIT_WORDS[limit["unit"]], PERIOD_WORDS[limit["period"]])
+
+
+def daily_figures(limits):
+    """What a counter allows in a day, for requests and for tokens: the smallest of its daily limit, its hourly one for
+    24 hours and its one a minute for 1 440 minutes, as {unit: (amount, whether a rate made it)}."""
+    found = {}
+    for limit in limits:
+        if limit["unit"] in ("requests", "tokens") and limit["period"] in RATE_FACTORS:
+            amount = limit["amount"] * RATE_FACTORS[limit["period"]]
+            if limit["unit"] not in found or amount < found[limit["unit"]][0]:
+                found[limit["unit"]] = (amount, limit["period"] != "day")
+    return found
+
+
+def capacity(data, entries):
+    """The free capacity of each provider that has an entry, and the totals. A counter of an account or an address is
+    counted once and one of a model for each model the template routes; a model with no figure is listed. A rate counts
+    as the day it would fill if the stack ran round the clock, a monthly amount is kept as it is, and neurons are told in
+    tokens at the dearest price of a routed model that has one."""
+    routed = routed_models(entries)
+    rows = []
+    for name, entry in data["providers"].items():
+        if name not in routed:
+            continue
+        if entry["scope"] == "model":
+            figures = [(model, entry.get("models", {}).get(model, entry.get("limits"))) for model in routed[name]]
+        else:
+            figures = [(None, entry["limits"])]
+        total = {"requests": None, "tokens": None}
+        rate = {"requests": 0, "tokens": 0}
+        apart, unknown, unlimited, unfigured = [], False, False, []
+        for model, limits in figures:
+            if limits is None:
+                unfigured.append(model)
+                continue
+            for unit, (amount, from_rate) in daily_figures(limits).items():
+                total[unit] = (total[unit] or 0) + amount
+                rate[unit] += amount if from_rate else 0
+            for limit in limits:
+                if limit["unit"] == "unknown":
+                    unknown = True
+                elif limit["unit"] == "none":
+                    unlimited = True
+                elif limit["unit"] in ("neurons", "usd_credit") or (
+                        limit["unit"] in ("requests", "tokens") and limit["period"] == "month"):
+                    if limit_words(limit) not in apart:
+                        apart.append(limit_words(limit))
+        conversion = None
+        prices = {model: price for model, price in entry.get("neuron_prices", {}).items() if model in routed[name]}
+        neurons = [limit for limit in entry.get("limits") or [] if limit["unit"] == "neurons" and limit["period"] == "day"]
+        if neurons and prices:
+            dearest = max(prices, key=lambda model: (prices[model], model))
+            tokens = neurons[0]["amount"] * 1000000 // prices[dearest]
+            total["tokens"] = (total["tokens"] or 0) + tokens
+            conversion = (neurons[0]["amount"], dearest, prices[dearest], len(prices))
+        rows.append({"name": name, "scope": entry["scope"], "models": len(figures), "unfigured": unfigured,
+                     "requests": total["requests"], "tokens": total["tokens"], "rate": rate, "conversion": conversion,
+                     "apart": apart, "unknown": unknown, "unlimited": unlimited, "source": entry["source"],
+                     "read": entry["read"], "note": entry.get("note")})
+    return {"rows": rows, "paid": list(data["paid"]),
+            "requests": sum(row["requests"] or 0 for row in rows), "tokens": sum(row["tokens"] or 0 for row in rows),
+            "rate_requests": sum(row["rate"]["requests"] for row in rows),
+            "rate_tokens": sum(row["rate"]["tokens"] for row in rows),
+            "read": max([row["read"] for row in rows], default=None)}
+
+
+def french_day(day):
+    return datetime.date.fromisoformat(day).strftime("%d/%m/%Y")
+
+
+def total(value):
+    """A total as a figure, where nothing is not a missing figure but a zero."""
+    return number(value) if value else "0"
+
+
+def source_cell(source):
+    match = DOCUMENT_SOURCE.fullmatch(source)
+    if match:
+        return "[registre](%s#%s)" % (match.group("file"), match.group("anchor"))
+    return "[%s](%s)" % (urllib.parse.urlsplit(source).netloc, source)
+
+
+def chart_top(value):
+    """The top of the axis of the chart: the largest bar rounded up to its first digit."""
+    scale = 10 ** (len(str(value)) - 1)
+    return -(-value // scale) * scale
+
+
+def capacity_section(cap):
+    """The section of the catalogue, without its heading: the totals, a chart of the requests a day of each provider, a
+    row for each provider and the paid ones."""
+    rows = cap["rows"]
+    totals = table(("Mesure", "Par jour", "Par semaine (× %d)" % DAYS_PER_WEEK, "Par mois (× %d)" % DAYS_PER_MONTH),
+                   [(label, total(cap[key]), total(cap[key] * DAYS_PER_WEEK), total(cap[key] * DAYS_PER_MONTH))
+                    for label, key in (("Requêtes", "requests"), ("Jetons", "tokens"),
+                                       ("dont requêtes issues d'un débit par minute ou par heure", "rate_requests"),
+                                       ("dont jetons issus d'un débit par minute ou par heure", "rate_tokens"))])
+    bars = sorted((row for row in rows if row["requests"]), key=lambda row: (-row["requests"], row["name"]))
+    chart = "\n".join([
+        "```mermaid", "xychart-beta", '    title "Requêtes gratuites par jour et par fournisseur"',
+        "    x-axis [%s]" % ", ".join('"%s"' % provider_label(row["name"]) for row in bars),
+        '    y-axis "requêtes par jour" 0 --> %d' % chart_top(max(row["requests"] for row in bars)),
+        "    bar [%s]" % ", ".join(str(row["requests"]) for row in bars), "```"]) if bars else ""
+
+    def how(row):
+        found = []
+        if row["scope"] == "model":
+            found.append("%d modèles routés%s" % (row["models"], ", dont %d sans chiffre" % len(row["unfigured"])
+                                                   if row["unfigured"] else ""))
+        if row["rate"]["requests"] or row["rate"]["tokens"]:
+            found.append("un débit par minute ou par heure compte pour toute la journée")
+        if row["conversion"]:
+            neurons, model, price, priced = row["conversion"]
+            found.append("%s « neurons » au prix d'entrée de `%s`, le plus cher des %d modèles routés qui en ont un "
+                         "(%s par million de jetons)" % (number(neurons), model, priced, number(price)))
+        return " ; ".join(found)
+
+    def other(row):
+        found = list(row["apart"])
+        if row["unknown"]:
+            found.append("limite inconnue")
+        if row["unlimited"]:
+            found.append("aucune limite annoncée")
+        if row["note"]:
+            found.append(row["note"])
+        return " ; ".join(found)
+
+    detail = table(("Fournisseur", "Compteur", "Requêtes par jour", "Jetons par jour", "Calcul", "À part, non additionné",
+                    "Lu le", "Page"),
+                   [(provider_name(row["name"]), SCOPES[row["scope"]], total(row["requests"]) if row["requests"] else NO_VALUE,
+                     total(row["tokens"]) if row["tokens"] else NO_VALUE, how(row), other(row), french_day(row["read"]),
+                     source_cell(row["source"])) for row in rows])
+    paid = ", ".join(provider_name(name) for name in cap["paid"])
+    return (
+        "Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. "
+        "%s\n\n"
+        "Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par minute vaut 1 440 minutes, une "
+        "limite par heure 24 heures, et là où un modèle en a plusieurs c'est la plus petite qui tient. Un compteur de "
+        "compte ou d'adresse IP compte une fois, un compteur de modèle pour chaque modèle que le modèle de "
+        "configuration route. Un quota mensuel est donné tel quel, à part. Les « neurons » de Cloudflare sont dits en "
+        "jetons au prix d'entrée du modèle routé le plus cher qui en a un, donc au plus bas. Une limite que nulle page ne "
+        "donne reste inconnue et n'est pas comptée. Les chiffres viennent de "
+        "`.github/LiteLLM_free_quotas.yaml`, que `%s` additionne ; ils se changent là, avec le jour de la page lue.\n\n"
+        "%s\n\n%s\n\n%s\n\nPayants, sans palier gratuit : %s.\n"
+    ) % (capacity_summary(cap), COMMAND, totals, chart, detail, paid)
+
+
+def capacity_summary(cap):
+    """The one dated line. The date is the newest day a page was read, never the day of the run, so that the same sources
+    give the same bytes on any day."""
+    if not cap["read"]:
+        return "Aucun fournisseur gratuit n'est routé."
+    sections = []
+    silent = [provider_label(row["name"]) for row in cap["rows"] if row["unlimited"]]
+    if silent:
+        sections.append("sans limite annoncée : %s" % ", ".join(silent))
+    unknown = [provider_label(row["name"]) for row in cap["rows"] if row["unknown"]]
+    if unknown:
+        sections.append("chiffre inconnu : %s" % ", ".join(unknown))
+    monthly = ["%s de %s" % (words, provider_label(row["name"])) for row in cap["rows"] for words in row["apart"]
+               if words.endswith(" par mois")]
+    if monthly:
+        sections.append("par mois : %s" % ", ".join(monthly))
+    return ("Au %s, la pile offre ≈ %s requêtes par jour (≈ %s par mois) et ≈ %s jetons par jour%s." % (
+        french_day(cap["read"]), total(cap["requests"]), total(cap["requests"] * DAYS_PER_MONTH), total(cap["tokens"]),
+        (" ; à part : " + " ; ".join(sections)) if sections else ""))
+
+
+def difference(name, committed, wanted):
+    """The first lines of the unified difference between a committed file and what the sources produce."""
+    found = list(difflib.unified_diff(committed.splitlines(), wanted.splitlines(), "%s (committed)" % name,
+                                      "%s (generated)" % name, lineterm="", n=0))
+    return "\n".join(found[:14] + (["... (%d more lines)" % (len(found) - 14)] if len(found) > 14 else []))
+
+
+def capacity_link_problems(texts):
+    """The documents that must point at the section of the catalogue and do not. "texts" is {path: text}."""
+    return ["%s has no link to %s, where the free capacity is written" % (path, CAPACITY_LINK)
+            for path, text in sorted(texts.items()) if CAPACITY_LINK not in text]
 
 
 # ------------------------------------------------------------------------------------------------
@@ -724,30 +1085,33 @@ def badge_problems(texts):
     return found
 
 
+def documents_linking():
+    """{path: text} of the documents that point at the free capacity, read from this repository."""
+    paths = (ROOT / "README.md", ROOT / "docs" / "PROVIDERS.md")
+    return {str(path.relative_to(ROOT)): path.read_text(encoding="utf-8") for path in paths}
+
+
 def documents():
     """{path: text} of the README and of every document of docs/, read from this repository."""
     paths = [ROOT / "README.md"] + sorted((ROOT / "docs").glob("*.md"))
     return {str(path.relative_to(ROOT)): path.read_text(encoding="utf-8") for path in paths}
 
 
-def check(template_text, contracts, scores, committed):
+def check(template_text, contracts, scores, committed, quotas):
     """(status, message) of a committed catalogue (None when absent) against what the sources produce: 0 when it is
     that, 1 when it is not, 2 when the sources cannot be read. "scores" is the document of the figures file, which
     the caller has already held to its shape."""
     try:
-        wanted = build(template_text, contracts, scores)
+        wanted = build(template_text, contracts, scores, quotas)
     except (drift.RenderError, yaml.YAMLError) as error:
         return 2, "The template cannot be read: %s" % error
     if committed is None:
         return 1, "docs/CATALOG.md does not exist. Write it with `%s` and commit it." % COMMAND
     if committed == wanted:
         return 0, ""
-    difference = list(difflib.unified_diff(committed.splitlines(), wanted.splitlines(), "docs/CATALOG.md (committed)",
-                                           "docs/CATALOG.md (generated)", lineterm="", n=0))
-    shown = difference[:14] + (["... (%d more lines)" % (len(difference) - 14)] if len(difference) > 14 else [])
     return 1, ("docs/CATALOG.md is not what the template, the router contracts and the figures produce. It is "
                "generated: run `%s` and commit the result in the same commit as the change.\n\n%s"
-               % (COMMAND, "\n".join(shown)))
+               % (COMMAND, difference("docs/CATALOG.md", committed, wanted)))
 
 
 # ------------------------------------------------------------------------------------------------
@@ -809,6 +1173,30 @@ SELFTEST_SCORES = {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026
                                "bravo": {"aa_index": 12.5}}}
 
 
+def fake_entry(provider, model, mode=None):
+    """An entry of the rendered model list, as "provider_of" reads one: its model is "<prefix>/<model>"."""
+    entry = {"model_name": model.replace("/", "-"), "litellm_params": {"model": "x/" + model}}
+    if provider in compose.LITELLM_PROVIDERS:
+        entry["litellm_params"]["api_key"] = "os.environ/" + compose.LITELLM_PROVIDERS[provider]
+    else:
+        entry["litellm_params"]["api_base"] = compose.LITELLM_KEYLESS_BASES[provider]
+    if mode:
+        entry["model_info"] = {"mode": mode}
+    return entry
+
+
+def fake_quotas(**providers):
+    """A free quotas document in which each provider of PROVIDER_COLOURS is paid but those given, each as
+    {scope, limits, models...} (the source and the day are the same for all)."""
+    return {"providers": {name: dict({"source": "https://console.groq.com/docs/rate-limits", "read": "2026-11-20"}, **entry)
+                          for name, entry in providers.items()},
+            "paid": {name: "paid" for name in PROVIDER_COLOURS if name not in providers}}
+
+
+SELFTEST_QUOTAS = fake_quotas(Gemini={"scope": "model", "limits": [{"unit": "requests", "amount": 20, "period": "day"}]},
+                              Aion_Labs={"scope": "account", "limits": [{"unit": "tokens", "amount": 20000, "period": "day"}]})
+
+
 def scores_verdict(document, names=("alpha", "bravo")):
     """The problems the figures file has when "document" is written the one way a file is, as a string, or None."""
     return "; ".join(drift.scores_file_problems(drift.render_scores(document), names)[1]) or None
@@ -824,15 +1212,15 @@ def scores_refused(text, names=("alpha", "bravo"), phrase=""):
 
 def selftest_cases():
     """(purpose, a function of the catalogue that returns what is wrong with it, or None)."""
-    good = build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES)
+    good = build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS)
     written = drift.render_scores(SELFTEST_SCORES)
 
     def expect(text, *phrases):
         missing = [phrase for phrase in phrases if phrase not in text]
         return "missing %r" % missing if missing else None
 
-    def verdict(template, contracts, committed, wanted_status, phrase="", scores=SELFTEST_SCORES):
-        status, message = check(template, contracts, scores, committed)
+    def verdict(template, contracts, committed, wanted_status, phrase="", scores=SELFTEST_SCORES, quotas=SELFTEST_QUOTAS):
+        status, message = check(template, contracts, scores, committed, quotas)
         if status != wanted_status or phrase not in message:
             return "status %d (wanted %d): %s" % (status, wanted_status, message[:200])
         return None
@@ -844,7 +1232,7 @@ def selftest_cases():
 
     return [
         ("the same sources give the same bytes", lambda: None if build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS,
-                                                                       SELFTEST_SCORES) == good
+                                                                       SELFTEST_SCORES, SELFTEST_QUOTAS) == good
          and good.endswith("\n") and "\r" not in good else "the output differs between two runs"),
         ("the file starts with its SPDX header and says it is generated, and by which command",
          lambda: expect(good, "généré par `%s`" % COMMAND) if good.startswith(SPDX_HEADER + "\n# ")
@@ -853,7 +1241,7 @@ def selftest_cases():
          lambda: expect(good, "- [Les routeurs](#les-routeurs)", "  - [`Auto-Pro`](#auto-pro)",
                         "  - [Les scores d'Artificial Analysis et d'Epoch AI](#les-scores-dartificial-analysis-et-depoch-ai)",
                         "[↑ Retour en haut](#catalogue-de-la-passerelle-litellm)")
-         if good.count("[↑ Retour en haut]") == 4 else "not one way back to the top per section"),
+         if good.count("[↑ Retour en haut]") == 5 else "not one way back to the top per section"),
         ("the groups come from the code that maps a mode to its group, the kept apart one included",
          lambda: expect(good, "| `LLM` | chat (aucun `mode`) |", "| `STT` | `audio_transcription` |",
                         "| `Decisions` | `evaluation` |", "| `Fiction` | chat (aucun `mode`) |", "clé de Aion Labs")),
@@ -919,7 +1307,7 @@ def selftest_cases():
         ("an entry with no mapping and no figure has no row of scores",
          lambda: None if "| `whisper` | `" not in good.split("Position de code Epoch (%)")[-1] else "it has a row"),
         ("a source never read is said so", lambda: expect(build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, dict(
-            SELFTEST_SCORES, artificial_analysis_read=None, entries={})), "Artificial Analysis le jamais")),
+            SELFTEST_SCORES, artificial_analysis_read=None, entries={}), SELFTEST_QUOTAS), "Artificial Analysis le jamais")),
         ("a mode the usage table does not know is shown with no usage and is no failure",
          lambda: expect(good, "| `Mystery` | `LLM` |") if "`mystery`" in good else "the entry vanished"),
         ("the committed file that is what the sources give is accepted",
@@ -983,6 +1371,124 @@ def selftest_cases():
          else "the arguments are not read as they should be"),
         ("a catalogue that is not there is refused", lambda: verdict(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, None, 1, "does not exist")),
         ("a template that does not render cannot be read", lambda: verdict("model_list: [", SELFTEST_CONTRACTS, good, 2)),
+    ] + capacity_cases()
+
+
+def capacity_cases():
+    """The cases of the free capacity: how a total is added up, and what the free quotas file is refused for."""
+    def limit(unit, amount, period="day"):
+        return {"unit": unit, "amount": amount, "period": period}
+
+    def counted(entries, **providers):
+        return capacity(fake_quotas(**providers), entries)
+
+    shared = counted([fake_entry("Aion_Labs", name) for name in ("one", "two", "three")],
+                     Aion_Labs={"scope": "account", "limits": [limit("tokens", 20000)]})
+    per_model = counted(
+        [fake_entry("Gemini", "alpha"), fake_entry("Gemini", "beta"), fake_entry("Gemini", "alpha"),
+         fake_entry("Gemini", "gamma", "embedding")],
+        Gemini={"scope": "model", "limits": [limit("requests", 20)], "models": {"alpha": [limit("requests", 500)]}})
+    unfigured = counted([fake_entry("Gemini", "alpha"), fake_entry("Gemini", "beta")],
+                        Gemini={"scope": "model", "models": {"alpha": [limit("requests", 500)]}})
+    monthly = counted([fake_entry("OpenRouter", "one")],
+                      OpenRouter={"scope": "account", "limits": [limit("requests", 1000, "month")]})
+    rates = counted([fake_entry("NVIDIA", "one"), fake_entry("Kilo", "one"), fake_entry("Kilo", "two")],
+                    NVIDIA={"scope": "account", "limits": [limit("requests", 40, "minute")]},
+                    Kilo={"scope": "ip", "limits": [limit("requests", 200, "hour")]})
+    smallest = counted([fake_entry("OpenRouter", "one")], OpenRouter={
+        "scope": "account", "limits": [limit("requests", 50), limit("requests", 20, "minute")]})
+    per_ip_and_model = counted([fake_entry("OVHcloud", name) for name in ("one", "two", "three")],
+                               OVHcloud={"scope": "model", "limits": [limit("requests", 2, "minute")]})
+    prices = {"a": 60000, "b": 30000, "unrouted": 100000}
+    neurons = counted([fake_entry("Cloudflare", "a"), fake_entry("Cloudflare", "b"), fake_entry("Cloudflare", "c")],
+                      Cloudflare={"scope": "account", "limits": [limit("neurons", 10000)], "neuron_prices": prices})
+    unpriced = counted([fake_entry("Cloudflare", "c")], Cloudflare={
+        "scope": "account", "limits": [limit("neurons", 10000)], "neuron_prices": prices})
+    dated = counted([fake_entry("Requesty", "one"), fake_entry("Groq", "one")],
+                    Requesty={"scope": "account", "limits": [limit("requests", 200)]},
+                    Groq={"scope": "account", "limits": [limit("tokens", 7)]})
+    dated["rows"][0]["read"], dated["rows"][1]["read"], dated["read"] = "2026-11-02", "2026-11-19", "2026-11-19"
+    good = fake_quotas(Gemini={"scope": "model", "limits": [limit("requests", 20)]})
+
+    def refused(change, phrase):
+        data = copy.deepcopy(good)
+        change(data)
+        problems = "; ".join(free_quota_problems(data))
+        return None if phrase in problems else "wanted %r, got %r" % (phrase, problems or "no problem")
+
+    def expect(text, *phrases):
+        missing = [phrase for phrase in phrases if phrase not in text]
+        return "missing %r" % missing if missing else None
+
+    return [
+        ("a counter shared by every model of a provider is counted once, whatever their number",
+         lambda: None if shared["tokens"] == 20000 and shared["requests"] == 0 else "got %r" % shared["tokens"]),
+        ("a counter of a model is added up over the models the template routes, each with its own figure, the levels of "
+         "one model and an entry with a mode included",
+         lambda: None if per_model["requests"] == 500 + 20 + 20 else "got %r" % per_model["requests"]),
+        ("a routed model with no figure is listed and adds nothing",
+         lambda: None if unfigured["requests"] == 500 and unfigured["rows"][0]["unfigured"] == ["beta"]
+         else "got %r" % unfigured["rows"][0]["unfigured"]),
+        ("a monthly quota is shown as it is and is not turned into a day",
+         lambda: None if (monthly["requests"] == 0 and monthly["rows"][0]["apart"] == ["%s requêtes par mois" % number(1000)])
+         else "got %r" % monthly["rows"][0]["apart"]),
+        ("a limit per minute counts for 1 440 minutes and one per hour for 24, and an address counts once",
+         lambda: None if (rates["rows"][0]["requests"], rates["rows"][1]["requests"]) == (57600, 4800)
+         and rates["rate_requests"] == 62400 else "got %r" % [row["requests"] for row in rates["rows"]]),
+        ("where a counter has a limit per day and one per minute, the smallest holds",
+         lambda: None if smallest["requests"] == 50 and smallest["rate_requests"] == 0 else "got %r" % smallest["requests"]),
+        ("a limit per address and per model counts for every routed model",
+         lambda: None if per_ip_and_model["requests"] == 3 * 2 * 1440 else "got %r" % per_ip_and_model["requests"]),
+        ("neurons are told in tokens at the dearest price of a routed model that has one, and no other",
+         lambda: None if neurons["tokens"] == 10000 * 1000000 // 60000 and neurons["rows"][0]["conversion"][1] == "a"
+         else "got %r" % neurons["tokens"]),
+        ("neurons with no routed model that has a price are not turned into tokens and stay apart",
+         lambda: None if unpriced["tokens"] == 0 and unpriced["rows"][0]["apart"] == ["%s « neurons » par jour" % number(10000)]
+         else "neurons were converted"),
+        ("the line is dated by the newest day a page was read, and not by the day it is written",
+         lambda: None if capacity_summary(dated).startswith(
+             "Au 19/11/2026, la pile offre ≈ 200 requêtes par jour (≈ %s par mois) et ≈ 7 jetons par jour" % number(6000))
+         else capacity_summary(dated)),
+        ("a provider with no entry in the template has no capacity",
+         lambda: None if capacity(good, [])["rows"] == [] else "a provider with no entry has a row"),
+        ("the section has its totals, the chart, the badges, a week and a month, and says it counts round the clock",
+         lambda: expect(capacity_section(per_model), "xychart-beta", "bar [540]", "| Requêtes | 540 | 3%s780 | %s |" % (
+             " ", number(16200)), "img.shields.io/badge/Gemini", "comme si la pile tournait 24 h sur 24")),
+        ("a change of the free quotas makes the catalogue stale",
+         lambda: None if check(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES,
+                               build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS),
+                               fake_quotas(Gemini={"scope": "model", "limits": [limit("requests", 21)]}))[0] == 1
+         else "the catalogue was accepted"),
+        ("a document without the link to the section is refused, and one with it is not",
+         lambda: None if (capacity_link_problems({"README.md": "x", "docs/PROVIDERS.md": "[a](%s)" % CAPACITY_LINK})
+                          == ["README.md has no link to %s, where the free capacity is written" % CAPACITY_LINK])
+         else "wrong verdict"),
+        ("the free quotas file is refused for an unknown unit, period or scope",
+         lambda: refused(lambda d: d["providers"]["Gemini"]["limits"].append(limit("gigabytes", 1)), "no unit")
+         or refused(lambda d: d["providers"]["Gemini"]["limits"].append(limit("requests", 1, "year")), "period")
+         or refused(lambda d: d["providers"]["Gemini"].update(scope="planet"), "scope")),
+        ("the free quotas file is refused for a missing source or day, or a day that is not one",
+         lambda: refused(lambda d: d["providers"]["Gemini"].pop("source"), "has scope, source, read")
+         or refused(lambda d: d["providers"]["Gemini"].pop("read"), "has scope, source, read")
+         or refused(lambda d: d["providers"]["Gemini"].update(read="2026-02-30"), "read day")
+         or refused(lambda d: d["providers"]["Gemini"].update(source="http://console.groq.com/docs"), "source")
+         or refused(lambda d: d["providers"]["Gemini"].update(source="docs/PROVIDERS.md#no-such-heading"), "no heading")),
+        ("the free quotas file is refused for a limit with no amount, a figure with a unit that has none, and no limit",
+         lambda: refused(lambda d: d["providers"]["Gemini"]["limits"].append({"unit": "requests", "period": "day"}),
+                         "exactly a unit")
+         or refused(lambda d: d["providers"]["Gemini"]["limits"].append({"unit": "none", "amount": 3}), "nothing but")
+         or refused(lambda d: d["providers"]["Gemini"]["limits"].append(limit("requests", 0)), "positive whole number")
+         or refused(lambda d: d["providers"]["Gemini"].update(limits=[]), "no limit")),
+        ("the free quotas file is refused for models of a counter that is not a model's, and prices with no neurons",
+         lambda: refused(lambda d: d["providers"]["Gemini"].update(scope="account", models={"a": [limit("requests", 1)]}),
+                         "only a counter of a model")
+         or refused(lambda d: d["providers"]["Gemini"].update(neuron_prices={"a": 5}), "no limit in neurons")),
+        ("the free quotas file is refused for a provider in both lists, in neither, or that no badge has",
+         lambda: refused(lambda d: d["paid"].update(Gemini="x"), "Gemini is in both")
+         or refused(lambda d: d["paid"].pop("Groq"), "Groq is in neither")
+         or refused(lambda d: d["paid"].update(Nowhere="x"), "no provider of PROVIDER_COLOURS")),
+        ("the free quotas file of the repository has its shape, and the README and the registry link to its section",
+         lambda: "; ".join(read_free_quotas()[1]) or "; ".join(capacity_link_problems(documents_linking())) or None),
     ]
 
 
@@ -1052,9 +1558,13 @@ def main(argv=None):
         return 2
     scores, problems = drift.read_scores(scores_path, names)
     if problems:
-        print("The figures file %s is refused:\n- %s\n\nThe weekly drift run writes it. By hand, take out of it the entries "
+        print("The figures file %s is refused:\n- %s\n\nThe daily drift run writes it. By hand, take out of it the entries "
               "that are no longer in the template, and nothing else, then run `%s`." % (
                   scores_path.name, "\n- ".join(problems), COMMAND))
+        return 1
+    quotas, problems = read_free_quotas()
+    if problems:
+        print("The free quotas file %s is refused:\n- %s" % (FREE_QUOTAS.name, "\n- ".join(problems)))
         return 1
     if mode == "check":
         try:
@@ -1066,7 +1576,7 @@ def main(argv=None):
         if routage_problem(routage):
             print(routage_problem(routage))
             return 1
-        status, message = check(template_text, contracts, scores, committed)
+        status, message = check(template_text, contracts, scores, committed, quotas)
         if status:
             print(message)
             return status
@@ -1079,10 +1589,19 @@ def main(argv=None):
             print("A provider badge has a colour that PROVIDER_COLOURS does not give it. Fix the badge, or the table if "
                   "the logo changed:\n- %s" % "\n- ".join(wrong))
             return 1
-        print("Catalogue: docs/CATALOG.md is what the template, the router contracts and the figures produce.")
+        try:
+            unlinked = capacity_link_problems(documents_linking())
+        except (OSError, UnicodeDecodeError) as error:
+            print("The README or docs/PROVIDERS.md is unreadable (%s)." % error.__class__.__name__)
+            return 2
+        if unlinked:
+            print("\n".join(unlinked))
+            return 1
+        print("Catalogue: docs/CATALOG.md is what the template, the router contracts, the figures and the free quotas "
+              "produce.")
         return 0
     try:
-        text = build(template_text, contracts, scores)
+        text = build(template_text, contracts, scores, quotas)
     except (drift.RenderError, yaml.YAMLError) as error:
         print("The template cannot be read: %s" % error)
         return 2
