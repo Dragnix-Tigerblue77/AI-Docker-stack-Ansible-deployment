@@ -618,10 +618,6 @@ models:
     no_record: "Artificial Analysis lists no ERNIE 5.5 Flash on 2026-11-21"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
     epoch: unknown
-  dots-3-note-preview-free:
-    no_record: "Artificial Analysis lists no Dots3-Note Preview on 2026-11-23, and the capabilities index and the code benchmarks of Epoch AI hold none either"
-    tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-23"}
-    epoch: unknown
   lfm-3-1-7b-free:
     slug: lfm3-1-7b
     level: unknown
@@ -689,10 +685,6 @@ models:
   glyph-cluster-kilo:
     no_record: "Artificial Analysis lists no Glyph Cluster on 2026-11-21"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch: unknown
-  dots-3-note-preview-kilo:
-    no_record: "Artificial Analysis lists no Dots3-Note Preview on 2026-11-23, and the capabilities index and the code benchmarks of Epoch AI hold none either"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-23"}
     epoch: unknown
   deepseek-v4-1-flash-ovh:
     slug: deepseek-v4-1-flash-1017-high
@@ -1018,14 +1010,6 @@ models:
     no_record: "No Artificial Analysis record was matched to Flint on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-24"}
     epoch: unknown
-  ling-3-2-flash-free:
-    no_record: "No Artificial Analysis record was matched to Ling 3.2 Flash on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-24"}
-    epoch: unknown
-  ling-3-2-flash-kilo:
-    no_record: "No Artificial Analysis record was matched to Ling 3.2 Flash on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-24"}
-    epoch: unknown
   kilo-auto-free:
     no_record: "No Artificial Analysis record was matched to the free router of Kilo, which picks a model per request on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-24"}
@@ -1049,13 +1033,6 @@ models:
   mistral-7b-instruct-v0-2-lora-cloudflare:
     no_record: "No Artificial Analysis record was matched to Mistral 7B Instruct v0.2 on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "no", source: "developers.cloudflare.com/workers-ai/models/mistral-7b-instruct-v0.2-lora/, read 2026-11-24: no function calling listed"}
-    epoch: unknown
-  ling-3-1-flash-requesty:
-    slug: ling-3-1-flash
-    level: unknown
-    level_source: "unknown: the Requesty catalogue, read 2026-11-24, says nothing of a reasoning default for novita/ling-3.1-flash"
-    note: "Artificial Analysis publishes one record, Ling 3.1 Flash 1019 (index 30, time to the first answer token not available on its page, read 2026-11-24), matched by name: that Requesty serves that snapshot is not stated"
-    tools: {support: "yes", source: "router.requesty.ai/v1/models, supports_tool_calling true, read 2026-11-24"}
     epoch: unknown
   llama-3-3-70b-ovh:
     no_record: "No Artificial Analysis record was matched to Llama 3.3 70B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"

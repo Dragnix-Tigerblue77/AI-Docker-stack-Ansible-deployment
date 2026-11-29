@@ -2237,7 +2237,7 @@ LITELLM_REASONING_EFFORTS = {
     **{(f"openrouter/{model}", None): ((), _OPENROUTER_NONE) for model in (
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "nvidia/nemotron-3.5-lightning:free",
         "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free",
-        "liquid/lfm-3-1.7b:free", "dots-studio/dots-3-note-preview:free")},
+        "liquid/lfm-3-1.7b:free")},
     ("openrouter/openrouter/free", None): ((), "OpenRouter's free router picks a model per request, so no set of values is its"),
     ("openai/nvidia/nemotron-3-ultra-550b-a55b:free", _KILO_BASE): (("none", "medium", "high"), _KILO),
     ("openai/particle-ai/particle-1:free", _KILO_BASE): (("none", "minimal", "low", "medium", "high", "xhigh", "max"), _KILO),
@@ -2246,8 +2246,7 @@ LITELLM_REASONING_EFFORTS = {
     ("openai/stealth/glyph-cluster", _KILO_BASE): ((), _KILO_NO_FIELD),
     **{(f"openai/{model}", _KILO_BASE): ((), _KILO_NONE) for model in (
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "nvidia/nemotron-3.5-lightning:free",
-        "nvidia/nemotron-3.5-super-vl:free", "liquid/lfm-3-1.7b:free", "recursive/flint-v1.0:free",
-        "dots-studio/dots-3-note-preview:free")},
+        "nvidia/nemotron-3.5-super-vl:free", "liquid/lfm-3-1.7b:free", "recursive/flint-v1.0:free")},
     ("openai/nvidia/nemotron-3-ultra-550b-a55b", _REQUESTY_BASE): (_ALL_SIX, _REQUESTY),
     ("openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", _REQUESTY_BASE): (_ALL_SIX, _REQUESTY),
     ("openai/nvidia/nemotron-3.5-lightning-30b-a3b", _REQUESTY_BASE): (_ALL_SIX, _REQUESTY),
