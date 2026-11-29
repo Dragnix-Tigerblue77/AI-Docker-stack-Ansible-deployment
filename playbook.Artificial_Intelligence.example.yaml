@@ -113,6 +113,9 @@
         # move to pay-as-you-go within 30 days of sign-up to keep its free services, and has no spending cap.
         Artificial_Intelligence_LiteLLM_Azure_Speech_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Azure_Speech_API_key }}"
         Artificial_Intelligence_LiteLLM_Azure_Speech_region: "{{ vault_Artificial_Intelligence_LiteLLM_Azure_Speech_region }}"
+        # Voyage AI serves embedding and rerank models, with a one-time free quota per model. It may train on what it is
+        # sent until the account opts out, which takes a payment method on file: send no private document before that.
+        Artificial_Intelligence_LiteLLM_Voyage_AI_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Voyage_AI_API_key }}"
 
         # A LIST (#103), empty by default: one entry per additional person, each becoming their own
         # restricted "internal_user" LiteLLM login with one virtual key -- which reaches every model

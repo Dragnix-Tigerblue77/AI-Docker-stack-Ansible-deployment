@@ -1009,7 +1009,8 @@ TO_VERIFY = [item("gemini", "gemini-9-pro", "gemini-9-pro"), item("groq", "vendo
              item("centai", "hy9-flash:free", "hy9-flash-cent-ai"),
              item("aionlabs", "aion-labs/aion-9", "aion-9-aion-labs"),
              item("vercel", "vendor/fresh-ten", "fresh-ten-vercel"),
-             item("anthropic", "claude-fresh-9", "claude-fresh-9-anthropic")]
+             item("anthropic", "claude-fresh-9", "claude-fresh-9-anthropic"),
+             item("voyageai", "voyage-9", "voyage-9-voyage", "embeddings")]
 
 
 # One model of every usage other than chat, each of a provider that can have it and none of which has to be
@@ -2102,6 +2103,8 @@ ADDITION_MUTATIONS = [
      "apiBase.includes('api.aionlabs.ai')) return null;"),
     ("attribute the entries of LiteLLM's own Vercel AI Gateway provider to it", "if (prefix === 'vercel_ai_gateway') return 'vercel';",
      "if (prefix === 'vercel_ai_gateway') return null;"),
+    ("attribute the entries served through Voyage's provider to it", "if (prefix === 'voyage') return 'voyageai';",
+     "if (prefix === 'voyage') return null;"),
     ("write the entry of a provider kept out of LLM in the group of its own",
      "[\"${spec.group ?? (usage ? usage.group : 'LLM')}\", \"${spec.data}\"]",
      "[\"${usage ? usage.group : 'LLM'}\", \"${spec.data}\"]"),

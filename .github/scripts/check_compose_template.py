@@ -1991,6 +1991,7 @@ LITELLM_PROVIDERS = {
     # Not "ANTHROPIC_API_KEY", which LiteLLM's "/anthropic" pass-through route reads to send what a caller asks there.
     "Anthropic": "ANTHROPIC_CONSOLE_API_KEY",
     "Azure_Speech": "AZURE_SPEECH_API_KEY",
+    "Voyage_AI": "VOYAGE_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, and absent when no member
 # of the cascade has a key or needs none. None is an entry of the model list: no provider is first by
@@ -2009,6 +2010,10 @@ LITELLM_ACCESS_GROUPS = {"audio_transcription": "STT", "audio_speech": "TTS", "e
 # The modes of the kinds of model the gateway has no router for: an entry of one is reached by its own name and
 # is in no cascade, whichever it is, since a text request sent to it can only fail.
 LITELLM_UNROUTED_MODES = frozenset({"image_generation", "video_generation", "rerank", "moderation", "ocr"})
+# The modes whose output is only comparable with the same model's: the vectors of two embedding models are in two
+# spaces, and the scores of two rerankers are on two scales, so an entry of either is reached by its own name
+# alone, in no cascade and behind no alias.
+LITELLM_OWN_NAME_MODES = {"embedding": "vectors", "rerank": "scores"}
 # The one exception: text models kept out of "LLM" on purpose, each group named for the key an entry reads. Such an
 # entry is in that group whatever its mode, and no other entry is, so that no key holding "LLM" reaches it.
 LITELLM_KEPT_APART_GROUPS = {"AION_LABS_API_KEY": "Fiction"}
@@ -2366,6 +2371,12 @@ LITELLM_DATA_GROUPS = {
         "a Polish company: the content of requests is not stored and not used to train models, GDPR safeguards for "
         "transfers; where it is processed is not stated",
         "aionlabs.ai/privacy, 2026-11-24"),
+    "VOYAGE_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "Voyage may use the content sent to it 'to train, improve, and otherwise further develop the Service' until "
+        "the account opts out, and the opt-out needs a payment method on file and an organization administrator, "
+        "applies only to content sent afterwards, and cannot be turned back on in the dashboard",
+        "www.voyageai.com/privacy, docs.voyageai.com/docs/faq, 2026-11-24"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -2872,30 +2883,36 @@ def check_litellm_config(document, keys, failures):
                 "only an entry declared in LITELLM_CALLED_BY_NAME, with its reason, stays out of every router"
             )
 
-    # An embedding model is reached by its own name alone: the vectors of two models are not comparable, and
-    # LiteLLM does walk fallbacks for an embedding call, so one in a cascade, or one an alias resolves to
-    # whichever keys were given, would change the vector space of a filled collection without a word.
-    embeddings = {
-        entry.get("model_name") for entry in entries if mapping(entry, "model_info").get("mode") == "embedding"
+    # An embedding or a rerank model is reached by its own name alone: the vectors of two embedding models are not
+    # comparable, nor are the scores of two rerankers, and LiteLLM does walk fallbacks for an embedding or a rerank
+    # call, so one in a cascade, or one an alias resolves to whichever keys were given, would change the vector
+    # space of a filled collection, or the scale a caller thresholds on, without a word.
+    own_name = {
+        entry.get("model_name"): LITELLM_OWN_NAME_MODES[mapping(entry, "model_info").get("mode")]
+        for entry in entries if mapping(entry, "model_info").get("mode") in LITELLM_OWN_NAME_MODES
     }
     for name, members in cascades.items():
-        if name in embeddings:
+        if name in own_name:
             failures.append(
-                f"[{state}] the embedding model {name!r} has a cascade of its own: its vectors are comparable "
-                "with no other model's, so nothing can stand in for it when it fails"
+                f"[{state}] the {'embedding' if own_name[name] == 'vectors' else 'rerank'} model {name!r} has a "
+                f"cascade of its own: its {own_name[name]} are comparable with no other model's, so nothing can "
+                "stand in for it when it fails"
             )
         for member in members:
-            if member in embeddings:
+            if member in own_name:
                 failures.append(
-                    f"[{state}] the cascade of {name!r} holds the embedding model {member!r}: a fallback to "
-                    "another vector space silently corrupts a collection, so an embedding model is in no cascade"
+                    f"[{state}] the cascade of {name!r} holds the "
+                    f"{'embedding' if own_name[member] == 'vectors' else 'rerank'} model {member!r}: a fallback to "
+                    f"another model silently changes its {own_name[member]}, so such a model is in no cascade"
                 )
     for alias, target in aliases.items():
-        if alias in embeddings or target in embeddings:
+        if alias in own_name or target in own_name:
+            involved = alias if alias in own_name else target
             failures.append(
-                f"[{state}] the alias {alias!r} involves the embedding model "
-                f"{alias if alias in embeddings else target!r}: an alias follows the keys given, and with it "
-                "the vector space of a collection, so an embedding model is addressed by its own name only"
+                f"[{state}] the alias {alias!r} involves the "
+                f"{'embedding' if own_name[involved] == 'vectors' else 'rerank'} model {involved!r}: an alias "
+                f"follows the keys given, and with it the {own_name[involved]} of a model, so such a model is "
+                "addressed by its own name only"
             )
 
     for router in LITELLM_ROUTERS + tuple(LITELLM_MEDIA_ROUTERS) + tuple(LITELLM_KEPT_APART_ROUTERS):
@@ -3500,6 +3517,13 @@ def _entry_in_the_wrong_group():
     document = _litellm_document([("a", "os.environ/GEMINI_API_KEY"), ("vectors", "os.environ/GEMINI_API_KEY", "embedding")],
                                  [("claude-code", ["a"])], {"claude-code": "a"})
     document["model_list"][1]["model_info"]["access_groups"] = ["LLM", LITELLM_DATA_PRIVATE]
+    return document
+
+
+def _rerank_in_the_wrong_group():
+    document = _litellm_document([("a", "os.environ/GEMINI_API_KEY"), ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
+                                 [("claude-code", ["a"])], {"claude-code": "a"})
+    document["model_list"][1]["model_info"]["access_groups"] = ["Embeddings"]
     return document
 
 
@@ -4131,6 +4155,34 @@ LITELLM_CONFIG_CASES = [
      _azure_voice_document(spoken="fr-FR-DeniseNeural"), {"Azure_Speech"}, "speaks 'fr-FR-DeniseNeural'"),
     ("an Azure AI Speech voice with an address of its own", _azure_voice_document(base="https://region.example.invalid"),
      {"Azure_Speech"}, "whose api_base is 'https://region.example.invalid'"),
+    ("a rerank model served by its own name alone",
+     _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
+                                            ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
+                                           [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
+                                           {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                         "GEMINI_API_KEY")),
+     {"Gemini"}, None),
+    ("a rerank model in a cascade",
+     _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
+                        ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
+                       [("pro", ["gemini-3-8-flash", "reranker"]), ("claude-code", ["gemini-3-8-flash"])],
+                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+     {"Gemini"}, "holds the rerank model 'reranker'"),
+    ("a rerank model with a cascade of its own",
+     _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
+                        ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
+                       [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"]),
+                        ("reranker", ["gemini-3-8-flash"])],
+                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+     {"Gemini"}, "the rerank model 'reranker' has a cascade of its own"),
+    ("an alias that resolves to a rerank model",
+     _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
+                        ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
+                       [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"]),
+                        ("rank", ["gemini-3-8-flash"])],
+                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash", "rank": "reranker"}),
+     {"Gemini"}, "involves the rerank model 'reranker'"),
+    ("a rerank entry in the text group", _rerank_in_the_wrong_group(), {"Gemini"}, "makes it a 'Rerank' entry"),
     ("the speech router served as an alias by its cascade's head", _TTS_ONLY, {"Gemini"}, None),
     ("the speech router written as an entry of the model list", _tts_fault("entry"), {"Gemini"},
      "'tts' is a model_list entry"),

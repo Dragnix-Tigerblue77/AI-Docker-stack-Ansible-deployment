@@ -35,7 +35,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
 
 ## Capacité gratuite
 
-Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile donne accès jusqu'à 237 575 requêtes par jour (dont 172 775 garanties ; 7 127 250 par mois, dont 5 183 250 garanties) et 2 293 273 866 jetons par jour (dont 936 552 746 garantis) ; à part : sans limite annoncée : Cent AI, OmniRoute ; chiffre inconnu : Vercel AI Gateway, Zai.
+Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile donne accès jusqu'à 237 575 requêtes par jour (dont 172 775 garanties ; 7 127 250 par mois, dont 5 183 250 garanties) et 2 293 273 866 jetons par jour (dont 936 552 746 garantis) ; à part : sans limite annoncée : Cent AI, OmniRoute ; chiffre inconnu : Vercel AI Gateway, Zai, Voyage AI.
 
 La pile donne accès jusqu'à ces totaux, et chaque chiffre dit s'il est garanti ou variable. **Garanti** veut dire connu avec une bonne certitude, sauf changement du fournisseur : ce n'est pas un engagement de sa part. C'est toute limite que le fournisseur énonce pour notre compte, sur une page publique ou sur celle du compte, y compris un débit par minute ou par heure ramené à 24 h (la capacité est là, seul son usage suppose que la pile tourne sans arrêt), une limite par adresse IP (la pile n'en a qu'une) et une offre temporaire, dont les chiffres d'aujourd'hui sont repris et mis à jour plus tard. **Variable** ne vaut que dans trois cas : un fournisseur qui dit lui-même que sa limite change selon le modèle ou la charge, la part d'un débit de jetons que les requêtes du même modèle empêchent d'atteindre (seules les requêtes par jour × la fenêtre de contexte du modèle sont garanties), et un chiffre dont sa propre source dit qu'il peut ne pas être le nôtre. La raison de chacun est dans la colonne « Garanti ou variable, pourquoi ».
 
@@ -71,6 +71,7 @@ xychart-beta
 | ![Zai](https://img.shields.io/badge/Zai-808080) Zai | compte | — | — | — | — | — |  | limite inconnue ; trois modèles gratuits, aucune limite écrite sur la page | 29/11/2026 | [docs.z.ai](https://docs.z.ai/guides/overview/pricing) |
 | ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | compte | — | — | — | — | — |  | aucune limite annoncée ; gratuit jusqu'à la fin de novembre, la suite est inconnue | 22/11/2026 | [registre](PROVIDERS.md#cent-ai--un-modèle-gratuit-jusquau-30-novembre-et-ce-qui-suit-est-inconnu) |
 | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | compte | 28 800 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h |  | ressource F0 : 0,5 million de caractères neuronaux par mois, une unité que le tableau ne compte pas, et 10 minutes d'audio au plus par requête ; les 20 requêtes par 60 secondes sont les « transactions » de la page des quotas | 24/11/2026 | [azure.microsoft.com](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/) |
+| ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | modèle | — | — | — | — | — | 18 modèles routés | limite inconnue ; un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour la plupart des modèles courants, 50 millions pour les modèles de domaine plus anciens ; la page ne le donne pas par période, donc aucun chiffre n'est compté | 24/11/2026 | [docs.voyageai.com](https://docs.voyageai.com/docs/pricing) |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | compte | — | — | — | — | — |  | aucune limite annoncée ; agrégateur local sans quota à lui | 21/11/2026 | [registre](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés) |
 
 Payants, sans palier gratuit : ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral, ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek, ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic.
@@ -551,6 +552,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key` |
 | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | `Artificial_Intelligence_LiteLLM_Anthropic_API_key` |
 | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `Artificial_Intelligence_LiteLLM_Azure_Speech_API_key` |
+| ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `Artificial_Intelligence_LiteLLM_Voyage_AI_API_key` |
 | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | sans clé |
 | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | sans clé |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | sans clé |
@@ -625,6 +627,11 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Azure_Speech_API_key`
 - Routeurs où il figure : `Auto-TTS`
 
+### ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI
+
+- Variable de la clé : `Artificial_Intelligence_LiteLLM_Voyage_AI_API_key`
+- Routeurs où il figure : —
+
 ### ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo
 
 - Variable de la clé : aucune, il est sans clé
@@ -647,7 +654,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (342 entrées)</summary>
+<summary>Le tableau des modèles (360 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -845,6 +852,24 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 32 768 | 32 768 | — | — | — |
+| `voyage-4-large-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-4-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-4-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-code-4-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-finance-2-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-law-2-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-code-2-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-context-4-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-multimodal-3-5-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-multimodal-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-code-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `voyage-multilingual-2-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `rerank-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `rerank-3-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `rerank-2-5-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `rerank-2-5-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `rerank-2-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `rerank-2-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `muse-spark-open-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 1 048 576 | 1 048 576 | — | — | — |
 | `inkling-2-small-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 1 048 576 | 262 144 | — | — | — |
 | `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 1 048 576 | 131 072 | — | — | — |

@@ -185,6 +185,8 @@ PROVIDER_COLOURS = {
     "Vercel_AI_Gateway": "000000",
     # The fill of the mark, in platform.claude.com/favicon.svg, the favicon of the console where the key is made.
     "Anthropic": "D97757",
+    # The fill of the V, in www.voyageai.com/icon.svg.
+    "Voyage_AI": "012E33",
     # The fill of the square behind the mark, in kilo.ai/favicon/favicon.svg.
     "Kilo": "FFDD00",
     # The fill of the mark, "cls-1", in www.ovhcloud.com/icon.svg.

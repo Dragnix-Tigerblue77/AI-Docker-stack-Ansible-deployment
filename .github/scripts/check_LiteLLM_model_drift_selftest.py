@@ -113,6 +113,10 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/AZURE_SPEECH_API_KEY_SELFTEST"
+  - credential_name: voyage-selftest
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/VOYAGE_API_KEY_SELFTEST"
   - credential_name: sambanova-selftest
     credential_info: {}
     credential_values:
@@ -191,6 +195,22 @@ model_list:
       api_base: "os.environ/AZURE_SPEECH_API_BASE"
       litellm_credential_name: "azure-speech-selftest"
       voice: "fr-FR-OneNeural"
+
+  - model_name: voyage-one
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings"]
+    litellm_params:
+      model: voyage/voyage-one
+      litellm_credential_name: "voyage-selftest"
+
+  - model_name: rerank-one
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank"]
+    litellm_params:
+      model: voyage/rerank-one
+      litellm_credential_name: "voyage-selftest"
 
   # Served, but not routed to: paid only.
   # - model_name: paid-one
@@ -556,6 +576,32 @@ def azure_voice(short_name, locale=None, status="GA"):
             "VoiceType": "Neural", "Status": status}
 
 
+def voyage_lifecycle(*rows):
+    """The page of Voyage AI's model lifecycles as Markdown: one tab of text embeddings and one of rerankers, with
+    the (id, status, retirement date, replacement) rows given."""
+    def table(rows):
+        return "".join("    | `%s` | %s | | | | %s | %s |\n" % (identifier, status, retirement or "Not applicable",
+                                                             "`%s`" % replacement if replacement else "Not applicable")
+                       for identifier, status, retirement, replacement in rows)
+    head = ("    | Model | Status | Active Date | Legacy Date | Deprecation Date | Retirement Date | "
+            "Recommended Replacement |\n    | --- | --- | --- | --- | --- | --- | --- |\n")
+    texts = [row for row in rows if not row[0].startswith("rerank")]
+    ranks = [row for row in rows if row[0].startswith("rerank")]
+    return ("# Deprecations\n\n<Tabs>\n  <Tab title=\"Text Embedding\">\n    Use these.\n\n" + head + table(texts)
+            + "  </Tab>\n\n  <Tab title=\"Reranker\">\n    And these.\n\n" + head + table(ranks) + "  </Tab>\n</Tabs>\n")
+
+
+VOYAGE_EMBEDDINGS_PAGE = ("# Text Embeddings\n\n| Model | Context Length (tokens) | Embedding Dimension | Description |\n"
+                          "| --- | --- | --- | --- |\n| `voyage-one` | 32,000 | 1024 | The one. |\n"
+                          "| `voyage-old` | 4000 | 1024 | \\[*Deprecated*] The old one. |\n")
+
+
+def voyage_pages(lifecycle=None, embeddings=VOYAGE_EMBEDDINGS_PAGE):
+    """The two pages of Voyage AI's documentation as the run asks for them."""
+    return {"voyageai": {"lifecycle": lifecycle if lifecycle is not None else voyage_lifecycle(
+        ("voyage-one", "Active", None, None), ("rerank-one", "Active", None, None)), "embeddings": embeddings}}
+
+
 def selftest_answers():
     """Canned catalogues matching SELFTEST_TEMPLATE exactly: no drift at all."""
     return {
@@ -596,6 +642,7 @@ def selftest_answers():
         ]},
         "aionlabs": {"object": "list", "data": [aion_model("aion-labs/aion-one")], "models": []},
         "azurespeech": [azure_voice("fr-FR-OneNeural"), azure_voice("en-US-OneNeural")],
+        **voyage_pages(),
         # SELFTEST_TEMPLATE has no Cloudflare entry: its catalogue holds a model that is no chat model.
         "cloudflare": [{"result": [{"name": "@cf/vendor/embed-9", "task": {"name": "Text Embeddings"}}],
                         "success": True}],
@@ -640,6 +687,8 @@ def answers_listing(text, without=()):
         "kilo": {"data": [kilo_model(i) for i in sorted(ids["kilo"])]},
         "aionlabs": {"data": [aion_model(i) for i in sorted(ids["aionlabs"])]},
         "azurespeech": [azure_voice(i) for i in sorted(ids["azurespeech"])] or [azure_voice("en-US-NoneNeural")],
+        **voyage_pages(voyage_lifecycle(*[(i, "Active", None, None) for i in sorted(ids["voyageai"])] or
+                                        [("voyage-none", "Legacy", "1 December 2027", None)])),
         "cloudflare": [{"result": [{"name": i, "task": {"name": "Text Generation"}}
                                    for i in sorted(ids["cloudflare"])], "success": True}],
         "nvidia": {"data": [{"id": i} for i in sorted(ids["nvidia"])]},
@@ -817,6 +866,14 @@ def canned_opener(answers, calls):
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
+        if url in drift.VOYAGE_PAGES:
+            answer = answers["voyageai"]
+            if isinstance(answer, Exception):
+                raise answer
+            page = answer["lifecycle" if url == drift.VOYAGE_PAGES[0] else "embeddings"]
+            if isinstance(page, Exception):
+                raise page
+            return page.encode()
         for name, base in urls.items():
             if not url.startswith(base):
                 continue
@@ -877,6 +934,19 @@ def online_cases():
             return "the key reached the report or the summary"
         if "%7B" in url or "{" in url:
             return "the placeholder of the region was left in the address"
+        return None
+
+    def voyage_changed(pages):
+        return changed("voyageai", pages["voyageai"])
+
+    def voyage_asked_without_a_key(result, calls, report, body):
+        asked = [(url, headers) for url, headers in calls if "docs.voyageai.com" in url]
+        if [url for url, _ in asked] != list(drift.VOYAGE_PAGES):
+            return "the two pages of Voyage AI were not read once each, in order: %r" % [url for url, _ in asked]
+        if any("Authorization" in headers or "authorization" in headers for _, headers in asked):
+            return "a key was sent to Voyage AI, whose documentation is public"
+        if any(headers.get("Accept") != "text/markdown" for _, headers in asked):
+            return "the pages were not asked for as Markdown"
         return None
 
     def aion_asked_without_a_key(result, calls, report, body):
@@ -1194,6 +1264,39 @@ def online_cases():
          SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("azurespeech", []), no_drift, 2, None),
         ("an Azure AI Speech service that is down is an error, not a list of zero voices",
          SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("azurespeech", urllib.error.URLError("selftest: no route")),
+         no_drift, 2, None),
+        ("a Voyage AI model on neither page is RETIRED, and the two pages are read once each without a key",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS,
+         voyage_changed(voyage_pages(voyage_lifecycle(("rerank-one", "Active", None, None)),
+                                "# Text Embeddings\n\n| Model | Description |\n| --- | --- |\n| `voyage-two` | x |\n")),
+         [("retired", "voyage-one")], 1, voyage_asked_without_a_key),
+        ("a Voyage AI model the pages still table is kept, and they are read as Markdown without a key",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS, base, no_drift, 0, voyage_asked_without_a_key),
+        ("a Voyage AI model only the page of text embeddings tables is a member, so its entry is not retired",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS,
+         voyage_changed(voyage_pages(voyage_lifecycle(("rerank-one", "Active", None, None)))),
+         no_drift, 0, None),
+        ("a Voyage AI model not yet tabled is NEW with its usage, never free",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS,
+         voyage_changed(voyage_pages(voyage_lifecycle(("voyage-one", "Active", None, None),
+                                                 ("rerank-one", "Active", None, None),
+                                                 ("rerank-new", "Active", None, None)))),
+         [("new", "rerank-new")], 1,
+         lambda result, calls, report, body: (
+             None if "voyage/rerank-new: to examine, its free tier is not machine-readable -- usage: rerank" in report
+             else "the report does not give the usage of the new Voyage AI reranker, or claims it free")),
+        ("a Voyage AI model with a legacy status is a NOTICE with its retirement date and its replacement",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS,
+         voyage_changed(voyage_pages(voyage_lifecycle(("voyage-one", "Legacy", "1 December 2027", "voyage-two"),
+                                                 ("rerank-one", "Active", None, None)))),
+         [("notice", "voyage-one")], 1,
+         lambda result, calls, report, body: (
+             None if "expires on 1 December 2027, replacement: voyage-two" in report
+             else "the notice does not say the date and the replacement")),
+        ("a Voyage AI lifecycle page that tables no model is an error, never every model retired",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS, voyage_changed(voyage_pages("# Deprecations\n\nMoved.\n")), no_drift, 2, None),
+        ("a Voyage AI documentation that is down is an error, not a catalogue of zero models",
+         SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("voyageai", urllib.error.URLError("selftest: no route")),
          no_drift, 2, None),
         ("a Groq model listed as inactive is a NOTICE",
          SELFTEST_TEMPLATE, SELFTEST_KEYS,
@@ -5795,7 +5898,7 @@ def run_pricing_page_cases():
                    "deepseek": "api-docs.deepseek.com", "cloudflare": "developers.cloudflare.com",
                    "nvidia": "build.nvidia.com", "ovhcloud": "www.ovhcloud.com", "zai": "docs.z.ai",
                    "centai": "cent-ai.dev",
-                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "azurespeech": "azure.microsoft.com"}
+                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "azurespeech": "azure.microsoft.com", "voyageai": "docs.voyageai.com"}
 
     def foreign(table):
         return ["%s -> %s" % (name, urllib.parse.urlparse(url).hostname)
@@ -9079,6 +9182,9 @@ def sheet_answers(openrouter=None, gemini=None, mistral=None, groq=None, cloudfl
     # Azure AI Speech answers a list of voices, and an empty one is a failed read: it lists one voice of no locale
     # served, which proposes nothing, as the others list nothing.
     answers["azurespeech"] = [azure_voice("en-US-NoneNeural")]
+    # Voyage AI's pages are read with no key, and a page with no row is a failed read: they list a retired model only,
+    # which proposes nothing, as the others list nothing.
+    answers.update(voyage_pages(lifecycle=voyage_lifecycle(("voyage-gone", "Retired", "2025-01-01", None))))
     return answers
 
 
