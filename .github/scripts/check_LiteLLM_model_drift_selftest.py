@@ -4029,7 +4029,7 @@ def run_proposal_cases():
                 'listed free by "ai-gateway.kilo.ai/api/v1/models" that day.\n  - model_name: gateway-fresh-kilo\n'
                 '    model_info:\n      access_groups: ["LLM", "Public-Data-Only"]\n'
                 '    litellm_params:\n      model: openai/vendor/gateway-fresh:free\n'
-                '      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "kilo-selftest-marker"\n'
+                '      max_retries: 0\n      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "kilo-selftest-marker"\n'
                 '      extra_headers:\n        Authorization: ""\n' in ready["text"],
                 "the Kilo entry is not after kilo-one, with its marker and the header that blanks Authorization"),
                ("  - model_name: gateway-plain-kilo\n" in to_verify["text"]
@@ -4039,7 +4039,7 @@ def run_proposal_cases():
                 'drift run on 2026-01-01, its free tier on SambaNova not verified yet.\n'
                 '  # - model_name: sn-two-sambanova\n  #   model_info:\n  #     access_groups: ["LLM", "Public-Data-Only"]\n'
                 '  #   litellm_params:\n  #     model: openai/SN-Two\n'
-                '  #     api_base: "https://api.sambanova.ai/v1"\n' in to_verify["text"],
+                '  #     max_retries: 0\n  #     api_base: "https://api.sambanova.ai/v1"\n' in to_verify["text"],
                 "the SambaNova entry is not a commented-out one after sn-one, with its base"),
                ("  - model_name: quick-groq\n    model_info:\n      access_groups: [\"LLM\", \"Public-Data-Only\"]\n"
                 "    litellm_params:\n      model: groq/vendor/quick\n"
@@ -4402,14 +4402,14 @@ def run_proposal_cases():
            first_wrong(
                (kilo_problem is None and kilo_text, "refused for %r" % kilo_problem),
                (("  - model_name: gw-two-kilo\n    model_info:\n      access_groups: [\"LLM\", \"Public-Data-Only\"]\n"
-                 "    litellm_params:\n      model: openai/vendor/gw-two:free\n"
+                 "    litellm_params:\n      model: openai/vendor/gw-two:free\n      max_retries: 0\n"
                  + kilo_entry) in kilo_text, "the entry with a :free id is wrong"),
                (("  - model_name: gw-three-kilo\n    model_info:\n      access_groups: [\"LLM\", \"Public-Data-Only\"]\n"
-                 "    litellm_params:\n      model: openai/vendor/gw-three\n"
+                 "    litellm_params:\n      model: openai/vendor/gw-three\n      max_retries: 0\n"
                  + kilo_entry) in kilo_text, "the entry without :free is wrong, or was refused for it"),
                (addition_problem(ADDITIONS_TEMPLATE, kilo_text, kilo_items) is None, "the file does not read back")))
     head = ("  - model_name: gw-two-kilo\n    model_info:\n      access_groups: [\"LLM\", \"Public-Data-Only\"]\n"
-            "    litellm_params:\n      model: openai/vendor/gw-two:free\n")
+            "    litellm_params:\n      model: openai/vendor/gw-two:free\n      max_retries: 0\n")
     unblanked = kilo_text.replace(head + kilo_entry, head + kilo_entry.split("      extra_headers")[0])
     judged("a file whose entry of a keyless gateway does not blank the Authorization header is refused",
            None if unblanked != kilo_text and "does not blank the Authorization header" in (
@@ -4427,7 +4427,7 @@ def run_proposal_cases():
            first_wrong(
                (aion_problem is None and aion_text, "refused for %r" % aion_problem),
                (("  - model_name: aion-two-aion-labs\n    model_info:\n      access_groups: [\"Fiction\", \"Private-Data\"]\n"
-                 "    litellm_params:\n      model: openai/aion-labs/aion-two\n"
+                 "    litellm_params:\n      model: openai/aion-labs/aion-two\n      max_retries: 0\n"
                  '      api_base: "https://api.aionlabs.ai/v1"\n      litellm_credential_name: "aion-labs"\n')
                 in aion_text, "the entry is not in the group Fiction, or lost the key or the base of its provider's"),
                (addition_problem(ADDITIONS_TEMPLATE, aion_text, aion_items) is None, "the file does not read back"),
@@ -8265,7 +8265,7 @@ def run_coverage_cases():
                 == [("requesty", "vendor/req-unranked")], "to verify %r" % proposals["to_verify"]["items"]),
                ('  # Proposed by the drift run on 2026-01-01: listed free by "router.eu.requesty.ai/v1/models" that day.\n'
                 '  - model_name: req-fresh-requesty\n    model_info:\n      access_groups: ["LLM", "Public-Data-Only"]\n    litellm_params:\n'
-                '      model: openai/vendor/req-fresh\n      api_base: "https://router.eu.requesty.ai/v1"\n'
+                '      model: openai/vendor/req-fresh\n      max_retries: 0\n      api_base: "https://router.eu.requesty.ai/v1"\n'
                 '      litellm_credential_name: "requesty"\n' in ready["text"], "the entry"),
                (addition_problem(COVERAGE_TEMPLATE, ready["text"], ready["items"]) is None, "it does not read back"),
                ("free" not in [what for report in result["providers"] if report["name"] == "requesty"
@@ -8288,15 +8288,15 @@ def run_coverage_cases():
                (sorted(item["id"] for item in part["items"]) == ["Ovh-New.2", "glm-9-new", "hy9-new:free", "vendor/nv-new.1"],
                 "items %r" % part["items"]),
                ('  - model_name: ovh-new-2-ovh\n    model_info:\n      access_groups: ["LLM", "Private-Data"]\n    litellm_params:\n'
-                '      model: openai/Ovh-New.2\n      api_base: "http://ovhcloud_relay:8080/v1"\n'
+                '      model: openai/Ovh-New.2\n      max_retries: 0\n      api_base: "http://ovhcloud_relay:8080/v1"\n'
                 '      api_key: "ovh-no-key-needed"\n' in part["text"]
                 and 'api_key: "ovh-no-key-needed"\n      extra_headers' not in part["text"],
                 "the OVHcloud entry"),
                ('  - model_name: nv-new-1-nvidia\n    model_info:\n      access_groups: ["LLM", "Public-Data-Only"]\n    litellm_params:\n'
-                '      model: nvidia_nim/vendor/nv-new.1\n      litellm_credential_name: "nvidia-nim"\n' in part["text"],
+                '      model: nvidia_nim/vendor/nv-new.1\n      max_retries: 0\n      allowed_openai_params: ["max_retries"]\n      litellm_credential_name: "nvidia-nim"\n' in part["text"],
                 "the NVIDIA entry"),
-               ('      model: zai/glm-9-new\n      litellm_credential_name: "zai"\n' in part["text"], "the Z AI entry"),
-               ('      model: openai/hy9-new:free\n      api_base: "https://api.cent-ai.dev/v1"\n'
+               ('      model: zai/glm-9-new\n      max_retries: 0\n      allowed_openai_params: ["max_retries"]\n      litellm_credential_name: "zai"\n' in part["text"], "the Z AI entry"),
+               ('      model: openai/hy9-new:free\n      max_retries: 0\n      api_base: "https://api.cent-ai.dev/v1"\n'
                 '      litellm_credential_name: "cent-ai"\n' in part["text"], "the Cent AI entry"),
                ("  - model_name: hy9-new-cent-ai\n" in part["text"], "the Cent AI name"),
                (addition_problem(COVERAGE_TEMPLATE, part["text"], part["items"]) is None, "it does not read back"),

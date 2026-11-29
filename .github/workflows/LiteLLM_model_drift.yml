@@ -1325,6 +1325,9 @@ jobs:
                 const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
                 if (usage) block.push(`${lead}    mode: ${usage.mode}`);
                 block.push(`${lead}    access_groups: ["${spec.group ?? (usage ? usage.group : 'LLM')}", "${spec.data}"]`, `${lead}  litellm_params:`, `${lead}    model: ${prefix}${id}`);
+                // The client under LiteLLM retries twice by itself unless the entry says "max_retries: 0", which check_compose_template.py requires of an "openai/" entry; "nvidia_nim/" and "zai/" also list it in "allowed_openai_params", a workaround for LiteLLM dropping it for them.
+                if (['openai/', 'nvidia_nim/', 'zai/'].includes(prefix)) block.push(`${lead}    max_retries: 0`);
+                if (['nvidia_nim/', 'zai/'].includes(prefix)) block.push(`${lead}    allowed_openai_params: ["max_retries"]`);
                 if (envBase !== undefined) block.push(`${lead}    api_base: "${envBase}"`);
                 else if (apiBase !== undefined) block.push(`${lead}    api_base: "${apiBase}"`);
                 if (spec.keyless) {

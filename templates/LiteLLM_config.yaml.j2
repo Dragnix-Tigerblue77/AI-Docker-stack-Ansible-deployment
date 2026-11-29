@@ -206,6 +206,16 @@ credential_list:
 # The members of "Auto-Claude-Code" are also in "Claude-Code", written last, after their data group, and no other
 # entry is: the agent's key holds that group, since LiteLLM checks the calling key before each fallback and skips a member it does not allow, and the
 # cascade's members are the models that take strict tool calls on enough context, which the agent cannot do without.
+# An "openai/" entry also sets "max_retries: 0", which "check_compose_template.py" requires. The OpenAI client under
+# LiteLLM retries a failed or timed-out call twice by itself, out of the router's sight and below its "num_retries" of
+# 0, so a member that ought to give up at its timeout holds the request three times as long before the cascade moves
+# on: measured on 2026-11-25, 7.4 s for a timeout of 2 s, and 361 s on the gateway for a dead NVIDIA member and a
+# timeout of 120 s. The entry's own parameter is the only one that turns it off. The providers that LiteLLM reaches
+# through another client make one attempt, except "nvidia_nim/" and "zai/", which make three as well: LiteLLM drops
+# "max_retries" for them before it reaches their client. Their entries carry two lines instead of one, "max_retries: 0"
+# and an "allowed_openai_params" list naming "max_retries", which lets the parameter through and, measured on
+# 2026-11-25, keeps it out of the request the provider receives. That is a WORKAROUND, not the fix, and both lines go once LiteLLM honours "max_retries" for these providers.
+# "check_compose_template.py" requires both lines on an "nvidia_nim/" or "zai/" entry.
 model_list:
 {% if has.Gemini %}
   # ============================================================================
@@ -1567,6 +1577,7 @@ model_list:
   - model_name: bge-m3-cloudflare
     litellm_params:
       model: openai/@cf/baai/bge-m3
+      max_retries: 0
       api_base: "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE"
       litellm_credential_name: "cloudflare"
     model_info:
@@ -1585,6 +1596,7 @@ model_list:
   - model_name: embeddinggemma-2-cloudflare
     litellm_params:
       model: openai/@cf/google/embeddinggemma-2
+      max_retries: 0
       api_base: "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE"
       litellm_credential_name: "cloudflare"
     model_info:
@@ -1594,6 +1606,7 @@ model_list:
   - model_name: qwen3-embedding-0-6b-cloudflare
     litellm_params:
       model: openai/@cf/qwen/qwen3-embedding-0.6b
+      max_retries: 0
       api_base: "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE"
       litellm_credential_name: "cloudflare"
     model_info:
@@ -1603,6 +1616,7 @@ model_list:
   - model_name: plamo-embedding-1b-cloudflare
     litellm_params:
       model: openai/@cf/pfnet/plamo-embedding-1b
+      max_retries: 0
       api_base: "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE"
       litellm_credential_name: "cloudflare"
     model_info:
@@ -1612,6 +1626,7 @@ model_list:
   - model_name: bge-small-en-v1-5-cloudflare
     litellm_params:
       model: openai/@cf/baai/bge-small-en-v1.5
+      max_retries: 0
       api_base: "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE"
       litellm_credential_name: "cloudflare"
     model_info:
@@ -1621,6 +1636,7 @@ model_list:
   - model_name: bge-base-en-v1-5-cloudflare
     litellm_params:
       model: openai/@cf/baai/bge-base-en-v1.5
+      max_retries: 0
       api_base: "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE"
       litellm_credential_name: "cloudflare"
     model_info:
@@ -1630,6 +1646,7 @@ model_list:
   - model_name: bge-large-en-v1-5-cloudflare
     litellm_params:
       model: openai/@cf/baai/bge-large-en-v1.5
+      max_retries: 0
       api_base: "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE"
       litellm_credential_name: "cloudflare"
     model_info:
@@ -1674,6 +1691,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: zai/glm-4.7-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
   # Added 2026-11-24, free per the same page: in LiteLLM's model map at 128,000 tokens with function calling (read
@@ -1688,6 +1707,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: zai/glm-4.5-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
   # Added 2026-11-24, free per the same page, called by name only: a vision model, absent from LiteLLM's model
@@ -1697,6 +1718,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: zai/glm-4.6v-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
 {% endif %}
@@ -1743,6 +1766,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/nvidia/nemotron-3-ultra-550b-a55b:free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       reasoning_effort: high
@@ -1757,6 +1781,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1770,6 +1795,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/nvidia/nemotron-3.5-lightning:free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1783,6 +1809,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/nvidia/nemotron-3.5-super-vl:free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1798,6 +1825,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/particle-ai/particle-1:free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       reasoning_effort: max
@@ -1812,6 +1840,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/baidu/ernie-5.5-flash-preview:free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       reasoning_effort: high
@@ -1826,6 +1855,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/liquid/lfm-3-1.7b:free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1849,6 +1879,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/reflection/beam-free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1868,6 +1899,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/recursive/flint-v1.0:free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1885,6 +1917,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/stealth/glyph-cluster
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1904,6 +1937,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/kilo-auto/free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1920,6 +1954,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/openrouter/free
+      max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
@@ -1967,6 +2002,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/DeepSeek-V4.1-Flash-1017
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -1978,6 +2014,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/Qwen3.5-397B-A17B
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -1989,6 +2026,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/gpt-oss-120b
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2000,6 +2038,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/Qwen3.8-27B
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2011,6 +2050,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/qwen3.6-35b-a3b
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2022,6 +2062,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/nemotron3-omni-30b
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2033,6 +2074,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/Mistral-Small-3.2-24B-Instruct-2506
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2044,6 +2086,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/gpt-oss-20b
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2055,6 +2098,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/gemma-4-26b-a4b
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2066,6 +2110,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/nemotron3-nano-30b
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2077,6 +2122,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/Qwen3.5-9B
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2088,6 +2134,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/Olala-v1.0-mini-7A1B
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2099,6 +2146,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/laguna-xs-2.1
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2113,6 +2161,7 @@ model_list:
       max_output_tokens: 131072
     litellm_params:
       model: openai/Meta-Llama-3_3-70B-Instruct
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2125,6 +2174,7 @@ model_list:
       max_output_tokens: 262144
     litellm_params:
       model: openai/Qwen3.6-27B
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2137,6 +2187,7 @@ model_list:
       max_output_tokens: 16384
     litellm_params:
       model: openai/Olala-v1.0-summarise
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2150,6 +2201,7 @@ model_list:
       max_output_tokens: 8192
     litellm_params:
       model: openai/Olala-v1.0-translate
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2162,6 +2214,7 @@ model_list:
       max_output_tokens: 16384
     litellm_params:
       model: openai/qwen3-vl-30b-a3b
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2172,6 +2225,7 @@ model_list:
       max_output_tokens: 32768
     litellm_params:
       model: openai/Qwen2.5-VL-72B-Instruct
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2183,6 +2237,7 @@ model_list:
       max_output_tokens: 16384
     litellm_params:
       model: openai/Qwen3Guard-Gen-0.6B
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2193,6 +2248,7 @@ model_list:
       max_output_tokens: 16384
     litellm_params:
       model: openai/Qwen3Guard-Gen-8B
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
@@ -2202,6 +2258,7 @@ model_list:
   - model_name: bge-m3-ovh
     litellm_params:
       model: openai/bge-m3
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2211,6 +2268,7 @@ model_list:
   - model_name: bge-multilingual-gemma2-ovh
     litellm_params:
       model: openai/bge-multilingual-gemma2
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2220,6 +2278,7 @@ model_list:
   - model_name: qwen3-embedding-8b-ovh
     litellm_params:
       model: openai/Qwen3-Embedding-8B
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2233,6 +2292,7 @@ model_list:
   - model_name: whisper-large-v3-ovh
     litellm_params:
       model: openai/whisper-large-v3
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2242,6 +2302,7 @@ model_list:
   - model_name: whisper-large-v3-turbo-ovh
     litellm_params:
       model: openai/whisper-large-v3-turbo
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2251,6 +2312,7 @@ model_list:
   - model_name: nvr-tts-en-us-ovh
     litellm_params:
       model: openai/nvr-tts-en-us
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2260,6 +2322,7 @@ model_list:
   - model_name: nvr-tts-es-es-ovh
     litellm_params:
       model: openai/nvr-tts-es-es
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2269,6 +2332,7 @@ model_list:
   - model_name: nvr-tts-it-it-ovh
     litellm_params:
       model: openai/nvr-tts-it-it
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2278,6 +2342,7 @@ model_list:
   - model_name: nvr-tts-de-de-ovh
     litellm_params:
       model: openai/nvr-tts-de-de
+      max_retries: 0
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
     model_info:
@@ -2328,6 +2393,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/nvidia/nemotron-3-ultra-550b-a55b
+      max_retries: 0
       api_base: "https://router.eu.requesty.ai/v1"
       litellm_credential_name: "requesty"
       reasoning_effort: max
@@ -2340,6 +2406,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
+      max_retries: 0
       api_base: "https://router.eu.requesty.ai/v1"
       litellm_credential_name: "requesty"
       reasoning_effort: max
@@ -2352,6 +2419,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      max_retries: 0
       api_base: "https://router.eu.requesty.ai/v1"
       litellm_credential_name: "requesty"
 
@@ -2363,6 +2431,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/google/gemma-4-31b-it
+      max_retries: 0
       api_base: "https://router.eu.requesty.ai/v1"
       litellm_credential_name: "requesty"
       reasoning_effort: high
@@ -2413,6 +2482,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/moonshotai/kimi-k3.1-pro
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 262,144-token context in the capability data of its card page, whose text says up to 1M: the smaller is
@@ -2425,6 +2496,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/mistralai/mistral-large-4-1t-a52b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The same model as "nemotron-ultra-free", through NVIDIA's own pool. 1,048,576-token context.
@@ -2435,6 +2508,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The same model as "nemotron-reasoning-free". 262,144-token context.
@@ -2445,6 +2520,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The same model as "nemotron-lightning-free". 1,048,576-token context.
@@ -2455,6 +2532,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The same model as "nemotron-super-vl-free". 262,144-token context.
@@ -2465,6 +2544,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 65,536-token context, under what "Auto-Claude-Code" requires, and the one record Artificial Analysis has is for a
@@ -2477,6 +2558,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-bolt-e4b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 1,048,576-token context. Its card says reasoning_effort defaults to max, the effort Epoch AI's DeepSWE
@@ -2487,6 +2570,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
     litellm_params:
       model: nvidia_nim/z-ai/glm-5.3-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 262,144-token context in the capability data of its card page, whose text says up to 1M: the smaller is
@@ -2499,6 +2584,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/minimaxai/minimax-m3.1-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 1,048,576-token context. Index 28.5, 38 s to the first answer token. Epoch AI scores no model of this
@@ -2511,6 +2598,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/stepfun-ai/step-5-preview
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # Poolside's model for agentic coding, with a 262,144-token context. Neither Artificial Analysis nor Epoch AI
@@ -2523,6 +2612,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/poolside/laguna-xs-2.1
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # Served by the endpoint, but no model card was found at the address the catalogue's pattern gives: its tool
@@ -2533,6 +2624,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/google/gemma-3-12b-it
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # As "gemma-3-12b-nvidia": no card was found, so tools and context are unknown. 1.9 s to the first answer
@@ -2542,6 +2635,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/google/gemma-3-4b-it
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The models of the catalogue that no cascade takes, added 2026-11-24 and called by their own name: the list the
@@ -2554,6 +2649,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/cosmos-reason2-8b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A quantum calibration model:
@@ -2562,6 +2659,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/ising-calibration-1.5-31b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A translation model:
@@ -2570,6 +2669,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/riva-translate-4b-instruct-v2
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The safety filters, whose cards describe a verdict on a text rather than a reply.
@@ -2578,6 +2679,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.1-nemoguard-8b-topic-control
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   - model_name: nemotron-safety-guard-8b-v3-nvidia
@@ -2585,6 +2688,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.1-nemotron-safety-guard-8b-v3
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   - model_name: nemotron-3-5-content-safety-nvidia
@@ -2592,6 +2697,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-content-safety
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The embedding models of the catalogue, for the reason given at "gemini-embedding-2" above: in no cascade and behind
@@ -2601,6 +2708,8 @@ model_list:
   - model_name: embed-qa-4-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/embed-qa-4
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2609,6 +2718,8 @@ model_list:
   - model_name: nemoretriever-1b-vlm-embed-v1-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.2-nemoretriever-1b-vlm-embed-v1
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2617,6 +2728,8 @@ model_list:
   - model_name: nv-embedqa-1b-v1-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.2-nv-embedqa-1b-v1
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2625,6 +2738,8 @@ model_list:
   - model_name: nemotron-3-5-embed-1b-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-embed-1b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2633,6 +2748,8 @@ model_list:
   - model_name: nemotron-3-5-embed-8b-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-embed-8b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2641,6 +2758,8 @@ model_list:
   - model_name: nv-embedqa-mistral-7b-v2-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/nv-embedqa-mistral-7b-v2
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2649,6 +2768,8 @@ model_list:
   - model_name: arctic-embed-l-nvidia
     litellm_params:
       model: nvidia_nim/snowflake/arctic-embed-l
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2657,6 +2778,8 @@ model_list:
   - model_name: nvclip-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/nvclip
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2698,6 +2821,7 @@ model_list:
       max_input_tokens: 1048576
     litellm_params:
       model: openai/hy4-flash:free
+      max_retries: 0
       api_base: "https://api.cent-ai.dev/v1"
       litellm_credential_name: "cent-ai"
 
@@ -2742,6 +2866,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/aion-labs/aion-3.5
+      max_retries: 0
       api_base: "https://api.aionlabs.ai/v1"
       litellm_credential_name: "aion-labs"
 
@@ -2754,6 +2879,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/aion-labs/aion-3.5-mini
+      max_retries: 0
       api_base: "https://api.aionlabs.ai/v1"
       litellm_credential_name: "aion-labs"
 
@@ -2799,6 +2925,7 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/aion-labs/aion-rp-llama-3.1-8b
+      max_retries: 0
       api_base: "https://api.aionlabs.ai/v1"
       litellm_credential_name: "aion-labs"
 
@@ -4514,6 +4641,7 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: openai/auto/best-free
+      max_retries: 0
       api_base: "http://omniroute:20128/v1"
       api_key: "omniroute-no-key-needed"
 
@@ -4522,6 +4650,7 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: openai/auto/best-coding
+      max_retries: 0
       api_base: "http://omniroute:20128/v1"
       api_key: "omniroute-no-key-needed"
 
@@ -4530,6 +4659,7 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: openai/auto/best-reasoning
+      max_retries: 0
       api_base: "http://omniroute:20128/v1"
       api_key: "omniroute-no-key-needed"
 
@@ -4538,6 +4668,7 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: openai/auto/best-fast
+      max_retries: 0
       api_base: "http://omniroute:20128/v1"
       api_key: "omniroute-no-key-needed"
 
@@ -4553,6 +4684,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/auto/best-vision
+      max_retries: 0
       api_base: "http://omniroute:20128/v1"
       api_key: "omniroute-no-key-needed"
 
@@ -4562,6 +4694,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/auto/vision
+      max_retries: 0
       api_base: "http://omniroute:20128/v1"
       api_key: "omniroute-no-key-needed"
 
@@ -4571,6 +4704,7 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/auto/multimodal
+      max_retries: 0
       api_base: "http://omniroute:20128/v1"
       api_key: "omniroute-no-key-needed"
 
