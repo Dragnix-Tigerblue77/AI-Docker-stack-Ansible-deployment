@@ -874,7 +874,10 @@ sans réponse. La variante `-web` ajoute Chromium et Playwright, et le tag flott
 des fournisseurs sans clé d'OmniRoute sont émulés depuis le prompt ou ignorés, ce qui est la raison pour laquelle
 `Auto-Claude-Code` n'a pas `omniroute-free-code`.
 
-**Trois routes de vision, appelées par leur nom et dans aucune cascade** : `omniroute-free-vision` (`auto/best-vision`), `omniroute-vision` (`auto/vision`) et `omniroute-multimodal` (`auto/multimodal`), toutes trois déclarées `supports_vision: true`. D'après le code d'OmniRoute et sa documentation des combos automatiques, lus le 2026-11-24, `auto/best-vision` est la catégorie `vision`, un filtre qui ne garde, parmi les fournisseurs connectés, que les modèles capables de lire une image, et les deux autres sont les identifiants `auto/<catégorie>` du catalogue intégré, des modèles capables de lire une image aux poids équilibrés. Aucun routeur de la passerelle ne prend d'images, d'où l'absence de cascade. Aucune des trois n'a été appelée pour de bon depuis le dépôt.
+**Trois routes de vision, en commentaire pour l'instant** : `omniroute-free-vision` (`auto/best-vision`), `omniroute-vision` (`auto/vision`) et `omniroute-multimodal` (`auto/multimodal`), toutes trois déclarées `supports_vision: true`. D'après le code d'OmniRoute et sa documentation des combos automatiques, lus le 2026-11-24, `auto/best-vision` est la catégorie `vision`, un filtre qui ne garde, parmi les fournisseurs connectés, que les modèles capables de lire une image, et les deux autres sont les identifiants `auto/<catégorie>` du catalogue intégré, des modèles capables de lire une image aux poids équilibrés. Aucun routeur de la passerelle ne prend d'images, d'où l'absence de cascade.
+
+> [!WARNING]
+> Les trois sont **en commentaire** dans le gabarit : mesuré le 2026-11-29 avec OmniRoute 3.8.54, chacune répond HTTP 400 à une requête qui contient une image, car OmniRoute l'envoie à DuckDuckGo AI Chat, qui la refuse (`ERR_BAD_REQUEST`). C'est signalé chez OmniRoute ([cheaper-inference/OmniRoute#21703](https://github.com/cheaper-inference/OmniRoute/issues/21703)) ; elles reviennent, appelées par leur nom, quand c'est corrigé.
 
 > [!IMPORTANT]
 > **Le mot de passe du tableau de bord est obligatoire, sans défaut.** L'image démarre avec `CHANGEME` si
