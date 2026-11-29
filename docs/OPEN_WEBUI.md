@@ -208,12 +208,47 @@ LiteLLM, et `PUBLIC` n'a aucun droit sur sa base.
 
 Deux réglages d'Open WebUI sont fixés par le rôle :
 
-* `ENABLE_PERSISTENT_CONFIG=false` : sinon, un réglage enregistré une fois dans la base l'emporte sur sa variable à chaque
-  démarrage, ceux d'une base importée compris, et un changement du rôle n'atteint plus rien. Un réglage changé depuis
-  le panneau d'administration dure donc jusqu'au prochain redémarrage du conteneur.
+* `ENABLE_PERSISTENT_CONFIG=true`, écrit pour que le défaut de l'image n'en décide pas : un réglage changé depuis le
+  panneau d'administration survit aux redémarrages. Voir juste en dessous ce que cela coûte aux variables du rôle.
 * `ENABLE_SIGNUP=false` : sur une base vide, **le premier compte créé devient administrateur** quoi qu'il en soit (lu dans
   `backend/open_webui/routers/auths.py`) ; ouvrir l'adresse dès le premier déploiement pour le créer. Les autres comptes
   sont créés par l'administrateur.
+
+### Une variable du rôle contre un réglage enregistré
+
+Open WebUI range ses réglages dans la table `config` de sa base, une ligne par clé (`backend/open_webui/models/config.py`).
+Une valeur que le rôle lui donne par une variable d'environnement ne fait que **l'amorcer** : chaque démarrage écrit
+dans la table les clés qui lui manquent, depuis les variables (`seed_defaults`), puis c'est la table qui fait foi. Le
+premier démarrage sur une base vide écrit donc toutes les clés, un changement fait dans le panneau d'administration
+remplace la ligne, et une base importée apporte les siennes.
+
+> [!WARNING]
+> **Changer plus tard l'une de ces variables n'atteint une instance en service que par le panneau d'administration, ou
+> après avoir supprimé la ligne enregistrée de sa clé.** C'est le cas de la clé de la passerelle, du modèle d'embedding,
+> du reranker, de l'interrupteur de Docling et de celui de SearXNG, et du nom publié.
+
+| Variable du rôle | Ce qu'elle pose | Clé de la table `config` |
+| --- | --- | --- |
+| `Artificial_Intelligence_Open_WebUI_virtual_key` | `OPENAI_API_KEY`, `RAG_OPENAI_API_KEY`, `RAG_EXTERNAL_RERANKER_API_KEY` | `openai.api_keys`, `rag.openai.api_key`, `rag.external_reranker_api_key` |
+| `Artificial_Intelligence_Open_WebUI_embedding_model` | `RAG_EMBEDDING_MODEL` | `rag.embedding_model` |
+| `Artificial_Intelligence_Open_WebUI_reranking_model` | `ENABLE_RAG_HYBRID_SEARCH`, `RAG_RERANKING_ENGINE`, `RAG_RERANKING_MODEL`, `RAG_EXTERNAL_RERANKER_URL` | `rag.enable_hybrid_search`, `rag.reranking_engine`, `rag.reranking_model`, `rag.external_reranker_url` |
+| `Artificial_Intelligence_Docling_enabled` | `CONTENT_EXTRACTION_ENGINE`, `DOCLING_SERVER_URL` | `rag.content_extraction_engine`, `rag.docling_server_url` |
+| `Artificial_Intelligence_SearXNG_enabled` | `ENABLE_WEB_SEARCH`, `WEB_SEARCH_ENGINE`, `SEARXNG_QUERY_URL` | `web.search.enable`, `web.search.engine`, `web.search.searxng_query_url` |
+| `Artificial_Intelligence_Open_WebUI_FQDN` | `WEBUI_URL` | `webui.url` |
+
+Les adresses de la passerelle (`openai.api_base_urls`, `rag.openai.api_base_url`) sont des clés comme les autres, qui
+ne bougent pas tant que personne ne les change. `VECTOR_DB`, `QDRANT_URI`, `QDRANT_API_KEY` et `DATABASE_URL` ne sont
+jamais enregistrés : leurs variables valent toujours. Pour rendre une clé à sa variable, supprimer sa ligne puis
+redémarrer Open WebUI, dont le démarrage l'écrit de nouveau depuis la variable ; par exemple, pour le modèle d'embedding, avec les noms du
+rôle par défaut :
+
+```bash
+PILE=Artificial_Intelligence
+POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=postgres)
+docker exec "$POSTGRES" psql -U open_webui -d open_webui -c "DELETE FROM config WHERE key = 'rag.embedding_model'"
+```
+
+Le modèle d'embedding changé, chaque document est à réindexer (voir l'étape 7 de [l'import](OPERATIONS.md#importer-une-instance-open-webui-existante)).
 
 ## Vérifier après un déploiement
 

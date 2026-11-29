@@ -36,9 +36,9 @@ theirs, since off is what every deployment that never asked for them gets. Rende
 their members: SearXNG shares one with its clients and another with its Valkey alone, Docling one with Open WebUI
 alone, and none of the three is on the internal network, which they have no reason to reach. Every client is held to
 sharing a network with the service it calls by name, and Open WebUI's environment to the gateway's address and its own
-key for its embeddings too, which Open WebUI would otherwise take from OpenAI's address. Its default embedding model,
-and its reranker when it has one, are held to entries of the model list of that mode in "Private-Data": Open WebUI
-sends them the documents people upload. The two SearXNG files are mounted configs like the others, and the "$" render
+key for its embeddings too, which Open WebUI would otherwise take from OpenAI's address, and to keeping the settings
+saved from its admin panel across a restart. Its default embedding model, and its reranker when it has one, are held
+to entries of the model list of that mode in "Private-Data": Open WebUI sends them the documents people upload. The two SearXNG files are mounted configs like the others, and the "$" render
 gives the labels of each reverse proxy a value with a "$" in it, which "dollar_variables" cannot, a mapping having no
 grammar to derive.
 
@@ -858,12 +858,13 @@ def check_features_off(document, state, names, failures):
 
 
 def check_open_webui_environment(document, state, docling, searxng, reranker, failures):
-    """Hold Open WebUI's environment to what it has to say to reach the stack and keep to what the role sets.
+    """Hold Open WebUI's environment to what it has to say to reach the stack.
 
     Every model call goes to the gateway with Open WebUI's own key, and the embeddings too: Open WebUI derives the
     embeddings' address and key from OpenAI's own address, not from the gateway's, so both are written out and have to
-    match. Its saved settings must not win over the role's ("ENABLE_PERSISTENT_CONFIG"), and the extraction, the web
-    search and the reranker are there when their service or model is, and only then.
+    match. The admin panel's settings outlast a restart, "ENABLE_PERSISTENT_CONFIG" written out so that no default of
+    the image decides it; and the extraction, the web search and the reranker are there when their service or model
+    is, and only then.
     """
     environment = mapping(mapping(mapping(document, "services"), OPEN_WEBUI_SERVICE), "environment")
     where = f"[{state}] {OPEN_WEBUI_SERVICE!r}"
@@ -874,8 +875,11 @@ def check_open_webui_environment(document, state, docling, searxng, reranker, fa
     keys = ["RAG_OPENAI_API_KEY"] + (["RAG_EXTERNAL_RERANKER_API_KEY"] if reranker else [])
     if not key or any(environment.get(variable) != key for variable in keys):
         failures.append(f"{where}: {', '.join(keys)} must carry the same key as OPENAI_API_KEY, Open WebUI's own")
-    if environment.get("ENABLE_PERSISTENT_CONFIG") != "false":
-        failures.append(f"{where}: ENABLE_PERSISTENT_CONFIG must be 'false', or settings saved once win over the role's")
+    if environment.get("ENABLE_PERSISTENT_CONFIG") != "true":
+        failures.append(
+            f"{where}: ENABLE_PERSISTENT_CONFIG must be written 'true', or the settings saved from the admin panel are "
+            "lost at every restart"
+        )
     for present, variable, value in (
         (docling, "CONTENT_EXTRACTION_ENGINE", "docling"),
         (searxng, "ENABLE_WEB_SEARCH", "true"),
@@ -2210,7 +2214,7 @@ FEATURES_OFF_CASES = [
 def _open_webui_environment(**changes):
     environment = {
         "OPENAI_API_BASE_URL": GATEWAY_BASE, "RAG_OPENAI_API_BASE_URL": GATEWAY_BASE,
-        "OPENAI_API_KEY": "sk-k", "RAG_OPENAI_API_KEY": "sk-k", "ENABLE_PERSISTENT_CONFIG": "false",
+        "OPENAI_API_KEY": "sk-k", "RAG_OPENAI_API_KEY": "sk-k", "ENABLE_PERSISTENT_CONFIG": "true",
         "CONTENT_EXTRACTION_ENGINE": "docling", "ENABLE_WEB_SEARCH": "true",
     }
     environment.update(changes)
@@ -2229,8 +2233,10 @@ OPEN_WEBUI_ENVIRONMENT_CASES = [
      True, True, False, "must carry the same key as OPENAI_API_KEY"),
     ("the reranker under another key", _open_webui_environment(**dict(_RERANKER, RAG_EXTERNAL_RERANKER_API_KEY="sk-x")),
      True, True, True, "must carry the same key as OPENAI_API_KEY"),
-    ("saved settings left to win", _open_webui_environment(ENABLE_PERSISTENT_CONFIG="true"),
-     True, True, False, "ENABLE_PERSISTENT_CONFIG must be 'false'"),
+    ("the admin panel's settings lost at every restart", _open_webui_environment(ENABLE_PERSISTENT_CONFIG="false"),
+     True, True, False, "ENABLE_PERSISTENT_CONFIG must be written 'true'"),
+    ("persistence left to the image's default", _open_webui_environment(ENABLE_PERSISTENT_CONFIG=None),
+     True, True, False, "ENABLE_PERSISTENT_CONFIG must be written 'true'"),
     ("Docling named although it is not deployed", _open_webui_environment(), False, True, False,
      "CONTENT_EXTRACTION_ENGINE is set although what it names is not deployed"),
     ("web search off although SearXNG is deployed", _open_webui_environment(ENABLE_WEB_SEARCH=None), True, True, False,

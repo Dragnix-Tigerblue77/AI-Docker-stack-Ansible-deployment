@@ -84,9 +84,12 @@ n'ont ni la dimension ni l'espace de `gemini-embedding-001-gemini`, et Qdrant pa
 **réindexé** à la fin, ce qui refait son extraction (par Docling s'il est déployé) et ses vecteurs.
 
 > [!IMPORTANT]
-> Les réglages de l'ancienne base sont importés avec elle, et ignorés : le rôle pose `ENABLE_PERSISTENT_CONFIG=false`,
-> si bien que ce que disent le rôle et ses variables l'emporte (la passerelle, l'embedding, Qdrant, SearXNG, Docling).
-> Les comptes, eux, viennent de l'ancienne base : on se connecte avec son ancien compte.
+> **Les réglages globaux de l'ancienne instance sont effacés** (étape 4). Open WebUI les range dans la table `config`
+> de sa base, qu'il ne complète depuis les variables du rôle que pour les clés qui lui manquent : importés, l'ancienne
+> connexion directe à Google, l'ancien embedding local, les anciens réglages de recherche web gagneraient sur le
+> branchement du stack à la passerelle, à SearXNG et à Docling. Les comptes, les conversations, les fichiers et les
+> bases de connaissances sont dans d'autres tables et passent tous : on se connecte avec son ancien compte. Ce qui avait
+> été réglé à la main dans l'ancien panneau d'administration est à refaire dans le nouveau.
 
 Ce qu'il faut avant de commencer : le stack déployé une fois avec `Artificial_Intelligence_Open_WebUI_enabled`, sur la
 même machine que l'ancienne instance, la clé Gemini donnée, et l'ancienne base sur le même majeur de PostgreSQL ou un
@@ -133,10 +136,20 @@ docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP
 docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP=1 --file=/docker-entrypoint-initdb.d/20_Open_WebUI_database.sql
 ```
 
-**4. Restaurer en tant que rôle d'Open WebUI**, qui possède ainsi tout ce qu'il restaure :
+**4. Restaurer en tant que rôle d'Open WebUI**, qui possède ainsi tout ce qu'il restaure, puis effacer les réglages
+importés :
 
 ```bash
 docker exec -i "$POSTGRES" pg_restore -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" --no-owner --no-privileges --exit-on-error < open_webui.dump && echo restauré
+```
+
+Puis **effacer les réglages globaux importés**, avant le premier démarrage d'Open WebUI sur cette base. Ancienne ou
+récente, la table s'appelle `config` : une version d'Open WebUI d'avant ses réglages par clé y tient un seul document,
+que la migration du premier démarrage éclaterait en une ligne par réglage ; une version récente y tient déjà ces lignes.
+Vidée, elle est remplie au démarrage depuis les variables du rôle :
+
+```bash
+docker exec "$POSTGRES" psql -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" -v ON_ERROR_STOP=1 -c 'DELETE FROM config'
 ```
 
 > [!NOTE]
@@ -156,10 +169,11 @@ Chaque fichier est enregistré dans la base sous son chemin dans le conteneur, `
 volume du stack monte au même endroit : rien n'est à réécrire.
 
 **6. Relancer Open WebUI** (`docker start <son conteneur>` sous Compose, `docker service scale "${PILE}_open_webui=1"`
-sous Swarm) : il migre la base importée jusqu'à sa version, puis devient `healthy`. Vérifier ce qui est passé :
+sous Swarm) : il migre la base importée jusqu'à sa version, écrit ses réglages depuis les variables du rôle, puis
+devient `healthy`. Vérifier ce qui est passé (le dernier nombre est celui des réglages qu'il vient d'écrire) :
 
 ```bash
-docker exec "$POSTGRES" psql -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" -Atc 'SELECT (SELECT count(*) FROM "user") AS comptes, (SELECT count(*) FROM chat) AS conversations, (SELECT count(*) FROM file) AS fichiers, (SELECT count(*) FROM knowledge) AS connaissances'
+docker exec "$POSTGRES" psql -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" -Atc 'SELECT (SELECT count(*) FROM "user") AS comptes, (SELECT count(*) FROM chat) AS conversations, (SELECT count(*) FROM file) AS fichiers, (SELECT count(*) FROM knowledge) AS connaissances, (SELECT count(*) FROM config) AS reglages'
 ```
 
 **7. Réindexer chaque fichier**, en administrateur, par l'API d'Open WebUI (`POST /api/v1/retrieval/process/file`). La

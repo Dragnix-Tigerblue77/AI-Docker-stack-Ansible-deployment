@@ -820,10 +820,11 @@ services:
       # and the password are percent-encoded for the reason given at LiteLLM's "DATABASE_URL"; SQLAlchemy decodes
       # them, Alembic included.
       DATABASE_URL: {{ ('postgresql://' ~ (Artificial_Intelligence_Open_WebUI_PostgreSQL_user | urlencode | replace('/', '%2F')) ~ ':' ~ (Artificial_Intelligence_Open_WebUI_PostgreSQL_password | urlencode | replace('/', '%2F')) ~ '@postgres:5432/' ~ Artificial_Intelligence_Open_WebUI_PostgreSQL_database) | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      # What this file and the role set is what runs: without this, every setting saved once in the database
-      # wins over its variable at the next start, an imported database's included, and a change here would
-      # reach nothing. A setting changed from the admin panel then lasts until the container restarts.
-      ENABLE_PERSISTENT_CONFIG: "false"
+      # Written out, so that the admin panel's settings outlast a restart whatever the image's default. The price:
+      # each value below that Open WebUI keeps as a setting only seeds its "config" table, which every start fills
+      # with the keys it lacks and reads from then on, and an imported database brings its own keys. Changing such a
+      # variable later reaches nothing until its key is deleted from that table.
+      ENABLE_PERSISTENT_CONFIG: "true"
       # The first account made on an empty database becomes the administrator whatever this says; every other
       # account is made by that administrator.
       ENABLE_SIGNUP: "false"

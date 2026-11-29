@@ -717,6 +717,13 @@ Artificial_Intelligence_LibreChat_API_URL: "http://localhost:{{ Artificial_Intel
 # chat interface: on by default, the next run of every caller would stop on variables it never heard of. Off, the
 # rendered file is the one the stack had without them. "true" deploys the service, its database and the
 # registration of its gateway key.
+#
+# ! What this role gives Open WebUI only SEEDS its settings: every start writes into the "config" table of its database
+# each setting the table lacks, from these variables, and the table wins from then on, the admin panel's changes and an
+# imported database's rows included. So changing later the key, the embedding model, the reranker, the switch of Docling
+# or SearXNG, or the published name reaches a running instance only through the admin panel, or once its row is deleted
+# ("DELETE FROM config WHERE key = '...'" in its database, then a restart, which writes it again from the variable).
+# docs/OPEN_WEBUI.md lists the keys each variable sets.
 Artificial_Intelligence_Open_WebUI_enabled: false
 
 # MANDATORY while it is enabled, and without a default, all three: a default secret is a published one.

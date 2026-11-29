@@ -221,10 +221,19 @@ Et celles d'Open WebUI, de SearXNG et de Docling -- **éteints par défaut** tou
 | `Artificial_Intelligence_Open_WebUI_data_Docker_volume_name` | `Open_WebUI_data` | Le volume nommé de `/app/backend/data`, où sont les fichiers envoyés. |
 | `Artificial_Intelligence_Open_WebUI_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`2g`) limite le service à cette taille. |
 | `Artificial_Intelligence_Open_WebUI_gateway_key_models` | `[LLM, Auto-Pro, Auto-Flash, Auto-Flash-Lite, Auto-Code, Auto-Paid]` | Ce que sa clé peut appeler pour une conversation : la liste d'un compte LibreChat, pour les mêmes raisons. Les deux modèles ci-dessous s'y ajoutent quoi qu'elle dise. Le rôle remet la clé à cette liste à chaque passage ; `check_compose_template.py` tient le défaut aux groupes et aux routeurs du template. |
-| `Artificial_Intelligence_Open_WebUI_embedding_model` | `gemini-embedding-001-gemini` | L'entrée d'embedding de ses documents, appelée par son nom. Gratuite, en `Private-Data` ; le rôle exige la clé Gemini tant que c'est le défaut. En changer impose de réindexer chaque document. |
+| `Artificial_Intelligence_Open_WebUI_embedding_model` | `gemini-embedding-001-gemini` | L'entrée d'embedding de ses documents, appelée par son nom. Gratuite, en `Private-Data` ; le rôle exige la clé Gemini tant que c'est le défaut. En changer impose de réindexer chaque document, et n'atteint une instance déjà démarrée qu'une fois la ligne `rag.embedding_model` de sa table `config` supprimée (voir la note ci-dessous). |
 | `Artificial_Intelligence_Open_WebUI_reranking_model` | `false` | L'entrée `rerank` qui réordonne ce qu'une recherche a trouvé, et qui allume la recherche hybride. `false` : aucun reranking (voir [pourquoi](OPEN_WEBUI.md#les-embeddings-et-le-reranking)). |
 
 </details>
+
+> [!WARNING]
+> **Une variable du rôle ne fait qu'amorcer un réglage d'Open WebUI.** Le rôle écrit `ENABLE_PERSISTENT_CONFIG=true` :
+> les réglages du panneau d'administration survivent aux redémarrages, rangés dans la table `config` de sa base, une
+> ligne par clé, que chaque démarrage complète depuis les variables pour les clés qui lui manquent, et qui fait foi
+> ensuite. Changer plus tard la clé de la passerelle, le modèle d'embedding, le reranker, l'interrupteur de Docling ou
+> de SearXNG ou le nom publié n'atteint donc une instance en service que par le panneau, ou après avoir supprimé la
+> ligne de sa clé (`DELETE FROM config WHERE key = '…'`, puis un redémarrage, qui la réécrit depuis la variable). Les clés de chaque variable et la commande sont dans
+> [« Une variable du rôle contre un réglage enregistré »](OPEN_WEBUI.md#une-variable-du-rôle-contre-un-réglage-enregistré).
 
 <details>
 <summary><strong>SearXNG et son Valkey</strong> : 9 variables</summary>
