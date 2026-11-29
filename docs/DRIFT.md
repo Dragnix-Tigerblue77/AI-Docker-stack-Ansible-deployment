@@ -518,19 +518,18 @@ d'autres routeurs, en sont exemptés.
 | ![Aion Labs][badge-Aion_Labs] Aion Labs | `api.aionlabs.ai/v1/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue donne un prix à chaque modèle |
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | `ai-gateway.vercel.sh/v1/models`, puis la page des modèles `vercel.com/ai-gateway/models?freeTier=true` | aucun | `availableToFreeTier` sur la page, jamais dans l'API : le HTML de la page porte le catalogue dans le tableau `models` des morceaux que Next.js envoie au navigateur, un objet par modèle (`copyString`, `type`, `availableToFreeTier`), et seuls les objets de ce tableau comptent. Un modèle que la page ne marque plus gratuit est signalé, jamais supprimé ; un identifiant que la page porte et que l'API ne liste pas (une seconde écriture d'un modèle que l'API liste sous un autre nom, un outil de recherche) n'est pas proposé ; une page qui n'a plus cette forme est une erreur du fournisseur |
 | ![Anthropic][badge-Anthropic] Anthropic | `api.anthropic.com/v1/models` | `MODEL_DRIFT_ANTHROPIC_API_KEY` | rien : aucun modèle n'est gratuit ; la liste ne nomme que les modèles que l'organisation de la clé peut appeler, avec leur cycle de vie et leur date de retrait |
-| ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | `<région>.tts.speech.microsoft.com/cognitiveservices/voices/list` | `MODEL_DRIFT_AZURE_SPEECH_API_KEY` et `MODEL_DRIFT_AZURE_SPEECH_REGION`, ensemble | rien : la liste des voix ne donne aucun prix ; elle ne synthétise rien et ne dépense aucun caractère. Seules les voix **françaises** sont proposées comme nouvelles (la liste compte des centaines de voix d'autres langues) |
 | ![Voyage AI][badge-Voyage_AI] Voyage AI | `docs.voyageai.com/docs/choose-a-model.md` et `/docs/embeddings.md`, deux pages de documentation en Markdown : Voyage AI ne publie aucune liste de ses modèles | aucun | rien : le quota gratuit est écrit dans des phrases de la page des tarifs, qui se contredit sur quelques modèles |
 | ![AxForge][badge-AxForge] AxForge | `api.axforge.ai/v1/public/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue ne donne ni prix ni gratuité ; il donne le type de chaque modèle |
 
 </details>
 
-Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic`, `azurespeech` (l'identifiant est celui d'une voix, `fr-FR-HenriNeural`) ou `voyageai` ou `axforge`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
+Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
 
 Pour couvrir ceux qui demandent un secret, créer dans *Settings → Secrets and variables → Actions* ceux du tableau, dont
 **deux** pour Cloudflare Workers AI : `MODEL_DRIFT_CLOUDFLARE_API_KEY`, un jeton d'API du compte dont la seule
 permission est *Account → Workers AI → Read*, et `MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID`, l'identifiant du compte
 (32 caractères hexadécimaux), que l'adresse du catalogue contient et que le contrôle remplace par `***` partout
-où un message pourrait l'afficher, comme une clé. `MODEL_DRIFT_AZURE_SPEECH_API_KEY` et `MODEL_DRIFT_AZURE_SPEECH_REGION`, la clé de la ressource Speech F0 et sa région (minuscules et chiffres), qui vont ensemble comme ceux de Cloudflare : le contrôle demande la liste des voix, qui ne synthétise rien. Chacun est facultatif, de préférence une clé dédiée, révocable
+où un message pourrait l'afficher, comme une clé. Chacun est facultatif, de préférence une clé dédiée, révocable
 sans toucher à celles de LiteLLM, et les deux de Cloudflare vont ensemble : l'un sans l'autre, le résumé dit
 lequel manque. Le contrôle n'appelle aucun modèle, à une exception près (Z AI, ci-dessous) : une requête de liste par
 fournisseur et par exécution, aucun jeton dépensé, et les clés ne voyagent que dans des en-têtes. Sans l'un d'eux, le résumé dit à chaque exécution que son
@@ -612,7 +611,6 @@ plus protégée qu'une autre branche.
 <!-- Les pastilles des fournisseurs : même couleur que PROVIDER_COLOURS dans .github/scripts/generate_catalog.py, que `--check` vérifie. -->
 [badge-Aion_Labs]: https://img.shields.io/badge/Aion%20Labs-061929
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
-[badge-Azure_Speech]: https://img.shields.io/badge/Azure%20AI%20Speech-0078D4
 [badge-AxForge]: https://img.shields.io/badge/AxForge-808080
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare-F48220

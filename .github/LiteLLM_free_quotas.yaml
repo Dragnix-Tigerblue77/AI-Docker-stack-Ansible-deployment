@@ -165,13 +165,6 @@ providers:
     limits:
       - {unit: none}
     note: "gratuit jusqu'à la fin de novembre, la suite est inconnue"
-  Azure_Speech:
-    scope: account
-    source: https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/
-    read: "2026-11-24"
-    limits:
-      - {unit: requests, amount: 20, period: minute}
-    note: "ressource F0 : 0,5 million de caractères neuronaux par mois, une unité que le tableau ne compte pas, et 10 minutes d'audio au plus par requête ; les 20 requêtes par 60 secondes sont les « transactions » de la page des quotas"
   Voyage_AI:
     scope: model
     source: https://docs.voyageai.com/docs/pricing

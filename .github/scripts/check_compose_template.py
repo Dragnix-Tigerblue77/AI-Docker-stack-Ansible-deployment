@@ -2374,7 +2374,6 @@ LITELLM_PROVIDERS = {
     "Vercel_AI_Gateway": "VERCEL_AI_GATEWAY_API_KEY",
     # Not "ANTHROPIC_API_KEY", which LiteLLM's "/anthropic" pass-through route reads to send what a caller asks there.
     "Anthropic": "ANTHROPIC_CONSOLE_API_KEY",
-    "Azure_Speech": "AZURE_SPEECH_API_KEY",
     "Voyage_AI": "VOYAGE_API_KEY",
     "AxForge": "AXFORGE_API_KEY",
 }
@@ -2383,7 +2382,7 @@ LITELLM_PROVIDERS = {
 # model list: no provider is first by construction.
 LITELLM_ROUTERS = ("pro", "flash", "flash-lite", "code", "claude-code")
 # The only providers whose models "claude-code" routes to, and so the ones its existence depends on.
-LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Mistral", "DeepSeek", "Cloudflare", "Zai", "NVIDIA", "AxForge"})
+LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA", "AxForge"})
 # The access group each entry of the model list is in, which is what lets a virtual key be limited to a type of
 # models in "/ui": by "model_info.mode" -- an entry with none is a text model. A router is an alias of its head, and
 # LiteLLM lets a key call an alias when the entry it resolves to is in an allowed group, so the routers follow their
@@ -2406,10 +2405,6 @@ LITELLM_KEPT_APART_GROUPS = {"AION_LABS_API_KEY": "Fiction"}
 # after their type group and their data group, and no other entry does, so that the key reaches the models that take strict tool calls and nothing
 # else, fallbacks included, which LiteLLM skips when the key does not allow the member.
 LITELLM_AGENT_GROUP = "Claude-Code"
-# An Azure AI Speech voice is an entry "azure/speech/<voice>": LiteLLM tells its two speech routes apart by that
-# prefix and speaks the "voice" parameter, whatever follows it.
-LITELLM_AZURE_SPEECH_PREFIX = "azure/speech/"
-LITELLM_AZURE_SPEECH_BASE = "os.environ/AZURE_SPEECH_API_BASE"
 
 
 def litellm_access_group(mode, reference=None):
@@ -2424,8 +2419,8 @@ def litellm_access_group(mode, reference=None):
 # names the Claude Code agent may be given, and the agent never asks for transcription, speech, decisions or
 # extraction.
 LITELLM_MEDIA_ROUTERS = {
-    "stt": (frozenset({"Groq", "Gemini", "Mistral"}), "audio_transcription"),
-    "tts": (frozenset({"Gemini", "Azure_Speech"}), "audio_speech"),
+    "stt": (frozenset({"Groq", "Gemini"}), "audio_transcription"),
+    "tts": (frozenset({"Gemini"}), "audio_speech"),
     "decision": (frozenset({"Cloudflare"}), "evaluation"),
     "extraction": (frozenset({"Cloudflare"}), "extraction"),
 }
@@ -2524,8 +2519,6 @@ LITELLM_CALLED_BY_NAME = {
     "nvr-tts-es-es-ovh": "a Riva voice, for the same reason as the English one",
     "nvr-tts-it-it-ovh": "a Riva voice, for the same reason as the English one",
     "nvr-tts-de-de-ovh": "a Riva voice, for the same reason as the English one",
-    "voxtral-mini-tts-mistral": "its French voices have to be asked for by their own id, which a cascade shared with "
-                                "Gemini's members, who take the OpenAI voice names, cannot do",
     "orpheus-v1-english-groq": "text to speech with no French, which the speech router asks for, and untried: no page "
                                "read confirms LiteLLM's route for this id",
     "orpheus-arabic-saudi-groq": "text to speech with no French, for the same reason as the English one",
@@ -2604,22 +2597,6 @@ OVHCLOUD_RELAY_SERVICE = "ovhcloud_relay"
 OVHCLOUD_RELAY_PORT = 8080
 OVHCLOUD_RELAY_BASE = f"http://{OVHCLOUD_RELAY_SERVICE}:{OVHCLOUD_RELAY_PORT}/v1"
 OVHCLOUD_DIRECT_BASE = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
-
-# The French voices of Azure AI Speech other than the one "Auto-TTS" holds: they share one monthly allowance of
-# characters, so two of them behind one another would be no stand-in, and a person picks a voice by its name.
-LITELLM_CALLED_BY_NAME.update({
-    f"fr-{locale}-{voice}-azure": "a voice of Azure AI Speech, called by its name: the voices share one allowance of "
-                                  "characters, so none stands in for another in a cascade"
-    for locale, voices in (
-        ("fr", ("alain", "brigitte", "celeste", "claude", "coralie", "denise", "eloise", "jacqueline", "jerome",
-                "josephine", "maurice", "yves", "yvette", "lucien-multilingual", "remy-multilingual",
-                "vivienne-multilingual")),
-        ("ca", ("antoine", "jean", "sylvie", "thierry")),
-        ("ch", ("ariane", "fabrice")),
-        ("be", ("charline", "gerard")),
-    ) for voice in voices
-})
-
 # The bases of the keyless gateways, which an entry reaches with a literal marker as its key. OVHcloud's is the
 # relay's, and the entry never names the endpoint itself.
 LITELLM_KEYLESS_BASES = {
@@ -2845,13 +2822,6 @@ LITELLM_DATA_GROUPS = {
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
         "with a key, and that anonymous access is held to it is stated only as 'we do not store user data'",
         "www.ovhcloud.com/en/public-cloud/ai-endpoints, docs.ovhcloud.com ai-endpoints-getting-started, 2026-11-24"),
-    "AZURE_SPEECH_API_KEY": (
-        LITELLM_DATA_PRIVATE,
-        "a known company: for the real-time synthesis the gateway calls, 'Microsoft doesn't retain or store the text "
-        "that you provide', so there is nothing to train on or to read; the region it is processed in is the one of "
-        "the resource, which the caller picks (a region in the European Union or Switzerland keeps it there); the "
-        "data processing addendum was not read on that page",
-        "learn.microsoft.com/legal/cognitive-services/speech-service/text-to-speech/data-privacy-security, 2026-11-24"),
     "GROQ_API_KEY": (
         LITELLM_DATA_PUBLIC,
         "no training under its services agreement, but customer data is retained in the United States, abuse and "
@@ -2917,6 +2887,42 @@ LITELLM_DATA_GROUPS = {
     "CEREBRAS_API_KEY": (LITELLM_DATA_PUBLIC, "no entry is active and its terms were not read", "none"),
     "SAMBANOVA_API_KEY": (LITELLM_DATA_PUBLIC, "no entry is active and its terms were not read", "none"),
 }
+# Whether a provider's API is usable at no cost at all, which is what the free routers are made of. An active entry of
+# a provider with no free tier is refused in every cascade but the router of the models paid from a credit, since a
+# free router would send it requests that can only fail (a 402, from an account with no balance) or spend a balance
+# nobody meant to spend; it is commented out instead, with its reason, until the provider offers a free tier. Each row
+# is (free, why, the page and the day it was read); the keyless gateways are free by construction and have no row.
+LITELLM_FREE_API_TIER = {
+    "GEMINI_API_KEY": (True, "a free tier counted per Google project and per model", "ai.google.dev/gemini-api/docs/rate-limits, 2026-11-22"),
+    "MISTRAL_API_KEY": (
+        False,
+        "the free mode does not include API access and a key needs billing activated; called through the deployed "
+        "gateway with one message, mistral-small-latest and codestral-latest both answered 402 'You need a "
+        "subscription to access this API'",
+        "docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29"),
+    "GROQ_API_KEY": (True, "a free plan with its own limits", "console.groq.com/docs/rate-limits, 2026-09-27"),
+    "OPENROUTER_API_KEY": (True, "the :free models, 20 requests a minute and 50 a day", "openrouter.ai/docs/api_reference/limits, 2026-09-27"),
+    "DEEPSEEK_API_KEY": (
+        False,
+        "billed per token from a topped-up balance and no model is free; called through the deployed gateway with one "
+        "message, it answered 402 'Insufficient Balance'",
+        "api-docs.deepseek.com/quick_start/pricing, 2026-11-29"),
+    "CLOUDFLARE_API_KEY": (True, "10,000 neurons a day for the whole account", "developers.cloudflare.com/workers-ai/platform/pricing/, 2026-11-22"),
+    "ZAI_API_KEY": (True, "free models, with limits shown in the account's console only", "docs.z.ai, 2026-11-22"),
+    "REQUESTY_API_KEY": (True, "free models, 200 requests a day for a new organization", "Free models page of the Requesty docs, 2026-11-22"),
+    "NVIDIA_NIM_API_KEY": (True, "the API trial, 40 requests a minute", "NVIDIA API Catalog account page, 2026-11-22"),
+    "CENT_AI_API_KEY": (True, "free for a stated period, with a spending limit that keeps a billed call from costing anything", "cent-ai.dev home page, 2026-11-22"),
+    "AION_LABS_API_KEY": (True, "a free tier of 15 requests a minute and 20,000 tokens a day", "Rate Limits page of the Aion Labs documentation, 2026-11-23"),
+    "VERCEL_AI_GATEWAY_API_KEY": (True, "a monthly included credit, 'not an expiring trial'", "vercel.com/docs/ai-gateway/pricing, 2026-11-24"),
+    "ANTHROPIC_CONSOLE_API_KEY": (
+        False,
+        "no free quota: every call is paid from the balance of the key's organisation",
+        "platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, 2026-11-25"),
+    "VOYAGE_API_KEY": (True, "a one-time free quota per model and account", "docs.voyageai.com/docs/pricing, 2026-11-24"),
+    "AXFORGE_API_KEY": (True, "3 million free tokens every 30 days for the whole account, after a card check that charges nothing", "AxForge pricing page and terms, 2026-11-24"),
+    "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
+    "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),
+}
 # The gateways with no key, which the table above is read for by their address.
 LITELLM_DATA_GATEWAY_BASES = {
     **LITELLM_KEYLESS_BASES,
@@ -2958,6 +2964,19 @@ def check_litellm_data_group_table(table, failures, providers=None):
             failures.append(f"LITELLM_DATA_GROUPS row {name} is not (group, reason, page and date), all non-empty")
         elif row[0] not in LITELLM_DATA_GROUP_NAMES:
             failures.append(f"LITELLM_DATA_GROUPS row {name} is in {row[0]!r}, which is neither of {LITELLM_DATA_GROUP_NAMES}")
+
+
+def check_litellm_free_tier_table(table, failures, providers=None):
+    """Hold the table of free tiers to what it is for: a verdict, a reason and a page for every provider key."""
+    providers = LITELLM_PROVIDERS if providers is None else providers
+    for name in providers.values():
+        if name not in table:
+            failures.append(f"LITELLM_FREE_API_TIER has no row for {name}: nothing says whether its entries may sit in a "
+                            "free cascade")
+    for name, row in table.items():
+        if not (isinstance(row, tuple) and len(row) == 3 and isinstance(row[0], bool)
+                and all(isinstance(part, str) and part for part in row[1:])):
+            failures.append(f"LITELLM_FREE_API_TIER row {name} is not (a boolean, a reason, the page and day read)")
 
 
 def litellm_key_variables(providers=None):
@@ -3204,10 +3223,11 @@ def litellm_resolved_document(document, state, keys, failures):
     return resolved
 
 
-def check_litellm_config(document, keys, failures):
+def check_litellm_config(document, keys, failures, free_tier=None):
     """Hold one rendering of the routing configuration to what the keys it was rendered for allow. The
     rendering is read with its routers under their short ids, "litellm_logical_document" having translated it."""
     state = litellm_state(keys)
+    free_tier = LITELLM_FREE_API_TIER if free_tier is None else free_tier
     router_settings = mapping(document, "router_settings")
     entries = [entry for entry in document.get("model_list") or [] if isinstance(entry, dict)]
     declared = {entry.get("model_name") for entry in entries}
@@ -3330,7 +3350,9 @@ def check_litellm_config(document, keys, failures):
                     "can only fail, and every cascade holding it pays that failure before moving on"
                 )
     for provider, variable in LITELLM_PROVIDERS.items():
-        if variable in given and variable not in read:
+        # A provider with no free tier has its entries commented out and its key given on purpose, so that the drift
+        # run keeps reading its catalogue: it needs no entry.
+        if variable in given and variable not in read and free_tier.get(variable, (True,))[0]:
             failures.append(f"[{state}] the {provider} key was given and no entry reads {variable}")
 
     keyless = set()
@@ -3565,25 +3587,23 @@ def check_litellm_config(document, keys, failures):
                     f"{router_of[owner]!r} and in no other cascade: a free router would spend its credit on every "
                     "request, and the Claude Code agent, which that credit does not cover, reaches the free routers"
                 )
-    check_litellm_tier_router(entries, declared, aliases, cascades, state, failures)
-    for entry in entries:
-        parameters = mapping(entry, "litellm_params")
-        model = parameters.get("model")
-        if not (isinstance(model, str) and model.startswith(LITELLM_AZURE_SPEECH_PREFIX)):
+    # A provider with no free tier is in no cascade but the router of the models paid from a credit: a free router
+    # would send it requests that fail for want of a balance, or spend a balance nobody funded for it.
+    variable_of = {entry.get("model_name"): mapping(entry, "litellm_params").get("api_key") for entry in entries}
+    for name, members in cascades.items():
+        if name in held_by:
             continue
-        voice = model[len(LITELLM_AZURE_SPEECH_PREFIX):]
-        if parameters.get("voice") != voice:
-            failures.append(
-                f"[{state}] the entry {entry.get('model_name')!r} is the Azure AI Speech voice {voice!r} and speaks "
-                f"{parameters.get('voice')!r}: LiteLLM routes on the prefix alone and ignores the rest of the model, so "
-                "the voice it speaks is the \"voice\" parameter, and the drift run reads the name in the model"
-            )
-        if parameters.get("api_base") != LITELLM_AZURE_SPEECH_BASE:
-            failures.append(
-                f"[{state}] the entry {entry.get('model_name')!r} is an Azure AI Speech voice whose api_base is "
-                f"{parameters.get('api_base')!r} and not {LITELLM_AZURE_SPEECH_BASE!r}: the address holds the region "
-                "of the resource, which the role builds into the container's environment and writes nowhere else"
-            )
+        # A router's head is its alias and no longer a slot of its cascade, so it is read as well.
+        for member in [*([aliases[name]] if isinstance(aliases.get(name), str) else []), *members]:
+            reference = variable_of.get(member)
+            variable = reference[len("os.environ/"):] if isinstance(reference, str) and reference.startswith("os.environ/") else None
+            if variable in free_tier and not free_tier[variable][0]:
+                failures.append(
+                    f"[{state}] the cascade of {name!r} names {member!r}, an entry of a provider with no free tier "
+                    f"({variable}: {free_tier[variable][1]}): it can only fail in a free router. Comment it out with "
+                    "its reason, or put it in the router of the models paid from a credit"
+                )
+    check_litellm_tier_router(entries, declared, aliases, cascades, state, failures)
     claude_code_expected = bool(keys & LITELLM_CLAUDE_CODE_PROVIDERS)
     if ("claude-code" in declared or "claude-code" in aliases) != claude_code_expected:
         failures.append(
@@ -3784,6 +3804,7 @@ def check_litellm_configs(failures):
             "LITELLM_PROVIDERS, or its entries and cascade slots are never rendered and so never judged"
         )
     check_litellm_data_group_table(LITELLM_DATA_GROUPS, failures)
+    check_litellm_free_tier_table(LITELLM_FREE_API_TIER, failures)
     rendered = 0
     named = set()
     router_settings = {}
@@ -3975,9 +3996,9 @@ def _window_document(name="a-member", info=None, parameters=None, in_cascade=Tru
 
 
 def _with_head_again():
-    """The Mistral-only rendering with the head of "claude-code" put back at the top of its cascade, the shape the
+    """The stand-in-provider-only rendering with the head of "claude-code" put back at the top of its cascade, the shape the
     template had before it rendered each cascade without its head."""
-    document = _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY"), ("codestral", "os.environ/MISTRAL_API_KEY")],
+    document = _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY"), ("codestral", "os.environ/GROQ_API_KEY")],
                                  [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "mistral-large"})
     document["router_settings"]["fallbacks"][0]["claude-code"].insert(0, "mistral-large")
     return document
@@ -3986,7 +4007,7 @@ def _with_head_again():
 def _keyless_member_document(gateway, left_out):
     """A keyed member and a keyless one, both in "code", and "claude-code" with or without the keyless one."""
     document = _litellm_document(
-        [("a", "os.environ/MISTRAL_API_KEY"), ("b-keyless", "no-key-needed")],
+        [("a", "os.environ/GROQ_API_KEY"), ("b-keyless", "no-key-needed")],
         [("code", ["a", "b-keyless"]), ("claude-code", ["a"] if left_out else ["a", "b-keyless"])],
         {"code": "a", "claude-code": "a"},
     )
@@ -3995,7 +4016,7 @@ def _keyless_member_document(gateway, left_out):
         document["model_list"][1]["litellm_params"]["extra_headers"] = {"Authorization": ""}
     document["model_list"][1]["model_info"]["access_groups"] = litellm_access_groups(
         None, "no-key-needed", LITELLM_KEYLESS_BASES[gateway])
-    return _with_stt(document, "MISTRAL_API_KEY")
+    return _with_stt(document, "GROQ_API_KEY")
 
 
 def _with_media(document, router="stt", variable="GROQ_API_KEY", entries=("whisper-a",), cascade=True, head=True):
@@ -4047,11 +4068,11 @@ def _stt_document(**faults):
     return _with_stt(document, **faults)
 
 
-_MISTRAL_ONLY = _with_stt(_litellm_document(
-    [("mistral-large", "os.environ/MISTRAL_API_KEY")],
+_FREE_STAND_IN_ONLY = _with_stt(_litellm_document(
+    [("mistral-large", "os.environ/GROQ_API_KEY")],
     [("claude-code", ["mistral-large"]), ("code", ["mistral-large"])],
     {"claude-code": "mistral-large", "code": "mistral-large"},
-), "MISTRAL_API_KEY")
+), "GROQ_API_KEY")
 
 def _stt_alias_off_head():
     """The head table naming the second member: the template's filter finds no head to take out first."""
@@ -4148,14 +4169,6 @@ def _tts_fault(fault):
     elif fault == "in-text-cascade":
         router_settings["fallbacks"].append({"pro": ["a-tts"]})
         router_settings["model_group_alias"]["pro"] = "chat"
-    return document
-
-
-def _azure_voice_document(voice="fr-FR-HenriNeural", spoken="fr-FR-HenriNeural", base=LITELLM_AZURE_SPEECH_BASE):
-    """An Azure-AI-Speech-only rendering: its speech router over one voice, the fields a case asks for."""
-    document = _with_media(_litellm_document([], [], {}), "tts", "AZURE_SPEECH_API_KEY", ("a-azure",))
-    parameters = document["model_list"][0]["litellm_params"]
-    parameters.update(model=LITELLM_AZURE_SPEECH_PREFIX + voice, api_base=base, voice=spoken)
     return document
 
 
@@ -4273,11 +4286,11 @@ def _omniroute_document(**overrides):
 
 
 def _with_extra_entry(name, mode=None, cascaded=False):
-    """The Mistral-only rendering with one more entry, uncascaded unless `cascaded` puts it in both text cascades."""
-    document = copy.deepcopy(_MISTRAL_ONLY)
+    """The stand-in-provider-only rendering with one more entry, uncascaded unless `cascaded` puts it in both text cascades."""
+    document = copy.deepcopy(_FREE_STAND_IN_ONLY)
     document["model_list"].append(
-        {"model_name": name, "litellm_params": {"model": "x/" + name, "api_key": "os.environ/MISTRAL_API_KEY"},
-         "model_info": {**({"mode": mode} if mode else {}), "access_groups": litellm_access_groups(mode, "os.environ/MISTRAL_API_KEY")}})
+        {"model_name": name, "litellm_params": {"model": "x/" + name, "api_key": "os.environ/GROQ_API_KEY"},
+         "model_info": {**({"mode": mode} if mode else {}), "access_groups": litellm_access_groups(mode, "os.environ/GROQ_API_KEY")}})
     if cascaded:
         for cascade in document["router_settings"]["fallbacks"]:
             for router, members in cascade.items():
@@ -4287,65 +4300,65 @@ def _with_extra_entry(name, mode=None, cascaded=False):
 
 
 def _credential_document(**faults):
-    """What the template renders for a Mistral and a Groq key given, in credentials, with `faults` spoiling one
+    """What the template renders for a Zai and a Groq key given, in credentials, with `faults` spoiling one
     part of it: "credentials" replaces the credential_list, "entry" the one entry's litellm_params."""
     def credential(name, variable):
         return {"credential_name": name, "credential_info": {}, "credential_values": {"api_key": "os.environ/" + variable}}
 
     return {
-        "credential_list": faults.get("credentials", [credential("mistral", "MISTRAL_API_KEY"),
+        "credential_list": faults.get("credentials", [credential("zai", "ZAI_API_KEY"),
                                                       credential("groq", "GROQ_API_KEY")]),
         "model_list": [{"model_name": "a", "litellm_params": faults.get("entry", {
-            "model": "x/a", "litellm_credential_name": "mistral"})}],
+            "model": "x/a", "litellm_credential_name": "zai"})}],
     }
 
 
 # (name, the document, the keys it was rendered for, a fragment every run must report -- None when it must pass)
 LITELLM_CREDENTIAL_CASES = [
-    ("every key a credential, every entry its credential", _credential_document(), {"Mistral", "Groq"}, None),
-    ("a key given and no credential for it", _credential_document(), {"Mistral", "Groq", "Gemini"},
+    ("every key a credential, every entry its credential", _credential_document(), {"Zai", "Groq"}, None),
+    ("a key given and no credential for it", _credential_document(), {"Zai", "Groq", "Gemini"},
      "the key of GEMINI_API_KEY was given and no credential 'gemini' declares it"),
-    ("a credential for a key not given", _credential_document(), {"Mistral"},
+    ("a credential for a key not given", _credential_document(), {"Zai"},
      "the credential 'groq' is declared and its key was not given"),
     ("an entry naming a credential nobody declares",
-     _credential_document(entry={"model": "x/a", "litellm_credential_name": "mistrall"}), {"Mistral", "Groq"},
-     "names the credential 'mistrall', which nothing declares"),
+     _credential_document(entry={"model": "x/a", "litellm_credential_name": "zaii"}), {"Zai", "Groq"},
+     "names the credential 'zaii', which nothing declares"),
     ("an entry with its own key beside its credential",
-     _credential_document(entry={"model": "x/a", "litellm_credential_name": "mistral",
-                                 "api_key": "os.environ/GROQ_API_KEY"}), {"Mistral", "Groq"},
-     "carries both the credential 'mistral' and an api_key of its own"),
+     _credential_document(entry={"model": "x/a", "litellm_credential_name": "zai",
+                                 "api_key": "os.environ/GROQ_API_KEY"}), {"Zai", "Groq"},
+     "carries both the credential 'zai' and an api_key of its own"),
     ("an entry reading a key from the environment on itself",
-     _credential_document(entry={"model": "x/a", "api_key": "os.environ/MISTRAL_API_KEY"}), {"Mistral", "Groq"},
-     "reads MISTRAL_API_KEY on itself"),
+     _credential_document(entry={"model": "x/a", "api_key": "os.environ/ZAI_API_KEY"}), {"Zai", "Groq"},
+     "reads ZAI_API_KEY on itself"),
     ("an entry on a keyless gateway keeps its literal marker",
-     _credential_document(entry={"model": "x/a", "api_key": "kilo-no-key-needed"}), {"Mistral", "Groq"}, None),
+     _credential_document(entry={"model": "x/a", "api_key": "kilo-no-key-needed"}), {"Zai", "Groq"}, None),
     ("a credential named for another provider's key",
      _credential_document(credentials=[
-         {"credential_name": "groq", "credential_info": {}, "credential_values": {"api_key": "os.environ/MISTRAL_API_KEY"}},
-         {"credential_name": "mistral", "credential_info": {}, "credential_values": {"api_key": "os.environ/MISTRAL_API_KEY"}}]),
-     {"Mistral", "Groq"}, "the credential 'groq' reads MISTRAL_API_KEY, which is 'mistral'"),
+         {"credential_name": "groq", "credential_info": {}, "credential_values": {"api_key": "os.environ/ZAI_API_KEY"}},
+         {"credential_name": "zai", "credential_info": {}, "credential_values": {"api_key": "os.environ/ZAI_API_KEY"}}]),
+     {"Zai", "Groq"}, "the credential 'groq' reads ZAI_API_KEY, which is 'zai'"),
     ("a credential without its credential_info",
      _credential_document(credentials=[
-         {"credential_name": "mistral", "credential_values": {"api_key": "os.environ/MISTRAL_API_KEY"}},
+         {"credential_name": "zai", "credential_values": {"api_key": "os.environ/ZAI_API_KEY"}},
          {"credential_name": "groq", "credential_info": {}, "credential_values": {"api_key": "os.environ/GROQ_API_KEY"}}]),
-     {"Mistral", "Groq"}, "LiteLLM refuses to start without"),
+     {"Zai", "Groq"}, "LiteLLM refuses to start without"),
     ("a credential holding a literal key",
      _credential_document(credentials=[
-         {"credential_name": "mistral", "credential_info": {}, "credential_values": {"api_key": "sk-clear"}},
+         {"credential_name": "zai", "credential_info": {}, "credential_values": {"api_key": "sk-clear"}},
          {"credential_name": "groq", "credential_info": {}, "credential_values": {"api_key": "os.environ/GROQ_API_KEY"}}]),
-     {"Mistral", "Groq"}, "it holds one api_key, read from the environment variable of a provider key"),
+     {"Zai", "Groq"}, "it holds one api_key, read from the environment variable of a provider key"),
     ("a credential holding more than the key",
      _credential_document(credentials=[
-         {"credential_name": "mistral", "credential_info": {},
-          "credential_values": {"api_key": "os.environ/MISTRAL_API_KEY", "api_base": "https://x"}},
+         {"credential_name": "zai", "credential_info": {},
+          "credential_values": {"api_key": "os.environ/ZAI_API_KEY", "api_base": "https://x"}},
          {"credential_name": "groq", "credential_info": {}, "credential_values": {"api_key": "os.environ/GROQ_API_KEY"}}]),
-     {"Mistral", "Groq"}, "it holds one api_key, read from the environment variable of a provider key"),
+     {"Zai", "Groq"}, "it holds one api_key, read from the environment variable of a provider key"),
     ("a credential declared twice",
      _credential_document(credentials=[
-         {"credential_name": "mistral", "credential_info": {}, "credential_values": {"api_key": "os.environ/MISTRAL_API_KEY"}},
-         {"credential_name": "mistral", "credential_info": {}, "credential_values": {"api_key": "os.environ/MISTRAL_API_KEY"}},
+         {"credential_name": "zai", "credential_info": {}, "credential_values": {"api_key": "os.environ/ZAI_API_KEY"}},
+         {"credential_name": "zai", "credential_info": {}, "credential_values": {"api_key": "os.environ/ZAI_API_KEY"}},
          {"credential_name": "groq", "credential_info": {}, "credential_values": {"api_key": "os.environ/GROQ_API_KEY"}}]),
-     {"Mistral", "Groq"}, "the credential 'mistral' is declared twice"),
+     {"Zai", "Groq"}, "the credential 'zai' is declared twice"),
 ]
 
 
@@ -4409,21 +4422,34 @@ LITELLM_CONFIG_CASES = [
     ("an entry of OmniRoute in its data group", _omniroute_document(), set(), None),
     ("an entry of OmniRoute in a Private-Data group",
      _data_group_fault(_omniroute_document(), ["LLM", "Private-Data"]), set(), "of the data group 'Public-Data-Only'"),
-    ("an entry in no cascade and behind no alias", _with_extra_entry("orphan"), {"Mistral"},
+    ("an entry of a provider with no free tier in a free cascade",
+     _litellm_document([("paid-chat", "os.environ/MISTRAL_API_KEY")], [("flash", ["paid-chat"])], {"flash": "paid-chat"}),
+     {"Mistral"}, "an entry of a provider with no free tier"),
+    ("an entry of a provider with no free tier in another free cascade",
+     _litellm_document([("paid-chat", "os.environ/DEEPSEEK_API_KEY"), ("paid-two", "os.environ/DEEPSEEK_API_KEY")],
+                       [("code", ["paid-chat", "paid-two"])], {"code": "paid-chat"}),
+     {"DeepSeek"}, "an entry of a provider with no free tier"),
+    ("the key of a provider with no free tier given and its entries commented out",
+     _litellm_document([], [], {}), {"Mistral", "DeepSeek"}, None),
+    ("the key of a provider with a free tier given and no entry",
+     _litellm_document([], [], {}), {"Groq"}, "no entry reads GROQ_API_KEY"),
+    ("the entries of a provider with no free tier in the router of the models paid from a credit",
+     _paid_document(), {"Anthropic"}, None),
+    ("an entry in no cascade and behind no alias", _with_extra_entry("orphan"), {"Groq"},
      "'orphan' is in no cascade and behind no alias"),
-    ("an entry declared called by name, in no cascade", _with_extra_entry("orpheus-v1-english-groq"), {"Mistral"}, None),
-    ("an embedding entry in no cascade", _with_extra_entry("an-embedding", "embedding"), {"Mistral"}, None),
+    ("an entry declared called by name, in no cascade", _with_extra_entry("orpheus-v1-english-groq"), {"Groq"}, None),
+    ("an embedding entry in no cascade", _with_extra_entry("an-embedding", "embedding"), {"Groq"}, None),
     ("an entry declared called by name that a cascade reaches", _with_extra_entry("orpheus-v1-english-groq", cascaded=True),
-     {"Mistral"}, "declared as called by name and a cascade or an alias reaches it"),
-    ("an entry of a mode with a router in no cascade", _with_extra_entry("a-decision", "evaluation"), {"Mistral"},
+     {"Groq"}, "declared as called by name and a cascade or an alias reaches it"),
+    ("an entry of a mode with a router in no cascade", _with_extra_entry("a-decision", "evaluation"), {"Groq"},
      "'a-decision' is in no cascade and behind no alias"),
-    ("a router served by its cascade's head", _MISTRAL_ONLY, {"Mistral"}, None),
+    ("a router served by its cascade's head", _FREE_STAND_IN_ONLY, {"Groq"}, None),
     ("the router of the models kept apart, served by its cascade's head", _fiction_document(), {"Aion_Labs"}, None),
     ("the router of the models kept apart, absent although Aion Labs has a key", _fiction_document(head=False),
      {"Aion_Labs"}, "'fiction' is absent"),
     ("the router of the models kept apart, with no cascade", _fiction_document(cascade=False), {"Aion_Labs"},
      "a router and its cascade stand or fall together"),
-    ("the router of the models kept apart, served by a Mistral key alone", _fiction_document(), {"Mistral"},
+    ("the router of the models kept apart, served by a Groq key alone", _fiction_document(), {"Groq"},
      "'fiction' is served"),
     ("an entry of the models kept apart in the group of the text models", _fiction_fault("llm-group"),
      {"Aion_Labs"}, "makes it a 'Fiction' entry"),
@@ -4436,7 +4462,7 @@ LITELLM_CONFIG_CASES = [
     ("the router of the models paid from a credit, served by its cascade's head", _paid_document(), {"Anthropic"}, None),
     ("the router of the models paid from a credit, absent although Anthropic has a key", _paid_document(head=False),
      {"Anthropic"}, "'paid' is absent"),
-    ("the router of the models paid from a credit, served by a Mistral key alone", _paid_document(), {"Mistral"},
+    ("the router of the models paid from a credit, served by a Groq key alone", _paid_document(), {"Groq"},
      "'paid' is served"),
     ("the router of the models paid from a credit beside a free router", _paid_fault("none"), {"Anthropic", "OpenRouter"},
      None),
@@ -4447,57 +4473,57 @@ LITELLM_CONFIG_CASES = [
     ("a free model in the router of the models paid from a credit", _paid_fault("other-member"), {"Anthropic", "OpenRouter"},
      "the cascade of 'paid' names 'chat', which is no model of Anthropic"),
     ("an alias with no cascade of its own",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")], [("claude-code", ["mistral-large"])],
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [("claude-code", ["mistral-large"])],
                        {"claude-code": "mistral-large", "code": "mistral-large"}),
-     {"Mistral"}, "has no cascade under its own name"),
+     {"Groq"}, "has no cascade under its own name"),
     ("an alias that is no router",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large"]), ("extra", ["mistral-large"])],
                        {"claude-code": "mistral-large", "extra": "mistral-large"}),
-     {"Mistral"}, "is no router"),
+     {"Groq"}, "is no router"),
     ("an entry reading a key nobody gave",
-     _litellm_document([("a", "os.environ/GROQ_API_KEY"), ("mistral-large", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("a", "os.environ/OPENROUTER_API_KEY"), ("mistral-large", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large"])], {"claude-code": "mistral-large"}),
-     {"Mistral"}, "whose key was not given"),
+     {"Groq"}, "whose key was not given"),
     ("a key given and read by no entry",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")], [("claude-code", ["mistral-large"])],
+     _litellm_document([("mistral-large", "os.environ/ZAI_API_KEY")], [("claude-code", ["mistral-large"])],
                        {"claude-code": "mistral-large"}),
-     {"Mistral", "Groq"}, "no entry reads GROQ_API_KEY"),
+     {"Zai", "Groq"}, "no entry reads GROQ_API_KEY"),
     ("a cascade naming a model that is not listed",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "mistral-large"}),
-     {"Mistral"}, "names 'codestral'"),
+     {"Groq"}, "names 'codestral'"),
     ("a cascade keyed on a name the proxy does not know",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large"]), ("flash", ["mistral-large"])],
                        {"claude-code": "mistral-large"}),
-     {"Mistral"}, "neither a model_list entry nor an alias"),
-    ("an alias of an alias", _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")],
+     {"Groq"}, "neither a model_list entry nor an alias"),
+    ("an alias of an alias", _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
                                                [("claude-code", ["mistral-large"])],
                                                {"claude-code": "mistral-large", "flash": "claude-code"}),
-     {"Mistral"}, "resolves an alias once"),
+     {"Groq"}, "resolves an alias once"),
     ("an alias on the second member of its cascade, which the cascade still holds",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY"), ("codestral", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY"), ("codestral", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "codestral"}),
-     {"Mistral"}, "the model its alias already calls"),
-    ("a cascade that starts again with the head its alias calls", _with_head_again(), {"Mistral"},
+     {"Groq"}, "the model its alias already calls"),
+    ("a cascade that starts again with the head its alias calls", _with_head_again(), {"Groq"},
      "holds 'mistral-large', the model its alias already calls"),
     ("a cascade listed twice",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large"]), ("claude-code", ["mistral-large"])],
                        {"claude-code": "mistral-large"}),
-     {"Mistral"}, "twice"),
+     {"Groq"}, "twice"),
     ("a router whose head is its only member, its cascade left empty",
-     _with_stt(_litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")], [("claude-code", ["mistral-large"])],
-                                 {"claude-code": "mistral-large"}), "MISTRAL_API_KEY"),
-     {"Mistral"}, None),
+     _with_stt(_litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [("claude-code", ["mistral-large"])],
+                                 {"claude-code": "mistral-large"}), "GROQ_API_KEY"),
+     {"Groq"}, None),
     ("an empty cascade under an entry's own name",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
                        [("claude-code", ["mistral-large"]), ("mistral-large", [])], {"claude-code": "mistral-large"}),
-     {"Mistral"}, "is empty"),
-    ("claude-code missing although Mistral has a key",
-     _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY")], [], {}),
-     {"Mistral"}, "'claude-code' is absent"),
+     {"Groq"}, "is empty"),
+    ("claude-code missing although Groq has a key",
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [], {}),
+     {"Groq"}, "'claude-code' is absent"),
     ("claude-code served by an OpenRouter key alone",
      _litellm_document([("gpt", "os.environ/OPENROUTER_API_KEY")], [("claude-code", ["gpt"])], {"claude-code": "gpt"}),
      {"OpenRouter"}, "'claude-code' is served"),
@@ -4530,30 +4556,30 @@ LITELLM_CONFIG_CASES = [
      {"NVIDIA"}, "'claude-code' is absent"),
     ("claude-code as the cascade of code without the member it leaves out",
      _with_stt(_with_omniroute(_litellm_document(
-         [("a", "os.environ/MISTRAL_API_KEY"), ("b", "os.environ/MISTRAL_API_KEY"),
+         [("a", "os.environ/GROQ_API_KEY"), ("b", "os.environ/GROQ_API_KEY"),
           ("omniroute-free-code", "omniroute-no-key-needed")],
          [("code", ["a", "b", "omniroute-free-code"]), ("claude-code", ["a", "b"])],
-         {"code": "a", "claude-code": "a"}), "omniroute-free-code"), "MISTRAL_API_KEY"),
-     {"Mistral"}, None),
+         {"code": "a", "claude-code": "a"}), "omniroute-free-code"), "GROQ_API_KEY"),
+     {"Groq"}, None),
     ("claude-code missing a member that code has",
-     _litellm_document([("a", "os.environ/MISTRAL_API_KEY"), ("b", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("a", "os.environ/GROQ_API_KEY"), ("b", "os.environ/GROQ_API_KEY")],
                        [("code", ["a", "b"]), ("claude-code", ["a"])], {"code": "a", "claude-code": "a"}),
-     {"Mistral"}, "have drifted apart"),
+     {"Groq"}, "have drifted apart"),
     ("claude-code holding a member that code lacks",
-     _litellm_document([("a", "os.environ/MISTRAL_API_KEY"), ("b", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("a", "os.environ/GROQ_API_KEY"), ("b", "os.environ/GROQ_API_KEY")],
                        [("code", ["a"]), ("claude-code", ["a", "b"])], {"code": "a", "claude-code": "a"}),
-     {"Mistral"}, "have drifted apart"),
+     {"Groq"}, "have drifted apart"),
     ("claude-code in another order than code",
-     _litellm_document([("a", "os.environ/MISTRAL_API_KEY"), ("b", "os.environ/MISTRAL_API_KEY")],
+     _litellm_document([("a", "os.environ/GROQ_API_KEY"), ("b", "os.environ/GROQ_API_KEY")],
                        [("code", ["a", "b"]), ("claude-code", ["b", "a"])], {"code": "a", "claude-code": "b"}),
-     {"Mistral"}, "have drifted apart"),
+     {"Groq"}, "have drifted apart"),
     ("claude-code holding the member it must leave out",
-     _with_omniroute(_litellm_document([("a", "os.environ/MISTRAL_API_KEY"),
+     _with_omniroute(_litellm_document([("a", "os.environ/GROQ_API_KEY"),
                                         ("omniroute-free-code", "omniroute-no-key-needed")],
                                        [("code", ["a", "omniroute-free-code"]),
                                         ("claude-code", ["a", "omniroute-free-code"])],
                                        {"code": "a", "claude-code": "a"}), "omniroute-free-code"),
-     {"Mistral"}, "have drifted apart"),
+     {"Groq"}, "have drifted apart"),
     ("a router served as an alias by its cascade's head, Gemini having a key",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY")],
                                            [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
@@ -4567,9 +4593,9 @@ LITELLM_CONFIG_CASES = [
         (f"an entry of {gateway}, one with no api_key", _keyless_document(gateway, api_key=None), set(),
          "does not carry a literal marker"),
         (f"claude-code leaving out a member of {gateway} that code holds", _keyless_member_document(gateway, True),
-         {"Mistral"}, None),
+         {"Groq"}, None),
         (f"claude-code holding a member of {gateway} that code holds", _keyless_member_document(gateway, False),
-         {"Mistral"}, "have drifted apart"),
+         {"Groq"}, "have drifted apart"),
     )],
     *[case for gateway in LITELLM_BLANKED_AUTHORIZATION for case in (
         (f"an entry of {gateway}, one that does not blank the header", _keyless_document(gateway, extra_headers=None), set(),
@@ -4769,11 +4795,6 @@ LITELLM_CONFIG_CASES = [
                          "model_info": {"mode": mode, "access_groups": ["LLM"]}}]),
        {"Gemini"}, f"makes it a {LITELLM_ACCESS_GROUPS[mode]!r} entry")
       for mode in sorted(LITELLM_UNROUTED_MODES)],
-    ("an Azure AI Speech voice that speaks the voice its model names", _azure_voice_document(), {"Azure_Speech"}, None),
-    ("an Azure AI Speech voice that speaks another than the one its model names",
-     _azure_voice_document(spoken="fr-FR-DeniseNeural"), {"Azure_Speech"}, "speaks 'fr-FR-DeniseNeural'"),
-    ("an Azure AI Speech voice with an address of its own", _azure_voice_document(base="https://region.example.invalid"),
-     {"Azure_Speech"}, "whose api_base is 'https://region.example.invalid'"),
     ("a rerank model served by its own name alone",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                                             ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
@@ -4810,7 +4831,7 @@ LITELLM_CONFIG_CASES = [
     ("the speech router with no cascade", _tts_document(cascade=False), {"Gemini"},
      "a router and its cascade stand or fall together"),
     ("the speech router absent although Gemini has a key", _tts_document(head=False), {"Gemini"}, "'tts' is absent"),
-    ("the speech router served by a Mistral key alone", _TTS_ONLY, {"Mistral"}, "'tts' is served"),
+    ("the speech router served by a Groq key alone", _TTS_ONLY, {"Groq"}, "'tts' is served"),
     ("a text model in the speech cascade", _tts_fault("text-member"), {"Gemini"}, "model_info.mode is None"),
     ("a speech model in a text cascade", _tts_fault("in-text-cascade"), {"Gemini"},
      "the cascade of 'pro' names 'a-tts'"),
@@ -4870,16 +4891,16 @@ LITELLM_DATA_TABLE_CASES = [
 ]
 
 
-def _mistral_with_effort(effort):
-    """The Mistral-only rendering with a level set on its one text entry: a paid model, with no row in the table."""
-    document = copy.deepcopy(_MISTRAL_ONLY)
+def _entry_with_effort(effort):
+    """The stand-in-provider-only rendering with a level set on its one text entry, which has no row in the table."""
+    document = copy.deepcopy(_FREE_STAND_IN_ONLY)
     document["model_list"][0]["litellm_params"]["reasoning_effort"] = effort
     return document
 
 
 # Run through "check_litellm_config", so that a level is judged on every rendering and not only by the function.
 LITELLM_CONFIG_CASES += [
-    ("a level on a paid model, which the table leaves out", _mistral_with_effort("high"), {"Mistral"},
+    ("a level on a paid model, which the table leaves out", _entry_with_effort("high"), {"Groq"},
      "has no row in LITELLM_REASONING_EFFORTS"),
 ]
 

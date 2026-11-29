@@ -178,9 +178,6 @@ PROVIDER_COLOURS = {
     # The dominant pixel of the logo, aionlabs.ai/static/images/logos/aion-logo.f40cfec9b77a.png, a dark navy: the site
     # serves only a one-colour black mask as an SVG.
     "Aion_Labs": "061929",
-    # The dominant opaque pixel of the icon of the Azure AI Speech product, azure.microsoft.com/svghandler/azure-speech: the
-    # site serves it as a picture and no SVG, and the favicon of its domain is the four squares of Microsoft, in four colours.
-    "Azure_Speech": "0078D4",
     # The dominant pixel of the favicon, vercel.com/favicon.ico, the black of the square behind the white triangle:
     # the site serves no SVG of its logo at an address of its own.
     "Vercel_AI_Gateway": "000000",
