@@ -971,23 +971,6 @@ models:
     no_record: "Artificial Analysis lists no Laguna on 2026-11-21"
     tools: {support: "yes", source: "the model card of Laguna XS 2.1 on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
     epoch: unknown
-  muse-glimmer-nvidia:
-    slug: muse-glimmer
-    level: unknown
-    level_source: "unknown: the model card of Muse Glimmer on the NVIDIA API Catalog, read 2026-11-22, reports its benchmarks at high reasoning and gives no default"
-    note: "Artificial Analysis publishes one record, named High"
-    tools: {support: "yes", source: "the model card of Muse Glimmer on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
-    epoch: unknown
-  gemma-4-31b-nvidia:
-    slug: gemma-4-31b
-    level: unknown
-    level_source: "unknown: the model card of Gemma 4 31B IT on the NVIDIA API Catalog, read 2026-11-22, says thinking is switched on by a token in the system prompt and states no default for the endpoint"
-    eci: "Gemma 4 31B IT"
-    note: "Artificial Analysis has a Reasoning and a Non-reasoning record"
-    tools: {support: "yes", source: "the model card of Gemma 4 31B IT on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
-    epoch:
-      ale_bench_external: [gemma-4-31b-it]
-    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemma-3-12b-nvidia:
     slug: gemma-3-12b
     level: n/a
@@ -1067,22 +1050,11 @@ models:
     no_record: "No Artificial Analysis record was matched to Mistral 7B Instruct v0.2 on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "no", source: "developers.cloudflare.com/workers-ai/models/mistral-7b-instruct-v0.2-lora/, read 2026-11-24: no function calling listed"}
     epoch: unknown
-  muse-glimmer-requesty:
-    slug: muse-glimmer
-    level: unknown
-    level_source: "unknown: the Requesty catalogue, read 2026-11-24, says nothing of a reasoning default for nvidia/muse-glimmer-30b"
-    note: "Artificial Analysis publishes one record, named High"
-    tools: {support: "yes", source: "router.requesty.ai/v1/models, supports_tool_calling true, read 2026-11-24"}
-    epoch: unknown
   ling-3-1-flash-requesty:
     slug: ling-3-1-flash
     level: unknown
     level_source: "unknown: the Requesty catalogue, read 2026-11-24, says nothing of a reasoning default for novita/ling-3.1-flash"
     note: "Artificial Analysis publishes one record, Ling 3.1 Flash 1019 (index 30, time to the first answer token not available on its page, read 2026-11-24), matched by name: that Requesty serves that snapshot is not stated"
-    tools: {support: "yes", source: "router.requesty.ai/v1/models, supports_tool_calling true, read 2026-11-24"}
-    epoch: unknown
-  nemotron-3-nano-30b-requesty:
-    no_record: "No Artificial Analysis record was matched to Nemotron 3 Nano 30B A3B at Requesty (the ranking was not read: no key) on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "yes", source: "router.requesty.ai/v1/models, supports_tool_calling true, read 2026-11-24"}
     epoch: unknown
   llama-3-3-70b-ovh:

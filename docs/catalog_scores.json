@@ -100,9 +100,6 @@
   "gemma-4-31b-gemini": {
    "epoch_eci": 144.12
   },
-  "gemma-4-31b-nvidia": {
-   "epoch_eci": 144.12
-  },
   "gemma-4-31b-requesty": {
    "epoch_eci": 144.12
   },
