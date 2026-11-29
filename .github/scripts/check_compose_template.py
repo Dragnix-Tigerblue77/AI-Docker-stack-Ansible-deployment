@@ -114,6 +114,14 @@ It holds the compose file to the same table of providers: the container of the g
 provider key under the name the routing configuration reads it as, the one LiteLLM looks it up by, which is
 not always the provider's own name.
 
+Every service is also held to two things that a reader of the rendered file cannot see are missing. Its
+"deploy.update_config.failure_action" is "rollback": the key is optional to Compose, to Swarm and to every
+linter, and without it a release that crashes or never turns healthy leaves the service paused on the broken
+version until somebody notices. And it declares a "healthcheck", or is named in "NO_HEALTHCHECK" with the
+reason it has none: a comment in the template says the same, but is gone from the parsed file, so the table is
+where the check can see that the absence was decided and not forgotten. A service that is listed there and
+declares one is refused too, as is an entry no render of the template has a service for.
+
 What it deliberately does NOT flag
 ----------------------------------
 * A published "ports:" mapping. Whether a service is web-facing is a deployment decision, not a
@@ -182,6 +190,18 @@ LIMITS_SET_STATE = "memory limits set"
 MEMORY_LIMIT_SAMPLE = "512m"
 # What Compose reads as a byte count: digits and an optional unit.
 MEMORY_LIMIT_FORM = re.compile(r"^[1-9][0-9]*[bkmgBKMG]?$")
+
+# The services that declare no "healthcheck", each with why: the template's own comment says it too, but a
+# comment does not survive parsing, so this is what lets the check tell a decision from an oversight. Where an
+# image ships a probe of its own, Docker inherits it and the service needs no key; that is a reason of the same
+# kind and goes here the same way.
+NO_HEALTHCHECK = {
+    "qdrant": "the official image ships no probe of its own and no tool to write one with (no curl, no "
+              "interpreter), so a command naming a binary that is not there would mark the service unhealthy "
+              "for a reason that has nothing to do with Qdrant",
+    "claude_code": "a command line tool held open for 'docker exec', with no server and no port: there is "
+                   "nothing for a probe to ask it, and its image ships none",
+}
 
 # #13's service is on by default and a caller can switch it off, so it has three shapes: its workspace
 # a named volume (the default), its workspace a host path, and no agent at all. A Jinja "{% if %}"
@@ -556,6 +576,26 @@ def check_conventions(document, state, failures, limits_set=False):
         if "container_name" in service:
             failures.append(f"{where}: declares container_name, which Swarm ignores")
 
+        # Swarm only, ignored by Compose: a failed update goes back to the previous image instead of leaving
+        # the service paused on the broken one, which is Swarm's own default and says nothing. Only the one
+        # under "update_config" counts: the one under "rollback_config" answers another question, what to
+        # do when the rollback itself fails, and does not take this value.
+        failure_action = mapping(deploy, "update_config").get("failure_action")
+        if failure_action != "rollback":
+            failures.append(f"{where}: deploy.update_config.failure_action is {failure_action!r}, expected 'rollback'")
+
+        # A service that declares no healthcheck says so in NO_HEALTHCHECK, with why. Any value of the key is
+        # a decision, "NONE" or "disable" included: it is silence this refuses, not the probe's quality. An
+        # empty key is silence too, since Compose reads it as none.
+        declares_healthcheck = bool(mapping(service, "healthcheck"))
+        if name in NO_HEALTHCHECK and declares_healthcheck:
+            failures.append(f"{where}: declares a healthcheck but is listed in NO_HEALTHCHECK -- remove the entry")
+        elif name not in NO_HEALTHCHECK and not declares_healthcheck:
+            failures.append(
+                f"{where}: declares no healthcheck and is not listed in NO_HEALTHCHECK -- write a probe, or "
+                "list the service there with the reason it has none"
+            )
+
         # "depends_on" as a plain list of service names, and nothing else. "docker stack deploy"
         # validates the file against docker/cli's own schema before it reaches the daemon, and there
         # the key is an array of unique strings: the long form ("condition: service_healthy") gets
@@ -586,6 +626,17 @@ def check_conventions(document, state, failures, limits_set=False):
             # no source at all. There is nothing to look up, so there is nothing to complain about.
             if source is not None and source not in declared_volumes:
                 failures.append(f"{where}: references undeclared volume {source!r}")
+
+
+def check_no_healthcheck_table(documents, failures):
+    """Refuse an entry of NO_HEALTHCHECK that no render of the template has a service for.
+
+    A service that is left out of one state, the agent a caller switched off, is in another, so the names are
+    read across all the renders: an entry nobody renders in any state is a reason for something that is gone.
+    """
+    rendered = {name for document in documents for name in mapping(document, "services")}
+    for name in sorted(set(NO_HEALTHCHECK) - rendered):
+        failures.append(f"NO_HEALTHCHECK names {name!r}, which no render of the template has as a service -- remove the entry")
 
 
 def mounted_config_source(document, service_name, target):
@@ -1163,8 +1214,10 @@ def check_quote_exemptions(defaults, failures):
 
 COMPLIANT_SERVICE = {
     "image": "vendor/image:1.2.3",
+    "healthcheck": {"test": ["CMD", "true"]},
     "deploy": {
         "restart_policy": {"condition": "any"},
+        "update_config": {"failure_action": "rollback"},
     },
 }
 
@@ -1173,7 +1226,8 @@ def service(**overrides):
     """The compliant block with one thing changed, so each case differs from it by exactly that."""
     block = {
         "image": COMPLIANT_SERVICE["image"],
-        "deploy": {"restart_policy": dict(COMPLIANT_SERVICE["deploy"]["restart_policy"])},
+        "healthcheck": copy.deepcopy(COMPLIANT_SERVICE["healthcheck"]),
+        "deploy": copy.deepcopy(COMPLIANT_SERVICE["deploy"]),
     }
     for key, value in overrides.items():
         if value is _ABSENT:
@@ -1188,6 +1242,17 @@ class _Absent:
 
 
 _ABSENT = _Absent()
+
+
+def deployed(**changes):
+    """The compliant "deploy" block with one key changed or, given _ABSENT, taken out."""
+    block = copy.deepcopy(COMPLIANT_SERVICE["deploy"])
+    for key, value in changes.items():
+        if value is _ABSENT:
+            block.pop(key, None)
+        else:
+            block[key] = value
+    return block
 
 
 def limited(memory="512M", **overrides):
@@ -1310,20 +1375,54 @@ CONVENTION_CASES = [
     # "limits:" written with nothing under it parses as None, which is what made three earlier
     # versions of this file crash instead of reporting. A traceback hides the finding.
     ("limits written empty",
-     {"services": {"svc": service(deploy={"restart_policy": {"condition": "any"},
-                                          "resources": {"limits": None}})}},
+     {"services": {"svc": service(deploy=deployed(resources={"limits": None}))}},
      "although no memory limit was asked for"),
     ("resources written empty",
-     {"services": {"svc": service(deploy={"restart_policy": {"condition": "any"}, "resources": None})}},
+     {"services": {"svc": service(deploy=deployed(resources=None))}},
      "although no memory limit was asked for"),
     ("restart_policy on-failure",
-     {"services": {"svc": service(deploy={"restart_policy": {"condition": "on-failure"}})}},
+     {"services": {"svc": service(deploy=deployed(restart_policy={"condition": "on-failure"}))}},
      "expected 'any'"),
     ("no restart_policy",
-     {"services": {"svc": service(deploy={})}},
+     {"services": {"svc": service(deploy=deployed(restart_policy=_ABSENT))}},
      "expected 'any'"),
     ("container_name declared", {"services": {"svc": service(container_name="svc")}},
      "declares container_name"),
+    # A failed update returns to the previous image only where the service says so. Swarm's own default is to
+    # pause on the broken one, and nothing else in CI reads the key.
+    ("no update_config", {"services": {"svc": service(deploy=deployed(update_config=_ABSENT))}},
+     "failure_action is None, expected 'rollback'"),
+    ("update_config without failure_action",
+     {"services": {"svc": service(deploy=deployed(update_config={"parallelism": 1}))}},
+     "failure_action is None, expected 'rollback'"),
+    ("update_config written empty", {"services": {"svc": service(deploy=deployed(update_config=None))}},
+     "failure_action is None, expected 'rollback'"),
+    ("failure_action pause", {"services": {"svc": service(deploy=deployed(update_config={"failure_action": "pause"}))}},
+     "failure_action is 'pause', expected 'rollback'"),
+    ("failure_action continue",
+     {"services": {"svc": service(deploy=deployed(update_config={"failure_action": "continue"}))}},
+     "failure_action is 'continue', expected 'rollback'"),
+    # The key under "rollback_config" is another question and takes other values: it is no substitute.
+    ("failure_action under rollback_config only",
+     {"services": {"svc": service(deploy=deployed(update_config=_ABSENT,
+                                                  rollback_config={"failure_action": "pause"}))}},
+     "failure_action is None, expected 'rollback'"),
+    ("update_config with other keys and rollback",
+     {"services": {"svc": service(deploy=deployed(update_config={"parallelism": 1, "failure_action": "rollback"}))}},
+     None),
+    # A service with no healthcheck is refused unless the table says why it has none.
+    ("no healthcheck", {"services": {"svc": service(healthcheck=_ABSENT)}},
+     "declares no healthcheck and is not listed in NO_HEALTHCHECK"),
+    ("healthcheck written empty", {"services": {"svc": service(healthcheck=None)}},
+     "declares no healthcheck and is not listed in NO_HEALTHCHECK"),
+    ("healthcheck written as an empty mapping", {"services": {"svc": service(healthcheck={})}},
+     "declares no healthcheck and is not listed in NO_HEALTHCHECK"),
+    # Any value of the key is a decision, the probe's quality being nobody's to judge from the text.
+    ("healthcheck disabled", {"services": {"svc": service(healthcheck={"disable": True})}}, None),
+    ("healthcheck NONE", {"services": {"svc": service(healthcheck={"test": ["NONE"]})}}, None),
+    ("listed service with no healthcheck", {"services": {"qdrant": service(healthcheck=_ABSENT)}}, None),
+    ("listed service that has a healthcheck", {"services": {"qdrant": service()}},
+     "declares a healthcheck but is listed in NO_HEALTHCHECK"),
     # A build context beside an image name. Refused in each spelling Compose accepts, because the
     # check reads the key and not what it holds.
     ("build with a context and an image",
@@ -1377,6 +1476,17 @@ CONVENTION_CASES = [
     ("anonymous volume", {"services": {"svc": service(volumes=["/data"])}}, None),
 ]
 
+# (name, the rendered states, expected substring or None). The agent is left out of one state and in another.
+NO_HEALTHCHECK_TABLE_CASES = [
+    ("every entry rendered in some state",
+     [{"services": {"qdrant": service(), "claude_code": service()}}, {"services": {"qdrant": service()}}], None),
+    ("an entry no state renders",
+     [{"services": {"qdrant": service()}}, {"services": {"qdrant": service()}}],
+     "NO_HEALTHCHECK names 'claude_code', which no render of the template has as a service"),
+    ("no state at all", [], "NO_HEALTHCHECK names"),
+    ("a state with services written empty", [{"services": None}], "NO_HEALTHCHECK names"),
+]
+
 # The same convention once the caller set every "*_memory_limit" to a size: (name, document, expected).
 LIMITS_SET_CASES = [
     ("limit set, well formed", {"services": {"svc": limited()}}, None),
@@ -1385,8 +1495,7 @@ LIMITS_SET_CASES = [
     ("limit set but not written", {"services": {"svc": service()}},
      "no deploy.resources.limits.memory although its variable is a string"),
     ("limit set but limits written empty",
-     {"services": {"svc": service(deploy={"restart_policy": {"condition": "any"},
-                                          "resources": {"limits": None}})}},
+     {"services": {"svc": service(deploy=deployed(resources={"limits": None}))}},
      "no deploy.resources.limits.memory although its variable is a string"),
     ("limit set to an empty string", {"services": {"svc": limited("")}},
      "no deploy.resources.limits.memory although its variable is a string"),
@@ -4286,6 +4395,11 @@ def selftest():
             continue
         problems.extend(_verdict(name, failures, expected))
 
+    for name, documents, expected in NO_HEALTHCHECK_TABLE_CASES:
+        failures = []
+        check_no_healthcheck_table(documents, failures)
+        problems.extend(_verdict(name, failures, expected))
+
     # The inverted mode, for a caller who set every "*_memory_limit" to a size.
     for name, document, expected in LIMITS_SET_CASES:
         failures = []
@@ -4454,6 +4568,7 @@ def selftest():
     print(
         f"check_compose_template selftest: {len(DEFAULTS_CASES) + len(DEFAULTS_OVERRIDE_CASES)} defaults case(s), "
         f"{len(CONVENTION_CASES)} convention case(s), {len(LIMITS_SET_CASES)} memory-limit case(s), "
+        f"{len(NO_HEALTHCHECK_TABLE_CASES)} healthcheck table case(s), "
         f"{len(STATE_CASES)} two-state case(s), "
         f"{len(LITELLM_KEY_ENVIRONMENT_CASES)} LiteLLM key environment case(s), "
         f"{len(OVHCLOUD_RELAY_CONFIGURATION_CASES)} relay configuration case(s), "
@@ -4539,6 +4654,7 @@ def main():
             documents["published network unset"], documents["mounted configuration checksums set"], failures
         )
 
+    check_no_healthcheck_table(list(documents.values()), failures)
     check_agent_token_default(defaults, failures)
     check_agent_additional_models_default(defaults, failures)
     check_agent_auto_mode_model_default(defaults, failures)
