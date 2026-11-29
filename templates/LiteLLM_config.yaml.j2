@@ -641,7 +641,10 @@ model_list:
       model: gemini/gemini-2.5-flash-preview-tts
       litellm_credential_name: "gemini"
 
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
+  # Added 2026-11-29, free: "aistudio.google.com/docs/pricing" (read that day) gives "Free of charge" in the Free Tier column
+  # for the input and the output of "gemini-3.1-flash-tts-preview", and "aistudio.google.com/docs/deprecations" (read the same
+  # day) shuts it down on 2026-12-18, naming gemini-3.8-flash-tts, routed above, as its replacement: the drift run deletes
+  # the entry once Gemini stops listing it. No request limit is written, none being read.
   - model_name: gemini-3-1-flash-tts-preview
     model_info:
       mode: audio_speech
@@ -933,14 +936,8 @@ model_list:
       rpd: 1000
       tpd: 200000
 
-  # Proposed by the drift run on 2026-11-29: its free tier on Groq is not verified yet.
-  - model_name: llama-prompt-guard-2-22m-groq
-    model_info:
-      mode: moderation
-      access_groups: ["Moderation", "Public-Data-Only"]
-    litellm_params:
-      model: groq/meta-llama/llama-prompt-guard-2-22m
-      litellm_credential_name: "groq"
+  # Looked at on 2026-11-29 and turned down: the drift report stops listing this id.
+  # drift-ignore: groq/meta-llama/llama-prompt-guard-2-22m -- turned down by the maintainer on 2026-11-29: no client of the gateway uses moderation (no service of the stack calls "/moderations" or a guardrail, and "docs/GATEWAY.md" says the gateway has neither router nor client for that kind)
 
   # Speech to text, the first two slots of the "Auto-STT" cascade. "console.groq.com/docs/speech-to-text"
   # ("Speech to Text"), read 2026-11-22, lists "whisper-large-v3" at $0.111 per hour and
@@ -1255,14 +1252,8 @@ model_list:
       model: openrouter/recursive/flint-v1.0:free
       litellm_credential_name: "openrouter"
 
-  # Proposed by the drift run on 2026-11-29: listed free by "openrouter.ai/api/v1/models" that day.
-  - model_name: nemotron-3-5-rerank-8b-free
-    model_info:
-      mode: rerank
-      access_groups: ["Rerank", "Public-Data-Only"]
-    litellm_params:
-      model: openrouter/nvidia/nemotron-3.5-rerank-8b:free
-      litellm_credential_name: "openrouter"
+  # Looked at on 2026-11-29 and turned down: the drift report stops listing this id.
+  # drift-ignore: openrouter/nvidia/nemotron-3.5-rerank-8b:free -- turned down by the maintainer on 2026-11-29: no client of the gateway uses rerank (no service of the stack calls "/rerank", and "docs/GATEWAY.md" says the gateway has neither router nor client for that kind), though "openrouter.ai/api/v1/models" (read that day) listed it free
 
   # Added 2026-11-24, free: "openrouter.ai/api/v1/models", read that day, lists it free, with a 1,048,576-token
   # context, "tools" among its supported parameters and no "expiration_date". Artificial Analysis does not list it (its
