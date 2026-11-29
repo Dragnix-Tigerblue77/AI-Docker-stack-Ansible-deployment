@@ -3295,7 +3295,8 @@ model_list:
   # of 2026-11-21) call the allowance "a launch offer" that "may change with notice on the pricing page". Beyond it
   # the balance is prepaid, and a call is answered 402 ("insufficient_quota") once allowance and balance are used up,
   # so the spend stays at zero while no credit is bought: give the account none, since a top-up would be spent.
-  # Up to 8 calls at once per account and "no hidden quotas" ("dev.axforge.ai/docs/errors-limits/"). The privacy
+  # A free account runs one call at a time, after paying customers' calls (its console, 2026-11-29), though the
+  # errors and limits page says 8 per account and "no hidden quotas" ("dev.axforge.ai/docs/errors-limits/"). The privacy
   # policy says prompts and completions are processed in memory in Stockholm, never written to disk and never used to
   # train a model. The terms say a key is personal and not to be shared, published or resold, which a gateway of
   # one's own is not read to do.

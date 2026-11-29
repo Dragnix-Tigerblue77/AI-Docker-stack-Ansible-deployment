@@ -185,7 +185,7 @@ providers:
     read: "2026-11-24"
     limits:
       - {unit: tokens, amount: 3000000, period: month}
-    note: "3 millions de jetons par période glissante de 30 jours pour tout le compte, après une vérification de carte sans débit ; 8 appels simultanés au plus ; la page dit « a launch offer » qui peut changer"
+    note: "3 millions de jetons par période glissante de 30 jours pour tout le compte, après une vérification de carte sans débit ; un appel à la fois sur un compte gratuit, servi après les clients payants (console, 2026-11-29) ; la page dit « a launch offer » qui peut changer"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés
