@@ -1,0 +1,162 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+# The free quota of each provider the gateway calls, as the providers' own pages state it: the one place the figures
+# live, so that "generate_catalog.py" can add them up into the "Capacité gratuite" section of docs/CATALOG.md instead of
+# a person doing the sum. It is read by that script and by nothing else, and "generate_catalog.py --check" refuses a
+# shape that is wrong and a catalogue that is not what this file and the template give.
+#
+# Upkeep: when a provider's page gives another figure, change it here in the same commit, with the day the page was
+# read, then run "python3 .github/scripts/generate_catalog.py". A figure is only ever one a page states: what no page
+# states is the unit "unknown", and is listed as such.
+#
+# One entry per provider of PROVIDER_COLOURS that has a free tier, and the others under "paid" with the reason. Each
+# entry has:
+#   scope   what shares one counter: "account" or "ip" (one counter whatever the number of models, counted once) or
+#           "model" (each model has its own, and the script adds up the models the rendered template routes).
+#   source  the page read: an https address, or a document of this repository and the heading of the section that
+#           records it where no page is written.
+#   read    the day the page was read; the date of the section is the newest of them.
+#   limits  the limits of the counter: each one a unit (requests, tokens, neurons, usd_credit, or none for "no limit
+#           announced" and unknown for "no figure read"), an amount and a period (day, month, hour or minute). Where
+#           the scope is "model", they are those of every routed model that "models" does not name.
+#   models  where the scope is "model" and the figures differ by model: the limits of each model, by the name its
+#           entry calls it (the "model" of the entry without its provider prefix). A routed model that neither this
+#           nor "limits" covers has no figure, and is counted as such.
+#   neuron_prices  where the unit is neurons: what a million input tokens costs in neurons, by model, so that the
+#           neurons can be told in tokens. Only the routed models that are here count, and the dearest sets the
+#           figure, which makes it a floor.
+#   note    shown beside the figures, so written in French.
+# A limit per day counts as it is, one per hour for 24 hours and one per minute for 1 440 minutes, as if the stack ran
+# round the clock; where a model has several, the smallest is the one that holds. A monthly one is shown as it is.
+providers:
+  Gemini:
+    scope: model
+    source: docs/ROUTING.md#les-limites-gratuites-des-fournisseurs
+    read: "2026-11-22"
+    note: "figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle"
+    models:
+      gemini-4-hydrogen: &gemini_flash [{unit: requests, amount: 20, period: day}, {unit: requests, amount: 5, period: minute}, {unit: tokens, amount: 250000, period: minute}]
+      gemini-3.8-flash: *gemini_flash
+      gemini-3.6-flash: *gemini_flash
+      gemini-3-flash-preview: *gemini_flash
+      gemini-3.5-flash-lite: &gemini_lite [{unit: requests, amount: 500, period: day}, {unit: requests, amount: 15, period: minute}, {unit: tokens, amount: 250000, period: minute}]
+      gemini-3.1-flash-lite: *gemini_lite
+      gemma-4-31b-it: &gemma [{unit: requests, amount: 14400, period: day}, {unit: requests, amount: 30, period: minute}, {unit: tokens, amount: 16000, period: minute}]
+      gemma-4-26b-a4b-it: *gemma
+      gemini-embedding-2: [{unit: requests, amount: 1000, period: day}, {unit: requests, amount: 100, period: minute}, {unit: tokens, amount: 30000, period: minute}]
+      gemini-3.8-flash-tts: &gemini_tts [{unit: requests, amount: 10, period: day}, {unit: requests, amount: 3, period: minute}, {unit: tokens, amount: 10000, period: minute}]
+      gemini-3.8-flash-lite-tts: *gemini_tts
+      gemini-3.5-transcribe: [{unit: requests, amount: 25, period: day}, {unit: requests, amount: 3, period: minute}, {unit: tokens, amount: 10000, period: minute}]
+  Groq:
+    scope: model
+    source: https://console.groq.com/docs/rate-limits
+    read: "2026-11-29"
+    note: "la page donne les limites de base du palier Developer et renvoie à la console du compte pour le palier gratuit : à confirmer ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons"
+    models:
+      openai/gpt-oss-120b: &groq_text [{unit: requests, amount: 1000, period: day}, {unit: requests, amount: 30, period: minute}, {unit: tokens, amount: 200000, period: day}, {unit: tokens, amount: 8000, period: minute}]
+      openai/gpt-oss-20b: *groq_text
+      qwen/qwen3.8-27b: *groq_text
+      whisper-large-v3: &groq_whisper [{unit: requests, amount: 2000, period: day}, {unit: requests, amount: 20, period: minute}]
+      whisper-large-v3-turbo: *groq_whisper
+      canopylabs/orpheus-v1-english: &groq_orpheus [{unit: requests, amount: 100, period: day}, {unit: requests, amount: 10, period: minute}, {unit: tokens, amount: 3600, period: day}, {unit: tokens, amount: 1200, period: minute}]
+      canopylabs/orpheus-arabic-saudi: *groq_orpheus
+  Cloudflare:
+    scope: account
+    source: https://developers.cloudflare.com/workers-ai/platform/pricing/
+    read: "2026-11-29"
+    limits:
+      - {unit: neurons, amount: 10000, period: day}
+    neuron_prices:
+      "@cf/openai/gpt-oss-120b": 31818
+      "@cf/openai/gpt-oss-20b": 18182
+      "@cf/google/gemma-4-26b-a4b-it": 9091
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 26668
+      "@cf/zai-org/glm-4.7-flash": 5500
+      "@cf/daily-co/phonellm-mini-alpha-2": 5455
+      "@cf/aisingapore/gemma-sea-lion-v4-27b-it": 31876
+      "@cf/ibm-granite/granite-4.0-h-micro": 1542
+      "@cf/meta/llama-3.2-11b-vision-instruct": 4410
+      "@cf/meta/llama-4-scout-17b-16e-instruct": 24545
+      "@cf/mistralai/mistral-small-3.1-24b-instruct": 31876
+      "@cf/qwen/qwen2.5-coder-32b-instruct": 60000
+      "@cf/qwen/qwen3.8-27b": 40909
+    note: "300 requêtes par minute pour le texte, non comptées : les neurons plafonnent bien avant ; un modèle routé sans prix à la page n'entre pas dans la conversion"
+  OpenRouter:
+    scope: account
+    source: https://openrouter.ai/docs/api_reference/limits
+    read: "2026-11-29"
+    limits:
+      - {unit: requests, amount: 50, period: day}
+      - {unit: requests, amount: 20, period: minute}
+    note: "1 000 par jour une fois 10 crédits achetés, ce que le compte n'a pas fait"
+  Requesty:
+    scope: account
+    source: https://docs.requesty.ai/features/free-models
+    read: "2026-11-29"
+    limits:
+      - {unit: requests, amount: 200, period: day}
+      - {unit: requests, amount: 20, period: minute}
+    note: "par organisation neuve, tous les modèles gratuits ensemble ; 1 000 par jour et 60 par minute pour une organisation qui paie"
+  Aion_Labs:
+    scope: account
+    source: https://www.aionlabs.ai/docs/rate-limits/
+    read: "2026-11-29"
+    limits:
+      - {unit: tokens, amount: 20000, period: day}
+      - {unit: tokens, amount: 20000, period: minute}
+      - {unit: requests, amount: 15, period: minute}
+    note: "la page ne dit pas si c'est par compte ou par modèle : le registre lit un compteur de compte (conditions du 2026-11-23)"
+  NVIDIA:
+    scope: account
+    source: docs/PROVIDERS.md#nvidia--un-service-dessai-des-limites-inconnues-et-une-place-dans-chaque-cascade
+    read: "2026-11-22"
+    limits:
+      - {unit: requests, amount: 40, period: minute}
+    note: "40 est le chiffre de la page du compte ; NVIDIA dit que la limite varie par modèle et ne la publie pas, aucune page publique ne la donne"
+  Kilo:
+    scope: ip
+    source: https://kilo.ai/docs/gateway/authentication
+    read: "2026-11-29"
+    limits:
+      - {unit: requests, amount: 200, period: hour}
+    note: "tous les modèles gratuits ensemble, par adresse IP"
+  OVHcloud:
+    scope: model
+    source: https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started
+    read: "2026-11-29"
+    limits:
+      - {unit: requests, amount: 2, period: minute}
+    note: "par adresse IP et par modèle, sans clé ; 400 par minute avec une clé, mais un moyen de paiement est alors exigé"
+  Vercel_AI_Gateway:
+    scope: account
+    source: https://vercel.com/docs/ai-gateway/pricing
+    read: "2026-11-29"
+    limits:
+      - {unit: unknown}
+    note: "crédit mensuel gratuit commun, dont ni la page des tarifs ni celle des limites ne donne le montant ; limites par modèle non chiffrées"
+  Zai:
+    scope: account
+    source: https://docs.z.ai/guides/overview/pricing
+    read: "2026-11-29"
+    limits:
+      - {unit: unknown}
+    note: "trois modèles gratuits, aucune limite écrite sur la page"
+  Cent_AI:
+    scope: account
+    source: docs/PROVIDERS.md#cent-ai--un-modèle-gratuit-jusquau-30-novembre-et-ce-qui-suit-est-inconnu
+    read: "2026-11-22"
+    limits:
+      - {unit: none}
+    note: "gratuit jusqu'à la fin de novembre, la suite est inconnue"
+  OmniRoute:
+    scope: account
+    source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés
+    read: "2026-11-21"
+    limits:
+      - {unit: none}
+    note: "agrégateur local sans quota à lui"
+paid:
+  Mistral: "the API is paid, on a prepaid balance"
+  DeepSeek: "the API is paid, on a prepaid balance"
+  Anthropic: "the API is paid, on the credit of a Claude plan, which is not a free tier"
