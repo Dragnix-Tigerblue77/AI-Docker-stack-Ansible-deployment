@@ -2539,6 +2539,94 @@ def run_safety_net_case():
     return 1
 
 
+VERIFY_ORDER_WANTED = [("groq", "vendor/alpha", "retired"), ("openrouter", "vendor/paid-b", "gone"),
+                       ("sambanova", "SN-A", "gone"), ("groq", "vendor/solo", "retired")]
+
+
+def counted_removals(wanted, verdict=None):
+    """(new_text, outcomes, the sets of keys verify_removal was asked about) of apply_removals over
+    APPLY_TEMPLATE, with "verdict" given the keys of each call and answering instead of the real
+    check when it answers something."""
+    real = drift.verify_removal
+    asked = []
+
+    def counting(text, keys, new_text, original=None):
+        asked.append(frozenset(keys))
+        return (verdict(keys) if verdict else None) or real(text, keys, new_text, original)
+
+    try:
+        vars(drift)["verify_removal"] = counting
+        new_text, outcomes = apply_removals(APPLY_TEMPLATE, wanted)
+    finally:
+        vars(drift)["verify_removal"] = real
+    return new_text, outcomes, asked
+
+
+def run_verify_together_cases():
+    """Reading a deletion back renders the file for every set of keys, and the time of a run is that
+    rendering: deletions that verify together are read once, and a failure is looked for one deletion at
+    a time only when the whole fails, with the outcome of each what it would be if all had been read alone."""
+    failures = 0
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    control_text, control = apply_removals(APPLY_TEMPLATE, VERIFY_ORDER_WANTED)
+    everything = frozenset((provider, identifier) for provider, identifier, _ in VERIFY_ORDER_WANTED)
+    bad = ("sambanova", "SN-A")
+    without_bad = [item for item in VERIFY_ORDER_WANTED if item[:2] != bad]
+    without_text, without = apply_removals(APPLY_TEMPLATE, without_bad)
+
+    def statuses(outcomes):
+        return {(o["provider"], o["id"]): o["status"] for o in outcomes}
+
+    new_text, outcomes, asked = counted_removals(VERIFY_ORDER_WANTED)
+    cases = [(
+        "deletions that verify together are read back once, not once each and once more",
+        first_wrong(
+            (set(statuses(control).values()) == {"applied"} and control_text != APPLY_TEMPLATE,
+             "the control run did not delete everything"),
+            (len(asked) == 1 and asked[0] == everything, "verify_removal was asked %r" % asked),
+            (new_text == control_text and outcomes == control, "the outcome is not the control's")))]
+
+    # One that fails on its own: named, the others go through, and what is read back last is them.
+    new_text, outcomes, asked = counted_removals(
+        VERIFY_ORDER_WANTED, lambda keys: "made up for the case" if bad in keys else None)
+    named = [o for o in outcomes if o["status"] == "refused"]
+    cases.append((
+        "a deletion that fails is named once the whole fails, and the others are still deleted",
+        first_wrong(
+            (len(named) == 1 and (named[0]["provider"], named[0]["id"]) == bad
+             and named[0]["reason"] == ("verification", "made up for the case"),
+             "refused %r" % [(o["id"], o["reason"]) for o in named]),
+            (new_text == without_text, "the others were not deleted as they would be without it"),
+            ([o for o in outcomes if o["status"] == "applied"] == [o for o in without],
+             "what the others applied is not what they apply without it"),
+            (asked[0] == everything and set(asked[1:-1]) == {frozenset([key]) for key in everything}
+             and len(asked) == len(everything) + 2 and asked[-1] == everything - {bad},
+             "verify_removal was asked %r" % asked))))
+
+    # A whole that fails with every deletion fine alone: all refused together, and no second reading.
+    new_text, outcomes, asked = counted_removals(
+        VERIFY_ORDER_WANTED, lambda keys: "made up for the case" if len(keys) > 1 else None)
+    cases.append((
+        "a whole that fails with each deletion fine alone is refused together, and is not read again",
+        first_wrong(
+            (new_text == APPLY_TEMPLATE, "the file was written"),
+            (all(o["status"] == "refused" and o["reason"][0] == "verification"
+                 and o["reason"][1] == "taken together, made up for the case" for o in outcomes),
+             "outcomes %r" % [(o["status"], o["reason"]) for o in outcomes]),
+            (len(asked) == len(everything) + 1, "verify_removal was asked %d times" % len(asked)))))
+
+    for purpose, why in cases:
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+    return failures
+
+
 # (what the case proves, how the original is changed to make the result, the text a verification
 # problem must contain, or None when the result is fine). Each result is written by hand, as the
 # mistake it names -- not by plan_lines -- because verify_removal exists for what plan_lines gets
@@ -9984,6 +10072,7 @@ GROUPS_OF_THE_PARTS = (
         run_verify_cases,
         run_carried_cases,
         run_safety_net_case,
+        run_verify_together_cases,
         run_ranking_cases,
         run_pool_cases,
         run_jinja_net_cases,
