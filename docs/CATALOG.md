@@ -8,12 +8,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 [README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · **Catalogue** · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
-> Ce fichier est généré par `python3 .github/scripts/generate_catalog.py` à partir du modèle de configuration de LiteLLM (`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs (`.github/LiteLLM_router_contracts.yaml`) et des scores lus en ligne (`docs/catalog_scores.json`). Ne le modifiez pas à la main : la CI refuse un fichier qui n'est pas ce que ces sources produisent, et un changement de l'une d'elles le régénère dans le même commit.
+> Ce fichier est généré par `python3 .github/scripts/generate_catalog.py` à partir du modèle de configuration de LiteLLM (`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs (`.github/LiteLLM_router_contracts.yaml`), des scores lus en ligne (`docs/catalog_scores.json`) et des quotas gratuits des fournisseurs (`.github/LiteLLM_free_quotas.yaml`). Ne le modifiez pas à la main : la CI refuse un fichier qui n'est pas ce que ces sources produisent, et un changement de l'une d'elles le régénère dans le même commit.
 
 Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les routeurs et leurs membres, les fournisseurs, et chaque modèle, avec ses limites et ses scores. Il décrit la configuration rendue avec la clé de tous les fournisseurs donnée.
 
 ## Sommaire
 
+- [Capacité gratuite](#capacité-gratuite)
 - [Les groupes d'accès et les types de LiteLLM](#les-groupes-daccès-et-les-types-de-litellm)
 - [Les routeurs](#les-routeurs)
   - [`Auto`](#auto)
@@ -31,6 +32,47 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
 - [Les fournisseurs](#les-fournisseurs)
 - [Les modèles](#les-modèles)
   - [Les scores d'Artificial Analysis et d'Epoch AI](#les-scores-dartificial-analysis-et-depoch-ai)
+
+## Capacité gratuite
+
+Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile offre ≈ 208 775 requêtes par jour (≈ 6 263 250 par mois) et ≈ 2 293 273 866 jetons par jour ; à part : sans limite annoncée : Cent AI, OmniRoute ; chiffre inconnu : Vercel AI Gateway, Zai.
+
+Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par minute vaut 1 440 minutes, une limite par heure 24 heures, et là où un modèle en a plusieurs c'est la plus petite qui tient. Un compteur de compte ou d'adresse IP compte une fois, un compteur de modèle pour chaque modèle que le modèle de configuration route. Un quota mensuel est donné tel quel, à part. Les « neurons » de Cloudflare sont dits en jetons au prix d'entrée du modèle routé le plus cher qui en a un, donc au plus bas. Une limite que nulle page ne donne reste inconnue et n'est pas comptée. Les chiffres viennent de `.github/LiteLLM_free_quotas.yaml`, que `python3 .github/scripts/generate_catalog.py` additionne ; ils se changent là, avec le jour de la page lue.
+
+| Mesure | Par jour | Par semaine (× 7) | Par mois (× 30) |
+| --- | --- | --- | --- |
+| Requêtes | 208 775 | 1 461 425 | 6 263 250 |
+| Jetons | 2 293 273 866 | 16 052 917 062 | 68 798 215 980 |
+| dont requêtes issues d'un débit par minute ou par heure | 170 400 | 1 192 800 | 5 112 000 |
+| dont jetons issus d'un débit par minute ou par heure | 2 292 480 000 | 16 047 360 000 | 68 774 400 000 |
+
+```mermaid
+xychart-beta
+    title "Requêtes gratuites par jour et par fournisseur"
+    x-axis ["OVHcloud", "NVIDIA", "Gemini", "Aion Labs", "Groq", "Kilo", "Requesty", "OpenRouter"]
+    y-axis "requêtes par jour" 0 --> 90000
+    bar [86400, 57600, 30925, 21600, 7200, 4800, 200, 50]
+```
+
+| Fournisseur | Compteur | Requêtes par jour | Jetons par jour | Calcul | À part, non additionné | Lu le | Page |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | modèle | 30 925 | 2 292 480 000 | 19 modèles routés, dont 7 sans chiffre ; un débit par minute ou par heure compte pour toute la journée | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle | 22/11/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
+| ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | modèle | 7 200 | 607 200 | 7 modèles routés | la page donne les limites de base du palier Developer et renvoie à la console du compte pour le palier gratuit : à confirmer ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons | 29/11/2026 | [console.groq.com](https://console.groq.com/docs/rate-limits) |
+| ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | compte | — | 166 666 | 10 000 « neurons » au prix d'entrée de `@cf/qwen/qwen2.5-coder-32b-instruct`, le plus cher des 13 modèles routés qui en ont un (60 000 par million de jetons) | 10 000 « neurons » par jour ; 300 requêtes par minute pour le texte, non comptées : les neurons plafonnent bien avant ; un modèle routé sans prix à la page n'entre pas dans la conversion | 29/11/2026 | [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
+| ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | compte | 50 | — |  | 1 000 par jour une fois 10 crédits achetés, ce que le compte n'a pas fait | 29/11/2026 | [openrouter.ai](https://openrouter.ai/docs/api_reference/limits) |
+| ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | compte | 200 | — |  | par organisation neuve, tous les modèles gratuits ensemble ; 1 000 par jour et 60 par minute pour une organisation qui paie | 29/11/2026 | [docs.requesty.ai](https://docs.requesty.ai/features/free-models) |
+| ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | compte | 21 600 | 20 000 | un débit par minute ou par heure compte pour toute la journée | la page ne dit pas si c'est par compte ou par modèle : le registre lit un compteur de compte (conditions du 2026-11-23) | 29/11/2026 | [www.aionlabs.ai](https://www.aionlabs.ai/docs/rate-limits/) |
+| ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | compte | 57 600 | — | un débit par minute ou par heure compte pour toute la journée | 40 est le chiffre de la page du compte ; NVIDIA dit que la limite varie par modèle et ne la publie pas, aucune page publique ne la donne | 22/11/2026 | [registre](PROVIDERS.md#nvidia--un-service-dessai-des-limites-inconnues-et-une-place-dans-chaque-cascade) |
+| ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | adresse IP | 4 800 | — | un débit par minute ou par heure compte pour toute la journée | tous les modèles gratuits ensemble, par adresse IP | 29/11/2026 | [kilo.ai](https://kilo.ai/docs/gateway/authentication) |
+| ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | modèle | 86 400 | — | 30 modèles routés ; un débit par minute ou par heure compte pour toute la journée | par adresse IP et par modèle, sans clé ; 400 par minute avec une clé, mais un moyen de paiement est alors exigé | 29/11/2026 | [docs.ovhcloud.com](https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started) |
+| ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | compte | — | — |  | limite inconnue ; crédit mensuel gratuit commun, dont ni la page des tarifs ni celle des limites ne donne le montant ; limites par modèle non chiffrées | 29/11/2026 | [vercel.com](https://vercel.com/docs/ai-gateway/pricing) |
+| ![Zai](https://img.shields.io/badge/Zai-808080) Zai | compte | — | — |  | limite inconnue ; trois modèles gratuits, aucune limite écrite sur la page | 29/11/2026 | [docs.z.ai](https://docs.z.ai/guides/overview/pricing) |
+| ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | compte | — | — |  | aucune limite annoncée ; gratuit jusqu'à la fin de novembre, la suite est inconnue | 22/11/2026 | [registre](PROVIDERS.md#cent-ai--un-modèle-gratuit-jusquau-30-novembre-et-ce-qui-suit-est-inconnu) |
+| ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | compte | — | — |  | aucune limite annoncée ; agrégateur local sans quota à lui | 21/11/2026 | [registre](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés) |
+
+Payants, sans palier gratuit : ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral, ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek, ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic.
+
+[↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
 ## Les groupes d'accès et les types de LiteLLM
 
@@ -112,7 +154,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `inkling-2-small-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
-| `ling-3-1-flash-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | — | — |
 | `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
@@ -156,7 +197,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `inkling-2-small-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
-| `ling-3-1-flash-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | — | — |
 | `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
@@ -211,13 +251,9 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `flint-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | — | — |
 | `flint-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | — | — |
 | `glyph-cluster-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | — | — |
-| `dots-3-note-preview-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | — | — |
-| `dots-3-note-preview-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | — | — |
 | `openrouter-auto-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | — | dernier recours |
 | `kilo-auto-free` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | — | — |
 | `kilo-openrouter-free` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | — | — |
-| `ling-3-2-flash-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | — | — |
-| `ling-3-2-flash-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | — | — |
 | `hy4-flash-cent-ai` | ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | — | — |
 | `qwen-3-14b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 | `qwen-3-30b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
@@ -488,7 +524,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 Un fournisseur est celui que lit l'entrée : la clé dont la variable est donnée, ou une passerelle qui n'en demande aucune. Un fournisseur dont la clé n'est pas donnée n'a aucune entrée dans la configuration rendue. La couleur de la pastille est celle du logo du fournisseur, et le générateur dit d'où chacune vient.
 
-Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs), et ce catalogue n'en garde pas de copie. Celles que le modèle de configuration fixe à une entrée, `rpm`, `tpm` et `rpd`, sont dans le tableau des modèles.
+Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs) et additionnées dans [la capacité gratuite](#capacité-gratuite). Celles que le modèle de configuration fixe à une entrée, `rpm`, `tpm` et `rpd`, sont dans le tableau des modèles.
 
 | Fournisseur | Variable de la clé |
 | --- | --- |
@@ -596,7 +632,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (316 entrées)</summary>
+<summary>Le tableau des modèles (311 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -651,9 +687,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `particle-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `xhigh` | 1 048 576 | 943 718 | — | — | — |
 | `ernie-5-5-flash-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `high` | 1 024 000 | 921 600 | — | — | — |
 | `lfm-3-1-7b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 8 192 | — | — | — |
-| `dots-3-note-preview-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 512 000 | 460 800 | — | — | — |
 | `flint-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 262 144 | 235 929 | — | — | — |
-| `ling-3-2-flash-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 1 048 576 | 262 144 | — | — | — |
 | `nemotron-3-embed-1b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nemotron-3-5-embed-1b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nemotron-3-5-embed-8b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
@@ -696,10 +730,8 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `beam-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 1 048 576 | 131 072 | — | — | — |
 | `flint-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 262 144 | 235 929 | — | — | — |
 | `glyph-cluster-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 256 000 | 256 000 | — | — | — |
-| `dots-3-note-preview-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 512 000 | 460 800 | — | — | — |
 | `kilo-auto-free` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 256 000 | 32 768 | — | — | — |
 | `kilo-openrouter-free` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 200 000 | — | — | — | — |
-| `ling-3-2-flash-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 1 048 576 | 262 144 | — | — | — |
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash`, `Auto-Code` | — | 1 048 576 | 262 144 | — | — | — |
 | `qwen3-5-397b-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash`, `Auto-Code` | — | 262 144 | 262 144 | — | — | — |
 | `gpt-oss-120b-ovh` | ![OVHcloud](https://img.shields.io/badge/OVHcloud-000E9C) OVHcloud | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash`, `Auto-Code` | — | 131 072 | 131 072 | — | — | — |
@@ -734,7 +766,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nemotron-reasoning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | `max` | 131 072 | 20 480 | — | — | — |
 | `nemotron-lightning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 65 536 | — | — | — |
 | `gemma-4-31b-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `high` | 262 144 | 8 192 | — | — | — |
-| `ling-3-1-flash-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 262 144 | 32 768 | — | — | — |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 1 048 576 | — | — | — | — |
 | `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | défaut : high | 1 048 576 | — | — | — | — |
 | `nemotron-ultra-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 1 048 576 | — | — | — | — |
@@ -931,7 +962,7 @@ Les chiffres sont ceux d'Artificial Analysis et d'Epoch AI : l'enregistrement et
 Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark data, CC BY 4.0.
 
 <details>
-<summary>Le tableau des scores (146 entrées)</summary>
+<summary>Le tableau des scores (145 entrées)</summary>
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -987,7 +1018,6 @@ Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark dat
 | `nemotron-reasoning-requesty` | `nemotron-3-nano-omni-30b-a3b` (`max`) | — | — | — | — | — |
 | `nemotron-lightning-requesty` | `nemotron-3-5-lightning` | 5,5 | 10,27 | — | — | — |
 | `gemma-4-31b-requesty` | `gemma-4-31b` (`reasoning`) | 4,4 | 32,13 | `Gemma 4 31B IT` | 144,2 | — |
-| `ling-3-1-flash-requesty` | `ling-3-1-flash` | 29,7 | — | — | — | — |
 | `kimi-k3-1-pro-nvidia` | `kimi-k3-1-pro` | 46,6 | 149,76 | `Kimi K3.1 Pro` | 161,11 | — |
 | `mistral-large-4-nvidia` | `mistral-large-4` (`high`) | 26,1 | 53,04 | `Mistral Large 4` | 154,6 | — |
 | `nemotron-ultra-nvidia` | `nvidia-nemotron-3-ultra-550b-a55b` | 11,8 | 3,71 | `Nemotron 3 Ultra` | 147 | — |

@@ -6937,12 +6937,30 @@ def propose_name(provider, identifier, taken):
     return name
 
 
+# What an entry carries so that its client makes one attempt and not three: the template's header says why, and
+# check_compose_template.py refuses an entry without it. An "openai/" entry sets "max_retries: 0"; "nvidia_nim/" and
+# "zai/" also list it in "allowed_openai_params", a workaround for LiteLLM dropping it for them.
+NO_CLIENT_RETRIES = "max_retries: 0"
+RETRIES_LET_THROUGH = 'allowed_openai_params: ["max_retries"]'
+RETRIES_FILTERED_PREFIXES = ("nvidia_nim/", "zai/")
+
+
+def client_retries_off(model, lead):
+    """The lines that turn the client's own retries off, for a "model:" value that goes through one."""
+    if model.startswith("openai/"):
+        return [lead + NO_CLIENT_RETRIES]
+    if model.startswith(RETRIES_FILTERED_PREFIXES):
+        return [lead + NO_CLIENT_RETRIES, lead + RETRIES_LET_THROUGH]
+    return []
+
+
 def snippet(provider, identifier, basis, name):
+    model = litellm_id(provider, identifier)[0]
     lines = ["  - model_name: %s" % name,
              "    model_info:",
              "      access_groups: %s" % access_groups_text(provider),
              "    litellm_params:",
-             "      model: %s" % litellm_id(provider, identifier)[0]]
+             "      model: %s" % model] + client_retries_off(model, "      ")
     if basis["api_base"]:
         lines.append('      api_base: "%s"' % basis["api_base"])
     if provider in KEYLESS_GATEWAYS:
@@ -7811,12 +7829,13 @@ def addition_block(kind, date, item, anchor):
              "%s- model_name: %s" % (lead, item["name"]), "%s  model_info:" % lead]
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
+    model = addition_model(item["provider"], item["id"], usage)
     block.append("%s    access_groups: %s" % (lead, access_groups_text(item["provider"], usage)))
     for field in SHEET_FIELDS:
         if field in item.get("sheet", {}):
             block.append("%s    %s: %s" % (lead, field, sheet_value(item["sheet"][field])))
     block += ["%s  litellm_params:" % lead,
-              "%s    model: %s" % (lead, addition_model(item["provider"], item["id"], usage))]
+              "%s    model: %s" % (lead, model)] + client_retries_off(model, lead + "    ")
     if anchor["fields"].get("api_base") is not None:
         block.append('%s    api_base: "%s"' % (lead, anchor["fields"]["api_base"]))
     if item["provider"] in KEYLESS_GATEWAYS:

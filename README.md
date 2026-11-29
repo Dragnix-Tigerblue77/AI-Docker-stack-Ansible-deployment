@@ -25,6 +25,8 @@ ce qui permet à un appelant de l'installer directement, par Galaxy ou par un su
 checkout résolu comme le rôle lui-même -- sans une couche de dossier en plus qui n'existe que pour ce
 dépôt et que personne d'autre n'a de raison de reproduire.
 
+Ce que la pile offre gratuitement, additionné fournisseur par fournisseur, est dans la [capacité gratuite du catalogue](docs/CATALOG.md#capacité-gratuite).
+
 ## Sommaire
 
 - [Ce que déploie le stack](#-ce-que-déploie-le-stack)
