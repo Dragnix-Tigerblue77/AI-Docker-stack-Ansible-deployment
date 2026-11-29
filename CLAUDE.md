@@ -600,6 +600,15 @@ own logic, and a cap over a whole job or check only cancels work that is merely 
 computes carries none. A gateway entry's `timeout` follows the same rule: it guards against a provider
 that never answers, and a change that makes a model slower raises it in the same pull request.
 
+**Documents are written for a human to read.** `README.md` stays short: what the stack deploys, how to
+call the role, and where to read the rest. Reference material lives in `docs/`, one subject per file,
+and every page uses what GitHub renders to be read rather than scrolled: alerts (`> [!NOTE]` and its
+siblings), tables, Mermaid diagrams, `<details>` around the long parts of a reference, and the provider
+badges of `PROVIDER_COLOURS` in `generate_catalog.py`, whose colours `generate_catalog.py --check`
+holds. A wall of prose is no document. The reason is that a long page is not read, and what is not
+read is not kept true: the sentence that has gone stale sits in the part nobody opens. The maintainer
+asked for it on 2026-11-29.
+
 **Comments say why, once, and briefly.** A comment states what the code cannot, the reason, in a
 line or two; how it was found out belongs in the commit message and the issue, not above the line.
 The comment density of the surrounding code is not a reason to match it. The line
