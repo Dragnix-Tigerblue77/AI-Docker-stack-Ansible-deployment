@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+# EXPECTED: 0
+---
+# A router as the template renders it: its alias calls its head, and its cascade, without that head, holds the
+# same account's next model, then a backend that needs no key.
+model_list:
+  - model_name: gen-chat
+    litellm_params:
+      model: provider/identifier
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gen-chat-second
+    litellm_params:
+      model: provider/other
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: local
+    litellm_params:
+      model: openai/auto
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+router_settings:
+  fallbacks:
+    - Auto-Flash:
+        - gen-chat-second
+        - local
+  model_group_alias:
+    "Auto-Flash": "gen-chat"

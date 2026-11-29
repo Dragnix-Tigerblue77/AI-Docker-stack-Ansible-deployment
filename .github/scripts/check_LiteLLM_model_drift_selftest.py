@@ -2049,6 +2049,8 @@ def run_apply_cases():
 
 # A template with a "head" table, as the real one has: two routers, four providers, a cascade that
 # starts on one provider and puts another's models twice, and two models that answer whatever the keys.
+# Each cascade is written head first and rendered without its head, through the filter the real one
+# wraps it in.
 HEAD_TEMPLATE = """\
 {% set has = {
   'Gemini': Artificial_Intelligence_LiteLLM_Gemini_API_key is string and Artificial_Intelligence_LiteLLM_Gemini_API_key | length > 0,
@@ -2111,6 +2113,7 @@ model_list:
 router_settings:
   fallbacks:
 {% if head['router'] %}
+{% filter replace('    - router:\\n        - ' ~ head['router'] ~ '\\n', '    - router: []\\n') | replace(': []\\n        - ', ':\\n        - ') %}
     - router:
 {% if has.Gemini %}
         - gem-one
@@ -2126,8 +2129,10 @@ router_settings:
 {% endif %}
         - local-a
         - local-b
+{% endfilter %}
 {% endif %}
 {% if head['lite'] %}
+{% filter replace('    - lite:\\n        - ' ~ head['lite'] ~ '\\n', '    - lite: []\\n') | replace(': []\\n        - ', ':\\n        - ') %}
     - lite:
 {% if has.Gemini %}
         - gem-lite
@@ -2135,6 +2140,7 @@ router_settings:
 {% if has.Mistral %}
         - small
 {% endif %}
+{% endfilter %}
 {% endif %}
   model_group_alias:
 {% if head['router'] %}
@@ -2159,6 +2165,8 @@ def head_row(*terms, default="local-a"):
     return "  'router': %s%s,\n" % (chain, "'%s'" % default if default else "false")
 
 
+GEM_ONE = ('  - model_name: gem-one\n    litellm_params:\n      model: gemini/gemini-9-one\n'
+           '      api_key: "os.environ/GEMINI_API_KEY_SELFTEST"\n\n')
 FREE_ONE = head_entry("free-one", "openrouter/vendor/one:free", "OPENROUTER")
 FREE_TWO = head_entry("free-two", "openrouter/vendor/two:free", "OPENROUTER")
 LARGE = head_entry("large", "mistral/vendor/large", "MISTRAL")
@@ -2190,6 +2198,12 @@ HEAD_CASES = (
      [(LOCAL_A, ""), ("        - local-a\n", ""),
       (HEAD_ROW_ROUTER, head_row(("gem-one", "Gemini"), ("free-one", "OpenRouter"), ("large", "Mistral"),
                                  default="local-b"))],
+     {}),
+    ("the head of the file rendered with every key goes: the alias moves to the next member and the template "
+     "takes that one out of the cascade it renders",
+     (), [("gemini", "gemini-9-one", "retired")],
+     [(GEM_ONE, ""), ("{% if has.Gemini %}\n        - gem-one\n{% endif %}\n", "{% if has.Gemini %}\n{% endif %}\n"),
+      (HEAD_ROW_ROUTER, head_row(("free-one", "OpenRouter"), ("large", "Mistral")))],
      {}),
     ("two deletions together write the row once, from what both leave",
      (), [("openrouter", "vendor/one:free", "retired"), ("mistral", "vendor/large", "retired")],
@@ -2234,7 +2248,7 @@ def run_head_cases():
                 if not isinstance(document, dict):
                     why = "the result does not render when only %s given" % given_text(given)
                 elif alias_drift(document):
-                    why = "an alias is off its cascade's first member when only %s given" % given_text(given)
+                    why = "an alias calls a model its cascade holds too when only %s given" % given_text(given)
                 if why:
                     break
         if why is None:

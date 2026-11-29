@@ -105,7 +105,7 @@ Ce que ça change, en clair :
 
 ## Les routeurs
 
-Dans chaque tableau, « Niveau » dit ce que fixe le gabarit : un niveau entre apostrophes inversées s'il en fixe un, sinon « défaut du fournisseur » ou « non fixé », suivi de la raison. « Indice » et « Délai » sont ceux du niveau où l'entrée est appelée, « (estimé) » marquant un indice tiré de l'indice de capacités d'Epoch AI faute d'indice d'Artificial Analysis. Un tiret veut dire qu'aucun chiffre ne s'applique.
+Dans chaque tableau, le rang 1 est la tête du routeur : son alias l'appelle, et la cascade que LiteLLM reçoit commence au rang 2, sans elle. Le gabarit écrit la tête en premier dans la cascade et l'en retire au rendu, parce que LiteLLM rappelle une seconde fois une tête qui a échoué quand sa cascade la tient aussi ([BerriAI/litellm#54968](https://github.com/BerriAI/litellm/issues/54968)) : c'est un contournement, à retirer quand LiteLLM sera corrigé. Sans la clé de son fournisseur, la tête est le premier membre qui reste, et c'est lui que l'alias appelle et que le rendu retire. « Niveau » dit ce que fixe le gabarit : un niveau entre apostrophes inversées s'il en fixe un, sinon « défaut du fournisseur » ou « non fixé », suivi de la raison. « Indice » et « Délai » sont ceux du niveau où l'entrée est appelée, « (estimé) » marquant un indice tiré de l'indice de capacités d'Epoch AI faute d'indice d'Artificial Analysis. Un tiret veut dire qu'aucun chiffre ne s'applique.
 
 `Auto` n'a pas de tableau : il n'a aucun membre à lui. C'est une entrée qui choisit, pour chaque requête, entre `Auto-Flash-Lite` (niveau `SIMPLE`), `Auto-Flash` (`MEDIUM`) et `Auto-Pro` (`COMPLEX` et `REASONING`) par le classement heuristique de LiteLLM, et la cascade qui s'applique ensuite est celle du routeur choisi, décrite ci-dessous. Elle ne change aucune cascade, et le [README](GATEWAY.md#choisir-à-la-place-du-client--le-routeur-auto) dit comment elle se comporte.
 
@@ -118,7 +118,7 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. Raisonnement long, le temps n'est
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 50,8 | 21,5 s | palier provisoire : `xhigh`, le niveau le plus haut du modèle, est refusé par la version stable de LiteLLM pour les modèles `gemini/`, et revient dès qu'une version stable l'accepte ; indice et délai du niveau `high` (Artificial Analysis, lus le 2026-11-21) ; garde l'attente de 180 s prévue pour `xhigh` (76 s de délai médian à ce niveau) |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 50,8 | 21,5 s | palier provisoire : `xhigh`, le niveau le plus haut du modèle, est refusé par la version stable de LiteLLM pour les modèles `gemini/`, et revient dès qu'une version stable l'accepte ; indice et délai du niveau `high` (Artificial Analysis, lus le 2026-11-21) ; garde l'attente de 180 s prévue pour `xhigh` (76 s de délai médian à ce niveau) |
 | 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] NVIDIA | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 46,5 | 155,1 s | deuxième meilleur indice, mais 155 s en moyenne avant la première réponse, au-delà des 90 s de patience : point ouvert |
 | 3 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 30,8 | 28,1 s | niveau le plus haut du modèle, compté à la requête ; 28,1 s, sous l'attente du routeur |
 | 4 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 30,8 (estimé) | — | jumeau de `gemini-3-8-flash` : son point d'accès route vers ce modèle et son compteur n'est pas établi, d'où une place juste derrière lui |
@@ -165,7 +165,7 @@ Tête : `gemini-4-hydrogen`, au niveau `high`, comme `Auto-Pro`. L'assistant de 
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 50,8 | 21,5 s | palier provisoire : `xhigh`, le niveau le plus haut du modèle, est refusé par la version stable de LiteLLM pour les modèles `gemini/`, et revient dès qu'une version stable l'accepte ; indice et délai du niveau `high` (Artificial Analysis, lus le 2026-11-21) ; garde l'attente de 180 s prévue pour `xhigh` (76 s de délai médian à ce niveau) |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 50,8 | 21,5 s | palier provisoire : `xhigh`, le niveau le plus haut du modèle, est refusé par la version stable de LiteLLM pour les modèles `gemini/`, et revient dès qu'une version stable l'accepte ; indice et délai du niveau `high` (Artificial Analysis, lus le 2026-11-21) ; garde l'attente de 180 s prévue pour `xhigh` (76 s de délai médian à ce niveau) |
 | 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] NVIDIA | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 46,5 | 155,1 s | deuxième place gardée du gabarit : à 1 point par seconde il serait bien plus bas, et 155 s dépassent les 90 s de patience : point ouvert |
 | 3 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 30,8 | 28,1 s | niveau le plus haut du modèle, compté à la requête ; 28,1 s, sous l'attente du routeur |
 | 4 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 30,8 (estimé) | — | jumeau de `gemini-3-8-flash` : son point d'accès route vers ce modèle et son compteur n'est pas établi, d'où une place juste derrière lui |
@@ -288,7 +288,7 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `gemini-3-5-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 11,7 | 4,6 s | score -2,1 (indice 11,7 moins 3 fois 4,6 s) : le meilleur des membres qui ont leur propre quota ; 500 requêtes par jour, le sien |
+| 1 (tête) | `gemini-3-5-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 11,7 | 4,6 s | score -2,1 (indice 11,7 moins 3 fois 4,6 s) : le meilleur des membres qui ont leur propre quota ; 500 requêtes par jour, le sien |
 | 2 | `gemini-3-1-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 6,2 | 3,2 s | score -3,4 (indice 6,2 moins 3 fois 3,2 s) ; 500 requêtes par jour, le sien |
 | 3 | `lfm-3-1-7b-free` | ![OpenRouter][badge-OpenRouter] OpenRouter (:free) | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 13,8 s | score -35,3 (indice 6,0 moins 3 fois 13,8 s) |
 | 4 | `lfm-3-1-7b-kilo` | ![Kilo][badge-Kilo] Kilo Gateway | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 13,8 s | score -35,3 (indice 6,0 moins 3 fois 13,8 s) ; même modèle que `lfm-3-1-7b-free` chez un autre fournisseur |
@@ -368,7 +368,7 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. Classé par position de code (Epo
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 50,8 | 9 % | 21,5 s | palier provisoire : `xhigh`, le niveau le plus haut du modèle, est refusé par la version stable de LiteLLM pour les modèles `gemini/`, et revient dès qu'une version stable l'accepte ; indice et délai du niveau `high` (Artificial Analysis, lus le 2026-11-21) ; garde l'attente de 180 s prévue pour `xhigh` (76 s de délai médian à ce niveau) |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 50,8 | 9 % | 21,5 s | palier provisoire : `xhigh`, le niveau le plus haut du modèle, est refusé par la version stable de LiteLLM pour les modèles `gemini/`, et revient dès qu'une version stable l'accepte ; indice et délai du niveau `high` (Artificial Analysis, lus le 2026-11-21) ; garde l'attente de 180 s prévue pour `xhigh` (76 s de délai médian à ce niveau) |
 | 2 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 30,8 | 17 % | 28,1 s | niveau le plus haut du modèle, compté à la requête ; 28,1 s, sous l'attente du routeur |
 | 3 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 30,8 (estimé) | 46 % | — | jumeau de `gemini-3-8-flash` : son point d'accès route vers ce modèle et son compteur n'est pas établi, d'où une place juste derrière lui |
 | 4 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] NVIDIA | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 27,8 | 68 % | 87,3 s | indice 27,8 en 87,3 s |
@@ -405,7 +405,7 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. La cascade de `Auto-Code` sans le
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 50,8 | 9 % | 21,5 s | palier provisoire : `xhigh`, le niveau le plus haut du modèle, est refusé par la version stable de LiteLLM pour les modèles `gemini/`, et revient dès qu'une version stable l'accepte ; indice et délai du niveau `high` (Artificial Analysis, lus le 2026-11-21) ; garde l'attente de 180 s prévue pour `xhigh` (76 s de délai médian à ce niveau) |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 50,8 | 9 % | 21,5 s | palier provisoire : `xhigh`, le niveau le plus haut du modèle, est refusé par la version stable de LiteLLM pour les modèles `gemini/`, et revient dès qu'une version stable l'accepte ; indice et délai du niveau `high` (Artificial Analysis, lus le 2026-11-21) ; garde l'attente de 180 s prévue pour `xhigh` (76 s de délai médian à ce niveau) |
 | 2 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 30,8 | 17 % | 28,1 s | niveau le plus haut du modèle, compté à la requête ; 28,1 s, sous l'attente du routeur |
 | 3 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 30,8 (estimé) | 46 % | — | jumeau de `gemini-3-8-flash` : son point d'accès route vers ce modèle et son compteur n'est pas établi, d'où une place juste derrière lui |
 | 4 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] NVIDIA | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 27,8 | 68 % | 87,3 s | indice 27,8 en 87,3 s |
@@ -432,7 +432,7 @@ Tête : `aion-3-5-aion-labs`. Les modèles routés d'Aion Labs et eux seuls, dan
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `aion-3-5-aion-labs` | ![Aion Labs][badge-Aion_Labs] Aion Labs | au jeton, quota du compte | défaut du fournisseur | — | — | le plus récent et le plus grand : famille GLM, 262 144 jetons de contexte ; aucun chiffre publié |
+| 1 (tête) | `aion-3-5-aion-labs` | ![Aion Labs][badge-Aion_Labs] Aion Labs | au jeton, quota du compte | défaut du fournisseur | — | — | le plus récent et le plus grand : famille GLM, 262 144 jetons de contexte ; aucun chiffre publié |
 | 2 | `aion-3-5-mini-aion-labs` | ![Aion Labs][badge-Aion_Labs] Aion Labs | au jeton, quota du compte | défaut du fournisseur | — | — | son petit frère, même contexte ; aucun chiffre publié |
 | 3 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs][badge-Aion_Labs] Aion Labs | au jeton, quota du compte | défaut du fournisseur : ne réfléchit pas | — | — | variante de Llama 3.1 8B, la seule qui ne raisonne pas et ne prend pas les appels d'outils, 32 768 jetons de contexte ; aucun chiffre publié |
 
@@ -442,7 +442,7 @@ Tête : `claude-fable-5-2-anthropic`. La dernière version de chaque gamme d'Ant
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `claude-fable-5-2-anthropic` | ![Anthropic][badge-Anthropic] Anthropic | au jeton, sur le crédit du compte (8 $ / 40 $ le million) | défaut du fournisseur (high, réflexion toujours active) | 65,2 (estimé) | — | dernier Fable ; indice de capacités d'Epoch AI 173,4, le plus haut ; le modèle d'Anthropic pour le raisonnement exigeant et les longues tâches d'agent |
+| 1 (tête) | `claude-fable-5-2-anthropic` | ![Anthropic][badge-Anthropic] Anthropic | au jeton, sur le crédit du compte (8 $ / 40 $ le million) | défaut du fournisseur (high, réflexion toujours active) | 65,2 (estimé) | — | dernier Fable ; indice de capacités d'Epoch AI 173,4, le plus haut ; le modèle d'Anthropic pour le raisonnement exigeant et les longues tâches d'agent |
 | 2 | `claude-opus-5-5-anthropic` | ![Anthropic][badge-Anthropic] Anthropic | au jeton, sur le crédit du compte (4 $ / 20 $ le million) | défaut du fournisseur (medium, réflexion toujours active) | 54,0 (estimé) | — | dernier Opus ; indice de capacités 168,67 ; le modèle par lequel Anthropic conseille de commencer |
 | 3 | `claude-sonnet-5-5-anthropic` | ![Anthropic][badge-Anthropic] Anthropic | au jeton, sur le crédit du compte (2 $ / 10 $ le million) | défaut du fournisseur (high, réflexion active par défaut) | 49,0 (estimé) | — | dernier Sonnet ; indice de capacités 166,6 |
 | 4 | `claude-haiku-5-5-anthropic` | ![Anthropic][badge-Anthropic] Anthropic | au jeton, sur le crédit du compte (0,10 $ / 0,50 $ le million jusqu'à 100 000 jetons de demande, cinq fois plus au-delà) | défaut du fournisseur (medium, réflexion active par défaut) | 34,2 (estimé) | — | dernier Haiku ; indice de capacités 160,33 ; le plus rapide d'Anthropic |
