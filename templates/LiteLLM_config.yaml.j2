@@ -655,7 +655,7 @@ model_list:
   - model_name: codestral
     model_info:
       access_groups: ["LLM", "Private-Data", "Claude-Code"]
-      max_input_tokens: 128000
+      max_input_tokens: 256000
       supports_vision: false
     litellm_params:
       model: mistral/codestral-latest
@@ -664,7 +664,7 @@ model_list:
   - model_name: codestral-2508
     model_info:
       access_groups: ["LLM", "Private-Data", "Claude-Code"]
-      max_input_tokens: 128000
+      max_input_tokens: 256000
       supports_vision: false
     litellm_params:
       model: mistral/codestral-2508
@@ -718,7 +718,7 @@ model_list:
   - model_name: ministral-3b
     model_info:
       access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
+      max_input_tokens: 131072
       supports_vision: true
     litellm_params:
       model: mistral/ministral-3b-2512
@@ -980,7 +980,7 @@ model_list:
   - model_name: deepseek-v4-pro-direct
     model_info:
       access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
-      max_input_tokens: 1000000
+      max_input_tokens: 1048576
       max_output_tokens: 393216
       supports_vision: false
     litellm_params:
@@ -990,7 +990,7 @@ model_list:
   - model_name: deepseek-flash-direct
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1000000
+      max_input_tokens: 1048576
       max_output_tokens: 393216
       supports_vision: true
     litellm_params:
@@ -1112,7 +1112,7 @@ model_list:
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
       max_input_tokens: 1048576
-      max_output_tokens: 131072
+      max_output_tokens: 943718
       supports_vision: true
     litellm_params:
       model: openrouter/particle-ai/particle-1:free
@@ -1814,7 +1814,7 @@ model_list:
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
       max_input_tokens: 1048576
-      max_output_tokens: 131072
+      max_output_tokens: 943718
       supports_vision: true
     litellm_params:
       model: openai/particle-ai/particle-1:free
