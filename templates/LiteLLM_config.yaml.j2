@@ -4220,6 +4220,22 @@ model_list:
       model: vercel_ai_gateway/mistral/mistral-small
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-11-29: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: qwen3-vl-235b-a22b-instruct-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/alibaba/qwen3-vl-235b-a22b-instruct
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-11-29: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: inkling-2-mini-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/thinkingmachines/inkling-2-mini
+      litellm_credential_name: "vercel-ai-gateway"
+
   # The embedding models of the free tier, reached by name alone and in no cascade, since the vectors of two models
   # are not comparable (LiteLLM's provider calls Vercel's embeddings endpoint, read in its source). The vectors of a
   # model are paid for out of the same credit as the chat entries above, and the data policy of each is its
@@ -5244,6 +5260,12 @@ router_settings:
         - ministral-3b
 {% endif %}
         - omniroute-free-fast
+{% if has.Vercel_AI_Gateway %}
+        - qwen3-vl-235b-a22b-instruct-vercel
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - inkling-2-mini-vercel
+{% endif %}
 {% endif %}
 
     # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models.
