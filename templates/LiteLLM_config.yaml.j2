@@ -261,6 +261,12 @@ model_list:
   # Code always sends one. The entries of one model draw on the same quota, which is why "Auto-Flash-Lite",
   # whose members should not spend the quota "Auto-Pro" and "Auto-Flash" need, holds its own last.
   #
+  # STOPGAP, not the level this entry is meant to have: it is set to "high" because the gateway's image floats
+  # and its current stable release of LiteLLM refuses "xhigh" on a "gemini/" model ("Invalid reasoning_effort"),
+  # so every call to the entry was rejected before it left the gateway. The fix is released upstream only in a
+  # release candidate; "xhigh", the highest level Hydrogen takes, comes back once a stable release carries it. The
+  # name stays unsuffixed, since "high" is now the highest level the entry is called at.
+  #
   # Xhigh, the highest level Hydrogen takes, is slower to answer than the router waits: Artificial Analysis
   # (read 2026-11-21) gives it 47 s on average to the first answer token and 76 s in the median, so the entry
   # waits 180 s for that token, more than twice the median, and 240 s for a whole answer that is not streamed,
@@ -278,7 +284,7 @@ model_list:
       rpm: 5
       tpm: 250000
       rpd: 20
-      reasoning_effort: xhigh
+      reasoning_effort: high
       stream_timeout: 180
       timeout: 240
 
