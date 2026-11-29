@@ -46,16 +46,19 @@ name: LiteLLM model drift
 # request proposes or deletes it. A retirement is announced weeks ahead (Groq gave four weeks for
 # Compound, announced 2026-08-24 and shut 2026-09-21) but not always where an API carries it, and the
 # run sees a model gone within a day: a cascade one entry shorter for that day, since a refused call
-# only moves the request on. At 04:17 in Paris, winter and summer alike since the crons name that time
-# zone, off the top of the hour, when every scheduled workflow on GitHub starts at once, and ready
-# before the stack is used, from 17:00 to 22:00 on weekdays and from 10:00 to 22:00 at weekends and on
-# holidays. All three attempts fall on one day in UTC as well, which the gate counts its day in.
+# only moves the request on. At 03:17 UTC, which is 04:17 in Paris in winter and 05:17 in summer, off the
+# top of the hour, when every scheduled workflow on GitHub starts at once, and ready before the stack is
+# used, from 17:00 to 22:00 on weekdays and from 10:00 to 22:00 at weekends and on holidays. The crons are
+# in UTC because the "timezone" key GitHub documents for them was not applied: the runs fired at 12:17,
+# 14:17 and 16:17 UTC, which is 04:17, 06:17 and 08:17 in US Pacific time, not in Paris. All three
+# attempts fall on one day in UTC, which the gate counts its day in.
 #
-# Two retries, the same day at 06:17 and 08:17 in Paris, for a catalogue that could not be
+# Two retries, the same day at 05:17 and 07:17 UTC, for a catalogue that could not be
 # read: a provider's incident, a network error or a rate limit usually passes within hours, and an
 # issue for every one of them would teach a person to ignore the issue. A retry runs the whole
 # pipeline only when the attempt before it ended with a catalogue it could not read (a request that
-# failed, the catalogue of a provider with a key that did not answer); otherwise its "gate" job ends
+# failed, the catalogue of a provider with a key that did not answer, or a read job that ended
+# without saying); otherwise its "gate" job ends
 # within seconds having done nothing, so a healthy day costs one run and two of a few seconds. The
 # issue is opened, or updated, only by the third attempt, when a catalogue is still unreadable: it
 # names the providers, the class of each one's HTTP status (never a key, never an answer) and the
@@ -70,9 +73,12 @@ name: LiteLLM model drift
 # "...-unreadable", kept one day: the gate lists the artifacts of the day's earlier scheduled runs
 # with a read-only token and reads no content, so neither a key nor a model's text can travel that
 # way. A variable or a cache would need a token that writes, or would be read back by a job that runs
-# code. An attempt that left no outcome (skipped, cancelled, crashed, or never started by GitHub) is
-# passed over and the one before it decides; with none before it, nothing is tried again, and the
-# run that left none shows why.
+# code. An attempt whose "read" job ended cancelled, timed out or failed with no artifact (the job's
+# own timeout, a crash of the script, a runner lost) has not read a catalogue either, and counts as
+# "unreadable": the job list of the run says so, again with the read-only token. The one failure that
+# does not is the model list itself being unreadable, which a retry cannot cure. An attempt that left
+# no outcome otherwise (skipped, or never started by GitHub) is passed over and the one before it
+# decides; with none before it, nothing is tried again, and the run that left none shows why.
 #
 # Three jobs, because no job may both hold a write token and run code nobody has reviewed yet -- the
 # rule "dependabot-auto-merge.yml" is built on. A freshly bumped PyYAML or Jinja2 is such code:
@@ -317,12 +323,9 @@ on:
   # The first attempt, then the two retries; the gate numbers them in this order, from its
   # SCHEDULES, which "check_drift_publish_guard.py" holds equal to this list.
   schedule:
-    - cron: "17 4 * * *"
-      timezone: "Europe/Paris"
-    - cron: "17 6 * * *"
-      timezone: "Europe/Paris"
-    - cron: "17 8 * * *"
-      timezone: "Europe/Paris"
+    - cron: "17 3 * * *"
+    - cron: "17 5 * * *"
+    - cron: "17 7 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -359,17 +362,23 @@ jobs:
         env:
           # The crons of "on.schedule", in their order: the place of the one that fired is the attempt.
           SCHEDULES: |
-            17 4 * * *
-            17 6 * * *
-            17 8 * * *
+            17 3 * * *
+            17 5 * * *
+            17 7 * * *
           # The "read" job names the artifact it uploads this, followed by "read" or "unreadable".
           OUTCOME_PREFIX: LiteLLM-model-drift-outcome-
+          # That job's name, and the name of its step that fails on a model list nobody can read:
+          # "check_drift_publish_guard.py" holds both equal to the job and the step below.
+          READ_JOB: read the providers' catalogues
+          MODEL_LIST_STEP: Stop when the model list itself could not be read
         with:
           script: |
             // BEGIN gate
             // Whether this attempt has anything to do, from what GitHub lists and nothing else: the
             // cron that fired, and the names of the artifacts of the day's earlier scheduled runs. A
-            // retry runs when the latest of them that recorded an outcome recorded "unreadable".
+            // retry runs when the latest of them that recorded an outcome recorded "unreadable". A run
+            // whose "read" job ended without an outcome, cancelled, timed out or failed, recorded one
+            // too: it could not read the catalogues.
             // "check_drift_publish_guard.py" plays this code against made-up days; keep the markers.
             const { owner, repo } = context.repo;
             const prefix = process.env.OUTCOME_PREFIX;
@@ -410,7 +419,13 @@ jobs:
             for (const run of before) {
               const { data } = await github.rest.actions.listWorkflowRunArtifacts({ owner, repo, run_id: run.id, per_page: 100 });
               const names = data.artifacts.map((artifact) => artifact.name).filter((name) => name.startsWith(prefix));
-              const outcome = names.length === 1 ? names[0].slice(prefix.length) : null;
+              let outcome = names.length === 1 ? names[0].slice(prefix.length) : null;
+              if (names.length === 0) {
+                const { data: listedJobs } = await github.rest.actions.listJobsForWorkflowRun({ owner, repo, run_id: run.id, per_page: 100 });
+                const read = listedJobs.jobs.find((job) => job.name === process.env.READ_JOB);
+                const brokenModelList = (read?.steps ?? []).some((step) => step.name === process.env.MODEL_LIST_STEP && step.conclusion === 'failure');
+                if (read && ['cancelled', 'timed_out', 'failure'].includes(read.conclusion) && !brokenModelList) outcome = 'unreadable';
+              }
               if (['read', 'unreadable'].includes(outcome)) outcomes.push({ run, outcome });
             }
             if (outcomes.length === 0) {
@@ -434,7 +449,11 @@ jobs:
     needs: gate
     if: ${{ github.ref == 'refs/heads/main' && needs.gate.outputs.run == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # A guard against a hung run, not a budget: the script reads every provider's catalogue and the
+    # ranking sites one after another and has been seen to run past ten minutes, which cancelled the
+    # job before it uploaded the outcome the retries read, so no catalogue was read at all. The step
+    # prints how long the script took, so that this cap can be set from what it measures.
+    timeout-minutes: 60
     # The keys, and no write. Checking out needs to read.
     permissions:
       contents: read
@@ -512,6 +531,7 @@ jobs:
           out="$RUNNER_TEMP/drift"
           mkdir -p "$out"
           status=0
+          started=$SECONDS
           python3 .github/scripts/check_LiteLLM_model_drift.py --online --apply \
             --summary "$out/summary.md" \
             --unreadable "$out/unreadable.txt" \
@@ -522,6 +542,7 @@ jobs:
             --scores docs/catalog_scores.json \
             --proposals "$out/proposals" \
             --sheets "$out/sheets" || status=$?
+          echo "The drift check ran for $((SECONDS - started)) s and exited $status."
           if [ -f "$out/summary.md" ]; then
             {
               if [ "$EVENT" = schedule ]; then
