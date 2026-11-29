@@ -53,11 +53,15 @@ THE FREE CAPACITY
 -----------------
 The free quota of each provider is data in ".github/LiteLLM_free_quotas.yaml", taken from the providers' own pages with the
 day each was read; its header says how to keep it. The first section of the catalogue, "Capacité gratuite", adds it up
-against the rendered template: the totals a day, a week (seven days) and a month (thirty), a bar chart of the requests a
+against the rendered template: the totals a day, a week (seven days) and a month (thirty), a bar chart of the maximum of requests a
 day of each provider, and a row for each with its badge, its page and its day, under one dated line. A counter of an account
 or of an address counts once, and a counter of a model once for each model the template routes, with the figure of that
 model where the file gives one. A limit per minute or per hour counts as if the stack ran round the clock (1 440 minutes, 24
-hours), and where a counter has several the smallest holds. A monthly quota is shown as it is, a model with no figure is
+hours), and where a counter has several the smallest holds. Every figure is a maximum ("jusqu'à") and says how much of it
+is guaranteed (a quantity known with good certainty barring a change by the provider, not a commitment) and why the rest
+is variable: any limit the provider states for the account is guaranteed, a rate brought back to 24 hours included, and
+the file says "variable" only where its source says the figure may not be ours; of a token rate that the requests per day
+of the same model keep from being reached, only those requests times the model's context window are guaranteed. A monthly quota is shown as it is, a model with no figure is
 listed, and Cloudflare's neurons are told in tokens at the dearest input price of a routed model the pricing page gives,
 which makes the figure a floor. The date of the line is the newest day a page was read, never the day of the run.
 "--check" holds the file to its shape, the catalogue to what it gives, and the README and "docs/PROVIDERS.md" to a link
@@ -721,7 +725,13 @@ DAYS_PER_WEEK, DAYS_PER_MONTH = 7, 30
 ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 HTTPS_SOURCE = re.compile(r"https://[^\s/]+/\S*")
 DOCUMENT_SOURCE = re.compile(r"docs/(?P<file>[A-Za-z_]+\.md)#(?P<anchor>\S+)")
-ENTRY_KEYS = {"scope", "source", "read", "limits", "models", "neuron_prices", "note"}
+ENTRY_KEYS = {"scope", "source", "read", "limits", "models", "neuron_prices", "note", "certainty", "why"}
+CERTAINTIES = ("guaranteed", "variable")
+# What a limit is said to be where the file does not say: guaranteed, a limit the provider states for our account being
+# known with good certainty, a rate per minute or per hour brought back to 24 hours included.
+DERIVED_WHY = {"quota": "quota par %s que le fournisseur énonce", "rate": "débit par %s que le fournisseur énonce, ramené à 24 h"}
+CAP_WHY = ("débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, "
+           "variable au-delà")
 
 
 def day_is_valid(value):
@@ -754,9 +764,24 @@ def source_problem(source, repository):
     return None if match.group("anchor") in anchors else "its source has no heading %s" % match.group("anchor")
 
 
+def certainty_problem(where, holder):
+    """Why the certainty and the why of a limit or of an entry are not a pair of a known certainty and a sentence."""
+    if ("certainty" in holder) != ("why" in holder):
+        return "%s has a certainty without its why, or a why without its certainty" % where
+    if "certainty" in holder and holder["certainty"] not in CERTAINTIES:
+        return "%s has a certainty that is none of %s" % (where, ", ".join(CERTAINTIES))
+    if "why" in holder and not (isinstance(holder["why"], str) and holder["why"].strip()):
+        return "%s has an empty why" % where
+    return None
+
+
 def limit_problem(limit):
     if not isinstance(limit, dict) or limit.get("unit") not in UNITS:
         return "a limit has no unit among %s" % ", ".join(UNITS)
+    reason = certainty_problem("a limit", limit)
+    if reason:
+        return reason
+    limit = {key: value for key, value in limit.items() if key not in ("certainty", "why")}
     if limit["unit"] in ("none", "unknown"):
         return None if set(limit) == {"unit"} else "a limit of unit %s carries nothing but its unit" % limit["unit"]
     if set(limit) != {"unit", "amount", "period"}:
@@ -786,6 +811,9 @@ def entry_problems(name, entry, repository):
     reason = source_problem(entry["source"], repository)
     if reason:
         problems.append("%s: %s" % (name, reason))
+    reason = certainty_problem(name, entry)
+    if reason:
+        problems.append(reason)
     if "note" in entry and not (isinstance(entry["note"], str) and entry["note"].strip()):
         problems.append("%s has an empty note" % name)
     if "limits" in entry:
@@ -865,24 +893,49 @@ def limit_words(limit):
     return "%s %s par %s" % (number(limit["amount"]), UNIT_WORDS[limit["unit"]], PERIOD_WORDS[limit["period"]])
 
 
-def daily_figures(limits):
+def limit_certainty(limit, entry):
+    """(certainty, why) of a limit: its own, else its entry's, else what its period gives."""
+    for holder in (limit, entry):
+        if "certainty" in holder:
+            return holder["certainty"], holder["why"]
+    kind = "quota" if limit.get("period") in ("day", "month") else "rate"
+    return "guaranteed", DERIVED_WHY[kind] % PERIOD_WORDS[limit["period"]]
+
+
+def daily_figures(limits, entry):
     """What a counter allows in a day, for requests and for tokens: the smallest of its daily limit, its hourly one for
-    24 hours and its one a minute for 1 440 minutes, as {unit: (amount, whether a rate made it)}."""
+    24 hours and its one a minute for 1 440 minutes, as {unit: (amount, certainty, why, guaranteed amount)}, where the
+    certainty and the why are those of the limit that holds, and the guaranteed amount is the whole of it or nothing."""
     found = {}
     for limit in limits:
         if limit["unit"] in ("requests", "tokens") and limit["period"] in RATE_FACTORS:
             amount = limit["amount"] * RATE_FACTORS[limit["period"]]
             if limit["unit"] not in found or amount < found[limit["unit"]][0]:
-                found[limit["unit"]] = (amount, limit["period"] != "day")
+                certainty, why = limit_certainty(limit, entry)
+                found[limit["unit"]] = (amount, certainty, why, amount if certainty == "guaranteed" else 0)
     return found
 
 
+def context_windows(entries):
+    """{(provider, model): the smallest "max_input_tokens" of its entries}, for the models whose entry states one."""
+    windows = {}
+    for entry in entries:
+        info = entry.get("model_info") if isinstance(entry.get("model_info"), dict) else {}
+        key = (provider_of(entry), model_name(entry))
+        if key[0] is not None and compose.positive_int(info.get("max_input_tokens")):
+            windows[key] = min(windows.get(key, info["max_input_tokens"]), info["max_input_tokens"])
+    return windows
+
+
 def capacity(data, entries):
-    """The free capacity of each provider that has an entry, and the totals. A counter of an account or an address is
-    counted once and one of a model for each model the template routes; a model with no figure is listed. A rate counts
-    as the day it would fill if the stack ran round the clock, a monthly amount is kept as it is, and neurons are told in
-    tokens at the dearest price of a routed model that has one."""
+    """The free capacity of each provider that has an entry, and the totals, each as a maximum and the part of it that is
+    guaranteed. A counter of an account or an address is counted once and one of a model for each model the template
+    routes; a model with no figure is listed. A rate counts as the day it would fill if the stack ran round the clock,
+    but of a token rate that the model's own requests per day keep from being reached only those requests times the
+    model's context window are guaranteed and the rest is variable; a monthly amount is kept as it is, and neurons are told in tokens at the dearest price of a
+    routed model that has one."""
     routed = routed_models(entries)
+    windows = context_windows(entries)
     rows = []
     for name, entry in data["providers"].items():
         if name not in routed:
@@ -892,15 +945,23 @@ def capacity(data, entries):
         else:
             figures = [(None, entry["limits"])]
         total = {"requests": None, "tokens": None}
-        rate = {"requests": 0, "tokens": 0}
+        sure = {"requests": 0, "tokens": 0}
+        whys = {"requests": [], "tokens": []}
         apart, unknown, unlimited, unfigured = [], False, False, []
         for model, limits in figures:
             if limits is None:
                 unfigured.append(model)
                 continue
-            for unit, (amount, from_rate) in daily_figures(limits).items():
+            found = daily_figures(limits, entry)
+            if "tokens" in found and "requests" in found and (name, model) in windows:
+                bound = found["requests"][0] * windows[(name, model)]
+                if found["tokens"][0] > bound and found["tokens"][3]:
+                    found["tokens"] = (found["tokens"][0], "guaranteed", CAP_WHY, bound if found["requests"][3] else 0)
+            for unit, (amount, certainty, why, guaranteed) in found.items():
                 total[unit] = (total[unit] or 0) + amount
-                rate[unit] += amount if from_rate else 0
+                sure[unit] += guaranteed
+                if why not in whys[unit]:
+                    whys[unit].append(why)
             for limit in limits:
                 if limit["unit"] == "unknown":
                     unknown = True
@@ -916,16 +977,21 @@ def capacity(data, entries):
         if neurons and prices:
             dearest = max(prices, key=lambda model: (prices[model], model))
             tokens = neurons[0]["amount"] * 1000000 // prices[dearest]
+            certainty, why = limit_certainty(neurons[0], entry)
             total["tokens"] = (total["tokens"] or 0) + tokens
+            sure["tokens"] += tokens if certainty == "guaranteed" else 0
+            whys["tokens"].append(why)
             conversion = (neurons[0]["amount"], dearest, prices[dearest], len(prices))
+        if not (whys["requests"] or whys["tokens"]) and "why" in entry:
+            whys["requests"].append(entry["why"])
         rows.append({"name": name, "scope": entry["scope"], "models": len(figures), "unfigured": unfigured,
-                     "requests": total["requests"], "tokens": total["tokens"], "rate": rate, "conversion": conversion,
-                     "apart": apart, "unknown": unknown, "unlimited": unlimited, "source": entry["source"],
-                     "read": entry["read"], "note": entry.get("note")})
+                     "requests": total["requests"], "tokens": total["tokens"], "sure": sure, "whys": whys,
+                     "conversion": conversion, "apart": apart, "unknown": unknown, "unlimited": unlimited,
+                     "source": entry["source"], "read": entry["read"], "note": entry.get("note")})
     return {"rows": rows, "paid": list(data["paid"]),
             "requests": sum(row["requests"] or 0 for row in rows), "tokens": sum(row["tokens"] or 0 for row in rows),
-            "rate_requests": sum(row["rate"]["requests"] for row in rows),
-            "rate_tokens": sum(row["rate"]["tokens"] for row in rows),
+            "sure_requests": sum(row["sure"]["requests"] for row in rows),
+            "sure_tokens": sum(row["sure"]["tokens"] for row in rows),
             "read": max([row["read"] for row in rows], default=None)}
 
 
@@ -951,18 +1017,28 @@ def chart_top(value):
     return -(-value // scale) * scale
 
 
+def why_cell(row):
+    """The reasons of a row, each said once with the figures it explains: 'requêtes et jetons : ...'."""
+    grouped = {}
+    for unit, label in (("requests", "requêtes"), ("tokens", "jetons")):
+        for why in row["whys"][unit]:
+            grouped.setdefault(why, []).append(label)
+    if len(grouped) == 1 and not row["requests"] and not row["tokens"]:
+        return next(iter(grouped))
+    return " ; ".join("%s : %s" % (" et ".join(labels), why) for why, labels in grouped.items())
+
+
 def capacity_section(cap):
-    """The section of the catalogue, without its heading: the totals, a chart of the requests a day of each provider, a
-    row for each provider and the paid ones."""
+    """The section of the catalogue, without its heading: the totals as a maximum and its guaranteed part, a chart of the
+    maximum of requests a day of each provider, a row for each provider and the paid ones."""
     rows = cap["rows"]
     totals = table(("Mesure", "Par jour", "Par semaine (× %d)" % DAYS_PER_WEEK, "Par mois (× %d)" % DAYS_PER_MONTH),
                    [(label, total(cap[key]), total(cap[key] * DAYS_PER_WEEK), total(cap[key] * DAYS_PER_MONTH))
-                    for label, key in (("Requêtes", "requests"), ("Jetons", "tokens"),
-                                       ("dont requêtes issues d'un débit par minute ou par heure", "rate_requests"),
-                                       ("dont jetons issus d'un débit par minute ou par heure", "rate_tokens"))])
+                    for label, key in (("Requêtes, jusqu'à", "requests"), ("dont requêtes garanties", "sure_requests"),
+                                       ("Jetons, jusqu'à", "tokens"), ("dont jetons garantis", "sure_tokens"))])
     bars = sorted((row for row in rows if row["requests"]), key=lambda row: (-row["requests"], row["name"]))
     chart = "\n".join([
-        "```mermaid", "xychart-beta", '    title "Requêtes gratuites par jour et par fournisseur"',
+        "```mermaid", "xychart-beta", '    title "Requêtes gratuites par jour et par fournisseur, au maximum"',
         "    x-axis [%s]" % ", ".join('"%s"' % provider_label(row["name"]) for row in bars),
         '    y-axis "requêtes par jour" 0 --> %d' % chart_top(max(row["requests"] for row in bars)),
         "    bar [%s]" % ", ".join(str(row["requests"]) for row in bars), "```"]) if bars else ""
@@ -972,8 +1048,6 @@ def capacity_section(cap):
         if row["scope"] == "model":
             found.append("%d modèles routés%s" % (row["models"], ", dont %d sans chiffre" % len(row["unfigured"])
                                                    if row["unfigured"] else ""))
-        if row["rate"]["requests"] or row["rate"]["tokens"]:
-            found.append("un débit par minute ou par heure compte pour toute la journée")
         if row["conversion"]:
             neurons, model, price, priced = row["conversion"]
             found.append("%s « neurons » au prix d'entrée de `%s`, le plus cher des %d modèles routés qui en ont un "
@@ -990,21 +1064,39 @@ def capacity_section(cap):
             found.append(row["note"])
         return " ; ".join(found)
 
-    detail = table(("Fournisseur", "Compteur", "Requêtes par jour", "Jetons par jour", "Calcul", "À part, non additionné",
-                    "Lu le", "Page"),
-                   [(provider_name(row["name"]), SCOPES[row["scope"]], total(row["requests"]) if row["requests"] else NO_VALUE,
-                     total(row["tokens"]) if row["tokens"] else NO_VALUE, how(row), other(row), french_day(row["read"]),
-                     source_cell(row["source"])) for row in rows])
+    def figure(row, unit, sure):
+        if not row[unit]:
+            return NO_VALUE
+        return total(row["sure"][unit] if sure else row[unit] - row["sure"][unit])
+
+    detail = table(("Fournisseur", "Compteur", "Requêtes par jour garanties", "Requêtes par jour variables",
+                    "Jetons par jour garantis", "Jetons par jour variables", "Garanti ou variable, pourquoi", "Calcul",
+                    "À part, non additionné", "Lu le", "Page"),
+                   [(provider_name(row["name"]), SCOPES[row["scope"]], figure(row, "requests", True),
+                     figure(row, "requests", False), figure(row, "tokens", True), figure(row, "tokens", False),
+                     why_cell(row) or NO_VALUE, how(row), other(row), french_day(row["read"]), source_cell(row["source"]))
+                    for row in rows])
     paid = ", ".join(provider_name(name) for name in cap["paid"])
     return (
         "Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. "
         "%s\n\n"
+        "La pile donne accès jusqu'à ces totaux, et chaque chiffre dit s'il est garanti ou variable. **Garanti** veut "
+        "dire connu avec une bonne certitude, sauf changement du fournisseur : ce n'est pas un engagement de sa part. "
+        "C'est toute limite que le fournisseur énonce pour notre compte, sur une page publique ou sur celle du compte, "
+        "y compris un débit par minute ou par heure ramené à 24 h (la capacité est là, seul son usage suppose que la pile "
+        "tourne sans arrêt), une limite par adresse IP (la pile n'en a qu'une) et une offre temporaire, dont les chiffres "
+        "d'aujourd'hui sont repris et mis à jour plus tard. **Variable** ne vaut que dans trois cas : un fournisseur qui "
+        "dit lui-même que sa limite change selon le modèle ou la charge, la part d'un débit de jetons que les requêtes du "
+        "même modèle empêchent d'atteindre (seules les requêtes par jour × la fenêtre de contexte du modèle sont "
+        "garanties), et un chiffre dont sa propre source dit qu'il peut ne pas être le nôtre. La raison de chacun est dans "
+        "la colonne « Garanti ou variable, pourquoi ».\n\n"
         "Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par minute vaut 1 440 minutes, une "
         "limite par heure 24 heures, et là où un modèle en a plusieurs c'est la plus petite qui tient. Un compteur de "
         "compte ou d'adresse IP compte une fois, un compteur de modèle pour chaque modèle que le modèle de "
         "configuration route. Un quota mensuel est donné tel quel, à part. Les « neurons » de Cloudflare sont dits en "
         "jetons au prix d'entrée du modèle routé le plus cher qui en a un, donc au plus bas. Une limite que nulle page ne "
-        "donne reste inconnue et n'est pas comptée. Les chiffres viennent de "
+        "donne reste inconnue et n'est pas comptée. Le graphique montre le maximum de chaque fournisseur, garanti et "
+        "variable ensemble. Les chiffres viennent de "
         "`.github/LiteLLM_free_quotas.yaml`, que `%s` additionne ; ils se changent là, avec le jour de la page lue.\n\n"
         "%s\n\n%s\n\n%s\n\nPayants, sans palier gratuit : %s.\n"
     ) % (capacity_summary(cap), COMMAND, totals, chart, detail, paid)
@@ -1026,9 +1118,12 @@ def capacity_summary(cap):
                if words.endswith(" par mois")]
     if monthly:
         sections.append("par mois : %s" % ", ".join(monthly))
-    return ("Au %s, la pile offre ≈ %s requêtes par jour (≈ %s par mois) et ≈ %s jetons par jour%s." % (
-        french_day(cap["read"]), total(cap["requests"]), total(cap["requests"] * DAYS_PER_MONTH), total(cap["tokens"]),
-        (" ; à part : " + " ; ".join(sections)) if sections else ""))
+    return ("Au %s, la pile donne accès jusqu'à %s requêtes par jour (dont %s garanties ; %s par mois, dont %s garanties) "
+            "et %s jetons par jour (dont %s garantis)%s." % (
+                french_day(cap["read"]), total(cap["requests"]), total(cap["sure_requests"]),
+                total(cap["requests"] * DAYS_PER_MONTH), total(cap["sure_requests"] * DAYS_PER_MONTH),
+                total(cap["tokens"]), total(cap["sure_tokens"]),
+                (" ; à part : " + " ; ".join(sections)) if sections else ""))
 
 
 def difference(name, committed, wanted):
@@ -1408,6 +1503,19 @@ def capacity_cases():
                     Requesty={"scope": "account", "limits": [limit("requests", 200)]},
                     Groq={"scope": "account", "limits": [limit("tokens", 7)]})
     dated["rows"][0]["read"], dated["rows"][1]["read"], dated["read"] = "2026-11-02", "2026-11-19", "2026-11-19"
+    stated = counted([fake_entry("Requesty", "one")],
+                     Requesty={"scope": "account", "limits": [limit("requests", 200), limit("requests", 20, "minute")]})
+    overridden = counted([fake_entry("Requesty", "one")], Requesty={
+        "scope": "account", "limits": [limit("requests", 200)], "certainty": "variable", "why": "lu sur un compte"})
+    own = counted([fake_entry("Requesty", "one")], Requesty={
+        "scope": "account", "certainty": "variable", "why": "du compte",
+        "limits": [dict(limit("requests", 200), certainty="guaranteed", why="la page")]})
+    bounded_entry = fake_entry("Gemini", "alpha")
+    bounded_entry["model_info"] = {"max_input_tokens": 1000}
+    bounded = counted([bounded_entry], Gemini={"scope": "model", "limits": [
+        limit("requests", 20), limit("tokens", 50, "minute")]})
+    unbounded = counted([fake_entry("Gemini", "alpha")], Gemini={"scope": "model", "limits": [
+        limit("requests", 20), limit("tokens", 50, "minute")]})
     good = fake_quotas(Gemini={"scope": "model", "limits": [limit("requests", 20)]})
 
     def refused(change, phrase):
@@ -1434,9 +1542,24 @@ def capacity_cases():
          else "got %r" % monthly["rows"][0]["apart"]),
         ("a limit per minute counts for 1 440 minutes and one per hour for 24, and an address counts once",
          lambda: None if (rates["rows"][0]["requests"], rates["rows"][1]["requests"]) == (57600, 4800)
-         and rates["rate_requests"] == 62400 else "got %r" % [row["requests"] for row in rates["rows"]]),
+         and rates["sure_requests"] == 62400 else "got %r" % [row["requests"] for row in rates["rows"]]),
         ("where a counter has a limit per day and one per minute, the smallest holds",
-         lambda: None if smallest["requests"] == 50 and smallest["rate_requests"] == 0 else "got %r" % smallest["requests"]),
+         lambda: None if smallest["requests"] == 50 and smallest["sure_requests"] == 50 else "got %r" % smallest["requests"]),
+        ("a daily quota the page states is counted as guaranteed, and the smallest limit of a counter gives its why",
+         lambda: None if (stated["rows"][0]["sure"]["requests"], stated["sure_requests"]) == (200, 200)
+         and "quota par jour" in stated["rows"][0]["whys"]["requests"][0] else "got %r" % stated["rows"][0]["sure"]),
+        ("a rate is counted as guaranteed and says it is a rate brought back to 24 hours",
+         lambda: None if (rates["rows"][0]["sure"]["requests"], rates["rows"][0]["whys"]["requests"]) == (
+             57600, ["débit par minute que le fournisseur énonce, ramené à 24 h"]) else "got %r" % rates["rows"][0]["whys"]),
+        ("an explicit certainty of an entry overrides the derived one, and the one of a limit overrides the entry's",
+         lambda: None if (overridden["sure_requests"], overridden["rows"][0]["whys"]["requests"],
+                          own["sure_requests"]) == (0, ["lu sur un compte"], 200)
+         else "got %r" % [overridden["sure_requests"], own["sure_requests"]]),
+        ("of a token rate that the requests of a model keep from being reached, only those requests times its window are "
+         "guaranteed, and the rest is variable",
+         lambda: None if (bounded["tokens"], bounded["sure_tokens"], bounded["rows"][0]["whys"]["tokens"]) == (
+             50 * 1440, 20 * 1000, [CAP_WHY]) and unbounded["tokens"] == unbounded["sure_tokens"] == 50 * 1440
+         else "got %r" % [bounded["tokens"], bounded["sure_tokens"]]),
         ("a limit per address and per model counts for every routed model",
          lambda: None if per_ip_and_model["requests"] == 3 * 2 * 1440 else "got %r" % per_ip_and_model["requests"]),
         ("neurons are told in tokens at the dearest price of a routed model that has one, and no other",
@@ -1447,12 +1570,13 @@ def capacity_cases():
          else "neurons were converted"),
         ("the line is dated by the newest day a page was read, and not by the day it is written",
          lambda: None if capacity_summary(dated).startswith(
-             "Au 19/11/2026, la pile offre ≈ 200 requêtes par jour (≈ %s par mois) et ≈ 7 jetons par jour" % number(6000))
+             "Au 19/11/2026, la pile donne accès jusqu'à 200 requêtes par jour (dont 200 garanties ; %s par mois, dont %s "
+             "garanties) et 7 jetons par jour (dont 7 garantis)" % (number(6000), number(6000)))
          else capacity_summary(dated)),
         ("a provider with no entry in the template has no capacity",
          lambda: None if capacity(good, [])["rows"] == [] else "a provider with no entry has a row"),
         ("the section has its totals, the chart, the badges, a week and a month, and says it counts round the clock",
-         lambda: expect(capacity_section(per_model), "xychart-beta", "bar [540]", "| Requêtes | 540 | 3%s780 | %s |" % (
+         lambda: expect(capacity_section(per_model), "xychart-beta", "bar [540]", "| Requêtes, jusqu'à | 540 | 3%s780 | %s |" % (
              " ", number(16200)), "img.shields.io/badge/Gemini", "comme si la pile tournait 24 h sur 24")),
         ("a change of the free quotas makes the catalogue stale",
          lambda: None if check(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES,
@@ -1467,6 +1591,13 @@ def capacity_cases():
          lambda: refused(lambda d: d["providers"]["Gemini"]["limits"].append(limit("gigabytes", 1)), "no unit")
          or refused(lambda d: d["providers"]["Gemini"]["limits"].append(limit("requests", 1, "year")), "period")
          or refused(lambda d: d["providers"]["Gemini"].update(scope="planet"), "scope")),
+        ("the free quotas file is refused for a bad certainty, and for a certainty without its why or a why without it",
+         lambda: refused(lambda d: d["providers"]["Gemini"].update(certainty="certain", why="x"), "certainty that is none")
+         or refused(lambda d: d["providers"]["Gemini"].update(certainty="variable"), "without its why")
+         or refused(lambda d: d["providers"]["Gemini"].update(why="x"), "without its why")
+         or refused(lambda d: d["providers"]["Gemini"]["limits"].append(dict(limit("requests", 1), certainty="sure", why="x")),
+                    "certainty that is none")
+         or refused(lambda d: d["providers"]["Gemini"].update(certainty="variable", why=" "), "empty why")),
         ("the free quotas file is refused for a missing source or day, or a day that is not one",
          lambda: refused(lambda d: d["providers"]["Gemini"].pop("source"), "has scope, source, read")
          or refused(lambda d: d["providers"]["Gemini"].pop("read"), "has scope, source, read")
