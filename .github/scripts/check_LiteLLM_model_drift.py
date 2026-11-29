@@ -205,14 +205,23 @@ No filter drops a model for what it is for: every provider and every kind of mod
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
 What a NEW finding says of its kind is its "usage", read from the catalogue where it says so and from
 the last segment of the id where it does not (USAGE_MARKERS: "tts", "whisper", "embed", "guard", "native-audio"...;
-a vendor's segment, "fish-audio/...", says nothing of its models):
+a vendor's segment, "fish-audio/...", says nothing of its models). A model that reads as a chat model is then read
+once more, on its card where the catalogue carries one, for whether it is a specialised one (card_usage): a
+translator, a summariser, a code-apply model, an extractor, an SVG or image-description generator, a voice-agent
+model, a domain or language fine-tune, a retrieval or search-synthesis model (SPECIALISED_USAGES), or a safety
+classifier, which is "moderation". CLAUDE.md keeps those out of the general cascades, so none of them gets the slot a
+chat model gets: a safety classifier is written in its mode and in no cascade, and the others, which have no mode of
+their own, are report lines with what they are, for a person to add called by name. The card is the description
+(SPECIALISED_DESCRIPTIONS) and, on Vercel AI Gateway, the tags (SPECIALISED_TAGS); the id markers of the same kinds,
+last in USAGE_MARKERS, are the fallback where a catalogue has no card:
 
-  openrouter, kilo  "output_modalities": text only -> the id decides; else the first of "image", "video",
+  openrouter, kilo  "output_modalities": text only -> the id, then the description, decides; else the first of "image", "video",
                     "speech", "transcription", "embeddings", "rerank" and "decisions" it holds (OpenRouter's
                     names, read 2026-11-29) -> image, video, speech, transcription, embeddings, rerank,
                     decision; "audio" beside "text" -> audio, alone -> speech
   gemini            "embedContent" with no "generateContent" -> embeddings; "bidiGenerateContent" with neither,
-                    the method a Live API session opens with -> realtime; the id decides otherwise ("native-audio"
+                    the method a Live API session opens with -> realtime; the id, then the description for a model
+                    of "generateContent", decides otherwise ("native-audio"
                     and "-live" name a Live API family, "antigravity" and "deep-research" an agent of the Interactions
                     API, whatever the methods), and a model with none of those methods the id does not name is
                     unclassified
@@ -220,7 +229,9 @@ a vendor's segment, "fish-audio/...", says nothing of its models):
                     false -> the id decides, unclassified if it names nothing
   cloudflare        the "task": "Automatic Speech Recognition" -> transcription, "Text-to-Speech" ->
                     speech, "Text Embeddings" -> embeddings, "Text-to-Image" -> image, "Text
-                    Generation" -> the id decides, any other task its own name
+                    Generation" -> the id, then the description, decides, any other task its own name
+  vercel            the "type" of its models page: embedding, image, video, speech, transcription and
+                    reranking say so; a chat model -> the id, then the description and the tags of the API
   the others        the id decides, a chat model if it names nothing
 
 Only a chat model goes on to what assumes one: the ranking (THE RANKINGS) and the entry to paste. A NEW
@@ -1106,6 +1117,13 @@ USAGE_MARKERS = (
     ("audio", "audio"), ("voxtral", "audio"),
     ("antigravity", "agent"), ("computer-use", "agent"), ("deep-research", "agent"),
     ("robotics", "agent"),
+    # The specialised models (SPECIALISED_USAGES), by the name of a family whose card says what it is for: the
+    # fallback where a catalogue carries no card, after every marker above so that none of those reads otherwise.
+    # A product name is a guess, which costs when wrong a report line in place of an addition.
+    ("shieldgemma", "moderation"), ("safety", "moderation"),
+    ("translat", "translation"), ("-mt", "translation"), ("summar", "summary"),
+    ("morph", "code-apply"), ("-apply", "code-apply"), ("schematron", "extractor"), ("arrow", "svg-or-caption"),
+    ("sonar", "search"), ("toast", "search"), ("phonellm", "voice-agent"), ("sea-lion", "domain"),
 )
 CHAT = "chat"
 UNCLASSIFIED = "unclassified"
@@ -1140,6 +1158,46 @@ UNWRITTEN_USAGES = {
     "music": "un modèle de musique, qui ne répond pas en texte et pour lequel LiteLLM n'a aucun `model_info.mode`",
 }
 KEPT_APART_PROVIDERS = {"aionlabs"}
+# The specialised models, which CLAUDE.md keeps out of the general cascades ("A specialised model stays out of the
+# general cascades, and in the list"), each with what it is, in French. They answer on the chat route, so they have no
+# mode of their own, and no pull request of additions writes them: the slot it would give a chat model is in a general
+# cascade, and the declaration a model called by name needs ("LITELLM_CALLED_BY_NAME" and the section of
+# "docs/ROUTING.md") is a person's. Each is a report line with what it is. A safety or guard classifier is
+# "moderation" instead, whose entry is written in a mode of its own and in no cascade.
+SPECIALISED_USAGES = {
+    "voice-agent": "un modèle d'agent vocal",
+    "translation": "un modèle de traduction",
+    "code-apply": "un modèle qui applique des modifications de code",
+    "extractor": "un extracteur de données structurées",
+    "svg-or-caption": "un générateur de SVG ou de descriptions d'images",
+    "summary": "un modèle de résumé",
+    "domain": "un modèle réglé pour un domaine ou une langue",
+    "search": "un modèle de recherche ou de synthèse de sources",
+    "specialised": "un modèle que sa fiche dit spécialisé",
+}
+# What a chat model's own card says that makes it a specialised one, read in its description (and, on Vercel AI Gateway,
+# its tags), case and spacing ignored. The first that matches decides, so the generic phrase comes last. Each is
+# written to the phrasing of a card that says it, and none matches a general model whose card lists the task among
+# its strengths ("recommended for creative writing, translation, ..."; "Google Search grounding and code execution"),
+# which every catalogue read on 2026-11-29 was tried against.
+SPECIALISED_DESCRIPTIONS = tuple((re.compile(pattern), usage) for pattern, usage in (
+    (r"\bvoice[- ]agents?\b", "voice-agent"),
+    (r"\bsafety (?:model|classifier|classification)\b|\bcontent moderation\b|\bguardrail model\b", "moderation"),
+    (r"\btranslation model\b|\bmodel for translation\b|\bmachine translation model\b", "translation"),
+    (r"\bappl(?:y|ies|ying) (?:the )?code (?:changes|edits)\b|\bfast[- ]apply\b", "code-apply"),
+    (r"\bextract(?:ing|s|ion of)? structured data\b|\bstructured data extraction\b", "extractor"),
+    (r"\bsvg\b|\b(?:image|video) captioning\b", "svg-or-caption"),
+    (r"\bsummari[sz]ation model\b|\bfor (?:abstractive |extractive )?summari[sz]ation\b", "summary"),
+    (r"\bwith search grounding\b|\bsearch[- ]grounded (?:answers|model)\b|\bevidence synthesis\b"
+     r"|\bmulti-step retrieval\b", "search"),
+    (r"\bspeciali[sz]ed (?:for|in) (?:health|medicine|medical|finance|financial|legal|law)\b"
+     r"|\b(?:finance|financial|medical|legal|health)[- ](?:enhanced|tuned|specialized|specialised)\b"
+     r"|\bfor knowledge work in\b|\btuned for the [\w\s()-]{1,40}\bregion\b", "domain"),
+    (r"\btask[- ]specific\b|\bspeciali[sz]ed (?:ai |language |dnn/cnn )?models?\b", "specialised"),
+))
+# A tag of Vercel AI Gateway's catalogue that makes a chat model a specialised one.
+SPECIALISED_TAGS = {"image-generation": "svg-or-caption"}
+CARD_TEXT_LIMIT = 4000  # what is read of a card's description: a paragraph, never a page
 
 
 def servable(provider, usage):
@@ -1951,6 +2009,22 @@ def usage_of_id(identifier, default=CHAT):
     return next((usage for marker, usage in USAGE_MARKERS if marker in lowered), default)
 
 
+def card_usage(usage, description=None, tags=None):
+    """The usage of a model the catalogue or its id says is a chat one, once its card is read: the specialised kind
+    its description (SPECIALISED_DESCRIPTIONS) or a tag (SPECIALISED_TAGS) says, or "usage" unchanged. A card never
+    turns a model of another usage into anything, and one that says nothing leaves a chat model a chat model."""
+    if usage != CHAT:
+        return usage
+    tagged = [SPECIALISED_TAGS[tag] for tag in tags if isinstance(tag, str) and tag in SPECIALISED_TAGS] \
+        if isinstance(tags, list) else []
+    if isinstance(description, str) and description:
+        text = " ".join(description[:CARD_TEXT_LIMIT].lower().split())
+        found = next((kind for pattern, kind in SPECIALISED_DESCRIPTIONS if pattern.search(text)), None)
+        if found:
+            return found
+    return tagged[0] if tagged else usage
+
+
 def listed(payload, key="data"):
     items = payload.get(key) if isinstance(payload, dict) else None
     if not isinstance(items, list):
@@ -1981,7 +2055,7 @@ def safe_text(value, limit=80):
 
 def new_catalogue():
     return {"members": set(), "candidates": {}, "usages": {}, "notices": {}, "aliases": {}, "unsafe": 0,
-            "not_deprecated": set(), "sheets": {}}
+            "not_deprecated": set(), "sheets": {}, "cards": {}}
 
 
 def offer(catalogue, identifier, label="", usage=CHAT):
@@ -2054,13 +2128,13 @@ MODALITY_USAGES = (("image", "image"), ("video", "video"), ("speech", "speech"),
 
 def modalities_usage(model, identifier):
     """The usage of an OpenRouter or Kilo model: by its output modalities when they are no text alone,
-    by its id when they are, and unclassified when it lists none."""
+    by its id and then its description when they are (card_usage), and unclassified when it lists none."""
     architecture = model.get("architecture")
     modalities = architecture.get("output_modalities") if isinstance(architecture, dict) else None
     if not isinstance(modalities, list) or not modalities:
         return usage_of_id(identifier, UNCLASSIFIED)
     if modalities == ["text"]:
-        return usage_of_id(identifier)
+        return card_usage(usage_of_id(identifier), model.get("description"))
     found = next((usage for modality, usage in MODALITY_USAGES if modality in modalities), None)
     if found:
         return found
@@ -2220,6 +2294,7 @@ def read_vercel(pages):
         modalities = model.get("modalities") if isinstance(model.get("modalities"), dict) else {}
         record_sheet(catalogue, (identifier,), sheet_of(model.get("context_window"), model.get("max_tokens"),
                                                         takes_images(modalities.get("input"))))
+        catalogue["cards"][identifier] = (model.get("description"), model.get("tags"))
         retired = model.get("deprecated_at")
         date = retirement_date(retired / 1000) if isinstance(retired, (int, float)) \
             and not isinstance(retired, bool) else None
@@ -2275,11 +2350,12 @@ def read_vercel_page(html):
     raise FetchError('the models page lists no model with an "availableToFreeTier" flag')
 
 
-def vercel_usage(identifier, kind):
-    """What a free model of the page is for: its type where that says, the id for a chat model."""
+def vercel_usage(identifier, kind, card=(None, None)):
+    """What a free model of the page is for: its type where that says, the id and then the description and the
+    tags the API gives it (card_usage) for a chat model."""
     if kind in VERCEL_TYPE_USAGES:
         return VERCEL_TYPE_USAGES[kind]
-    return usage_of_id(identifier) if kind in ("chat", None) else safe_text(kind, 40).lower()
+    return card_usage(usage_of_id(identifier), *card) if kind in ("chat", None) else safe_text(kind, 40).lower()
 
 
 def add_vercel_free_page(opener, url, catalogue):
@@ -2312,7 +2388,8 @@ def add_vercel_free_page(opener, url, catalogue):
         if is_free:
             free.add(identifier)
             if identifier in listed_by_api:
-                offer(catalogue, identifier, name, vercel_usage(identifier, kind))
+                offer(catalogue, identifier, name,
+                      vercel_usage(identifier, kind, catalogue["cards"].get(identifier, (None, None))))
     for identifier in sorted(catalogue["members"] - free):
         catalogue["notices"].setdefault(identifier, {"what": "paid"})
 
@@ -2454,7 +2531,7 @@ def read_gemini(pages):
             methods = model.get("supportedGenerationMethods")
             methods = methods if isinstance(methods, list) else []
             if "generateContent" in methods:
-                usage = usage_of_id(identifier)
+                usage = card_usage(usage_of_id(identifier), model.get("description"))
             elif "embedContent" in methods:
                 usage = "embeddings"
             elif "bidiGenerateContent" in methods:
@@ -2593,7 +2670,8 @@ def read_cloudflare(pages):
             if family:
                 usage = family
             elif task == CLOUDFLARE_TEXT_TASK or not isinstance(task, str) or not task:
-                usage = usage_of_id(name, CHAT if task == CLOUDFLARE_TEXT_TASK else UNCLASSIFIED)
+                usage = card_usage(usage_of_id(name, CHAT if task == CLOUDFLARE_TEXT_TASK else UNCLASSIFIED),
+                                   model.get("description"))
             else:
                 usage = CLOUDFLARE_TASK_USAGES.get(task) or " ".join(task.lower().split())
             offer(catalogue, name, usage=usage)
@@ -6743,6 +6821,9 @@ def by_hand_text(usage, provider=None):
         return "its entry is proposed as a chat one (the gateway has no client for this kind yet)"
     if usage in UNWRITTEN_USAGES:
         return "its entry is written by hand, if at all: no model_info.mode of LiteLLM fits it"
+    if usage in SPECIALISED_USAGES:
+        return ("its entry is written by hand and called by name: a specialised model stays out of the general "
+                "cascades")
     return "its entry is written by hand, the kind of model being unknown"
 
 
@@ -6750,6 +6831,11 @@ def by_hand_reason(usage):
     """The same, in French, as the reason no pull request of additions carries such a model."""
     if usage in UNWRITTEN_USAGES:
         return "c'est %s : l'entrée s'écrit à la main, s'il y a lieu" % UNWRITTEN_USAGES[usage]
+    if usage in SPECIALISED_USAGES:
+        return ("c'est %s, d'après sa fiche ou son identifiant : un modèle spécialisé reste hors des cascades générales "
+                "et dans la liste, donc une personne écrit son entrée, appelée par son nom (`LITELLM_CALLED_BY_NAME` de "
+                "`check_compose_template.py` et la section des entrées appelées par leur nom de `docs/ROUTING.md`), "
+                "ou la place dans le routeur de son type s'il en a un qui l'appelle par sa route" % SPECIALISED_USAGES[usage])
     return ("le workflow ne sait pas de quel type de modèle il s'agit (`%s`), donc quel `model_info.mode` écrire : "
             "l'entrée s'écrit à la main" % usage)
 
@@ -7510,14 +7596,14 @@ def new_model_line(report, finding, snippets, taken):
     """A NEW model no pull request of additions carries, as a list item in French: its label, why it is
     not proposed, and, with "snippets", the entry to complete, ready to paste. The summary and the pull
     request of the models to verify both list them this way. Every line says the model's usage; only a chat
-    model gets an entry to paste."""
+    model, or a specialised one, which answers on the chat route too, gets an entry to paste."""
     line = finding_line(report, finding)
     if finding.get("label"):
         line += " : `%s`" % finding["label"]
     line += " : usage `%s`" % finding["usage"]
     if finding.get("unproposed"):
         line += " : **pas proposé par pull request** : " + finding["unproposed"]
-    if snippets and finding["usage"] == CHAT:
+    if snippets and (finding["usage"] == CHAT or finding["usage"] in SPECIALISED_USAGES):
         name = propose_name(report["name"], finding["id"], taken)
         block = snippet(report["name"], finding["id"], report["basis"], name)
         line += "\n" + "\n".join(["  ```yaml"] + ["  " + code for code in block] + ["  ```"])
