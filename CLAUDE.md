@@ -468,7 +468,24 @@ level, which is a duplicate and not a model, or an older version of a line under
 between its models (below). A free model that can be called is never removed, commented out, set aside by a
 `drift-ignore:` line or kept out of every cascade for being redundant, unmeasured, too small a window (the
 router's pre-call checks skip a member a request does not fit) or deemed not needed, that older version
-apart: it goes by its figure, at the tail of the free members, or by name.
+apart: it goes by its figure, at the tail of the free members, or by name. Being specialised is a ground for
+leaving the general cascades, and only those (below); being redundant is no ground for anything.
+
+**A specialised model stays out of the general cascades, and in the list.** "Auto-Pro", "Auto-Flash",
+"Auto-Flash-Lite", "Auto-Code" and "Auto-Claude-Code" serve any request, and a model made for one task or one
+domain answers one badly, or not as a conversation model does. A specialised model is, by what its provider's
+card says and not by its name: a voice-agent model, a translator, a safety or guard classifier, a code-apply or
+edit model, an extractor, an SVG or image-description generator, a summariser, a domain or language fine-tune, a
+retrieval or search-synthesis model. A code model is not one: it answers any request. A specialised model is
+called by name, declared in `LITELLM_CALLED_BY_NAME` of `check_compose_template.py` and in the section of
+`docs/ROUTING.md` that lists the entries called by name, or placed in the router of its kind where one exists
+that calls it by the route it answers on: "Auto-Extraction" holds Cloudflare's typed extraction, on a route of
+its own, so an HTML-to-JSON extractor served on the chat route is called by name. Being specialised moves a model
+out of the cascades and never out of the list: a free model that can be called is taken, called by name, even
+when no client of the stack uses it today, and is never deleted, commented out or set aside by a `drift-ignore:`
+line for what it is for. The drift run tells a specialised model by its catalogue's own words first and its id
+second, and never gives it a cascade slot: a safety classifier is proposed in its own mode, and any other is a
+report line saying what it is. The maintainer set it on 2026-11-29.
 
 **Under a quota shared between the models of a provider, only the latest version of each line is routed, unless
 an older one gives what every newer one lacks.** Where one counter serves every model of a provider -- a credit,

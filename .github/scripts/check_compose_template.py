@@ -2100,7 +2100,9 @@ LITELLM_TIER_ROUTER_SETTINGS = {"max_tokens_from_tier_model": False, "context_co
 
 # The entries of a mode that has a router which are in no cascade and behind no alias on purpose, each with its
 # reason: the models of a router are the ones it serves, and an entry no router reaches is a model nobody is given
-# unless they name it. "check_routing_document.py" holds this set to the section of "docs/ROUTING.md" that lists them.
+# unless they name it. A specialised model (a translator, a guard, a summariser, a domain fine-tune...) is one of them
+# wherever no router of its kind takes it, since the general cascades never hold one; it stays in the list all the
+# same. "check_routing_document.py" holds this set to the section of "docs/ROUTING.md" that lists them.
 LITELLM_CALLED_BY_NAME = {
     "gemini-flash-latest": "an alias Google moves to the latest Flash release, with no quota stated for it, kept for "
                            "whoever wants to follow releases without editing the file",
@@ -2137,6 +2139,37 @@ LITELLM_CALLED_BY_NAME = {
     "orpheus-v1-english-groq": "text to speech with no French, which the speech router asks for, and untried: no page "
                                "read confirms LiteLLM's route for this id",
     "orpheus-arabic-saudi-groq": "text to speech with no French, for the same reason as the English one",
+    "phonellm-mini-alpha-2-cloudflare": "a voice-agent model, which the general cascades do not hold, and no "
+                                        "router of its kind exists",
+    "gemma-sea-lion-v4-27b-it-cloudflare": "a fine-tune for the languages of Southeast Asia, which the general "
+                                           "cascades do not hold",
+    "gpt-oss-safeguard-120b-vercel": "a safety model for content moderation, which answers with a verdict on a text "
+                                     "rather than a reply",
+    "gpt-oss-safeguard-20b-vercel": "a safety classifier against a policy the caller gives, which answers with a "
+                                    "verdict rather than a reply",
+    "hy-mt2-lite-vercel": "a translation model with an 8,000-token context, which the general cascades do not hold",
+    "hy-mt2-plus-vercel": "a translation model with an 8,000-token context, which the general cascades do not hold",
+    "hy-mt2-pro-vercel": "a translation model with an 8,000-token context, which the general cascades do not hold",
+    "morph-v3-fast-vercel": "a model that applies suggested code changes to a file, not a conversation model",
+    "morph-v3-large-vercel": "a model that applies suggested code changes to a file, not a conversation model",
+    "schematron-v2-small-vercel": "an extractor of structured data from HTML to a given JSON Schema, on the chat "
+                                  "route that the extraction router, made for typed fields on a route of its own, "
+                                  "does not call",
+    "schematron-v2-turbo-vercel": "the same extractor as the one above, tuned for throughput, for the same reason",
+    "interfaze-beta-vercel": "specialised models merged with an LLM for OCR, scraping, classification and speech to "
+                             "text, which the general cascades do not hold",
+    "scaledown-summarize-1-vercel": "a task-specific summarisation model, which the general cascades do not hold",
+    "arrow-2-vercel": "an SVG generation model, which the general cascades do not hold",
+    "arrow-2-telos-vercel": "the higher-refinement variant of the SVG generation model above, for the same reason",
+    "glimpse-vercel": "a visual reasoning model for image and video understanding and captioning, which the general "
+                      "cascades do not hold",
+    "toast-1-vercel": "a retrieval and evidence-synthesis model over a backend the caller exposes, which the general "
+                      "cascades do not hold",
+    "sonar-vercel": "a search-grounded model that answers from a web search, which the general cascades do not hold",
+    "ling-3-0-flash-fin-vercel": "a finance fine-tune, which the general cascades do not hold",
+    "ling-3-0-flash-sante-vercel": "a health and medicine fine-tune, which the general cascades do not hold",
+    "ultramarine-1-flash-vercel": "a fine-tune for knowledge work in enterprise operations, finance, law and "
+                                  "consulting, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request

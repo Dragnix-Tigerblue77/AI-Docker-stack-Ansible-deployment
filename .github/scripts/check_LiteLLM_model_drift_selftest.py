@@ -4968,6 +4968,155 @@ def run_usage_cases():
     return failures
 
 
+def run_specialised_usage_cases():
+    """A specialised model (a translator, a summariser, a code-apply model, an extractor, an SVG generator, a
+    voice-agent model, a domain fine-tune, a search model, a safety classifier) is told by its card first and its
+    id second, on every reader that has a card, and never gets the slot a chat model gets: CLAUDE.md keeps it out of
+    the general cascades, and in the list."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    # The id alone, the fallback where a catalogue has no card: the families the cards of 2026-11-29 name, and the
+    # markers that come first keep what they said.
+    by_id = {"tencent/hy-mt2-lite": "translation", "nvidia/riva-translate-4b-instruct-v2": "translation",
+             "Olala-v1.0-summarise": "summary", "morph/morph-v3-fast": "code-apply", "relace/relace-apply-3": "code-apply",
+             "inference-net/schematron-v2-small": "extractor", "quiverai/arrow-2-telos": "svg-or-caption",
+             "perplexity/sonar": "search", "mixedbread/toast-1": "search", "google/shieldgemma-9b": "moderation",
+             "nvidia/nemotron-3.5-content-safety": "moderation", "@cf/daily-co/phonellm-mini-alpha-2": "voice-agent",
+             "@cf/aisingapore/gemma-sea-lion-v4-27b-it": "domain", "openai/gpt-oss-safeguard-20b": "moderation",
+             "perplexity/sonar-deep-research": "agent", "openai/gpt-4o-mini-tts": "speech", "qwen/qwen3.8-27b": "chat",
+             "openai/gpt-oss-120b": "chat", "mistral/codestral": "chat", "openai/gpt-5.1-codex": "chat"}
+    judged("an id names the specialised families, after every marker that was there before",
+           first_wrong(*[(usage_of_id(identifier) == usage, "%s: %r, expected %r" % (identifier, usage_of_id(identifier), usage))
+                         for identifier, usage in sorted(by_id.items())]))
+
+    # The cards, as their providers wrote them on 2026-11-29, and general models whose card names a task among its
+    # strengths, which stay chat models.
+    cards = {
+        "Hy-MT2-Lite is Tencent Cloud Hunyuan's lightweight 1.8B translation model, combining efficient performance":
+            "translation",
+        "ScaleDown Summarize-1 is a task-specific language model for abstractive summarization of long documents":
+            "summary",
+        "Morph offers a specialized AI model that applies code changes suggested by frontier models": "code-apply",
+        "Schematron V2 Small is a specialized model from its maker for extracting structured data from HTML":
+            "extractor",
+        "SVG generation model with agentic refinement and tool calling.": "svg-or-caption",
+        "Designed for scientific chart analysis, video captioning, robotics planning, and visual counting":
+            "svg-or-caption",
+        "PhoneLLM is an open model tuned for voice agents.": "voice-agent",
+        "Perplexity's lightweight offering with search grounding, quicker and cheaper than Sonar Pro.": "search",
+        "Built for knowledge-intensive questions, multi-step retrieval, and evidence synthesis.": "search",
+        "GPT OSS Safeguard 120B is OpenAI's open-weight safety model for content moderation": "moderation",
+        "Ling 3.0 Flash Fin is InclusionAI's finance-enhanced MoE language model": "domain",
+        "language model specialized for health and medicine, built on a Mixture-of-Experts": "domain",
+        "post-trained from GLM-5.3 Flash for knowledge work in enterprise operations, finance, law": "domain",
+        "pretrained and instruct-tuned for the Southeast Asia (SEA) region.": "domain",
+        "Interfaze is an AI model built on a new architecture that merges specialized DNN/CNN models with LLMs": "specialised",
+        "GLM-4.7-Flash ... Beyond coding, it is also recommended for creative writing, translation, long-context tasks":
+            "chat",
+        "Gemini 2.5 Flash-Lite ... with configurable thinking budgets and tool connectivity (e.g., Google Search "
+        "grounding and code execution).": "chat",
+        "including text summarization, classification, sentiment analysis, and code generation.": "chat",
+        "Command A ... excelling at tool use, agents, retrieval augmented generation (RAG), and multilingual use cases.":
+            "chat",
+        "its OCR functionality has undergone a major enhancement.": "chat",
+        "": "chat",
+    }
+    judged("a chat model's card says what makes it a specialised one, and a general model's card that lists a task "
+           "among its strengths does not",
+           first_wrong(*[(drift.card_usage("chat", text) == usage, "%r: %r, expected %r" % (text[:60], drift.card_usage(
+               "chat", text), usage)) for text, usage in cards.items()],
+                       (drift.card_usage("speech", "tuned for voice agents") == "speech",
+                        "a card turned a voice into another usage"),
+                       (drift.card_usage("embeddings", "a translation model") == "embeddings",
+                        "a card turned an embedding model into another usage"),
+                       (drift.card_usage("chat", None, ["tool-use", "image-generation"]) == "svg-or-caption",
+                        "a tag of Vercel is not read"),
+                       (drift.card_usage("chat", "x " * 5000 + "a translation model") == "chat",
+                        "a card is read past its limit")))
+
+    # Every reader that has a card reads it.
+    openrouter = drift.read_openrouter([{"data": [
+        dict(openrouter_model("vendor/turn-11:free"), description="A 7B translation model for 33 languages."),
+        dict(openrouter_model("vendor/plain-11:free"), description="A general model, recommended for translation."),
+        dict(openrouter_model("vendor/draw-11:free", outputs=("text", "image")), description="A translation model.")]}])
+    kilo = drift.read_kilo([{"data": [dict(kilo_model("vendor/turn-12:free"), description="Applies code edits fast: "
+                                                                                            "a fast-apply model.")]}])
+    page = cloudflare_model("@cf/vendor/talk-13")
+    page["description"] = "An open model tuned for voice agents."
+    cloudflare = drift.read_cloudflare([cloudflare_page(page)])
+    gemini = drift.read_gemini([{"models": [
+        {"name": "models/gem-sum-14", "description": "A summarization model for long transcripts.",
+         "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/gem-vec-14", "description": "A translation model.", "supportedGenerationMethods": ["embedContent"]}]}])
+    vercel = drift.read_vercel([{"data": [
+        dict(vercel_model("vendor/vc-extract"), description="Extracting structured data from HTML to a JSON Schema."),
+        dict(vercel_model("vendor/vc-draw"), description="Quick drawings.", tags=["image-generation"]),
+        dict(vercel_model("vendor/vc-general"), description="A general model for chat and code.", tags=["tool-use"]),
+        dict(vercel_model("vendor/vc-vectors", kind="embedding"), description="A translation model.")]}])
+    html = vercel_page([("vendor/vc-extract", True, "chat"), ("vendor/vc-draw", True, "chat"),
+                        ("vendor/vc-general", True, "chat"), ("vendor/vc-vectors", True, "embedding")])
+    drift.add_vercel_free_page(lambda url, headers, *limit: html.encode(), drift.VERCEL_FREE_PAGE, vercel)
+    judged("OpenRouter, Kilo, Cloudflare, Gemini and Vercel AI Gateway read the card of a model their catalogue says is "
+           "a chat one, and only of those",
+           first_wrong(
+               (openrouter["usages"] == {"vendor/turn-11:free": "translation", "vendor/plain-11:free": "chat",
+                                         "vendor/draw-11:free": "image"}, "OpenRouter: %r" % openrouter["usages"]),
+               (kilo["usages"] == {"vendor/turn-12:free": "code-apply"}, "Kilo: %r" % kilo["usages"]),
+               (cloudflare["usages"] == {"@cf/vendor/talk-13": "voice-agent"}, "Cloudflare: %r" % cloudflare["usages"]),
+               (gemini["usages"] == {"gem-sum-14": "summary", "gem-vec-14": "embeddings"}, "Gemini: %r" % gemini["usages"]),
+               (vercel["usages"] == {"vendor/vc-extract": "extractor", "vendor/vc-draw": "svg-or-caption",
+                                     "vendor/vc-general": "chat", "vendor/vc-vectors": "embeddings"},
+                "Vercel AI Gateway: %r" % vercel["usages"])))
+
+    # What becomes of one: no item, no slot, no ranking, a line with what it is and the entry to paste; a safety
+    # classifier is written in its mode, in no cascade.
+    answers = proposal_answers()
+    answers["openrouter"]["data"] += [
+        dict(openrouter_model("vendor/turn-15:free"), description="A translation model for 33 languages."),
+        dict(openrouter_model("vendor/judge-15:free"), description="An open-weight safety model for content moderation.")]
+    answers["rankings"]["data"].append(ranking_model("turn-15", "Turn 15", 40, 30, 200, 0.0))
+    result, proposals = proposal_run(SELFTEST_TEMPLATE, answers)
+    findings = {finding["id"]: finding for report in result["providers"] for finding in report["findings"]
+                if finding["kind"] == "new"}
+    items = {item["id"]: item for kind in ("ready", "to_verify") for item in proposals[kind]["items"]}
+    texts = [proposals[kind].get("text") or "" for kind in ("ready", "to_verify")]
+    summary = render_summary(result, "selftest")
+    turn, judge = findings.get("vendor/turn-15:free", {}), findings.get("vendor/judge-15:free", {})
+    judged("a NEW specialised model is a line with what it is and its entry to paste, never an addition, a slot or a rank",
+           first_wrong(
+               (turn.get("usage") == "translation" and judge.get("usage") == "moderation",
+                "usages %r %r" % (turn.get("usage"), judge.get("usage"))),
+               ("vendor/turn-15:free" not in items and not turn.get("proposed"), "the translator was proposed"),
+               ("un modèle de traduction" in turn.get("unproposed", "") and "LITELLM_CALLED_BY_NAME" in turn.get(
+                   "unproposed", ""), "the reason: %r" % turn.get("unproposed")),
+               (not any(row["id"] == "vendor/turn-15:free" for row in result["ranked"]), "the translator was ranked"),
+               (not any("turn-15" in text for text in texts), "the translator is in a template proposed"),
+               ("`openrouter/vendor/turn-15:free`" in summary and "usage `translation`" in summary
+                and "model: openrouter/vendor/turn-15:free" in summary, "the summary's line or its entry to paste"),
+               ("vendor/judge-15:free" in items and items["vendor/judge-15:free"].get("usage") == "moderation",
+                "the safety classifier is not proposed in its mode: %r" % items.get("vendor/judge-15:free")),
+               (not any(re.search(r"^        - [^\n]*judge-15", text, re.M) for text in texts),
+                "the safety classifier has a cascade slot")))
+    judged("a specialised kind is no mode, no slot and nothing a pull request of additions writes",
+           first_wrong(*[(not drift.servable("openrouter", usage) and drift.slot_router("openrouter", usage) is None
+                          and usage not in drift.USAGE_MODES and usage not in drift.UNWRITTEN_USAGES
+                          and "appelée par son nom" in drift.by_hand_reason(usage)
+                          and "called by name" in drift.by_hand_text(usage), usage)
+                         for usage in drift.SPECIALISED_USAGES]))
+    return failures
+
+
 def run_carried_cases():
     """What the issue used to carry, now that only an unreadable catalogue opens one: an announced
     retirement in the body of the deletion pull request, a model free again in the body of the pull
@@ -10530,6 +10679,7 @@ GROUPS_OF_THE_PARTS = (
         run_pricing_page_cases,
         run_lookup_cases,
         run_anthropic_cases,
+        run_specialised_usage_cases,
     ),
     (
         run_head_cases,
