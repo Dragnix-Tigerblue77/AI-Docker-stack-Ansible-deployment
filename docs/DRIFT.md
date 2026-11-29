@@ -100,7 +100,9 @@ exécution sans pull request pour le porter, cela n'est que dans le résumé.
 > pas, le workflow ouvre l'issue « Catalogue de fournisseur illisible pour la liste de modèles LiteLLM »,
 > assignée à tigerblue77, ou rouvre la même, avec les fournisseurs, la classe de leur statut HTTP (jamais
 > une clé ni une réponse) et l'heure des deux tentatives précédentes ; la première exécution qui lit
-> chaque catalogue la ferme. Une clé absente n'est pas un échec de lecture : le résumé dit le fournisseur
+> chaque catalogue la ferme. Si le job de lecture de la dernière tentative est lui-même coupé avant d'avoir rendu un
+> résultat (délai dépassé, annulation, plantage du script), l'issue s'ouvre aussi, sans nommer de fournisseur : aucun
+> catalogue n'a été lu, et rien d'autre ne le dirait. Une clé absente n'est pas un échec de lecture : le résumé dit le fournisseur
 > « non couvert ». Une exécution lancée à la main est une seule tentative : elle peut fermer l'issue,
 > jamais l'ouvrir. D'une tentative à l'autre, rien n'est gardé que GitHub ne garde déjà : le numéro de la
 > tentative est la place de la planification qui l'a lancée, et ce qu'a donné la précédente est le nom
