@@ -372,6 +372,7 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 | 67 | `hy4-flash-cent-ai` | ![Cent AI][badge-Cent_AI] Cent AI | gratuit jusqu'au 30 novembre, la suite n'est pas annoncée | non fixé : valeurs acceptées non publiées | — | — | aucun chiffre publié, et c'est la même entrée que celle de `Auto-Flash` : même quota, donc dans les derniers |
 | 68 | `ministral-3b` | ![Mistral][badge-Mistral] Mistral | prépayé | défaut du fournisseur | — | 1,7 s | payant : après les gratuits |
 | 69 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | routeur local sans clé et sans chiffre : tout à la fin, après le payant |
+| 70 | `inkling-2-mini-vercel` | Vercel AI Gateway | à compléter | non fixé : à compléter | à compléter | à compléter | proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne |
 
 </details>
 
