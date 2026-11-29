@@ -5,7 +5,7 @@ r"""Render the Artificial Intelligence compose template, parse it, and hold it t
 
 Why this exists
 ---------------
-The README already says that reading a diff is not verification: a template change is verified when
+CONTRIBUTING.md already says that reading a diff is not verification: a template change is verified when
 the template has been RENDERED and the result PARSED. That sentence asked the reader for a
 twenty-five line throwaway script every single time, which is the sort of step that gets skipped on
 the change that needed it. This is that script, written once.
@@ -2319,7 +2319,7 @@ def check_litellm_reasoning_efforts(entries, state, failures):
 # monitoring flags; nothing kept beyond processing, or beyond a short stated abuse-monitoring period; an operator
 # that is a known company bound by those terms (no volunteer or decentralised network); processing in the EU or
 # Switzerland, or under terms with GDPR-equivalent guarantees. Anything else, and a provider whose terms could not
-# be read, is "Public-Data-Only". Each row is (group, why, the page and the day it was read), and the README holds
+# be read, is "Public-Data-Only". Each row is (group, why, the page and the day it was read), and docs/GATEWAY.md holds
 # the same table with the sentences.
 LITELLM_DATA_PRIVATE = "Private-Data"
 LITELLM_DATA_PUBLIC = "Public-Data-Only"

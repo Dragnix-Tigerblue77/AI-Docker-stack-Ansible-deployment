@@ -145,7 +145,7 @@ quand la pull request touche ce que ces cas vérifient (sur `main`, toujours).
 | --- | --- |
 | `check_LiteLLM_account_isolation.py` | Une configuration où le quota d'une personne peut payer l'appel d'une autre : un `model_name` qui regroupe deux comptes, un repli qui traverse une frontière de compte, une entrée dont l'étiquette ne dit pas la même chose que sa clé. |
 | `check_LiteLLM_model_drift.py` | Une liste de modèles qui ne se tient plus : une cascade ou un alias qui nomme une entrée absente ou commentée, un `model_name` en double, une entrée commentée qui ne donne pas sa raison (« not routed », et pourquoi), une ligne `drift-ignore:` mal formée, ou un modèle qui ne se rend plus. Il lit le modèle rendu avec toutes les clés de fournisseur données, par Jinja2 seul : un filtre que seul Ansible fournit lui est refusé. La moitié en ligne, qui compare la liste aux catalogues des fournisseurs, tourne chaque jour dans `LiteLLM_model_drift.yml` et jamais sur une pull request : elle écrit son rapport dans le résumé du run, n'ouvre une issue que pour un catalogue encore illisible après trois reprises, et ouvre une pull request qui supprime les modèles que les fournisseurs ne listent plus, laquelle se fusionne seule quand elle ne retire que des entrées entières et ce qui les nomme, ne laisse rien à relire et passe les contrôles que le workflow de fusion attend (`dependabot-auto-merge.yml` dit les conditions et les seuils). Avec la clé facultative d'Artificial Analysis, l'issue donne aussi les chiffres de chaque nouveau modèle et une place suggérée par routeur, jamais appliquée et jamais proposée, dans `flash` et `flash-lite`, à un modèle plus lent que leur liste ; sans elle, le rapport dit « non couvert » ; `--online --apply` réécrit le fichier en place, donc jamais sur un arbre de travail. |
-| `check_no_inventory_data.py` | Une adresse IP ou un nom de domaine écrit en dur. Ils appartiennent à l'inventaire de l'appelant : un rôle qui les porte cesse d'être réutilisable, et publie le homelab au passage. Aussi un nom de personne dans l'interface du rôle (variable, variable d'environnement, service, volume, nom de tâche, lignes des tableaux de variables du README) : le rôle sert à des tiers, on nomme ce que la chose est, pas pour qui elle a été écrite. |
+| `check_no_inventory_data.py` | Une adresse IP ou un nom de domaine écrit en dur. Ils appartiennent à l'inventaire de l'appelant : un rôle qui les porte cesse d'être réutilisable, et publie le homelab au passage. Aussi un nom de personne dans l'interface du rôle (variable, variable d'environnement, service, volume, nom de tâche, lignes des tableaux de variables du README et de `docs/VARIABLES.md`) : le rôle sert à des tiers, on nomme ce que la chose est, pas pour qui elle a été écrite. |
 | `check_routing_document.py` | `docs/ROUTING.md`, tenu à la main, qui dit autre chose que le gabarit LiteLLM : l'ordre des membres d'un routeur, ou le niveau de réflexion fixé d'une entrée (`reasoning_effort`). Une entrée qui fixe un niveau et que le document ne cite pas est refusée aussi. La section des entrées appelées par leur nom doit lister exactement celles que déclare `check_compose_template.py`. Les chiffres et les raisons du document, eux, sont du texte qu'on relit. |
 | `generate_catalog.py` | `docs/CATALOG.md`, le catalogue de tout ce que sert la passerelle (groupes d'accès, routeurs, fournisseurs, modèles, quotas et scores), qui n'est plus ce que produisent le modèle LiteLLM, les contrats des routeurs et `docs/catalog_scores.json`, ou ce dernier fichier qui n'est pas des nombres pour des entrées du modèle, dans la forme exacte où le contrôle de dérive l'écrit. Le catalogue est généré : on relance `python3 .github/scripts/generate_catalog.py` et on commite le résultat avec le changement qui l'a rendu périmé, jamais une retouche à la main. `docs/catalog_scores.json` est réécrit par le workflow de dérive, qui lit les deux sites que la CI ne peut pas lire ; on ne le retouche pas non plus. |
 | `check_required_checks.py` | Une liste de contrôles requis, `.github/rulesets/main.json`, qui ne correspond plus aux workflows : un contexte qu'aucun job ne rapporte (chaque mise à jour de Dependabot attendrait alors un humain sans que rien ne paraisse cassé), ou un job de `ansible-ci.yml`, de `gitleaks.yml` ou de `sign-off.yml` absent de la liste (une mise à jour rouge sur ce seul job fusionnerait quand même). Il refuse aussi un fichier qui ne vise plus la branche par défaut, et une liste de fichiers à relancer, dans `dependabot-auto-merge.yml` ou dans `LiteLLM_model_drift.yml`, qui n'est plus celle de l'autre : le workflow de dérive relance sur sa branche les mêmes contrôles que ceux qu'on attend d'une mise à jour ; et une branche de suppression que le workflow de dérive et la porte d'auto-fusion ne nomment pas pareil, ou que le filtre du job de la porte ne laisse pas passer, ce qui laisserait la pull request ouverte à jamais avec tous ses contrôles verts. |
@@ -158,6 +158,136 @@ Le second fonctionne par **liste blanche**, et c'est la seule forme possible : u
 devrait énumérer les domaines interdits, donc écrire le domaine du homelab dans un fichier
 versionné — exactement ce que la règle interdit. Un hôte amont légitime s'ajoute à `ALLOWED_HOSTS`
 **avec sa raison**, dans le même commit que le code qui le cite.
+
+## Vérifier une modification du template
+
+Le modèle commenté du template (`templates/Artificial_Intelligence.docker-compose.yml.j2`), placé
+après les services, porte les conventions qu'un bloc de service doit tenir : image sans tag (ou, pour
+une base de données, épinglée avec sa raison), limite mémoire facultative (aucune par défaut), `deploy.restart_policy.condition: any`, aucun port publié pour un
+service interne, aucun secret en clair. Elles sont écrites là plutôt que dans un document séparé
+parce que c'est là qu'on les oublie.
+
+Lire le diff ne suffit pas, et « Auto-merging » non plus : les conflits qui font mal ici sont sémantiques,
+pas textuels. Le template se **rend** et le résultat se **parse** :
+
+```bash
+yamllint .
+ansible-lint
+ansible-playbook --syntax-check playbook.Artificial_Intelligence.example.yaml
+python3 .github/scripts/check_compose_template.py
+```
+
+Le dernier est celui qui compte pour le template. Il le rend dans ses **deux** états -- réseau publié
+renseigné et non renseigné -- parse les deux, compare les objets parsés plutôt que les fichiers, et tient
+chaque bloc de service aux conventions que le modèle commenté du template documente : image sans tag ou épinglée avec sa raison,
+limite mémoire quand l'appelant en pose une (aucune par défaut), `restart_policy.condition: any`, pas de `container_name`, pas de `build:` (une image se
+récupère, elle ne se construit pas ici), et tout réseau ou volume référencé effectivement déclaré.
+
+Il rend aussi `LiteLLM_config.yaml.j2` pour des ensembles de clés fournisseurs, et tient chaque rendu aux règles de [« Les clés fournisseurs »](docs/GATEWAY.md#les-clés-fournisseurs--au-moins-une-et-seuls-les-fournisseurs-dont-la-clé-est-donnée-sont-rendus).
+
+Ce n'est pas chaque ensemble de clés : cela faisait 2^n - 1 rendus, qui doublaient avec chaque fournisseur jusqu'à dépasser le temps des vérifications. Chaque condition du template lit certaines clés (`has.X`, ou la ligne d'un routeur dans `head`, qui lit les clés de sa chaîne). Avec t le plus grand nombre de clés lues par une seule condition, les ensembles sont un tableau de couverture de force t, où toute combinaison de t clés quelconques figure sous chacune de ses 2^t valeurs, plus chaque clé seule, toutes les clés et toutes sauf une. Chaque cas de chaque condition est donc rendu, et le nombre d'ensembles croît comme le logarithme du nombre de clés. Le calcul est `key_set_plan` de `check_LiteLLM_model_drift.py`, que les deux vérifications partagent, et `check_compose_template.py` imprime t et le nombre d'ensembles à chaque passage. Une condition qui lit plus de clés que `KEY_SET_STRENGTH_LIMIT` est refusée, avec sa ligne et ses clés : elle se coupe en conditions plus petites, sans quoi la garantie s'éroderait sans bruit.
+
+Il le rend aussi avec les sommes de contrôle des configurations montées renseignées, que les
+défauts laissent à `false` : chaque fichier doit être monté par `configs` -- jamais en bind mount dans
+`volumes` --, sous une config déclarée au niveau supérieur avec son `file`, nommée d'après le contenu
+sans suffixe quand rien n'est renseigné, et sans que rien d'autre ne change entre les deux états.
+
+Il refuse aussi un nom de volume par défaut qui commence par le nom du stack, que Compose et Swarm préfixeraient une seconde fois.
+
+L'état « désactivé » est celui que personne ne regarde, et une condition Jinja qui ne marche que quand la
+fonctionnalité est active est un défaut qui part en production. C'est pour cela que les deux états sont
+rendus, et que le contrôle refuse qu'activer le réseau publié change autre chose que le bloc `networks:`.
+
+L'agent Claude Code, déployé par défaut, a trois formes que le contrôle rend chacune : son dossier de
+travail en volume nommé (le défaut), en chemin d'hôte, et l'agent retiré (`enabled: false`). Il vérifie que
+`/workspace` est monté par le volume nommé dans le premier cas et par le chemin dans le second, que le
+volume de travail n'est déclaré que dans le premier -- un volume déclaré que rien ne monte est le reste
+d'une condition qui n'a pas suivi son interrupteur --, et que la troisième ne laisse ni service ni volume
+de l'agent. Sa clé virtuelle n'a pas de défaut : chaque état la reçoit, comme un appelant ; le jeton GitHub,
+facultatif, n'est donné qu'à l'état qui le juge.
+
+Avant tout rendu, il résout les valeurs par défaut qui en interpolent d'autres -- un chemin de
+destination est un répertoire suivi d'un nom de fichier -- et il les résout comme Ansible : une
+référence à un nom que `defaults/main.yml` ne définit pas, et qu'il ne déclare pas non plus obligatoire
+par une ligne commentée `# <nom>:`, est un constat et non une chaîne vide ; un défaut qui s'interpole
+lui-même aussi ; et un filtre, un test ou une fonction que seul Ansible fournit (`ternary`, `bool`,
+`lookup()`…) est signalé comme tel au lieu de faire planter le contrôle. Dans chacun de ces cas, comme
+pour un gabarit Jinja2 invalide, le template n'est pas rendu et le contrôle sort en erreur : le rendu
+porterait une valeur qu'aucun déploiement n'écrit. Un défaut dérivé d'une variable obligatoire, lui,
+est de l'Ansible ordinaire : il se résout comme le rendu écrit la variable elle-même, vide. Les valeurs que l'appelant passe au rôle, dans chacun des états rendus, sont appliquées avant cette
+résolution, comme Ansible lit un défaut dérivé : le nom d'une config Docker, construit sur la somme de contrôle de son
+fichier, la porte donc bien.
+
+Il fait aussi un rendu de plus, avec un chemin d'hôte pour l'agent Claude Code, où portent `$`, `${`, `$$`, `/`, `@` et
+`#` : toute variable que le template lit et que `defaults/main.yml` ne définit pas ou laisse vide (`""`)
+-- les obligatoires, donc aussi le secret du prochain service, et les optionnelles vides comme la clé
+GitHub Models -- ainsi que les valeurs libres à vrai défaut que le script énumère dans
+`FREE_FORM_WITH_A_DEFAULT`. Il refuse alors toute chaîne du résultat où un `$` n'appartient pas à un
+`$$`, c'est-à-dire tout ce que Compose réinterpréterait. Les emplacements qu'une autre pull request
+réécrit déjà y sont exemptés un par un, avec leur numéro, et une exemption qui n'exempte plus rien fait
+échouer le contrôle.
+
+Ce n'est pas toute valeur de l'appelant : une nouvelle valeur libre dotée d'un vrai défaut, ou d'un
+défaut `false`, n'est rendue avec un `$` qu'une fois ajoutée à cette liste. Rien dans un défaut ne dit si
+sa grammaire admet un `$`, et `false` écrit aussi un interrupteur. L'avant-dernière ligne du contrôle
+donne le nombre de valeurs effectivement rendues avec un `$` : s'il baisse, une valeur est sortie du
+rendu.
+
+Les mêmes valeurs portent aussi `"`, `'`, `\t`, `\x41`, `\\` et un emoji, et le contrôle suit
+chacune dans le résultat parsé : partout où elle est écrite telle quelle, elle doit arriver entière,
+telle que Compose la lira. Il la reconnaît à son marqueur -- le nom de la variable, `@` et `Ab` -- et ne
+suit pas un emplacement qui l'encode exprès, comme une URL de connexion, où `@` devient `%40`. Le filtre
+`to_json` de ce rendu est celui d'Ansible, importé : le fichier rendu est celui qu'écrirait le module
+`template`. Les variables qu'une ligne écrit encore brute, parce qu'une autre pull request réécrit cette
+ligne, sont rendues sans ces caractères -- un `"` brut ferait refuser tout le rendu -- et nommées une par
+une avec leur pull request ; là encore, une exemption qui n'exempte plus rien fait échouer le contrôle.
+
+Pour l'agent Claude Code, dont le jeton GitHub est facultatif, le contrôle rend l'état activé **sans** le
+jeton -- le défaut --, où ni `GH_TOKEN` ni `GITHUB_TOKEN` ne doivent figurer, puis **avec**, où les deux doivent porter
+la valeur passée, sans que rien d'autre ne change entre les deux. Le jeton a pour défaut `false` : il est donc dans
+`FREE_FORM_WITH_A_DEFAULT`, et le rendu qui porte des `$` vérifie que les deux variables arrivent bien, avec leur `$`
+doublé. Le contrôle exige aussi que ce défaut soit exactement `false` : supprimé, il ne se verrait dans aucun rendu,
+puisque le contrôle y traite une variable sans valeur comme vide, alors qu'Ansible échoue sur `is string` d'une variable
+non définie, pour tout appelant qui laisse le jeton de côté.
+
+Pour l'agent Claude Code encore, chaque rendu qui le porte -- l'état activé, avec le jeton, avec un dossier hôte, et
+le rendu qui porte des `$` -- est tenu de poser les cinq variables de modèle sur l'alias : l'une absente, ou à une autre
+valeur, fait échouer le contrôle, et dans le rendu à `$` l'alias arrive avec ses `$` doublés comme le reste. L'alias est dans
+`FREE_FORM_WITH_A_DEFAULT` pour cette raison.
+
+## Pourquoi tout vit sous `deploy:`
+
+Le modèle commenté dans le template écrit les limites de ressources et la politique de redémarrage sous
+`deploy:`, et jamais sous leurs équivalents de premier niveau. C'est la seule forme que **Compose et Swarm
+honorent tous les deux**, et c'est ce qui permet au rôle de ne présupposer aucun orchestrateur : la cible
+d'aujourd'hui est une VM en Compose, celle de demain est Swarm, et la bascule ne doit pas rouvrir ce
+fichier.
+
+Écrites autrement, les mêmes intentions se perdent en silence :
+
+| Clé | Compose | Swarm |
+|---|---|---|
+| `restart: unless-stopped` | fonctionne | **ignoré** — il faut `deploy.restart_policy.condition: any` |
+| `mem_limit` / `cpus` | fonctionnent | **ignorés** — remplacés par `deploy.resources.limits` |
+| `depends_on` en liste | démarre les services listés d'abord, sans attendre qu'ils soient sains | accepté, **sans effet** |
+| `depends_on` en forme longue (`condition:`) | attend la condition | **fichier entier refusé** — n'écrire que la liste |
+| `deploy.update_config.failure_action: rollback` | sans effet | une mise à jour qui échoue **revient à l'image précédente** ; sans la clé, le service reste en pause sur la version cassée |
+| `shm_size` | fonctionne | **ignoré** |
+| `container_name` | fonctionne | déprécié — ne jamais s'en servir comme nom d'hôte |
+| Secrets | fichier ou variable | secrets natifs de l'orchestrateur |
+
+Sur les limites mémoire : le rôle n'en pose aucune par défaut, et seul l'appelant en demande une, en donnant une taille (`"2g"`) à la variable `*_memory_limit` du service ; `false` laisse le service sans limite, et le rôle refuse toute autre valeur qu'une taille (un nombre, `true` ou une chaîne vide seraient sinon ignorés sans un mot ou écrits comme une limite invalide). Les tailles que le rôle a portées un temps n'ont jamais été mesurées, et sans limite un conteneur qui s'emballe peut entraîner les autres par OOM : c'est un arbitrage que le rôle laisse à l'appelant, qui connaît sa machine. Posée, la limite s'écrit sous `deploy.resources.limits.memory`, la seule forme que Compose et Swarm honorent tous les deux.
+
+Sur `restart_policy` : `condition: any`, jamais `on-failure`. Quand un conteneur devient malsain,
+l'orchestrateur l'arrête **proprement** ; le processus sort avec le code 0 ; et `on-failure` ne remplace
+jamais une tâche sortie proprement. Le service reste à 0 réplique, le reverse proxy ne construit plus de
+route à partir des tâches en cours d'exécution, et l'URL répond un 404 nu sans que rien ne soit journalisé
+nulle part. Ce n'est pas une hypothèse : c'est une panne déjà payée une fois.
+
+Que Compose v2 honore bien `deploy.resources.limits` et `deploy.restart_policy` est l'hypothèse sur
+laquelle repose ce choix. Elle est documentée par Compose, et elle **reste à confirmer sur le banc
+d'essai** avec la première issue de service : rien de ce qui est ici ne démarre de conteneur, donc rien
+ici ne la prouve.
 
 ## Conventions
 

@@ -5,9 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Les services du stack
 
-[README](../README.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md)
+[README](../README.md) · **Services** · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
-Ce document décrit les services que rend `templates/Artificial_Intelligence.docker-compose.yml.j2`, leurs dépendances, leurs réseaux et les ports qu'ils publient. Il ne dit que ce que ce gabarit dit : la raison de chaque réglage est dans les commentaires du gabarit, et le sens de chaque variable dans `defaults/main.yml` et dans le [README](../README.md#variables-du-rôle).
+> [!NOTE]
+> Ce document décrit les services que rend `templates/Artificial_Intelligence.docker-compose.yml.j2`, leurs dépendances, leurs réseaux et les ports qu'ils publient. Il ne dit que ce que ce gabarit dit : la raison de chaque réglage est dans les commentaires du gabarit, et le sens de chaque variable dans `defaults/main.yml` et dans [les variables du rôle](VARIABLES.md#variables-du-rôle).
 
 ## Sommaire
 
@@ -17,10 +18,14 @@ Ce document décrit les services que rend `templates/Artificial_Intelligence.doc
 - [Les réseaux](#les-réseaux)
 - [Les ports publiés](#les-ports-publiés)
 - [Les volumes et les configurations](#les-volumes-et-les-configurations)
+- [Qdrant -- déployé, pas encore rempli](#qdrant----déployé-pas-encore-rempli)
 
 ## Vue d'ensemble
 
 Neuf services, dont un seul est facultatif : `claude_code` n'est rendu que si `Artificial_Intelligence_Claude_code_enabled` est vrai. Tous rejoignent le même réseau interne ; `librechat` et `librechat_mongodb` portent en plus les étiquettes `artificial_intelligence.stack` et `artificial_intelligence.service`.
+
+<details>
+<summary>Tableau : Service · Image · Rôle · Dépend de (`depends_on`) · Port publié · Volume nommé · Sonde de santé (9 lignes)</summary>
 
 | Service | Image | Rôle | Dépend de (`depends_on`) | Port publié | Volume nommé | Sonde de santé |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -33,6 +38,8 @@ Neuf services, dont un seul est facultatif : `claude_code` n'est rendu que si `A
 | `librechat` | `ghcr.io/danny-avila/librechat` | L'interface de discussion | `librechat_mongodb` | `3080` du conteneur | oui | oui |
 | `librechat_mongodb` | `mongo:9` | La base de LibreChat | aucun | aucun | oui | oui |
 | `claude_code` | `ghcr.io/dragnix-tigerblue77/claude-code-docker-container` | L'agent Claude Code (facultatif) | `litellm` | aucun | deux, ou un seul si le dossier de travail est un montage de l'appelant | aucune |
+
+</details>
 
 Les bases de données (`postgres`, `qdrant`, `librechat_mongodb`) portent une étiquette d'image fixée à dessein ; les autres images flottent, sans étiquette, sauf `omniroute`, qui porte l'étiquette de variante `latest-web`.
 
@@ -130,6 +137,9 @@ Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `
 
 ## Les volumes et les configurations
 
+<details>
+<summary>Tableau : Nature · Nom (variable) · Monté par (11 lignes)</summary>
+
 | Nature | Nom (variable) | Monté par |
 | --- | --- | --- |
 | Volume | `Artificial_Intelligence_PostgreSQL_data_Docker_volume_name` | `postgres` |
@@ -144,6 +154,22 @@ Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `
 | Configuration | `Artificial_Intelligence_LibreChat_config_Docker_name` | `librechat`, sur `/app/librechat.yaml` |
 | Configuration | `Artificial_Intelligence_OVHcloud_relay_config_Docker_name` | `ovhcloud_relay`, sur `/etc/nginx/conf.d/default.conf` |
 
+</details>
+
 Chaque configuration porte dans son nom la somme de contrôle de son contenu : un fichier modifié est un nouveau nom, ce qui fait recréer le conteneur par Compose et mettre le service à jour par Swarm.
 
 [Retour au README](../README.md)
+
+## Qdrant -- déployé, pas encore rempli
+
+> [!NOTE]
+> **Périmètre volontairement partiel.** Le rôle déploie le serveur ; il ne crée aucune collection. Les créer
+> demande une dimension de vecteur, et cette dimension dépend du modèle d'embedding qui n'est pas
+> encore choisi -- en créer une maintenant serait deviner, exactement le genre de désalignement
+> silencieux qu'il faut éviter. Les collections se créent une fois le modèle choisi.
+
+**Aucun `healthcheck:` ici, et c'est délibéré.** L'image officielle n'embarque ni sonde propre ni
+outil pour en écrire une -- pas de `curl`, pas d'interpréteur, un durcissement amont volontaire, pas
+un oubli. Un `CMD` qui nomme un binaire absent échouerait à chaque contrôle, rendant le service
+*unhealthy* en permanence pour une raison étrangère à Qdrant lui-même -- exactement le piège que le
+modèle commenté du template met en garde contre.
