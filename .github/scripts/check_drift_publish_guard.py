@@ -2000,6 +2000,27 @@ def schedule_problem(document):
         return "the gate's READ_JOB (%r) is not the name of the read job (%r)" % (gate["env"].get("READ_JOB"), read.get("name"))
     if gate["env"].get("MODEL_LIST_STEP") not in [step.get("name") for step in read["steps"]]:
         return "the gate's MODEL_LIST_STEP (%r) is no step of the read job" % gate["env"].get("MODEL_LIST_STEP")
+    return cut_off_problem(document)
+
+
+def cut_off_problem(document):
+    """Why the last attempt would end silently after a read job that was cut off, or None: the job that writes the
+    issue must run when "read" ended cancelled, timed out or failed before a status, must not try to download an
+    artifact that job never uploaded, and must hand the issue step the result of "read"."""
+    publish = document["jobs"]["publish"]
+    condition = str(publish.get("if"))
+    for needle in ("always()", "needs.read.outputs.status == ''", "needs.read.result == 'success'",
+                   "needs.read.result != 'skipped'", "needs.gate.result == 'success'"):
+        if needle not in condition:
+            return "the publish job's condition does not hold %r, so a read job that was cut off ends the day silently" % needle
+    steps = {step.get("id"): step for step in publish["steps"] if step.get("id")}
+    if "needs.read.result == 'success'" not in str(steps["receive"].get("if")):
+        return "the publish job downloads the artifact of a read job that may have been cut off before it uploaded one"
+    issue = steps["issue"]
+    if "always()" not in str(issue.get("if")) or "needs.read.outputs.status == ''" not in str(issue.get("if")):
+        return "the step that keeps the issue does not run after a read job that was cut off"
+    if issue.get("env", {}).get("READ_RESULT") != "${{ needs.read.result }}":
+        return "the step that keeps the issue is not told how the read job ended"
     return None
 
 
@@ -2121,9 +2142,11 @@ def issue_scenarios():
     def issue(number, title, state="open", login="github-actions[bot]", body=MARKER + "\nx"):
         return {"number": number, "title": title, "state": state, "body": body, "user": {"login": login}}
 
-    def scenario(name, check, unreadable="", status=None, last="true", issues=(), event="schedule", times=earlier):
+    def scenario(name, check, unreadable="", status=None, last="true", issues=(), event="schedule", times=earlier,
+                 read="success"):
         status = status if status is not None else ("2" if unreadable else "1")
-        env = {"DRIFT_STATUS": status, "UNREADABLE": unreadable, "LAST_ATTEMPT": last, "EARLIER": times}
+        env = {"READ_RESULT": read, "DRIFT_STATUS": status, "UNREADABLE": unreadable, "LAST_ATTEMPT": last,
+               "EARLIER": times}
         out.append((name, {"context": {"eventName": event}, "runs": [], "artifacts": {}, "issues": list(issues),
                            "env": env}, check))
 
@@ -2199,6 +2222,42 @@ def issue_scenarios():
              for row in ("| Cent AI | HTTP 4xx :", "| Z AI | HTTP 5xx :", "| NVIDIA | aucune réponse")), "one is not named")),
              unreadable="centai:4xx zai:5xx nvidia:network")
     scenario("a catalogue of a provider the table does not name is refused", refused, unreadable="cloudflare2:4xx")
+
+    def opened_cut_off(result):
+        made = calls(result, "issues.create")
+        body = made[0]["body"] if made else ""
+        return first((not result["failures"], "it failed: %s" % result["failures"][:1]),
+                     (len(made) == 1 and not calls(result, "issues.update"), "it did not open one issue: %r" % writes(result)),
+                     (made and made[0].get("assignees") == ["tigerblue77"], "it is not assigned"),
+                     (made and made[0]["title"] != LEGACY_TITLE and "illisible" in made[0]["title"], "the title is wrong"),
+                     (body.startswith(MARKER), "the body does not start with the marker"),
+                     ("n'a lu aucun catalogue" in body and "`cancelled`" in body, "the body does not say the read was cut off"),
+                     ("| Fournisseur |" not in body, "the body names providers that were never read"),
+                     (all("`%s`" % time in body for time in earlier.split()), "the earlier attempts' times are missing"),
+                     ("/actions/runs/4" in body, "the run is not linked"))
+
+    # A "read" job cut off before its script wrote a status (the job's own timeout, a cancellation, a crash) has no
+    # status and names no catalogue: the last attempt still reports it, since nothing else would.
+    scenario("the last attempt whose read job was cut off opens the issue, with no provider named", opened_cut_off,
+             status="", read="cancelled")
+    scenario("the last attempt whose read job failed before a status opens the issue too", lambda result: first(
+        (not result["failures"], "it failed: %s" % result["failures"][:1]),
+        (len(calls(result, "issues.create")) == 1, "no issue was opened")), status="", read="failure")
+    scenario("an earlier attempt whose read job was cut off opens nothing, and says the next one reads again",
+             warned("two hours"), status="", read="cancelled", last="false")
+    scenario("a run started by hand whose read job was cut off opens nothing", warned("started by hand"), status="",
+             read="cancelled", last="false", event="workflow_dispatch")
+    scenario("a cut-off read job takes over the issue of the day before", taken_over, status="", read="cancelled",
+             issues=[issue(3, "Catalogue de fournisseur illisible pour la liste de modèles LiteLLM", state="closed")])
+    scenario("a cut-off read job never closes an open issue: it read no catalogue", lambda result: first(
+        (not result["failures"], "it failed: %s" % result["failures"][:1]),
+        (not writes(result), "it wrote: %r" % writes(result)[:1])),
+             status="", read="cancelled", last="false", issues=[legacy_open])
+    scenario("a read job that ended with a status is judged as before: a status is not a cut-off", refused, status="1",
+             read="cancelled")
+    scenario("a read job that ended with a catalogue named is judged as before", refused, unreadable="groq:4xx",
+             read="failure")
+    scenario("a read result it does not know is refused", refused, status="", read="skipped")
     scenario("an earlier attempt that cannot read opens nothing, and says the next one reads again",
              warned("two hours"), unreadable="groq:4xx", last="false")
     scenario("a run started by hand that cannot read opens nothing, and says so", warned("by hand"),
@@ -2296,11 +2355,32 @@ ATTEMPT_MUTATIONS = [
     ("issue", "hold the status to the catalogues named", "|| (status === '2') !== (unread.length > 0)", ""),
     ("issue", "refuse a status it does not know", "!['0', '1', '2'].includes(status) || ", ""),
     ("issue", "refuse a time that is no time", "if (earlier.some((time) =>", "if (false && earlier.some((time) =>"),
+    ("issue", "report a read job that was cut off", "const cutOff = readResult !== 'success';", "const cutOff = false;"),
+    ("issue", "refuse a read result it does not know", "!['success', 'failure', 'cancelled'].includes(readResult) || ", ""),
+    ("issue", "refuse a cut-off read job that has a status", "(cutOff && (status !== '' || (process.env.UNREADABLE ?? '') !== ''))",
+     "false"),
+    ("issue", "leave an open issue alone when no catalogue was read", "if (unread.length === 0 && !cutOff) {",
+     "if (unread.length === 0) {"),
     ("issue", "close the open issue when every catalogue is read", "if (existing && existing.state === 'open') {",
      "if (false) {"),
     ("issue", "reopen the issue it takes over", "title, body, state: 'open',", "title, body,"),
     ("issue", "assign the issue it takes over", "await github.rest.issues.addAssignees({", "await (async () => {})({"),
     ("issue", "assign the issue it opens", "owner, repo, title, body, assignees: [assignee],", "owner, repo, title, body,"),
+]
+
+
+# Breaks of the publish job's conditions, one at a time: (what stops being done, job, step id or None for the job
+# itself, key, text, replacement).
+CUT_OFF_MUTATIONS = [
+    ("run after a failed job", "publish", None, "if", "always() && ", ""),
+    ("run when read ended with no status", "publish", None, "if", "(needs.read.result == 'success' || needs.read.outputs.status == '')",
+     "needs.read.result == 'success'"),
+    ("run when the gate succeeded", "publish", None, "if", "needs.gate.result == 'success' && ", ""),
+    ("stay skipped when read was skipped", "publish", None, "if", "needs.read.result != 'skipped' && ", ""),
+    ("skip the download after a cut-off read", "publish", "receive", "if", "needs.read.result == 'success'", "true"),
+    ("keep the issue step after a cut-off read", "publish", "issue", "if", "always() && ", ""),
+    ("keep the issue step on a cut-off read only", "publish", "issue", "if", "needs.read.outputs.status == ''", "false"),
+    ("tell the issue step how read ended", "publish", "issue", "env", None, "success"),
 ]
 
 
@@ -2341,6 +2421,23 @@ def run_attempts_selftest():
         print("selftest: FAILED -- crons reordered without the gate's SCHEDULES go unnoticed")
     else:
         print("selftest: ok -- crons reordered without the gate's SCHEDULES are noticed")
+    for label, job, step, key, old, new in CUT_OFF_MUTATIONS:
+        broken = yaml.safe_load(yaml.safe_dump(document))
+        target = broken["jobs"][job] if step is None else next(
+            each for each in broken["jobs"][job]["steps"] if each.get("id") == step)
+        if key == "env":
+            target["env"]["READ_RESULT"] = new
+        elif old not in str(target.get(key)):
+            failures += 1
+            print("selftest: the text that should %s has moved: %r" % (label, old))
+            continue
+        else:
+            target[key] = str(target[key]).replace(old, new)
+        if schedule_problem(broken) is None:
+            failures += 1
+            print("selftest: FAILED -- a publish job that does not %s goes unnoticed" % label)
+        else:
+            print("selftest: ok -- a publish job that does not %s is noticed" % label)
     if failures:
         return 1
     print("check_drift_publish_guard selftest: the gate and the issue step as expected, %d broken guard(s) "
