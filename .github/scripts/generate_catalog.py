@@ -42,7 +42,7 @@ THE FIGURES FILE
 The CI cannot read Artificial Analysis or Epoch AI, so the figures of the scores live in "docs/catalog_scores.json":
 the day each source was read, and for each entry the figures it gave, the intelligence index and the time to the
 first answer token of the record the entry is mapped to, at the level it is called at, the capabilities index of its
-model and its code position. The weekly drift run, which reads both sources online, rewrites the file and
+model and its code position. The daily drift run, which reads both sources online, rewrites the file and
 regenerates the catalogue in every pull request it opens. This script reads the file, and "--check" holds it to its
 shape ("check_LiteLLM_model_drift.py", "scores_problems"): nothing but numbers, each within the bounds no real
 figure leaves, for the entries that are in the template, with days that are days, written the one way the drift run
@@ -1052,7 +1052,7 @@ def main(argv=None):
         return 2
     scores, problems = drift.read_scores(scores_path, names)
     if problems:
-        print("The figures file %s is refused:\n- %s\n\nThe weekly drift run writes it. By hand, take out of it the entries "
+        print("The figures file %s is refused:\n- %s\n\nThe daily drift run writes it. By hand, take out of it the entries "
               "that are no longer in the template, and nothing else, then run `%s`." % (
                   scores_path.name, "\n- ".join(problems), COMMAND))
         return 1

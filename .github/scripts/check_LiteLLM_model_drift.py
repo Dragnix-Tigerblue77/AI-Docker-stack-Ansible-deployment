@@ -4470,7 +4470,7 @@ def router_contracts(text, result, path):
 # ------------------------------------------------------------------------------------------------
 
 # "docs/catalog_scores.json" holds the figures that "docs/CATALOG.md" shows for each entry. The CI cannot read the
-# sites they come from, so the weekly run does, and rewrites the file in each pull request it opens; the check of
+# sites they come from, so the daily run does, and rewrites the file in each pull request it opens; the check of
 # every pull request then holds the file to its shape (below) and the catalogue to the file. The file is data
 # and nothing else: the figures are numbers, within bounds that no real figure leaves, and each belongs to an
 # entry of the template, so that what a compromised reader could put in it steers nothing and says nothing.
