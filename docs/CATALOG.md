@@ -188,7 +188,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemma-4-31b-gemini` | Gemini | — | — |
 | `gemma-4-31b-free` | OpenRouter | — | — |
 | `gemma-4-31b-requesty` | Requesty | `high` | — |
-| `gemma-4-31b-nvidia` | NVIDIA | — | — |
 | `qwen3-6-35b-vercel` | Vercel AI Gateway | — | — |
 | `qwen3-5-flash-vercel` | Vercel AI Gateway | — | — |
 | `glm-4-7-vercel` | Vercel AI Gateway | — | — |
@@ -205,8 +204,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `nemotron-super-vl-free` | OpenRouter | — | — |
 | `nemotron-super-vl-nvidia` | NVIDIA | — | — |
 | `nemotron-super-vl-vercel` | Vercel AI Gateway | — | — |
-| `muse-glimmer-nvidia` | NVIDIA | — | — |
-| `muse-glimmer-requesty` | Requesty | — | — |
 | `nemotron-super-vl-kilo` | Kilo | — | — |
 | `flint-free` | OpenRouter | — | — |
 | `flint-kilo` | Kilo | — | — |
@@ -352,7 +349,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `mistral-7b-instruct-v0-2-lora-cloudflare` | Cloudflare | — | — |
 | `granite-4-0-h-micro-cloudflare` | Cloudflare | — | — |
 | `nemotron-bolt-e4b-nvidia` | NVIDIA | — | — |
-| `nemotron-3-nano-30b-requesty` | Requesty | — | — |
 | `gpt-oss-20b-ovh` | OVHcloud | — | — |
 | `gemma-4-26b-ovh` | OVHcloud | — | — |
 | `nemotron3-nano-30b-ovh` | OVHcloud | — | — |
@@ -383,7 +379,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `mistral-large-4-nvidia` | NVIDIA | défaut : high | — |
 | `qwen3-8-27b-groq` | Groq | défaut : non-reasoning | — |
 | `gemini-3-6-flash` | Gemini | `high` | — |
-| `muse-glimmer-nvidia` | NVIDIA | — | — |
 | `laguna-xs-2-1-nvidia` | NVIDIA | — | — |
 | `glm-4-7-flash-cloudflare` | Cloudflare | — | — |
 | `glm-4-7-flash-zai` | Zai | — | — |
@@ -418,7 +413,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `mistral-large-4-nvidia` | NVIDIA | défaut : high | — |
 | `qwen3-8-27b-groq` | Groq | défaut : non-reasoning | — |
 | `gemini-3-6-flash` | Gemini | `high` | — |
-| `muse-glimmer-nvidia` | NVIDIA | — | — |
 | `laguna-xs-2-1-nvidia` | NVIDIA | — | — |
 | `glm-4-7-flash-cloudflare` | Cloudflare | — | — |
 | `glm-4-7-flash-zai` | Zai | — | — |
@@ -735,8 +729,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nemotron-lightning-requesty` | Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 65 536 | — | — | — |
 | `gemma-4-31b-requesty` | Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `high` | 262 144 | 8 192 | — | — | — |
 | `ling-3-1-flash-requesty` | Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 262 144 | 32 768 | — | — | — |
-| `muse-glimmer-requesty` | Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 131 072 | 20 480 | — | — | — |
-| `nemotron-3-nano-30b-requesty` | Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | — | — | — | — |
 | `kimi-k3-1-pro-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 1 048 576 | — | — | — | — |
 | `mistral-large-4-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | défaut : high | 1 048 576 | — | — | — | — |
 | `nemotron-ultra-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 1 048 576 | — | — | — | — |
@@ -748,8 +740,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `minimax-m3-1-flash-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 1 000 000 | — | — | — | — |
 | `step-5-preview-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 1 000 000 | 1 000 000 | — | — | — |
 | `laguna-xs-2-1-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 262 144 | — | — | — | — |
-| `muse-glimmer-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 131 072 | — | — | — | — |
-| `gemma-4-31b-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 262 144 | — | — | — | — |
 | `gemma-3-12b-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | — | — | — | — | — |
 | `gemma-3-4b-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | — | — | — | — | — |
 | `cosmos-reason2-8b-nvidia` | NVIDIA | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
@@ -987,7 +977,6 @@ Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark dat
 | `nemotron-lightning-requesty` | `nemotron-3-5-lightning` | — | — | — | — | — |
 | `gemma-4-31b-requesty` | `gemma-4-31b` (`reasoning`) | — | — | `Gemma 4 31B IT` | 144,12 | — |
 | `ling-3-1-flash-requesty` | `ling-3-1-flash` | — | — | — | — | — |
-| `muse-glimmer-requesty` | `muse-glimmer` | — | — | — | — | — |
 | `kimi-k3-1-pro-nvidia` | `kimi-k3-1-pro` | — | — | `Kimi K3.1 Pro` | 161,2 | — |
 | `mistral-large-4-nvidia` | `mistral-large-4` (`high`) | — | — | `Mistral Large 4` | 154,57 | — |
 | `nemotron-ultra-nvidia` | `nvidia-nemotron-3-ultra-550b-a55b` | — | — | `Nemotron 3 Ultra` | 147,02 | — |
@@ -997,8 +986,6 @@ Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark dat
 | `glm-5-3-flash-nvidia` | `glm-5-3-flash` (`max`) | — | — | `GLM-5.3-Flash` | 153,77 | 68,29 |
 | `minimax-m3-1-flash-nvidia` | `minimax-m3-1-flash` | — | — | — | — | — |
 | `step-5-preview-nvidia` | `step-5` | — | — | — | — | — |
-| `muse-glimmer-nvidia` | `muse-glimmer` | — | — | — | — | — |
-| `gemma-4-31b-nvidia` | `gemma-4-31b` | — | — | `Gemma 4 31B IT` | 144,12 | — |
 | `gemma-3-12b-nvidia` | `gemma-3-12b` | — | — | — | — | — |
 | `gemma-3-4b-nvidia` | `gemma-3-4b` | — | — | — | — | — |
 | `muse-spark-open-vercel` | `muse-spark-open` | — | — | `Muse Spark Open` | 155,47 | — |

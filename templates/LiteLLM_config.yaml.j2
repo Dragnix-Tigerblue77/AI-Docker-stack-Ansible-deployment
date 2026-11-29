@@ -2436,33 +2436,6 @@ model_list:
       api_base: "https://router.eu.requesty.ai/v1"
       litellm_credential_name: "requesty"
 
-  # Added 2026-11-24, free by the same catalogue, with a 131,072-token context and tool calling: the model of
-  # "muse-glimmer-nvidia" through Requesty's own pool, right behind it in "Auto-Flash". That the weights are the same
-  # behind both rests on the names alone.
-  - model_name: muse-glimmer-requesty
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 131072
-      max_output_tokens: 20480
-      supports_vision: false
-    litellm_params:
-      model: openai/nvidia/muse-glimmer-30b
-      api_base: "https://router.eu.requesty.ai/v1"
-      litellm_credential_name: "requesty"
-
-  # Added 2026-11-24, free by the same catalogue, with a 262,144-token context and tool calling: the model of
-  # "nemotron3-nano-30b-ovh" through Requesty's own pool, in "Auto-Flash-Lite" behind the free members that have a quota of
-  # their own, ahead of OVHcloud's. That the weights are the same behind both rests on the names alone.
-  - model_name: nemotron-3-nano-30b-requesty
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      supports_vision: false
-    litellm_params:
-      model: openai/nvidia/nemotron-3-nano-30b-a3b
-      api_base: "https://router.eu.requesty.ai/v1"
-      litellm_credential_name: "requesty"
-
 {% endif %}
 
 {% if has.NVIDIA %}
@@ -2619,28 +2592,6 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/poolside/laguna-xs-2.1
-      litellm_credential_name: "nvidia-nim"
-
-  # A 131,072-token context, the least that still meets the 128k "Auto-Claude-Code" asks for. Index 6.3 at the high
-  # level of its one Artificial Analysis record, low enough to sit behind the other NVIDIA entries that have a
-  # figure.
-  - model_name: muse-glimmer-nvidia
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
-      max_input_tokens: 131072
-      supports_vision: true
-    litellm_params:
-      model: nvidia_nim/meta/muse-glimmer-30b
-      litellm_credential_name: "nvidia-nim"
-
-  # The same model as "gemma-4-31b-gemini" and "gemma-4-31b-free", through a pool of its own. 262,144-token context.
-  - model_name: gemma-4-31b-nvidia
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: nvidia_nim/google/gemma-4-31b-it
       litellm_credential_name: "nvidia-nim"
 
   # Served by the endpoint, but no model card was found at the address the catalogue's pattern gives: its tool
@@ -4912,8 +4863,8 @@ router_settings:
     # twin rather than with their provider: "gemma-4-31b-gemini" (Google) right ahead of
     # "gemma-4-31b-free" -- the same model through a second quota, ranked where the model ranks, and
     # the OpenRouter one second because its quota is the daily count all ":free" entries share. NVIDIA's
-    # "gemma-4-31b-nvidia" and "nemotron-super-vl-nvidia" sit behind their OpenRouter twins and Requesty's, and its
-    # other entries among the Google ones by their index.
+    # "nemotron-super-vl-nvidia" sits behind its OpenRouter twin, and its other entries among the Google ones by
+    # their index.
     # "compound-groq" dropped by #169: decommissioned by Groq 2026-09-21, with no replacement.
     # Requesty's "gemma-4-31b-requesty" sits right behind its OpenRouter twin, a pool of its own.
     # Kilo's entries sit behind their keyed twins, ahead of the paid ones. The two of its own with no
@@ -4925,7 +4876,7 @@ router_settings:
     # Cloudflare's "gpt-oss-120b-cloudflare" sits right behind its Groq twin, the same model through an
     # allowance of its own.
     # Vercel AI Gateway's entries sit by their figures among the keyed free members, and "gpt-oss-120b-vercel" and
-    # "nemotron-super-vl-vercel" behind their twins; the ones below "gemma-4-31b-nvidia" are in the range of its figures
+    # "nemotron-super-vl-vercel" behind their twins; the ones below "gemma-4-31b-requesty" are in the range of its figures
     # and ahead of the entries that no figure places.
 {% if head['flash'] %}
     - Auto-Flash:
@@ -5010,7 +4961,6 @@ router_settings:
         - gemma-4-31b-requesty
 {% endif %}
 {% if has.NVIDIA %}
-        - gemma-4-31b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-35b-vercel
@@ -5039,10 +4989,8 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - nemotron-super-vl-vercel
 {% endif %}
-        - muse-glimmer-nvidia
 {% endif %}
 {% if has.Requesty %}
-        - muse-glimmer-requesty
 {% endif %}
         - nemotron-super-vl-kilo
 {% if has.OpenRouter %}
@@ -5275,7 +5223,6 @@ router_settings:
         - nemotron-bolt-e4b-nvidia
 {% endif %}
 {% if has.Requesty %}
-        - nemotron-3-nano-30b-requesty
 {% endif %}
         - gpt-oss-20b-ovh
         - gemma-4-26b-ovh
@@ -5333,7 +5280,6 @@ router_settings:
         - gemini-3-6-flash
 {% endif %}
 {% if has.NVIDIA %}
-        - muse-glimmer-nvidia
 {% endif %}
 {% if has.Gemini %}
 {% endif %}
@@ -5404,7 +5350,6 @@ router_settings:
         - gemini-3-6-flash
 {% endif %}
 {% if has.NVIDIA %}
-        - muse-glimmer-nvidia
 {% endif %}
 {% if has.Gemini %}
 {% endif %}

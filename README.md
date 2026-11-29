@@ -866,15 +866,15 @@ le point d'accès, et que chaque modèle réponde réellement à un appel d'outi
 | MiniMax-M3.1-Flash (`minimax-m3-1-flash-nvidia`) | 262 144 | 29,1 | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` |
 | GLM-5.3-Flash (`glm-5-3-flash-nvidia`) | 1 048 576 | 27,8 | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` |
 | Mistral Large 4 (`mistral-large-4-nvidia`) | 262 144 | 26,1 | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` |
-| Muse Glimmer (`muse-glimmer-nvidia`) | 131 072 | 6,3 | `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` |
 | Laguna XS 2.1 (`laguna-xs-2-1-nvidia`) | 262 144 | aucun enregistrement | `Auto-Code`, `Auto-Claude-Code`, en fin des gratuits |
 | Nemotron 3 Ultra (`nemotron-ultra-nvidia`) | 1 048 576 | 11,8 | `Auto-Pro`, derrière son jumeau OpenRouter |
 | Nemotron 3 Nano Omni (`nemotron-reasoning-nvidia`) | 262 144 | aucun indice | `Auto-Pro`, derrière son jumeau OpenRouter |
 | Nemotron 3.5 Super VL (`nemotron-super-vl-nvidia`) | 262 144 | 13,6 | `Auto-Pro` et `Auto-Flash`, derrière son jumeau OpenRouter |
-| Gemma 4 31B (`gemma-4-31b-nvidia`) | 262 144 | estimé, aucun indice au niveau appelé | `Auto-Flash`, derrière ses deux jumeaux |
 | Nemotron 3.5 Lightning (`nemotron-lightning-nvidia`) | 1 048 576 | 5,5 | `Auto-Flash-Lite`, derrière son jumeau OpenRouter |
 | Nemotron 3.5 Bolt E4B (`nemotron-bolt-e4b-nvidia`) | 65 536 | aucun indice | `Auto-Flash-Lite`, en fin des gratuits |
 | Gemma 3 12B et Gemma 3 4B (`gemma-3-12b-nvidia`, `gemma-3-4b-nvidia`) | inconnu | aucun indice, délais de 3,1 s et 1,9 s | `Auto-Flash-Lite`, placés par leur délai |
+
+Muse Glimmer et Gemma 4 31B IT, qui figuraient dans cette liste, ont été retirés : la passerelle déployée répondait HTTP 410 « Gone » pour leurs entrées le 2026-11-25, et le point d'accès ne les liste plus (lu le 2026-11-29).
 
 Chaque modèle est placé par les chiffres que les autres entrées suivent : l'indice d'Artificial Analysis (lu le
 2026-11-21) pour `Auto-Pro` et `Auto-Flash`, les benchmarks de code d'Epoch AI là où ils existent pour `Auto-Code` et `Auto-Claude-Code`,
@@ -882,7 +882,7 @@ le délai avant le premier jeton pour `Auto-Flash-Lite`. Les modèles d'une fami
 Gemma) sont des sources de plus, chacune juste derrière son jumeau ; un modèle sans aucun chiffre ferme les gratuits
 de ses cascades. Les planchers admettent chacun des modèles ci-dessus dans les routeurs où il est ; `Auto-Claude-Code` demande
 des appels d'outils déclarés et 128 000 jetons de contexte au moins, d'où l'absence de Nemotron 3.5 Bolt E4B et des deux
-Gemma 3 (le contexte de Muse Glimmer est tout juste suffisant). Les noms des entrées portent le suffixe `-nvidia`.
+Gemma 3. Les noms des entrées portent le suffixe `-nvidia`.
 
 **À surveiller : deux modèles sont lents à répondre.** Artificial Analysis mesure environ 155 s avant le premier jeton de
 réponse pour Kimi K3.1 Pro et 87 s pour GLM-5.3-Flash (lu le 2026-11-21, à l'effort de ses sondes), contre 90 s pour le
