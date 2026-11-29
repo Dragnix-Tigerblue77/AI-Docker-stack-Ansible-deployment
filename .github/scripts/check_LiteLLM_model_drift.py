@@ -7931,12 +7931,12 @@ FREE_TIER_CHECKS = {
             "par minute et par jour) ; absent du tableau, il n'a pas de quota gratuit. Sa fiche, "
             "depuis <https://console.groq.com/docs/models>, dit aussi s'il est parmi les « Preview "
             "Models », que Groq peut arrêter à bref délai",
-    "mistral": "son prix par million de jetons : Mistral n'a plus d'offre gratuite pour l'API (le mode "
-               "« Free » ne couvre que Vibe et Studio, d'après sa documentation), et ses entrées sont "
-               "payantes, rangées après les gratuits comme celles de DeepSeek ; l'ajouter, c'est "
-               "accepter ce prix",
-    "deepseek": "son prix par million de jetons : DeepSeek n'a pas d'offre gratuite, et ses entrées "
-                "sont un dernier recours payant, en fin de cascade ; l'ajouter, c'est accepter ce prix",
+    "mistral": "son prix par million de jetons : Mistral n'a pas d'offre gratuite pour l'API (le mode « Free » ne "
+               "couvre que Vibe et Studio, d'après sa documentation, et un appel sans solde répond 402), et toutes ses "
+               "entrées sont commentées, comme celles de DeepSeek : le modèle reste commenté tant que cette offre n'existe "
+               "pas ; l'ajouter à une cascade, c'est accepter ce prix, ce que la passerelle ne fait pas",
+    "deepseek": "son prix par million de jetons : DeepSeek n'a pas d'offre gratuite, et ses entrées sont commentées : "
+                "le modèle reste commenté tant que cette offre n'existe pas",
     "cerebras": "la réponse de la FAQ à « Is there a permanently free tier? » : tant qu'elle est "
                 "« No. », le modèle reste commenté, comme les autres entrées Cerebras",
     "sambanova": "l'offre « Free » : tant qu'elle demande « Add a payment method and purchase "
@@ -8136,7 +8136,7 @@ ROUTER_OF_USAGE = {CHAT: "flash-lite", "speech": "tts", "transcription": "stt", 
 ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
-ROUTER_PROVIDERS = {"stt": {"groq", "gemini", "mistral"}, "tts": {"gemini"}, "decision": {"cloudflare"},
+ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
                     "extraction": {"cloudflare"}, "fiction": {"aionlabs"}, "paid": {"anthropic"}}
 # The condition each provider's members are written under in a cascade, None where the provider needs no key.
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
