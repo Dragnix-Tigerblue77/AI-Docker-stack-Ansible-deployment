@@ -615,13 +615,13 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemini-3-8-flash-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | 3 | 10 000 | 10 |
 | `gemini-3-8-flash-lite-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | 3 | 10 000 | 10 |
 | `gemini-3-5-transcribe` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_transcription` | `STT`, `Private-Data` | `Auto-STT` | — | — | — | 3 | 10 000 | 25 |
-| `codestral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 128 000 | — | — | — | — |
-| `codestral-2508` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 128 000 | — | — | — | — |
+| `codestral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 256 000 | — | — | — | — |
+| `codestral-2508` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 256 000 | — | — | — | — |
 | `mistral-medium` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash` | — | 262 144 | — | — | — | — |
 | `mistral-small` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash` | — | 262 144 | — | — | — | — |
 | `ministral-14b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash` | — | 262 144 | — | — | — | — |
 | `ministral-8b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash` | — | 262 144 | — | — | — | — |
-| `ministral-3b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 262 144 | — | — | — | — |
+| `ministral-3b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 131 072 | — | — | — | — |
 | `mistral-embed` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `codestral-embed` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `voxtral-mini-mistral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | `audio_transcription` | `STT`, `Private-Data` | `Auto-STT` | — | — | — | — | — | — |
@@ -633,8 +633,8 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `whisper-large-v3-turbo-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | `audio_transcription` | `STT`, `Public-Data-Only` | `Auto-STT` | — | — | — | 20 | — | 2 000 |
 | `orpheus-v1-english-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | `audio_speech` | `TTS`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `orpheus-arabic-saudi-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | `audio_speech` | `TTS`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `deepseek-v4-pro-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Code`, `Auto-Claude-Code` | défaut : high | 1 000 000 | 393 216 | — | — | — |
-| `deepseek-flash-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | défaut : high | 1 000 000 | 393 216 | — | — | — |
+| `deepseek-v4-pro-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Code`, `Auto-Claude-Code` | défaut : high | 1 048 576 | 393 216 | — | — | — |
+| `deepseek-flash-direct` | ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE) DeepSeek | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | défaut : high | 1 048 576 | 393 216 | — | — | — |
 | `nemotron-ultra-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | `high` | 1 000 000 | 65 536 | — | — | — |
 | `nemotron-reasoning-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 256 000 | 65 536 | — | — | — |
 | `nemotron-lightning-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 000 000 | 65 536 | — | — | — |
@@ -642,7 +642,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemma-4-31b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 262 144 | 32 768 | — | — | — |
 | `gemma-4-26b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 32 768 | — | — | — |
 | `openrouter-auto-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | — | — | — | — | — |
-| `particle-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `xhigh` | 1 048 576 | 131 072 | — | — | — |
+| `particle-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `xhigh` | 1 048 576 | 943 718 | — | — | — |
 | `ernie-5-5-flash-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `high` | 1 024 000 | 921 600 | — | — | — |
 | `lfm-3-1-7b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 8 192 | — | — | — |
 | `flint-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 262 144 | 235 929 | — | — | — |
@@ -682,7 +682,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nemotron-reasoning-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 256 000 | 65 536 | — | — | — |
 | `nemotron-lightning-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 000 000 | 65 536 | — | — | — |
 | `nemotron-super-vl-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 1 000 000 | 131 072 | — | — | — |
-| `particle-1-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `max` | 1 048 576 | 131 072 | — | — | — |
+| `particle-1-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `max` | 1 048 576 | 943 718 | — | — | — |
 | `ernie-5-5-flash-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `high` | 1 024 000 | 921 600 | — | — | — |
 | `lfm-3-1-7b-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 8 192 | — | — | — |
 | `beam-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 1 048 576 | 131 072 | — | — | — |

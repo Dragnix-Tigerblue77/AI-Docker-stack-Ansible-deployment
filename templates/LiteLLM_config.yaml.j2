@@ -42,9 +42,7 @@
 # heads one of the three, and Kilo heads "Auto-Flash-Lite" when neither Gemini nor OpenRouter has a key: the table
 # below stops at Kilo. OVHcloud's sit behind every other free member of "Auto-Pro",
 # "Auto-Flash", "Auto-Flash-Lite" and "Auto-Code", ahead of the paid ones, so they head "Auto-Code" when no keyed free provider
-# does. Requesty's "ling-3-1-flash-requesty", which Artificial Analysis's index of 30 places behind the Gemini
-# entries and ahead of NVIDIA's lesser ones, heads "Auto-Pro" and "Auto-Flash" when neither Gemini nor NVIDIA has a
-# key, and the rest of Requesty's members sit right ahead of Kilo's in "Auto-Flash".
+# does. Requesty's members sit behind their OpenRouter twins, in the same routers as those twins.
 # Cent AI's sit behind Kilo's in "Auto-Pro" and "Auto-Flash", and among the last of "Auto-Flash-Lite", and in no other
 # router, so it heads none. Aion Labs' sit in "Auto-Fiction" and in no other router, which they alone make up, so
 # it heads that one and no other. Vercel AI Gateway's sit by their figures, in "Auto-Pro" and "Auto-Flash" right behind
@@ -655,7 +653,7 @@ model_list:
   - model_name: codestral
     model_info:
       access_groups: ["LLM", "Private-Data", "Claude-Code"]
-      max_input_tokens: 128000
+      max_input_tokens: 256000
       supports_vision: false
     litellm_params:
       model: mistral/codestral-latest
@@ -664,7 +662,7 @@ model_list:
   - model_name: codestral-2508
     model_info:
       access_groups: ["LLM", "Private-Data", "Claude-Code"]
-      max_input_tokens: 128000
+      max_input_tokens: 256000
       supports_vision: false
     litellm_params:
       model: mistral/codestral-2508
@@ -718,7 +716,7 @@ model_list:
   - model_name: ministral-3b
     model_info:
       access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
+      max_input_tokens: 131072
       supports_vision: true
     litellm_params:
       model: mistral/ministral-3b-2512
@@ -980,7 +978,7 @@ model_list:
   - model_name: deepseek-v4-pro-direct
     model_info:
       access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
-      max_input_tokens: 1000000
+      max_input_tokens: 1048576
       max_output_tokens: 393216
       supports_vision: false
     litellm_params:
@@ -990,7 +988,7 @@ model_list:
   - model_name: deepseek-flash-direct
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1000000
+      max_input_tokens: 1048576
       max_output_tokens: 393216
       supports_vision: true
     litellm_params:
@@ -1112,7 +1110,7 @@ model_list:
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
       max_input_tokens: 1048576
-      max_output_tokens: 131072
+      max_output_tokens: 943718
       supports_vision: true
     litellm_params:
       model: openrouter/particle-ai/particle-1:free
@@ -1796,7 +1794,7 @@ model_list:
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
       max_input_tokens: 1048576
-      max_output_tokens: 131072
+      max_output_tokens: 943718
       supports_vision: true
     litellm_params:
       model: openai/particle-ai/particle-1:free
@@ -1892,10 +1890,6 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Added 2026-11-23, right behind "dots-3-note-preview-free", whose twin it is: the catalogue, read that day,
-  # flags it free, with the same 512,000-token context, "tools" and "tool_choice" among its supported
-  # parameters and the same "expiration_date" of 2026-12-31. Placed as its twin is, in "Auto-Flash" only.
-
   # Added 2026-11-24, right behind OpenRouter's free router in "Auto-Flash": the catalogue, read that day, flags
   # "kilo-auto/free" free, with a 256,000-token context and "tools" among its supported parameters, and a call
   # without a key answered the same day, by a model of the free list. It picks a model of that list at each request
@@ -1930,11 +1924,6 @@ model_list:
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
-
-  # Added 2026-11-24, the twin of "ling-3-2-flash-free": the catalogue, read that day, lists it free, with a
-  # 1,048,576-token context and "tools" and "tool_choice" among its supported parameters. A call without a key on that day
-  # was refused with a 429 "temporarily rate-limited upstream", as the seven of 2026-11-22 were; it ends the free entries
-  # of "Auto-Flash" behind its OpenRouter twin, and answers on the days the shared upstream pool has room.
 
   # ============================================================================
   # OVHcloud AI Endpoints -- anonymous, keyless, rate limited per model (see the note at the top of this file).
@@ -2377,12 +2366,6 @@ model_list:
       api_base: "https://router.eu.requesty.ai/v1"
       litellm_credential_name: "requesty"
       reasoning_effort: high
-
-  # Added 2026-11-24. "router.eu.requesty.ai/v1/models" and "router.requesty.ai/v1/models", read that day, price it at 0
-  # in and out, with a 262,144-token context and tool calling; the "Free models" page of the Requesty docs lists it.
-  # Artificial Analysis gives "Ling 3.1 Flash 1019" an intelligence index of 30 and no time to the first answer token
-  # ("artificialanalysis.ai/models/ling-3-1-flash", read that day; that this is the snapshot Requesty serves rests on the
-  # name alone), so it is placed by that index in "Auto-Pro" and "Auto-Flash", right behind the Gemini entry of 3.8 Flash.
 
 {% endif %}
 
@@ -4815,8 +4798,7 @@ router_settings:
     # "compound-groq" dropped by #169: decommissioned by Groq 2026-09-21, with no replacement.
     # Requesty's "gemma-4-31b-requesty" sits right behind its OpenRouter twin, a pool of its own.
     # Kilo's entries sit behind their keyed twins, ahead of the paid ones. The two of its own with no
-    # figure, "flint-kilo" and "glyph-cluster-kilo", end the free entries, followed by the pair of
-    # "dots-3-note-preview-free" and "dots-3-note-preview-kilo", which no figure places either, ahead of
+    # figure, "flint-kilo" and "glyph-cluster-kilo", end the free entries, ahead of
     # OpenRouter's free router, which has no record either and closes the free ones. "hy4-flash-cent-ai", which no figure places, follows
     # that router. OVHcloud's entries follow it, behind the last free member and ahead of the paid ones, heaviest
     # first.

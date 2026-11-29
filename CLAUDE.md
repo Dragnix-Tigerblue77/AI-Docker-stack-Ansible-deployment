@@ -428,7 +428,7 @@ but the value of sheet lines and its body leaves nothing to a person (a person o
 provider's page);
 its body names, under "À relire", the entries whose length the new sheet no longer allows, which
 `check_compose_template.py` refuses and a person adjusts by hand. An issue is opened for one thing
-only, a provider's catalogue still unreadable after the day's two retries. What the workflow needs
+only, a provider's catalogue still unreadable at the day's last attempt, after its two retries. What the workflow needs
 and what it refuses to delete are in its header and in the docstring of the script.
 
 The checks render that file for a covering array of the provider keys, never for every set of them, which
@@ -501,11 +501,11 @@ per request (the Gemini entries Artificial Analysis measures), and an entry per 
 (`python3 .github/scripts/generate_catalog.py`). `generate_catalog.py --check` refuses any difference with what the
 sources produce, a hand edit included, so the file is never edited and never reviewed line by line: the diff of the
 sources is what a reviewer reads. `docs/catalog_scores.json` holds the Artificial Analysis and Epoch AI figures the
-catalogue shows, which the CI cannot read: the weekly drift run reads both sites and rewrites the file, in each pull
+catalogue shows, which the CI cannot read: the daily drift run reads both sites and rewrites the file, in each pull
 request it opens, carrying from the file what it could not read, with its day. It is data and nothing else, and the
 check holds it to that: numbers within bounds, for entries of the template, days that are days, written the one way
 the drift script writes it, so that nothing a source or a reader could put in it is more than a wrong figure. Nothing
-that changes the template leaves the catalogue behind, the weekly drift run's pull requests included: its `read` job
+that changes the template leaves the catalogue behind, the daily drift run's pull requests included: its `read` job
 generates the catalogue from each template it makes, with the figures of its entries, and its `publish` job commits
 the three together. The gate that merges the deletions and the sheet corrections lets the two generated files change by
 any lines (invariant 9 says what that opens), so the generator no longer has to write a catalogue a deletion only shortens; it still writes no
