@@ -1895,7 +1895,7 @@ ISSUE_STEP = "Open, update or close the issue of the unreadable catalogues"
 LEGACY_TITLE = "Dérive de la liste de modèles LiteLLM"
 MARKER = "<!-- LiteLLM-model-drift -->"
 DAY = "2026-11-25"
-SCHEDULES = ["17 4 * * *", "17 6 * * *", "17 8 * * *"]
+SCHEDULES = ["17 3 * * *", "17 5 * * *", "17 7 * * *"]
 
 # Plays one step's script against a made-up GitHub that knows runs, their artifacts and issues. It
 # filters nothing the real API would filter for the script ("event", "created"), so that the filters
@@ -1928,6 +1928,10 @@ async function play(scenario) {
         listWorkflowRunArtifacts: async (args) => {
           record('actions.listWorkflowRunArtifacts', args);
           return { data: { artifacts: (scenario.artifacts[String(args.run_id)] ?? []).map((name) => ({ name })) } };
+        },
+        listJobsForWorkflowRun: async (args) => {
+          record('actions.listJobsForWorkflowRun', args);
+          return { data: { jobs: (scenario.jobs ?? {})[String(args.run_id)] ?? [] } };
         },
       },
       issues: {
@@ -1991,6 +1995,11 @@ def schedule_problem(document):
         return "the crons of on.schedule are in different time zones (%s)" % ", ".join(sorted(map(str, zones)))
     if "workflow_dispatch" not in on:
         return "the workflow cannot be started by hand any more"
+    read = document["jobs"]["read"]
+    if gate["env"].get("READ_JOB") != read.get("name"):
+        return "the gate's READ_JOB (%r) is not the name of the read job (%r)" % (gate["env"].get("READ_JOB"), read.get("name"))
+    if gate["env"].get("MODEL_LIST_STEP") not in [step.get("name") for step in read["steps"]]:
+        return "the gate's MODEL_LIST_STEP (%r) is no step of the read job" % gate["env"].get("MODEL_LIST_STEP")
     return None
 
 
@@ -2004,16 +2013,16 @@ def gate_scenarios():
     """[(name, scenario, check)] for the gate, on a day whose current run is the one of id 4."""
     out = []
     env = named_step("gate", GATE_STEP)[1]["env"]
-    # 04:17, 06:17 and 08:17 in Paris in winter, as GitHub lists them, in UTC.
+    # The three crons, at 03:17, 05:17 and 07:17 UTC.
     times = {1: DAY + "T03:17:31Z", 2: DAY + "T05:17:12Z", 3: DAY + "T07:18:02Z"}
 
-    def scenario(name, attempt, artifacts, check, extra_runs=(), event="schedule", schedule=None):
+    def scenario(name, attempt, artifacts, check, extra_runs=(), event="schedule", schedule=None, jobs=None):
         current = {2: times[2], 3: times[3]}.get(attempt, times[3])
         runs = [workflow_run(number, times[number]) for number in range(1, 3) if times[number] < current]
         runs += [workflow_run(4, current)] + list(extra_runs)
         context = {"eventName": event, "runId": 4,
                    "payload": {"schedule": schedule or SCHEDULES[attempt - 1]} if event == "schedule" else {}}
-        out.append((name, {"context": context, "runs": runs, "artifacts": artifacts, "issues": [],
+        out.append((name, {"context": context, "runs": runs, "artifacts": artifacts, "issues": [], "jobs": jobs or {},
                            "env": {key: str(value) for key, value in env.items()}}, check))
 
     def outputs(run, attempt=None, last="false", earlier=""):
@@ -2039,6 +2048,15 @@ def gate_scenarios():
         return both
 
     out_of = "LiteLLM-model-drift-outcome-"
+    read_job = env["READ_JOB"]
+
+    def read_ended(conclusion, failed_step=None):
+        """The job list of a run whose "read" job ended so, with the step that failed in it, if any."""
+        steps = [{"name": "Check main out", "conclusion": "success"}]
+        if failed_step:
+            steps.append({"name": failed_step, "conclusion": "failure"})
+        return [{"name": "decide whether this attempt runs", "conclusion": "success", "steps": []},
+                {"name": read_job, "conclusion": conclusion, "steps": steps}]
     scenario("a run started by hand reads, once, and is no last attempt", 1, {},
              calls_nothing(outputs("true", "1")), event="workflow_dispatch")
     scenario("the first attempt of the day reads, without asking anything", 1, {}, calls_nothing(outputs("true", "1")))
@@ -2066,6 +2084,23 @@ def gate_scenarios():
     scenario("an artifact of another outcome is no outcome", 3,
              {"1": [out_of + "unreadable"], "2": [out_of + "maybe"]},
              outputs("true", "3", last="true", earlier=unread(1)))
+    for conclusion in ("cancelled", "timed_out", "failure"):
+        scenario("a read job that ended %s with no outcome counts as a catalogue that could not be read" % conclusion, 2,
+                 {}, outputs("true", "2", earlier=unread(1)), jobs={"1": read_ended(conclusion)})
+    scenario("a read job that timed out at the first attempt and a skipped one at the second: the third reads", 3,
+             {}, outputs("true", "3", last="true", earlier=unread(1)),
+             jobs={"1": read_ended("cancelled"), "2": read_ended("skipped")})
+    scenario("a read job that was skipped leaves no outcome, and nothing is tried again", 2, {},
+             outputs("false", "2"), jobs={"1": read_ended("skipped")})
+    scenario("a read job that succeeded leaves no outcome of its own, and nothing is tried again", 2, {},
+             outputs("false", "2"), jobs={"1": read_ended("success")})
+    scenario("a read job that failed on a model list nobody can read is not tried again", 2, {},
+             outputs("false", "2"),
+             jobs={"1": read_ended("failure", failed_step=env["MODEL_LIST_STEP"])})
+    scenario("a run whose jobs are not the read job leaves no outcome", 2, {}, outputs("false", "2"),
+             jobs={"1": [{"name": "another job", "conclusion": "cancelled", "steps": []}]})
+    scenario("a cancelled read job beside an outcome artifact is judged by the artifact", 2,
+             {"1": [out_of + "read"]}, outputs("false", "2"), jobs={"1": read_ended("cancelled")})
     scenario("a run with two outcomes has none", 3,
              {"1": [out_of + "unreadable"], "2": [out_of + "read", out_of + "unreadable"]},
              outputs("true", "3", last="true", earlier=unread(1)))
@@ -2233,6 +2268,13 @@ ATTEMPT_MUTATIONS = [
     ("gate", "take the latest outcome first", "(a.created_at < b.created_at ? 1 : -1)", "(a.created_at < b.created_at ? -1 : 1)"),
     ("gate", "take an artifact of one outcome only", "names.length === 1 ?", "names.length > 0 ?"),
     ("gate", "know the two outcomes only", "['read', 'unreadable'].includes(outcome)", "outcome !== null"),
+    ("gate", "ask for the jobs of a run that left no artifact", "if (names.length === 0) {", "if (false) {"),
+    ("gate", "count a read job that failed with no outcome", "['cancelled', 'timed_out', 'failure'].includes(read.conclusion)",
+     "false"),
+    ("gate", "count a read job that timed out with no outcome", "['cancelled', 'timed_out', 'failure']",
+     "['cancelled', 'failure']"),
+    ("gate", "leave out a failure on a model list nobody can read", "&& !brokenModelList", ""),
+    ("gate", "look at the read job only", "job.name === process.env.READ_JOB", "true"),
     ("gate", "do nothing without an earlier outcome", "if (outcomes.length === 0) {", "if (false) {"),
     ("gate", "do nothing after an attempt that read everything", "if (outcomes[0].outcome !== 'unreadable') {",
      "if (false) {"),
