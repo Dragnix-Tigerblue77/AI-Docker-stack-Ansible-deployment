@@ -35,7 +35,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
 
 ## Capacité gratuite
 
-Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile donne accès jusqu'à 237 575 requêtes par jour (dont 172 775 garanties ; 7 127 250 par mois, dont 5 183 250 garanties) et 2 293 273 866 jetons par jour (dont 936 552 746 garantis) ; à part : sans limite annoncée : Cent AI, OmniRoute ; chiffre inconnu : Vercel AI Gateway, Zai, Voyage AI ; par mois : 3 000 000 jetons par mois de AxForge.
+Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile donne accès jusqu'à 208 775 requêtes par jour (dont 143 975 garanties ; 6 263 250 par mois, dont 4 319 250 garanties) et 2 293 273 866 jetons par jour (dont 936 552 746 garantis) ; à part : sans limite annoncée : Cent AI, OmniRoute ; chiffre inconnu : Vercel AI Gateway, Zai, Voyage AI ; par mois : 3 000 000 jetons par mois de AxForge.
 
 La pile donne accès jusqu'à ces totaux, et chaque chiffre dit s'il est garanti ou variable. **Garanti** veut dire connu avec une bonne certitude, sauf changement du fournisseur : ce n'est pas un engagement de sa part. C'est toute limite que le fournisseur énonce pour notre compte, sur une page publique ou sur celle du compte, y compris un débit par minute ou par heure ramené à 24 h (la capacité est là, seul son usage suppose que la pile tourne sans arrêt), une limite par adresse IP (la pile n'en a qu'une) et une offre temporaire, dont les chiffres d'aujourd'hui sont repris et mis à jour plus tard. **Variable** ne vaut que dans trois cas : un fournisseur qui dit lui-même que sa limite change selon le modèle ou la charge, la part d'un débit de jetons que les requêtes du même modèle empêchent d'atteindre (seules les requêtes par jour × la fenêtre de contexte du modèle sont garanties), et un chiffre dont sa propre source dit qu'il peut ne pas être le nôtre. La raison de chacun est dans la colonne « Garanti ou variable, pourquoi ».
 
@@ -43,17 +43,17 @@ Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par
 
 | Mesure | Par jour | Par semaine (× 7) | Par mois (× 30) |
 | --- | --- | --- | --- |
-| Requêtes, jusqu'à | 237 575 | 1 663 025 | 7 127 250 |
-| dont requêtes garanties | 172 775 | 1 209 425 | 5 183 250 |
+| Requêtes, jusqu'à | 208 775 | 1 461 425 | 6 263 250 |
+| dont requêtes garanties | 143 975 | 1 007 825 | 4 319 250 |
 | Jetons, jusqu'à | 2 293 273 866 | 16 052 917 062 | 68 798 215 980 |
 | dont jetons garantis | 936 552 746 | 6 555 869 222 | 28 096 582 380 |
 
 ```mermaid
 xychart-beta
     title "Requêtes gratuites par jour et par fournisseur, au maximum"
-    x-axis ["OVHcloud", "NVIDIA", "Gemini", "Azure Speech", "Aion Labs", "Groq", "Kilo", "Requesty", "OpenRouter"]
+    x-axis ["OVHcloud", "NVIDIA", "Gemini", "Aion Labs", "Groq", "Kilo", "Requesty", "OpenRouter"]
     y-axis "requêtes par jour" 0 --> 90000
-    bar [86400, 57600, 30925, 28800, 21600, 7200, 4800, 200, 50]
+    bar [86400, 57600, 30925, 21600, 7200, 4800, 200, 50]
 ```
 
 | Fournisseur | Compteur | Requêtes par jour garanties | Requêtes par jour variables | Jetons par jour garantis | Jetons par jour variables | Garanti ou variable, pourquoi | Calcul | À part, non additionné | Lu le | Page |
@@ -70,7 +70,6 @@ xychart-beta
 | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | compte | — | — | — | — | — |  | limite inconnue ; crédit mensuel gratuit commun, dont ni la page des tarifs ni celle des limites ne donne le montant ; limites par modèle non chiffrées | 29/11/2026 | [vercel.com](https://vercel.com/docs/ai-gateway/pricing) |
 | ![Zai](https://img.shields.io/badge/Zai-808080) Zai | compte | — | — | — | — | — |  | limite inconnue ; trois modèles gratuits, aucune limite écrite sur la page | 29/11/2026 | [docs.z.ai](https://docs.z.ai/guides/overview/pricing) |
 | ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | compte | — | — | — | — | — |  | aucune limite annoncée ; gratuit jusqu'à la fin de novembre, la suite est inconnue | 22/11/2026 | [registre](PROVIDERS.md#cent-ai--un-modèle-gratuit-jusquau-30-novembre-et-ce-qui-suit-est-inconnu) |
-| ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | compte | 28 800 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h |  | ressource F0 : 0,5 million de caractères neuronaux par mois, une unité que le tableau ne compte pas, et 10 minutes d'audio au plus par requête ; les 20 requêtes par 60 secondes sont les « transactions » de la page des quotas | 24/11/2026 | [azure.microsoft.com](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/) |
 | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | modèle | — | — | — | — | — | 18 modèles routés | limite inconnue ; un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour la plupart des modèles courants, 50 millions pour les modèles de domaine plus anciens ; la page ne le donne pas par période, donc aucun chiffre n'est compté | 24/11/2026 | [docs.voyageai.com](https://docs.voyageai.com/docs/pricing) |
 | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | compte | — | — | — | — | — |  | 3 000 000 jetons par mois ; 3 millions de jetons par période glissante de 30 jours pour tout le compte, après une vérification de carte sans débit ; un appel à la fois sur un compte gratuit, servi après les clients payants (console, 2026-11-29) ; la page dit « a launch offer » qui peut changer | 24/11/2026 | [axforge.ai](https://axforge.ai/pricing/) |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | compte | — | — | — | — | — |  | aucune limite annoncée ; agrégateur local sans quota à lui | 21/11/2026 | [registre](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés) |
@@ -488,7 +487,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemini-3-8-flash-lite-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `gemini-2-5-flash-preview-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `gemini-3-1-flash-tts-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
-| `fr-fr-henri-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | — | — |
 
 ### `Auto-Decision`
 
@@ -551,7 +549,6 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | `Artificial_Intelligence_LiteLLM_Aion_Labs_API_key` |
 | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key` |
 | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | `Artificial_Intelligence_LiteLLM_Anthropic_API_key` |
-| ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `Artificial_Intelligence_LiteLLM_Azure_Speech_API_key` |
 | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `Artificial_Intelligence_LiteLLM_Voyage_AI_API_key` |
 | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | `Artificial_Intelligence_LiteLLM_AxForge_API_key` |
 | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | sans clé |
@@ -623,11 +620,6 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Anthropic_API_key`
 - Routeurs où il figure : `Auto-Paid`
 
-### ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech
-
-- Variable de la clé : `Artificial_Intelligence_LiteLLM_Azure_Speech_API_key`
-- Routeurs où il figure : `Auto-TTS`
-
 ### ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Voyage_AI_API_key`
@@ -660,7 +652,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (526 entrées)</summary>
+<summary>Le tableau des modèles (501 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -802,31 +794,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nemotron-reasoning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | `max` | 131 072 | 20 480 | — | — | — |
 | `nemotron-lightning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 65 536 | — | — | — |
 | `gemma-4-31b-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) Requesty | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `high` | 262 144 | 8 192 | — | — | — |
-| `fr-fr-alain-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-brigitte-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-celeste-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-claude-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-coralie-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-denise-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-eloise-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-henri-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | — | — | — |
-| `fr-fr-jacqueline-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-jerome-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-josephine-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-maurice-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-yves-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-yvette-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-lucien-multilingual-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-remy-multilingual-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-fr-vivienne-multilingual-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-ca-antoine-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-ca-jean-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-ca-sylvie-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-ca-thierry-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-ch-ariane-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-ch-fabrice-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-be-charline-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
-| `fr-be-gerard-azure` | ![Azure Speech](https://img.shields.io/badge/Azure%20Speech-0078D4) Azure Speech | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 1 048 576 | — | — | — | — |
 | `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | défaut : high | 1 048 576 | — | — | — | — |
 | `nemotron-ultra-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 1 048 576 | — | — | — | — |

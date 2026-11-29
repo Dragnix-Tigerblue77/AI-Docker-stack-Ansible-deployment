@@ -401,22 +401,6 @@ Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key: ""
 # "ANTHROPIC_CONSOLE_API_KEY", not "ANTHROPIC_API_KEY": LiteLLM's "/anthropic" pass-through route sends what a
 # caller asks there, a batch of any model included, with the key held under that second name.
 Artificial_Intelligence_LiteLLM_Anthropic_API_key: ""
-# Azure AI Speech serves text to speech, which LiteLLM calls through its "azure/speech/" route (the Cognitive
-# Services voices, not Azure OpenAI's speech models) on the regional endpoint of a Speech resource. Its pricing page
-# (read 2026-11-24) gives a resource of the FREE tier (F0) 0.5 million characters of neural voices a month, and its
-# quotas page 20 transactions per 60 seconds and 10 minutes of audio per request. ONLY AN F0 RESOURCE IS FREE and it
-# cannot be billed: create the Speech resource with the Free F0 pricing tier, never a Standard S0 one, which bills
-# every character past nothing. THE ACCOUNT, THOUGH, IS NOT CAPPED: Azure asks for a phone number and a card that is
-# not prepaid at sign-up, and its free account must move to pay-as-you-go "within 30 days or after you've used your
-# credit" to keep its free services, else "your account and services will be disabled" (the Azure account page, read
-# 2026-11-24): from then on any other resource of the account, or a Speech one created at the wrong tier, is billed,
-# and Azure has no spending cap on a pay-as-you-go account. Give the key of the F0 resource and the region it was
-# created in, which are both required together. The container reads the key as "AZURE_SPEECH_API_KEY" and the
-# address built from the region as "AZURE_SPEECH_API_BASE". ONE resource.
-Artificial_Intelligence_LiteLLM_Azure_Speech_API_key: ""
-# The region of that Speech resource, as Azure writes it in the endpoint address ("<region>.tts.speech.microsoft.com"),
-# lowercase letters and digits only.
-Artificial_Intelligence_LiteLLM_Azure_Speech_region: ""
 # Voyage AI serves embedding and rerank models only, reached through LiteLLM's "voyage/" provider, which reads the
 # key as "VOYAGE_API_KEY" and sends it to Voyage's own endpoint. Its pricing page (read 2026-11-24) gives every
 # account a ONE-TIME free quota per model, 200 million tokens for most current models and 50 million for the
