@@ -381,7 +381,7 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Classé par position de code (Epoch AI, plus petite = meilleure).
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (27 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (26 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -475,9 +475,6 @@ Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les 
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `omniroute-free-vision` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | la catégorie `vision` d'OmniRoute : un filtre qui ne garde, parmi les fournisseurs qu'il a connectés, que les modèles capables de lire une image ; aucun routeur ne prend d'images, d'où l'appel par le nom ; jamais appelée pour de bon |
-| 2 | `omniroute-vision` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | la route `auto/vision` d'OmniRoute, des modèles capables de lire une image, aux poids équilibrés ; aucun routeur ne prend d'images, d'où l'appel par le nom ; jamais appelée pour de bon |
-| 3 | `omniroute-multimodal` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | la route `auto/multimodal` d'OmniRoute, des modèles capables de lire une image, aux poids équilibrés ; aucun routeur ne prend d'images, d'où l'appel par le nom ; jamais appelée pour de bon |
 | 4 | `gemini-flash-latest` | Google AI Studio | à la requête, quota non établi | défaut du fournisseur | — | — | alias que Google fait pointer sur chaque nouvelle version Flash : suit les sorties sans modifier le gabarit ; version derrière l'alias et quota non lus |
 | 5 | `gemini-flash-lite-latest` | Google AI Studio | à la requête, quota non établi | défaut du fournisseur | — | — | l'alias équivalent pour la ligne Flash-Lite |
 | 6 | `glm-4-6v-flash-zai` | ![Zai][badge-Zai] Z AI | à la requête, limite non publiée | non fixé : non vérifié chez ce fournisseur | — | — | modèle de vision gratuit : aucun routeur qui exige un contexte ou des outils ne le tient, ni contexte ni outils n'étant lus |

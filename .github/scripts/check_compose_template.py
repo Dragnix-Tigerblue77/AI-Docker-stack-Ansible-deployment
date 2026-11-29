@@ -2129,13 +2129,6 @@ LITELLM_CALLED_BY_NAME = {
     "orpheus-v1-english-groq": "text to speech with no French, which the speech router asks for, and untried: no page "
                                "read confirms LiteLLM's route for this id",
     "orpheus-arabic-saudi-groq": "text to speech with no French, for the same reason as the English one",
-    "omniroute-free-vision": "OmniRoute's vision category, a filter over its connected providers that keeps only "
-                             "vision-capable models: no router takes images, so it is kept for whoever asks for it "
-                             "by name, and untried",
-    "omniroute-vision": "OmniRoute's curated vision route, vision-capable models with balanced weights: no router "
-                        "takes images, so it is kept for whoever asks for it by name, and untried",
-    "omniroute-multimodal": "OmniRoute's curated multimodal route, vision-capable models with balanced weights: no "
-                            "router takes images, so it is kept for whoever asks for it by name, and untried",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
@@ -3727,9 +3720,9 @@ LITELLM_CONFIG_CASES = [
      _data_group_fault(_omniroute_document(), ["LLM", "Private-Data"]), set(), "of the data group 'Public-Data-Only'"),
     ("an entry in no cascade and behind no alias", _with_extra_entry("orphan"), {"Mistral"},
      "'orphan' is in no cascade and behind no alias"),
-    ("an entry declared called by name, in no cascade", _with_extra_entry("omniroute-free-vision"), {"Mistral"}, None),
+    ("an entry declared called by name, in no cascade", _with_extra_entry("orpheus-v1-english-groq"), {"Mistral"}, None),
     ("an embedding entry in no cascade", _with_extra_entry("an-embedding", "embedding"), {"Mistral"}, None),
-    ("an entry declared called by name that a cascade reaches", _with_extra_entry("omniroute-free-vision", cascaded=True),
+    ("an entry declared called by name that a cascade reaches", _with_extra_entry("orpheus-v1-english-groq", cascaded=True),
      {"Mistral"}, "declared as called by name and a cascade or an alias reaches it"),
     ("an entry of a mode with a router in no cascade", _with_extra_entry("a-decision", "evaluation"), {"Mistral"},
      "'a-decision' is in no cascade and behind no alias"),
