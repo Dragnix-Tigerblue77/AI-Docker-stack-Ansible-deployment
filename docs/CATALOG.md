@@ -155,7 +155,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `xhigh` | — |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
@@ -198,7 +198,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `xhigh` | — |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
@@ -415,7 +415,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `xhigh` | — |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | défaut : max | — |
@@ -449,7 +449,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `xhigh` | — |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | défaut : max | — |
@@ -658,7 +658,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `xhigh` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-4-hydrogen-low` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | `low` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-3-8-flash-low` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | `low` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
@@ -1037,7 +1037,7 @@ Sources : Artificial Analysis (artificialanalysis.ai) et Epoch AI, benchmark dat
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | `gemini-4-hydrogen` (`xhigh`) | 54,1 | 44,89 | `Gemini 4 Hydrogen` | 166,53 | 10,53 |
+| `gemini-4-hydrogen` | `gemini-4-hydrogen` (`high`) | 54,1 | 44,89 | `Gemini 4 Hydrogen` | 166,53 | 10,53 |
 | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` (`low`) | 26,9 | 6,66 | `Gemini 4 Hydrogen` | 166,53 | — |
 | `gemini-3-8-flash` | `gemini-3-8-flash-medium` (`high`) | 30,7 | 27,42 | `Gemini 3.8 Flash` | 158,8 | 18 |
 | `gemini-3-8-flash-low` | `gemini-3-8-flash-low` (`low`) | 22,5 | 6,11 | `Gemini 3.8 Flash` | 158,8 | — |

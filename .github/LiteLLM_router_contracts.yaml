@@ -364,8 +364,8 @@ routers:
 models:
   gemini-4-hydrogen:
     slug: gemini-4-hydrogen
-    level: xhigh
-    level_source: "static reasoning_effort xhigh in the template, the highest level ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives the model, which LiteLLM sends to Google as the thinking level (its source, read 2026-11-24)"
+    level: high
+    level_source: "static reasoning_effort high in the template, a stopgap below the highest level ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives the model, because the gateway's LiteLLM refuses xhigh on a gemini/ model; LiteLLM sends it to Google as the thinking level (its source, read 2026-11-24)"
     eci: "Gemini 4 Hydrogen"
     note: "Artificial Analysis's record of the Xhigh level carries the bare slug of the model"
     tools: {support: "yes", source: "ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen, read 2026-11-21: function calling supported"}
