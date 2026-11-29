@@ -72,7 +72,7 @@ flowchart LR
     end
 
     proxy --> open_webui
-    proxy -. "si Artificial_Intelligence_SearXNG_FQDN" .-> searxng
+    proxy -.->|"si Artificial_Intelligence_SearXNG_FQDN"| searxng
     open_webui -->|"chat, embeddings, rerank"| litellm
     open_webui -->|"sa base et son rôle"| postgres
     open_webui -->|"vecteurs"| qdrant
@@ -170,8 +170,8 @@ Quand Docling est déployé, Open WebUI lui confie chaque document qui n'est pas
 | `DOCLING_SERVE_MAX_SYNC_WAIT` | `1800` (deux minutes par défaut) | L'attente d'un appelant de la route **synchrone**. Sept pages ont pris plus de deux minutes sur processeur ; une demi-heure laisse de la marge pour un document dix fois plus long. |
 | `DOCLING_SERVE_ENABLE_CALLBACKS` | `false` | Rien ici ne demande à être rappelé, et un serveur qui appelle l'adresse que nomme une requête est une porte de plus vers ses réseaux. |
 
-La sonde de santé interroge `/ready`, qui ne répond qu'une fois les modèles chargés : le premier démarrage prend une à
-deux minutes, d'où une fenêtre de trois minutes.
+La sonde de santé interroge `/ready`, qui ne répond qu'une fois les modèles chargés : une quinzaine de secondes sur
+quatre cœurs, mesuré, et une fenêtre de trois minutes pour une machine plus lente.
 
 ## La recherche web par SearXNG
 
