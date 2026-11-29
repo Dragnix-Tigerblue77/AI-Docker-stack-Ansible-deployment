@@ -25,7 +25,7 @@ deliberately do not overlap -- a second copy of a document drifts away from the 
 | --- | --- |
 | What the repository is, how the role is called | `README.md` |
 | The contract the deployment role must meet, and every variable of the role | `docs/VARIABLES.md` |
-| How the gateway, LibreChat and the Claude Code agent are configured, how to migrate PostgreSQL | `docs/GATEWAY.md`, `docs/LIBRECHAT.md`, `docs/CLAUDE_CODE.md`, `docs/OPERATIONS.md` |
+| How the gateway, LibreChat, Open WebUI with SearXNG and Docling, and the Claude Code agent are configured, how to migrate PostgreSQL and import an Open WebUI | `docs/GATEWAY.md`, `docs/LIBRECHAT.md`, `docs/OPEN_WEBUI.md`, `docs/CLAUDE_CODE.md`, `docs/OPERATIONS.md` |
 | How to verify a template change, and why everything lives under `deploy:` | `CONTRIBUTING.md` |
 | Which free providers were read, what each offers, its limits, its terms and why it is in or out | `docs/PROVIDERS.md`, kept by hand |
 | Which services the stack renders, what each depends on, which networks and ports | `docs/SERVICES.md`, read from the compose template |

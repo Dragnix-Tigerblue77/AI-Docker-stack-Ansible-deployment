@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # La veille quotidienne des modèles
 
-[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · **Veille** · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
+[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · **Veille** · [LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
 > Les fournisseurs retirent et publient des modèles sans prévenir `LiteLLM_config.yaml.j2`. Ce document dit ce que le workflow quotidien lit, ce qu'il propose et ce qu'il laisse à une personne.

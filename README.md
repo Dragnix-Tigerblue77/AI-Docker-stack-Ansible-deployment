@@ -15,7 +15,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </p>
 
 <p align="center">
-  <a href="docs/SERVICES.md">Services</a> · <a href="docs/VARIABLES.md">Variables</a> · <a href="docs/GATEWAY.md">Passerelle</a> · <a href="docs/ROUTING.md">Routage</a> · <a href="docs/PROVIDERS.md">Fournisseurs</a> · <a href="docs/CATALOG.md">Catalogue</a> · <a href="docs/DRIFT.md">Veille</a> · <a href="docs/LIBRECHAT.md">LibreChat</a> · <a href="docs/CLAUDE_CODE.md">Claude Code</a> · <a href="docs/OPERATIONS.md">Exploitation</a> · <a href="CONTRIBUTING.md">Contribuer</a>
+  <a href="docs/SERVICES.md">Services</a> · <a href="docs/VARIABLES.md">Variables</a> · <a href="docs/GATEWAY.md">Passerelle</a> · <a href="docs/ROUTING.md">Routage</a> · <a href="docs/PROVIDERS.md">Fournisseurs</a> · <a href="docs/CATALOG.md">Catalogue</a> · <a href="docs/DRIFT.md">Veille</a> · <a href="docs/LIBRECHAT.md">LibreChat</a> · <a href="docs/OPEN_WEBUI.md">Open WebUI</a> · <a href="docs/CLAUDE_CODE.md">Claude Code</a> · <a href="docs/OPERATIONS.md">Exploitation</a> · <a href="CONTRIBUTING.md">Contribuer</a>
 </p>
 
 **Ce dépôt est le rôle Ansible `deploy_Artificial_Intelligence_Docker_stack`, et rien d'autre autour de lui : il rend le
@@ -48,6 +48,7 @@ Ce que la pile offre gratuitement, additionné fournisseur par fournisseur, est 
 | `qdrant` | Le moteur vectoriel | [Services](docs/SERVICES.md#qdrant----déployé-pas-encore-rempli) |
 | `librechat`, `librechat_mongodb` | L'interface de discussion et sa base | [LibreChat](docs/LIBRECHAT.md) |
 | `claude_code` | L'agent Claude Code, facultatif | [Claude Code](docs/CLAUDE_CODE.md) |
+| `open_webui`, `searxng`, `searxng_valkey`, `docling` | Une seconde interface de discussion qui lit des documents et cherche sur le web, sa recherche et son extraction ; éteints par défaut | [Open WebUI](docs/OPEN_WEBUI.md) |
 
 Les dépendances, les réseaux et les ports publiés sont dans [docs/SERVICES.md](docs/SERVICES.md).
 

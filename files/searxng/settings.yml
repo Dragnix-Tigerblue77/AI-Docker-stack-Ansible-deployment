@@ -1,0 +1,16 @@
+---
+# SearXNG's settings, copied as they are and read at start. What varies from one deployment to another reaches
+# the container as an environment variable instead: the secret ("SEARXNG_SECRET"), Valkey's address
+# ("SEARXNG_VALKEY_URL") and the published name ("SEARXNG_BASE_URL"), so that this file holds no secret.
+use_default_settings: true
+
+server:
+  # Counts what each address asks and turns the bots away, with its counts in Valkey. The stack's own clients and
+  # the private networks pass it untouched: see "limiter.toml".
+  limiter: true
+
+search:
+  # JSON for Open WebUI and LibreChat, which ask for it; HTML for a person.
+  formats:
+    - html
+    - json

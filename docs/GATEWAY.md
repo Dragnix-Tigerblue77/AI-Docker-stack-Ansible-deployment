@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # La passerelle LiteLLM et ses clients
 
-[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · **Passerelle** · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
+[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · **Passerelle** · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
 > LiteLLM est le point d'entrée de tout appel de modèle du parc. Ce document dit comment elle est configurée, quels modèles elle sert et à qui, comment les routeurs choisissent, et comment les comptes et les clés sont tenus.

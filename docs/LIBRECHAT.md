@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # LibreChat : l'interface humaine du stack
 
-[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · **LibreChat** · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
+[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · **LibreChat** · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
 > LibreChat est le service que les personnes ouvrent dans un navigateur ; il parle à la passerelle, jamais directement aux fournisseurs.
@@ -13,6 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 ## Sommaire
 
 - [Ce que le rôle déploie](#ce-que-le-rôle-déploie)
+- [La recherche web par SearXNG](#la-recherche-web-par-searxng)
 
 ## Ce que le rôle déploie
 
@@ -77,3 +78,17 @@ Techniquement, ces tâches tiennent au comportement de LibreChat et de Docker :
 
 Sous Compose, un filtre sur les étiquettes `com.docker.compose.*` trouverait le conteneur ; c'est sous Swarm
 qu'il ne trouverait rien, d'où l'étiquette que le template pose lui-même.
+
+## La recherche web par SearXNG
+
+Quand l'appelant déploie SearXNG (`Artificial_Intelligence_SearXNG_enabled`), LibreChat le trouve comme fournisseur de
+recherche : le conteneur reçoit `SEARXNG_INSTANCE_URL`, la variable que LibreChat lit par défaut, rejoint le réseau de la
+recherche web, et `librechat.yaml` exempte `searxng:8080` de la protection contre les adresses privées
+(`webSearch.allowedAddresses`), sans laquelle LibreChat refuse l'instance. Sans SearXNG, la variable n'est pas posée et
+rien ne change.
+
+> [!WARNING]
+> **La recherche web de LibreChat ne répond pas encore toute seule.** Elle exige aussi un extracteur de pages --
+> Firecrawl, Serper, Tavily ou Keenable --, et le stack n'en déploie aucun : chaque compte en choisit un dans la fenêtre
+> de la recherche web. Keenable fonctionne sans clé, et reçoit alors les adresses des pages trouvées. Le détail est dans
+> [« La recherche web par SearXNG »](OPEN_WEBUI.md#la-recherche-web-par-searxng).

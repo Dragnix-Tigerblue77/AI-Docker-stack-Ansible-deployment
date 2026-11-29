@@ -29,6 +29,19 @@ subagent requests under the names its other model variables hold, so every one o
 alias: one left at another value, or dropped, is a request the gateway refuses, with nothing failing here.
 "check_agent_models" holds each agent render to it, the render with a "$" in the alias included.
 
+Open WebUI, SearXNG with its Valkey, and Docling are off by default, so the states above never render them. They are
+rendered on together, once with only what a caller must give and once with every option, the published network set
+in both since Open WebUI publishes no port; and the states above, which leave them off, are held to holding nothing of
+theirs, since off is what every deployment that never asked for them gets. Rendered on, the networks are held to
+their members: SearXNG shares one with its clients and another with its Valkey alone, Docling one with Open WebUI
+alone, and none of the three is on the internal network, which they have no reason to reach. Every client is held to
+sharing a network with the service it calls by name, and Open WebUI's environment to the gateway's address and its own
+key for its embeddings too, which Open WebUI would otherwise take from OpenAI's address. Its default embedding model,
+and its reranker when it has one, are held to entries of the model list of that mode in "Private-Data": Open WebUI
+sends them the documents people upload. The two SearXNG files are mounted configs like the others, and the "$" render
+gives the labels of each reverse proxy a value with a "$" in it, which "dollar_variables" cannot, a mapping having no
+grammar to derive.
+
 Every check below is vacuous today, because "services:" is an empty mapping. That is deliberate:
 they are wired now so they bite on the first service block rather than being written after the
 convention has already been broken.
@@ -177,6 +190,8 @@ MOUNTED_CONFIG_CHECKSUMS = {
     "Artificial_Intelligence_LiteLLM_config_checksum": "0123456789abcdef0123456789abcdef01234567",
     "Artificial_Intelligence_LibreChat_config_checksum": "fedcba9876543210fedcba9876543210fedcba98",
     "Artificial_Intelligence_OVHcloud_relay_config_checksum": "89abcdef0123456789abcdef0123456789abcdef",
+    "Artificial_Intelligence_SearXNG_settings_checksum": "456789abcdef0123456789abcdef0123456789ab",
+    "Artificial_Intelligence_SearXNG_limiter_checksum": "cdef0123456789abcdef0123456789abcdef0123",
 }
 # Per checksum: the service that reads the file, the name its Docker config has before any suffix, and
 # where the container sees it. The suffix is "-" and the first 8 characters of the checksum.
@@ -185,6 +200,8 @@ MOUNTED_CONFIGS = {
     "Artificial_Intelligence_LibreChat_config_checksum": ("librechat", "LibreChat_config", "/app/librechat.yaml"),
     "Artificial_Intelligence_OVHcloud_relay_config_checksum": (
         "ovhcloud_relay", "OVHcloud_relay_config", "/etc/nginx/conf.d/default.conf"),
+    "Artificial_Intelligence_SearXNG_settings_checksum": ("searxng", "SearXNG_settings", "/etc/searxng/settings.yml"),
+    "Artificial_Intelligence_SearXNG_limiter_checksum": ("searxng", "SearXNG_limiter", "/etc/searxng/limiter.toml"),
 }
 
 # The role limits no service's memory by default, and a caller who sets a "*_memory_limit" to a size
@@ -263,6 +280,43 @@ CLAUDE_CODE_AUTO_MODE_SERVER_ENVIRONMENT = ("CLAUDE_CODE_AUTO_MODE_SERVER", "0")
 CLAUDE_CODE_STATE = "Claude Code agent enabled"
 CLAUDE_CODE_TOKEN_STATE = f"{CLAUDE_CODE_STATE}, GitHub token set"
 
+# Open WebUI, SearXNG and Docling are off by default, so no state above renders them, and each "{% if %}" of theirs
+# would render and parse cleanly forever whatever it held. They are rendered on together twice: with what a caller
+# must give and nothing more, and with every optional value given too -- SearXNG published, labels for the reverse
+# proxy, a reranker. Open WebUI publishes no port, so the published network is set in both, as the role requires.
+# Fake but well-formed values, under no domain a host could be read from.
+OPEN_WEBUI_SERVICE = "open_webui"
+SEARXNG_SERVICE = "searxng"
+SEARXNG_VALKEY_SERVICE = "searxng_valkey"
+DOCLING_SERVICE = "docling"
+FEATURE_SERVICES = (OPEN_WEBUI_SERVICE, SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE, DOCLING_SERVICE)
+REVERSE_PROXY_LABELS_VARIABLES = (
+    "Artificial_Intelligence_Open_WebUI_reverse_proxy_labels",
+    "Artificial_Intelligence_SearXNG_reverse_proxy_labels",
+)
+FEATURES_MANDATORY = {
+    **PUBLISHED_NETWORK,
+    "Artificial_Intelligence_Open_WebUI_enabled": True,
+    "Artificial_Intelligence_SearXNG_enabled": True,
+    "Artificial_Intelligence_Docling_enabled": True,
+    "Artificial_Intelligence_Open_WebUI_secret_key": "selftest-secret",
+    "Artificial_Intelligence_Open_WebUI_virtual_key": "sk-selftest-open-webui",
+    "Artificial_Intelligence_Open_WebUI_PostgreSQL_password": "selftest-password",
+    "Artificial_Intelligence_Open_WebUI_FQDN": "open-webui.selftest",
+    "Artificial_Intelligence_SearXNG_secret_key": "selftest-searxng-secret",
+}
+FEATURES_ENABLED = {
+    **FEATURES_MANDATORY,
+    "Artificial_Intelligence_SearXNG_FQDN": "searxng.selftest",
+    "Artificial_Intelligence_Open_WebUI_reverse_proxy_labels": {"selftest.enable": "true", "selftest.rule": "Host(`x`)"},
+    "Artificial_Intelligence_SearXNG_reverse_proxy_labels": {"selftest.enable": "true"},
+    "Artificial_Intelligence_Open_WebUI_reranking_model": "selftest-reranker",
+}
+FEATURES_STATE = "Open WebUI, SearXNG and Docling enabled, every option given"
+FEATURES_MANDATORY_STATE = "Open WebUI, SearXNG and Docling enabled, nothing optional given"
+# The address every client of the stack reaches the gateway's OpenAI-compatible API on.
+GATEWAY_BASE = "http://litellm:4000/v1"
+
 # The values that HAVE a real default and whose grammar still admits a "$": a login, a model alias, a
 # database role and name, a host path. The mandatory ones and the empty ones need no list -- see
 # "dollar_variables". What is left out has a grammar with no "$" in it -- a Docker
@@ -281,6 +335,13 @@ FREE_FORM_WITH_A_DEFAULT = (
     CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE,
     "Artificial_Intelligence_Claude_code_workspace_directory",
     CLAUDE_CODE_GITHUB_TOKEN_VARIABLE,
+    "Artificial_Intelligence_Open_WebUI_PostgreSQL_user",
+    "Artificial_Intelligence_Open_WebUI_PostgreSQL_database",
+    "Artificial_Intelligence_Open_WebUI_embedding_model",
+    "Artificial_Intelligence_Open_WebUI_reranking_model",
+    "Artificial_Intelligence_SearXNG_FQDN",
+    "Artificial_Intelligence_SearXNG_settings_file_destination_path",
+    "Artificial_Intelligence_SearXNG_limiter_file_destination_path",
 )
 
 # The places another open pull request is rewriting anyway, and that this check therefore lets carry
@@ -729,6 +790,104 @@ def check_states(off, on, failures):
         )
 
 
+def network_members(document):
+    """{network: {the services that join it}} of a rendered document."""
+    members = {}
+    for name, block in mapping(document, "services").items():
+        for network in (block if isinstance(block, dict) else {}).get("networks") or []:
+            members.setdefault(network, set()).add(name)
+    return members
+
+
+def check_network_members(document, state, expected, kept_off, failures):
+    """Hold each network of `expected` to carrying exactly its services, and no service of `kept_off` to its network.
+
+    A network is reachability both ways between everything on it, and nothing fails to say a service joined one it
+    had no reason to: SearXNG on the internal network would reach the gateway's database, and a client of SearXNG on
+    the network of its Valkey would reach the Valkey. So the networks SearXNG, Valkey and Docling are on carry the
+    services that call each other and no other, and none of the three is on the internal network.
+    """
+    members = network_members(document)
+    for network, services in sorted(expected.items()):
+        found = members.get(network, set())
+        if found != services:
+            failures.append(
+                f"[{state}] network {network!r} carries {sorted(found)}, expected exactly {sorted(services)}: a "
+                "service on it that does not call the others reaches them all the same"
+            )
+    for network, services in sorted(kept_off.items()):
+        for name in sorted(members.get(network, set()) & services):
+            failures.append(f"[{state}] service {name!r} joins {network!r}, whose services it has no reason to reach")
+
+
+def check_reaches(document, state, pairs, failures):
+    """Hold each (client, server) of `pairs` to sharing a network: a client calls its server by the service's name,
+    which resolves only on a network the two share, and a render where they share none starts a client that fails on
+    its first call."""
+    services = mapping(document, "services")
+    for client, server in pairs:
+        if client not in services or server not in services:
+            failures.append(f"[{state}] {client!r} calls {server!r}, and the render has not both of them")
+            continue
+        shared = set(services[client].get("networks") or []) & set(services[server].get("networks") or [])
+        if not shared:
+            failures.append(f"[{state}] {client!r} calls {server!r} by its name, and they share no network")
+
+
+def check_features_off(document, state, names, failures):
+    """Hold a render with Open WebUI, SearXNG and Docling switched off to holding nothing of theirs.
+
+    `names` is every network, volume and config base name of theirs. Off is the default, and what the stack rendered
+    before they existed: a service, a network or a variable that leaks out of its "{% if %}" changes every deployment
+    that never asked for them, and recreates its containers.
+    """
+    services = mapping(document, "services")
+    for name in FEATURE_SERVICES:
+        if name in services:
+            failures.append(f"[{state}] service {name!r} is rendered although it is switched off")
+    declared = set(mapping(document, "networks")) | set(mapping(document, "volumes")) | set(mapping(document, "configs"))
+    for name in sorted(declared):
+        if any(name == base or name.startswith(base + "-") for base in names):
+            failures.append(f"[{state}] {name!r} is declared although the service it belongs to is switched off")
+    leaked = [variable for variable in mapping(mapping(services, "postgres"), "environment") if "OPEN_WEBUI" in variable]
+    leaked += [variable for variable in mapping(mapping(services, "librechat"), "environment") if "SEARXNG" in variable]
+    for variable in leaked:
+        failures.append(f"[{state}] {variable} is in an environment although the service it is for is switched off")
+    if "labels" in mapping(services, "postgres"):
+        failures.append(f"[{state}] 'postgres' carries labels, which only Open WebUI's database creation reads")
+
+
+def check_open_webui_environment(document, state, docling, searxng, reranker, failures):
+    """Hold Open WebUI's environment to what it has to say to reach the stack and keep to what the role sets.
+
+    Every model call goes to the gateway with Open WebUI's own key, and the embeddings too: Open WebUI derives the
+    embeddings' address and key from OpenAI's own address, not from the gateway's, so both are written out and have to
+    match. Its saved settings must not win over the role's ("ENABLE_PERSISTENT_CONFIG"), and the extraction, the web
+    search and the reranker are there when their service or model is, and only then.
+    """
+    environment = mapping(mapping(mapping(document, "services"), OPEN_WEBUI_SERVICE), "environment")
+    where = f"[{state}] {OPEN_WEBUI_SERVICE!r}"
+    for variable in ("OPENAI_API_BASE_URL", "RAG_OPENAI_API_BASE_URL"):
+        if environment.get(variable) != GATEWAY_BASE:
+            failures.append(f"{where}: {variable} is {environment.get(variable)!r}, expected {GATEWAY_BASE!r}")
+    key = environment.get("OPENAI_API_KEY")
+    keys = ["RAG_OPENAI_API_KEY"] + (["RAG_EXTERNAL_RERANKER_API_KEY"] if reranker else [])
+    if not key or any(environment.get(variable) != key for variable in keys):
+        failures.append(f"{where}: {', '.join(keys)} must carry the same key as OPENAI_API_KEY, Open WebUI's own")
+    if environment.get("ENABLE_PERSISTENT_CONFIG") != "false":
+        failures.append(f"{where}: ENABLE_PERSISTENT_CONFIG must be 'false', or settings saved once win over the role's")
+    for present, variable, value in (
+        (docling, "CONTENT_EXTRACTION_ENGINE", "docling"),
+        (searxng, "ENABLE_WEB_SEARCH", "true"),
+        (reranker, "RAG_RERANKING_ENGINE", "external"),
+        (reranker, "RAG_EXTERNAL_RERANKER_URL", GATEWAY_BASE + "/rerank"),
+    ):
+        if present and environment.get(variable) != value:
+            failures.append(f"{where}: {variable} is {environment.get(variable)!r}, expected {value!r}")
+        elif not present and variable in environment:
+            failures.append(f"{where}: {variable} is set although what it names is not deployed")
+
+
 def check_agent_workspace(named, host, disabled, volumes, path, failures):
     """Hold the Claude Code agent's three shapes to what each one promises about its volumes.
 
@@ -980,12 +1139,12 @@ def check_agent_auto_mode_model_default(defaults, failures):
         )
 
 
-def check_librechat_gateway_key_models_default(defaults, failures):
-    """Hold the models of a LibreChat account's gateway key to the template's access groups and routers.
+def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE):
+    """Hold the models of a chat interface's gateway key to the template's access groups and routers.
 
-    LibreChat lists what LiteLLM answers for the key, so the list is also the menu of the account: the group of
-    the text models, and the routers that group does not hold, since a router is in no group. The router of the
-    agent is left out of what the default must hold, and may be named."""
+    A LibreChat account's and Open WebUI's: each lists what LiteLLM answers for its key, so the list is also its
+    menu: the group of the text models, and the routers that group does not hold, since a router is in no group. The
+    router of the agent is left out of what the default must hold, and may be named."""
     routers = {LITELLM_ROUTER_PUBLIC_NAMES[router] for router in LITELLM_ROUTERS}
     groups = set(LITELLM_ACCESS_GROUPS.values()) | {"LLM", LITELLM_AGENT_GROUP} | set(LITELLM_DATA_GROUP_NAMES)
     # The models kept apart in a group of their own are a group and a router of the template, so that a key may be
@@ -996,20 +1155,53 @@ def check_librechat_gateway_key_models_default(defaults, failures):
     text_apart = {LITELLM_ROUTER_PUBLIC_NAMES[router]
                   for router, (_, group) in LITELLM_KEPT_APART_ROUTERS.items() if not group}
     check_key_allow_list_default(
-        defaults, LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE, routers | groups | kept_apart | text_apart,
+        defaults, variable, routers | groups | kept_apart | text_apart,
         {"LLM"} | (routers - {LITELLM_ROUTER_PUBLIC_NAMES["claude-code"]}) | text_apart, failures, "",
         unknown_effect="is neither an access group nor a router of LiteLLM_config.yaml.j2: the key would list a name "
                        "that nothing serves",
         missing_effect="a LibreChat account could not pick it, and LiteLLM would only say that its key does not allow it",
     )
-    value = defaults.get(LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE)
+    value = defaults.get(variable)
     if isinstance(value, list) and any(name in kept_apart for name in value):
         failures.append(
-            f"{LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE} lists "
+            f"{variable} lists "
             f"{', '.join(repr(name) for name in value if name in kept_apart)}, which the models kept apart are "
             "reached through: every account would inherit them, which is what keeping them apart prevents; a key is "
             "given them by naming them in its own list"
         )
+
+
+OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE = "Artificial_Intelligence_Open_WebUI_embedding_model"
+OPEN_WEBUI_RERANKING_MODEL_VARIABLE = "Artificial_Intelligence_Open_WebUI_reranking_model"
+OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE = "Artificial_Intelligence_Open_WebUI_gateway_key_models"
+
+
+def check_open_webui_model_defaults(defaults, entries, failures):
+    """Hold Open WebUI's default embedding model, and its reranker when it has one, to entries of the model list that
+    serve that mode and carry "Private-Data".
+
+    `entries` is the model list rendered with every key given. Open WebUI sends them the documents people upload, which
+    are private until shown otherwise: an entry of a provider that may train on them, or that the gateway does not
+    list, would take them there, or fail every upload, with no render showing it. A caller may name another.
+    """
+    by_name = {entry.get("model_name"): entry for entry in entries if isinstance(entry, dict)}
+    for variable, mode, optional in (
+        (OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE, "embedding", False),
+        (OPEN_WEBUI_RERANKING_MODEL_VARIABLE, "rerank", True),
+    ):
+        value = defaults.get(variable)
+        if optional and value is False:
+            continue
+        info = mapping(by_name.get(value) or {}, "model_info")
+        if not info:
+            failures.append(f"{variable} defaults to {value!r}, which is no entry of LiteLLM_config.yaml.j2")
+        elif info.get("mode") != mode:
+            failures.append(f"{variable} defaults to {value!r}, whose mode is {info.get('mode')!r}, not {mode!r}")
+        elif LITELLM_DATA_PRIVATE not in (info.get("access_groups") or []):
+            failures.append(
+                f"{variable} defaults to {value!r}, which is not in {LITELLM_DATA_PRIVATE!r}: Open WebUI sends it the "
+                "documents people upload"
+            )
 
 
 def dollar_sample(name, quotes=True):
@@ -1098,9 +1290,24 @@ def dollar_samples(defaults, failures, without_quotes=QUOTES_LEFT_TO_OTHER_PULL_
 def dollar_context(defaults, failures, without_quotes=QUOTES_LEFT_TO_OTHER_PULL_REQUESTS):
     """The render context in which every value "dollar_variables" selects carries a "$" and quotes.
 
-    The Claude Code agent is switched on, so that its block is rendered too.
+    The Claude Code agent is switched on, and so are Open WebUI, SearXNG and Docling with every option, so that their
+    blocks are rendered too; the labels of a reverse proxy, a mapping that "dollar_variables" cannot give a "$", carry
+    one in a value of their own (see "label_samples").
     """
-    return {**defaults, **CLAUDE_CODE_ENABLED, **dollar_samples(defaults, failures, without_quotes)}
+    return {**defaults, **CLAUDE_CODE_ENABLED, **FEATURES_ENABLED, **dollar_samples(defaults, failures, without_quotes),
+            **label_samples()[0]}
+
+
+def label_samples():
+    """The labels of each reverse proxy, a mapping no default makes a "dollar_sample" of, given one in a value.
+
+    Returns (the render values, by variable: one label holding the sample) and (the samples "check_intact" follows,
+    by variable). A label is written "name=value", so the sample arrives inside a longer string, which is how
+    "check_intact" reads every value: by its marker.
+    """
+    values = {variable: {"selftest.label": dollar_sample(variable)} for variable in REVERSE_PROXY_LABELS_VARIABLES}
+    samples = {variable: dollar_sample(variable) for variable in REVERSE_PROXY_LABELS_VARIABLES}
+    return values, samples
 
 
 def strings(node, path=""):
@@ -1515,10 +1722,18 @@ _LIBRECHAT = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_LibreChat_config_
 _RELAY = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_OVHcloud_relay_config_checksum"][:8]
 
 
-def mounted(litellm_name, librechat_name, relay_name="OVHcloud_relay_config", **changes):
+_SETTINGS = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_SearXNG_settings_checksum"][:8]
+_LIMITER = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_SearXNG_limiter_checksum"][:8]
+
+
+def mounted(litellm_name, librechat_name, relay_name="OVHcloud_relay_config", settings_name="SearXNG_settings",
+            limiter_name="SearXNG_limiter", **changes):
     """The consuming services as rendered, with the Docker config named as given."""
     document = {
         "services": {
+            "searxng": service(configs=[{"source": settings_name, "target": "/etc/searxng/settings.yml"},
+                                        {"source": limiter_name, "target": "/etc/searxng/limiter.toml"}],
+                               volumes=["cache:/var/cache/searxng:rw"]),
             "litellm": service(configs=[{"source": litellm_name, "target": "/app/config.yaml"}]),
             "librechat": service(configs=[{"source": librechat_name, "target": "/app/librechat.yaml"}],
                                  volumes=["uploads:/app/uploads:rw"]),
@@ -1527,14 +1742,17 @@ def mounted(litellm_name, librechat_name, relay_name="OVHcloud_relay_config", **
         },
         "configs": {litellm_name: {"file": "/srv/LiteLLM_config.yaml"},
                     librechat_name: {"file": "/srv/librechat.yaml"},
-                    relay_name: {"file": "/srv/OVHcloud_relay.conf"}},
+                    relay_name: {"file": "/srv/OVHcloud_relay.conf"},
+                    settings_name: {"file": "/srv/SearXNG_settings.yml"},
+                    limiter_name: {"file": "/srv/SearXNG_limiter.toml"}},
     }
     document.update(changes)
     return document
 
 
 _UNSET = mounted("LiteLLM_config", "LibreChat_config")
-_SET = mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}")
+_SET = mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}",
+               f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}")
 CONFIG_CHECKSUM_CASES = [
     ("each file named after its content", _UNSET, _SET, None),
     # The move that undoes it: a bind mount sees the new file in the compose file as nothing at all.
@@ -1553,19 +1771,23 @@ CONFIG_CHECKSUM_CASES = [
      "mounts '/app/config.yaml' as a bind mount"),
     ("name that does not move with the content",
      _UNSET,
-     mounted("LiteLLM_config", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}"),
+     mounted("LiteLLM_config", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}",
+             f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}"),
      "its config is named 'LiteLLM_config', expected"),
     ("the relay's name that does not move with the content",
      _UNSET,
-     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", "OVHcloud_relay_config"),
+     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", "OVHcloud_relay_config",
+             f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}"),
      "[checksums set] service 'ovhcloud_relay': its config is named 'OVHcloud_relay_config', expected"),
     ("the two suffixes swapped",
      _UNSET,
-     mounted(f"LiteLLM_config-{_LIBRECHAT}", f"LibreChat_config-{_LITELLM}", f"OVHcloud_relay_config-{_RELAY}"),
+     mounted(f"LiteLLM_config-{_LIBRECHAT}", f"LibreChat_config-{_LITELLM}", f"OVHcloud_relay_config-{_RELAY}",
+             f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}"),
      "the name must carry"),
     ("the relay's suffix swapped with the gateway's",
      _UNSET,
-     mounted(f"LiteLLM_config-{_RELAY}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_LITELLM}"),
+     mounted(f"LiteLLM_config-{_RELAY}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_LITELLM}",
+             f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}"),
      "the name must carry"),
     ("a relay mounting nothing at the path of its configuration",
      _UNSET,
@@ -1577,6 +1799,22 @@ CONFIG_CHECKSUM_CASES = [
          configs=[{"source": f"OVHcloud_relay_config-{_RELAY}", "target": "/etc/nginx/conf.d/default.conf"}],
          volumes=["/srv/OVHcloud_relay.conf:/etc/nginx/conf.d/default.conf:ro"]))),
      "mounts '/etc/nginx/conf.d/default.conf' as a bind mount"),
+    ("SearXNG's settings named without their content",
+     _UNSET,
+     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}",
+             "SearXNG_settings", f"SearXNG_limiter-{_LIMITER}"),
+     "[checksums set] service 'searxng': its config is named 'SearXNG_settings', expected"),
+    ("SearXNG's two suffixes swapped",
+     _UNSET,
+     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}",
+             f"SearXNG_settings-{_LIMITER}", f"SearXNG_limiter-{_SETTINGS}"),
+     "the name must carry"),
+    ("SearXNG's limiter bind mounted instead",
+     _UNSET,
+     dict(_SET, services=dict(_SET["services"], searxng=service(
+         configs=[{"source": f"SearXNG_settings-{_SETTINGS}", "target": "/etc/searxng/settings.yml"}],
+         volumes=["/srv/SearXNG_limiter.toml:/etc/searxng/limiter.toml:ro"]))),
+     "mounts '/etc/searxng/limiter.toml' as a bind mount"),
     ("suffix written while unset",
      mounted(f"LiteLLM_config-{_LITELLM}", "LibreChat_config"),
      _SET,
@@ -1891,6 +2129,141 @@ LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES = [
     ("a bare string, which Ansible would read as characters", {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: "LLM"},
      "must default to a list of strings, the key's allow-list, not str"),
     ("no default at all", {}, "it has no default"),
+]
+
+OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES = [
+    ("the same list as a LibreChat account's", {OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT}, None),
+    ("the group of text models forgotten",
+     {OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE: [name for name in _LIBRECHAT_KEY_DEFAULT if name != "LLM"]},
+     "Artificial_Intelligence_Open_WebUI_gateway_key_models leaves out 'LLM'"),
+    ("the models kept apart in the default",
+     {OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["Fiction"]}, "every account would inherit them"),
+]
+
+
+def _features_document(**changes):
+    """Open WebUI, SearXNG, Valkey and Docling as the template renders them on, beside LibreChat and the services Open
+    WebUI calls, every service on the networks it should be on."""
+    document = {"services": {
+        "open_webui": {"networks": ["internal", "Web_search", "Document_extraction", "DMZ"]},
+        "searxng": {"networks": ["Web_search", "SearXNG_Valkey"]},
+        "searxng_valkey": {"networks": ["SearXNG_Valkey"]},
+        "docling": {"networks": ["Document_extraction"]},
+        "librechat": {"networks": ["internal", "Web_search"]},
+        "litellm": {"networks": ["internal"]},
+        "postgres": {"networks": ["internal"]},
+        "qdrant": {"networks": ["internal"]},
+    }}
+    for name, networks in changes.items():
+        document["services"][name] = {"networks": networks}
+    return document
+
+
+_EXPECTED_MEMBERS = {
+    "Web_search": {"searxng", "open_webui", "librechat"},
+    "SearXNG_Valkey": {"searxng", "searxng_valkey"},
+    "Document_extraction": {"docling", "open_webui"},
+    "DMZ": {"open_webui"},
+}
+_KEPT_OFF = {"internal": {"searxng", "searxng_valkey", "docling"}}
+# (what it is, the document, a fragment every run must report -- None when it must pass)
+NETWORK_MEMBER_CASES = [
+    ("every service on its networks and no other", _features_document(), None),
+    ("a client of SearXNG on the network of its Valkey",
+     _features_document(open_webui=["internal", "Web_search", "Document_extraction", "DMZ", "SearXNG_Valkey"]),
+     "network 'SearXNG_Valkey' carries ['open_webui', 'searxng', 'searxng_valkey'], expected exactly"),
+    ("SearXNG on the internal network", _features_document(searxng=["Web_search", "SearXNG_Valkey", "internal"]),
+     "service 'searxng' joins 'internal'"),
+    ("Docling on the internal network instead", _features_document(docling=["internal"]),
+     "network 'Document_extraction' carries ['open_webui'], expected exactly"),
+    ("SearXNG published although it was given no name",
+     _features_document(searxng=["Web_search", "SearXNG_Valkey", "DMZ"]),
+     "network 'DMZ' carries ['open_webui', 'searxng'], expected exactly ['open_webui']"),
+]
+_PAIRS = (("open_webui", "litellm"), ("open_webui", "docling"), ("librechat", "searxng"), ("searxng", "searxng_valkey"))
+REACH_CASES = [
+    ("each client shares a network with what it calls", _features_document(), None),
+    ("LibreChat left off the network of web search", _features_document(librechat=["internal"]),
+     "'librechat' calls 'searxng' by its name, and they share no network"),
+    ("Valkey on a network of its own", _features_document(searxng_valkey=["Elsewhere"]),
+     "'searxng' calls 'searxng_valkey' by its name"),
+    ("a service the render does not have", {"services": {"open_webui": {"networks": ["internal"]}}},
+     "and the render has not both of them"),
+]
+_FEATURE_NAMES = {"Web_search", "SearXNG_Valkey", "Document_extraction", "SearXNG_settings", "SearXNG_limiter",
+                  "Open_WebUI_data", "SearXNG_cache"}
+FEATURES_OFF_CASES = [
+    ("nothing of theirs", {"services": {"postgres": {"environment": {"POSTGRES_DB": "litellm"}}, "librechat": {}},
+                           "networks": {"internal": None}, "volumes": {"PostgreSQL_data": None}}, None),
+    ("Docling rendered", {"services": {"docling": {}}}, "service 'docling' is rendered although it is switched off"),
+    ("a network left declared", {"services": {}, "networks": {"Web_search": None}}, "'Web_search' is declared"),
+    ("SearXNG's settings left declared, with their suffix", {"services": {}, "configs": {"SearXNG_settings-01234567": {}}},
+     "'SearXNG_settings-01234567' is declared"),
+    ("Open WebUI's database variables left in PostgreSQL",
+     {"services": {"postgres": {"environment": {"POSTGRES_OPEN_WEBUI_DB": "x"}}}}, "POSTGRES_OPEN_WEBUI_DB is in an environment"),
+    ("SearXNG's address left in LibreChat",
+     {"services": {"librechat": {"environment": {"SEARXNG_INSTANCE_URL": "x"}}}}, "SEARXNG_INSTANCE_URL is in an environment"),
+    ("labels left on PostgreSQL", {"services": {"postgres": {"labels": {"a": "b"}}}}, "'postgres' carries labels"),
+]
+
+
+def _open_webui_environment(**changes):
+    environment = {
+        "OPENAI_API_BASE_URL": GATEWAY_BASE, "RAG_OPENAI_API_BASE_URL": GATEWAY_BASE,
+        "OPENAI_API_KEY": "sk-k", "RAG_OPENAI_API_KEY": "sk-k", "ENABLE_PERSISTENT_CONFIG": "false",
+        "CONTENT_EXTRACTION_ENGINE": "docling", "ENABLE_WEB_SEARCH": "true",
+    }
+    environment.update(changes)
+    return {"services": {"open_webui": {"environment": {k: v for k, v in environment.items() if v is not None}}}}
+
+
+_RERANKER = {"RAG_RERANKING_ENGINE": "external", "RAG_EXTERNAL_RERANKER_URL": GATEWAY_BASE + "/rerank",
+             "RAG_EXTERNAL_RERANKER_API_KEY": "sk-k"}
+# (what it is, the document, docling, searxng, reranker, a fragment every run must report -- None when it must pass)
+OPEN_WEBUI_ENVIRONMENT_CASES = [
+    ("everything deployed", _open_webui_environment(), True, True, False, None),
+    ("everything deployed and a reranker", _open_webui_environment(**_RERANKER), True, True, True, None),
+    ("the embeddings left to OpenAI's own address", _open_webui_environment(RAG_OPENAI_API_BASE_URL=None),
+     True, True, False, "RAG_OPENAI_API_BASE_URL is None, expected"),
+    ("the embeddings under another key", _open_webui_environment(RAG_OPENAI_API_KEY="sk-other"),
+     True, True, False, "must carry the same key as OPENAI_API_KEY"),
+    ("the reranker under another key", _open_webui_environment(**dict(_RERANKER, RAG_EXTERNAL_RERANKER_API_KEY="sk-x")),
+     True, True, True, "must carry the same key as OPENAI_API_KEY"),
+    ("saved settings left to win", _open_webui_environment(ENABLE_PERSISTENT_CONFIG="true"),
+     True, True, False, "ENABLE_PERSISTENT_CONFIG must be 'false'"),
+    ("Docling named although it is not deployed", _open_webui_environment(), False, True, False,
+     "CONTENT_EXTRACTION_ENGINE is set although what it names is not deployed"),
+    ("web search off although SearXNG is deployed", _open_webui_environment(ENABLE_WEB_SEARCH=None), True, True, False,
+     "ENABLE_WEB_SEARCH is None, expected 'true'"),
+    ("a reranker given and not written", _open_webui_environment(), True, True, True,
+     "RAG_RERANKING_ENGINE is None, expected 'external'"),
+]
+
+
+def _entry(name, mode, group):
+    return {"model_name": name, "model_info": {"mode": mode, "access_groups": [mode.capitalize(), group]}}
+
+
+_MODEL_ENTRIES = [_entry("e-private", "embedding", "Private-Data"), _entry("e-public", "embedding", "Public-Data-Only"),
+                  _entry("r-private", "rerank", "Private-Data"), _entry("chat", "chat", "Private-Data")]
+# (what it is, the defaults, a fragment every run must report -- None when it must pass)
+OPEN_WEBUI_MODEL_DEFAULT_CASES = [
+    ("a private embedding and no reranker",
+     {OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "e-private", OPEN_WEBUI_RERANKING_MODEL_VARIABLE: False}, None),
+    ("a private embedding and a private reranker",
+     {OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "e-private", OPEN_WEBUI_RERANKING_MODEL_VARIABLE: "r-private"}, None),
+    ("an embedding of a provider that may train on what it is sent",
+     {OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "e-public", OPEN_WEBUI_RERANKING_MODEL_VARIABLE: False},
+     "which is not in 'Private-Data'"),
+    ("a chat model as the embedding",
+     {OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "chat", OPEN_WEBUI_RERANKING_MODEL_VARIABLE: False},
+     "whose mode is 'chat', not 'embedding'"),
+    ("an embedding the model list does not have",
+     {OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "gone", OPEN_WEBUI_RERANKING_MODEL_VARIABLE: False},
+     "which is no entry of LiteLLM_config.yaml.j2"),
+    ("an embedding as the reranker",
+     {OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "e-private", OPEN_WEBUI_RERANKING_MODEL_VARIABLE: "e-private"},
+     "whose mode is 'embedding', not 'rerank'"),
 ]
 
 VOLUME_NAME_DEFAULT_CASES = [
@@ -4853,6 +5226,36 @@ def selftest():
             continue
         problems.extend(_verdict(name, failures, expected))
 
+    for name, defaults, expected in OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES:
+        failures = []
+        check_librechat_gateway_key_models_default(defaults, failures, OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, document, expected in NETWORK_MEMBER_CASES:
+        failures = []
+        check_network_members(document, "selftest", _EXPECTED_MEMBERS, _KEPT_OFF, failures)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, document, expected in REACH_CASES:
+        failures = []
+        check_reaches(document, "selftest", _PAIRS, failures)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, document, expected in FEATURES_OFF_CASES:
+        failures = []
+        check_features_off(document, "selftest", _FEATURE_NAMES, failures)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, document, docling, searxng, reranker, expected in OPEN_WEBUI_ENVIRONMENT_CASES:
+        failures = []
+        check_open_webui_environment(document, "selftest", docling, searxng, reranker, failures)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, defaults, expected in OPEN_WEBUI_MODEL_DEFAULT_CASES:
+        failures = []
+        check_open_webui_model_defaults(defaults, _MODEL_ENTRIES, failures)
+        problems.extend(_verdict(name, failures, expected))
+
     for name, defaults, expected in LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES:
         failures = []
         try:
@@ -4946,6 +5349,10 @@ def selftest():
         f"case(s), {len(AGENT_ADDITIONAL_MODELS_DEFAULT_CASES)} agent additional models default "
         f"case(s), {len(AGENT_AUTO_MODE_MODEL_DEFAULT_CASES)} agent auto mode model default "
         f"case(s), {len(LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES)} LibreChat gateway key models default "
+        f"case(s), {len(OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES)} Open WebUI gateway key models default "
+        f"case(s), {len(NETWORK_MEMBER_CASES)} network member case(s), {len(REACH_CASES)} reachability case(s), "
+        f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(OPEN_WEBUI_ENVIRONMENT_CASES)} Open WebUI environment "
+        f"case(s), {len(OPEN_WEBUI_MODEL_DEFAULT_CASES)} Open WebUI model default "
         f"case(s), {len(VOLUME_NAME_DEFAULT_CASES)} volume name default "
         f"case(s), {len(TOKEN_ARRIVES_CASES)} token arrival case(s), {len(AGENT_MODEL_CASES)} agent model "
         f"case(s), {len(AGENT_AUTO_MODE_MODEL_CASES)} agent auto mode model "
@@ -4999,7 +5406,10 @@ def main():
         ),
         ("Claude Code agent with a host workspace", CLAUDE_CODE_HOST_WORKSPACE),
         ("Claude Code agent disabled", CLAUDE_CODE_DISABLED),
-        ("mounted configuration checksums set", MOUNTED_CONFIG_CHECKSUMS),
+        (FEATURES_STATE, FEATURES_ENABLED),
+        (FEATURES_MANDATORY_STATE, FEATURES_MANDATORY),
+        # With the services that mount the two SearXNG files rendered, so that every mounted file is judged.
+        ("mounted configuration checksums set", {**FEATURES_ENABLED, **MOUNTED_CONFIG_CHECKSUMS}),
     ):
         # The agent is on by default and its virtual key has no default: every state is given it.
         extra = {**CLAUDE_CODE_ENABLED, **extra}
@@ -5016,16 +5426,54 @@ def main():
             continue
         check_conventions(documents[state], state, failures)
 
-    if "published network unset" in documents and "mounted configuration checksums set" in documents:
-        check_mounted_configs(
-            documents["published network unset"], documents["mounted configuration checksums set"], failures
+    if FEATURES_STATE in documents and "mounted configuration checksums set" in documents:
+        check_mounted_configs(documents[FEATURES_STATE], documents["mounted configuration checksums set"], failures)
+
+    internal = defaults["Artificial_Intelligence_internal_Docker_network_name"]
+    published = PUBLISHED_NETWORK["Artificial_Intelligence_published_Docker_network_name"]
+    web_search = defaults["Artificial_Intelligence_web_search_Docker_network_name"]
+    valkey_network = defaults["Artificial_Intelligence_SearXNG_Valkey_Docker_network_name"]
+    extraction = defaults["Artificial_Intelligence_document_extraction_Docker_network_name"]
+    for state, searxng_published in ((FEATURES_STATE, True), (FEATURES_MANDATORY_STATE, False)):
+        if state not in documents:
+            continue
+        check_network_members(
+            documents[state], state,
+            {
+                web_search: {SEARXNG_SERVICE, OPEN_WEBUI_SERVICE, "librechat"},
+                valkey_network: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE},
+                extraction: {DOCLING_SERVICE, OPEN_WEBUI_SERVICE},
+                published: {OPEN_WEBUI_SERVICE} | ({SEARXNG_SERVICE} if searxng_published else set()),
+            },
+            {internal: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE, DOCLING_SERVICE}},
+            failures,
         )
+        check_reaches(documents[state], state, (
+            (OPEN_WEBUI_SERVICE, "litellm"), (OPEN_WEBUI_SERVICE, "postgres"), (OPEN_WEBUI_SERVICE, "qdrant"),
+            (OPEN_WEBUI_SERVICE, DOCLING_SERVICE), (OPEN_WEBUI_SERVICE, SEARXNG_SERVICE), ("librechat", SEARXNG_SERVICE),
+            (SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE),
+        ), failures)
+        check_open_webui_environment(
+            documents[state], state, docling=True, searxng=True, reranker=state == FEATURES_STATE, failures=failures)
+    feature_names = {web_search, valkey_network, extraction, "SearXNG_settings", "SearXNG_limiter",
+                     defaults["Artificial_Intelligence_Open_WebUI_data_Docker_volume_name"],
+                     defaults["Artificial_Intelligence_SearXNG_cache_Docker_volume_name"]}
+    for state in ("published network unset", "published network set", CLAUDE_CODE_STATE):
+        if state in documents:
+            check_features_off(documents[state], state, feature_names, failures)
 
     check_no_healthcheck_table(list(documents.values()), failures)
     check_agent_token_default(defaults, failures)
     check_agent_additional_models_default(defaults, failures)
     check_agent_auto_mode_model_default(defaults, failures)
     check_librechat_gateway_key_models_default(defaults, failures)
+    check_librechat_gateway_key_models_default(defaults, failures, OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE)
+    try:
+        every_entry = yaml.safe_load(render_litellm_config(frozenset(LITELLM_PROVIDERS))).get("model_list") or []
+    except Exception as error:  # noqa: BLE001 - the message is the whole point
+        failures.append(f"[LiteLLM config, every key] does not render, so Open WebUI's models cannot be judged: {error}")
+    else:
+        check_open_webui_model_defaults(defaults, every_entry, failures)
     check_volume_name_defaults(defaults, failures)
     if CLAUDE_CODE_STATE in documents and CLAUDE_CODE_TOKEN_STATE in documents:
         check_agent_token(
@@ -5045,14 +5493,14 @@ def main():
     if not limit_names:
         failures.append("defaults/main.yml declares no '*_memory_limit' variable: the limits state has nothing to set")
     limits_on = {name: MEMORY_LIMIT_SAMPLE for name in limit_names}
-    limits_context = {**defaults, **CLAUDE_CODE_ENABLED, **limits_on}
+    limits_context = {**defaults, **CLAUDE_CODE_ENABLED, **FEATURES_ENABLED, **limits_on}
     try:
         limits_document = yaml.safe_load(render(limits_context))
     except Exception as error:  # noqa: BLE001 - the message is the whole point
         failures.append(f"[{LIMITS_SET_STATE}] the template does not render or parse: {error}")
     else:
         check_conventions(limits_document, LIMITS_SET_STATE, failures, limits_set=True)
-        reference = documents.get("Claude Code agent enabled")
+        reference = documents.get(FEATURES_STATE)
         if reference is not None:
             if set(limits_document.get("services") or {}) != set(reference.get("services") or {}):
                 failures.append(f"[{LIMITS_SET_STATE}] the services differ from the unlimited state's")
@@ -5086,8 +5534,9 @@ def main():
     # only the first two either way.
     dollar_state = "caller values carrying '$', quotes and backslashes"
     samples = dollar_samples(defaults, failures)
+    labels, label_values = label_samples()
     try:
-        dollar_values = {**defaults, **CLAUDE_CODE_ENABLED, **samples}
+        dollar_values = {**defaults, **CLAUDE_CODE_ENABLED, **FEATURES_ENABLED, **samples, **labels}
         dollar_document = yaml.safe_load(render(dollar_values))
     except yaml.YAMLError as error:
         failures.append(
@@ -5098,7 +5547,10 @@ def main():
         failures.append(f"[{dollar_state}] the template does not render: {error}")
     else:
         check_dollars(dollar_document, dollar_state, failures, DOLLAR_LEFT_TO_OTHER_PULL_REQUESTS)
-        check_intact(dollar_document, dollar_state, failures, samples, DOLLAR_LEFT_TO_OTHER_PULL_REQUESTS)
+        check_intact(dollar_document, dollar_state, failures, {**samples, **label_values}, DOLLAR_LEFT_TO_OTHER_PULL_REQUESTS)
+        for variable, sample in label_values.items():
+            if not any(sample.replace("$", "$$") in text for _, text in strings(dollar_document)):
+                failures.append(f"[{dollar_state}] {variable} was given a label and the render carries none of it")
         # The token is optional, so its two lines are the ones that vanish without a word if the
         # template stops writing them: "check_dollars" has nothing to say about a line that is not there.
         token = dollar_values.get(CLAUDE_CODE_GITHUB_TOKEN_VARIABLE)

@@ -29,3 +29,11 @@ endpoints:
       # return nothing: "Auto-Flash-Lite" is the router whose members answer fast and think least.
       titleModel: "Auto-Flash-Lite"
       dropParams: ["stop"]
+
+# The stack's SearXNG, when the role deploys it: its address reaches LibreChat as "SEARXNG_INSTANCE_URL", the
+# variable LibreChat reads it from by default, and LibreChat refuses an address on a private network unless it is
+# named here, as a "host:port" pair. Deployed without SearXNG, the variable is not set and nothing here applies.
+# No scraper is deployed: LibreChat asks each account to choose one before its web search answers.
+webSearch:
+  allowedAddresses:
+    - "searxng:8080"

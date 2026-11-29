@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Les variables du rôle et le contrat de déploiement
 
-[README](../README.md) · [Services](SERVICES.md) · **Variables** · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
+[README](../README.md) · [Services](SERVICES.md) · **Variables** · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
 > Chaque variable du rôle, son défaut et ce qu'elle règle, puis ce que le rôle qui déploie réellement le stack doit faire.
@@ -28,7 +28,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 > construit jamais ici : aucun service ne porte de clé `build:`, et `check_compose_template.py` en refuse une.
 
 Le stack porte déjà plusieurs services -- la passerelle et sa base, Redis, OmniRoute, le relais OVHcloud, Qdrant, LibreChat
-et sa base, l'agent Claude Code -- chacun arrivé par sa propre
+et sa base, l'agent Claude Code, et, quand l'appelant les allume, Open WebUI, SearXNG et son Valkey, Docling -- chacun arrivé par sa propre
 issue de service, avec son bloc et ses variables. Ce que ce rôle apporte reste la forme plutôt que le
 contenu : un rôle qui ne présuppose ni machine, ni domaine, ni compte, ni orchestrateur, et un template
 dont les conventions sont écrites à l'endroit où on les oublie.
@@ -203,12 +203,63 @@ Et celles de LibreChat et de sa base :
 
 </details>
 
+Et celles d'Open WebUI, de SearXNG et de Docling -- **éteints par défaut** tous les trois, pour les raisons que donne
+[« Open WebUI »](OPEN_WEBUI.md#ce-que-le-rôle-déploie) ; éteints, le fichier rendu est celui que le stack avait sans eux :
+
+<details>
+<summary><strong>Open WebUI</strong> : 12 variables</summary>
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `Artificial_Intelligence_Open_WebUI_enabled` | `false` | Déploie Open WebUI, crée son rôle et sa base dans PostgreSQL et enregistre sa clé dans LiteLLM. Un booléen. |
+| `Artificial_Intelligence_Open_WebUI_secret_key` | aucun | **Obligatoire si activé.** `WEBUI_SECRET_KEY`, qui signe les sessions : la changer déconnecte tous les comptes. |
+| `Artificial_Intelligence_Open_WebUI_virtual_key` | aucun | **Obligatoire si activé.** La **valeur** de la clé virtuelle d'Open WebUI, que le rôle enregistre lui-même dans LiteLLM sous l'alias `open_webui`. Commence par `sk-`, au moins 16 caractères, aucun `;` (Open WebUI coupe ses clés sur ce caractère), ni la clé maîtresse ni celle de l'agent. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_password` | aucun | **Obligatoire si activé.** Le mot de passe de son rôle PostgreSQL, différent de ceux du superutilisateur et de LiteLLM. |
+| `Artificial_Intelligence_Open_WebUI_FQDN` | aucun | **Obligatoire si activé.** Le nom que le proxy inverse de l'appelant sert en HTTPS, sur lequel Open WebUI bâtit ses liens et n'accepte que lui comme origine. Le réseau publié est obligatoire avec lui : Open WebUI ne publie aucun port. |
+| `Artificial_Intelligence_Open_WebUI_reverse_proxy_labels` | `{}` | Les étiquettes du proxy inverse, un dictionnaire nom → valeur, écrites sur les conteneurs et sur le service Swarm. Vide, aucune. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_user` · `Artificial_Intelligence_Open_WebUI_PostgreSQL_database` | `open_webui` · `open_webui` | Son rôle et sa base dans le PostgreSQL du stack, distincts de ceux de LiteLLM et du superutilisateur ; le nom de la base est tenu aux mêmes caractères que celui de LiteLLM. Lus à la **création** seulement. |
+| `Artificial_Intelligence_Open_WebUI_data_Docker_volume_name` | `Open_WebUI_data` | Le volume nommé de `/app/backend/data`, où sont les fichiers envoyés. |
+| `Artificial_Intelligence_Open_WebUI_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`2g`) limite le service à cette taille. |
+| `Artificial_Intelligence_Open_WebUI_gateway_key_models` | `[LLM, Auto-Pro, Auto-Flash, Auto-Flash-Lite, Auto-Code, Auto-Paid]` | Ce que sa clé peut appeler pour une conversation : la liste d'un compte LibreChat, pour les mêmes raisons. Les deux modèles ci-dessous s'y ajoutent quoi qu'elle dise. Le rôle remet la clé à cette liste à chaque passage ; `check_compose_template.py` tient le défaut aux groupes et aux routeurs du template. |
+| `Artificial_Intelligence_Open_WebUI_embedding_model` | `gemini-embedding-001-gemini` | L'entrée d'embedding de ses documents, appelée par son nom. Gratuite, en `Private-Data` ; le rôle exige la clé Gemini tant que c'est le défaut. En changer impose de réindexer chaque document. |
+| `Artificial_Intelligence_Open_WebUI_reranking_model` | `false` | L'entrée `rerank` qui réordonne ce qu'une recherche a trouvé, et qui allume la recherche hybride. `false` : aucun reranking (voir [pourquoi](OPEN_WEBUI.md#les-embeddings-et-le-reranking)). |
+
+</details>
+
+<details>
+<summary><strong>SearXNG et son Valkey</strong> : 9 variables</summary>
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `Artificial_Intelligence_SearXNG_enabled` | `false` | Déploie SearXNG et son Valkey ; Open WebUI cherche alors par lui, et LibreChat le trouve comme fournisseur de recherche. Un booléen. |
+| `Artificial_Intelligence_SearXNG_secret_key` | aucun | **Obligatoire si activé.** `SEARXNG_SECRET`. |
+| `Artificial_Intelligence_SearXNG_FQDN` | `false` | **Facultatif.** Le nom que le proxy inverse sert en HTTPS, pour qu'une personne cherche avec lui ; il demande le réseau publié. `false` : SearXNG n'est joint que par Open WebUI et LibreChat. |
+| `Artificial_Intelligence_SearXNG_reverse_proxy_labels` | `{}` | Comme celles d'Open WebUI, écrites seulement quand le nom ci-dessus est donné. |
+| `Artificial_Intelligence_SearXNG_cache_Docker_volume_name` | `SearXNG_cache` | Le volume nommé de `/var/cache/searxng`, que l'image déclare. |
+| `Artificial_Intelligence_SearXNG_memory_limit` · `Artificial_Intelligence_SearXNG_Valkey_memory_limit` | `false` | Aucune limite par défaut. |
+| `Artificial_Intelligence_SearXNG_settings_file_name` · `Artificial_Intelligence_SearXNG_limiter_file_name` | `SearXNG_settings.yml` · `SearXNG_limiter.toml` | Les deux fichiers copiés de `files/searxng/` sur le nœud et montés comme configurations Docker nommées d'après leur contenu ; leurs chemins, sommes de contrôle et noms Docker en dérivent. |
+| `Artificial_Intelligence_web_search_Docker_network_name` | `Web_search` | Le réseau de SearXNG et de ses clients, Open WebUI et LibreChat. |
+| `Artificial_Intelligence_SearXNG_Valkey_Docker_network_name` | `SearXNG_Valkey` | Le réseau de SearXNG et de son Valkey, et de rien d'autre. |
+
+</details>
+
+<details>
+<summary><strong>Docling</strong> : 3 variables</summary>
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `Artificial_Intelligence_Docling_enabled` | `false` | Déploie Docling ; Open WebUI lui confie alors l'extraction de ses documents. Son image pèse environ 8 Go, et Open WebUI est son seul client. Un booléen. |
+| `Artificial_Intelligence_Docling_memory_limit` | `false` | Aucune limite par défaut. Il charge ses modèles en mémoire, une fois par processus de travail (`6g` en exemple). |
+| `Artificial_Intelligence_document_extraction_Docker_network_name` | `Document_extraction` | Le réseau de Docling et d'Open WebUI, et de rien d'autre. |
+
+</details>
+
 > [!NOTE]
 > `false` et non `''` pour les deux réseaux publiés plus haut, et pour le jeton GitHub facultatif de l'agent Claude Code :
 > ansible-core 2.19 refuse un test de vérité sur autre chose qu'un booléen, donc « renseigné » s'écrit
 > `is string`.
 
-Les secrets qui doivent différer entre eux (le mot de passe du superutilisateur et celui du rôle de LiteLLM, la clé de sel et la clé maîtresse, la clé virtuelle de l'agent et la clé maîtresse) sont comparés après que chacun a été reconnu comme fourni, et **pas avec `--check`** : un appelant dont la récupération des secrets ne peut pas lire le vault pendant un essai à blanc met un même substitut à la place de tous, et ces substituts sont alors égaux sans qu'aucun secret ne soit faux. Que chacun soit fourni, lui, est vérifié aussi avec `--check`.
+Les secrets qui doivent différer entre eux (le mot de passe du superutilisateur et celui du rôle de LiteLLM, la clé de sel et la clé maîtresse, la clé virtuelle de l'agent et la clé maîtresse, la clé d'Open WebUI et ces deux clés, le mot de passe d'Open WebUI et ceux de PostgreSQL) sont comparés après que chacun a été reconnu comme fourni, et **pas avec `--check`** : un appelant dont la récupération des secrets ne peut pas lire le vault pendant un essai à blanc met un même substitut à la place de tous, et ces substituts sont alors égaux sans qu'aucun secret ne soit faux. Que chacun soit fourni, lui, est vérifié aussi avec `--check`.
 
 > [!WARNING]
 > Les deux réseaux se renseignent **ensemble ou pas du tout**, et le rôle le refuse autrement : n'en donner qu'un
@@ -219,8 +270,8 @@ Les secrets qui doivent différer entre eux (le mot de passe du superutilisateur
 > Trois ports hôte apparaissent dans ce rôle : le `4000` de LiteLLM, le `20128` d'OmniRoute et
 > le `3080` de LibreChat, chacun sous mot de passe ou compte nominatif -- voir [pourquoi](GATEWAY.md#la-passerelle-et-sa-base)
 > chacun est une exception plutôt qu'une habitude. Les autres services internes se joignent par le réseau
-> du stack, et les rares interfaces web pensées pour passer par un reverse proxy le feront par celui de
-> l'appelant. Le jour où un autre port devra malgré tout être publié, il faudra qu'il esquive la liste
+> du stack, et les interfaces web pensées pour passer par un reverse proxy, Open WebUI et SearXNG, le font par
+> celui de l'appelant. Le jour où un autre port devra malgré tout être publié, il faudra qu'il esquive la liste
 > `kRestrictedPorts` de Chromium -- un port restreint est refusé *dans* le navigateur, avant que la
 > connexion ne le quitte, donc le service reste sain et ses journaux restent vides.
 

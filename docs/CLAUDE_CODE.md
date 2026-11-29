@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # L'agent Claude Code
 
-[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · **Claude Code** · [Exploitation](OPERATIONS.md)
+[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · **Claude Code** · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
 > Un conteneur Claude Code déployé avec le stack, qui appelle la passerelle LiteLLM avec sa propre clé virtuelle.

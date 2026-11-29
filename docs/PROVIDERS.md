@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Registre des fournisseurs
 
-[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · **Fournisseurs** · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
+[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · **Fournisseurs** · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
 > Ce document est le registre des fournisseurs que la passerelle appelle ou a examinés : ce que chacun offre gratuitement, ses limites, ses conditions, le verdict et la page officielle lue, avec sa date. Il est tenu à la main, comme le [README](../README.md) dont il a été sorti. Les chiffres que la passerelle sert, modèle par modèle, sont dans le [catalogue](CATALOG.md), qui additionne aussi ce que la pile offre gratuitement dans sa [capacité gratuite](CATALOG.md#capacité-gratuite) ; l'ordre des cascades et le tableau des limites gratuites sont dans le [routage](ROUTING.md).
