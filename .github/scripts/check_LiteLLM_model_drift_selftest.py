@@ -109,10 +109,6 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/AION_LABS_API_KEY_SELFTEST"
-  - credential_name: azure-speech-selftest
-    credential_info: {}
-    credential_values:
-      api_key: "os.environ/AZURE_SPEECH_API_KEY_SELFTEST"
   - credential_name: voyage-selftest
     credential_info: {}
     credential_values:
@@ -189,16 +185,6 @@ model_list:
       model: openai/aion-labs/aion-one
       api_base: "https://api.aionlabs.ai/v1"
       litellm_credential_name: "aion-labs-selftest"
-
-  - model_name: fr-fr-one-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS"]
-    litellm_params:
-      model: azure/speech/fr-FR-OneNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech-selftest"
-      voice: "fr-FR-OneNeural"
 
   - model_name: voyage-one
     model_info:
@@ -579,13 +565,6 @@ def vercel_page_of(answer):
     return vercel_page(models + [("vendor/vc-selftest-paid", False, "chat")])
 
 
-def azure_voice(short_name, locale=None, status="GA"):
-    """A voice of Azure AI Speech's list: its "ShortName" and "Locale", a "Status" and no price."""
-    return {"Name": "Microsoft Server Speech Text to Speech Voice (%s)" % short_name, "ShortName": short_name,
-            "LocalName": short_name.split("-")[2], "Gender": "Male", "Locale": locale or "-".join(short_name.split("-")[:2]),
-            "VoiceType": "Neural", "Status": status}
-
-
 def voyage_lifecycle(*rows):
     """The page of Voyage AI's model lifecycles as Markdown: one tab of text embeddings and one of rerankers, with
     the (id, status, retirement date, replacement) rows given."""
@@ -656,7 +635,6 @@ def selftest_answers():
             kilo_model("vendor/kilo-voice-tts:free"),
         ]},
         "aionlabs": {"object": "list", "data": [aion_model("aion-labs/aion-one")], "models": []},
-        "azurespeech": [azure_voice("fr-FR-OneNeural"), azure_voice("en-US-OneNeural")],
         **voyage_pages(),
         "axforge": {"object": "list", "data": [axforge_model("axforge-one")]},
         # SELFTEST_TEMPLATE has no Cloudflare entry: its catalogue holds a model that is no chat model.
@@ -702,7 +680,6 @@ def answers_listing(text, without=()):
         "deepseek": {"data": [{"id": i} for i in sorted(ids["deepseek"])]},
         "kilo": {"data": [kilo_model(i) for i in sorted(ids["kilo"])]},
         "aionlabs": {"data": [aion_model(i) for i in sorted(ids["aionlabs"])]},
-        "azurespeech": [azure_voice(i) for i in sorted(ids["azurespeech"])] or [azure_voice("en-US-NoneNeural")],
         **voyage_pages(voyage_lifecycle(*[(i, "Active", None, None) for i in sorted(ids["voyageai"])] or
                                         [("voyage-none", "Legacy", "1 December 2027", None)])),
         "axforge": {"data": [axforge_model(i) for i in sorted(ids["axforge"])]},
@@ -728,8 +705,6 @@ SELFTEST_KEYS = {
     "MODEL_DRIFT_ZAI_API_KEY": "selftest-zai-key-SECRET",
     "MODEL_DRIFT_CENT_AI_API_KEY": "selftest-centai-key-SECRET",
     "MODEL_DRIFT_ANTHROPIC_API_KEY": "selftest-anthropic-key-SECRET",
-    "MODEL_DRIFT_AZURE_SPEECH_API_KEY": "selftest-azurespeech-key-SECRET",
-    "MODEL_DRIFT_AZURE_SPEECH_REGION": "selftestregion",
 }
 
 
@@ -878,11 +853,6 @@ def canned_opener(answers, calls):
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
-        if ".tts.speech.microsoft.com/cognitiveservices/voices/list" in url:
-            answer = answers["azurespeech"]
-            if isinstance(answer, Exception):
-                raise answer
-            return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
         if url in drift.VOYAGE_PAGES:
             answer = answers["voyageai"]
             if isinstance(answer, Exception):
@@ -935,23 +905,6 @@ def online_cases():
         data = [model for model in base["aionlabs"]["data"] if model["id"] not in without
                 and model["id"] not in [each["id"] for each in replacing]]
         return {"data": data + list(replacing) + list(extra)}
-
-    def azure_asked_once_with_its_key(result, calls, report, body):
-        asked = [(url, headers) for url, headers in calls if "tts.speech.microsoft.com" in url]
-        if len(asked) != 1:
-            return "the voices of Azure AI Speech were asked for %d times, where one list is all a run reads" % len(asked)
-        url, headers = asked[0]
-        if url != "https://selftestregion.tts.speech.microsoft.com/cognitiveservices/voices/list":
-            return "the list was asked for at %s" % url
-        if headers.get("Ocp-Apim-Subscription-Key") != "selftest-azurespeech-key-SECRET":
-            return "the key was not sent in the header of the service"
-        if "Authorization" in headers:
-            return "a bearer token was sent where the service takes its own header"
-        if "selftest-azurespeech-key-SECRET" in report or "selftest-azurespeech-key-SECRET" in body:
-            return "the key reached the report or the summary"
-        if "%7B" in url or "{" in url:
-            return "the placeholder of the region was left in the address"
-        return None
 
     def voyage_changed(pages):
         return changed("voyageai", pages["voyageai"])
@@ -1084,22 +1037,6 @@ def online_cases():
                 return "a key was put in a URL: %s" % url
         if not any("SECRET" in value for _, headers in calls for value in headers.values()):
             return "no key was sent at all"
-        return None
-
-    def no_azure_call(result, calls, report, body):
-        if any("tts.speech.microsoft.com" in url for url, _ in calls):
-            return "Azure AI Speech was called without its region, or its key"
-        if "MODEL_DRIFT_AZURE_SPEECH_REGION" not in report:
-            return "the report does not say which secret is missing"
-        return None
-
-    def azure_bad_region(result, calls, report, body):
-        if any("tts.speech.microsoft.com" in url for url, _ in calls):
-            return "a region that is no region was put into an address"
-        if "MODEL_DRIFT_AZURE_SPEECH_REGION is not a region of lowercase letters and digits" not in report:
-            return "the report does not say the region is badly spelt"
-        if "evil.example" in report or "evil.example" in body:
-            return "the value of the region was shown"
         return None
 
     def no_groq_call(result, calls, report, body):
@@ -1282,30 +1219,6 @@ def online_cases():
         ("an Aion Labs catalogue that is down is an error, not a catalogue of zero models",
          SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("aionlabs", urllib.error.URLError("selftest: no route")),
          no_drift, 2, None),
-        ("an Azure AI Speech voice the list no longer holds is RETIRED, the list asked once with the key of the service",
-         SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("azurespeech", [azure_voice("en-US-OneNeural")]),
-         [("retired", "fr-FR-OneNeural")], 1, azure_asked_once_with_its_key),
-        ("an Azure AI Speech voice the list still holds is kept, and a voice of another language is no NEW one",
-         SELFTEST_TEMPLATE, SELFTEST_KEYS, base, no_drift, 0, azure_asked_once_with_its_key),
-        ("a new French voice of Azure AI Speech is NEW with its usage, never free, and any French locale counts",
-         SELFTEST_TEMPLATE, SELFTEST_KEYS,
-         changed("azurespeech", base["azurespeech"] + [azure_voice("fr-CH-TwoNeural"),
-                                                       azure_voice("fr-FR-HdLatestNeural"),
-                                                       azure_voice("de-DE-ThreeNeural")]),
-         [("new", "fr-CH-TwoNeural"), ("new", "fr-FR-HdLatestNeural")], 1,
-         lambda result, calls, report, body: (
-             None if "azure/speech/fr-CH-TwoNeural" in report and "usage: speech" in report
-             and "de-DE-ThreeNeural" not in report
-             else "the report does not give the French voice with its usage, or lists a voice of another language")),
-        ("a deprecated voice of Azure AI Speech is a NOTICE, whatever its language",
-         SELFTEST_TEMPLATE, SELFTEST_KEYS,
-         changed("azurespeech", [azure_voice("fr-FR-OneNeural", status="Deprecated"), azure_voice("en-US-OneNeural")]),
-         [("notice", "fr-FR-OneNeural")], 1, None),
-        ("an Azure AI Speech list that holds no voice is an error, never every voice retired",
-         SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("azurespeech", []), no_drift, 2, None),
-        ("an Azure AI Speech service that is down is an error, not a list of zero voices",
-         SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("azurespeech", urllib.error.URLError("selftest: no route")),
-         no_drift, 2, None),
         ("a Voyage AI model on neither page is RETIRED, and the two pages are read once each without a key",
          SELFTEST_TEMPLATE, SELFTEST_KEYS,
          voyage_changed(voyage_pages(voyage_lifecycle(("rerank-one", "Active", None, None)),
@@ -1368,12 +1281,6 @@ def online_cases():
          SELFTEST_TEMPLATE, SELFTEST_KEYS,
          changed("groq", {"data": [{"id": "vendor/fast", "active": False}]}),
          [("notice", "vendor/fast")], 1, None),
-        ("Azure AI Speech without its region is not covered and never called, though its key is given",
-         SELFTEST_TEMPLATE, {k: v for k, v in SELFTEST_KEYS.items() if k != "MODEL_DRIFT_AZURE_SPEECH_REGION"}, base,
-         no_drift, 0, no_azure_call),
-        ("a region that would write a host of its own into the address is that provider's error, and never shown",
-         SELFTEST_TEMPLATE, dict(SELFTEST_KEYS, MODEL_DRIFT_AZURE_SPEECH_REGION="x.evil.example/y"), base,
-         no_drift, 2, azure_bad_region),
         ("a provider with no key is not covered, never called, and no drift",
          SELFTEST_TEMPLATE, dict(SELFTEST_KEYS, MODEL_DRIFT_GROQ_API_KEY="  "), base, no_drift,
          0, no_groq_call),
@@ -5043,7 +4950,7 @@ def run_usage_cases():
                 "has none for"),
                ({drift.USAGE_MODES[usage] for usage in drift.USAGE_MODES if usage not in drift.SERVED_USAGES}
                 == compose.LITELLM_UNROUTED_MODES, "the kinds with no router are not LITELLM_UNROUTED_MODES"),
-               ({router: {provider.lower().replace("_", "") for provider in providers}
+               ({router: {provider.lower() for provider in providers}
                  for router, (providers, _) in compose.LITELLM_MEDIA_ROUTERS.items()}
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router not in compose.LITELLM_KEPT_APART_ROUTERS},
@@ -6169,7 +6076,7 @@ def run_pricing_page_cases():
                    "deepseek": "api-docs.deepseek.com", "cloudflare": "developers.cloudflare.com",
                    "nvidia": "build.nvidia.com", "ovhcloud": "www.ovhcloud.com", "zai": "docs.z.ai",
                    "centai": "cent-ai.dev",
-                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "azurespeech": "azure.microsoft.com", "voyageai": "docs.voyageai.com", "axforge": "axforge.ai"}
+                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "voyageai": "docs.voyageai.com", "axforge": "axforge.ai"}
 
     def foreign(table):
         return ["%s -> %s" % (name, urllib.parse.urlparse(url).hostname)
@@ -9450,9 +9357,6 @@ def sheet_answers(openrouter=None, gemini=None, mistral=None, groq=None, cloudfl
     answers["groq"] = {"data": [dict({"id": "vendor/fast", "active": True}, **(groq or {}))]}
     answers["cloudflare"] = [{"result": [dict(cloudflare_model("@cf/vendor/seeing-9"), **(cloudflare or {}))],
                               "success": True}]
-    # Azure AI Speech answers a list of voices, and an empty one is a failed read: it lists one voice of no locale
-    # served, which proposes nothing, as the others list nothing.
-    answers["azurespeech"] = [azure_voice("en-US-NoneNeural")]
     # Voyage AI's pages are read with no key, and a page with no row is a failed read: they list a retired model only,
     # which proposes nothing, as the others list nothing.
     answers.update(voyage_pages(lifecycle=voyage_lifecycle(("voyage-gone", "Retired", "2025-01-01", None))))
