@@ -203,6 +203,12 @@ copies drift.
   where it survives and where repeating it here is the second copy that drifts. Tables and lists
   over paragraphs. The measure is not length, it is whether each line is one the maintainer would
   otherwise have had to ask for.
+* **A notification that calls for nothing gets one short line, and nothing more.** A CI result
+  already reported, the echo of the session's own action, a subscription confirmed: the reply says so
+  in a line ("Rien de nouveau : ...") and adds no table, no recap and no repeat of a decision already
+  asked for, beyond recalling in a few words a question still waiting for its answer. The maintainer
+  reads every reply while driving several sessions, so a long answer to nothing buries the ones that
+  matter (asked for on 2026-11-29).
 * **A request to merge says what the pull request brings.** Merging is the maintainer's act and
   nobody else's, Dependabot's minor and patch updates apart (see *Conventions*), so the ask carries
   what they need in order to decide, pull request by pull request: what it does, which goal it
