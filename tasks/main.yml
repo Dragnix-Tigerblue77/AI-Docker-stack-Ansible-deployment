@@ -105,14 +105,13 @@
         Artificial_Intelligence_LiteLLM_Aion_Labs_API_key,
         Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key,
         Artificial_Intelligence_LiteLLM_Anthropic_API_key,
-        Artificial_Intelligence_LiteLLM_Azure_Speech_API_key,
         Artificial_Intelligence_LiteLLM_Voyage_AI_API_key,
         Artificial_Intelligence_LiteLLM_AxForge_API_key
         ] | select('string') | map('length') | select('gt', 0) | list | length > 0
     quiet: true
     fail_msg: >-
       At least one of the LiteLLM provider keys of the gateway's account (Gemini, Mistral, Groq,
-      OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Azure AI Speech, Voyage AI, AxForge) must be a non-empty string: without one the
+      OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Voyage AI, AxForge) must be a non-empty string: without one the
       gateway has no model to route to. They are all empty by default, and "LiteLLM_config.yaml.j2" renders only the
       providers whose key is given, each read as "os.environ/<PROVIDER>_API_KEY". Another account's own
       provider keys are not asked for here: they arrive as model_list entries of their own (#107). Not
@@ -138,28 +137,6 @@
       "Artificial_Intelligence_LiteLLM_Cloudflare_account_ID" are given together or not at all, and both are
       strings: the endpoint LiteLLM calls is built from the account's identifier, and it is the token that
       authorises the call. Leave both empty not to use Cloudflare Workers AI.
-
-# Azure AI Speech is called on the regional endpoint of its resource, which LiteLLM reads from the environment of the
-# container (the address is built from the region): a key without a region has no address to call, and a region
-# without a key names a resource nothing may call.
-- name: "Check the Azure AI Speech key and region are given together"
-  ansible.builtin.assert:
-    that:
-      - Artificial_Intelligence_LiteLLM_Azure_Speech_API_key is string
-      - Artificial_Intelligence_LiteLLM_Azure_Speech_region is string
-      - >-
-        (Artificial_Intelligence_LiteLLM_Azure_Speech_API_key | length > 0)
-        == (Artificial_Intelligence_LiteLLM_Azure_Speech_region | length > 0)
-      - >-
-        Artificial_Intelligence_LiteLLM_Azure_Speech_region | length == 0
-        or Artificial_Intelligence_LiteLLM_Azure_Speech_region is match('^[a-z0-9]+$')
-    quiet: true
-    fail_msg: >-
-      "Artificial_Intelligence_LiteLLM_Azure_Speech_API_key" and
-      "Artificial_Intelligence_LiteLLM_Azure_Speech_region" are given together or not at all, and both are strings,
-      the region in lowercase letters and digits as Azure writes it in the endpoint address: the address LiteLLM
-      calls is built from the region, and it is the key that authorises the call. Leave both empty not to use
-      Azure AI Speech.
 
 # The agent asks for "Auto-Claude-Code" by default, a router whose cascade is held to strict tool calls and a
 # 128k context (see its comment in "LiteLLM_config.yaml.j2") and holds, today, models of Gemini, Groq,

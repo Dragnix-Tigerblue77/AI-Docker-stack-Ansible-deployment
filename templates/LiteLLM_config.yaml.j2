@@ -31,7 +31,6 @@
   'Aion_Labs': Artificial_Intelligence_LiteLLM_Aion_Labs_API_key is string and Artificial_Intelligence_LiteLLM_Aion_Labs_API_key | length > 0,
   'Vercel_AI_Gateway': Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key is string and Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key | length > 0,
   'Anthropic': Artificial_Intelligence_LiteLLM_Anthropic_API_key is string and Artificial_Intelligence_LiteLLM_Anthropic_API_key | length > 0,
-  'Azure_Speech': Artificial_Intelligence_LiteLLM_Azure_Speech_API_key is string and Artificial_Intelligence_LiteLLM_Azure_Speech_API_key | length > 0,
   'Voyage_AI': Artificial_Intelligence_LiteLLM_Voyage_AI_API_key is string and Artificial_Intelligence_LiteLLM_Voyage_AI_API_key | length > 0,
   'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0
 } %}
@@ -65,7 +64,7 @@
   'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'omniroute-cfp-glm-4-7-flash',
   'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
-  'tts': 'gemini-3-8-flash-tts' if has.Gemini else 'fr-fr-henri-azure' if has.Azure_Speech else false,
+  'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
   'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
@@ -163,12 +162,6 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/ANTHROPIC_CONSOLE_API_KEY"
-{% endif %}
-{% if has.Azure_Speech %}
-  - credential_name: azure-speech
-    credential_info: {}
-    credential_values:
-      api_key: "os.environ/AZURE_SPEECH_API_KEY"
 {% endif %}
 {% if has.Voyage_AI %}
   - credential_name: voyage
@@ -2552,298 +2545,6 @@ model_list:
       api_base: "https://router.eu.requesty.ai/v1"
       litellm_credential_name: "requesty"
       reasoning_effort: high
-
-{% endif %}
-
-{% if has.Azure_Speech %}
-  # ============================================================================
-  # Azure AI Speech ("azure/speech/", the French neural voices of a free F0 Speech resource, for "Auto-TTS" and by name)
-  #
-  # Checked 2026-11-24. LiteLLM's "azure/" provider has TWO speech routes, Azure OpenAI's and the Cognitive Services
-  # one, told apart by the model starting with "speech/" (read in its source, 1.110.2): this is the second. It posts an
-  # SSML body to "<api_base>/cognitiveservices/v1" with the key as "Ocp-Apim-Subscription-Key", and the "api_base" is the
-  # regional address built from the region of the resource (the role's compose file builds it into "AZURE_SPEECH_API_BASE").
-  # The part of the model after "speech/" is NOT used for routing: it names the voice here, for the drift run, and the
-  # voice that is spoken is "voice" below, which LiteLLM uses when the request carries none. A request that carries one
-  # wins ("voice": "fr-FR-HenriNeural" in the request, or any other voice of the service), and the six OpenAI names
-  # are mapped by LiteLLM to ENGLISH voices, so a client that sends "alloy" gets "en-US-JennyNeural": a French text wants
-  # the voice by name or none. Played against a local stand-in server on 2026-11-24 (no Azure address, no key): a request
-  # with no voice posted the voice below, one with "alloy" posted "en-US-JennyNeural". Nothing was sent to Azure. The cost
-  # tracker logs an error for these entries, which it cannot price: harmless.
-  #
-  # THE FREE TIER ("azure.microsoft.com/pricing/details/cognitive-services/speech-services", read 2026-11-24): 0.5 million
-  # characters of neural voices a month on a resource of the F0 tier, whose quotas are not adjustable: 20 transactions
-  # per 60 seconds and 10 minutes of audio per request ("learn.microsoft.com/azure/ai-services/speech-service/
-  # speech-services-quotas-and-limits"). An F0 resource cannot be billed. The ACCOUNT can: it needs a phone number and a
-  # card that is not prepaid, and must move to pay-as-you-go within 30 days to keep free services, with no cap on its spend
-  # (see the variable's comment): create the Speech resource at the F0 tier, and nothing else on the account.
-  #
-  # The voices are those the page of supported languages ("learn.microsoft.com/azure/ai-services/speech-service/
-  # language-support", read 2026-11-24) lists for French: every standard and multilingual neural voice of fr-FR, fr-CA,
-  # fr-CH and fr-BE, the HD ones apart (below). They are all added: the free allowance is the same characters whichever
-  # speaks, a person decides from a full list, and a voice that is no longer free only fails and moves the cascade on.
-  # Whether the multilingual voices are billed as neural ones is not written on the page read, which hides its prices
-  # behind a script: an F0 resource cannot be billed either way.
-  #
-  # "Auto-TTS" holds one of them, "fr-fr-henri-azure", the male fr-FR voice, behind Gemini's two models: the other voices
-  # are called by their name, in no cascade, since two voices of one quota behind one another are no stand-in. Data: Azure
-  # says it does not keep the text of a synthesis, which was not found on a page read, so nothing is claimed for sensitive text.
-  # ============================================================================
-  - model_name: fr-fr-alain-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-AlainNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-AlainNeural"
-
-  - model_name: fr-fr-brigitte-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-BrigitteNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-BrigitteNeural"
-
-  - model_name: fr-fr-celeste-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-CelesteNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-CelesteNeural"
-
-  - model_name: fr-fr-claude-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-ClaudeNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-ClaudeNeural"
-
-  - model_name: fr-fr-coralie-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-CoralieNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-CoralieNeural"
-
-  - model_name: fr-fr-denise-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-DeniseNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-DeniseNeural"
-
-  - model_name: fr-fr-eloise-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-EloiseNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-EloiseNeural"
-
-  - model_name: fr-fr-henri-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-HenriNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-HenriNeural"
-
-  - model_name: fr-fr-jacqueline-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-JacquelineNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-JacquelineNeural"
-
-  - model_name: fr-fr-jerome-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-JeromeNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-JeromeNeural"
-
-  - model_name: fr-fr-josephine-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-JosephineNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-JosephineNeural"
-
-  - model_name: fr-fr-maurice-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-MauriceNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-MauriceNeural"
-
-  - model_name: fr-fr-yves-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-YvesNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-YvesNeural"
-
-  - model_name: fr-fr-yvette-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-YvetteNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-YvetteNeural"
-
-  - model_name: fr-fr-lucien-multilingual-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-LucienMultilingualNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-LucienMultilingualNeural"
-
-  - model_name: fr-fr-remy-multilingual-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-RemyMultilingualNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-RemyMultilingualNeural"
-
-  - model_name: fr-fr-vivienne-multilingual-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-FR-VivienneMultilingualNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-FR-VivienneMultilingualNeural"
-
-  - model_name: fr-ca-antoine-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-CA-AntoineNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-CA-AntoineNeural"
-
-  - model_name: fr-ca-jean-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-CA-JeanNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-CA-JeanNeural"
-
-  - model_name: fr-ca-sylvie-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-CA-SylvieNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-CA-SylvieNeural"
-
-  - model_name: fr-ca-thierry-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-CA-ThierryNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-CA-ThierryNeural"
-
-  - model_name: fr-ch-ariane-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-CH-ArianeNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-CH-ArianeNeural"
-
-  - model_name: fr-ch-fabrice-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-CH-FabriceNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-CH-FabriceNeural"
-
-  - model_name: fr-be-charline-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-BE-CharlineNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-BE-CharlineNeural"
-
-  - model_name: fr-be-gerard-azure
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
-    litellm_params:
-      model: azure/speech/fr-BE-GerardNeural
-      api_base: "os.environ/AZURE_SPEECH_API_BASE"
-      litellm_credential_name: "azure-speech"
-      voice: "fr-BE-GerardNeural"
-
-  # Looked at on 2026-11-24 and turned down: the drift report stops listing these ids.
-  # drift-ignore: azurespeech/fr-FR-Remy:DragonHDLatestNeural -- an HD voice, priced apart from the neural ones ("Neural HD" on the pricing page read 2026-11-24, which gives the free allowance for "Neural" alone), so not free
-  # drift-ignore: azurespeech/fr-FR-Vivienne:DragonHDLatestNeural -- an HD voice, priced apart from the neural ones ("Neural HD" on the pricing page read 2026-11-24, which gives the free allowance for "Neural" alone), so not free
-  # drift-ignore: azurespeech/fr-CA-Sylvie:DragonHDLatestNeural -- an HD voice, priced apart from the neural ones ("Neural HD" on the pricing page read 2026-11-24, which gives the free allowance for "Neural" alone), so not free
-  # drift-ignore: azurespeech/fr-CA-Thierry:DragonHDLatestNeural -- an HD voice, priced apart from the neural ones ("Neural HD" on the pricing page read 2026-11-24, which gives the free allowance for "Neural" alone), so not free
 
 {% endif %}
 
@@ -7979,21 +7680,13 @@ router_settings:
     # for the reason given above its entry. LiteLLM's own source, read 2026-11-22, applies "fallbacks" and
     # "model_group_alias" to /audio/speech as it does to chat, and a "response_format" other than "wav"
     # and "pcm", which Gemini cannot produce, is refused before any request leaves, so by both members alike.
-    # Azure AI Speech's "fr-fr-henri-azure" follows them: it is the one French male voice the router holds, the others of
-    # that provider being called by name, and a client that sends no voice, or the voice of Azure by name, reaches it when
-    # Gemini fails. Azure speaks MP3, WAV, PCM and Opus, so it takes the formats Gemini refuses.
 {% if head['tts'] %}
 {% filter replace('    - Auto-TTS:\n        - ' ~ head['tts'] ~ '\n', '    - Auto-TTS: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-TTS:
-{% if has.Gemini %}
         - gemini-3-8-flash-tts
         - gemini-3-8-flash-lite-tts
         - gemini-2-5-flash-preview-tts
         - gemini-3-1-flash-tts-preview
-{% endif %}
-{% if has.Azure_Speech %}
-        - fr-fr-henri-azure
-{% endif %}
 {% endfilter %}
 {% endif %}
 

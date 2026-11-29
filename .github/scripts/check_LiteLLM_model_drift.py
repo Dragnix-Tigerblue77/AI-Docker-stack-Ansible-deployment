@@ -166,12 +166,12 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 and, as "openai/<id>" with
 an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
 OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
-("api.cent-ai.dev"), Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Voyage AI ("voyage/") and, as "azure/speech/<voice>", Azure AI Speech. Every provider the model list routes to has its catalogue read here, one that needs
+("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
 model, and the Auto router, which calls only other routers, are exempt, and the report says how many
-there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai", Aion
-Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai" and AxForge's "axforge": the workflow's tables read a name as plain letters.
+there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai" and Aion
+Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflow's tables read a name as plain letters.
 
   provider    catalogue, and how its key is sent       what the provider's own filter keeps, for NEW
   openrouter  openrouter.ai/api/v1/models              ":free" and both prices "0"
@@ -202,8 +202,6 @@ Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai" 
               page vercel.com/ai-gateway/models?freeTier=true -- no key
   anthropic   api.anthropic.com/v1/models, paginated   every model listed, which is every one the key's
               -- Bearer and "anthropic-version"        organisation may call, none of them free
-  azurespeech <region>.tts.speech.microsoft.com/cognitiveservices/voices/list
-              -- "Ocp-Apim-Subscription-Key"             none: a voice is listed with no price
   voyageai    docs.voyageai.com/docs/choose-a-model.md and /docs/embeddings.md -- no key, Markdown pages
                                                        none: its pages call no model free
   axforge     api.axforge.ai/v1/public/models -- no key  none: no model of it is flagged free
@@ -304,25 +302,6 @@ which goes as a Bearer token. No model is free: every call is paid from the orga
 monthly credit of a Claude plan may fill, so a NEW one is listed to examine and proposed only in the pull request of
 models to verify, with a slot in the router of its own. A model the organisation may not call (one a verification
 programme opens, one closed to new adopters) is absent from its list, and is named by a "drift-ignore:" line.
-
-Azure AI Speech lists its voices, every language of them, at "/cognitiveservices/voices/list" of the regional
-address of the Speech resource, which takes the resource's key in "Ocp-Apim-Subscription-Key" and the region,
-held to lowercase letters and digits, from MODEL_DRIFT_AZURE_SPEECH_REGION, like Cloudflare's account identifier
-(the placeholder "{account_id}" of the address stands for it). UNVERIFIED: the page of the REST API read on
-2026-11-24 documents the route only on the resource's own address ("<resource>.cognitiveservices.azure.com/tts/
-cognitiveservices/voices/list"), whose name is no region; the regional address used here is the one Microsoft's
-earlier documentation gave, and no run has read it, which needs a key this repository's sessions do not hold. If it
-answers 404 the run says so as that provider's error, never as a retirement, and the address is to be changed.
-The request reads a list: it is a call of the
-service's own, which synthesises nothing and bills no character (the documentation of the route bills characters of
-synthesis only, and says nothing of a list being counted; the free tier's own quota counts the transactions of
-synthesis too, 20 a minute, so one request a week is nothing against it), and no voice is spoken. Every voice of every
-language is a member, so an entry is retired only when its voice has left the whole list; and a voice is offered as NEW
-only when its locale is French ("fr-FR", "fr-CA", "fr-CH", "fr-BE"), HD ones included (the template sets those apart
-with a "drift-ignore:" line, since their price is not in the free allowance), a voice whose "Status" is "Deprecated" being
-a NOTICE. That is a deliberate exception to the rule that no filter drops a model for what it is for: the list holds
-several hundred voices of languages nothing of this stack speaks, a weekly report of all of them would bury the one
-voice that matters, and a person who wants another language reads the list the report links.
 
 Voyage AI has no list of its models to ask: its documentation is the catalogue. The run reads the page of its
 model lifecycles ("Deprecations", one table per kind of model with the status, the deprecation and retirement dates
@@ -446,7 +425,7 @@ NEW        an id the file does not know. Known ids are those of the active and t
            entries, and those a "# drift-ignore: <provider>/<id> -- <reason>" line names, which is
            how a model examined and turned down stops being reported without an entry of its own.
            <provider> is one of the names above: "sambanova/<id>" for SambaNova, "kilo/<id>" for
-           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "azurespeech/<voice>", "voyageai/<id>", "axforge/<id>", and "nvidia/<id>" for
+           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "voyageai/<id>", "axforge/<id>", and "nvidia/<id>" for
            the entries that read "nvidia_nim/<id>", where the entry itself reads "openai/<id>". A Mistral id is known when one
            of its "aliases" is. Each carries its usage (see above), shown on its line.
 
@@ -1099,7 +1078,7 @@ DRIFT_IGNORE = re.compile(r"^\s*drift-ignore\s*:\s*(?P<target>\S+)\s+--\s+(?P<re
 PROVIDER_KEY_VARIABLES = tuple(
     "Artificial_Intelligence_LiteLLM_%s_API_key" % provider
     for provider in ("Gemini", "Mistral", "Groq", "OpenRouter", "DeepSeek", "Cloudflare", "Zai", "Requesty", "NVIDIA",
-                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Azure_Speech", "Voyage_AI", "AxForge")
+                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge")
 )
 # What the template reads besides the keys: switches of the configuration itself, which have no say in its model
 # list. They are given here at their default, which is the state every deployment starts in, so that reading one is
@@ -1429,7 +1408,7 @@ def comment_content(line):
 
 # The "model:" prefix LiteLLM routes each provider it has a provider for by, where it is not the name this check
 # gives the provider.
-LITELLM_PREFIXES = {"nvidia": "nvidia_nim", "vercel": "vercel_ai_gateway", "azurespeech": "azure/speech", "voyageai": "voyage"}
+LITELLM_PREFIXES = {"nvidia": "nvidia_nim", "vercel": "vercel_ai_gateway", "voyageai": "voyage"}
 NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openrouter", "cloudflare", "nvidia", "zai",
                     "vercel", "anthropic", "voyageai")
 # The providers LiteLLM has no provider of its own for, reached as "openai/<id>" on the host their "api_base" names.
@@ -1459,8 +1438,6 @@ def attribute(model, api_base):
     for provider in NATIVE_PROVIDERS:
         if prefix == LITELLM_PREFIXES.get(provider, provider):
             return provider, identifier
-    if prefix == "azure" and identifier.startswith("speech/"):
-        return "azurespeech", identifier[len("speech/"):]
     if prefix == "openai" and api_base in OPENAI_ENV_BASES:
         return OPENAI_ENV_BASES[api_base], identifier
     if prefix in OPENAI_PREFIXES and isinstance(api_base, str):
@@ -2433,33 +2410,6 @@ def add_vercel_free_page(opener, url, catalogue):
         catalogue["notices"].setdefault(identifier, {"what": "paid"})
 
 
-def read_azurespeech(pages):
-    """Azure AI Speech: the list of the voices of the region, each with a "ShortName" (the id the entries speak), a
-    "Locale", a "Status" ("GA", "Preview" or "Deprecated") and no price. Every voice is a member. A French voice is
-    offered as NEW, with the usage "speech", unless it is deprecated, which is a notice. The free tier is the
-    neural characters of the resource and no voice's own: nothing here says one is free."""
-    catalogue = new_catalogue()
-    voices = pages[0]
-    if not isinstance(voices, list):
-        raise FetchError("the answer is no list of voices")
-    for voice in voices:
-        if not (isinstance(voice, dict) and isinstance(voice.get("ShortName"), str)):
-            continue
-        identifier = voice["ShortName"]
-        catalogue["members"].add(identifier)
-        if str(voice.get("Status") or "").lower() == "deprecated":
-            catalogue["notices"][identifier] = {"what": "deprecation"}
-        elif str(voice.get("Locale") or "").startswith("fr-"):
-            offer(catalogue, identifier, voice.get("LocalName") or voice.get("DisplayName") or "", "speech")
-    if not catalogue["members"]:
-        raise FetchError("the answer lists no voice")
-    return catalogue
-
-
-def azure_key(key):
-    return {"Ocp-Apim-Subscription-Key": key}
-
-
 # Voyage AI publishes no list of its models: its documentation is the catalogue, as Markdown pages whose tables carry
 # the ids in backticks. The first page tables the lifecycle of every current model of every kind (one table per tab,
 # titled by the kind), the second the text embeddings with the older ones.
@@ -2818,9 +2768,6 @@ PROVIDERS = (
     # Anthropic's needs a key, of the organisation whose models it lists; listing them calls no model.
     ("anthropic", "https://api.anthropic.com/v1/models?limit=1000", "MODEL_DRIFT_ANTHROPIC_API_KEY", anthropic_header,
      read_anthropic, anthropic_next),
-    # Azure AI Speech's list of voices: the key of the F0 resource, and its region where "{account_id}" stands.
-    ("azurespeech", "https://{account_id}.tts.speech.microsoft.com/cognitiveservices/voices/list",
-     "MODEL_DRIFT_AZURE_SPEECH_API_KEY", azure_key, read_azurespeech, None),
     # Voyage AI lists no model anywhere but in its documentation, which is read as Markdown, with no key.
     ("voyageai", VOYAGE_PAGES[0], None, None, read_voyageai, voyage_next),
     # AxForge's "/v1/models" answers 401 without a key, and its public catalogue is the same list without one.
@@ -2872,12 +2819,8 @@ INCOMPLETE_CATALOGUES = {
 # its path, which the secret gives and nothing that is printed may. The address in PROVIDERS keeps the
 # placeholder, the identifier is put in at the last moment and is replaced like a key wherever a message
 # could carry it.
-ACCOUNT_VARIABLES = {"cloudflare": "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID", "azurespeech": "MODEL_DRIFT_AZURE_SPEECH_REGION"}
+ACCOUNT_VARIABLES = {"cloudflare": "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID"}
 ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
-# What the second secret of a provider must look like to go into an address, and how an error says it.
-ACCOUNT_PATTERNS = {"cloudflare": ACCOUNT_ID, "azurespeech": re.compile(r"[a-z][a-z0-9]{1,31}")}
-ACCOUNT_SPELLINGS = {"cloudflare": "an account identifier of 32 hexadecimal characters",
-                     "azurespeech": "a region of lowercase letters and digits"}
 FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel"}
 # A second source read for a provider, after its catalogue: the page that states which of its models are free, and
 # how it is read into the catalogue. A page that cannot be read is that provider's error, and what the catalogue
@@ -2902,7 +2845,6 @@ PRICING_PAGES = {
     "centai": "https://cent-ai.dev/",
     "aionlabs": "https://www.aionlabs.ai/docs/rate-limits/",
     "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
-    "azurespeech": "https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/",
     "voyageai": "https://docs.voyageai.com/docs/pricing",
     "axforge": "https://axforge.ai/pricing/",
 }
@@ -3659,10 +3601,10 @@ def run_online(text, environment, opener, today):
                 continue
             headers.update(send_key(key))
             if account_variable:
-                if not ACCOUNT_PATTERNS[name].fullmatch(account):
-                    # It goes into the address, so it is held to its spelling, and never shown.
+                if not ACCOUNT_ID.fullmatch(account):
+                    # It goes into the path of the address, so it is held to its spelling, and never shown.
                     report["status"] = "error"
-                    report["error"] = "%s is not %s" % (account_variable, ACCOUNT_SPELLINGS[name])
+                    report["error"] = "%s is not an account identifier of 32 hexadecimal characters" % account_variable
                     report["error_class"] = "answer"
                     continue
                 url = url.replace("{account_id}", account)
@@ -6782,7 +6724,7 @@ PROVIDER_LABELS = {
     "cloudflare": "Cloudflare",
     "kilo": "Kilo Gateway",
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
-    "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "azurespeech": "Azure AI Speech", "voyageai": "Voyage AI", "axforge": "AxForge",
+    "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "voyageai": "Voyage AI", "axforge": "AxForge",
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
@@ -7160,7 +7102,7 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "cerebras": "-cerebras", "sambanova": "-sambanova", "deepseek": "-direct",
                  "cloudflare": "-cloudflare", "kilo": "-kilo", "nvidia": "-nvidia", "zai": "-zai",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
-                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "azurespeech": "-azure", "voyageai": "-voyage", "axforge": "-axforge"}
+                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge"}
 DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
                  "ovhcloud": "http://ovhcloud_relay:8080/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
@@ -7174,7 +7116,7 @@ DEFAULT_ACCESS_GROUP = "LLM"
 # them, so an entry written here with the wrong one fails that check on the pull request that adds it. A provider
 # whose terms were not read is "Public-Data-Only", which is also what a provider this table lacks gets.
 DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare": "Private-Data",
-               "aionlabs": "Private-Data", "ovhcloud": "Private-Data", "anthropic": "Private-Data", "azurespeech": "Private-Data", "axforge": "Private-Data",
+               "aionlabs": "Private-Data", "ovhcloud": "Private-Data", "anthropic": "Private-Data", "axforge": "Private-Data",
                "openrouter": "Public-Data-Only", "groq": "Public-Data-Only", "deepseek": "Public-Data-Only",
                "zai": "Public-Data-Only", "requesty": "Public-Data-Only", "nvidia": "Public-Data-Only",
                "centai": "Public-Data-Only", "kilo": "Public-Data-Only", "cerebras": "Public-Data-Only",
@@ -8021,9 +7963,6 @@ FREE_TIER_CHECKS = {
                  "d'Anthropic n'entre que dans `Auto-Paid`, jamais dans un autre routeur, et le crédit étant un "
                  "quota commun à tous ses modèles, seule la dernière version de chaque gamme est routée : la pull "
                  "request qui en ajoute une nouvelle commente celle qu'elle remplace",
-    "azurespeech": "la page « Pricing » : l'allocation gratuite est celle de la ressource F0 (0,5 million de caractères "
-                   "neuronaux par mois), non celle d'une voix ; les voix HD sont facturées à part, et la liste des voix "
-                   "ne donne aucun prix",
     "voyageai": "la page « Pricing » : le quota gratuit de Voyage AI est écrit dans des phrases de cette page, qui se "
                 "contredit sur quelques modèles, et dans un tableau par type de modèle ; aucun catalogue ne le dit par "
                 "modèle. Un modèle de Voyage AI est un modèle de vecteurs ou de reclassement, jamais de texte, et "
@@ -8197,13 +8136,13 @@ ROUTER_OF_USAGE = {CHAT: "flash-lite", "speech": "tts", "transcription": "stt", 
 ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
-ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini", "azurespeech"}, "decision": {"cloudflare"},
+ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
                     "extraction": {"cloudflare"}, "fiction": {"aionlabs"}, "paid": {"anthropic"}}
 # The condition each provider's members are written under in a cascade, None where the provider needs no key.
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
-                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "azurespeech": "has.Azure_Speech", "axforge": "has.AxForge",
+                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge",
                    "kilo": None, "ovhcloud": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
@@ -8896,9 +8835,6 @@ def catalogue_command(provider, identifier, variable):
     pick = "answer"
     if provider in LOOKUPS:
         url = '"%s"' % (LOOKUPS[provider] + urllib.parse.quote(identifier, safe="/"))
-    elif provider == "azurespeech":
-        url = 'os.environ["AZURE_SPEECH_API_BASE"] + "/cognitiveservices/voices/list"'
-        pick = '[voice for voice in answer if voice.get("ShortName") == "%s"]' % identifier
     elif provider in ACCOUNT_VARIABLES:
         # The account's identifier is read where the key is, in the container, and never written here.
         head, tail = catalogue_url(provider).split("{account_id}")
@@ -8912,7 +8848,6 @@ def catalogue_command(provider, identifier, variable):
     headers = '"User-Agent": "%s"' % USER_AGENT
     if keyed(provider):
         headers += (', "x-goog-api-key": os.environ["%s"]' % variable if provider == "gemini"
-                    else ', "Ocp-Apim-Subscription-Key": os.environ["%s"]' % variable if provider == "azurespeech"
                     else ', "Authorization": "Bearer " + os.environ["%s"]' % variable)
     program = ('import json, os, urllib.request; request = urllib.request.Request(%s, headers={%s}); '
                "answer = json.load(urllib.request.urlopen(request, timeout=30)); "

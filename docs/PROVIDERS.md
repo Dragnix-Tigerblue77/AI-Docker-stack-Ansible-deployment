@@ -444,7 +444,7 @@ l'identifiant du compte (`Artificial_Intelligence_LiteLLM_Cloudflare_account_ID`
 `CLOUDFLARE_ACCOUNT_ID`). L'adresse du point d'accès contient l'identifiant, et LiteLLM la construit lui-même depuis
 cette variable d'environnement : aucune entrée n'écrit d'`api_base`, donc aucun identifiant ne figure dans ce dépôt. La seule exception est `bge-m3-cloudflare`, dont le fournisseur `cloudflare/` n'a pas de route d'embeddings : le rôle construit l'adresse depuis le même identifiant dans `CLOUDFLARE_EMBEDDINGS_API_BASE`, et l'entrée la lit en entier. Le
 rôle refuse l'une des deux valeurs sans l'autre, et ne rend aucune entrée Cloudflare quand les deux sont vides. Le jeton
-compte pour « au moins une des clés » et pour l'agent Claude Code, dont la cascade `Auto-Claude-Code` a un membre
+compte pour « au moins une des treize clés » et pour l'agent Claude Code, dont la cascade `Auto-Claude-Code` a un membre
 Cloudflare.
 
 **Un seul compte, et ce n'est pas un réglage.** Les conditions de Cloudflare (*Self-Serve Subscription Agreement*, lues
