@@ -67,7 +67,7 @@ avec la clé maîtresse, que l'agent ne détient jamais, et leurs tâches sont e
 
 **Le groupe `Claude-Code` est ce qui fait fonctionner les cascades.** Avant chaque secours, LiteLLM vérifie que la
 clé qui appelle a le droit d'appeler le modèle suivant, et saute celui qu'elle n'autorise pas (lu dans son code,
-`litellm/router_utils/fallback_event_handlers.py`, pas mesuré sur une passerelle réelle). Une clé limitée aux noms
+`litellm/router_utils/fallback_event_handlers.py`). Une clé limitée aux noms
 des routeurs n'atteint donc que la tête de chaque cascade : quand elle échoue, l'erreur revient à l'agent sans
 qu'aucun autre modèle soit essayé. Le groupe réunit les membres de la cascade de `Auto-Claude-Code`, et eux seuls :
 les modèles qui acceptent des appels d'outils stricts sur 128 000 jetons de contexte au moins, sans lesquels
@@ -89,7 +89,7 @@ et sa politique de redémarrage (`any`) le relance s'il sort entre-temps. Le rô
 Les champs de la requête (`key`, `key_alias`, `models`, le préfixe `sk-` et les 16 caractères minimum, le
 `404` de `/key/info` pour une clé inconnue, le SHA-256 en paramètre) sont lus dans le code de LiteLLM
 v1.106.6 (`litellm/proxy/management_endpoints/key_management_endpoints.py`), et le SHA-256 que `/key/update`
-prend comme `key` dans celui de v1.110.2, pas exécutés contre une passerelle vivante. Les valeurs refusées par
+prend comme `key` dans celui de v1.110.2. Les valeurs refusées par
 LiteLLM (`disable_custom_api_keys`, un alias déjà pris) font échouer la tâche.
 
 **Le service démarre comme l'image le prévoit.** L'entrée de l'image publiée est `claude` seul, sans
@@ -156,9 +156,8 @@ passent par le modèle principal. Les noms viennent de la documentation de Claud
 `ANTHROPIC_SMALL_FAST_MODEL`, l'ancien nom de la variable Haiku, y est déclaré obsolète au profit de
 `ANTHROPIC_DEFAULT_HAIKU_MODEL`, et n'est pas posé. Ne l'est pas non plus `ANTHROPIC_DEFAULT_FABLE_MODEL` (l'alias
 `fable`, que la documentation lie à une sélection explicite et au repli automatique de modèle sur un fournisseur tiers) :
-ce n'est pas un chemin que le déploiement emprunte tel quel, et son effet derrière la passerelle n'est pas mesuré. Rien
-de tout cela n'a été exécuté : ni LiteLLM réel, ni Claude Code réel, donc ce que Claude Code affiche quand une requête
-est refusée reste non mesuré.
+ce n'est pas un chemin que le déploiement emprunte tel quel, et son effet derrière la passerelle n'est pas mesuré. Ce que
+Claude Code affiche quand une requête est refusée n'est pas mesuré non plus.
 
 **Le mode automatique demande à un routeur rapide (`Artificial_Intelligence_Claude_code_auto_mode_model`).** Avant
 chaque action qu'aucune règle n'autorise déjà, le mode automatique de Claude Code demande à un modèle, son

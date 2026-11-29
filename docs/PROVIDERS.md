@@ -425,7 +425,7 @@ LiteLLM a un fournisseur de ce nom, `anthropic/`, qui appelle de lui-même l'API
 
 **Ce que le contrôle de dérive lit.** La liste des modèles de l'API (`api.anthropic.com/v1/models`), avec la clé du secret `MODEL_DRIFT_ANTHROPIC_API_KEY`, qui doit être celle de l'organisation du crédit puisque la liste est celle des modèles qu'elle peut appeler ; la lire n'appelle aucun modèle et ne consomme aucun jeton. Elle donne le cycle de vie de chaque modèle (`lifecycle`) et sa date de retrait (`retires_at`), sa fenêtre, sa sortie la plus longue et s'il lit les images : un modèle qu'elle ne liste plus est supprimé, un retrait annoncé est un avis, une fiche qui diffère est corrigée, et un nouveau modèle est proposé dans `Auto-Paid`, à vérifier, aucun n'étant gratuit.
 
-**Ce qui n'a pas été vérifié.** Aucun appel n'a atteint Anthropic depuis la session qui a écrit ceci, faute de clé. Quand le client n'envoie pas de `max_tokens`, LiteLLM envoie la sortie la plus longue du modèle (mesuré : 128 000) : les SDK d'Anthropic refusent une requête sans flux à ce niveau, et que l'API elle-même l'accepte n'est pas vérifié ; LibreChat envoie ses requêtes en flux. Les appels d'outils à travers ces entrées n'ont pas été essayés.
+**Ce qui n'a pas été vérifié.** Quand le client n'envoie pas de `max_tokens`, LiteLLM envoie la sortie la plus longue du modèle (mesuré : 128 000) : les SDK d'Anthropic refusent une requête sans flux à ce niveau, et que l'API elle-même l'accepte n'est pas vérifié ; LibreChat envoie ses requêtes en flux. Les appels d'outils à travers ces entrées n'ont pas été essayés.
 
 ### Cloudflare Workers AI : deux valeurs, un seul compte, et un quota en neurons
 

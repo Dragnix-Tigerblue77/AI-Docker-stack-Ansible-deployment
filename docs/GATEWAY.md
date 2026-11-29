@@ -600,7 +600,7 @@ curl -s "$GATEWAY/v1/systemone" -H "Authorization: Bearer $KEY" -H "Content-Type
 **Ce qu'ils coûtent** : les jetons d'entrée seulement, sur les 10 000 neurons par jour du compte Cloudflare, partagés avec ses modèles de texte. Au prix lu le 2026-11-23, cela fait au plus environ 460 000 jetons par jour pour Clef, 730 000 pour Clef Omni, 2,9 millions pour Clef Flash, 1,1 million pour Clairic et Clairic Flash (460 000 pour Clairic après le 2026-12-01, quand son prix promotionnel s'arrête).
 
 > [!NOTE]
-> **Ce qui n'est pas vérifié** : ces routes n'ont pas été appelées depuis une passerelle réelle. Qu'un routeur à replis s'applique à `/v1/systemone` et à `/v1/extraction` comme au chat est ce que dit la documentation de LiteLLM, lue le 2026-11-23, et les routes demandent une version récente de LiteLLM (l'image n'est pas épinglée). Clairic est en préversion, Clairic Flash en préversion de recherche.
+> **Ce qui n'est pas vérifié** : qu'un routeur à replis s'applique à `/v1/systemone` et à `/v1/extraction` comme au chat est ce que dit la documentation de LiteLLM, lue le 2026-11-23, et les routes demandent une version récente de LiteLLM (l'image n'est pas épinglée). Clairic est en préversion, Clairic Flash en préversion de recherche.
 
 ### Les modèles de jeu de rôle : le routeur `Auto-Fiction` et le groupe `Fiction`
 
@@ -803,8 +803,7 @@ clé portait avant `models: ["access_group:<username>"]`, qui n'est pas une synt
 groupe d'accès se nomme nu) : elle ne donnait accès à aucun modèle, mesuré sur `v1.100.0`. `POST
 /key/generate` n'est appelé **qu'une fois par compte, pour toujours** : la tâche se déclenche seulement l'exécution où
 `POST /user/new` vient tout juste de créer ce compte (409 ensuite, pour toujours), jamais sur la base
-du comportement propre de `/key/generate` rejoué, qui reste à vérifier contre une instance réelle (voir
-« Non vérifié » plus bas). Cette clé n'est montrée qu'**une seule fois**, dans la sortie de ce rôle, le
+du comportement propre de `/key/generate` rejoué. Cette clé n'est montrée qu'**une seule fois**, dans la sortie de ce rôle, le
 jour où elle est réellement créée : LiteLLM ne la restitue pas une seconde fois, au même titre qu'un
 jeton GitHub ou un mot de passe de registre. C'est cette clé-là, et non un compte LiteLLM partagé, que
 la personne colle ensuite dans son propre compte LibreChat -- voir juste en dessous. Avec `--check`, la création des

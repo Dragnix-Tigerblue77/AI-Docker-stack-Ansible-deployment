@@ -22,9 +22,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 > L'image n'exécute `/docker-entrypoint-initdb.d/` que sur un répertoire de données **vide**. Sur un volume
 > initialisé avant que LiteLLM cesse d'être le superutilisateur, rien ne change : le rôle de LiteLLM reste le superutilisateur d'amorçage,
 > LiteLLM continue de fonctionner, et le rôle `Artificial_Intelligence_PostgreSQL_superuser` n'existe pas
-> -- son mot de passe n'est lu nulle part. Rien ne casse, rien ne s'améliore. Aucune v1.0 n'ayant pu aboutir
-> à un déploiement, seuls des volumes de banc d'essai sont concernés ; si leur contenu ne compte pas,
-> supprimer le volume et redéployer suffit.
+> -- son mot de passe n'est lu nulle part. Rien ne casse, rien ne s'améliore. Si le contenu du volume ne
+> compte pas, le supprimer et redéployer suffit.
 
 Pour garder les données (clés virtuelles, comptes, consommation), vérifié de bout en bout sous Compose,
 une clé créée avant la bascule retrouvée après :
