@@ -815,6 +815,8 @@ async function play(scenario) {
   let commits = 1;
   const record = (name, args) => calls.push({ name, args });
   const tree = (base64) => 'tree-' + crypto.createHash('sha1').update(base64).digest('hex');
+  // The modes of the base's paths: an executable script, and a plain file, among those a pull request writes.
+  const BASE_MODES = [['.github/scripts/check_compose_template.py', '100755'], ['templates/LiteLLM_config.yaml.j2', '100644']];
   const github = { rest: {
     pulls: {
       list: async (args) => {
@@ -851,6 +853,11 @@ async function play(scenario) {
         const ref = Object.values(refs).find((each) => each.sha === args.commit_sha);
         if (!ref) throw fail('unexpected commit ' + args.commit_sha, 500);
         return { data: { tree: { sha: ref.tree } } };
+      },
+      getTree: async (args) => {
+        record('git.getTree', args);
+        if (args.tree_sha !== 'base-tree' || args.recursive !== 'true') throw fail('unexpected tree ' + args.tree_sha, 500);
+        return { data: { tree: BASE_MODES.map(([path, mode]) => ({ path, mode, type: 'blob' })), truncated: false } };
       },
       createBlob: async (args) => { record('git.createBlob', args); return { data: { sha: tree(args.content) } }; },
       createTree: async (args) => {
@@ -1441,6 +1448,9 @@ def step_scenarios(real, drift, folder):
                  (all([entry["path"] for entry in args["tree"]] == files_of_an_addition
                       for args in calls(r, "git.createTree")) and len(calls(r, "git.createTree")) == 2,
                   "a commit does not hold the template, the catalogue, the figures and the rows, in one tree"),
+                 (all(entry["mode"] == ("100755" if entry["path"].endswith("check_compose_template.py") else "100644")
+                      for args in calls(r, "git.createTree") for entry in args["tree"]),
+                  "a file does not keep the mode it has on the base"),
                  (all(args["parents"] == [BASE_SHA] for args in calls(r, "git.createCommit")),
                   "a commit is not on the commit the other job worked on"),
                  (all("Signed-off-by: github-actions[bot]" in args["message"] for args in calls(r, "git.createCommit")),
@@ -2146,6 +2156,7 @@ ADDITION_MUTATIONS = [
      "const catalogFlaw = null;"),
     ("refuse the catalogue of the deletions that is refused", "const catalogFlaw = catalogProblem(catalogText);",
      "const catalogFlaw = null;"),
+    ("keep the mode a path has on the base", "mode: modes.get(path) ?? '100644',", "mode: '100644',"),
     ("write both files in one tree", "owner, repo, base_tree: baseCommit.tree.sha, tree: entries,",
      "owner, repo, base_tree: baseCommit.tree.sha, tree: entries.slice(0, 1),"),
     ("open the one to verify as a draft", "branch: process.env.ADDITIONS_TO_VERIFY_BRANCH, draft: true",
