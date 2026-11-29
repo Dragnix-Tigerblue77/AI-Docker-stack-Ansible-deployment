@@ -47,7 +47,7 @@ services:
   # ------------------------------------------------------------------------------------------------
   postgres:
     # A database, so pinned on purpose to the major its volume was initialised with: a major bump
-    # lands on a layout the new image does not read and imposes a pg_dump / restore (the README's
+    # lands on a layout the new image does not read and imposes a pg_dump / restore (docs/OPERATIONS.md,
     # "Monter PostgreSQL d'un majeur"), so it must never happen because a tag moved under us. Check the
     # major is one the Prisma schema of the running LiteLLM supports before raising it. The major only,
     # on the Debian image: the Alpine variant sorts text with another C library, so it would be one more
@@ -80,7 +80,7 @@ services:
     #
     # ! The image runs "/docker-entrypoint-initdb.d/" on an EMPTY data directory only. On a volume
     # initialised before this, nothing below runs: LiteLLM keeps its old superuser role and keeps
-    # working. The README's "Un volume créé avant le rôle dédié de LiteLLM" gives the way across.
+    # working. docs/OPERATIONS.md, "Un volume créé avant le rôle dédié de LiteLLM", gives the way across.
     #
     # "tcp_keepalives_idle=300": Swarm's service address is IPVS, which forgets a connection after
     # 900 s without a packet, and LiteLLM keeps pooled connections that sit idle longer than that. A
@@ -139,8 +139,8 @@ services:
       #   The pin is 18, so the target is the "/var/lib/postgresql" one. Lowering the pin to 17 or
       #   earlier, or raising it past a major that moves the directory again, means changing this
       #   target in the same commit. A volume that already holds another major's cluster is refused at
-      #   either path, by the image itself: raising the major on one is a migration, spelt out in the
-      #   README.
+      #   either path, by the image itself: raising the major on one is a migration, spelt out in
+      #   docs/OPERATIONS.md.
       - "{{ Artificial_Intelligence_PostgreSQL_data_Docker_volume_name }}:/var/lib/postgresql:rw"
 
     healthcheck:

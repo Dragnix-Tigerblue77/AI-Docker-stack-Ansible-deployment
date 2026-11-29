@@ -38,7 +38,7 @@ makes every other caller write that name into their inventory. The same hunt as 
 category of value: PERSON_NAMES lists the names to refuse (case-insensitively, so an upper-case
 environment variable is caught too), and INTERFACE_PATHS says where the role's interface lives --
 "defaults/", "tasks/", "templates/", "vars/", "handlers/", "files/", "meta/", the example playbook,
-and the table rows of the README, where the variables are documented. A comment in those files is
+and the table rows of the README and of docs/VARIABLES.md, where the variables are documented. A comment in those files is
 read like the rest: a rendered file's comments are deployed, and a name written there is the first
 thing the next identifier copies.
 
@@ -46,8 +46,8 @@ This one IS a denylist, unlike the hosts above, and for the opposite reason: the
 the maintainers' public handles, which are already written all over the repository (signatures,
 licence, copyright), so listing them leaks nothing. The price is that a name that is not listed is
 not seen: a new maintainer's handle is added to PERSON_NAMES in the commit that adds them. The
-exceptions are in PERSON_ALLOWED, each with its reason; prose elsewhere (the README outside its
-tables, CLAUDE.md, CONTRIBUTING.md, NOTICE, .claude/) is out of scope, since it is not the interface.
+exceptions are in PERSON_ALLOWED, each with its reason; prose elsewhere (the README and docs/ outside
+the table rows named above, CLAUDE.md, CONTRIBUTING.md, NOTICE, .claude/) is out of scope, since it is not the interface.
 
 HOW A NAME IS RECOGNISED
 ------------------------
@@ -85,14 +85,14 @@ ALLOWED_HOSTS = {
     "users.noreply.github.com": "domain of the GitHub noreply addresses: the maintainer's, which check_sign_off.py expects on a commit a session authored, and the Actions bot's, author of the model-list deletion commit",
     "json.schemastore.org": "JSON schema referenced by .claude/settings.json for editor validation",
     "ai.google.dev": "Gemini terms of use, cited in #2",
-    "aistudio.google.com": "Gemini API billing page, cited in the README registry",
-    "aws.amazon.com": "AWS free-tier and pricing pages, cited in the README registry",
-    "docs.aws.amazon.com": "AWS free account plan documentation, cited in the README registry",
-    "docs.nscale.com": "Nscale documentation, cited in the README registry",
-    "itsfree.ai": "directory of free AI offers, cited in the README registry as a source of leads",
-    "kiro.dev": "Kiro pricing page, cited in the README registry",
-    "opencode.ai": "OpenCode Zen documentation, cited in the README registry",
-    "www.iteracompute.com": "IteraCompute promotion terms, cited in the README registry",
+    "aistudio.google.com": "Gemini API billing page, cited in the providers registry (docs/PROVIDERS.md)",
+    "aws.amazon.com": "AWS free-tier and pricing pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.aws.amazon.com": "AWS free account plan documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.nscale.com": "Nscale documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "itsfree.ai": "directory of free AI offers, cited in the providers registry (docs/PROVIDERS.md) as a source of leads",
+    "kiro.dev": "Kiro pricing page, cited in the providers registry (docs/PROVIDERS.md)",
+    "opencode.ai": "OpenCode Zen documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "www.iteracompute.com": "IteraCompute promotion terms, cited in the providers registry (docs/PROVIDERS.md)",
     "generativelanguage.googleapis.com": "Google AI Studio's OpenAI-compatible endpoint, and the model catalogue check_LiteLLM_model_drift.py reads",
     "api.sambanova.ai": "SambaNova's API endpoint, in the entries the model list keeps commented out, and its keyless model catalogue check_LiteLLM_model_drift.py reads",
     "api.deepseek.com": "DeepSeek's own API endpoint, named in a comment -- LiteLLM already knows it and needs no \"api_base\" -- and the model catalogue check_LiteLLM_model_drift.py reads",
@@ -111,15 +111,15 @@ ALLOWED_HOSTS = {
     "tbench.ai": "an independent coding-agent leaderboard, cited in a comment",
     "artificialanalysis.ai": "Artificial Analysis's free ranking API, read by check_LiteLLM_model_drift.py when its key is set, and the source its terms ask the report to cite",
     "epoch.ai": "Epoch AI's benchmark data, the source of code quality in the router contracts, read by check_LiteLLM_model_drift.py (CC BY 4.0, to be cited)",
-    "developers.cloudflare.com": "Cloudflare's own Workers AI pricing, limits, data usage and model pages, cited in the README ledger of free providers and in the comments of the model list",
-    "www.cloudflare.com": "Cloudflare's own terms of service page, cited in the README ledger of free providers and in the comments of the role's variables and of the model list",
-    "docs.z.ai": "Z AI's own pricing, model, introduction and terms of use pages, cited in the README ledger of free providers and in the comments of the role's variables and of the model list",
+    "developers.cloudflare.com": "Cloudflare's own Workers AI pricing, limits, data usage and model pages, cited in the providers registry (docs/PROVIDERS.md) and in the comments of the model list",
+    "www.cloudflare.com": "Cloudflare's own terms of service page, cited in the providers registry (docs/PROVIDERS.md) and in the comments of the role's variables and of the model list",
+    "docs.z.ai": "Z AI's own pricing, model, introduction and terms of use pages, cited in the providers registry (docs/PROVIDERS.md) and in the comments of the role's variables and of the model list",
     "router.eu.requesty.ai": "Requesty's own European OpenAI-compatible endpoint, the api_base of its entries in the model list: a public service address, not the caller's",
     "api.cent-ai.dev": "Cent AI's own OpenAI-compatible endpoint, the api_base of its entry in the model list: a public service address, not the caller's",
     "api.z.ai": "Z AI's own model catalogue, read by check_LiteLLM_model_drift.py when its key is set",
-    "aistudio.google.com": "Google's own terms and abuse-monitoring pages for the Gemini API, which the old developer-site addresses redirect to, cited in the README table of data groups and in LITELLM_DATA_GROUPS",
-    "legal.mistral.ai": "Mistral AI's own commercial terms and data processing addendum, cited in the README table of data groups and in LITELLM_DATA_GROUPS",
-    "cdn.deepseek.com": "DeepSeek's own privacy policy, cited in the README table of data groups and in LITELLM_DATA_GROUPS",
+    "aistudio.google.com": "Google's own terms and abuse-monitoring pages for the Gemini API, which the old developer-site addresses redirect to, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
+    "legal.mistral.ai": "Mistral AI's own commercial terms and data processing addendum, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
+    "cdn.deepseek.com": "DeepSeek's own privacy policy, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
     "integrate.api.nvidia.com": "NVIDIA's own keyless model catalogue, read by check_LiteLLM_model_drift.py",
     "build.nvidia.com": "NVIDIA's own API catalogue home page, where its free offer is stated, linked by check_LiteLLM_model_drift.py",
     "cent-ai.dev": "Cent AI's own home page, where its free model is announced, linked by check_LiteLLM_model_drift.py",
@@ -127,54 +127,54 @@ ALLOWED_HOSTS = {
     "router.requesty.ai": "Requesty's other, American OpenAI-compatible endpoint, which check_LiteLLM_model_drift.py attributes to Requesty as it does the European one",
     "api.aionlabs.ai": "Aion Labs' own OpenAI-compatible endpoint and public model catalogue, the api_base of its entries in the model list and the address the drift check reads: a public service address, not the caller's",
     "aionlabs.ai": "Aion Labs' own rate limits and terms pages, cited in the comments of the role's variable and of the model list",
-    "www.aionlabs.ai": "Aion Labs' own rate limits, pricing, terms and privacy pages, cited in the README ledger of free providers and by the drift check",
-    "kilo.ai": "Kilo's own gateway models page and terms, cited in the README ledger of free providers",
+    "www.aionlabs.ai": "Aion Labs' own rate limits, pricing, terms and privacy pages, cited in the providers registry (docs/PROVIDERS.md) and by the drift check",
+    "kilo.ai": "Kilo's own gateway models page and terms, cited in the providers registry (docs/PROVIDERS.md)",
     "ai-gateway.kilo.ai": "Kilo's own OpenAI-compatible gateway, the api_base of its entries in the model list: a public service address, not the caller's",
     "oai.endpoints.kepler.ai.cloud.ovh.net": "OVHcloud AI Endpoints' own keyless OpenAI-compatible endpoint, the upstream of the relay's nginx configuration and the address of the catalogue check_LiteLLM_model_drift.py reads: a public service address, not the caller's",
-    "www.ovhcloud.com": "OVHcloud's own AI Endpoints service and catalogue pages, cited in the README ledger of free providers",
-    "assets.ngc.nvidia.com": "NVIDIA's own API trial terms of service, cited in the README ledger of free providers",
-    "docs.cohere.com": "Cohere's own rate limits page, cited in the README ledger of free providers",
-    "www.cohere.com": "Cohere's own terms of use page, cited in the README ledger of free providers",
-    "docs.ovhcloud.com": "OVHcloud's own AI Endpoints getting started page, cited in the README ledger of free providers",
-    "huggingface.co": "Hugging Face's own Inference Providers pricing page, cited in the README ledger of free providers",
-    "chutes.ai": "Chutes' own pricing page, cited in the README ledger of free providers",
-    "ollama.com": "Ollama's own pricing page, cited in the README ledger of free providers",
-    "platform.kimi.ai": "Moonshot's own pricing limits page, cited in the README ledger of free providers",
-    "www.alibabacloud.com": "Alibaba Cloud's own Model Studio free quota page, cited in the README ledger of free providers",
-    "www.siliconflow.com": "SiliconFlow's own pricing page, cited in the README ledger of free providers",
-    "vercel.com": "Vercel's own AI Gateway pricing, FAQ and models pages, cited in the README ledger of free providers and in the comments of the model list",
+    "www.ovhcloud.com": "OVHcloud's own AI Endpoints service and catalogue pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "assets.ngc.nvidia.com": "NVIDIA's own API trial terms of service, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.cohere.com": "Cohere's own rate limits page, cited in the providers registry (docs/PROVIDERS.md)",
+    "www.cohere.com": "Cohere's own terms of use page, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.ovhcloud.com": "OVHcloud's own AI Endpoints getting started page, cited in the providers registry (docs/PROVIDERS.md)",
+    "huggingface.co": "Hugging Face's own Inference Providers pricing page, cited in the providers registry (docs/PROVIDERS.md)",
+    "chutes.ai": "Chutes' own pricing page, cited in the providers registry (docs/PROVIDERS.md)",
+    "ollama.com": "Ollama's own pricing page, cited in the providers registry (docs/PROVIDERS.md)",
+    "platform.kimi.ai": "Moonshot's own pricing limits page, cited in the providers registry (docs/PROVIDERS.md)",
+    "www.alibabacloud.com": "Alibaba Cloud's own Model Studio free quota page, cited in the providers registry (docs/PROVIDERS.md)",
+    "www.siliconflow.com": "SiliconFlow's own pricing page, cited in the providers registry (docs/PROVIDERS.md)",
+    "vercel.com": "Vercel's own AI Gateway pricing, FAQ and models pages, cited in the providers registry (docs/PROVIDERS.md) and in the comments of the model list",
     "ai-gateway.vercel.sh": "Vercel AI Gateway's own public model catalogue, read by the drift check and cited in the comments of the model list: a public service address, not the caller's",
     "api.anthropic.com": "Anthropic's own Claude API, whose list of models the drift check reads: a public service address, not the caller's",
-    "platform.claude.com": "Anthropic's own documentation of its models, prices, credits and API, cited in the comments of the model list, the role's variable and the README, and the favicon the catalogue's badge is coloured from",
+    "platform.claude.com": "Anthropic's own documentation of its models, prices, credits and API, cited in the comments of the model list, the role's variable and the documentation, and the favicon the catalogue's badge is coloured from",
     "privacy.claude.com": "Anthropic's own privacy center, whose articles on data retention decide its data group in check_compose_template.py",
     "www.anthropic.com": "Anthropic's own commercial terms and data processing addendum, which decide its data group in check_compose_template.py",
-    "www.together.ai": "Together AI's own pricing page, cited in the README ledger of free providers",
-    "docs.fireworks.ai": "Fireworks' own rate limits page, cited in the README ledger of free providers",
-    "axforge.ai": "AxForge's own pricing, terms, privacy and trust pages, cited in the README ledger of free providers",
-    "dev.axforge.ai": "AxForge's own developer documentation, cited in the README ledger of free providers",
-    "api.axforge.ai": "AxForge's own OpenAI-compatible endpoint, named in the README ledger of free providers: a public service address, not the caller's",
-    "gonkabroker.com": "Gonka Broker's own home and free tier pages, cited in the README ledger of free providers",
-    "app.gonkabroker.com": "Gonka Broker's own terms of service and privacy policy, cited in the README ledger of free providers",
-    "docs.gonkabroker.com": "Gonka Broker's own documentation, cited in the README ledger of free providers",
-    "proxy.gonkabroker.com": "Gonka Broker's own OpenAI-compatible endpoint, named in the README ledger of free providers: a public service address, not the caller's",
-    "llm7.io": "LLM7's own privacy policy, cited in the README ledger of free providers",
-    "docs.llm7.io": "LLM7's own models API documentation, cited in the README ledger of free providers",
-    "pollinations.ai": "Pollinations' own terms page, cited in the README ledger of free providers",
-    "gen.pollinations.ai": "Pollinations' own API documentation and model catalogue, cited in the README ledger of free providers",
-    "enter.pollinations.ai": "Pollinations' own account and quests pages, cited in the README ledger of free providers",
-    "ai-docs.gitcode.com": "GitCode's own AI community documentation, cited in the README ledger of free providers",
-    "api-ai.gitcode.com": "GitCode's own OpenAI-compatible endpoint, named in the README ledger of free providers: a public service address, not the caller's",
-    "www.modelscope.ai": "ModelScope's own API-Inference limits page, cited in the README ledger of free providers",
-    "aws.amazon.com": "Amazon's own Polly pricing and Free Tier pages, cited in the README ledger of free providers",
-    "docs.aws.amazon.com": "Amazon's own Polly voices and free account plan documentation, cited in the README ledger of free providers",
-    "azure.microsoft.com": "Microsoft's own Azure Speech pricing and Azure account pages, cited in the README ledger of free providers",
-    "learn.microsoft.com": "Microsoft's own Azure Speech quotas and language support documentation, cited in the README ledger of free providers",
-    "tts.speech.microsoft.com": "Azure Speech's own text-to-speech endpoint, named in the README ledger of free providers",
-    "elevenlabs.io": "ElevenLabs' own pricing, terms and billing pages, cited in the README ledger of free providers",
-    "docs.voyageai.com": "Voyage AI's own pricing, rate limits and FAQ pages, cited in the README ledger of free providers",
-    "www.voyageai.com": "Voyage AI's own privacy policy, cited in the README ledger of free providers",
-    "jina.ai": "Jina AI's own embeddings and rate limit pages, cited in the README ledger of free providers",
-    "docs.together.ai": "Together AI's own billing and credits page, cited in the README ledger of free providers",
+    "www.together.ai": "Together AI's own pricing page, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.fireworks.ai": "Fireworks' own rate limits page, cited in the providers registry (docs/PROVIDERS.md)",
+    "axforge.ai": "AxForge's own pricing, terms, privacy and trust pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "dev.axforge.ai": "AxForge's own developer documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "api.axforge.ai": "AxForge's own OpenAI-compatible endpoint, named in the providers registry (docs/PROVIDERS.md): a public service address, not the caller's",
+    "gonkabroker.com": "Gonka Broker's own home and free tier pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "app.gonkabroker.com": "Gonka Broker's own terms of service and privacy policy, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.gonkabroker.com": "Gonka Broker's own documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "proxy.gonkabroker.com": "Gonka Broker's own OpenAI-compatible endpoint, named in the providers registry (docs/PROVIDERS.md): a public service address, not the caller's",
+    "llm7.io": "LLM7's own privacy policy, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.llm7.io": "LLM7's own models API documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "pollinations.ai": "Pollinations' own terms page, cited in the providers registry (docs/PROVIDERS.md)",
+    "gen.pollinations.ai": "Pollinations' own API documentation and model catalogue, cited in the providers registry (docs/PROVIDERS.md)",
+    "enter.pollinations.ai": "Pollinations' own account and quests pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "ai-docs.gitcode.com": "GitCode's own AI community documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "api-ai.gitcode.com": "GitCode's own OpenAI-compatible endpoint, named in the providers registry (docs/PROVIDERS.md): a public service address, not the caller's",
+    "www.modelscope.ai": "ModelScope's own API-Inference limits page, cited in the providers registry (docs/PROVIDERS.md)",
+    "aws.amazon.com": "Amazon's own Polly pricing and Free Tier pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.aws.amazon.com": "Amazon's own Polly voices and free account plan documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "azure.microsoft.com": "Microsoft's own Azure Speech pricing and Azure account pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "learn.microsoft.com": "Microsoft's own Azure Speech quotas and language support documentation, cited in the providers registry (docs/PROVIDERS.md)",
+    "tts.speech.microsoft.com": "Azure Speech's own text-to-speech endpoint, named in the providers registry (docs/PROVIDERS.md)",
+    "elevenlabs.io": "ElevenLabs' own pricing, terms and billing pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.voyageai.com": "Voyage AI's own pricing, rate limits and FAQ pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "www.voyageai.com": "Voyage AI's own privacy policy, cited in the providers registry (docs/PROVIDERS.md)",
+    "jina.ai": "Jina AI's own embeddings and rate limit pages, cited in the providers registry (docs/PROVIDERS.md)",
+    "docs.together.ai": "Together AI's own billing and credits page, cited in the providers registry (docs/PROVIDERS.md)",
     "img.shields.io": "the badge service, whose pictures of a provider's name in the colour of its logo docs/CATALOG.md embeds, since GitHub strips colour from Markdown",
     "gemini.google.com": "Gemini's own application, whose logo file generate_catalog.py cites as the source of the colour of its badge",
     "www.gstatic.com": "Google's own static host, the address of the Gemini logo whose colour generate_catalog.py cites as the source of the colour of its badge",
@@ -243,12 +243,12 @@ SKIPPED_PATHS = {
 PERSON_NAMES = ("tigerblue77", "dragnix")
 
 # Where the role's interface lives: a path is in scope when it starts with one of these directories
-# or is one of these files. The README is handled separately (its table rows only, where the
+# or is one of these files. The README and docs/VARIABLES.md are handled separately (their table rows only, where the
 # variables are documented), and the checks, the workflows, CLAUDE.md, CONTRIBUTING.md, NOTICE and
 # .claude/ are deliberately outside: none of them is something a caller reads or writes.
 INTERFACE_DIRECTORIES = ("defaults/", "tasks/", "templates/", "vars/", "handlers/", "files/", "meta/")
 INTERFACE_FILES = ("playbook.Artificial_Intelligence.example.yaml",)
-README_PATH = "README.md"
+TABLE_ROW_PATHS = ("README.md", "docs/VARIABLES.md")
 
 # What may carry a name in those files, each with its reason: the pattern is removed from the line
 # before the names are looked for, so it exempts that text and nothing else on the line.
@@ -307,7 +307,7 @@ def is_ipv4(candidate):
 def is_person_scope(relative_path, line):
     """Is this line of this file part of the role's interface?"""
     path = relative_path.replace(os.sep, "/")
-    if path == README_PATH:
+    if path in TABLE_ROW_PATHS:
         return line.lstrip().startswith("|")
     return path in INTERFACE_FILES or path.startswith(INTERFACE_DIRECTORIES)
 
@@ -444,8 +444,12 @@ SELFTEST_PERSON_CASES = (
      "the example playbook is part of the interface"),
     ("README.md", "| `Artificial_Intelligence_LibreChat_Dragnix_email` | aucun | Dépréciée. |", 1,
      "a README table row, where the variables are documented, is refused"),
+    ("docs/VARIABLES.md", "| `Artificial_Intelligence_LibreChat_Dragnix_email` | aucun | Dépréciée. |", 1,
+     "a table row of docs/VARIABLES.md, where the variables are documented, is refused as well"),
     ("README.md", "décision de Dragnix, validée par tigerblue77", 0,
      "README prose outside its tables is not the interface"),
+    ("docs/GATEWAY.md", "| `Artificial_Intelligence_LibreChat_Dragnix_email` | aucun | Dépréciée. |", 0,
+     "a table row of another document of docs/ is not the interface"),
     ("CONTRIBUTING.md", "| `tigerblue77` |", 0, "a file outside the interface is not read"),
     (".claude/agents/doc-keeper.md", "tigerblue77", 0, "agent instructions are not the interface"),
     ("defaults/main.yml", "# SPDX-FileCopyrightText: 2026 Tigerblue77", 0,
