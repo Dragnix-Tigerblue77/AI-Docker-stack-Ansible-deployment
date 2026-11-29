@@ -224,10 +224,10 @@ copies drift.
   The link is the one to the session itself, the address the session's own attribution instructions
   give, so that the maintainer can go from any issue, pull request or comment straight to the
   conversation that produced it -- the only place the reasoning that never reached the text still
-  lives. The tooling appends a footer of its own to some posts, a pull request for one, and only the
-  signature stays: once the post exists, its body is edited so that the signature is the last thing
-  in it, since two lines saying the same thing are noise and only this one carries the maintainer's
-  name. An issue opened without a signature is the case this rule exists for: nothing then links it
+  lives. The tooling appends a footer of its own to the posts a session writes, and only the
+  signature stays visible: the next rule hides that footer, which cannot be removed, so that the
+  signature is the last thing that shows, since two lines saying the same thing are noise and only
+  this one carries the maintainer's name. An issue opened without a signature is the case this rule exists for: nothing then links it
   to its conversation. The wording is the maintainer's, "supervised by" and not "reviewed by", and
   it is one fixed formula, in English above a French text too, because it is a signature and not
   prose. A commit message is not covered: it ends instead with the trailers those same instructions
@@ -288,6 +288,12 @@ quotes a task name, a commit subject, a variable or an error message, and those 
 sentence wrapped around an English quotation reads worse than either.
 
 ## Conventions
+
+**Nothing says whether the stack has been deployed or tested.** Nothing in the repository says
+whether the stack, the role or one of its services has been deployed, run or tested on the
+maintainer's machines, nor that it has: that is no concern of the repository, and a statement of
+either kind goes stale without anything failing. A check's technical limit ("this check cannot see
+X") and a dated measurement of a provider stay. The maintainer asked for it on 2026-11-29.
 
 **Variables.** `Capitalised_Snake_Case` (`Artificial_Intelligence_Docker_stack_name`, `Artificial_Intelligence_published_Docker_network_name`).
 Role variables are deliberately **not** prefixed with the role name -- the prefix would be

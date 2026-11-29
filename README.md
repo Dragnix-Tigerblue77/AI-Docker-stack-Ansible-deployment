@@ -564,9 +564,8 @@ volume ; il ne contient rien de LiteLLM, et le supprimer, tag relevé, est la se
 L'image n'exécute `/docker-entrypoint-initdb.d/` que sur un répertoire de données **vide**. Sur un volume
 initialisé avant #159, rien ne change : le rôle de LiteLLM reste le superutilisateur d'amorçage,
 LiteLLM continue de fonctionner, et le rôle `Artificial_Intelligence_PostgreSQL_superuser` n'existe pas
--- son mot de passe n'est lu nulle part. Rien ne casse, rien ne s'améliore. Aucune v1.0 n'ayant pu aboutir
-à un déploiement (#126), seuls des volumes de banc d'essai sont concernés ; si leur contenu ne compte pas,
-supprimer le volume et redéployer suffit.
+-- son mot de passe n'est lu nulle part. Rien ne casse, rien ne s'améliore. Si le contenu du volume ne
+compte pas, le supprimer et redéployer suffit.
 
 Pour garder les données (clés virtuelles, comptes, consommation), vérifié de bout en bout sous Compose,
 une clé créée avant la bascule retrouvée après :
@@ -964,7 +963,7 @@ LiteLLM a un fournisseur de ce nom, `anthropic/`, qui appelle de lui-même l'API
 
 **Ce que le contrôle de dérive lit.** La liste des modèles de l'API (`api.anthropic.com/v1/models`), avec la clé du secret `MODEL_DRIFT_ANTHROPIC_API_KEY`, qui doit être celle de l'organisation du crédit puisque la liste est celle des modèles qu'elle peut appeler ; la lire n'appelle aucun modèle et ne consomme aucun jeton. Elle donne le cycle de vie de chaque modèle (`lifecycle`) et sa date de retrait (`retires_at`), sa fenêtre, sa sortie la plus longue et s'il lit les images : un modèle qu'elle ne liste plus est supprimé, un retrait annoncé est un avis, une fiche qui diffère est corrigée, et un nouveau modèle est proposé dans `Auto-Paid`, à vérifier, aucun n'étant gratuit.
 
-**Ce qui n'a pas été vérifié.** Aucun appel n'a atteint Anthropic depuis la session qui a écrit ceci, faute de clé. Quand le client n'envoie pas de `max_tokens`, LiteLLM envoie la sortie la plus longue du modèle (mesuré : 128 000) : les SDK d'Anthropic refusent une requête sans flux à ce niveau, et que l'API elle-même l'accepte n'est pas vérifié ; LibreChat envoie ses requêtes en flux. Les appels d'outils à travers ces entrées n'ont pas été essayés.
+**Ce qui n'a pas été vérifié.** Quand le client n'envoie pas de `max_tokens`, LiteLLM envoie la sortie la plus longue du modèle (mesuré : 128 000) : les SDK d'Anthropic refusent une requête sans flux à ce niveau, et que l'API elle-même l'accepte n'est pas vérifié ; LibreChat envoie ses requêtes en flux. Les appels d'outils à travers ces entrées n'ont pas été essayés.
 
 #### Cloudflare Workers AI : deux valeurs, un seul compte, et un quota en neurons
 
@@ -1915,7 +1914,7 @@ curl -s "$GATEWAY/v1/systemone" -H "Authorization: Bearer $KEY" -H "Content-Type
 
 **Ce qu'ils coûtent** : les jetons d'entrée seulement, sur les 10 000 neurons par jour du compte Cloudflare, partagés avec ses modèles de texte. Au prix lu le 2026-11-23, cela fait au plus environ 460 000 jetons par jour pour Clef, 730 000 pour Clef Omni, 2,9 millions pour Clef Flash, 1,1 million pour Clairic et Clairic Flash (460 000 pour Clairic après le 2026-12-01, quand son prix promotionnel s'arrête).
 
-**Ce qui n'est pas vérifié** : ces routes n'ont pas été appelées depuis une passerelle réelle. Qu'un routeur à replis s'applique à `/v1/systemone` et à `/v1/extraction` comme au chat est ce que dit la documentation de LiteLLM, lue le 2026-11-23, et les routes demandent une version récente de LiteLLM (l'image n'est pas épinglée). Clairic est en préversion, Clairic Flash en préversion de recherche.
+**Ce qui n'est pas vérifié** : qu'un routeur à replis s'applique à `/v1/systemone` et à `/v1/extraction` comme au chat est ce que dit la documentation de LiteLLM, lue le 2026-11-23, et les routes demandent une version récente de LiteLLM (l'image n'est pas épinglée). Clairic est en préversion, Clairic Flash en préversion de recherche.
 
 ### Les modèles de jeu de rôle : le routeur `Auto-Fiction` et le groupe `Fiction`
 
@@ -2146,8 +2145,7 @@ clé portait avant `models: ["access_group:<username>"]`, qui n'est pas une synt
 groupe d'accès se nomme nu) : elle ne donnait accès à aucun modèle, mesuré sur `v1.100.0`. `POST
 /key/generate` n'est appelé **qu'une fois par compte, pour toujours** : la tâche se déclenche seulement l'exécution où
 `POST /user/new` vient tout juste de créer ce compte (409 ensuite, pour toujours), jamais sur la base
-du comportement propre de `/key/generate` rejoué, qui reste à vérifier contre une instance réelle (voir
-« Non vérifié » plus bas). Cette clé n'est montrée qu'**une seule fois**, dans la sortie de ce rôle, le
+du comportement propre de `/key/generate` rejoué. Cette clé n'est montrée qu'**une seule fois**, dans la sortie de ce rôle, le
 jour où elle est réellement créée : LiteLLM ne la restitue pas une seconde fois, au même titre qu'un
 jeton GitHub ou un mot de passe de registre. C'est cette clé-là, et non un compte LiteLLM partagé, que
 la personne colle ensuite dans son propre compte LibreChat -- voir juste en dessous. Avec `--check`, la création des
@@ -2252,7 +2250,7 @@ avec la clé maîtresse, que l'agent ne détient jamais, et leurs tâches sont e
 
 **Le groupe `Claude-Code` est ce qui fait fonctionner les cascades.** Avant chaque secours, LiteLLM vérifie que la
 clé qui appelle a le droit d'appeler le modèle suivant, et saute celui qu'elle n'autorise pas (lu dans son code,
-`litellm/router_utils/fallback_event_handlers.py`, pas mesuré sur une passerelle réelle). Une clé limitée aux noms
+`litellm/router_utils/fallback_event_handlers.py`). Une clé limitée aux noms
 des routeurs n'atteint donc que la tête de chaque cascade : quand elle échoue, l'erreur revient à l'agent sans
 qu'aucun autre modèle soit essayé. Le groupe réunit les membres de la cascade de `Auto-Claude-Code`, et eux seuls :
 les modèles qui acceptent des appels d'outils stricts sur 128 000 jetons de contexte au moins, sans lesquels
@@ -2274,7 +2272,7 @@ et sa politique de redémarrage (`any`) le relance s'il sort entre-temps. Le rô
 Les champs de la requête (`key`, `key_alias`, `models`, le préfixe `sk-` et les 16 caractères minimum, le
 `404` de `/key/info` pour une clé inconnue, le SHA-256 en paramètre) sont lus dans le code de LiteLLM
 v1.106.6 (`litellm/proxy/management_endpoints/key_management_endpoints.py`), et le SHA-256 que `/key/update`
-prend comme `key` dans celui de v1.110.2, pas exécutés contre une passerelle vivante. Les valeurs refusées par
+prend comme `key` dans celui de v1.110.2. Les valeurs refusées par
 LiteLLM (`disable_custom_api_keys`, un alias déjà pris) font échouer la tâche.
 
 **Le service démarre comme l'image le prévoit.** L'entrée de l'image publiée est `claude` seul, sans
@@ -2338,9 +2336,8 @@ passent par le modèle principal. Les noms viennent de la documentation de Claud
 `ANTHROPIC_SMALL_FAST_MODEL`, l'ancien nom de la variable Haiku, y est déclaré obsolète au profit de
 `ANTHROPIC_DEFAULT_HAIKU_MODEL`, et n'est pas posé. Ne l'est pas non plus `ANTHROPIC_DEFAULT_FABLE_MODEL` (l'alias
 `fable`, que la documentation lie à une sélection explicite et au repli automatique de modèle sur un fournisseur tiers) :
-ce n'est pas un chemin que le déploiement emprunte tel quel, et son effet derrière la passerelle n'est pas mesuré. Rien
-de tout cela n'a été exécuté : ni LiteLLM réel, ni Claude Code réel, donc ce que Claude Code affiche quand une requête
-est refusée reste non mesuré.
+ce n'est pas un chemin que le déploiement emprunte tel quel, et son effet derrière la passerelle n'est pas mesuré. Ce que
+Claude Code affiche quand une requête est refusée n'est pas mesuré non plus.
 
 **Le mode automatique demande à un routeur rapide (`Artificial_Intelligence_Claude_code_auto_mode_model`).** Avant
 chaque action qu'aucune règle n'autorise déjà, le mode automatique de Claude Code demande à un modèle, son
@@ -2419,19 +2416,14 @@ redémarre dessus sans le voir.
 
 ## Ce que ce squelette ne fait pas
 
-- **Il ne déploie plus rien de vide, mais il n'a pas été déployé.** Depuis #1, `services:` porte
+- **`services:` n'est jamais vide.** Depuis #1, `services:` porte
   `postgres` et `litellm` **inconditionnellement**, et depuis #73, #3 et #76 `omniroute`, `qdrant` et
   `librechat`/`librechat_mongodb` les rejoignent, inconditionnellement aussi. Depuis #13,
   `claude_code` s'y ajoute aussi, inconditionnellement tant que
   `Artificial_Intelligence_Claude_code_enabled` garde sa valeur par défaut `true` (un appelant
   qui n'en veut pas le passe à `false`) ; dans tous les états, les seuls ports qui apparaissent dans la configuration résolue sont le `4000` de LiteLLM, le
-  `20128` d'OmniRoute et le `3080` de LibreChat, publiés à dessein -- Qdrant n'en publie aucun. La
-  case « le rôle se déploie sur la VM de test et les conteneurs démarrent » de #31 devient donc
-  vérifiable sur le banc d'essai, pas avant. Les comptes LibreChat et leur promotion `ADMIN` sont
-  vérifiés contre un vrai `docker compose up` (voir plus haut) ; ce qui reste à faire sur une vraie
-  machine : la mesure sous charge des limites mémoire, la persistance après un `down` / `up`,
-  l'idempotence sur un second passage, et, hors du périmètre de #3, la création des collections
-  Qdrant une fois le modèle d'embedding choisi (#21).
+  `20128` d'OmniRoute et le `3080` de LibreChat, publiés à dessein -- Qdrant n'en publie aucun. La création des collections
+  Qdrant, une fois le modèle d'embedding choisi (#21), reste hors du périmètre de #3.
 - **Il ne fournit ni `.env` ni `.env.example`, et n'en fournira pas.** #31 et #32 revendiquaient tous
   deux le `.env.example` ; #1 a tranché autrement : chaque secret est une variable du rôle, interpolée
   par Ansible dans le fichier rendu (voir « Les secrets vivent dans le fichier compose » plus haut). Le
