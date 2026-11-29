@@ -847,9 +847,9 @@ def scenarios():
         needle=needle)
     add("generated: both, with no template", "not merged", removals(patch, files=[lost, figures]), needle=needle)
     add("generated: a third file beside the two", "not merged",
-        removals(patch, files=[lost, figures, file_of(filename="docs/ROUTAGE.md"), with_template]), needle=needle)
+        removals(patch, files=[lost, figures, file_of(filename="docs/ROUTING.md"), with_template]), needle=needle)
     add("generated: a third file beside the catalogue", "not merged",
-        removals(patch, files=[lost, file_of(filename="docs/ROUTAGE.md"), with_template]), needle=needle)
+        removals(patch, files=[lost, file_of(filename="docs/ROUTING.md"), with_template]), needle=needle)
     add("generated: a line added to the template beside them", "not merged",
         removals(with_added, files=[lost, figures, file_of(additions=1, patch=with_added)]), needle=needle)
     add("generated: lines taken out of the three, and the entry of the template cut short", "not merged",
@@ -1124,7 +1124,7 @@ def scenarios():
         sheets(sheet_base, one_value, files=[figures]), needle=shape)
     add("sheets, generated: both, with no template", "not merged",
         sheets(sheet_base, one_value, files=[lost, figures]), needle=shape)
-    other_file = dict(lost, filename="docs/ROUTAGE.md")
+    other_file = dict(lost, filename="docs/ROUTING.md")
     add("sheets, generated: another file beside the two", "not merged",
         with_generated(sheets(sheet_base, one_value), lost, figures, other_file), needle=shape)
     add("sheets, generated: another file beside the catalogue", "not merged",

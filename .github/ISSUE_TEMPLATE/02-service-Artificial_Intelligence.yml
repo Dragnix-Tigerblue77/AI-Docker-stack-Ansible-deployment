@@ -90,7 +90,7 @@ body:
       value: |
         - [ ] Le bloc de service est dans le template, ses variables dans `defaults/main.yml`
         - [ ] `python3 .github/scripts/check_compose_template.py` passe
-        - [ ] Le README du rôle documente les nouvelles variables
+        - [ ] `docs/VARIABLES.md` documente les nouvelles variables
     validations:
       required: true
 

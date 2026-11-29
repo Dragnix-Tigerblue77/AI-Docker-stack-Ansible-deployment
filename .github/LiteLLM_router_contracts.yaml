@@ -76,7 +76,7 @@
 # "check_compose_template.py" holds each to them: LiteLLM forwards none to NVIDIA, Cloudflare and Z AI,
 # and no page gives them for OVHcloud's or Cent AI's models, so those keep the provider's default. A
 # static level is only a DEFAULT: an effort a client sends replaces it, and Claude Code always sends one.
-# "ROUTAGE.md" records where each model stands.
+# "docs/ROUTING.md" records where each model stands.
 #
 # How the figures are read. The time is the mean time to the first ANSWER token ("performance_v3"
 # of the free API: the time the model spends thinking is part of it), the intelligence is the

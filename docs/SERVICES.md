@@ -1,0 +1,175 @@
+<!--
+SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+SPDX-License-Identifier: AGPL-3.0-only
+-->
+
+# Les services du stack
+
+[README](../README.md) · **Services** · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
+
+> [!NOTE]
+> Ce document décrit les services que rend `templates/Artificial_Intelligence.docker-compose.yml.j2`, leurs dépendances, leurs réseaux et les ports qu'ils publient. Il ne dit que ce que ce gabarit dit : la raison de chaque réglage est dans les commentaires du gabarit, et le sens de chaque variable dans `defaults/main.yml` et dans [les variables du rôle](VARIABLES.md#variables-du-rôle).
+
+## Sommaire
+
+- [Vue d'ensemble](#vue-densemble)
+- [Le graphe des dépendances](#le-graphe-des-dépendances)
+- [Les services](#les-services)
+- [Les réseaux](#les-réseaux)
+- [Les ports publiés](#les-ports-publiés)
+- [Les volumes et les configurations](#les-volumes-et-les-configurations)
+- [Qdrant -- déployé, pas encore rempli](#qdrant----déployé-pas-encore-rempli)
+
+## Vue d'ensemble
+
+Neuf services, dont un seul est facultatif : `claude_code` n'est rendu que si `Artificial_Intelligence_Claude_code_enabled` est vrai. Tous rejoignent le même réseau interne ; `librechat` et `librechat_mongodb` portent en plus les étiquettes `artificial_intelligence.stack` et `artificial_intelligence.service`.
+
+<details>
+<summary>Tableau : Service · Image · Rôle · Dépend de (`depends_on`) · Port publié · Volume nommé · Sonde de santé (9 lignes)</summary>
+
+| Service | Image | Rôle | Dépend de (`depends_on`) | Port publié | Volume nommé | Sonde de santé |
+| --- | --- | --- | --- | --- | --- | --- |
+| `postgres` | `postgres:18` | La base de la passerelle : clés virtuelles, équipes, registre d'usage | aucun | aucun | oui | oui |
+| `redis` | `redis` | L'état de refroidissement que les processus de la passerelle partagent | aucun | aucun | oui | oui |
+| `litellm` | `ghcr.io/berriai/litellm` | La passerelle LLM : tout appel de modèle du parc passe par elle | `postgres`, `redis` | `4000` du conteneur | aucun | oui |
+| `omniroute` | `diegosouzapw/omniroute:latest-web` | Le repli gratuit et sans clé de la passerelle | aucun | `20128` du conteneur | oui | oui |
+| `ovhcloud_relay` | `nginx/nginx-unprivileged` | Le relais qui retire l'en-tête `Authorization` avant OVHcloud AI Endpoints | aucun | aucun | un `tmpfs` | oui |
+| `qdrant` | `qdrant/qdrant:v1` | Le moteur vectoriel | aucun | aucun | oui | aucune, volontairement |
+| `librechat` | `ghcr.io/danny-avila/librechat` | L'interface de discussion | `librechat_mongodb` | `3080` du conteneur | oui | oui |
+| `librechat_mongodb` | `mongo:9` | La base de LibreChat | aucun | aucun | oui | oui |
+| `claude_code` | `ghcr.io/dragnix-tigerblue77/claude-code-docker-container` | L'agent Claude Code (facultatif) | `litellm` | aucun | deux, ou un seul si le dossier de travail est un montage de l'appelant | aucune |
+
+</details>
+
+Les bases de données (`postgres`, `qdrant`, `librechat_mongodb`) portent une étiquette d'image fixée à dessein ; les autres images flottent, sans étiquette, sauf `omniroute`, qui porte l'étiquette de variante `latest-web`.
+
+## Le graphe des dépendances
+
+Un trait plein est un `depends_on` du gabarit. Un trait pointillé est un appel que le service fait à un autre par son nom de service, d'après sa configuration : les variables d'environnement du gabarit (`DATABASE_URL`, `MONGO_URI`, `ANTHROPIC_BASE_URL`), `LiteLLM_config.yaml.j2` (`redis_host`, les `api_base` d'`omniroute` et d'`ovhcloud_relay`) et `files/librechat/librechat.yaml` (`baseURL`). `qdrant` n'est appelé par aucun service du gabarit.
+
+```mermaid
+flowchart LR
+    subgraph interne["Réseau interne du stack"]
+        claude_code["claude_code<br/>(facultatif)"]
+        librechat["librechat"]
+        librechat_mongodb[("librechat_mongodb")]
+        litellm["litellm"]
+        postgres[("postgres")]
+        redis[("redis")]
+        omniroute["omniroute"]
+        ovhcloud_relay["ovhcloud_relay"]
+        qdrant[("qdrant")]
+    end
+
+    claude_code --> litellm
+    librechat --> librechat_mongodb
+    litellm --> postgres
+    litellm --> redis
+
+    librechat -.-> litellm
+    claude_code -.-> litellm
+    litellm -.-> omniroute
+    litellm -.-> ovhcloud_relay
+    ovhcloud_relay -.-> ovh(["OVHcloud AI Endpoints"])
+    litellm -.-> fournisseurs(["Fournisseurs de modèles"])
+
+    lan(["Le réseau local"]) --> litellm
+    lan --> omniroute
+    lan --> librechat
+```
+
+## Les services
+
+### `postgres`
+
+Le magasin de la passerelle. Image fixée au majeur avec lequel son volume a été initialisé (`postgres:18`), parce qu'un changement de majeur impose une sauvegarde et une restauration. LiteLLM n'en est pas le superutilisateur : il se connecte avec un rôle à lui, créé par un script d'initialisation que la commande du service écrit avant de lancer l'entrée de l'image. Aucun port publié ; le volume nommé est monté sur `/var/lib/postgresql`.
+
+### `redis`
+
+L'état de refroidissement que les processus de LiteLLM partagent. Ce n'est pas un cache de réponses. Mot de passe lu par `redis-cli` dans l'environnement, volume nommé sur `/data`, aucun port publié.
+
+### `litellm`
+
+La passerelle. Reçoit les clés des fournisseurs et la clé maîtresse, sa base par `DATABASE_URL` et le mot de passe de Redis par `REDIS_PASSWORD`. Lit son routage dans une configuration Docker montée sur `/app/config.yaml`. Dépend de `postgres` et de `redis`, en forme courte (une liste de noms) parce que la forme longue fait refuser le fichier entier à `docker stack deploy`. Publie `Artificial_Intelligence_LiteLLM_port_to_expose` vers le `4000` du conteneur, derrière lequel se trouvent l'API et `/ui`. Sonde de santé en Python sur `/health/liveliness`.
+
+### `omniroute`
+
+Le dernier recours gratuit et sans clé des cascades de la passerelle : aucune clé de fournisseur ne lui est connectée. Publie `Artificial_Intelligence_OmniRoute_port_to_expose` vers le `20128` du conteneur, pour son tableau de bord. Son stockage est un volume nommé monté sur `/app/data`. Sonde de santé en Node sur `/livez`.
+
+### `ovhcloud_relay`
+
+Un nginx qui ne tient ni secret ni état : OVHcloud AI Endpoints n'accepte les modèles gratuits que sans en-tête `Authorization`, que LiteLLM envoie toujours. Les entrées `-ovh` de `LiteLLM_config.yaml.j2` ont pour `api_base` `http://ovhcloud_relay:8080/v1`. Sa configuration est une configuration Docker montée sur `/etc/nginx/conf.d/default.conf`, son système de fichiers racine est en lecture seule et `/tmp` est un `tmpfs`. Aucun port publié, aucune étiquette de proxy inverse, aucun autre réseau. Sonde de santé : `curl` sur `/healthz`. Le détail est dans [`RELAIS_OVHCLOUD.md`](../RELAIS_OVHCLOUD.md).
+
+### `qdrant`
+
+Le moteur vectoriel. Image fixée au majeur (`v1`), car les vecteurs ne vivent que dans son volume. Le gabarit ne déploie que le serveur : il ne crée aucune collection. Aucun port publié, puisqu'il n'est destiné qu'aux autres conteneurs du stack, et aucune sonde de santé, l'image n'embarquant ni outil ni interpréteur qui pourrait en appeler une. Aucun service du gabarit ne l'appelle.
+
+### `librechat`
+
+L'interface de discussion. Sa configuration `files/librechat/librechat.yaml` est une configuration Docker montée sur `/app/librechat.yaml`, et son `baseURL` est `http://litellm:4000/v1`. Il joint sa base par `MONGO_URI` (`mongodb://librechat_mongodb:27017/LibreChat`) et dépend de `librechat_mongodb`. Les envois de fichiers sont dans un volume nommé monté sur `/app/uploads`. Publie `Artificial_Intelligence_LibreChat_port_to_expose` vers le `3080` du conteneur : en syntaxe courte, ou en `mode: host` quand `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai. Sonde de santé en Node sur `/health`.
+
+### `librechat_mongodb`
+
+La base de LibreChat, que LibreChat seul atteint, par le réseau interne. Image fixée au majeur (`mongo:9`), volume nommé monté sur `/data/db`, aucun port publié. Sonde de santé : `mongosh` envoie un `ping`.
+
+### `claude_code`
+
+L'agent Claude Code, rendu seulement si `Artificial_Intelligence_Claude_code_enabled` est vrai. Il passe par la passerelle : `ANTHROPIC_BASE_URL` vaut `http://litellm:4000`, les variables de modèle portent toutes le même alias, et il dépend de `litellm`. Son répertoire personnel entier est un volume nommé monté sur `/home/node` ; son dossier de travail `/workspace` est un second volume nommé, ou un montage que l'appelant désigne par `Artificial_Intelligence_Claude_code_workspace_directory`. Aucun port publié (on l'atteint par `docker exec`), aucun montage de `docker.sock`, aucune sonde de santé.
+
+## Les réseaux
+
+| Réseau | Qui y est | Ce qu'il est |
+| --- | --- | --- |
+| `Artificial_Intelligence_internal_Docker_network_name` | Tous les services (`claude_code` seulement s'il est rendu) | Interne au stack : créé et détruit avec lui, il permet à un service de ne publier aucun port |
+| `Artificial_Intelligence_published_Docker_network_name` | Aucun | Défini seulement si `Artificial_Intelligence_published_Docker_network_definition` est une chaîne. Il appartient à l'appelant, qui le crée et y attache son proxy inverse : le stack s'y accroche (`external: true`) mais aucun service n'y est encore rattaché |
+
+Un seul réseau interne : aucun service ne rejoint de second réseau.
+
+## Les ports publiés
+
+| Service | Port du conteneur | Port de l'hôte | Variable |
+| --- | --- | --- | --- |
+| `litellm` | `4000` | celui de la variable | `Artificial_Intelligence_LiteLLM_port_to_expose` |
+| `omniroute` | `20128` | celui de la variable | `Artificial_Intelligence_OmniRoute_port_to_expose` |
+| `librechat` | `3080` | celui de la variable, en `mode: host` si `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai | `Artificial_Intelligence_LibreChat_port_to_expose`, `Artificial_Intelligence_LibreChat_publish_in_host_mode` |
+
+Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, sous le nom de leur service.
+
+## Les volumes et les configurations
+
+<details>
+<summary>Tableau : Nature · Nom (variable) · Monté par (11 lignes)</summary>
+
+| Nature | Nom (variable) | Monté par |
+| --- | --- | --- |
+| Volume | `Artificial_Intelligence_PostgreSQL_data_Docker_volume_name` | `postgres` |
+| Volume | `Artificial_Intelligence_Redis_data_Docker_volume_name` | `redis` |
+| Volume | `Artificial_Intelligence_OmniRoute_data_Docker_volume_name` | `omniroute` |
+| Volume | `Artificial_Intelligence_Qdrant_data_Docker_volume_name` | `qdrant` |
+| Volume | `Artificial_Intelligence_LibreChat_uploads_Docker_volume_name` | `librechat` |
+| Volume | `Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name` | `librechat_mongodb` |
+| Volume | `Artificial_Intelligence_Claude_code_home_Docker_volume_name` | `claude_code` |
+| Volume | `Artificial_Intelligence_Claude_code_workspace_Docker_volume_name` | `claude_code`, sauf si l'appelant donne un dossier de travail |
+| Configuration | `Artificial_Intelligence_LiteLLM_config_Docker_name` | `litellm`, sur `/app/config.yaml` |
+| Configuration | `Artificial_Intelligence_LibreChat_config_Docker_name` | `librechat`, sur `/app/librechat.yaml` |
+| Configuration | `Artificial_Intelligence_OVHcloud_relay_config_Docker_name` | `ovhcloud_relay`, sur `/etc/nginx/conf.d/default.conf` |
+
+</details>
+
+Chaque configuration porte dans son nom la somme de contrôle de son contenu : un fichier modifié est un nouveau nom, ce qui fait recréer le conteneur par Compose et mettre le service à jour par Swarm.
+
+[Retour au README](../README.md)
+
+## Qdrant -- déployé, pas encore rempli
+
+> [!NOTE]
+> **Périmètre volontairement partiel.** Le rôle déploie le serveur ; il ne crée aucune collection. Les créer
+> demande une dimension de vecteur, et cette dimension dépend du modèle d'embedding qui n'est pas
+> encore choisi -- en créer une maintenant serait deviner, exactement le genre de désalignement
+> silencieux qu'il faut éviter. Les collections se créent une fois le modèle choisi.
+
+**Aucun `healthcheck:` ici, et c'est délibéré.** L'image officielle n'embarque ni sonde propre ni
+outil pour en écrire une -- pas de `curl`, pas d'interpréteur, un durcissement amont volontaire, pas
+un oubli. Un `CMD` qui nomme un binaire absent échouerait à chaque contrôle, rendant le service
+*unhealthy* en permanence pour une raison étrangère à Qdrant lui-même -- exactement le piège que le
+modèle commenté du template met en garde contre.
