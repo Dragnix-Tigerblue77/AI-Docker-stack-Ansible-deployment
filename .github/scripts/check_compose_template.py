@@ -1990,6 +1990,7 @@ LITELLM_PROVIDERS = {
     "Vercel_AI_Gateway": "VERCEL_AI_GATEWAY_API_KEY",
     # Not "ANTHROPIC_API_KEY", which LiteLLM's "/anthropic" pass-through route reads to send what a caller asks there.
     "Anthropic": "ANTHROPIC_CONSOLE_API_KEY",
+    "Azure_Speech": "AZURE_SPEECH_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, and absent when no member
 # of the cascade has a key or needs none. None is an entry of the model list: no provider is first by
@@ -2015,6 +2016,10 @@ LITELLM_KEPT_APART_GROUPS = {"AION_LABS_API_KEY": "Fiction"}
 # after their type group and their data group, and no other entry does, so that the key reaches the models that take strict tool calls and nothing
 # else, fallbacks included, which LiteLLM skips when the key does not allow the member.
 LITELLM_AGENT_GROUP = "Claude-Code"
+# An Azure AI Speech voice is an entry "azure/speech/<voice>": LiteLLM tells its two speech routes apart by that
+# prefix and speaks the "voice" parameter, whatever follows it.
+LITELLM_AZURE_SPEECH_PREFIX = "azure/speech/"
+LITELLM_AZURE_SPEECH_BASE = "os.environ/AZURE_SPEECH_API_BASE"
 
 
 def litellm_access_group(mode, reference=None):
@@ -2030,7 +2035,7 @@ def litellm_access_group(mode, reference=None):
 # extraction.
 LITELLM_MEDIA_ROUTERS = {
     "stt": (frozenset({"Groq", "Gemini", "Mistral"}), "audio_transcription"),
-    "tts": (frozenset({"Gemini"}), "audio_speech"),
+    "tts": (frozenset({"Gemini", "Azure_Speech"}), "audio_speech"),
     "decision": (frozenset({"Cloudflare"}), "evaluation"),
     "extraction": (frozenset({"Cloudflare"}), "extraction"),
 }
@@ -2137,6 +2142,22 @@ OVHCLOUD_RELAY_SERVICE = "ovhcloud_relay"
 OVHCLOUD_RELAY_PORT = 8080
 OVHCLOUD_RELAY_BASE = f"http://{OVHCLOUD_RELAY_SERVICE}:{OVHCLOUD_RELAY_PORT}/v1"
 OVHCLOUD_DIRECT_BASE = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+
+# The French voices of Azure AI Speech other than the one "Auto-TTS" holds: they share one monthly allowance of
+# characters, so two of them behind one another would be no stand-in, and a person picks a voice by its name.
+LITELLM_CALLED_BY_NAME.update({
+    f"fr-{locale}-{voice}-azure": "a voice of Azure AI Speech, called by its name: the voices share one allowance of "
+                                  "characters, so none stands in for another in a cascade"
+    for locale, voices in (
+        ("fr", ("alain", "brigitte", "celeste", "claude", "coralie", "denise", "eloise", "jacqueline", "jerome",
+                "josephine", "maurice", "yves", "yvette", "lucien-multilingual", "remy-multilingual",
+                "vivienne-multilingual")),
+        ("ca", ("antoine", "jean", "sylvie", "thierry")),
+        ("ch", ("ariane", "fabrice")),
+        ("be", ("charline", "gerard")),
+    ) for voice in voices
+})
+
 # The bases of the keyless gateways, which an entry reaches with a literal marker as its key. OVHcloud's is the
 # relay's, and the entry never names the endpoint itself.
 LITELLM_KEYLESS_BASES = {
@@ -2350,6 +2371,13 @@ LITELLM_DATA_GROUPS = {
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
         "with a key, and that anonymous access is held to it is stated only as 'we do not store user data'",
         "www.ovhcloud.com/en/public-cloud/ai-endpoints, docs.ovhcloud.com ai-endpoints-getting-started, 2026-11-24"),
+    "AZURE_SPEECH_API_KEY": (
+        LITELLM_DATA_PRIVATE,
+        "a known company: for the real-time synthesis the gateway calls, 'Microsoft doesn't retain or store the text "
+        "that you provide', so there is nothing to train on or to read; the region it is processed in is the one of "
+        "the resource, which the caller picks (a region in the European Union or Switzerland keeps it there); the "
+        "data processing addendum was not read on that page",
+        "learn.microsoft.com/legal/cognitive-services/speech-service/text-to-speech/data-privacy-security, 2026-11-24"),
     "GROQ_API_KEY": (
         LITELLM_DATA_PUBLIC,
         "no training under its services agreement, but customer data is retained in the United States, abuse and "
@@ -2967,6 +2995,24 @@ def check_litellm_config(document, keys, failures):
                     "request, and the Claude Code agent, which that credit does not cover, reaches the free routers"
                 )
     check_litellm_tier_router(entries, declared, aliases, cascades, state, failures)
+    for entry in entries:
+        parameters = mapping(entry, "litellm_params")
+        model = parameters.get("model")
+        if not (isinstance(model, str) and model.startswith(LITELLM_AZURE_SPEECH_PREFIX)):
+            continue
+        voice = model[len(LITELLM_AZURE_SPEECH_PREFIX):]
+        if parameters.get("voice") != voice:
+            failures.append(
+                f"[{state}] the entry {entry.get('model_name')!r} is the Azure AI Speech voice {voice!r} and speaks "
+                f"{parameters.get('voice')!r}: LiteLLM routes on the prefix alone and ignores the rest of the model, so "
+                "the voice it speaks is the \"voice\" parameter, and the drift run reads the name in the model"
+            )
+        if parameters.get("api_base") != LITELLM_AZURE_SPEECH_BASE:
+            failures.append(
+                f"[{state}] the entry {entry.get('model_name')!r} is an Azure AI Speech voice whose api_base is "
+                f"{parameters.get('api_base')!r} and not {LITELLM_AZURE_SPEECH_BASE!r}: the address holds the region "
+                "of the resource, which the role builds into the container's environment and writes nowhere else"
+            )
     claude_code_expected = bool(keys & LITELLM_CLAUDE_CODE_PROVIDERS)
     if ("claude-code" in declared or "claude-code" in aliases) != claude_code_expected:
         failures.append(
@@ -3497,6 +3543,14 @@ def _tts_fault(fault):
     elif fault == "in-text-cascade":
         router_settings["fallbacks"].append({"pro": ["chat", "a-tts"]})
         router_settings["model_group_alias"]["pro"] = "chat"
+    return document
+
+
+def _azure_voice_document(voice="fr-FR-HenriNeural", spoken="fr-FR-HenriNeural", base=LITELLM_AZURE_SPEECH_BASE):
+    """An Azure-AI-Speech-only rendering: its speech router over one voice, the fields a case asks for."""
+    document = _with_media(_litellm_document([], [], {}), "tts", "AZURE_SPEECH_API_KEY", ("a-azure",))
+    parameters = document["model_list"][0]["litellm_params"]
+    parameters.update(model=LITELLM_AZURE_SPEECH_PREFIX + voice, api_base=base, voice=spoken)
     return document
 
 
@@ -4072,6 +4126,11 @@ LITELLM_CONFIG_CASES = [
                          "model_info": {"mode": mode, "access_groups": ["LLM"]}}]),
        {"Gemini"}, f"makes it a {LITELLM_ACCESS_GROUPS[mode]!r} entry")
       for mode in sorted(LITELLM_UNROUTED_MODES)],
+    ("an Azure AI Speech voice that speaks the voice its model names", _azure_voice_document(), {"Azure_Speech"}, None),
+    ("an Azure AI Speech voice that speaks another than the one its model names",
+     _azure_voice_document(spoken="fr-FR-DeniseNeural"), {"Azure_Speech"}, "speaks 'fr-FR-DeniseNeural'"),
+    ("an Azure AI Speech voice with an address of its own", _azure_voice_document(base="https://region.example.invalid"),
+     {"Azure_Speech"}, "whose api_base is 'https://region.example.invalid'"),
     ("the speech router served as an alias by its cascade's head", _TTS_ONLY, {"Gemini"}, None),
     ("the speech router written as an entry of the model list", _tts_fault("entry"), {"Gemini"},
      "'tts' is a model_list entry"),
