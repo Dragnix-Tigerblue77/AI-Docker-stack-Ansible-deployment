@@ -38,8 +38,10 @@
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
 # by the way the names are built (the proxy accepts a name only if it is a model_list entry or an alias, so a
 # router that exists as a cascade alone would be refused). A router is left out when no model of its cascade
-# has a key or needs none, which "Auto-Claude-Code" and the two audio routers can come to. "check_compose_template.py" renders the file for
-# sets of keys that cover every case of the keys one condition reads, and holds each alias to the first member of its cascade. Kilo's members sit ahead of
+# has a key or needs none, which "Auto-Claude-Code" and the two audio routers can come to. The cascade of a router is
+# written head first and rendered without its head, for the reason given above "fallbacks". "check_compose_template.py"
+# renders the file for sets of keys that cover every case of the keys one condition reads, and holds each alias to the
+# first member of its cascade as written, and the cascade it renders to the others. Kilo's members sit ahead of
 # the paid providers in "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite", and OmniRoute's behind them, so none of those ever
 # heads one of the three, and Kilo heads "Auto-Flash-Lite" when neither Gemini nor OpenRouter has a key: the table
 # below stops at Kilo. OVHcloud's sit behind every other free member of "Auto-Pro",
@@ -217,8 +219,8 @@ credential_list:
 # other group is a label and no key is ever given it. The routers are in no group and their cascades mix
 # both, so such a key must not be given a router. The provider decides it, in "check_compose_template.py", with the
 # reason and the page read.
-# The members of "Auto-Claude-Code" are also in "Claude-Code", written last, after their data group, and no other
-# entry is: the agent's key holds that group, since LiteLLM checks the calling key before each fallback and skips a member it does not allow, and the
+# The members of "Auto-Claude-Code", its head included, are also in "Claude-Code", written last, after their data
+# group, and no other entry is: the agent's key holds that group, since LiteLLM checks the calling key before each fallback and skips a member it does not allow, and the
 # cascade's members are the models that take strict tool calls on enough context, which the agent cannot do without.
 # An "openai/" entry also sets "max_retries: 0", which "check_compose_template.py" requires. The OpenAI client under
 # LiteLLM retries a failed or timed-out call twice by itself, out of the router's sight and below its "num_retries" of
@@ -5442,9 +5444,8 @@ model_list:
 {% endif %}
 router_settings:
   # A member that fails is not retried: the cascade below is the retry. Each retry was paid in full by
-  # every member, and the head of a cascade is both what its alias points at and the first slot of its
-  # list, so a head that answered 429 or stayed silent used up several attempts, and a dead head cost
-  # that again on every request, since a cooldown is not kept for a member reached through an alias.
+  # every member, so a head that answered 429 or stayed silent used up several attempts, and a dead head
+  # cost that again on every request, since a cooldown is not kept for a member reached through an alias.
   num_retries: 0
   retry_after: 2
   cooldown_time: 60
@@ -5487,6 +5488,15 @@ router_settings:
   # in this file for v1 (see the note at the top), so there is nothing yet for a cascade to cross.
   # "check_LiteLLM_account_isolation.py" (#32) is what keeps that true once a second account's models
   # land here.
+  #
+  # Each cascade is written in its router's order, head first, and rendered WITHOUT its head: the router's alias
+  # already calls that model, and when it fails LiteLLM calls it a second time, as the first member of the cascade,
+  # before it moves on ("github.com/BerriAI/litellm/issues/54968": a dead head is waited for twice, a head that
+  # answers 429 costs a second round trip). The "filter" around each cascade takes the head's line out, and writes
+  # "[]" for a router whose head is its only member, since LiteLLM refuses to start on a cascade with nothing under it.
+  # That is a WORKAROUND, not the fix: the two "filter" lines of each cascade go once LiteLLM calls a failed head no
+  # more than once. "check_compose_template.py" holds every rendering to it, and the other checks read a router's order
+  # as its alias's target followed by its rendered cascade.
   fallbacks:
     # Ordering rule inside every cascade below: rank by capability first, most capable to least --
     # general-intelligence leaderboards (LMArena, Artificial Analysis) for "Auto-Pro"/"Auto-Flash"/"Auto-Flash-Lite",
@@ -5523,6 +5533,7 @@ router_settings:
     # Vercel AI Gateway's entries that reach the floor sit by their figures behind "gemini-3-8-flash" and the first
     # NVIDIA ones, ahead of Kilo's; its two Nemotron entries sit right behind their NVIDIA twins, ahead of Kilo's.
 {% if head['pro'] %}
+{% filter replace('    - Auto-Pro:\n        - ' ~ head['pro'] ~ '\n', '    - Auto-Pro: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Pro:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -5603,6 +5614,7 @@ router_settings:
         - deepseek-v4-pro-direct
 {% endif %}
         - omniroute-free-reasoning
+{% endfilter %}
 {% endif %}
 
     # 2. FLASH -- balanced daily driver.
@@ -5626,6 +5638,7 @@ router_settings:
     # "nemotron-super-vl-vercel" behind their twins; the ones below "gemma-4-31b-requesty" are in the range of its figures
     # and ahead of the entries that no figure places.
 {% if head['flash'] %}
+{% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -5812,6 +5825,7 @@ router_settings:
         - deepseek-flash-direct
 {% endif %}
         - omniroute-free-auto
+{% endfilter %}
 {% endif %}
 
     # 3. FLASH-LITE -- simple, short asks: the time to the first answer token is its measure, and between
@@ -5835,6 +5849,7 @@ router_settings:
     # that "Auto-Pro" or "Auto-Flash" holds, whose quota it would eat.
     # "docs/ROUTING.md" gives each member's figures and the reason of its place.
 {% if head['flash-lite'] %}
+{% filter replace('    - Auto-Flash-Lite:\n        - ' ~ head['flash-lite'] ~ '\n', '    - Auto-Flash-Lite: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-Lite:
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
@@ -5966,6 +5981,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
+{% endfilter %}
 {% endif %}
 
     # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models.
@@ -5982,6 +5998,7 @@ router_settings:
     # of the paid ones: none of the figures this ranking reads measures them. OVHcloud's entries follow, heaviest
     # first and with Laguna last, ahead of the paid ones.
 {% if head['code'] %}
+{% filter replace('    - Auto-Code:\n        - ' ~ head['code'] ~ '\n', '    - Auto-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -6036,6 +6053,7 @@ router_settings:
         - deepseek-v4-pro-direct
 {% endif %}
         - omniroute-free-code
+{% endfilter %}
 {% endif %}
 
     # 5. CLAUDE-CODE -- 100% agentic CLI (strict tool/function calling, 128k+ context). It is the "Auto-Code"
@@ -6049,6 +6067,7 @@ router_settings:
     # Claude Code agent asks for: whatever it resolves to must never be an Anthropic model reached through
     # a subscription's own login, and never an entry of "Auto-Paid", whose credit does not cover Claude Code.
 {% if head['claude-code'] %}
+{% filter replace('    - Auto-Claude-Code:\n        - ' ~ head['claude-code'] ~ '\n', '    - Auto-Claude-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Claude-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -6094,6 +6113,7 @@ router_settings:
 {% if has.DeepSeek %}
         - deepseek-v4-pro-direct
 {% endif %}
+{% endfilter %}
 {% endif %}
 
     # 6. STT -- speech to text, for "/audio/transcriptions". Not ranked by a script and held to no
@@ -6103,6 +6123,7 @@ router_settings:
     # model comes next, ahead of the paid one because it costs nothing, behind Groq because of what its
     # free tier does with the audio (see its entry above). Mistral's Voxtral is last because it is paid.
 {% if head['stt'] %}
+{% filter replace('    - Auto-STT:\n        - ' ~ head['stt'] ~ '\n', '    - Auto-STT: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-STT:
 {% if has.Groq %}
         - whisper-large-v3-groq
@@ -6114,6 +6135,7 @@ router_settings:
 {% if has.Mistral %}
         - voxtral-mini-mistral
 {% endif %}
+{% endfilter %}
 {% endif %}
 
     # 7. TTS -- text to speech, for /audio/speech. Not ranked by a leaderboard and with no contract: no
@@ -6129,6 +6151,7 @@ router_settings:
     # that provider being called by name, and a client that sends no voice, or the voice of Azure by name, reaches it when
     # Gemini fails. Azure speaks MP3, WAV, PCM and Opus, so it takes the formats Gemini refuses.
 {% if head['tts'] %}
+{% filter replace('    - Auto-TTS:\n        - ' ~ head['tts'] ~ '\n', '    - Auto-TTS: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-TTS:
 {% if has.Gemini %}
         - gemini-3-8-flash-tts
@@ -6139,6 +6162,7 @@ router_settings:
 {% if has.Azure_Speech %}
         - fr-fr-henri-azure
 {% endif %}
+{% endfilter %}
 {% endif %}
 
     # 8. DECISION -- Clef's typed decisions, for "/v1/systemone" and "/v1/decisions". Not ranked by a leaderboard
@@ -6149,19 +6173,23 @@ router_settings:
     # can hold is answered instead of refused. Clef Omni is also called by name for a request that carries audio or
     # video, which Clef does not read.
 {% if head['decision'] %}
+{% filter replace('    - Auto-Decision:\n        - ' ~ head['decision'] ~ '\n', '    - Auto-Decision: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Decision:
         - clef-cloudflare
         - clef-omni-cloudflare
         - clef-flash-cloudflare
+{% endfilter %}
 {% endif %}
 
     # 9. EXTRACTION -- Clairic's typed extraction, for "/v1/extraction". Ordered by hand like the router above,
     # by the same rule: Clairic Flash takes the same fields, text, images and PDFs, and the same 65,536 tokens, so
     # it stands behind Clairic, whose earlier preview it is.
 {% if head['extraction'] %}
+{% filter replace('    - Auto-Extraction:\n        - ' ~ head['extraction'] ~ '\n', '    - Auto-Extraction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Extraction:
         - clairic-cloudflare
         - clairic-flash-cloudflare
+{% endfilter %}
 {% endif %}
 
     # 10. FICTION -- the role-play and fiction models of Aion Labs, and only those: no other router holds them and
@@ -6170,10 +6198,12 @@ router_settings:
     # the newest and largest first ("aion-3-5-aion-labs", with 262,144 tokens of context) and the smallest last
     # ("aion-rp-llama-3-1-8b-aion-labs", with 32,768).
 {% if head['fiction'] %}
+{% filter replace('    - Auto-Fiction:\n        - ' ~ head['fiction'] ~ '\n', '    - Auto-Fiction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Fiction:
         - aion-3-5-aion-labs
         - aion-3-5-mini-aion-labs
         - aion-rp-llama-3-1-8b-aion-labs
+{% endfilter %}
 {% endif %}
 
     # 11. PAID -- the models paid from a credit, Anthropic's, and only those: no other router holds them and no other
@@ -6183,11 +6213,13 @@ router_settings:
     # capabilities index (read 2026-11-25), the one figure that measures every member at once, converted and estimated
     # as for the other routers; the router's contract says how.
 {% if head['paid'] %}
+{% filter replace('    - Auto-Paid:\n        - ' ~ head['paid'] ~ '\n', '    - Auto-Paid: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Paid:
         - claude-fable-5-2-anthropic
         - claude-opus-5-5-anthropic
         - claude-sonnet-5-5-anthropic
         - claude-haiku-5-5-anthropic
+{% endfilter %}
 {% endif %}
 
   # Transparent alias mappings.

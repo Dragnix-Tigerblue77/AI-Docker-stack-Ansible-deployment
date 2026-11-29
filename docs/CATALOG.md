@@ -120,7 +120,7 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 
 ## Les routeurs
 
-Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie les membres de sa cascade dans l'ordre, en passant au suivant quand un membre échoue. Les cascades ci-dessous sont celles du modèle rendu avec la clé de tous les fournisseurs : sans la clé d'un fournisseur, ses entrées disparaissent et l'ordre des autres ne change pas. Le rôle d'un routeur est la première phrase du commentaire qui ouvre sa cascade dans le modèle, en anglais comme lui ; le reste vient des contrats des routeurs. Les membres d'une cascade sont dans l'ordre de ses lignes, le premier d'abord.
+Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie les membres de sa cascade dans l'ordre, en passant au suivant quand un membre échoue. Les cascades ci-dessous sont celles du modèle rendu avec la clé de tous les fournisseurs : sans la clé d'un fournisseur, ses entrées disparaissent et l'ordre des autres ne change pas. Le rôle d'un routeur est la première phrase du commentaire qui ouvre sa cascade dans le modèle, en anglais comme lui ; le reste vient des contrats des routeurs. Les membres d'une cascade sont dans l'ordre de ses lignes, le premier d'abord. Le premier est la tête, que l'alias du routeur appelle : le modèle la retire de la cascade qu'il rend, parce que LiteLLM rappelle une seconde fois une tête qui a échoué quand sa cascade la tient aussi, un contournement à retirer quand LiteLLM sera corrigé.
 
 | Routeur | Rôle | Tête |
 | --- | --- | --- |
@@ -155,7 +155,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | tête, appelée par l'alias |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
@@ -198,7 +198,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | tête, appelée par l'alias |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | — | — |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
@@ -318,7 +318,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-3-5-flash-lite` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | défaut : minimal | — |
+| `gemini-3-5-flash-lite` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | défaut : minimal | tête, appelée par l'alias |
 | `gemini-3-1-flash-lite` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | défaut : minimal | — |
 | `lfm-3-1-7b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | — | — |
 | `lfm-3-1-7b-kilo` | ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo | — | — |
@@ -394,7 +394,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | tête, appelée par l'alias |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | défaut : max | — |
@@ -427,7 +427,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
+| `gemini-4-hydrogen` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | tête, appelée par l'alias |
 | `gemini-3-8-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `high` | — |
 | `gemini-3-7-flash` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) NVIDIA | défaut : max | — |
@@ -451,7 +451,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `whisper-large-v3-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | — | — |
+| `whisper-large-v3-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | — | tête, appelée par l'alias |
 | `whisper-large-v3-turbo-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | — | — |
 | `gemini-3-5-transcribe` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `voxtral-mini-mistral` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | — |
@@ -461,7 +461,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-3-8-flash-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
+| `gemini-3-8-flash-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | tête, appelée par l'alias |
 | `gemini-3-8-flash-lite-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `gemini-2-5-flash-preview-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
 | `gemini-3-1-flash-tts-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | — | — |
@@ -472,7 +472,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `clef-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | — | — |
+| `clef-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | — | tête, appelée par l'alias |
 | `clef-omni-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | — | — |
 | `clef-flash-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | — | — |
 
@@ -481,7 +481,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `clairic-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | — | — |
+| `clairic-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | — | tête, appelée par l'alias |
 | `clairic-flash-cloudflare` | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | — | — |
 
 ### `Auto-Fiction`
@@ -490,7 +490,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | — | — |
+| `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | — | tête, appelée par l'alias |
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | — | — |
 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | — | — |
 
@@ -500,7 +500,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `claude-fable-5-2-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | défaut : high | — |
+| `claude-fable-5-2-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | défaut : high | tête, appelée par l'alias |
 | `claude-opus-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | défaut : medium | — |
 | `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | défaut : high | — |
 | `claude-haiku-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | défaut : medium | — |

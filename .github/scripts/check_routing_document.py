@@ -16,14 +16,19 @@ WHAT IT CHECKS
 --------------
 The template is rendered with every provider key given, the way "check_LiteLLM_model_drift.py" renders
 it, and each of its text routers ("Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code",
-"Auto-Claude-Code") is read off "router_settings.fallbacks". The document has, for each of them, a
+"Auto-Claude-Code") is read as its order: the model its alias calls, its head, which the template renders
+out of its cascade so that LiteLLM does not call it twice when it fails, and then "router_settings.fallbacks".
+The document has, for each of them, a
 section headed "### `Auto-Pro`" (the router's published name) with a table whose columns include "Rang",
 "Entrée" and "Niveau". Then:
 
 1. Every router of the template has its section and its table, and no table is written twice.
-2. The entries of the table are the members of the cascade, the same entries in the same order. A
-   missing member, an extra one, a member out of place and a member written twice are each refused, and
-   the message says which. A row for an entry the template no longer has is NOT refused: the
+2. The entries of the table are the members of the router's order, head first, the same entries in the
+   same order. A missing member, an extra one, a member out of place and a member written twice are each
+   refused, and the message says which. The "Rang" cell of the head says "tête", since its alias calls it and
+   the cascade LiteLLM gets starts after it, and no other "Rang" cell does. When the row that says it is for an
+   entry the template no longer has, the head was deleted and the next member took its place: that is said in a
+   notice, for the same reason as below, and a person moves the word. A row for an entry the template no longer has is NOT refused: the
    deletion pull request removes retired entries from the template alone and must stay green to merge
    itself, so the check says such a row in a notice, to be removed by a person, and compares the others.
 3. The "Niveau" cell of an entry says what the template sets. A cell that starts with a level between
@@ -71,6 +76,7 @@ HEADING = re.compile(r"^#{1,6}\s+(?P<title>.*?)\s*$")
 SECTION_TITLE = re.compile(r"^###\s+(?P<title>.*?)\s*$")
 STATIC_LEVEL = re.compile(r"^`(?P<level>[a-z]+)`")
 ENTRY_CELL = re.compile(r"^`(?P<name>[^`]+)`$")
+HEAD_RANK = "tête"
 
 
 def split_row(line):
@@ -167,7 +173,10 @@ def document_problems(template, text, by_name=None):
     if by_name is None:
         by_name = set(check_compose_template.LITELLM_CALLED_BY_NAME)
     problems = []
-    lists = drift.fallback_lists(template["document"])
+    lists = drift.router_orders(template["document"])
+    settings = template["document"].get("router_settings") if isinstance(template["document"], dict) else None
+    aliases = settings.get("model_group_alias") if isinstance(settings, dict) else None
+    heads = {drift.router_id(alias): target for alias, target in (aliases.items() if isinstance(aliases, dict) else [])}
     efforts = {entry["name"]: entry["item"].get("litellm_params", {}).get("reasoning_effort")
                for entry in template["active"] if isinstance(entry["name"], str)}
     sections, problems_read = read_sections(text)
@@ -196,11 +205,22 @@ def document_problems(template, text, by_name=None):
         message = order_problem(router, wanted, [name for name in found if name in efforts])
         if message:
             problems.append(message)
-        for (_, _, cell), name in zip(rows, found):
-            if name in efforts:
-                message = level_problem(name, cell, efforts[name], where)
-                if message:
-                    problems.append(message)
+        head_gone = any(HEAD_RANK in rank and name not in efforts for (rank, _, _), name in zip(rows, found))
+        for (rank, _, cell), name in zip(rows, found):
+            if name not in efforts:
+                continue
+            message = level_problem(name, cell, efforts[name], where)
+            if message:
+                problems.append(message)
+            if (HEAD_RANK in rank) == (name == heads.get(router)):
+                continue
+            if name == heads.get(router) and head_gone:
+                notices.append('%s says "%s" in the "Rang" cell of a deleted entry: "%s", the head now, says it instead.'
+                               % (where, HEAD_RANK, name))
+            else:
+                problems.append('%s %s "%s" the head in its "Rang" cell (%r): the head, which the alias calls, says "%s" '
+                                "there, and no other member does" % (
+                                    where, "calls" if HEAD_RANK in rank else "does not call", name, rank, HEAD_RANK))
     named = sections.get(NAMED_SECTION, [])
     listed = set()
     for _, entry, cell in named:
@@ -255,8 +275,8 @@ model_list:
     litellm_params: {model: acme/charlie, api_key: "k"}
 router_settings:
   fallbacks:
-    - Auto-Pro: [alpha, bravo]
-    - Auto-Flash: [alpha-low, bravo, charlie]
+    - Auto-Pro: [bravo]
+    - Auto-Flash: [bravo, charlie]
     - alpha-max: [alpha]
   model_group_alias:
     "Auto-Pro": "alpha"
@@ -290,7 +310,7 @@ BY_NAME_OF_CASE = {
 
 
 def selftest_row(number, name, level):
-    return "| %s | `%s` | Acme | %s | une raison |" % (number, name, level)
+    return "| %s | `%s` | Acme | %s | une raison |" % ("1 (tête)" if number == 1 else number, name, level)
 
 
 def selftest_document(pro=(("alpha", "`high`"), ("bravo", "défaut du fournisseur")),
@@ -302,6 +322,11 @@ def selftest_document(pro=(("alpha", "`high`"), ("bravo", "défaut du fournisseu
             tables.append(SELFTEST_TABLE.format(router=router, rows="\n".join(
                 selftest_row(number, name, level) for number, (name, level) in enumerate(members, 1))))
     return "# Routage\n\nDu texte avant | et une barre.\n\n" + "\n".join(tables) + "\n" + (named or "")
+
+
+# The head of "Auto-Pro" deleted: "bravo" heads it now, "alpha" stays behind it.
+HEAD_DELETED = SELFTEST_TEMPLATE.replace('"Auto-Pro": "alpha"', '"Auto-Pro": "bravo"').replace(
+    "- Auto-Pro: [bravo]", "- Auto-Pro: [alpha]")
 
 
 def selftest_cases():
@@ -350,6 +375,19 @@ def selftest_cases():
         ("a rank that skips a number is no failure, a deletion leaves one", SELFTEST_TEMPLATE,
          good.replace("| 2 | `bravo` | Acme | défaut du fournisseur | une raison |\n",
                       "| 3 | `bravo` | Acme | défaut du fournisseur | une raison |\n", 1), None),
+        ("the head's rank that does not say it is the head", SELFTEST_TEMPLATE,
+         good.replace("| 1 (tête) | `alpha` |", "| 1 | `alpha` |", 1), 'does not call "alpha" the head'),
+        ("another member's rank that says it is the head", SELFTEST_TEMPLATE,
+         good.replace("| 2 | `bravo` | Acme | défaut du fournisseur | une raison |\n",
+                      "| 2 (tête) | `bravo` | Acme | défaut du fournisseur | une raison |\n", 1), 'calls "bravo" the head'),
+        ("a cascade that still starts with its head, the shape before the workaround, is read as the same order",
+         SELFTEST_TEMPLATE.replace("- Auto-Pro: [bravo]", "- Auto-Pro: [alpha, bravo]"), good, None),
+        ("the head deleted, its row still marked and the next member the head now: said, and no failure",
+         HEAD_DELETED, selftest_document(pro=(("ghost", "`high`"), ("bravo", "défaut du fournisseur"), ("alpha", "`high`"))),
+         None, '"bravo", the head now'),
+        ("the head deleted, and another member marked the head: still a failure", HEAD_DELETED,
+         selftest_document(pro=(("ghost", "`high`"), ("bravo", "défaut du fournisseur"), ("alpha", "`high`"))).replace(
+             "| 3 | `alpha` |", "| 3 (tête) | `alpha` |", 1), 'calls "alpha" the head', 'has a row for "ghost"'),
         ("a table with no Niveau column", SELFTEST_TEMPLATE, good.replace("| Rang | Entrée | Fournisseur | Niveau | Raison |",
                                                                            "| Rang | Entrée | Fournisseur | Raison |", 1), 'has no column "Niveau"'),
         ("a router table written twice", SELFTEST_TEMPLATE, good + "\n" + SELFTEST_TABLE.format(
@@ -411,7 +449,7 @@ def main(argv=None):
     for notice in notices:
         print("Notice: " + notice)
     template, _ = drift.read_template(template_text)
-    lists = drift.fallback_lists(template["document"])
+    lists = drift.router_orders(template["document"])
     fixed = sum(1 for entry in template["active"] if entry["item"].get("litellm_params", {}).get("reasoning_effort") is not None)
     print("Routing document: docs/ROUTING.md holds the cascade of each of the %d routers of the template, in its order, "
           "and the %d static levels the template sets."

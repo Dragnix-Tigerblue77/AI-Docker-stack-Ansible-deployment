@@ -53,7 +53,13 @@ in the same change.
   their own without Gemini -- is not rendered, so nothing that would only fail there is seen; the
   names it reads are still held to the provider keys, since that check reads the template without
   rendering it. Rendering the file for the other sets of keys and holding each alias to the first member
-  of its cascade is "check_compose_template.py"'s job.
+  of its cascade as written is "check_compose_template.py"'s job.
+* A router's cascade is written head first and rendered without its head, which its alias calls: LiteLLM
+  calls a failed head a second time when its cascade holds it too (github.com/BerriAI/litellm/issues/54968),
+  and the template's filter around each cascade is the workaround. What this reads as a router's order
+  (router_orders) is therefore its alias's target followed by its rendered cascade, the order the file
+  writes, or the cascade alone where it starts with its head already, so that undoing the workaround
+  changes nothing here; what it reads as a cascade (fallback_lists) is what LiteLLM gets.
 * A template that does not render -- a Jinja syntax error, a variable that is none of the provider
   keys or of the configuration's switches (TEMPLATE_SWITCHES, rendered at their default), however the
   template reads it -- is a finding that names the problem, and ends the run with
@@ -661,11 +667,12 @@ for that model (all of its entries or none):
 
 THE HEAD TABLE
 --------------
-A router is an alias of the first model of its cascade whose provider has a key, and the template
+A router is an alias of the first model of its cascade, as written, whose provider has a key, and the template
 says which in a "set head" table, one row per router: "'flash': 'a' if has.Groq else 'b' if
 has.Mistral else 'c'". That is a copy of the order of the cascades, and a deletion that takes a
 model a row names has to write the row again. It is written FROM THE CASCADES and never patched: the
-file is rendered for the sets of providers that key_set_plan gives, the first member of each router's cascade is read, and
+file is rendered for the sets of providers that key_set_plan gives with each row naming a model no entry is, so
+that no head is left out of its cascade, the first member of each router's cascade is read, and
 the row is made of the providers in the order their first member comes in the cascade, with the
 model that is there whatever the keys as its last term (or "false" when there is none). The row is
 checked against those sets before it is kept. Taking a provider's first model out can
@@ -673,8 +680,8 @@ move the provider behind another, which is why a name is not simply replaced.
 
 A row is written again only when the same writing gives exactly the row as it stands in the
 untouched file: a row tuned by hand, or already out of step with its cascade, is not trusted, and
-its models are refused as before. The result must also leave every alias on the first member of the
-cascade kept under its name, for those sets. A pull request that rewrites a row ADDS
+its models are refused as before. The result must also leave every router's order, its alias's target and then
+its cascade, the original's without the deleted models, for those sets. A pull request that rewrites a row ADDS
 lines, so `dependabot-auto-merge.yml` does not merge it by itself: a person reads the rows, which
 the pull request lists. And the job of "LiteLLM_model_drift.yml" that pushes it, which holds the
 token that writes, accepts a changed line only if it is such a row, naming entries of the file and
@@ -689,7 +696,7 @@ Artificial Analysis's free API (GET https://artificialanalysis.ai/api/v2/languag
 in the "x-api-key" header, 100 requests per 24 hours, one made per page of the answer and at most
 MAX_PAGES per run) and the summary gains a table of each
 NEW chat model's intelligence index, coding index, output speed and blended price, then a suggested place
-per router: before the first member of that router's cascade the ranking scores lower on the figure
+per router: before the first member of that router's order (its head, then its cascade) the ranking scores lower on the figure
 that decides it (intelligence for "pro", "flash" and "claude-code", coding for "code", speed for
 "flash-lite"), or after the last one. The source is named in the summary with its day, as the terms of
 use of that API ask, and the figures are shown as published.
@@ -1519,6 +1526,25 @@ def fallback_lists(document):
                 for source, targets in mapping.items():
                     found[(where, router_id(source))] = [name for name in (
                         targets if isinstance(targets, list) else [targets]) if isinstance(name, str)]
+    return found
+
+
+def router_orders(document):
+    """fallback_lists, with each cascade of a router that is an alias of the same section led by the model the alias
+    calls: the template renders a router's cascade without its head, which LiteLLM would otherwise call a second time
+    when it fails, so the order the file writes is that head and then the rendered cascade. A cascade that starts
+    with its head already, the shape the file had before that workaround and will have again once LiteLLM is fixed,
+    is that order as it stands; that a cascade holds its head is "check_compose_template.py"'s to refuse."""
+    found = fallback_lists(document)
+    for section_name in SETTINGS_SECTIONS:
+        section = document.get(section_name) if isinstance(document, dict) else None
+        aliases = section.get("model_group_alias") if isinstance(section, dict) else None
+        for alias, target in (aliases.items() if isinstance(aliases, dict) else []):
+            if isinstance(target, dict):
+                target = target.get("model")
+            key = ("%s.fallbacks" % section_name, router_id(alias))
+            if key in found and isinstance(target, str) and found[key][:1] != [target]:
+                found[key] = [target] + found[key]
     return found
 
 
@@ -3312,7 +3338,7 @@ def suggest_places(model, template, models):
     is known: a slower one gets {"ineligible": "slower", ...} and no place, one whose speed is unknown
     (or against which no member has a speed) gets {"ineligible": "model" | "members"}. A model with no
     figure at all is left out everywhere, not said unevaluated."""
-    lists = fallback_lists(template["document"])
+    lists = router_orders(template["document"])
     entries = {entry["name"]: entry for entry in template["active"] if isinstance(entry["name"], str)}
     has_figures = any(model.get(key) is not None for key in ("intelligence", "coding", "speed"))
     places = {}
@@ -4404,7 +4430,7 @@ def contracts_report(template, ranking, contracts, epoch=None):
     {"status": "computed", "routers": [...], "unmapped": [...], ...}. A pure reading, it changes
     nothing and judges nothing: every violation in it is information."""
     archive = epoch if epoch and epoch["status"] == "read" else None
-    lists = fallback_lists(template["document"])
+    lists = router_orders(template["document"])
     names = [entry["name"] for entry in template["active"]
              if isinstance(entry["name"], str) and entry["model"] != COMPLEXITY_ROUTER_MODEL]
     mappings = contracts["models"]
@@ -5559,27 +5585,38 @@ def changed_heads(before, after):
             if router in old and old[router]["chain"] != row["chain"]]
 
 
-def repoint_aliases(document, gone):
-    """"document" with each alias that pointed at a deleted model pointing at the first member left
-    in its own cascade, which is what the table is meant to say: the oracle of verify_removal for the
-    aliases, written from the cascades and not from the rows that were written."""
+def repoint_aliases(document, gone, slots):
+    """"document" with each alias that pointed at a deleted model ("gone") pointing at the first member of its
+    router's order (router_orders) whose slots are not deleted ("slots"), which is what the table is meant to say,
+    and that member taken out of the cascade where the cascade is rendered without its head: the oracle of
+    verify_removal for the aliases, written from the cascades and not from the rows that were written. The deleted
+    slots are still in the cascades: strip_names takes them out after."""
     fixed = copy.deepcopy(document)
-    lists = fallback_lists(fixed)
     for section_name in SETTINGS_SECTIONS:
         section = fixed.get(section_name)
         aliases = section.get("model_group_alias") if isinstance(section, dict) else None
         if not isinstance(aliases, dict):
             continue
+        cascades = {router_id(source): targets for mapping in section.get("fallbacks") or []
+                    if isinstance(mapping, dict) for source, targets in mapping.items() if isinstance(targets, list)}
         for alias, target in list(aliases.items()):
-            members = lists.get(("%s.fallbacks" % section_name, router_id(alias)))
-            if isinstance(target, str) and target in gone and members:
-                aliases[alias] = members[0]
+            members = cascades.get(router_id(alias))
+            if not isinstance(target, str) or target not in gone or members is None:
+                continue
+            headless = members[:1] != [target]
+            left = [name for name in ([target] + members if headless else members) if name not in slots]
+            if left:
+                aliases[alias] = left[0]
+                if headless and left[0] in members:
+                    members.remove(left[0])
     return fixed
 
 
 def alias_drift(document):
-    """{alias: (target, first member of its cascade)} for the aliases of a rendering that do not
-    point at the first member of the cascade kept under their own name."""
+    """{alias: (target, its cascade)} for the aliases of a rendering whose cascade, kept under their own name,
+    holds the model the alias calls: the template renders a cascade without its head, and a head left in it is
+    called twice when it fails. That the head is the first member as written is held by the comparison of the
+    routers' orders, which a wrong head changes."""
     drifted = {}
     if not isinstance(document, dict):
         return drifted
@@ -5589,8 +5626,8 @@ def alias_drift(document):
         aliases = section.get("model_group_alias") if isinstance(section, dict) else None
         for alias, target in (aliases.items() if isinstance(aliases, dict) else []):
             members = lists.get(("%s.fallbacks" % section_name, router_id(alias)))
-            if members and target != members[0]:
-                drifted[alias] = (target, members[0])
+            if members and target in members:
+                drifted[alias] = (target, members)
     return drifted
 
 
@@ -6041,7 +6078,7 @@ def verify_removal(text, keys, new_text, original=None):
     expected = dict(template["document"])
     expected["model_list"] = [item for item in template["document"]["model_list"]
                               if id(item) not in removed]
-    if repoint_aliases(strip_names(expected, slot_names), slot_names | deleted_active) != result["document"]:
+    if strip_names(repoint_aliases(expected, slot_names | deleted_active, slot_names), slot_names) != result["document"]:
         return "the result is not the original without the deleted entries and their cascade slots"
 
     # And on every set of keys, which is where a cascade is emptied: the model list is the original's
@@ -6061,14 +6098,23 @@ def verify_removal(text, keys, new_text, original=None):
         if left_names != [name for name in names if name not in deleted_names]:
             return "the model list of the result is not the original's without the deleted entries " \
                    "when only %s given" % given_text(given)
-        lists_before, lists_after = fallback_lists(before), fallback_lists(after)
-        # An alias of a router stands for the first member of the cascade kept under its name: a
-        # deletion that leaves one on a model that is gone, or on another than the first, is the
-        # "head" table written wrong. Only what the original did right is held against the result.
-        for alias, (target, first) in alias_drift(after).items():
+        # A router's order is the model its alias calls and then its cascade, which the template renders without
+        # that head: a deletion that leaves an alias on a model that is gone, or on another than the first, is the
+        # "head" table written wrong, and shows in the order. Only what the original did right is held against
+        # the result.
+        settings = after.get("router_settings")
+        aliases = settings.get("model_group_alias") if isinstance(settings, dict) else None
+        for alias, target in (aliases.items() if isinstance(aliases, dict) else []):
+            if isinstance(target, dict):
+                target = target.get("model")
+            if isinstance(target, str) and target in deleted_names and target not in left_names:
+                return "the alias %s points at %s, a model deleted, when only %s given" % (alias, target,
+                                                                                           given_text(given))
+        lists_before, lists_after = router_orders(before), router_orders(after)
+        for alias, (target, members) in alias_drift(after).items():
             if alias not in alias_drift(before):
-                return "the alias %s points at %s but its cascade starts at %s when only %s given" \
-                       % (alias, target, first, given_text(given))
+                return "the alias %s points at %s, which its cascade holds too, when only %s given" \
+                       % (alias, target, given_text(given))
         if set(lists_after) - set(lists_before):
             return "the result has a fallback list the original did not when only %s given" \
                    % given_text(given)
@@ -6139,7 +6185,7 @@ def static_refusals(layout, keys):
     # A cascade that is left with nothing is judged for each set of keys, not on the union: the one
     # that holds the members of a single provider is empty for every set that leaves it out.
     for given, document in layout["keysets"]:
-        for group, targets in fallback_lists(document).items():
+        for group, targets in router_orders(document).items():
             if targets and all(target in owners for target in targets):
                 for target in targets:
                     refuse_name(target, "emptied", "%s, when only %s given" % (place(group),
@@ -8462,7 +8508,7 @@ def slot_keysets_problem(text, new_text, slotted, written):
         if set(lists_after) != set(lists_before):
             return "a cascade appears or disappears when only %s given" % given_text(given)
         if set(alias_drift(after)) - set(alias_drift(before)):
-            return "an alias leaves the head of its cascade when only %s given" % given_text(given)
+            return "an alias calls a model its cascade holds too when only %s given" % given_text(given)
         # A slot whose entry renders is in a cascade, and a cascade that renders names entries that render.
         for _, router, name in slotted:
             if name in names_after and not any(name in members for key, members in lists_after.items()

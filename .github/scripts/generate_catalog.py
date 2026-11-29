@@ -23,7 +23,8 @@ sections:
 1. The access groups and the LiteLLM types: the table "check_compose_template.py" reads ("LITELLM_ACCESS_GROUPS" and
    "LITELLM_KEPT_APART_GROUPS"), and any other group found on an entry, which is a group in addition to the one of
    its type, one row for each type group it sits on.
-2. The routers: each one's cascade, "router_settings.fallbacks", in order; its head, "model_group_alias";
+2. The routers: each one's order, its head, "model_group_alias", which the template renders out of its cascade so that
+   LiteLLM does not call it twice when it fails, then its cascade, "router_settings.fallbacks", in order;
    its purpose, the first sentence of the comment that opens its cascade in the template, cut at its first colon; the ranking, the last
    resort members, the quota it shares and what it requires, from the contracts; the entry that picks a router by
    the complexity of the request, and the fallbacks of entries called by name.
@@ -337,6 +338,15 @@ def aliases(document):
     return value if isinstance(value, dict) else {}
 
 
+def orders(document):
+    """cascades, each router's led by its head, the model its alias calls: the template renders a router's cascade
+    without its head, which LiteLLM would otherwise call a second time when it fails, so a router's order is the head
+    and then the cascade, or the cascade alone where it starts with its head already."""
+    heads = aliases(document)
+    return {name: ([heads[name]] if name in drift.ROUTER_OF_PUBLIC_NAME and isinstance(heads.get(name), str)
+                   and members[:1] != [heads[name]] else []) + members for name, members in cascades(document).items()}
+
+
 # ------------------------------------------------------------------------------------------------
 # Writing it
 # ------------------------------------------------------------------------------------------------
@@ -471,7 +481,7 @@ def routers_section(document, entries, contracts, purpose_of):
     by_name = {entry.get("model_name"): entry for entry in entries}
     contract_models = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
     contract_routers = contracts.get("routers") if isinstance(contracts.get("routers"), dict) else {}
-    lists = cascades(document)
+    lists = orders(document)
     heads = aliases(document)
     public_names = drift.ROUTER_PUBLIC_NAMES
     routers = [(short, public) for short, public in public_names.items() if public in lists]
@@ -494,7 +504,9 @@ def routers_section(document, entries, contracts, purpose_of):
         "avec la clé de tous les fournisseurs : sans la clé d'un fournisseur, ses entrées disparaissent et l'ordre "
         "des autres ne change pas. Le rôle d'un routeur est la première phrase du commentaire qui ouvre sa cascade "
         "dans le modèle, en anglais comme lui ; le reste vient des contrats des routeurs. Les membres d'une cascade sont "
-        "dans l'ordre de ses lignes, le premier d'abord.\n\n"
+        "dans l'ordre de ses lignes, le premier d'abord. Le premier est la tête, que l'alias du routeur appelle : le "
+        "modèle la retire de la cascade qu'il rend, parce que LiteLLM rappelle une seconde fois une tête qui a échoué "
+        "quand sa cascade la tient aussi, un contournement à retirer quand LiteLLM sera corrigé.\n\n"
         + table(("Routeur", "Rôle", "Tête"), summary)
     )
     subsections = []
@@ -508,9 +520,10 @@ def routers_section(document, entries, contracts, purpose_of):
         rows = []
         for member in lists[public]:
             found = by_name.get(member) or {}
+            remark = ("tête, appelée par l'alias" if member == heads.get(public)
+                      else "dernier recours" if member in last else NO_VALUE)
             rows.append(("`%s`" % member, provider_cell(provider_of(found)) if found else NO_VALUE,
-                         level_of(found, contract_models.get(member)) if found else NO_VALUE,
-                         "dernier recours" if member in last else NO_VALUE))
+                         level_of(found, contract_models.get(member)) if found else NO_VALUE, remark))
         bullets = "".join("- %s : %s\n" % fact for fact in facts)
         subsections.append("### `%s`\n\n%s\n%s" % (
             public, bullets, table(("Entrée", "Fournisseur", "Niveau", "Remarque"), rows)))
@@ -526,7 +539,7 @@ def routers_section(document, entries, contracts, purpose_of):
 
 
 def providers_section(document, entries, contracts):
-    lists = cascades(document)
+    lists = orders(document)
     public_names = drift.ROUTER_PUBLIC_NAMES
     counts = collections.Counter(provider_of(entry) for entry in entries)
     counts.pop(None, None)
@@ -615,7 +628,7 @@ def scores_section(entries, contracts, scores):
 
 
 def models_section(document, entries, contracts, scores):
-    lists = cascades(document)
+    lists = orders(document)
     public_names = drift.ROUTER_PUBLIC_NAMES
     contract_models = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
     placed = collections.defaultdict(list)
@@ -1249,12 +1262,10 @@ router_settings:
   fallbacks:
     # 1. PRO -- pure reasoning, multi-step logic. Second sentence, which is not kept.
     - Auto-Pro:
-        - alpha
         - bravo
     # 7. TTS -- a purpose that
     # runs over two lines: this is not kept. Nor this.
-    - Auto-TTS:
-        - whisper
+    - Auto-TTS: []
     - alpha:
         - bravo
   model_group_alias:
@@ -1355,7 +1366,8 @@ def selftest_cases():
          lambda: None if purposes(SELFTEST_TEMPLATE).get("tts") == "A purpose that runs over two lines"
          else "got %r" % purposes(SELFTEST_TEMPLATE).get("tts")),
         ("the members of a cascade come in order with their level and last resort, and no rank",
-         lambda: expect(good, "| `alpha` | %s | `high` | — |\n| `bravo` | %s | défaut : medium | dernier recours |"
+         lambda: expect(good, "| `alpha` | %s | `high` | tête, appelée par l'alias |\n"
+                              "| `bravo` | %s | défaut : medium | dernier recours |"
                         % (provider_name("Gemini"), provider_name("Kilo")))),
         ("the entry that picks a router lists what each complexity goes to",
          lambda: expect(good, "| `SIMPLE` | `Auto-Pro` |", "Aiguille chaque requête vers `Auto-Pro`")),
@@ -1383,7 +1395,7 @@ def selftest_cases():
          and badge_problems({"b.md": "![Gemini](https://img.shields.io/badge/Gemini-FF0000)"})[0].startswith("b.md:1: ")
          else "a wrong colour is not refused, or a right one, or a badge that is not a provider's, is"),
         ("a model and a member of a cascade carry the badge of their provider",
-         lambda: expect(good, "| `alpha` | %s | `high` | — |" % provider_name("Gemini"),
+         lambda: expect(good, "| `alpha` | %s | `high` | tête, appelée par l'alias |" % provider_name("Gemini"),
                         "| `alpha` | %s | chat |" % provider_name("Gemini"))),
         ("the long tables are folded, with the blank lines GitHub needs to read the Markdown inside",
          lambda: expect(good, "<details>\n<summary>Le tableau des modèles (", " entrées)</summary>\n\n| Entrée |",
