@@ -697,8 +697,8 @@ services:
   # MongoDB -- LibreChat's own store (#76). Reached only by LibreChat, over the internal network.
   # ------------------------------------------------------------------------------------------------
   librechat_mongodb:
-    # A database, so pinned on purpose to its major: "8" takes every 8.x release as it ships, the way
-    # PostgreSQL takes its minor ones. A later major is a move made by hand, through MongoDB's upgrade
+    # A database, so pinned on purpose to its major: the tag takes every release of that major as it
+    # ships, the way PostgreSQL takes its minor ones. A later major is a move made by hand, through MongoDB's upgrade
     # procedure and its featureCompatibilityVersion step, never a moved tag.
     image: mongo:9
     # Same reason as the "librechat" service above -- see the note there rather than a second copy.
