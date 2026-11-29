@@ -203,6 +203,12 @@ copies drift.
   where it survives and where repeating it here is the second copy that drifts. Tables and lists
   over paragraphs. The measure is not length, it is whether each line is one the maintainer would
   otherwise have had to ask for.
+* **A notification that calls for nothing gets one short line, and nothing more.** A CI result
+  already reported, the echo of the session's own action, a subscription confirmed: the reply says so
+  in a line ("Rien de nouveau : ...") and adds no table, no recap and no repeat of a decision already
+  asked for, beyond recalling in a few words a question still waiting for its answer. The maintainer
+  reads every reply while driving several sessions, so a long answer to nothing buries the ones that
+  matter (asked for on 2026-11-29).
 * **A request to merge says what the pull request brings.** Merging is the maintainer's act and
   nobody else's, Dependabot's minor and patch updates apart (see *Conventions*), so the ask carries
   what they need in order to decide, pull request by pull request: what it does, which goal it
@@ -395,6 +401,10 @@ rediscovered. New models are **added** as providers publish them, so the list tr
 current catalogue rather than the day it was written. Each claim cites the provider's own page and the
 date it was checked (#169). An active entry is therefore either usable, and then a member of a cascade
 or the target of an alias, or it is not, and then it goes: deleted, or commented out with its reason.
+A provider with no free tier is held to it by `check_compose_template.py`: `LITELLM_FREE_API_TIER` states for each provider
+whether its API costs nothing, with the page read and its date, and an active entry of a provider that says no is refused
+in every cascade but `Auto-Paid`'s. Its key may stay given with no entry, so that the drift run keeps reading its
+catalogue and proposes a model the day one is free; a new provider gets its row in the commit that adds its entries.
 The two exceptions are the embedding models, addressed by their own name because their vector space ties
 a collection to them, and the entries declared in `LITELLM_CALLED_BY_NAME` of `check_compose_template.py`,
 each with its reason, which must be the same ones as the section of `docs/ROUTING.md` that lists the entries

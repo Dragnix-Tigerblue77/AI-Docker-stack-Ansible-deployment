@@ -62,8 +62,8 @@
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'omniroute-cfp-gpt-oss-120b',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'omniroute-cfp-glm-4-7-flash',
-  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'codestral' if has.Mistral else 'deepseek-v4-pro-direct' if has.DeepSeek else false,
-  'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else 'voxtral-mini-mistral' if has.Mistral else false,
+  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else false,
+  'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
@@ -763,150 +763,116 @@ model_list:
       access_groups: ["STT", "Private-Data"]
 
 {% endif %}
-{% if has.Mistral %}
   # ============================================================================
-  # Mistral AI -- PAID, like DeepSeek below: its API has no free access.
+  # Mistral AI -- not routed to: its API has no free access, only a prepaid balance.
   #
-  # Checked 2026-11-21. "docs.mistral.ai/admin/billing-usage/usage-limits" says "Free mode includes a
-  # monthly usage budget for trying Vibe and Studio. It doesn't include API access. Creating API keys
-  # and using the API require billing activation and pay-as-you-go", and "mistral.ai/pricing" no longer
-  # shows the "$10 /mo in API credits" this section was written against on 2026-09-27. Every entry below
-  # is therefore metered against a prepaid balance. They stay in the file for whoever gives a key, which
-  # is optional (without it none is rendered), and sit after every free entry of the cascades they
-  # appear in, right before DeepSeek. The per-model rate limits are published nowhere but the account's
-  # own admin panel ("docs.mistral.ai/admin/billing-usage/usage-limits": "Review API rate limits"
-  # under "Admin Panel > API > Limits"), so this file cannot state them.
+  # Called through the deployed gateway on 2026-11-29 with one message per key, "mistral-small-latest" and
+  # "codestral-latest" both answered 402 "You need a subscription to access this API".
+  # "docs.mistral.ai/admin/billing-usage/usage-limits" (read the same day) says the free mode "doesn't
+  # include API access" and that "creating API keys and using the API require billing activation and
+  # pay-as-you-go", drawn from prepaid credits. Every entry below is therefore paid, the embeddings, the
+  # transcription and the speech included. The key stays given, so that the drift run keeps reading the
+  # catalogue and proposes a model the day one is free; an entry is put back, with its place in the
+  # cascades, then. They could join "Auto-Paid" once an account is funded.
   # ============================================================================
-  - model_name: codestral
-    model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
-      max_input_tokens: 256000
-      supports_vision: false
-    litellm_params:
-      model: mistral/codestral-latest
-      litellm_credential_name: "mistral"
-
-  - model_name: codestral-2508
-    model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
-      max_input_tokens: 256000
-      supports_vision: false
-    litellm_params:
-      model: mistral/codestral-2508
-      litellm_credential_name: "mistral"
-
-  # In "Auto-Flash", ahead of "mistral-small" as the larger model. Epoch AI's capabilities index puts it at 141.6 against
-  # 140.8 for Gemini 2.5 Flash (Jun 2025), the floor of that router, and under the floor of "Auto-Pro"; Artificial
-  # Analysis gives it an index of 4.6 in 26.8 s (read 2026-11-24 and 2026-11-21). Paid like the rest of this section,
-  # so after every free member.
-  - model_name: mistral-medium
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: mistral/mistral-medium-latest
-      litellm_credential_name: "mistral"
-
-  - model_name: mistral-small
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: mistral/mistral-small-latest
-      litellm_credential_name: "mistral"
-
-  # Ministral 3 (Apache 2.0, "docs.mistral.ai/getting-started/models/models_overview") -- edge-sized
-  # generalists, verified 2026-09-13. The 14B card describes it as "performance comparable to its
-  # larger Mistral Small 3.2 24B counterpart." Note the API id has no "3" segment of its own (the "3"
-  # names the Ministral generation, not the id) -- confirmed by fetching each model's own page rather
-  # than trusting the "ministral-3-<size>-25-12" URL slug pattern, which does not match the id.
-  - model_name: ministral-14b
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: mistral/ministral-14b-2512
-      litellm_credential_name: "mistral"
-
-  - model_name: ministral-8b
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: mistral/ministral-8b-2512
-      litellm_credential_name: "mistral"
-
-  - model_name: ministral-3b
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 131072
-      supports_vision: true
-    litellm_params:
-      model: mistral/ministral-3b-2512
-      litellm_credential_name: "mistral"
-
-  # An embedding model, added 2026-11-22, in no cascade and behind no alias, for the reason given at
-  # "gemini-embedding-2" above. Paid like the rest of this section: $0.10 per million tokens in
-  # LiteLLM's price map, read that day. Its vector size is not stated by any page read, and LiteLLM's
-  # map gives none: with "drop_params" below a "dimensions" sent to it is dropped and the full vector
-  # comes back, where LiteLLM without that setting refuses the call (run 2026-11-22). Create a
-  # collection from the length of a first answer, not from a number written here.
-  - model_name: mistral-embed
-    litellm_params:
-      model: mistral/mistral-embed
-      litellm_credential_name: "mistral"
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Private-Data"]
-
-  # The embedding model of code, added 2026-11-24, in no cascade and behind no alias, for the reason given at
-  # "gemini-embedding-2" above. Paid like the rest of this section: $0.15 per million tokens per the Mistral pricing
-  # read on 2026-11-22. Its vector size is not stated on a page read: create a collection from the length of a first
-  # answer.
-  - model_name: codestral-embed
-    litellm_params:
-      model: mistral/codestral-embed
-      litellm_credential_name: "mistral"
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Private-Data"]
-
-  # Speech to text, the last slot of the "Auto-STT" cascade: the one paid member of it, as everything of this
-  # section is. "docs.mistral.ai" lists French among the languages its Voxtral transcription supports
-  # (read 2026-11-22). Its price per minute and any free tier were not found on Mistral's own pages that
-  # day, so none is stated; its API data policy was not found either.
-  - model_name: voxtral-mini-mistral
-    litellm_params:
-      model: mistral/voxtral-mini-latest
-      litellm_credential_name: "mistral"
-    model_info:
-      mode: audio_transcription
-      access_groups: ["STT", "Private-Data"]
-
-  # Voxtral text to speech, called by name and in no cascade: its id "docs.mistral.ai/models/voxtral-mini-tts-3-0"
-  # gives (read 2026-11-22). Paid like the rest of this section. LiteLLM's own source, read the same day, maps six OpenAI voice names
-  # (alloy, echo, fable, onyx, nova, shimmer) to Mistral's English voices and sends any other name on as
-  # a Mistral voice id, and Mistral's documentation says the voice sets the language, not a parameter:
-  # a caller asking for "alloy" over French text would be answered by an English voice, and a caller
-  # asking for "coral" by a voice id Mistral may not know. Its French voices have to be asked for by
-  # their own id, which a cascade shared with the Gemini members, who take the OpenAI names, cannot do: so
-  # "Auto-TTS" does not hold it, and a caller who wants a French voice of Mistral asks for this entry by name.
-  - model_name: voxtral-mini-tts-mistral
-    litellm_params:
-      model: mistral/voxtral-mini-tts-3-0
-      litellm_credential_name: "mistral"
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
+  # - model_name: codestral
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data", "Claude-Code"]
+  #     max_input_tokens: 256000
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: mistral/codestral-latest
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: codestral-2508
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data", "Claude-Code"]
+  #     max_input_tokens: 256000
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: mistral/codestral-2508
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-medium
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: mistral/mistral-medium-latest
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-small
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: mistral/mistral-small-latest
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: ministral-14b
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: mistral/ministral-14b-2512
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: ministral-8b
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: mistral/ministral-8b-2512
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: ministral-3b
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 131072
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: mistral/ministral-3b-2512
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-embed
+  #   litellm_params:
+  #     model: mistral/mistral-embed
+  #     litellm_credential_name: "mistral"
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Private-Data"]
+  #
+  # - model_name: codestral-embed
+  #   litellm_params:
+  #     model: mistral/codestral-embed
+  #     litellm_credential_name: "mistral"
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Private-Data"]
+  #
+  # - model_name: voxtral-mini-mistral
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-latest
+  #     litellm_credential_name: "mistral"
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #
+  # - model_name: voxtral-mini-tts-mistral
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-tts-3-0
+  #     litellm_credential_name: "mistral"
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
 
   # Looked at on 2026-11-02 and turned down (#305).
   # drift-ignore: mistral/labs-leanstral-1-5 -- an experimental Labs model for Lean 4 formal proofs, scheduled to retire on 2026-09-30 per "docs.mistral.ai/getting-started/changelog" (read 2026-11-02); the catalogue still listed it that day
 
-{% endif %}
   # ============================================================================
   # Cerebras & Groq (LPU / WSE inference)
   # ============================================================================
@@ -915,7 +881,7 @@ model_list:
   # bank card is now required and nothing stays free. The FAQ of "inference-docs.cerebras.ai/support/
   # rate-limits", same date: "New accounts receive $5 in free credits after adding a verified payment
   # method. These credits expire 30 days after they're granted." -- and to "Is there a permanently
-  # free tier?", "No." Routing to them again as a paid tail, the way DeepSeek is (#101), is
+  # free tier?", "No." Routing to them again as a paid tail is
   # uncommenting these entries and putting their names back into the cascades. "qwen-3.8-27b" is
   # Cerebras' own hyphenated spelling, distinct from Groq's "qwen3.8-27b" below.
   # - model_name: gpt-oss-120b-cerebras
@@ -1102,42 +1068,36 @@ model_list:
   # Looked at on 2026-11-21 and turned down: the drift report stops listing this id.
   # drift-ignore: sambanova/GLM-5.3 -- no free tier: "api.sambanova.ai/v1/models" prices it per token ($2.80 in / $8.80 out per million), the Free Tier rows of "docs.sambanova.ai/docs/en/models/rate-limits" name only gpt-oss-120b and gemma-4-31B-it, and the Free plan of "cloud.sambanova.ai/plans" still reads "Add a payment method and purchase credits to run your first requests" with "signupCredits":false (all read 2026-11-21)
 
-{% if has.DeepSeek %}
   # ============================================================================
-  # DeepSeek (direct API, #101) -- PAID, like Mistral above, unlike everything else here.
-  # DeepSeek's own API has no persistent free tier: calls are metered against a prepaid balance, not
-  # a developer quota. Placed last in every cascade it appears in (below), after every free option.
-  # The balance is not tied to a bank card: "api-docs.deepseek.com/faq" ("How to Top Up?", checked
-  # 2026-09-27) takes "PayPal, bank card, Alipay, or WeChat Pay".
+  # DeepSeek (direct API) -- not routed to: it has no free access, only a prepaid balance.
   #
-  # A first-class LiteLLM provider: no "api_base" to give, it already knows "api.deepseek.com".
+  # Called through the deployed gateway on 2026-11-29 with one message per entry, it answered 402
+  # "Insufficient Balance". "api-docs.deepseek.com/quick_start/pricing" (read the same day) bills both models
+  # per token and names no free model, and its fees come out of "your topped-up balance or granted balance".
+  # The key stays given, so that the drift run keeps reading the catalogue and proposes a model the day one is
+  # free; an entry is put back, with its place in the cascades, then. They could join "Auto-Paid" once an
+  # account is funded.
+  # ============================================================================
+  # - model_name: deepseek-v4-pro-direct
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+  #     max_input_tokens: 1048576
+  #     max_output_tokens: 393216
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: deepseek/deepseek-v4-pro
+  #     litellm_credential_name: "deepseek"
   #
-  # ! Verified 2026-09-13 directly against "api-docs.deepseek.com": DeepSeek renamed its models twice
-  # in 2026 (the legacy "deepseek-chat"/"deepseek-reasoner" retired 2026-07-24, then the interim
-  # "deepseek-v4-flash" retired 2026-09-10), so the identifiers below are the CURRENT ones, not
-  # necessarily the ones a search turns up. No extinction announced for either as of this date;
-  # DeepSeek has committed to keep serving "deepseek-v4-pro" past 2026-09-14.
-  - model_name: deepseek-v4-pro-direct
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
-      max_input_tokens: 1048576
-      max_output_tokens: 393216
-      supports_vision: false
-    litellm_params:
-      model: deepseek/deepseek-v4-pro
-      litellm_credential_name: "deepseek"
+  # - model_name: deepseek-flash-direct
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #     max_input_tokens: 1048576
+  #     max_output_tokens: 393216
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: deepseek/deepseek-flash
+  #     litellm_credential_name: "deepseek"
 
-  - model_name: deepseek-flash-direct
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 393216
-      supports_vision: true
-    litellm_params:
-      model: deepseek/deepseek-flash
-      litellm_credential_name: "deepseek"
-
-{% endif %}
 {% if has.OpenRouter %}
   # ============================================================================
   # OpenRouter (":free" entries only)
@@ -3670,8 +3630,8 @@ model_list:
       model: vercel_ai_gateway/zai/glm-4.7
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Artificial Analysis index 4.6, 26.8 s (read 2026-11-21). The paid entry of the same model, "mistral-medium", is in
-  # no cascade.
+  # Artificial Analysis index 4.6, 26.8 s (read 2026-11-21). Mistral's own entry of the same model is paid and
+  # commented out.
   - model_name: mistral-medium-3-5-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -7089,13 +7049,12 @@ router_settings:
     # group that no longer existed; "check_LiteLLM_account_isolation.py" now refuses a fallback to an
     # undeclared name (its rule 5).
     #
-    # Cost enters the ranking through Mistral and DeepSeek direct, the paid providers these routers hold, which
-    # rank after every free entry, Mistral first. Anthropic's models, paid from a credit, are in "Auto-Paid" alone.
+    # No paid entry is in these routers: Mistral and DeepSeek direct, which have no free access, are commented out
+    # above, and Anthropic's models, paid from a credit, are in "Auto-Paid" alone.
 
     # 1. PRO -- pure reasoning, multi-step logic, architecture.
     # Requesty's two Nemotron entries sit right behind their OpenRouter twins.
-    # Priority: Google -> OpenRouter heavy -> DeepSeek direct (paid -- last resort before the fully
-    # free OmniRoute) -> OmniRoute. NVIDIA's entries sit among the Google ones by their index, except its three
+    # Priority: Google -> OpenRouter heavy -> OmniRoute. NVIDIA's entries sit among the Google ones by their index, except its three
     # Nemotron entries, each right behind the last of its keyed twins. Kilo's entries sit behind their keyed
     # twins, ahead of the paid ones; "beam-kilo" has no twin and is ahead of the Nemotron entries, for the
     # reason given with it. "hy4-flash-cent-ai", which no figure places, closes the free members, behind Kilo's
@@ -7157,8 +7116,6 @@ router_settings:
         - nemotron-ultra-vercel
 {% endif %}
         - nemotron-ultra-kilo
-{% if has.Mistral %}
-{% endif %}
 {% if has.OpenRouter %}
         - nemotron-reasoning-free
 {% endif %}
@@ -7185,16 +7142,12 @@ router_settings:
         - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
         - gpt-oss-120b-ovh
-{% if has.DeepSeek %}
-        - deepseek-v4-pro-direct
-{% endif %}
         - omniroute-free-reasoning
 {% endfilter %}
 {% endif %}
 
     # 2. FLASH -- balanced daily driver.
-    # Priority: Google Flash (1M) -> LPU (Groq) -> OpenRouter -> Mistral (paid) -> DeepSeek direct
-    # (paid -- last resort before the fully free OmniRoute) -> OmniRoute. Entries sit with their
+    # Priority: Google Flash (1M) -> LPU (Groq) -> OpenRouter -> OmniRoute. Entries sit with their
     # twin rather than with their provider: "gemma-4-31b-gemini" (Google) right ahead of
     # "gemma-4-31b-free" -- the same model through a second quota, ranked where the model ranks, and
     # the OpenRouter one second because its quota is the daily count all ":free" entries share. NVIDIA's
@@ -7399,15 +7352,6 @@ router_settings:
         - qwen3-6-35b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
-{% if has.Mistral %}
-        - mistral-medium
-        - mistral-small
-        - ministral-14b
-        - ministral-8b
-{% endif %}
-{% if has.DeepSeek %}
-        - deepseek-flash-direct
-{% endif %}
         - omniroute-free-auto
 {% endfilter %}
 {% endif %}
@@ -7419,8 +7363,8 @@ router_settings:
     # place (a level nobody verified, no record) follow in their old order, and the entries that draw on the
     # quota of a member of "Auto-Pro" or "Auto-Flash" come last, so as not to eat it: "gemini-3-8-flash-low" and
     # "gemini-4-hydrogen-low" are the same Google models as those routers' heads, with 20 requests a day each
-    # against 500 for a Flash-Lite, and "qwen3-8-27b-groq" and "hy4-flash-cent-ai" are the entries of "Auto-Flash" itself. The paid
-    # "ministral-3b" comes last of the keyed members and the keyless "omniroute-free-fast", OmniRoute's latency-first route, closes the cascade. Where a twin exists, the OpenRouter entry stands ahead of the
+    # against 500 for a Flash-Lite, and "qwen3-8-27b-groq" and "hy4-flash-cent-ai" are the entries of "Auto-Flash" itself. The keyless
+    # "omniroute-free-fast", OmniRoute's latency-first route, closes the cascade of the keyed members. Where a twin exists, the OpenRouter entry stands ahead of the
     # entries of Requesty, of NVIDIA and of Kilo, in that order, and the Cloudflare twins
     # ("gpt-oss-20b-cloudflare", "gemma-4-26b-cloudflare") sit right behind the last slot of theirs. Each entry of
     # Cloudflare's anonymous AI Playground ("omniroute-cfp-*"), the same model as a Cloudflare one with no account,
@@ -7573,9 +7517,6 @@ router_settings:
 {% if has.Cent_AI %}
         - hy4-flash-cent-ai
 {% endif %}
-{% if has.Mistral %}
-        - ministral-3b
-{% endif %}
         - omniroute-free-fast
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
@@ -7585,13 +7526,8 @@ router_settings:
 
     # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models.
     # Ranked by coding-specific benchmarks (SWE-bench Pro, Aider polyglot, LiveCodeBench) rather than
-    # general intelligence -- measured 2026-09-13, sources in the model_list comments above. This is
-    # why "codestral" -- Mistral's own dedicated code model -- sits near the bottom rather than the
-    # top: no current coding-benchmark placement could be found for it (a weak predecessor proxy). Its
-    # sibling "mistral-code-agent" is gone from this cascade entirely, not just reordered: #112 found no
-    # evidence "mistral-code-agent-latest" was ever a currently published Mistral model id.
-    # Priority: syntax/code specialists, Mistral's among them (paid) -> DeepSeek direct (paid -- last
-    # resort before the fully free OmniRoute) -> OmniRoute. NVIDIA's entries follow Gemini 3.8 Flash, where the
+    # general intelligence -- measured 2026-09-13, sources in the model_list comments above.
+    # Priority: free models by coding figures -> OmniRoute. NVIDIA's entries follow Gemini 3.8 Flash, where the
     # figures read 2026-11-21 put them, and "laguna-xs-2-1-nvidia", which no figure places, closes its free
     # members. "glm-4-7-flash-cloudflare" and "glm-4-7-flash-zai" close the free members, behind it and ahead
     # of the paid ones: none of the figures this ranking reads measures them, and "omniroute-cfp-glm-4-7-flash", the
@@ -7652,14 +7588,7 @@ router_settings:
 {% endif %}
         - qwen3-6-35b-ovh
         - laguna-xs-2-1-ovh
-{% if has.Mistral %}
-        - codestral
-        - codestral-2508
-{% endif %}
 {% if has.OpenRouter %}
-{% endif %}
-{% if has.DeepSeek %}
-        - deepseek-v4-pro-direct
 {% endif %}
         - omniroute-free-code
 {% endfilter %}
@@ -7672,8 +7601,7 @@ router_settings:
     # either, and nor do OmniRoute's entries that name a model ("omniroute-cfp-glm-4-7-flash") or OVHcloud's keyless
     # entries, whose two requests per minute are no footing for an agent: the
     # router is reserved for keyed providers. "check_compose_template.py" holds the two cascades to this. Excludes models with no
-    # structured tool support (e.g. mistral-vibe-cli). DeepSeek direct is last: its
-    # models support tool calls, but it is the only paid provider in this cascade. This is what the
+    # structured tool support (e.g. mistral-vibe-cli). This is what the
     # Claude Code agent asks for: whatever it resolves to must never be an Anthropic model reached through
     # a subscription's own login, and never an entry of "Auto-Paid", whose credit does not cover Claude Code.
 {% if head['claude-code'] %}
@@ -7724,13 +7652,6 @@ router_settings:
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
 {% endif %}
-{% if has.Mistral %}
-        - codestral
-        - codestral-2508
-{% endif %}
-{% if has.DeepSeek %}
-        - deepseek-v4-pro-direct
-{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -7739,7 +7660,8 @@ router_settings:
     # ("console.groq.com/docs/speech-to-text", read 2026-11-22): "whisper-large-v3", then
     # "whisper-large-v3-turbo", which has its own quota and a higher rate. Gemini's free transcription
     # model comes next, ahead of the paid one because it costs nothing, behind Groq because of what its
-    # free tier does with the audio (see its entry above). Mistral's Voxtral is last because it is paid.
+    # free tier does with the audio (see its entry above).
+    # Mistral's Voxtral is not routed, being paid (see its commented entry).
 {% if head['stt'] %}
 {% filter replace('    - Auto-STT:\n        - ' ~ head['stt'] ~ '\n', '    - Auto-STT: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-STT:
@@ -7750,9 +7672,6 @@ router_settings:
 {% if has.Gemini %}
         - gemini-3-5-transcribe
 {% endif %}
-{% if has.Mistral %}
-        - voxtral-mini-mistral
-{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -7761,8 +7680,8 @@ router_settings:
     # first and the lite one second, which is a model of its own and so, if Google counts the quota per
     # model (not checked), one that answers when the first is refused for quota. A text model never
     # belongs here and a speech model never belongs in a text cascade: "check_compose_template.py" holds
-    # both, through "model_info.mode". Mistral's Voxtral is called by its entry's name and held by no cascade, for the reason given
-    # above its entry. LiteLLM's own source, read 2026-11-22, applies "fallbacks" and
+    # both, through "model_info.mode". Mistral's Voxtral speech model is commented out, being paid, and was held by no cascade,
+    # for the reason given above its entry. LiteLLM's own source, read 2026-11-22, applies "fallbacks" and
     # "model_group_alias" to /audio/speech as it does to chat, and a "response_format" other than "wav"
     # and "pcm", which Gemini cannot produce, is refused before any request leaves, so by both members alike.
 {% if head['tts'] %}

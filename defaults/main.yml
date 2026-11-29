@@ -319,13 +319,13 @@ Artificial_Intelligence_Redis_memory_limit: false
 # not from that account's "/ui" login, which cannot add a model (see
 # "Artificial_Intelligence_LiteLLM_internal_users" above).
 Artificial_Intelligence_LiteLLM_Gemini_API_key: ""
+# Mistral is PAID and not routed: its API has no free access, so every entry is commented out in
+# LiteLLM_config.yaml.j2. The key stays accepted so that the drift run keeps reading its catalogue.
 Artificial_Intelligence_LiteLLM_Mistral_API_key: ""
 Artificial_Intelligence_LiteLLM_Groq_API_key: ""
 Artificial_Intelligence_LiteLLM_OpenRouter_API_key: ""
-# DeepSeek is PAID, like Mistral above: its own API has no persistent free tier, unlike every other
-# entry above. "deepseek-r1-github" (LiteLLM_config.yaml.j2, via GitHub Models) used to be
-# a different route to a different catalogue, unaffected either way -- GitHub Models itself has since
-# been retired (#109), so that route is gone too, not merely unaffected.
+# DeepSeek is PAID and not routed, like Mistral above: its own API has no free tier, so its entries are
+# commented out in LiteLLM_config.yaml.j2 and the key stays accepted for the drift run.
 Artificial_Intelligence_LiteLLM_DeepSeek_API_key: ""
 # Cloudflare Workers AI is free up to a daily allowance of 10,000 "neurons", the unit it meters every model
 # in, shared by all the Cloudflare models of the account together. The API token goes in this variable and

@@ -211,9 +211,8 @@ pas un fichier), ni `configs.content` (que `docker stack` refuse).
 
 `LiteLLM_config.yaml.j2` porte désormais le `model_list` réel du compte de la passerelle -- ses entrées actives, à
 travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Voyage AI (vecteurs et reclassement seulement), AxForge et OmniRoute en
-dernier recours -- repris de son propre POC fonctionnel plutôt que ré-inventé. DeepSeek s'y ajoute en accès direct, payant
-comme Mistral : placé en dernier recours dans chaque cascade où il apparaît, juste
-avant OmniRoute, qui reste le seul vraiment gratuit. La liste suit la règle du mainteneur
+dernier recours -- repris de son propre POC fonctionnel plutôt que ré-inventé. DeepSeek s'y ajoute en accès direct, mais ses
+entrées, comme celles de Mistral, sont commentées : l'un et l'autre sont payants et ne sont routés nulle part. La liste suit la règle du mainteneur
 (`CLAUDE.md`, « The model list keeps only what can be called ») : un modèle retiré par son fournisseur
 est supprimé, un modèle servi mais payant, derrière un contrat ou impossible à appeler reste commenté avec sa raison, tout modèle gratuit servi est routé, un nouveau
 modèle est ajouté. Chez un fournisseur dont le quota est commun à tous ses modèles (un crédit, un solde, un compte ou une adresse IP), seule la
@@ -225,8 +224,7 @@ GitHub Models, fermé par GitHub le 2026-07-30, est supprimé et non plus archiv
 plus de palier gratuit permanent (5 $ de crédit après ajout d'un moyen de paiement, expirés au bout
 de 30 jours), ses deux modèles sont donc commentés comme ceux de SambaNova, et sa clé, restée une
 variable facultative, n'est plus lue par aucune entrée active ; Mistral n'a plus de palier gratuit pour
-l'API (le mode « Free » ne couvre que Vibe et Studio, vérifié le 2026-11-21) : il est payant et placé
-après tous les gratuits. Les entrées `:free` d'OpenRouter
+l'API (le mode « Free » ne couvre que Vibe et Studio, vérifié le 2026-11-21, et l'appel mesuré le 2026-11-29 répond 402) : ses entrées, comme celles de DeepSeek (402 « Insufficient Balance » le même jour), sont commentées, la clé restant donnée pour la veille de modèles. Les entrées `:free` d'OpenRouter
 partagent une seule limite pour tout le compte : 20 requêtes par minute et 50 par jour, 1000 une fois
 10 crédits achetés.
 
@@ -342,7 +340,7 @@ Les entrées d'embeddings, de transcription, de synthèse vocale, de décision e
 
 Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Voyage AI, AxForge), et échoue en les
 nommant toutes quand aucune n'est renseignée. Chaque personne choisit son fournisseur : le rôle n'impose ni
-Mistral ni DeepSeek, qui sont payants, à qui n'en veut pas. Un fournisseur sans clé n'a **aucune entrée** dans
+Mistral ni DeepSeek, dont les entrées payantes ne sont pas routées, à qui n'en veut pas. Un fournisseur sans clé n'a **aucune entrée** dans
 `LiteLLM_config.yaml.j2` et aucun emplacement dans les cascades : un modèle listé sans clé échouerait à chaque
 requête qui le traverse, avant de passer le relais, et s'afficherait dans LibreChat sans jamais répondre.
 
@@ -361,7 +359,7 @@ donc LibreChat les propose toujours. À connaître :
   parmi ses fournisseurs, et sa documentation dit qu'un fournisseur gratuit peut émuler les appels d'outils depuis le
   prompt ou les ignorer, donc rien ne garantit ni les outils ni le contexte, pas plus pour le modèle que le Playground de
   Cloudflare sert sous le nom d'une page qui les annonce. `check_compose_template.py` tient les deux listes à cette égalité. Elle ne
-  contient donc que des modèles de Gemini, Groq, NVIDIA, Cloudflare, Z AI, Mistral et DeepSeek : c'est ce qui y a été retenu, pas un
+  contient donc que des modèles de Gemini, Groq, NVIDIA, Cloudflare, Z AI : c'est ce qui y a été retenu, pas un
   constat que les autres fournisseurs n'en ont aucun qui convienne. Sans l'une de ces clés l'agent n'a aucun
   modèle, et le rôle refuse ce déploiement, sauf si l'agent est éteint
   (`Artificial_Intelligence_Claude_code_enabled: false`) ou demande un autre routeur
@@ -469,7 +467,7 @@ Un client qui ne veut pas choisir son routeur (LibreChat en laisse le choix à l
 
 ### La transcription de la parole : le routeur `Auto-STT`
 
-Un client qui envoie de l'audio à `/v1/audio/transcriptions` demande le modèle `Auto-STT`, qui est un alias comme `Auto-Pro` ou `Auto-Flash` : celui de la tête de sa cascade dont le fournisseur a une clé, et rien du tout quand aucun membre n'a de clé. La cascade est `whisper-large-v3-groq`, puis `whisper-large-v3-turbo-groq`, puis `gemini-3-5-transcribe`, puis `voxtral-mini-mistral` en dernier recours payant. Ses entrées portent `model_info.mode: audio_transcription`, et `check_compose_template.py` refuse une cascade `Auto-STT` qui contient un modèle d'un autre mode, une cascade de texte qui contient un modèle audio, un `Auto-STT` servi sans clé de Groq, de Gemini ni de Mistral et un alias qui n'est pas la tête de sa cascade. Aucune variable n'est ajoutée : les clés sont celles de Groq, de Gemini et de Mistral.
+Un client qui envoie de l'audio à `/v1/audio/transcriptions` demande le modèle `Auto-STT`, qui est un alias comme `Auto-Pro` ou `Auto-Flash` : celui de la tête de sa cascade dont le fournisseur a une clé, et rien du tout quand aucun membre n'a de clé. La cascade est `whisper-large-v3-groq`, puis `whisper-large-v3-turbo-groq`, puis `gemini-3-5-transcribe`. Ses entrées portent `model_info.mode: audio_transcription`, et `check_compose_template.py` refuse une cascade `Auto-STT` qui contient un modèle d'un autre mode, une cascade de texte qui contient un modèle audio, un `Auto-STT` servi sans clé de Groq ni de Gemini et un alias qui n'est pas la tête de sa cascade. Aucune variable n'est ajoutée : les clés sont celles de Groq et de Gemini.
 
 L'ordre n'est classé par aucun script et ne répond à aucun contrat : il est décidé à la main, par le taux d'erreur sur les mots que Groq publie sur sa page « Speech to Text » (10,3 % pour `whisper-large-v3`, 12 % pour `whisper-large-v3-turbo`, relue le 2026-11-22), le modèle payant passant après les trois gratuits, et celui de Google après ceux de Groq à cause de ce que son palier gratuit fait de l'audio (voir le groupe 1). Les deux modèles de Groq sont deux entrées pour que chacun ait son propre quota. Le code de LiteLLM a été lu pour s'assurer que le routeur applique les cascades de repli et les alias de groupe aux appels de transcription comme à ceux de chat : la route `/audio/transcriptions` appelle `atranscription`, qui passe par la même marche de repli que `aembedding` et `aspeech`, sous le nom demandé.
 
@@ -482,7 +480,7 @@ L'ordre n'est classé par aucun script et ne répond à aucun contrat : il est d
 | --- | --- | --- | --- |
 | ![Groq][badge-Groq] Groq (`whisper-large-v3`, `whisper-large-v3-turbo`) | Palier gratuit, route compatible OpenAI, `groq/whisper-large-v3` dans LiteLLM | 25 Mo par fichier en gratuit, 100 Mo en payant, durée minimale facturée de 10 secondes ; limites par organisation. Ne conserve pas les données d'inférence par défaut, journaux jusqu'à 30 jours pour la fiabilité et les abus ; entraînement : non indiqué | Routé, têtes de la cascade, `whisper-large-v3` d'abord |
 | ![Gemini][badge-Gemini] Google Gemini (`gemini-3.5-transcribe`) | Gratuit sur le palier gratuit, `gemini/gemini-3.5-transcribe` dans LiteLLM ; clé déjà donnée | 3 requêtes par minute, 10 K jetons par minute et 25 requêtes par jour (voir [« Gemini : conditions et quotas du palier gratuit »](PROVIDERS.md#gemini--conditions-et-quotas-du-palier-gratuit)). **Hors de l'EEE, de la Suisse et du Royaume-Uni, le palier gratuit sert à améliorer les produits de Google et des relecteurs humains peuvent lire les entrées et sorties, ce qu'un enregistrement portant la voix de tiers ne supporte pas** | Routé en troisième, sur l'autorisation du mainteneur du 2026-11-22, qui accepte ce coût ; un appelant qui ne peut pas l'accepter ne donne pas de clé Gemini à une passerelle qui sert `Auto-STT` |
-| ![Mistral][badge-Mistral] Mistral (Voxtral) | Aucune pour l'API (voir le groupe 1 du [registre des fournisseurs](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés)) ; `mistral/voxtral-mini-latest` dans LiteLLM ; le français figure parmi les langues de la documentation | Prix par minute et politique sur les données de l'API : non trouvés | Routé en dernier, payant, comme Mistral dans les cascades de texte |
+| ![Mistral][badge-Mistral] Mistral (Voxtral) | Aucune pour l'API (voir le groupe 1 du [registre des fournisseurs](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés)) ; `mistral/voxtral-mini-latest` dans LiteLLM ; le français figure parmi les langues de la documentation | Prix par minute et politique sur les données de l'API : non trouvés | Non routé : `voxtral-mini-mistral` est commenté, payant comme tout Mistral |
 | ![OVHcloud][badge-OVHcloud] OVHcloud AI Endpoints (`whisper-large-v3`, `whisper-large-v3-turbo`) | Dans le catalogue sans clé, à 0 (lu le 2026-11-24) ; route compatible OpenAI `/audio/transcriptions`, fournisseur `openai/` de LiteLLM avec un `api_base` | Aucune limite lue ; les appels de la session ont tous répondu « API rate limit exceeded », ce qui ne dit rien du modèle | Entrées `whisper-large-v3-ovh` et `whisper-large-v3-turbo-ovh` appelées par leur nom, **non essayées** ; pas dans `Auto-STT`, qui n'existe que lorsqu'un fournisseur à clé y répond |
 
 **Groupe 2 -- à ajouter.**
@@ -531,7 +529,7 @@ Les trois modèles de préversion plus anciens ne sont pas routés : la page « 
 - Les noms de voix d'OpenAI `alloy`, `ash`, `ballad`, `cedar`, `coral`, `echo`, `fable`, `marin`, `onyx`, `sage`, `shimmer` et `verse` sont traduits en voix Gemini. **`nova` ne l'est pas** : LiteLLM le transmet tel quel, et ce n'est pas un nom de voix Gemini. Un nom de voix Gemini (`Kore`, `Puck`, `Sulafat`...) passe directement. La page « Speech » en liste trente, avec un descripteur de style et sans genre.
 - Aucune voix masculine française n'est établie ici : ni la page de Gemini ni celle de Mistral n'en donne.
 
-**Mistral Voxtral est appelé par son nom et n'est pas dans la cascade.** LiteLLM traduit six noms d'OpenAI vers des voix **anglaises** de Mistral et transmet les autres tels quels comme identifiants de voix Mistral, et la langue se règle par la voix, non par un paramètre : un appelant qui demande `alloy` pour du texte français serait lu par une voix anglaise. Ses voix françaises (quatre, toutes féminines : Marie, Manon, Lea, Camille) se demandent par leur propre identifiant, ce qu'une cascade partagée avec Gemini ne permet pas. L'entrée `voxtral-mini-tts-mistral` est active dans `LiteLLM_config.yaml.j2`, hors de toute cascade, avec cette raison.
+**Mistral Voxtral n'est pas routé.** LiteLLM traduit six noms d'OpenAI vers des voix **anglaises** de Mistral et transmet les autres tels quels comme identifiants de voix Mistral, et la langue se règle par la voix, non par un paramètre : un appelant qui demande `alloy` pour du texte français serait lu par une voix anglaise. Ses voix françaises (quatre, toutes féminines : Marie, Manon, Lea, Camille) se demandent par leur propre identifiant, ce qu'une cascade partagée avec Gemini ne permet pas. L'entrée `voxtral-mini-tts-mistral` est commentée dans `LiteLLM_config.yaml.j2`, payante comme tout Mistral ; si elle revenait, elle resterait hors de toute cascade, pour cette raison.
 
 **Les données.** Le palier gratuit de l'API Gemini n'est pas fait pour du texte sensible : hors de l'EEE, de la Suisse et du Royaume-Uni, le contenu sert à améliorer les produits de Google (voir [« Gemini : conditions et quotas du palier gratuit »](PROVIDERS.md#gemini--conditions-et-quotas-du-palier-gratuit)). Un texte qu'on ne veut pas voir réutilisé ne passe pas par `Auto-TTS` avec une clé du palier gratuit. Le quota de ces deux modèles est de 10 requêtes par jour chacun.
 
@@ -542,7 +540,7 @@ Les trois modèles de préversion plus anciens ne sont pas routés : la page « 
 | Fournisseur | Offre gratuite | Limites | Verdict |
 | --- | --- | --- | --- |
 | ![Gemini][badge-Gemini] Google Gemini API | Quota des services non payants, « free of charge with generous limits » d'après la page des tarifs ; 10 requêtes par jour et par modèle de synthèse | Format WAV ou PCM seulement ; deux voix par conversation au plus ; contenu réutilisé par Google sur le palier gratuit hors de l'EEE, de la Suisse et du Royaume-Uni | Routé, `gemini-3.8-flash-tts` puis `gemini-3.8-flash-lite-tts` |
-| Mistral Voxtral | Aucune : la clé du dépôt est payante, le prix à la minute et un palier d'essai n'ont pas été trouvés | Sortie mp3, wav, pcm, flac ou opus ; la langue se règle par la voix ; quatre voix françaises, toutes féminines | Routé par son nom, hors de `Auto-TTS` : les noms de voix d'OpenAI y donnent des voix anglaises, les voix françaises se demandent par leur identifiant (payant, comme tout Mistral) |
+| Mistral Voxtral | Aucune : la clé du dépôt est payante, le prix à la minute et un palier d'essai n'ont pas été trouvés | Sortie mp3, wav, pcm, flac ou opus ; la langue se règle par la voix ; quatre voix françaises, toutes féminines | Non routé, payant : l'entrée est commentée ; elle resterait hors de `Auto-TTS`, car les noms de voix d'OpenAI y donnent des voix anglaises et les voix françaises se demandent par leur identifiant |
 | ![Groq][badge-Groq] Groq (Orpheus) | Palier gratuit : 10 requêtes par minute, 100 par jour et 3,6 K jetons par jour pour l'anglais et pour l'arabe (saoudien), d'après la page des limites lue le 2026-11-24 ; les deux sont des modèles en préversion | Pas de français ; la route `/audio/speech` de ces identifiants par le fournisseur `groq/` de LiteLLM n'est confirmée par aucune page lue | Routé par son nom (`orpheus-v1-english-groq`, `orpheus-arabic-saudi-groq`), **non essayé**, hors de `Auto-TTS` qui demande du français |
 | ![OVHcloud][badge-OVHcloud] OVHcloud AI Endpoints (`nvr-tts-*`) | Dans le catalogue sans clé, à 0 : quatre voix NVIDIA Riva, en anglais, espagnol, italien et allemand (lu le 2026-11-24) | Pas de français ; les appels de la session ont tous répondu « API rate limit exceeded » | Routé par son nom, **non essayé**, hors de `Auto-TTS` |
 
@@ -722,7 +720,7 @@ Cette section dit, pour cinq capacités qui n'ont pas de routeur, ce qui a été
 
 ### Les modèles d'embeddings, et pourquoi il n'y a ni routeur ni repli pour eux
 
-Les entrées du `model_list` qui sont des modèles d'embeddings (`model_info.mode: embedding`) sont appelées par leur propre nom sur `/v1/embeddings` : `gemini-embedding-2` (rendue avec la clé Gemini), `mistral-embed` et `codestral-embed` (clé Mistral), les entrées `*-cloudflare` (clé et identifiant de compte Cloudflare), les entrées `*-nvidia` (clé NVIDIA) et les entrées `*-ovh` (sans clé) et `nemotron-3-embed-1b-free`, `nemotron-3-5-embed-1b-free` et `nemotron-3-5-embed-8b-free` (clé OpenRouter). Aucune n'est dans une cascade, aucune n'a d'alias : un embedding n'a pas de « routeur » comme `Auto-Flash` ou `Auto-Code`.
+Les entrées du `model_list` qui sont des modèles d'embeddings (`model_info.mode: embedding`) sont appelées par leur propre nom sur `/v1/embeddings` : `gemini-embedding-2` (rendue avec la clé Gemini), les entrées `*-cloudflare` (clé et identifiant de compte Cloudflare), les entrées `*-nvidia` (clé NVIDIA) et les entrées `*-ovh` (sans clé) et `nemotron-3-embed-1b-free`, `nemotron-3-5-embed-1b-free` et `nemotron-3-5-embed-8b-free` (clé OpenRouter). Aucune n'est dans une cascade, aucune n'a d'alias : un embedding n'a pas de « routeur » comme `Auto-Flash` ou `Auto-Code`.
 
 **Pourquoi.** Les vecteurs de deux modèles ne sont pas comparables entre eux, même à dimensions égales. Un repli d'un modèle vers un autre, ou un alias qui désignerait un modèle différent selon les clés données, ferait changer silencieusement d'espace vectoriel : les nouvelles requêtes seraient comparées à une collection remplie par l'ancien modèle, et rien n'échouerait pour le dire. LiteLLM applique bien les replis à un appel d'embeddings (lu dans son code le 2026-11-22), donc le seul moyen sûr est de n'en déclarer aucun. `check_compose_template.py` le tient : dans chaque rendu, une entrée `mode: embedding` n'est ni membre d'une cascade, ni clé d'une cascade, ni cible ou nom d'un alias.
 
@@ -737,13 +735,11 @@ Les entrées du `model_list` qui sont des modèles d'embeddings (`model_info.mod
 | `bge-m3-cloudflare` | Non lue sur les deux pages de Cloudflare : créer la collection d'après la longueur du premier vecteur reçu | Contexte de 60 000 jetons, multilingue, rétention zéro. Gratuit dans l'allocation quotidienne de 10 000 neurons (environ 9,3 millions de jetons, **déduit** de la note de la page des tarifs), mais **appelé par le point d'accès compatible OpenAI**, car le fournisseur `cloudflare/` de LiteLLM n'a pas de route d'embeddings : l'entrée est `openai/@cf/baai/bge-m3`, et son `api_base` est lu en entier dans `CLOUDFLARE_EMBEDDINGS_API_BASE`, que le rôle construit depuis l'identifiant du compte. Aucun appel réel n'a été essayé |
 | `nemotron-3-embed-1b-free` | Non lue sur une page : créer la collection d'après la longueur du premier vecteur reçu | Texte seul, 4 096 jetons par entrée ; gratuit, mais sans garantie de durée ni de disponibilité, et pas pour des documents privés (voir le registre) |
 | `nemotron-3-5-embed-1b-free`, `nemotron-3-5-embed-8b-free` | Non lue sur une page : créer la collection d'après la longueur du premier vecteur reçu ; les espaces des trois modèles Nemotron ne sont pas à supposer compatibles | Multilingues, 32 768 jetons par entrée, texte et images de pages (l'entrée n'essaie que le texte) ; gratuits, pas pour des documents privés |
-| `mistral-embed` | Fixe, **non lue sur une page** : créer la collection d'après la longueur du premier vecteur reçu | La passerelle règle `drop_params: true` : un `dimensions` envoyé à ce modèle est ignoré sans erreur et le vecteur complet revient, alors que LiteLLM seul refuse l'appel |
 | `embeddinggemma-2-cloudflare` | 768 par défaut, `dimensions` accepté jusqu'à 128 (page du modèle, lue le 2026-11-24) | Multimodal (texte, images, vidéo, audio), 8 192 jetons ; 154 neurons le million de jetons, le moins cher de Cloudflare |
 | `bge-small-en-v1-5-cloudflare`, `bge-base-en-v1-5-cloudflare`, `bge-large-en-v1-5-cloudflare` | 384, 768 et 1 024 (pages des modèles, lues le 2026-11-24) | Anglais, 512 jetons par entrée ; 1 841, 6 058 et 18 582 neurons le million de jetons |
 | `qwen3-embedding-0-6b-cloudflare`, `plamo-embedding-1b-cloudflare` | Non lue sur les pages : créer la collection d'après la longueur du premier vecteur reçu | 8 192 jetons pour le premier ; 1 075 et 1 689 neurons le million de jetons |
 | `bge-m3-ovh`, `bge-multilingual-gemma2-ovh`, `qwen3-embedding-8b-ovh` | 1 024, 3 584 et 4 096, mesurées par un appel sans clé le 2026-11-24 | 2 requêtes par minute par adresse IP et par modèle, comme tout OVHcloud |
 | Les entrées `*-nvidia` | Non lue : créer la collection d'après la longueur du premier vecteur reçu | Ces modèles de recherche demandent un paramètre `input_type` (`query` ou `passage`), que l'appelant donne ; `nvclip-nvidia` vectorise texte et images dans un même espace |
-| `codestral-embed` | Non lue sur une page : créer la collection d'après la longueur du premier vecteur reçu | Payant (0,15 $ le million de jetons), fait pour le code |
 
 </details>
 
