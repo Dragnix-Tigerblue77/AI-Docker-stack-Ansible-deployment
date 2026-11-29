@@ -97,6 +97,7 @@ and Jinja2, since the drift script is imported to compare its build with the ste
 """
 
 import base64
+import functools
 import hashlib
 import importlib.util
 import json
@@ -982,12 +983,28 @@ def builder_scenarios(real, drift):
     return out
 
 
+# What the drift script builds for a scenario, and whether it reads back, depends on the scenario alone and never
+# on the builder or the step played beside it: it is worked out once, for every break of them the selftest plays,
+# instead of once per break.
+SCRIPT_VERDICTS = {}
+
+
+def script_verdict(drift, base, date, kind, items):
+    """(text, why the script refused it, why the text does not read back) of the drift script's own build of a
+    builder scenario; the last is None when the build was refused or reads back."""
+    key = (base, date, kind, json.dumps(items, sort_keys=True))
+    if key not in SCRIPT_VERDICTS:
+        text, problem = drift.build_additions(base, date, kind, items)
+        SCRIPT_VERDICTS[key] = (text, problem, None if problem is not None else drift.addition_problem(base, text, items))
+    return SCRIPT_VERDICTS[key]
+
+
 def judge_builder(cases, results, drift):
     """[(name, why)] of the builder scenarios that went wrong, the script's build_additions judged on
     each beside the step's."""
     wrong = []
     for (name, base, date, kind, items, expected), got in zip(cases, results):
-        text, problem = drift.build_additions(base, date, kind, items)
+        text, problem, read_back = script_verdict(drift, base, date, kind, items)
         if expected is None:
             if "problem" in got:
                 wrong.append((name, "the step refused it: %s" % got["problem"]))
@@ -995,9 +1012,8 @@ def judge_builder(cases, results, drift):
                 wrong.append((name, "the script refused it: %s" % problem))
             elif got["text"] != text:
                 wrong.append((name, "the step and the script do not build the same text"))
-            elif drift.addition_problem(base, text, items) is not None:
-                wrong.append((name, "the file built does not read back: %s"
-                              % drift.addition_problem(base, text, items)))
+            elif read_back is not None:
+                wrong.append((name, "the file built does not read back: %s" % read_back))
         elif "problem" not in got:
             wrong.append((name, "the step accepted it, and should have refused it (%r)" % expected))
         elif expected not in got["problem"]:
@@ -1624,6 +1640,7 @@ def table_problem(script, which, drift):
     return None
 
 
+@functools.lru_cache(maxsize=None)
 def additions_cases():
     real = TEMPLATE.read_text(encoding="utf-8")
     drift = drift_module()
