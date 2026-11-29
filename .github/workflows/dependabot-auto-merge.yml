@@ -56,7 +56,8 @@ name: Dependabot auto-merge
 #     cases: the pull request's author widens with the App, the commit's does not. An App only the
 #     repository's administrator can install is what opens it, and nobody else can name it here;
 #   * it changes the model list's template, and beside it, in no other way, the two files generated in
-#     the same run: the catalogue of what the gateway serves and the figures file that catalogue shows
+#     the same run (and, for the deletions alone, the two files named below that lose the rows of the
+#     entries deleted): the catalogue of what the gateway serves and the figures file that catalogue shows
 #     (the Artificial Analysis and Epoch AI figures of each entry, which the drift workflow reads online
 #     and the CI cannot). What is allowed of the template is the one thing each kind adds, below. The two
 #     generated files are not held to lines: each is let through for its identity, which must be a file
@@ -87,6 +88,12 @@ name: Dependabot auto-merge
 #
 #   * it adds no line to the template: a pull request that can only take lines away cannot bring in a
 #     model, an address or a key, whatever made it;
+#   * beside the template, it may take out of "docs/ROUTING.md" and ".github/LiteLLM_router_contracts.yaml"
+#     the rows of the entries it deletes, which both checks would otherwise only notice: each such file
+#     exists, gains no line and loses at least one, and, read whole at the merge base and at the head,
+#     loses nothing but the table rows that name an entry the template lost and the whole mappings of such
+#     entries under "models:". The function that asks it is the "companion guard" of
+#     "LiteLLM_model_drift.yml", copied byte for byte, which "check_drift_publish_guard.py" holds equal;
 #   * what it takes away is read line by line in the diff, not counted: whole model entries, the
 #     cascade slots that name an entry going in the same diff, comments and blank lines, and
 #     nothing else. A setting, an address, or the model of an entry that stays is not a model, and
@@ -211,6 +218,9 @@ jobs:
           DRIFT_CATALOG_FILE: docs/CATALOG.md
           DRIFT_SCORES_FILE: docs/catalog_scores.json
           DRIFT_GENERATED_MAX_CHANGES: '4000'
+          # The two files a deletion takes the rows of the entries it deletes out of, and nothing else.
+          DRIFT_ROUTING_FILE: docs/ROUTING.md
+          DRIFT_CONTRACTS_FILE: .github/LiteLLM_router_contracts.yaml
           REMOVALS_MAX_ENTRIES: '5'
           REMOVALS_MAX_LINES: '200'
           # How many sheet values one pull request may rewrite and still merge itself. A catalogue
@@ -376,6 +386,65 @@ jobs:
             };
             // END sheet guard
 
+            // BEGIN companion guard
+            // What a deletion may take out of the two files that name entries besides the template: the table rows
+            // of docs/ROUTING.md that name an entry the template lost, each row whole, and the mapping of such an
+            // entry in the router contracts, its line under "models:" and every line under it. Nothing is added,
+            // changed or moved. "gone" is the set of the names of the entries the template lost. Returns why, or null.
+            // The same block stands in LiteLLM_model_drift.yml, where the job that writes asks it of the files it was
+            // handed, and in dependabot-auto-merge.yml, where the gate asks it of a pull request: neither can load a
+            // file of the repository, so each holds its copy. "check_drift_publish_guard.py" plays both on the same
+            // cases and refuses a pair that differs. Keep the markers.
+            const COMPANION_ROW = /^\|[^|\n]*\|[ \t]*`([^`\n]+)`[ \t]*\|/;
+            const COMPANION_MAPPING = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*$/;
+            const companionNames = (text) =>
+              new Set([...text.matchAll(/^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
+            const companionProblem = (path, baseText, newText, gone) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return `${path} is no text`;
+              if (baseText.includes('\r') || newText.includes('\r')) return `${path} holds a carriage return`;
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const removed = new Set();
+              let at = 0;
+              for (const line of after) {
+                while (at < before.length && before[at] !== line) { removed.add(at); at += 1; }
+                if (at === before.length) return `${path} holds a line its base does not hold, or holds its lines in another order: ${line.slice(0, 120)}`;
+                at += 1;
+              }
+              for (; at < before.length; at += 1) removed.add(at);
+              if (removed.size === 0) return `${path} takes out no line`;
+              if (path === 'docs/ROUTING.md') {
+                for (const index of removed) {
+                  const row = COMPANION_ROW.exec(before[index]);
+                  if (!row || !gone.has(row[1])) return `line ${index + 1} of ${path} is no table row of a deleted entry: ${before[index].slice(0, 120)}`;
+                }
+                return null;
+              }
+              if (path === '.github/LiteLLM_router_contracts.yaml') {
+                let models = false;
+                let dropping = false;
+                for (let index = 0; index < before.length; index += 1) {
+                  const line = before[index];
+                  if (/^[A-Za-z_]/.test(line)) {
+                    models = line.trimEnd() === 'models:';
+                    dropping = false;
+                  }
+                  const head = models ? COMPANION_MAPPING.exec(line) : null;
+                  const body = models && line.startsWith('    ');
+                  if (removed.has(index)) {
+                    if (head && gone.has(head[1])) dropping = true;
+                    else if (!(dropping && body)) return `line ${index + 1} of ${path} is no line of the whole mapping of a deleted entry: ${line.slice(0, 120)}`;
+                  } else {
+                    if (dropping && body) return `the mapping of a deleted entry is cut short at line ${index + 1} of ${path}`;
+                    dropping = false;
+                  }
+                }
+                return null;
+              }
+              return `${path} is no file a deletion may change beside the template`;
+            };
+            // END companion guard
+
 
             const defaultBranch = context.payload.repository.default_branch;
             const allowedUpdateTypes = new Set([
@@ -488,7 +557,12 @@ jobs:
               // template's patch alone.
               const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE];
               const generated = files.filter((each) => generatedNames.includes(each.filename));
-              const others = files.filter((each) => !generatedNames.includes(each.filename));
+              // A deletion may also take, out of the routing document and the router contracts, the rows of the
+              // entries it deletes: each such file must exist and lose lines and gain none, and what it loses is read
+              // in the whole files below. The sheet corrections change neither.
+              const companionPaths = removals ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE] : [];
+              const companions = files.filter((each) => companionPaths.includes(each.filename));
+              const others = files.filter((each) => !generatedNames.includes(each.filename) && !companionPaths.includes(each.filename));
               const file = others[0] ?? {};
               if (others.length !== 1 || file.filename !== process.env.DRIFT_FILE ||
                   file.status !== 'modified' || (removals && file.additions !== 0) || !file.patch) {
@@ -500,6 +574,11 @@ jobs:
               const maxGenerated = Number(process.env.DRIFT_GENERATED_MAX_CHANGES);
               if (!Number.isInteger(maxGenerated) || maxGenerated < 1) {
                 core.setFailed(`DRIFT_GENERATED_MAX_CHANGES ("${process.env.DRIFT_GENERATED_MAX_CHANGES}") must be a positive whole number: no drift pull request merges until it is.`);
+                return;
+              }
+              if (companions.some((each) => !(each.status === 'modified' && each.additions === 0 && each.deletions >= 1)) ||
+                  new Set(companions.map((each) => each.filename)).size !== companions.length) {
+                core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of a file that exists. It is waiting for a human.`);
                 return;
               }
               const rewritten = generatedNames.map((name) => generated.filter((each) => each.filename === name));
@@ -556,16 +635,29 @@ jobs:
                 core.notice(`${label} is ${comparison.behind_by} commit(s) behind ${defaultBranch}, so the checks did not run on the tree that would land. The next run rebuilds it.`);
                 return;
               }
+              // A whole file on a commit, not the patch alone: a patch shows three lines around a change, too few to
+              // tell which "model_info" of which entry a line belongs to, or whose mapping a line of the contracts is.
+              // The merge base is main as it is, the head being level with it.
+              const read = async (ref, path = process.env.DRIFT_FILE) => {
+                const { data: text } = await github.rest.repos.getContent({
+                  owner, repo, path, ref, mediaType: { format: 'raw' },
+                });
+                return text;
+              };
+              if (companions.length > 0) {
+                const kept = companionNames(await read(headSha, process.env.DRIFT_FILE));
+                const gone = new Set([...companionNames(await read(comparison.merge_base_commit.sha, process.env.DRIFT_FILE))]
+                  .filter((name) => !kept.has(name)));
+                for (const each of companions) {
+                  const problem = companionProblem(each.filename, await read(comparison.merge_base_commit.sha, each.filename),
+                    await read(headSha, each.filename), gone);
+                  if (problem) {
+                    core.notice(`${label} takes out of ${each.filename} more than the rows of the entries it deletes: ${problem}. It is waiting for a human.`);
+                    return;
+                  }
+                }
+              }
               if (sheets) {
-                // The two whole files, not the patch alone: a patch shows three lines around a change,
-                // too few to tell which "model_info" of which entry a line belongs to. The merge base
-                // is main as it is, the head being level with it.
-                const read = async (ref) => {
-                  const { data: text } = await github.rest.repos.getContent({
-                    owner, repo, path: process.env.DRIFT_FILE, ref, mediaType: { format: 'raw' },
-                  });
-                  return text;
-                };
                 const problem = sheetProblem(await read(comparison.merge_base_commit.sha), await read(headSha));
                 if (problem) {
                   core.notice(`${label} is not ${process.env.DRIFT_FILE} on ${defaultBranch} with the value of sheet lines written again: ${problem}. It is waiting for a human.`);
