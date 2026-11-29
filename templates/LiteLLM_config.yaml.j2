@@ -4798,41 +4798,45 @@ model_list:
       api_base: "http://omniroute:20128/v1"
       api_key: "omniroute-no-key-needed"
 
-  # Three vision routes, in no cascade and behind no alias, called by name alone. Read in OmniRoute's source
-  # ("open-sse/services/autoCombo/builtinCatalog.ts") and its "docs/AUTO-COMBO.md" on 2026-11-24, and none was
-  # called for real from here: all three are untried. "auto/best-vision" resolves to the "vision" category, a
-  # candidate filter that keeps only the vision-capable models among the providers OmniRoute has connected.
-  # "auto/vision" and "auto/multimodal" are curated "auto/<category>" ids: vision-capable models with balanced
-  # weights.
-  - model_name: omniroute-free-vision
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      supports_vision: true
-    litellm_params:
-      model: openai/auto/best-vision
-      max_retries: 0
-      api_base: "http://omniroute:20128/v1"
-      api_key: "omniroute-no-key-needed"
+  # Three vision routes of OmniRoute, read in its source ("open-sse/services/autoCombo/builtinCatalog.ts") and its
+  # "docs/AUTO-COMBO.md" on 2026-11-24. "auto/best-vision" resolves to the "vision" category, a candidate filter that
+  # keeps only the vision-capable models among the providers OmniRoute has connected; "auto/vision" and
+  # "auto/multimodal" are curated "auto/<category>" ids: vision-capable models with balanced weights.
+  # Served, but not routed to: each of the three answers HTTP 400 to a request that carries an image, because
+  # OmniRoute sends it to DuckDuckGo AI Chat, which rejects it ("DuckDuckGo AI Chat error: ERR_BAD_REQUEST"),
+  # measured on 2026-11-29 with OmniRoute 3.8.54. Reported upstream at
+  # "github.com/cheaper-inference/OmniRoute/issues/21703"; they come back, called by name, once it is fixed there.
+  # - model_name: omniroute-free-vision
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/auto/best-vision
+  #     max_retries: 0
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
 
-  - model_name: omniroute-vision
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      supports_vision: true
-    litellm_params:
-      model: openai/auto/vision
-      max_retries: 0
-      api_base: "http://omniroute:20128/v1"
-      api_key: "omniroute-no-key-needed"
+  # Served, but not routed to: the same 400 as "omniroute-free-vision" above.
+  # - model_name: omniroute-vision
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/auto/vision
+  #     max_retries: 0
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
 
-  - model_name: omniroute-multimodal
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      supports_vision: true
-    litellm_params:
-      model: openai/auto/multimodal
-      max_retries: 0
-      api_base: "http://omniroute:20128/v1"
-      api_key: "omniroute-no-key-needed"
+  # Served, but not routed to: the same 400 as "omniroute-free-vision" above.
+  # - model_name: omniroute-multimodal
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/auto/multimodal
+  #     max_retries: 0
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
 
 {% if head['pro'] and head['flash'] and head['flash-lite'] %}
   # ============================================================================

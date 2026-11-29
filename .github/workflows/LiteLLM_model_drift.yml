@@ -1615,12 +1615,17 @@ jobs:
             // is left alone.
             const pushCommit = async (branch, head, files, message) => {
               const { data: baseCommit } = await github.rest.git.getCommit({ owner, repo, commit_sha: base });
+              // A path keeps the mode it has on "base", so that an executable script stays one; a new path is a plain file.
+              const { data: baseTree } = await github.rest.git.getTree({
+                owner, repo, tree_sha: baseCommit.tree.sha, recursive: 'true',
+              });
+              const modes = new Map(baseTree.tree.map((item) => [item.path, item.mode]));
               const entries = [];
               for (const [path, content] of files) {
                 const { data: blob } = await github.rest.git.createBlob({
                   owner, repo, content: Buffer.from(content).toString('base64'), encoding: 'base64',
                 });
-                entries.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+                entries.push({ path, mode: modes.get(path) ?? '100644', type: 'blob', sha: blob.sha });
               }
               const { data: tree } = await github.rest.git.createTree({
                 owner, repo, base_tree: baseCommit.tree.sha, tree: entries,
