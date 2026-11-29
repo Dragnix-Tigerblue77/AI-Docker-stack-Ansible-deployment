@@ -222,7 +222,7 @@ inputs:
     aion_labs: "15 requests a minute, 20,000 tokens a minute and 20,000 tokens a day for the whole account, all models together, on the free tier of the Rate Limits page of its documentation (read 2026-11-23); its terms of 2026-10-17 call free use \"a courtesy that we may change or withdraw at any time\""
     vercel_ai_gateway: "A monthly included credit, \"not an expiring trial\", shared by every entry of the provider and on a subset of its models, per vercel.com/docs/ai-gateway/pricing and its FAQ (read 2026-11-24): its amount is on no page read now (an older version of the pages said 5 USD every 30 days, and a renewal has not been observed yet), the rate limits per model are \"lower\" than the paid tier's and given no figure, a request with no credit answers 402 and a model outside the subset 403; the first purchase of credit ends the free credit for good"
     anthropic: "No free quota: every call is paid from the balance of the key's organisation, which the monthly credit of a Max, Ultra or Team plan of Claude fills, 100, 200 or up to 500 USD each billing cycle, expiring at its end and covering the Claude API but not Claude Code, per platform.claude.com/docs/en/about-claude/api-credits-for-subscribers (read 2026-11-25); an organisation with no other credit, no payment method and Auto-reload off refuses a request once the credit is spent"
-    omniroute: "No quota: local and keyless"
+    omniroute: "No quota of its own: local and keyless; the limits of the free providers behind it, the Cloudflare AI Playground and AI Horde among them, were not read"
   observed_error_rate: "not measured yet: a future input from the gateway"
 
 routers:
@@ -1049,6 +1049,214 @@ models:
   flint-free:
     no_record: "No Artificial Analysis record was matched to Flint on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-24"}
+    epoch: unknown
+  omniroute-cfp-gpt-oss-120b:
+    slug: gpt-oss-120b
+    level: medium
+    level_source: "developers.cloudflare.com/workers-ai/models/gpt-oss-120b/, read 2026-11-22: reasoning 'medium' is the default; the playground's own default is not read"
+    eci: "gpt-oss-120b"
+    note: "Artificial Analysis ranks it at Low and High only, the record kept is High"
+    tools: {support: "yes", source: "developers.cloudflare.com/workers-ai/models/gpt-oss-120b/, read 2026-11-24: Function calling Yes on the model page; through the playground, not tried"}
+    epoch:
+      terminalbench_external: [gpt-oss-120b, gpt-oss-120b_unknown]
+      ale_bench_external: [gpt-oss-120b]
+    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
+
+  omniroute-cfp-gpt-oss-20b:
+    slug: gpt-oss-20b
+    level: medium
+    level_source: "developers.cloudflare.com/workers-ai/models/gpt-oss-20b/, read 2026-11-22: reasoning 'medium' is the default; the playground's own default is not read"
+    eci: "gpt-oss-20b"
+    note: "Artificial Analysis ranks it at Low and High only, the record kept is High"
+    tools: {support: "yes", source: "developers.cloudflare.com/workers-ai/models/gpt-oss-20b/, read 2026-11-24: Function calling Yes on the model page; through the playground, not tried"}
+    epoch:
+      terminalbench_external: [gpt-oss-20b, gpt-oss-20b_unknown]
+      ale_bench_external: [gpt-oss-20b]
+    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
+
+  omniroute-cfp-gemma-4-26b:
+    slug: gemma-4-26b-a4b
+    level: unknown
+    level_source: "unknown: developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/, read 2026-11-22, says reasoning is supported and gives no default level; the playground's own default is not read"
+    eci: "Gemma 4 26B A4B"
+    note: "Artificial Analysis has a Reasoning and a Non-reasoning record"
+    tools: {support: "yes", source: "developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/, read 2026-11-24: Function calling Yes on the model page; through the playground, not tried"}
+    epoch:
+      ale_bench_external: [gemma-4-26b-a4b]
+    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
+
+  omniroute-cfp-llama-3-3-70b:
+    slug: llama-3-3-instruct-70b
+    level: n/a
+    level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
+    eci: "Llama 3.3 70B"
+    tools: {support: "yes", source: "developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/, read 2026-11-24: Function calling Yes on the model page; through the playground, not tried"}
+    epoch: unknown
+
+  omniroute-cfp-llama-4-scout:
+    slug: llama-4-scout
+    level: n/a
+    level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
+    eci: "Llama 4 Scout"
+    tools: {support: "yes", source: "developers.cloudflare.com/workers-ai/models/llama-4-scout-17b-16e-instruct/, read 2026-11-24: Function calling Yes on the model page; through the playground, not tried"}
+    epoch: unknown
+
+  omniroute-cfp-qwen2-5-coder-32b:
+    no_record: "Artificial Analysis's Qwen2.5 Coder Instruct 32B record has neither an index nor a timing (read 2026-11-22); Epoch AI scores Qwen2.5-Coder-32B at 118.73 on its capabilities index"
+    tools: {support: "unknown", source: "its model page on developers.cloudflare.com/workers-ai/models/qwen2.5-coder-32b-instruct/, read 2026-11-24, lists no function calling"}
+    epoch: unknown
+
+  omniroute-cfp-gemma-sea-lion-v4-27b:
+    no_record: "Artificial Analysis has no record of SEA-LION v4 (read 2026-11-22); its Gemma 3 27B record is the base model, not this fine-tune"
+    tools: {support: "unknown", source: "its model page on developers.cloudflare.com/workers-ai/models/gemma-sea-lion-v4-27b-it/, read 2026-11-24, lists no function calling"}
+    epoch: unknown
+
+  omniroute-cfp-mistral-small-3-1-24b:
+    no_record: "Artificial Analysis's Mistral Small 3.1 record has neither an index nor a timing (read 2026-11-22)"
+    tools: {support: "yes", source: "developers.cloudflare.com/workers-ai/models/mistral-small-3.1-24b-instruct/, read 2026-11-24: Function calling Yes on the model page; through the playground, not tried"}
+    epoch: unknown
+
+  omniroute-cfp-granite-4-0-h-micro:
+    no_record: "Artificial Analysis has a Granite 4.0 Micro record with neither an index nor a timing, and nothing says it is the H Micro this endpoint serves (read 2026-11-22)"
+    tools: {support: "yes", source: "developers.cloudflare.com/workers-ai/models/granite-4.0-h-micro/, read 2026-11-24: Function calling Yes on the model page; through the playground, not tried"}
+    epoch: unknown
+
+  omniroute-cfp-glm-4-7-flash:
+    slug: glm-4-7-flash
+    level: unknown
+    level_source: "unknown: developers.cloudflare.com/workers-ai/models/glm-4.7-flash/, read 2026-11-22, says reasoning is supported and gives no level"
+    note: "Artificial Analysis has a Reasoning and a Non-reasoning record, neither with an index, and the capabilities index has no figure for it"
+    tools: {support: "yes", source: "developers.cloudflare.com/workers-ai/models/glm-4.7-flash/, read 2026-11-24: Function calling Yes on the model page; through the playground, not tried"}
+    epoch: unknown
+
+  omniroute-auto:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-lkgp:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-chat:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-best-chat:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-cheap:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-thrifty:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-fast:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-best-coding-fast:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-coding:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-coding-fast:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-coding-cheap:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-coding-free:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-coding-reliable:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-reasoning:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-smart:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-chaos:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-best-chaos:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-deepseek:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-gemini:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-gemma:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-glm:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-gpt:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-kimi:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-llama:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-minimax:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
+    epoch: unknown
+
+  omniroute-family-qwen:
+    no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "no capability declared: a local router"}
     epoch: unknown
   kilo-auto-free:
     no_record: "No Artificial Analysis record was matched to the free router of Kilo, which picks a model per request on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
