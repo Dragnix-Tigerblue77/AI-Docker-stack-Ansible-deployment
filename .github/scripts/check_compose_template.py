@@ -3202,7 +3202,8 @@ def check_litellm_config(document, keys, failures, free_tier=None):
     for name, members in cascades.items():
         if name in held_by:
             continue
-        for member in members:
+        # A router's head is its alias and no longer a slot of its cascade, so it is read as well.
+        for member in [*([aliases[name]] if isinstance(aliases.get(name), str) else []), *members]:
             reference = variable_of.get(member)
             variable = reference[len("os.environ/"):] if isinstance(reference, str) and reference.startswith("os.environ/") else None
             if variable in free_tier and not free_tier[variable][0]:
@@ -3622,9 +3623,9 @@ def _window_document(name="a-member", info=None, parameters=None, in_cascade=Tru
 
 
 def _with_head_again():
-    """The Mistral-only rendering with the head of "claude-code" put back at the top of its cascade, the shape the
+    """The stand-in-provider-only rendering with the head of "claude-code" put back at the top of its cascade, the shape the
     template had before it rendered each cascade without its head."""
-    document = _litellm_document([("mistral-large", "os.environ/MISTRAL_API_KEY"), ("codestral", "os.environ/MISTRAL_API_KEY")],
+    document = _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY"), ("codestral", "os.environ/GROQ_API_KEY")],
                                  [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "mistral-large"})
     document["router_settings"]["fallbacks"][0]["claude-code"].insert(0, "mistral-large")
     return document
@@ -4059,9 +4060,9 @@ LITELLM_CONFIG_CASES = [
     ("an entry of a provider with no free tier in a free cascade",
      _litellm_document([("paid-chat", "os.environ/MISTRAL_API_KEY")], [("flash", ["paid-chat"])], {"flash": "paid-chat"}),
      {"Mistral"}, "an entry of a provider with no free tier"),
-    ("an entry of a provider with no free tier in the cascade of the agent",
-     _litellm_document([("paid-chat", "os.environ/DEEPSEEK_API_KEY")], [("claude-code", ["paid-chat"])],
-                       {"claude-code": "paid-chat"}),
+    ("an entry of a provider with no free tier in another free cascade",
+     _litellm_document([("paid-chat", "os.environ/DEEPSEEK_API_KEY"), ("paid-two", "os.environ/DEEPSEEK_API_KEY")],
+                       [("code", ["paid-chat", "paid-two"])], {"code": "paid-chat"}),
      {"DeepSeek"}, "an entry of a provider with no free tier"),
     ("the key of a provider with no free tier given and its entries commented out",
      _litellm_document([], [], {}), {"Mistral", "DeepSeek"}, None),
