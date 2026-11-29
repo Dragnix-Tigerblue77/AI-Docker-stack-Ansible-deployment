@@ -5102,7 +5102,8 @@ def run_specialised_usage_cases():
     answers = proposal_answers()
     answers["openrouter"]["data"] += [
         dict(openrouter_model("vendor/turn-15:free"), description="A translation model for 33 languages."),
-        dict(openrouter_model("vendor/judge-15:free"), description="An open-weight safety model for content moderation.")]
+        dict(openrouter_model("vendor/judge-15:free"), description="An open-weight safety model for content moderation."),
+        openrouter_model("vendor/rank-15:free", outputs=("rerank",))]
     answers["rankings"]["data"].append(ranking_model("turn-15", "Turn 15", 40, 30, 200, 0.0))
     result, proposals = proposal_run(SELFTEST_TEMPLATE, answers)
     findings = {finding["id"]: finding for report in result["providers"] for finding in report["findings"]
@@ -5132,6 +5133,21 @@ def run_specialised_usage_cases():
                           and "appelée par son nom" in drift.by_hand_reason(usage)
                           and "called by name" in drift.by_hand_text(usage), usage)
                          for usage in drift.SPECIALISED_USAGES]))
+    rank = findings.get("vendor/rank-15:free", {})
+    judged("a NEW model of a pair LiteLLM cannot call is a line with that reason, never an addition, and the same kind "
+           "is still written for a provider LiteLLM calls it for",
+           first_wrong(
+               (rank.get("usage") == "rerank", "usage %r" % rank.get("usage")),
+               ("vendor/rank-15:free" not in items and not rank.get("proposed"), "the reranker was proposed"),
+               ("UNCALLABLE_PAIRS" in rank.get("unproposed", "") and "Unsupported provider: openrouter" in rank.get(
+                   "unproposed", ""), "the reason: %r" % rank.get("unproposed")),
+               (not any("rank-15" in text for text in texts), "the reranker is in a template proposed"),
+               ("no entry is written" in drift.by_hand_text("rerank", "openrouter")
+                and "is proposed" in drift.by_hand_text("rerank", "voyageai"), "the report line"),
+               (not drift.servable("openrouter", "rerank") and drift.servable("voyageai", "rerank")
+                and drift.servable("openrouter", "embeddings") and drift.servable("groq", "transcription"),
+                "the table refuses more or less than its rows"),
+               (("rerank", "openrouter") in drift.UNCALLABLE_PAIRS, "the first row is gone")))
     return failures
 
 

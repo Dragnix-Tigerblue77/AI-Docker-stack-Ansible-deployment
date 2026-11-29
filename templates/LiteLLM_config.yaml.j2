@@ -1322,16 +1322,20 @@ model_list:
       litellm_credential_name: "openrouter"
 
 
-  # A reranker, added 2026-11-29 on the maintainer's rule that every lasting free tier is taken, whether or not a client uses its kind, in no
-  # cascade and behind no alias: "openrouter.ai/api/v1/models" (read that day) lists "nvidia/nemotron-3.5-rerank-8b:free" with a price of 0
-  # for prompt and completion and no "expiration_date".
-  - model_name: nemotron-3-5-rerank-8b-free
-    model_info:
-      mode: rerank
-      access_groups: ["Rerank", "Public-Data-Only"]
-    litellm_params:
-      model: openrouter/nvidia/nemotron-3.5-rerank-8b:free
-      litellm_credential_name: "openrouter"
+  # Served, but not routed to: LiteLLM cannot call it. "openrouter.ai/api/v1/models" (read 2026-11-29) lists
+  # "nvidia/nemotron-3.5-rerank-8b:free" with a price of 0 for prompt and completion and no "expiration_date", and OpenRouter
+  # has a "/api/v1/rerank" route, but LiteLLM's rerank has no OpenRouter configuration: "get_provider_rerank_config" in
+  # "litellm/utils.py" falls back to the Cohere one for a provider it does not name, and the generic branch of
+  # "litellm/rerank_api/main.py" then raises "Unsupported provider: openrouter" (read 2026-11-29). The entry would answer an
+  # error to every call. It comes back once LiteLLM calls the rerank of OpenRouter, and UNCALLABLE_PAIRS of
+  # "check_LiteLLM_model_drift.py" loses its row the same day.
+  # - model_name: nemotron-3-5-rerank-8b-free
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openrouter/nvidia/nemotron-3.5-rerank-8b:free
+  #     litellm_credential_name: "openrouter"
 
   # Added 2026-11-24, free: "openrouter.ai/api/v1/models", read that day, lists it free, with a 1,048,576-token
   # context, "tools" among its supported parameters and no "expiration_date". Artificial Analysis does not list it (its
