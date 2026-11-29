@@ -102,11 +102,15 @@ name: LiteLLM model drift
 #              among two, a flag among three, a count, a commit of
 #              main, a template it uploads only once it has checked that it is main's own with
 #              lines deleted, and rows of its "head" table written again in the one form that names
-#              only models and providers the file has, the catalogue generated from that template and
+#              only models and providers the file has, the routing document and the router contracts it
+#              pushes only once each is main's own without the rows of the entries deleted (its "companion
+#              guard"), the catalogue generated from that template and
 #              the figures file it shows, which it commits with it once it has checked each is no
 #              larger than such a file is and the figures file is a JSON object, for each pull request
-#              of additions a list of a provider, an id and a name per model, from which it writes the
-#              template itself, and the catalogue and the figures of the script's build, and, for the
+#              of additions a list of a provider, an id and a name per model, with a usage or the sheet its
+#              catalogue states, from which it writes the template itself and the rows its slots call for in
+#              the routing document and in the check of the compose template, and the catalogue and the
+#              figures of the script's build, and, for the
 #              sheet corrections, a template it uploads only once it has checked that it is main's own
 #              with the value of sheet lines replaced, with the catalogue and the figures of the script's
 #              build, which it bounds as it does the others)
@@ -118,8 +122,10 @@ name: LiteLLM model drift
 # (one list request per provider per run, no model called), they are dedicated to this workflow and
 # revocable without touching LiteLLM's own. What a compromised "read" can make "publish" do is open
 # a pull request that deletes lines of the template and re-points a router among models and
-# providers the template already has, open two that add entries of a fixed shape, modelled on the
-# template's own (a key name and an address it already has, an id and a name of a narrow spelling),
+# providers the template already has, and takes out of the routing document and the router contracts
+# the rows of the entries it deletes and nothing else, open two that add entries of a fixed shape,
+# modelled on the template's own (a key name and an address it already has, an id and a name of a
+# narrow spelling, sheet values that are counts or a flag), with rows of a fixed shape naming them,
 # and one that replaces the value of sheet lines of entries it has (a count or a flag, which no template
 # could run), which the gate merges only for at most the values its cap allows, put any text of its choosing
 # in "docs/CATALOG.md" and any figures in "docs/catalog_scores.json" of those pull requests -- which the check
@@ -219,7 +225,8 @@ name: LiteLLM model drift
 #
 # The pull request: one branch (REMOVALS_BRANCH, below), one pull request, assigned to tigerblue77
 # and never a draft. The branch is main plus ONE commit, which holds the template, the catalogue
-# generated from it and the figures file, made through the API with the token the paragraphs below
+# generated from it and the figures file, and the routing document and the router contracts without the
+# rows of the entries deleted when they had any, made through the API with the token the paragraphs below
 # describe and rewritten at every run that finds something to delete, so that it
 # follows main and what the providers list; the title and the body are rewritten with it, and an
 # edit made to either by hand is lost at the next run. A run that finds nothing leaves the branch
@@ -270,7 +277,12 @@ name: LiteLLM model drift
 # ADDITIONS_TO_VERIFY_BRANCH, below), are kept the same way: main plus one commit of the Actions bot,
 # rebuilt at every run, written with the App's token when there is one, assigned to tigerblue77,
 # their checks dispatched where no App writes them. They are split by how much the run knows of a
-# model, never by its provider. The first, ready for review, holds the models of which it knows every
+# model, never by its provider. Each entry of text carries the sheet its catalogue states, and the commit
+# carries, beside the template, a row of the table of the entry's router in "docs/ROUTING.md" for each slot
+# in a text router, its unknown cells marked for a person, and, for such an entry whose catalogue states no
+# window, a row of LITELLM_WINDOW_UNPUBLISHED in "check_compose_template.py": "publish" builds both from
+# the slots of the template it builds, on main's files, so that every check of the pull request passes.
+# The first, ready for review, holds the models of which it knows every
 # fact an addition needs: a free tier its provider's API or models page states (OpenRouter's ":free" at a price
 # of 0, Kilo Gateway's "isFree", Requesty's prices of 0 in and out, Vercel AI Gateway's "availableToFreeTier") and a figure of the ranking matched for certain: the end of the id, less ":free", spelt like
 # the slug or name of one entry of the ranking and no other once case and punctuation are dropped,
@@ -281,7 +293,8 @@ name: LiteLLM model drift
 # and its body alone says to wait. Every kind of model is written, not chat alone: an item that is no chat
 # model carries its usage, and its entry its "model_info.mode" and the access group of that mode (embeddings,
 # speech, transcription, decisions, extraction, and the kinds the gateway has no router or client for yet --
-# images, videos, rerank, moderation, OCR -- which only the "to verify" one carries, with a line saying so).
+# images, videos, rerank, moderation, OCR -- which only the "to verify" one carries, with a line saying so,
+# and Live API sessions, called by name in the group of the text models).
 # A model that is no chat one has no ranking: it is ready when its API states its free tier and the file
 # already serves the usage through that provider. An active entry whose mode has a router is written with a slot at
 # the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade); the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges neither: it knows the branches of
@@ -646,7 +659,8 @@ jobs:
           beside "$out/sheets" sheets
 
       # What the script changed in the checkout. It edits the template, and the catalogue and the
-      # figures file follow it: those three files and no other, the template always among them.
+      # figures file follow it, as the routing document and the router contracts do when they had a row
+      # for an entry it deleted: those five files and no other, the template always among them.
       # Anything else modified here is a bug to stop at, not a change to push, and so is a catalogue
       # that changed with no change of the template, or a template that changed with a catalogue that
       # could not be generated; the next job says so.
@@ -662,6 +676,7 @@ jobs:
             case "$line" in
               "$template") ;;
               " M docs/CATALOG.md" | " M docs/catalog_scores.json") ;;
+              " M docs/ROUTING.md" | " M .github/LiteLLM_router_contracts.yaml") ;;
               *) rest=true ;;
             esac
           done <<< "$changed"
@@ -675,8 +690,16 @@ jobs:
             cp templates/LiteLLM_config.yaml.j2 "$RUNNER_TEMP/drift/LiteLLM_config.yaml.j2"
             cp docs/CATALOG.md "$RUNNER_TEMP/drift/CATALOG.md"
             cp docs/catalog_scores.json "$RUNNER_TEMP/drift/catalog_scores.json"
+            # The rows of the entries deleted, taken out of the files that name entries besides the template, go with
+            # it, and only a file that changed is handed over.
+            if grep -qxF " M docs/ROUTING.md" <<< "$changed"; then
+              cp docs/ROUTING.md "$RUNNER_TEMP/drift/ROUTING.md"
+            fi
+            if grep -qxF " M .github/LiteLLM_router_contracts.yaml" <<< "$changed"; then
+              cp .github/LiteLLM_router_contracts.yaml "$RUNNER_TEMP/drift/LiteLLM_router_contracts.yaml"
+            fi
           else
-            echo "::error::The drift check changed something other than templates/LiteLLM_config.yaml.j2 and the docs/CATALOG.md and docs/catalog_scores.json that follow it, or left the template alone. Nothing will be pushed."
+            echo "::error::The drift check changed something other than templates/LiteLLM_config.yaml.j2, the docs/CATALOG.md and docs/catalog_scores.json that follow it and the docs/ROUTING.md and .github/LiteLLM_router_contracts.yaml that lose the rows of the entries it deleted, or left the template alone. Nothing will be pushed."
             echo "changed=invalid" >> "$GITHUB_OUTPUT"
           fi
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -943,6 +966,10 @@ jobs:
           # go in the same commit.
           CATALOG_FILE: ${{ runner.temp }}/drift/CATALOG.md
           SCORES_FILE: ${{ runner.temp }}/drift/catalog_scores.json
+          # The routing document and the router contracts without the rows of the entries deleted, when the deletion
+          # took any: the other job hands them over only then.
+          ROUTING_FILE: ${{ runner.temp }}/drift/ROUTING.md
+          CONTRACTS_FILE: ${{ runner.temp }}/drift/LiteLLM_router_contracts.yaml
           # What the script proposes to add: "proposals.json", and per pull request its body, its
           # commit message, the template as the script built it, the figures of its entries and the
           # catalogue generated from both.
@@ -965,6 +992,12 @@ jobs:
             const template = 'templates/LiteLLM_config.yaml.j2';
             const catalog = 'docs/CATALOG.md';
             const scores = 'docs/catalog_scores.json';
+            // The two files that name entries besides the template: the deletions take the rows of the entries they
+            // delete out of both (the companion guard below), and the additions write rows into the first and, for a
+            // window no catalogue states, into the check that holds the template to it.
+            const routingDocument = 'docs/ROUTING.md';
+            const contracts = '.github/LiteLLM_router_contracts.yaml';
+            const composeCheck = '.github/scripts/check_compose_template.py';
             // The catalogue and the figures file are text, a few hundred lines each; a file past this is not that.
             const CATALOG_MAX_BYTES = 1000000;
             const workflows = process.env.WORKFLOW_FILES.split(/\s+/).filter(Boolean);
@@ -1072,6 +1105,65 @@ jobs:
             };
             // END sheet guard
 
+            // BEGIN companion guard
+            // What a deletion may take out of the two files that name entries besides the template: the table rows
+            // of docs/ROUTING.md that name an entry the template lost, each row whole, and the mapping of such an
+            // entry in the router contracts, its line under "models:" and every line under it. Nothing is added,
+            // changed or moved. "gone" is the set of the names of the entries the template lost. Returns why, or null.
+            // The same block stands in LiteLLM_model_drift.yml, where the job that writes asks it of the files it was
+            // handed, and in dependabot-auto-merge.yml, where the gate asks it of a pull request: neither can load a
+            // file of the repository, so each holds its copy. "check_drift_publish_guard.py" plays both on the same
+            // cases and refuses a pair that differs. Keep the markers.
+            const COMPANION_ROW = /^\|[^|\n]*\|[ \t]*`([^`\n]+)`[ \t]*\|/;
+            const COMPANION_MAPPING = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*$/;
+            const companionNames = (text) =>
+              new Set([...text.matchAll(/^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
+            const companionProblem = (path, baseText, newText, gone) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return `${path} is no text`;
+              if (baseText.includes('\r') || newText.includes('\r')) return `${path} holds a carriage return`;
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const removed = new Set();
+              let at = 0;
+              for (const line of after) {
+                while (at < before.length && before[at] !== line) { removed.add(at); at += 1; }
+                if (at === before.length) return `${path} holds a line its base does not hold, or holds its lines in another order: ${line.slice(0, 120)}`;
+                at += 1;
+              }
+              for (; at < before.length; at += 1) removed.add(at);
+              if (removed.size === 0) return `${path} takes out no line`;
+              if (path === 'docs/ROUTING.md') {
+                for (const index of removed) {
+                  const row = COMPANION_ROW.exec(before[index]);
+                  if (!row || !gone.has(row[1])) return `line ${index + 1} of ${path} is no table row of a deleted entry: ${before[index].slice(0, 120)}`;
+                }
+                return null;
+              }
+              if (path === '.github/LiteLLM_router_contracts.yaml') {
+                let models = false;
+                let dropping = false;
+                for (let index = 0; index < before.length; index += 1) {
+                  const line = before[index];
+                  if (/^[A-Za-z_]/.test(line)) {
+                    models = line.trimEnd() === 'models:';
+                    dropping = false;
+                  }
+                  const head = models ? COMPANION_MAPPING.exec(line) : null;
+                  const body = models && line.startsWith('    ');
+                  if (removed.has(index)) {
+                    if (head && gone.has(head[1])) dropping = true;
+                    else if (!(dropping && body)) return `line ${index + 1} of ${path} is no line of the whole mapping of a deleted entry: ${line.slice(0, 120)}`;
+                  } else {
+                    if (dropping && body) return `the mapping of a deleted entry is cut short at line ${index + 1} of ${path}`;
+                    dropping = false;
+                  }
+                }
+                return null;
+              }
+              return `${path} is no file a deletion may change beside the template`;
+            };
+            // END companion guard
+
             // Why the catalogue the other job generated may not be pushed, or null. What it says is the
             // generator's, and the check that runs on the pull request holds it to what the template, the
             // contracts and the figures produce, so this bounds the file and no more: a text of a size a
@@ -1136,9 +1228,10 @@ jobs:
             };
             // The usages other than chat an item may carry, each with the "model_info.mode" and the access
             // group the template holds its entries to (check_compose_template.py). The first five are served
-            // by a router or a client of the gateway; the others are kinds of model it has none for yet, written
-            // all the same so that a person keeps one or turns it down. A model served by LiteLLM's chat route
-            // whatever it does (a voice, an agent, a music model) is an item with no usage, written as chat.
+            // by a router or a client of the gateway, and a Live API session is called by its name, in the group of
+            // the text models; the others are kinds of model it has none for yet, written all the same so that a
+            // person keeps one or turns it down. A model served by LiteLLM's chat route that also takes or gives
+            // audio is an item with no usage, written as chat.
             // A provider with a "group" of its own is in that group whatever the mode.
             const ADDITION_USAGES = {
               embeddings: { mode: 'embedding', group: 'Embeddings' },
@@ -1146,6 +1239,7 @@ jobs:
               transcription: { mode: 'audio_transcription', group: 'STT' },
               decision: { mode: 'evaluation', group: 'Decisions' },
               extraction: { mode: 'extraction', group: 'Extraction' },
+              realtime: { mode: 'realtime', group: 'LLM' },
               image: { mode: 'image_generation', group: 'Images' },
               video: { mode: 'video_generation', group: 'Videos' },
               rerank: { mode: 'rerank', group: 'Rerank' },
@@ -1213,6 +1307,19 @@ jobs:
               }
               return lines.length;
             };
+            // The routers whose table docs/ROUTING.md keeps among those a slot goes to, and what a row says of an entry
+            // the run knows no more of: check_routing_document.py reads the entry and the level, and a person the rest.
+            const ADDITION_TABLE_ROUTERS = ['flash-lite', 'fiction', 'paid'];
+            const ADDITION_NOT_KNOWN = 'à compléter';
+            const ADDITION_LEVEL = 'non fixé : à compléter';
+            const ADDITION_REASON = 'proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne';
+            const ADDITION_SHEET_FIELDS = ['max_input_tokens', 'max_output_tokens', 'supports_vision'];
+            // A sheet as a catalogue states it of a text model: one to three of its fields, the counts positive whole
+            // numbers of at most twelve digits and the image flag a boolean.
+            const sheetFits = (sheet) => sheet !== null && typeof sheet === 'object' && !Array.isArray(sheet) &&
+              Object.keys(sheet).length > 0 && Object.keys(sheet).every((field) => ADDITION_SHEET_FIELDS.includes(field) &&
+                (field === 'supports_vision' ? typeof sheet[field] === 'boolean'
+                  : Number.isInteger(sheet[field]) && sheet[field] >= 1 && sheet[field] <= 999999999999));
             const ADDITION_KINDS = ['ready', 'to_verify'];
             const ADDITION_LIMIT = 25;
             const ADDITION_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
@@ -1279,8 +1386,10 @@ jobs:
               const names = new Set();
               const after = new Map();
               const slots = new Map();
+              const slotted = [];
               for (const item of items) {
-                if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id,name,provider', 'id,name,provider,usage'].includes(Object.keys(item).sort().join(','))) return { problem: 'an item is not {provider, id, name} or {provider, id, name, usage}' };
+                if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet'].includes(Object.keys(item).sort().join(','))) return { problem: 'an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, sheet}' };
+                if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return { problem: 'an item\'s sheet is not a context window, a longest answer or an image flag its catalogue states' };
                 const { provider, id, name } = item;
                 if (typeof provider !== 'string' || !Object.hasOwn(ADDITION_PROVIDERS, provider)) return { problem: 'an item names no provider this reads' };
                 const spec = ADDITION_PROVIDERS[provider];
@@ -1324,7 +1433,11 @@ jobs:
                 else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
                 const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
                 if (usage) block.push(`${lead}    mode: ${usage.mode}`);
-                block.push(`${lead}    access_groups: ["${spec.group ?? (usage ? usage.group : 'LLM')}", "${spec.data}"]`, `${lead}  litellm_params:`, `${lead}    model: ${prefix}${id}`);
+                block.push(`${lead}    access_groups: ["${spec.group ?? (usage ? usage.group : 'LLM')}", "${spec.data}"]`);
+                for (const field of ADDITION_SHEET_FIELDS) {
+                  if (Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, field)) block.push(`${lead}    ${field}: ${item.sheet[field]}`);
+                }
+                block.push(`${lead}  litellm_params:`, `${lead}    model: ${prefix}${id}`);
                 // The client under LiteLLM retries twice by itself unless the entry says "max_retries: 0", which check_compose_template.py requires of an "openai/" entry; "nvidia_nim/" and "zai/" also list it in "allowed_openai_params", a workaround for LiteLLM dropping it for them.
                 if (['openai/', 'nvidia_nim/', 'zai/'].includes(prefix)) block.push(`${lead}    max_retries: 0`);
                 if (['nvidia_nim/', 'zai/'].includes(prefix)) block.push(`${lead}    allowed_openai_params: ["max_retries"]`);
@@ -1339,7 +1452,11 @@ jobs:
                   const refusal = slotRefusal(provider, hasUsage ? item.usage : 'chat');
                   if (refusal !== null) return { problem: refusal };
                   const router = slotRouter(provider, hasUsage ? item.usage : 'chat');
-                  if (router !== null) slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
+                  if (router !== null) {
+                    slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
+                    const windowless = ADDITION_TABLE_ROUTERS.includes(router) && !(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'));
+                    slotted.push({ provider, router, name, windowless });
+                  }
                 }
               }
               const slotsBefore = new Map();
@@ -1361,7 +1478,55 @@ jobs:
                 }
               });
               out.push(...(slotsBefore.get(lines.length) ?? []));
-              return { text: out.join('\n'), notes };
+              return { text: out.join('\n'), notes, slotted: slotted.filter((each) => cascadeTail(lines, each.router) !== null) };
+            };
+            // What a pull request of additions writes beside the template, from its slots alone: a row at the end of the
+            // table of each text router in docs/ROUTING.md, and a row of LITELLM_WINDOW_UNPUBLISHED in
+            // check_compose_template.py for a member of a text cascade whose catalogue states no window. No date, so that
+            // a branch kept for its template's days is kept whole. Returns { routing, compose } or { problem }.
+            const tableCells = (line) => line.trim().replace(/^\|+|\|+$/g, '').split('|').map((cell) => cell.trim());
+            const additionCompanions = (routingText, composeText, slotted) => {
+              if (typeof routingText !== 'string' || typeof composeText !== 'string') return { problem: 'docs/ROUTING.md or check_compose_template.py is no text' };
+              const lines = routingText.split('\n');
+              const rowsAfter = new Map();
+              for (const router of ADDITION_TABLE_ROUTERS) {
+                const members = slotted.filter((each) => each.router === router);
+                if (members.length === 0) continue;
+                const heading = `### \`${ADDITION_ROUTERS[router].name}\``;
+                const start = lines.findIndex((line) => line.trimEnd() === heading);
+                if (start < 0) return { problem: `docs/ROUTING.md has no section headed ${heading}` };
+                let header = -1;
+                for (let index = start + 1; index < lines.length; index++) {
+                  if (lines[index].startsWith('|') || lines[index].startsWith('#')) { header = index; break; }
+                }
+                if (header < 0 || !lines[header].startsWith('|')) return { problem: `the section ${heading} of docs/ROUTING.md has no table` };
+                let end = header;
+                while (end < lines.length && lines[end].startsWith('|')) end += 1;
+                const columns = tableCells(lines[header]);
+                if (!['Rang', 'Entrée', 'Niveau'].every((column) => columns.includes(column))) return { problem: `the table of ${heading} in docs/ROUTING.md has no column Rang, Entrée or Niveau` };
+                let rank = 1;
+                if (end - header > 2) {
+                  const last = tableCells(lines[end - 1])[0];
+                  rank = /^[0-9]{1,4}$/.test(last) ? Number(last) + 1 : null;
+                }
+                const written = [];
+                for (const { provider, name } of members) {
+                  const cells = { Rang: rank === null ? '—' : String(rank), Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].label, Niveau: ADDITION_LEVEL, Raison: ADDITION_REASON };
+                  written.push(`| ${columns.map((column) => (Object.hasOwn(cells, column) ? cells[column] : ADDITION_NOT_KNOWN)).join(' | ')} |`);
+                  rank = rank === null ? null : rank + 1;
+                }
+                rowsAfter.set(end - 1, written);
+              }
+              const routing = [];
+              lines.forEach((line, index) => routing.push(line, ...(rowsAfter.get(index) ?? [])));
+              const windowless = slotted.filter((each) => each.windowless);
+              if (windowless.length === 0) return { routing: routing.join('\n'), compose: composeText };
+              const compose = composeText.split('\n');
+              const open = compose.indexOf('LITELLM_WINDOW_UNPUBLISHED = {');
+              const close = open < 0 ? -1 : compose.indexOf('}', open + 1);
+              if (close < 0) return { problem: 'check_compose_template.py has no table LITELLM_WINDOW_UNPUBLISHED = { closed by a line }' };
+              const rows = windowless.map(({ provider, name }) => `    "${name}": "the catalogue of ${ADDITION_PROVIDERS[provider].label}, read by the drift run that proposed it, states no window: to be read on the provider's page",`);
+              return { routing: routing.join('\n'), compose: compose.slice(0, close).concat(rows, compose.slice(close)).join('\n') };
             };
             // What "proposals.json" says of one kind: { complete, items } once its shape is checked,
             // or { problem }. The items themselves are judged by additionsTemplate.
@@ -1422,9 +1587,9 @@ jobs:
               return null;
             };
 
-            // The template on a commit, as text, or null when it is not a file this step can read.
-            const templateAt = async (ref) => {
-              const { data: original } = await github.rest.repos.getContent({ owner, repo, path: template, ref });
+            // A file on a commit, the template by default, as text, or null when it is not a file this step can read.
+            const templateAt = async (ref, path = template) => {
+              const { data: original } = await github.rest.repos.getContent({ owner, repo, path, ref });
               if (original.type !== 'file' || original.encoding !== 'base64') return null;
               return Buffer.from(original.content, 'base64').toString('utf8');
             };
@@ -1653,7 +1818,25 @@ jobs:
                 return;
               }
 
-              await publish(branch, head, [[template, content], [catalog, catalogText], [scores, scoresText]], message,
+              // The rows and the mappings of the entries deleted, which the other job took out of the two files that
+              // name entries besides the template: pushed only when they are the files on that commit with those taken
+              // out and nothing else (see "companionProblem" above).
+              const baseTemplate = Buffer.from(original.content, 'base64').toString('utf8');
+              const kept = companionNames(content.toString('utf8'));
+              const gone = new Set([...companionNames(baseTemplate)].filter((name) => !kept.has(name)));
+              const companionFiles = [];
+              for (const [path, file] of [[routingDocument, process.env.ROUTING_FILE], [contracts, process.env.CONTRACTS_FILE]]) {
+                if (!fs.existsSync(file)) continue;
+                const handedText = fs.readFileSync(file, 'utf8');
+                const flaw = companionProblem(path, await templateAt(base, path), handedText, gone);
+                if (flaw) {
+                  core.setFailed(`The ${path} the other job handed over is not the one on ${base} without the rows of the entries deleted, and nothing is pushed: ${flaw}.`);
+                  return;
+                }
+                companionFiles.push([path, handedText]);
+              }
+
+              await publish(branch, head, [[template, content], [catalog, catalogText], [scores, scoresText], ...companionFiles], message,
                 { title, body, existing, draft: false });
             };
 
@@ -1755,6 +1938,12 @@ jobs:
                 core.setFailed(`The template built here for ${spec.branch} is not the one the drift check built and read back: nothing is pushed.`);
                 return;
               }
+              // The rows the slots call for, built here too, on the files of the commit the template is built on.
+              const companions = additionCompanions(await templateAt(base, routingDocument), await templateAt(base, composeCheck), built.slotted);
+              if (companions.problem) {
+                core.setFailed(`The rows the additions of ${spec.branch} call for cannot be written, and nothing is pushed: ${companions.problem}.`);
+                return;
+              }
               if (body.length > 65000) {
                 core.setFailed(`The body proposed for ${spec.branch} is longer than GitHub accepts.`);
                 return;
@@ -1774,7 +1963,8 @@ jobs:
               const kept = head ? await templateAt(head) : null;
               const content = kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text;
 
-              await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores]], message, {
+              await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
+                [routingDocument, companions.routing], [composeCheck, companions.compose]], message, {
                 title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
               });
             };

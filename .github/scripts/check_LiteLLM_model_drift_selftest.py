@@ -3067,7 +3067,9 @@ def run_hardening_cases():
                       ("llama-guard-4-12b", "moderation"), ("mistral-ocr-latest", "ocr"),
                       ("mistral-large-4", "chat"), ("gemini-4-argon", "chat"),
                       ("MiniMax-M3.1-Flash", "chat"), ("gemini-pro-latest", "chat"),
-                      ("allam-2-7b", "chat"), ("labs-leanstral-1-5", "chat")))
+                      ("allam-2-7b", "chat"), ("labs-leanstral-1-5", "chat"),
+                      ("gemini-2.5-flash-native-audio-latest", "realtime"), ("gemini-3.8-live", "realtime"),
+                      ("fish-audio/s2.1-pro-free:free", "chat"), ("tts-labs/plain-9", "chat")))
                   and usage_of_id("zz-unknown", "unclassified") == "unclassified"
                   and usage_of_id("zz-whisper", "unclassified") == "transcription"))
     cases.append(("a cascade named by a Jinja expression is not named in a message of its own",
@@ -4501,10 +4503,18 @@ def usage_answers():
     answers = proposal_answers()
     answers["groq"]["data"].append({"id": "whisper-large-v10", "active": True})
     answers["openrouter"]["data"] += [openrouter_model("vendor/painter-10:free", outputs=("text", "image")),
-                                      openrouter_model("vendor/voice-10:free", outputs=("audio",))]
+                                      openrouter_model("vendor/voice-10:free", outputs=("audio",)),
+                                      openrouter_model("fish-audio/voice-11:free", outputs=("speech",)),
+                                      openrouter_model("vendor/hear-11:free", outputs=("transcription",)),
+                                      openrouter_model("vendor/rank-11:free", outputs=("rerank",)),
+                                      openrouter_model("vendor/decide-11:free", outputs=("decisions",)),
+                                      openrouter_model("vendor/talk-11:free", outputs=("text", "audio"))]
     answers["gemini"][0]["models"] += [
         {"name": "models/text-embedding-10", "supportedGenerationMethods": ["embedContent"]},
-        {"name": "models/aqa-9", "supportedGenerationMethods": ["generateAnswer"]}]
+        {"name": "models/aqa-9", "supportedGenerationMethods": ["generateAnswer"]},
+        {"name": "models/gem-session-11", "supportedGenerationMethods": ["bidiGenerateContent", "countTokens"]},
+        {"name": "models/gem-11-native-audio-preview", "supportedGenerationMethods": ["generateContent", "bidiGenerateContent"]},
+        {"name": "models/deep-research-11-preview", "supportedGenerationMethods": ["generateContent"]}]
     answers["mistral"]["data"] += [{"id": "voxtral-mini-10", "capabilities": {"completion_chat": False}},
                                    {"id": "mystery-9", "capabilities": {}}]
     answers["cloudflare"][0]["result"] += [
@@ -4549,14 +4559,27 @@ def run_usage_cases():
         ("openrouter", "vendor/fresh:free"): "chat",
         ("groq", "vendor/quick"): "chat",
         ("mistral", "magistral-9"): "chat",
+        # OpenRouter's output modalities say the kind, whatever the vendor's name says; Gemini's methods say a Live API
+        # session, and the name of a family says it as well as an agent the chat route does not reach.
+        ("openrouter", "fish-audio/voice-11:free"): "speech",
+        ("openrouter", "vendor/hear-11:free"): "transcription",
+        ("openrouter", "vendor/rank-11:free"): "rerank",
+        ("openrouter", "vendor/decide-11:free"): "decision",
+        ("openrouter", "vendor/talk-11:free"): "audio",
+        ("gemini", "gem-session-11"): "realtime",
+        ("gemini", "gem-11-native-audio-preview"): "realtime",
+        ("gemini", "deep-research-11-preview"): "agent",
     }
     # Every kind of model the run can tell is written, with the mode of its usage; one it cannot tell is not.
     modes = {"transcription": "audio_transcription", "speech": "audio_speech", "embeddings": "embedding",
-             "image": "image_generation", "moderation": "moderation"}
-    unknown = {("gemini", "aqa-9"), ("mistral", "mystery-9"), ("cloudflare", "@cf/vendor/see-10")}
+             "image": "image_generation", "moderation": "moderation", "rerank": "rerank", "realtime": "realtime"}
+    # An agent is a kind the run tells and writes no entry for, like one it cannot tell.
+    unknown = {("gemini", "aqa-9"), ("mistral", "mystery-9"), ("cloudflare", "@cf/vendor/see-10"),
+               ("gemini", "deep-research-11-preview")}
     # The router of their mode does not route to their provider, so no slot can be written for them.
-    slotless = {("openrouter", "vendor/voice-10:free")}
-    chat_like = {("mistral", "voxtral-mini-10")}
+    slotless = {("openrouter", "vendor/voice-10:free"), ("openrouter", "fish-audio/voice-11:free"),
+                ("openrouter", "vendor/hear-11:free"), ("openrouter", "vendor/decide-11:free")}
+    chat_like = {("mistral", "voxtral-mini-10"), ("openrouter", "vendor/talk-11:free")}
     answers = usage_answers()
     result, proposals = proposal_run(SELFTEST_TEMPLATE, answers)
     ready, to_verify = proposals["ready"], proposals["to_verify"]
@@ -4633,7 +4656,21 @@ def run_usage_cases():
                 "an unclassified model is not said to be written by hand"),
                ("openrouter/vendor/fresh:free: free -- usage: chat" in report
                 and "openrouter/vendor/fresh:free: free -- usage: chat," not in report,
-                "the chat line says more than its usage")))
+                "the chat line says more than its usage"),
+               ("gemini/deep-research-11-preview: to examine, its free tier is not machine-readable -- usage: agent, "
+                "its entry is written by hand, if at all: no model_info.mode of LiteLLM fits it" in report,
+                "an agent is not said to have no mode")))
+    judged("a Live API model is proposed in the mode of a session and the group of the text models, in no cascade, and an "
+           "agent is left to a person with what it is",
+           first_wrong(
+               ("`model_info.mode: realtime`, groupe d'accès `LLM`" in to_verify["body"], "the mode of a session"),
+               ("Aucune cascade : une session de l'API Live s'appelle par son nom." in to_verify["body"], "where it goes"),
+               ("c'est un agent (Gemini le sert par l'API Interactions" in findings[("gemini", "deep-research-11-preview")]
+                .get("unproposed", ""), "the agent's reason: %r" % findings[("gemini", "deep-research-11-preview")]
+                .get("unproposed")),
+               (findings[("openrouter", "fish-audio/voice-11:free")].get("unproposed", "").startswith(
+                   "le workflow ne sait pas lui donner la place que son routeur exige"),
+                "a voice of OpenRouter is not left to a person for the router it has no place in")))
     judged("the summary lists what no pull request carries, with its usage, and points to the pull requests for the rest",
            first_wrong(
                ("`gemini/aqa-9` : usage `unclassified`" in section.get("Nouveaux modèles à examiner", ""),
@@ -4680,8 +4717,12 @@ def run_usage_cases():
     spec.loader.exec_module(compose)
     judged("the modes, groups and routers of the additions are those the template is held to",
            first_wrong(
-               ({drift.USAGE_MODES[usage]: drift.USAGE_GROUPS[usage] for usage in drift.USAGE_MODES}
-                == compose.LITELLM_ACCESS_GROUPS, "USAGE_MODES and USAGE_GROUPS are not LITELLM_ACCESS_GROUPS"),
+               ({drift.USAGE_MODES[usage]: drift.USAGE_GROUPS[usage] for usage in drift.USAGE_MODES
+                 if drift.USAGE_MODES[usage] in compose.LITELLM_ACCESS_GROUPS} == compose.LITELLM_ACCESS_GROUPS
+                and all(compose.litellm_access_group(drift.USAGE_MODES[usage]) == drift.USAGE_GROUPS[usage]
+                        for usage in drift.USAGE_MODES),
+                "USAGE_MODES and USAGE_GROUPS are not LITELLM_ACCESS_GROUPS, with the text models' group for a mode it "
+                "has none for"),
                ({drift.USAGE_MODES[usage] for usage in drift.USAGE_MODES if usage not in drift.SERVED_USAGES}
                 == compose.LITELLM_UNROUTED_MODES, "the kinds with no router are not LITELLM_UNROUTED_MODES"),
                ({router: {provider.lower() for provider in providers}
@@ -7914,10 +7955,15 @@ def run_cloudflare_cases():
            "file's own naming, key and no base, and the file it builds reads back",
            first_wrong(
                (proposals["ready"]["items"] == [], "a Cloudflare model was ready"),
-               (part["items"] == [{"provider": "cloudflare", "id": "@cf/vendor/new-text", "name": "new-text-cloudflare"}],
+               # The window its catalogue states goes with it, as its "context_window" property.
+               (part["items"] == [{"provider": "cloudflare", "id": "@cf/vendor/new-text", "name": "new-text-cloudflare",
+                                   **({"sheet": result["new_sheets"]["cloudflare/@cf/vendor/new-text"]}
+                                      if "cloudflare/@cf/vendor/new-text" in result["new_sheets"] else {})}],
                 "items %r" % part["items"]),
                ('  - model_name: new-text-cloudflare\n    model_info:\n      access_groups: ["LLM", "Private-Data"]\n'
-                '    litellm_params:\n      model: cloudflare/@cf/vendor/new-text\n'
+                + "".join("      %s: %s\n" % (field, drift.sheet_value(value)) for field, value in
+                          result["new_sheets"].get("cloudflare/@cf/vendor/new-text", {}).items())
+                + '    litellm_params:\n      model: cloudflare/@cf/vendor/new-text\n'
                 '      litellm_credential_name: "cloudflare"\n' in part["text"], "the entry"),
                ("api_base" not in part["text"].split("new-text-cloudflare")[1].split("\n\n")[0], "an api_base was invented"),
                (addition_problem(CLOUDFLARE_TEMPLATE, part["text"], part["items"]) is None, "it does not read back"),
@@ -8466,13 +8512,20 @@ def run_vercel_page_cases():
            first_wrong((found(result) == [], "findings %r" % found(result)),
                        (report_of(result)["members"] == 2, "members: %r" % report_of(result)["members"])))
 
-    # A new free model, whatever its type, and the models that are not free.
-    page = vercel_page([one] + others + [
-        ("vendor/vc-new-free", True, "chat"), ("vendor/vc-new-paid", False, "chat"),
-        ("vendor/vc-new-embed", True, "embedding"), ("vendor/vc-new-voice", True, "speech"),
-        ("vendor/vc-new-pic", True, "image"), ("vendor/vc-new-rank", True, "reranking"),
-        ("vendor/vc-new-tool", True, "tool"), ("vendor/vc-new-guard", True, "chat")])
-    result, calls, report, body, answers = run(page)
+    # A new free model, whatever its type, and the models that are not free. The API lists each of them: a free id
+    # the page alone holds is a member, and no model to offer.
+    fresh = [("vendor/vc-new-free", True, "chat"), ("vendor/vc-new-paid", False, "chat"),
+             ("vendor/vc-new-embed", True, "embedding"), ("vendor/vc-new-voice", True, "speech"),
+             ("vendor/vc-new-pic", True, "image"), ("vendor/vc-new-rank", True, "reranking"),
+             ("vendor/vc-new-tool", True, "tool"), ("vendor/vc-new-guard", True, "chat")]
+    page = vercel_page([one] + others + fresh + [("vendor/vc-page-only", True, "chat")])
+    listed = {"object": "list", "data": coverage_answers()["vercel"]["data"] + [
+        vercel_model(identifier, "language" if kind == "chat" else kind) for identifier, _, kind in fresh]}
+    result, calls, report, body, answers = run(page, vercel=listed)
+    judged("a free id the models page holds and the API does not list is a member, and no model to offer",
+           first_wrong(("vendor/vc-page-only" not in {finding["id"] for finding in report_of(result)["findings"]},
+                        "findings %r" % found(result)),
+                       (report_of(result)["members"] == len(listed["data"]) + 1, "members: %r" % report_of(result)["members"])))
     free_section = body.split("## Nouveaux modèles gratuits")[1].split("\n## ")[0] if "## Nouveaux modèles gratuits" in body else ""
     new = {finding["id"]: finding for finding in report_of(result)["findings"] if finding["kind"] == "new"}
     judged("a new model the page flags free is NEW and free, with the usage its type gives, and one it flags false is not offered",
@@ -9895,6 +9948,190 @@ def run_canned_catalogue_cases():
     return failures
 
 
+COMPANION_ROUTING = """\
+# Routage
+
+### `Auto-Flash-Lite`
+
+| Rang | Entrée | Fournisseur | Niveau | Raison |
+| --- | --- | --- | --- | --- |
+| 1 | `gem-one` | Gemini | défaut du fournisseur | une raison |
+| 2 | `free-one` | OpenRouter | défaut du fournisseur | une raison, et le même modèle que `gem-one` |
+
+## Après
+"""
+COMPANION_COMPOSE = 'X = 1\nLITELLM_WINDOW_UNPUBLISHED = {\n    "glm": "where it was looked for",\n}\nY = 2\n'
+COMPANION_CONTRACTS = """\
+routers:
+  flash-lite:
+    last_resort:
+      members: [free-one]
+models:
+  gem-one:
+    slug: gem-one
+    tools: {support: "yes"}
+  free-one:
+    slug: free-one
+    epoch:
+      a: [b]
+"""
+
+
+def run_addition_companion_cases():
+    """What an addition writes beside its entry, and what a deletion takes out of the two files that name its entries:
+    the sheet its catalogue states, a row of its router's table in docs/ROUTING.md and a row of
+    LITELLM_WINDOW_UNPUBLISHED when no window is stated; the rows and the mappings of the entries a deletion takes, and
+    the lines that still name one. And the kinds each catalogue says, which decide what is written at all."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    def kind(outputs, identifier="vendor/plain"):
+        return drift.modalities_usage({"architecture": {"output_modalities": list(outputs)}}, identifier)
+
+    expected = ((("speech",), "speech"), (("transcription",), "transcription"), (("rerank",), "rerank"),
+                (("decisions",), "decision"), (("embeddings",), "embeddings"), (("image", "text"), "image"),
+                (("video",), "video"), (("text", "audio"), "audio"), (("audio",), "speech"), (("text",), "chat"),
+                (("hologram",), "unclassified"))
+    judged("an OpenRouter or Kilo model is of the kind its output modalities name, as OpenRouter's catalogue spells them",
+           first_wrong(*[(kind(outputs) == usage, "%r: %r, expected %r" % (outputs, kind(outputs), usage))
+                         for outputs, usage in expected]))
+    judged("a vendor's name says nothing of what its models are for",
+           first_wrong((kind(("speech",), "fish-audio/s2.1-pro-free:free") == "speech", "the voice"),
+                       (kind(("text",), "fish-audio/plain-9:free") == "chat", "a text model of a vendor named for audio"),
+                       (usage_of_id("tts-labs/plain-9") == "chat", "a vendor named for speech")))
+    gemini = drift.read_gemini([{"models": [
+        {"name": "models/session-9", "supportedGenerationMethods": ["bidiGenerateContent", "countTokens"]},
+        {"name": "models/gemini-9-native-audio-latest", "supportedGenerationMethods": ["generateContent", "bidiGenerateContent"]},
+        {"name": "models/antigravity-preview-latest", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/plain-9", "supportedGenerationMethods": ["generateContent"]}]}])
+    judged("a Gemini model that opens a Live API session alone is one, and a family that the documentation calls one or an "
+           "agent is so whatever its methods",
+           first_wrong(*[(gemini["usages"].get(identifier) == usage, "%s: %r" % (identifier, gemini["usages"].get(identifier)))
+                         for identifier, usage in (("session-9", "realtime"), ("gemini-9-native-audio-latest", "realtime"),
+                                                   ("antigravity-preview-latest", "agent"), ("plain-9", "chat"))]))
+    judged("a Live API session is written in its mode and the text models' group, served by name and in no router; an "
+           "agent or a music model is written nowhere, with what it is",
+           first_wrong((drift.servable("gemini", "realtime") and drift.USAGE_MODES["realtime"] == "realtime"
+                        and drift.addition_group("gemini", "realtime") == "LLM" and "realtime" in drift.SERVED_USAGES
+                        and drift.slot_router("gemini", "realtime") is None, "the session"),
+                       (not drift.servable("gemini", "agent") and not drift.servable("gemini", "music"), "an agent is written"),
+                       ("API Interactions" in drift.by_hand_reason("agent") and "musique" in drift.by_hand_reason("music"),
+                        "the reasons")))
+
+    # Vercel's sheet is read from its API, as the template's Vercel entries hold it.
+    vercel = drift.read_vercel([{"data": [
+        {"id": "vendor/seen", "context_window": 262144, "max_tokens": 32768, "modalities": {"input": ["text", "image"]}},
+        {"id": "vendor/blind", "context_window": 0, "max_tokens": "8192", "modalities": {"input": ["text"]}},
+        {"id": "vendor/silent"}]}])
+    judged("Vercel AI Gateway's catalogue states a window, a longest answer and whether a model reads images",
+           first_wrong((vercel["sheets"].get("vendor/seen") == {"max_input_tokens": 262144, "max_output_tokens": 32768,
+                                                                "supports_vision": True}, vercel["sheets"].get("vendor/seen")),
+                       (vercel["sheets"].get("vendor/blind") == {"max_output_tokens": 8192, "supports_vision": False},
+                        vercel["sheets"].get("vendor/blind")),
+                       ("vendor/silent" not in vercel["sheets"], "a model that states nothing has a sheet"),
+                       ("vercel" in drift.SHEET_PROVIDERS, "the provider is not compared")))
+
+    # The entries an addition writes, and the rows beside them.
+    cascaded = ADDITIONS_TEMPLATE.replace("    - flash:\n", "    - Auto-Flash-Lite:\n")
+    items = [{"provider": "openrouter", "id": "vendor/tail:free", "name": "tail-free",
+              "sheet": {"max_input_tokens": 131072, "max_output_tokens": 8192, "supports_vision": True}},
+             {"provider": "gemini", "id": "gem-tail", "name": "gem-tail"},
+             {"provider": "gemini", "id": "gem-session", "name": "gem-session", "usage": "realtime"}]
+    built, problem = build_additions(cascaded, "2026-01-01", "to_verify", items)
+    made, why = drift.addition_companions(COMPANION_ROUTING, COMPANION_COMPOSE, cascaded, items)
+    lines = (built or "").split("\n")
+    tail = lines.index("  - model_name: tail-free") if "  - model_name: tail-free" in lines else 0
+    judged("a text entry carries the sheet its catalogue states, after its groups, and a session its mode and no slot",
+           first_wrong((problem is None, problem),
+                       (lines[tail + 1:tail + 6] == ["    model_info:", '      access_groups: ["LLM", "Public-Data-Only"]',
+                                                     "      max_input_tokens: 131072", "      max_output_tokens: 8192",
+                                                     "      supports_vision: true"], lines[tail + 1:tail + 6]),
+                       (addition_problem(cascaded, built, items) is None, addition_problem(cascaded, built, items)),
+                       ("        - gem-session" not in built, "the session has a slot"),
+                       ("      mode: realtime" in built, "the session has no mode")))
+    routing_rows = [line for line in (made or {}).get("routing", "").split("\n") if "à compléter" in line]
+    judged("each member of a text cascade gets a row at the end of its router's table, numbered after the last, its "
+           "level not set and the rest to complete",
+           first_wrong((why is None, why),
+                        (routing_rows == [
+                            "| 3 | `tail-free` | OpenRouter | non fixé : à compléter | %s |" % drift.ROUTING_REASON,
+                            "| 4 | `gem-tail` | Gemini | non fixé : à compléter | %s |" % drift.ROUTING_REASON],
+                         routing_rows),
+                        ((made or {}).get("routing", "").endswith("## Après\n"), "a row is not in the table")))
+    judged("a member whose catalogue states no window is declared in LITELLM_WINDOW_UNPUBLISHED, and one that states it "
+           "is not",
+           first_wrong(((made or {}).get("compose") == COMPANION_COMPOSE.replace(
+               '    "glm": "where it was looked for",\n',
+               '    "glm": "where it was looked for",\n    "gem-tail": "the catalogue of Gemini, read by the drift run that '
+               'proposed it, states no window: to be read on the provider\'s page",\n'), (made or {}).get("compose"))))
+    judged("the rows read back: the document says what the template with the slots says, and does not without them",
+           first_wrong((drift.routing_problem(cascaded, built, COMPANION_ROUTING, made["routing"]) is None,
+                        drift.routing_problem(cascaded, built, COMPANION_ROUTING, made["routing"])),
+                       (drift.routing_problem(cascaded, built, COMPANION_ROUTING, COMPANION_ROUTING) is not None,
+                        "a document without the rows reads back")))
+    for label, routing, compose, needle in (
+            ("a document with no section for the router", "# Routage\n", COMPANION_COMPOSE, "no section headed"),
+            ("a section with no table", "### `Auto-Flash-Lite`\n\n## Après\n", COMPANION_COMPOSE, "has no table"),
+            ("a table with no column Niveau", COMPANION_ROUTING.replace("Niveau", "Effort"), COMPANION_COMPOSE,
+             "no column Rang, Entrée or Niveau"),
+            ("a check with no table of the windows", COMPANION_ROUTING, "X = 1\n", "has no table LITELLM_WINDOW_UNPUBLISHED")):
+        judged("rows that cannot be written are a refusal, not a guess: %s" % label,
+               first_wrong((needle in (drift.addition_companions(routing, compose, cascaded, items)[1] or ""),
+                            drift.addition_companions(routing, compose, cascaded, items))))
+
+    # A deletion takes out the rows and the mappings of the entries it takes, and lists the lines that name them still.
+    before = cascaded
+    after = cascaded.replace("  - model_name: free-one\n    litellm_params:\n      model: openrouter/vendor/one:free\n"
+                             '      litellm_credential_name: "openrouter"\n', "", 1)
+    taken = drift.deletion_companions(before, after, COMPANION_ROUTING, COMPANION_CONTRACTS)
+    judged("a deletion takes the row and the mapping of the entry it takes, and nothing else",
+           first_wrong((taken["routing"] == COMPANION_ROUTING.replace(
+               "| 2 | `free-one` | OpenRouter | défaut du fournisseur | une raison, et le même modèle que `gem-one` |\n", ""),
+               taken["routing"]),
+               (taken["contracts"] == COMPANION_CONTRACTS.replace("  free-one:\n    slug: free-one\n    epoch:\n      a: [b]\n", ""),
+                taken["contracts"]),
+               (taken["removed"] == {"routing": ["free-one"], "contracts": ["free-one"]}, taken["removed"])))
+    judged("a line of either file that still names the entry deleted is listed for a person, not rewritten",
+           first_wrong(([(item["file"], item["line"], item["subject"]) for item in taken["mentions"]]
+                        == [(".github/LiteLLM_router_contracts.yaml", 4, "free-one")], taken["mentions"])))
+    named = COMPANION_ROUTING + "\n### Entrées appelées par leur nom\n\n| Rang | Entrée | Niveau |\n| --- | --- | --- |\n| 1 | `free-one` | x |\n"
+    judged("the row of an entry called by name stays, for the person who edits its declaration too",
+           first_wrong(("| 1 | `free-one` | x |" in drift.deletion_companions(before, after, named, None)["routing"],
+                        "the row was taken")))
+    judged("nothing is taken where nothing was deleted, and a file not given is left alone",
+           first_wrong((drift.deletion_companions(before, before, COMPANION_ROUTING, COMPANION_CONTRACTS)["routing"]
+                        == COMPANION_ROUTING, "a row was taken"),
+                       (drift.deletion_companions(before, after, None, None)["routing"] is None, "a file was made up")))
+    result = {"date": "2026-01-01", "providers": [], "removals": {"mentions": taken["mentions"]}}
+    body = drift.render_pr_body(dict(result, removals=dict(result["removals"], outcomes=[], changed=True, heads=[])))
+    judged("the deletion's body lists those lines under the heading that keeps it for a person",
+           first_wrong((REVIEW_HEADING in body and "`.github/LiteLLM_router_contracts.yaml`, ligne 4" in body, body[-600:])))
+
+    # Against the repository's checks, a text model of a provider whose length of answer the check requires is left to
+    # a person, and the rows are written from the files given.
+    answers = proposal_answers()
+    result = run_online(SELFTEST_TEMPLATE, RANKING_KEYS, canned_opener(answers, []), "2026-01-01")
+    with_checks = propose_additions(SELFTEST_TEMPLATE, result, companions=(COMPANION_ROUTING, COMPANION_COMPOSE))
+    quick = next(finding for report in result["providers"] if report["name"] == "groq"
+                 for finding in report["findings"] if finding["id"] == "vendor/quick")
+    judged("against the repository's checks, a Groq text model is left to a person, the length of its answer being a "
+           "choice no catalogue makes",
+           first_wrong(("max_completion_tokens" in quick.get("unproposed", ""), quick.get("unproposed")),
+                       (not any(item["id"] == "vendor/quick" for kind in ("ready", "to_verify")
+                                for item in with_checks[kind]["items"]), "it was proposed")))
+    return failures
+
+
 PARTS = 4
 
 # What a part runs is a list of units, each a group of the table above or a deletion from the real
@@ -10057,6 +10294,7 @@ GROUPS_OF_THE_PARTS = (
         run_command_line_cases,
         run_sheet_rewrite_cases,
         run_sheet_cases,
+        run_addition_companion_cases,
     ),
     (
         run_apply_cases,

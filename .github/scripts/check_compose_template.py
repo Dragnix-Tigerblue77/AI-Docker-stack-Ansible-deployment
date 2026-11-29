@@ -2171,7 +2171,9 @@ LITELLM_RETRIES_FILTERED_PREFIXES = ("nvidia_nim/", "zai/")
 LITELLM_RUN_TIME_ROUTER_MODELS = ("openrouter/openrouter/",)
 LITELLM_RUN_TIME_ROUTER_BASES = ("http://omniroute:",)
 # The members whose provider publishes no window, each with where it was looked for. A row whose entry is gone is
-# ignored, so that a deletion needs no edit here.
+# ignored, so that a deletion needs no edit here. The drift run's pull requests of additions write a row for a member
+# whose catalogue states none, for a person to replace by the window the provider's page gives; they find the table
+# by its first line and its last, a line "}" alone, which have to stay written so.
 LITELLM_WINDOW_UNPUBLISHED = {
     "glm-5-3-flash-nvidia": "NVIDIA's model card is drawn in the browser and its API's model list carries no limit "
                             "(read 2026-11-24)",

@@ -404,7 +404,8 @@ key included, and the offline run fails on an active entry of a provider no read
 (OmniRoute's virtual routes and the `Auto` router, which no catalogue lists, apart): a provider added to the template gets its
 reader in the script, and the tables that name the providers, in the same change. A
 model its provider no longer lists is deleted by that script, not by a model, in a pull request the
-same workflow opens, wherever it can read the result back as the original minus the deletion; what it
+same workflow opens, wherever it can read the result back as the original minus the deletion, with its row
+in each router's table of `docs/ROUTING.md` and its mapping in the router contracts; what it
 refuses to delete stays a person's, from that pull request and the summary. Z AI's catalogue omits
 its free models, so an active entry it does not list is checked against Z AI's pricing page, then,
 if that does not name it, with a one-token chat call, and is deleted only when Z AI answers that the
@@ -417,8 +418,14 @@ and how to get it -- and nothing merges either. Every kind of model is written t
 alone, with its `model_info.mode` and the access group of its kind. One whose kind has a router goes
 at the tail of that router's cascade, under its provider's key condition; an embedding, and a kind
 the gateway has no router or client for (image, video, rerank, moderation, OCR), goes in no cascade,
-the body saying so for a person to keep or turn down. A model the run cannot tell the kind of, or
-whose router does not route to its provider, stays a report line. An announced retirement stays a
+the body saying so for a person to keep or turn down, and a Live API model is written as a session, called by
+name. A text entry carries the sheet its catalogue states, and the pull request writes beside the template what
+the checks require of a cascade member it adds, so that every check passes: its row at the end of its router's
+table in `docs/ROUTING.md`, the cells the run cannot fill marked for a person, and, where its catalogue states no
+window, its row of `LITELLM_WINDOW_UNPUBLISHED`. A model the run cannot tell the kind of, one no mode of LiteLLM
+fits (an agent of Gemini's Interactions API, a music model), one whose router does not route to its provider,
+and a Groq or Cloudflare text model, whose length of answer `check_compose_template.py` requires and no catalogue
+gives, stays a report line. An announced retirement stays a
 person's, from the body of the deletion pull request, and has two sources: the provider's own signal
 and the `deprecation_date` of LiteLLM's public price map, which speaks for the providers that
 publish nothing. One source announcing is enough and is cited; two that disagree, on the day or
@@ -482,9 +489,9 @@ orders. Their `status` says whether the maintainer has validated them, and they 
 enforced**: the run's summary says how the cascades stand against them, a member under a floor goes to the
 router's last resort tier rather than out of it, a member with no index stays where it is, flagged, and
 nothing in them changes a cascade, an entry or a `head` row. Only the shape of the file fails the plain run.
-A row for an entry the template no longer has does not fail it, since the deletion pull request must
-stay green to merge itself: the plain run prints a notice, the summary lists it as a stale row, and an entry
-added or renamed gets its row in the same change.
+A row for an entry the template no longer has does not fail it: the deletion pull request takes the rows of the
+entries it deletes out of the file itself, and one left otherwise (an entry deleted by hand) makes the plain run
+print a notice and the summary list it as a stale row; an entry added or renamed gets its row in the same change.
 
 A comment about entries therefore **names them and counts nothing**: "both", "the pair", "all seven"
 and "two places only" are made false by a deletion that nobody is shown, where a comment that names a
@@ -834,7 +841,8 @@ ruleset ask the same. Renaming a job or adding one therefore changes what gates 
 `workflows:` list of `dependabot-auto-merge.yml`, which matches on the workflow's `name:` and not on
 its file. So are the two pull requests the model-drift run opens, one to delete the models their provider
 has retired and one to correct the sheets of entries: the same workflow merges them, but only a
-deletion diff that adds no line to `templates/LiteLLM_config.yaml.j2`, deletes at most five entries
+deletion diff that adds no line to `templates/LiteLLM_config.yaml.j2`, deletes at most five entries,
+takes nothing out of `docs/ROUTING.md` and the router contracts but the rows of the entries it deletes,
 and leaves nothing for a person to read, and a sheet diff that changes nothing but the value of
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, each beside
 the catalogue and the figures file rewritten by any lines (the workflow's header lists the conditions),
@@ -945,7 +953,9 @@ the role.
    under conditions of its own, all read from GitHub's account of the pull request and none from
    the text the workflow wrote into it, bar the one section of the body that says a person has to
    read, for both pull requests: no file but the template and the two generated ones, `docs/CATALOG.md` and
-   `docs/catalog_scores.json`, each of those only rewritten (modified, never added, removed or renamed, at
+   `docs/catalog_scores.json` (and, for the deletions, `docs/ROUTING.md` and the router contracts, read whole at the
+   merge base and the head and losing nothing but the table rows and the whole mappings of the entries the
+   template lost, which the "companion guard" both workflows copy asks), each of those generated ones only rewritten (modified, never added, removed or renamed, at
    least one line and at most the cap changed, whatever lines it gains or loses) and never without the
    template. That is the one thing the gate opens beyond what it reads in the template, and it is opened on
    purpose: a compromised `read` job could publish wrong figures in a pull request that merges unseen,

@@ -132,7 +132,7 @@ supprimer ».
 > de ce que le workflow y a écrit, sauf une : `.github/workflows/dependabot-auto-merge.yml`, le même qui
 > fusionne les mises à jour de Dependabot, la fusionne quand elle est ouverte par le bot Actions ou par
 > l'App du workflow (dont la variable `MODEL_DRIFT_APP_SLUG` donne le nom) et porte un seul commit, celui
-> du bot Actions dans les deux cas ; qu'elle ne touche que le modèle de configuration, sans y ajouter aucune ligne, et les deux fichiers générés avec lui, le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json` d'Artificial Analysis et d'Epoch AI, que le job de lecture réécrit dans chaque pull request qu'il ouvre : chacun doit être réécrit (modifié, ni ajouté, ni supprimé, ni renommé, une ligne au moins et au plus 4 000), quelles que soient les lignes qu'il gagne ou perd, jamais sans le modèle, et c'est le contrôle des règles du dépôt, exigé vert, qui prouve que les scores sont des nombres pour des entrées du modèle et que le catalogue est ce que le modèle, les contrats et les scores produisent. Ce que cela ouvre : un job de lecture compromis pourrait publier de faux scores, sans que personne les voie, dans une pull request qui fusionne seule ; ils ne pilotent aucun routage ; que les
+> du bot Actions dans les deux cas ; qu'elle ne touche que le modèle de configuration, sans y ajouter aucune ligne, `docs/ROUTING.md` et `.github/LiteLLM_router_contracts.yaml` quand ils perdent les lignes des entrées supprimées (une ligne de tableau de routeur qui nomme une entrée supprimée, la correspondance entière d'une telle entrée sous `models:`, et rien d'autre : la fusion relit les deux fichiers entiers, sur `main` et sur la tête), et les deux fichiers générés avec lui, le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json` d'Artificial Analysis et d'Epoch AI, que le job de lecture réécrit dans chaque pull request qu'il ouvre : chacun doit être réécrit (modifié, ni ajouté, ni supprimé, ni renommé, une ligne au moins et au plus 4 000), quelles que soient les lignes qu'il gagne ou perd, jamais sans le modèle, et c'est le contrôle des règles du dépôt, exigé vert, qui prouve que les scores sont des nombres pour des entrées du modèle et que le catalogue est ce que le modèle, les contrats et les scores produisent. Ce que cela ouvre : un job de lecture compromis pourrait publier de faux scores, sans que personne les voie, dans une pull request qui fusionne seule ; ils ne pilotent aucun routage ; que les
 > lignes qu'elle retire sont, une à une, des entrées de modèle entières, les places de cascade qui
 > nomment une entrée retirée dans la même pull request, des commentaires ou des lignes vides, et rien
 > d'autre (un réglage, une adresse ou le modèle d'une entrée qui reste n'en sont pas) ; qu'elle
@@ -177,12 +177,20 @@ massif), et tout ce dont le résultat, relu, n'est pas le fichier d'origine moin
 Les instructions Jinja qui entourent une entrée supprimée restent : le bloc d'un fournisseur dont
 la dernière entrée part est laissé vide, et le rendu n'en change pas.
 
+La ligne de chaque entrée supprimée dans le tableau de chaque routeur de [`ROUTING.md`](ROUTING.md), et sa
+correspondance dans `.github/LiteLLM_router_contracts.yaml`, partent avec elle : les deux contrôles ne feraient que
+les signaler, et elles attendraient une personne. La ligne de la section des entrées appelées par leur nom reste, son
+entrée étant aussi déclarée dans `check_compose_template.py`, qu'une personne modifie. Le job qui pousse ne pousse ces
+deux fichiers que s'ils sont ceux de `main` moins ces lignes-là, et la fusion automatique ne les accepte qu'ainsi (le
+« companion guard » que portent les deux workflows, que `check_drift_publish_guard.py` tient identiques).
+
 Aucun commentaire n'est réécrit, et la relecture du résultat porte sur la structure du fichier, pas
 sur sa prose : la pull request liste donc, sous « À relire », ce qu'une suppression a pu rendre faux
 -- le commentaire au-dessus d'une entrée active supprimée, la raison gardée au-dessus des entrées
 commentées qui restent d'un groupe dont certaines sont parties (elle peut les compter), l'en-tête
-d'une section restée sans entrée, et toute ligne de commentaire qui cite un nom ou un identifiant
-supprimé. Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
+d'une section restée sans entrée, toute ligne de commentaire qui cite un nom ou un identifiant
+supprimé, et toute ligne de `docs/ROUTING.md` ou des contrats qui nomme encore une entrée supprimée (la
+raison d'une autre ligne, un dernier recours). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
 personne de quoi relire, et la moitié environ des suppressions n'en laissent aucune. Elles partent,
 elles, sans que personne n'ait rien à faire.
 
@@ -221,14 +229,18 @@ un modèle parce qu'il sert à autre chose que le chat : un nouveau modèle de t
 vocale, d'embeddings, d'image ou de modération est listé comme les autres, dans les mêmes sections («
 Nouveaux modèles gratuits » ou « à examiner », selon que l'API du fournisseur dit la gratuité ou non),
 et sa ligne dit son usage. L'usage vient du catalogue quand il le dit (la tâche chez Cloudflare, les
-modalités de sortie chez OpenRouter et Kilo Gateway, les méthodes chez Gemini, `completion_chat` chez
-Mistral) et de l'identifiant sinon (`USAGE_MARKERS` dans `check_LiteLLM_model_drift.py`) ; un modèle que
-ni l'un ni l'autre ne classe est dit « unclassified ». Seul un modèle de chat va plus loin : le
+modalités de sortie chez OpenRouter et Kilo Gateway, dont `speech`, `transcription`, `rerank` et `decisions`, les
+méthodes chez Gemini, où `bidiGenerateContent` seul est une session de l'API Live, `completion_chat` chez
+Mistral) et de la fin de l'identifiant sinon (`USAGE_MARKERS` dans `check_LiteLLM_model_drift.py` ; le nom du
+vendeur, comme `fish-audio/`, ne compte pas) ; un modèle que ni l'un ni l'autre ne classe est dit « unclassified ».
+Un agent (Deep Research, Antigravity, qu'on n'atteint que par l'API Interactions de Gemini) et un modèle de musique
+n'ont aucun `model_info.mode` de LiteLLM qui leur convienne : ils restent des lignes du rapport, qui disent ce
+qu'ils sont. Seul un modèle de chat va plus loin : le
 classement d'Artificial Analysis et l'entrée à coller ne portent que lui. Les pull requests d'ajout
 ci-dessous écrivent, elles, l'entrée de **tous** les usages, avec le `model_info.mode` de leur usage et
 le groupe d'accès qui va avec (voir [« Les groupes d'accès »](GATEWAY.md#les-groupes-daccès--limiter-une-clé-à-un-type-de-modèles)) ; seul un modèle dont l'exécution ne sait
-pas dire le type (un usage qu'elle ne classe pas, une tâche Cloudflare qu'elle ne connaît pas) reste une
-ligne du rapport, son entrée s'écrivant alors à la main.
+pas dire le type (un usage qu'elle ne classe pas, une tâche Cloudflare qu'elle ne connaît pas), ou dont le type n'a
+pas de `mode` (un agent, un modèle de musique), reste une ligne du rapport, son entrée s'écrivant alors à la main.
 
 **Les ajouts arrivent en deux pull requests, qu'aucune fusion automatique ne prend.** Le workflow les
 tient à jour comme celle des suppressions (`main` plus un commit du bot Actions, refaite à chaque
@@ -272,10 +284,16 @@ active d'un usage qui a un routeur est mise en **queue** de la cascade de ce rou
 de la clé de son fournisseur, puisqu'une telle entrée est toujours dans une cascade : `Auto-Flash-Lite`,
 le routeur sans plancher, pour le texte (`Auto-Fiction` pour Aion Labs, `Auto-Paid` pour Anthropic), `Auto-TTS`, `Auto-STT`,
 `Auto-Decision` ou `Auto-Extraction` pour la voix, la transcription, les décisions et l'extraction. Une entrée
-de texte est écrite sans fenêtre de contexte (`model_info.max_input_tokens`), que la veille ne lit dans aucun
-catalogue et que `check_compose_template.py` exige d'un membre de cascade : le corps le dit, et la vérification
-refuse l'entrée tant qu'une personne n'a pas écrit la fenêtre, depuis la page du fournisseur. Les
-embeddings et les types sans routeur n'ont aucune cascade. Un modèle dont le routeur ne route pas vers
+de texte porte la fiche que le catalogue de son fournisseur donne (`model_info.max_input_tokens`,
+`max_output_tokens`, `supports_vision`, et seulement ce qu'il en donne). Pour que chaque contrôle de la pull request
+passe, le commit écrit aussi, à côté du modèle de configuration, la ligne de chaque membre de `Auto-Flash-Lite`,
+`Auto-Fiction` ou `Auto-Paid` à la fin du tableau de son routeur dans [`ROUTING.md`](ROUTING.md) (niveau « non
+fixé », le reste marqué « à compléter » pour une personne), et, quand le catalogue ne donne pas de fenêtre de contexte,
+sa ligne dans `LITELLM_WINDOW_UNPUBLISHED` de `check_compose_template.py`, à remplacer par la fenêtre que donne la
+page du fournisseur. Une entrée de texte de Groq ou de Cloudflare n'est pas écrite : `check_compose_template.py` exige
+d'elle une longueur de réponse, qui est un choix et qu'aucun catalogue ne donne ; elle reste une ligne du rapport. Un
+modèle de l'API Live est écrit avec le `mode` d'une session (`realtime`) dans le groupe des modèles de texte, comme les
+entrées Live du fichier, et s'appelle par son nom. Les embeddings et les types sans routeur n'ont aucune cascade. Un modèle dont le routeur ne route pas vers
 son fournisseur (la voix chez Groq, par exemple, `Auto-TTS` n'étant servi que par une clé Gemini) reste
 une ligne du rapport, son entrée s'écrivant à la main avec la table `head`. Le corps donne ses chiffres
 et sa place suggérée dans chaque routeur (voir le classement ci-dessous), une suggestion calculée sur un
@@ -288,11 +306,12 @@ revient le lendemain. Un commit d'une personne fige la branche : tant que sa pul
 le workflow n'y touche plus, sans échouer ; une fois qu'elle est fermée sans être fusionnée, l'exécution
 échoue jusqu'à ce que la branche soit supprimée. Une case cochée dans le corps reste cochée tant que sa
 ligne ne change pas, et une exécution qui ne change que les dates des commentaires ne pousse rien (aucun
-contrôle ne repart) : chaque entrée garde le jour où elle a été proposée. Chacune se ferme, avec un
+contrôle ne repart) : chaque entrée garde le jour où elle a été proposée, les lignes écrites à côté ne portant
+aucune date. Chacune se ferme, avec un
 commentaire, quand plus rien n'est à proposer, sauf si une source dont elle dépend (un catalogue, ou le
 classement pour celle des modèles prêts) n'a pas pu être lue. Le job qui écrit ne reçoit, par modèle,
-qu'un fournisseur, un identifiant, un nom et, hors chat, un usage, qu'il valide, et construit lui-même
-le fichier ; il ne pousse que si c'est le texte que le script a construit et relu
+qu'un fournisseur, un identifiant, un nom et, hors chat, un usage, ou, pour un modèle de texte, la fiche que son
+catalogue donne, qu'il valide, et construit lui-même le fichier et les lignes écrites à côté ; il ne pousse que si c'est le texte que le script a construit et relu
 (`check_drift_publish_guard.py` tient les deux au même résultat).
 
 ## Les fiches qui diffèrent du catalogue
@@ -497,7 +516,7 @@ d'autres routeurs, en sont exemptés.
 | ![Zai][badge-Zai] Z AI | `api.z.ai/api/paas/v4/models` | `MODEL_DRIFT_ZAI_API_KEY` | rien |
 | ![Cent AI][badge-Cent_AI] Cent AI | `api.cent-ai.dev/v1/models` | `MODEL_DRIFT_CENT_AI_API_KEY` | rien |
 | ![Aion Labs][badge-Aion_Labs] Aion Labs | `api.aionlabs.ai/v1/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue donne un prix à chaque modèle |
-| ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | `ai-gateway.vercel.sh/v1/models`, puis la page des modèles `vercel.com/ai-gateway/models?freeTier=true` | aucun | `availableToFreeTier` sur la page, jamais dans l'API : le HTML de la page porte le catalogue dans le tableau `models` des morceaux que Next.js envoie au navigateur, un objet par modèle (`copyString`, `type`, `availableToFreeTier`), et seuls les objets de ce tableau comptent. Un modèle que la page ne marque plus gratuit est signalé, jamais supprimé ; une page qui n'a plus cette forme est une erreur du fournisseur |
+| ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | `ai-gateway.vercel.sh/v1/models`, puis la page des modèles `vercel.com/ai-gateway/models?freeTier=true` | aucun | `availableToFreeTier` sur la page, jamais dans l'API : le HTML de la page porte le catalogue dans le tableau `models` des morceaux que Next.js envoie au navigateur, un objet par modèle (`copyString`, `type`, `availableToFreeTier`), et seuls les objets de ce tableau comptent. Un modèle que la page ne marque plus gratuit est signalé, jamais supprimé ; un identifiant que la page porte et que l'API ne liste pas (une seconde écriture d'un modèle que l'API liste sous un autre nom, un outil de recherche) n'est pas proposé ; une page qui n'a plus cette forme est une erreur du fournisseur |
 | ![Anthropic][badge-Anthropic] Anthropic | `api.anthropic.com/v1/models` | `MODEL_DRIFT_ANTHROPIC_API_KEY` | rien : aucun modèle n'est gratuit ; la liste ne nomme que les modèles que l'organisation de la clé peut appeler, avec leur cycle de vie et leur date de retrait |
 
 </details>
@@ -579,7 +598,9 @@ ouvrir, pour les fiches, une pull request qui se fusionne seule sous un plafond 
 modèle, que la valeur de lignes de fiche existantes (le catalogue et les scores réécrits à côté, comme pour les
 suppressions), ou les deux pull requests d'ajout, avec des entrées d'une forme fixe,
 calquées sur celles du fichier (une clé et une adresse qu'il a déjà, un identifiant et un nom d'une orthographe
-étroite), qu'une personne seule fusionne. Il ne garde pas les clés de PyYAML et de Jinja2, avec qui elles
+étroite, des valeurs de fiche qui sont des nombres ou un drapeau) et des lignes d'une forme fixe qui les nomment,
+qu'une personne seule fusionne. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md` et des
+contrats les lignes des entrées supprimées, et rien d'autre. Il ne garde pas les clés de PyYAML et de Jinja2, avec qui elles
 partagent `read` : c'est pourquoi elles doivent être dédiées et révocables, comme dit plus haut. L'en-tête du workflow développe le pourquoi. Il ne
 s'exécute que sur `main`, jamais sur une pull request : cela protège d'un lancement fait par erreur
 depuis une autre branche, pas d'une personne qui peut pousser sur le dépôt, `main` n'y étant pas

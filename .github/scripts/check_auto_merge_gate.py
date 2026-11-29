@@ -41,6 +41,11 @@ WHAT IT RUNS
   wait for a human, and every other condition holds for the App's pull request as for the Actions
   bot's (a wrong branch, a second commit, a commit that is not the Actions bot's, a draft, a line
   added, a check red or missing, a sign-off that never started or started and is not green);
+* the deletions that take the rows of the entries they delete out of "docs/ROUTING.md" and the router
+  contracts, read whole at the merge base and the head: the row and the mapping, the row alone, the two beside
+  the generated files merge; a row of an entry that stays, a line of prose, a mapping cut short or of an entry
+  that stays, a row taken while the template keeps its entry, a line added, a file added rather than modified
+  or listed twice, the rows with no template, and a row taken beside sheet values wait for a human;
 * the sheet corrections, which merge themselves, alone or with the two generated files beside the template: one value rewritten, an image flag turned over, a value
   before its comment, as many values as the cap allows, and, opened by the workflow's GitHub App as by the
   Actions bot, every shape that must not: a pull request opened by a person or on another branch, in a fork
@@ -141,13 +146,16 @@ async function play(scenario) {
             expect('ruleset ref', args.ref, 'main');
             return { data: { content: Buffer.from(JSON.stringify(scenario.ruleset ?? input.ruleset)).toString('base64') } };
           }
-          // The template, whole and raw, at the merge base and at the head: the texts of the sheet corrections.
+          // A file, whole and raw, at the merge base and at the head: the template of the sheet corrections, or,
+          // where the scenario gives them by path, the files of a deletion that takes rows out of two more.
           if (!scenario.texts) throw new Error('unexpected read of ' + args.path + ': this scenario has no whole files');
-          expect('file path', args.path, input.drift_file);
+          if (!scenario.texts.byPath) expect('file path', args.path, input.drift_file);
+          const texts = scenario.texts.byPath ? scenario.texts.byPath[args.path] : scenario.texts;
+          if (!texts) throw new Error('unexpected read of ' + args.path + ': this scenario has not that file');
           expect('media type', args.mediaType && args.mediaType.format, 'raw');
-          if (args.ref === input.merge_base) return { data: scenario.texts.base };
+          if (args.ref === input.merge_base) return { data: texts.base };
           expect('file ref', args.ref, input.head_sha);
-          return { data: scenario.texts.head };
+          return { data: texts.head };
         },
         listPullRequestsAssociatedWithCommit: async (args) => {
           about(args);
@@ -847,9 +855,9 @@ def scenarios():
         needle=needle)
     add("generated: both, with no template", "not merged", removals(patch, files=[lost, figures]), needle=needle)
     add("generated: a third file beside the two", "not merged",
-        removals(patch, files=[lost, figures, file_of(filename="docs/ROUTING.md"), with_template]), needle=needle)
+        removals(patch, files=[lost, figures, file_of(filename="docs/PROVIDERS.md"), with_template]), needle=needle)
     add("generated: a third file beside the catalogue", "not merged",
-        removals(patch, files=[lost, file_of(filename="docs/ROUTING.md"), with_template]), needle=needle)
+        removals(patch, files=[lost, file_of(filename="docs/PROVIDERS.md"), with_template]), needle=needle)
     add("generated: a line added to the template beside them", "not merged",
         removals(with_added, files=[lost, figures, file_of(additions=1, patch=with_added)]), needle=needle)
     add("generated: lines taken out of the three, and the entry of the template cut short", "not merged",
@@ -865,6 +873,69 @@ def scenarios():
         add("generated: the cap on the lines they change is %r" % text, "not merged",
             removals(patch, files=[lost, figures, with_template], env={"DRIFT_GENERATED_MAX_CHANGES": text}),
             failed=True, needle="must be a positive whole number")
+
+    # --- the deletions that take the rows of the entries they delete out of the two files that name them -------
+    # The routing document keeps a row for an entry in the table of each router it is a member of, and the router
+    # contracts a mapping of it under "models:". A deletion takes those out with the entry, and nothing else of them;
+    # the gate reads the two whole files and the whole template, at the merge base and at the head.
+    routing_lines = ["# Routage", "", "### `Auto-Flash-Lite`", "", "| Rang | Entrée | Niveau |", "| --- | --- | --- |",
+                     "| 1 | `m1` | défaut du fournisseur |", "| 2 | `m2` | défaut du fournisseur |", "",
+                     "Une ligne de prose qui cite `m1`.", ""]
+    contracts_lines = ["routers:", "  flash-lite:", "    reason: x", "models:", "  m1:", "    slug: one",
+                       "    tools: {support: \"yes\"}", "  m2:", "    slug: two", ""]
+    routing_name, contracts_name = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
+
+    def companion(name, lines, remove=(), add_lines=(), **changes):
+        file = generated_file(name, lines, remove, add_lines)
+        file.update(changes)
+        return file
+
+    def companion_texts(routing_remove=(6,), contracts_remove=(4, 5, 6), routing_add=(), template_new=None):
+        return {"byPath": {
+            DRIFT_FILE: {"base": "\n".join(base), "head": "\n".join(template_new or deletion(base, whole)[1])},
+            routing_name: {"base": "\n".join(routing_lines),
+                           "head": "\n".join([line for index, line in enumerate(routing_lines) if index not in routing_remove]
+                                             + list(routing_add))},
+            contracts_name: {"base": "\n".join(contracts_lines),
+                             "head": "\n".join(line for index, line in enumerate(contracts_lines)
+                                               if index not in contracts_remove)}}}
+
+    rows_out = companion(routing_name, routing_lines, (6,))
+    mapping_out = companion(contracts_name, contracts_lines, (4, 5, 6))
+    add("deletion, rows: the row and the mapping of the entry deleted taken out beside it", "merged",
+        removals(patch, files=[rows_out, mapping_out, file_of()], texts=companion_texts()))
+    add("deletion, rows: the row alone, the contracts having none", "merged",
+        removals(patch, files=[rows_out, file_of()], texts=companion_texts()))
+    add("deletion, rows: beside the catalogue and the figures file", "merged",
+        removals(patch, files=[lost, figures, rows_out, mapping_out, file_of()], texts=companion_texts()))
+    add("deletion, rows: the row of an entry that stays", "not merged",
+        removals(patch, files=[companion(routing_name, routing_lines, (7,)), file_of()],
+                 texts=companion_texts(routing_remove=(7,))), needle="more than the rows of the entries it deletes")
+    add("deletion, rows: a line of prose that names the entry deleted", "not merged",
+        removals(patch, files=[companion(routing_name, routing_lines, (9,)), file_of()],
+                 texts=companion_texts(routing_remove=(9,))), needle="more than the rows of the entries it deletes")
+    add("deletion, rows: a mapping cut short", "not merged",
+        removals(patch, files=[companion(contracts_name, contracts_lines, (4, 5)), file_of()],
+                 texts=companion_texts(contracts_remove=(4, 5))), needle="more than the rows of the entries it deletes")
+    add("deletion, rows: the mapping of an entry that stays", "not merged",
+        removals(patch, files=[companion(contracts_name, contracts_lines, (7, 8)), file_of()],
+                 texts=companion_texts(contracts_remove=(7, 8))), needle="more than the rows of the entries it deletes")
+    add("deletion, rows: the row taken out while the template keeps the entry", "not merged",
+        removals(deletion(base, set(block_of(base, "m2")))[0], files=[rows_out, file_of(
+            patch=deletion(base, set(block_of(base, "m2")))[0])],
+            texts=companion_texts(template_new=deletion(base, set(block_of(base, "m2")))[1])),
+        needle="more than the rows of the entries it deletes")
+    add("deletion, rows: a line added to the routing document", "not merged",
+        removals(patch, files=[companion(routing_name, routing_lines, (6,), ("| 3 | `m3` | x |",)), file_of()],
+                 texts=companion_texts(routing_add=("| 3 | `m3` | x |",))), needle="otherwise than by taking lines out")
+    add("deletion, rows: the routing document added rather than modified", "not merged",
+        removals(patch, files=[dict(rows_out, status="added"), file_of()], texts=companion_texts()),
+        needle="otherwise than by taking lines out")
+    add("deletion, rows: the routing document listed twice", "not merged",
+        removals(patch, files=[rows_out, rows_out, file_of()], texts=companion_texts()),
+        needle="otherwise than by taking lines out")
+    add("deletion, rows: the rows alone, with no template", "not merged",
+        removals(patch, files=[rows_out, mapping_out], texts=companion_texts()), needle="is not a deletion of lines from")
 
     # --- the sheet corrections, which merge themselves ----------------------------------------------
     sheet_base = sheeted(base)
@@ -1075,6 +1146,8 @@ def scenarios():
         return scenario
 
     one_value = rewritten_values(1)
+    add("sheets, rows: a row of the routing document taken out beside the sheet values", "not merged",
+        with_generated(sheets(sheet_base, one_value), rows_out), needle="is not a rewrite of sheet values in")
     add("sheets, generated: the catalogue and the figures file beside the template, as the workflow opens them", "merged",
         with_generated(sheets(sheet_base, one_value), lost, figures))
     add("sheets, generated: the template listed first, as no listing does", "merged",
@@ -1293,6 +1366,14 @@ def judge(cases, results):
 # model list can reach (a cascade slot next to an entry's header, a comment indented under an entry)
 # are backstops for a layout it does not have today.
 MUTATIONS = [
+    ("a file a deletion takes rows out of is not read against the entries the template lost", [
+        ("const problem = companionProblem(each.filename,", "const problem = null && companionProblem(each.filename,")]),
+    ("a file a deletion takes rows out of may gain lines", [("each.additions === 0 &&", "")]),
+    ("a file a deletion takes rows out of may be added", [("each.status === 'modified' &&", "")]),
+    ("a file a deletion takes rows out of may be listed twice", [
+        ("new Set(companions.map((each) => each.filename)).size !== companions.length", "false")]),
+    ("the sheet corrections may take rows out of the two files", [
+        ("const companionPaths = removals ?", "const companionPaths = true ?")]),
     ("the shape of the deleted lines is not asked", [
         ("const shape = removalsPatchProblem(file.patch);", "const shape = null;")]),
     ("a head behind the default branch passes", [("comparison.behind_by !== 0", "false")]),

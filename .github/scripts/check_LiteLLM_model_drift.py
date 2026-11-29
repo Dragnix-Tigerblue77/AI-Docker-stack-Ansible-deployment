@@ -200,12 +200,18 @@ Labs' "aionlabs": the workflow's tables read a name as plain letters.
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
 What a NEW finding says of its kind is its "usage", read from the catalogue where it says so and from
-the id where it does not (USAGE_MARKERS: "tts", "whisper", "embed", "guard"...):
+the last segment of the id where it does not (USAGE_MARKERS: "tts", "whisper", "embed", "guard", "native-audio"...;
+a vendor's segment, "fish-audio/...", says nothing of its models):
 
-  openrouter, kilo  "output_modalities": text only -> the id decides; "image" among them -> image;
-                    "audio" -> speech; "video" -> video; "embeddings" -> embeddings
-  gemini            "embedContent" with no "generateContent" -> embeddings; the id decides otherwise,
-                    and a model with neither of the two methods the id does not name is unclassified
+  openrouter, kilo  "output_modalities": text only -> the id decides; else the first of "image", "video",
+                    "speech", "transcription", "embeddings", "rerank" and "decisions" it holds (OpenRouter's
+                    names, read 2026-11-29) -> image, video, speech, transcription, embeddings, rerank,
+                    decision; "audio" beside "text" -> audio, alone -> speech
+  gemini            "embedContent" with no "generateContent" -> embeddings; "bidiGenerateContent" with neither,
+                    the method a Live API session opens with -> realtime; the id decides otherwise ("native-audio"
+                    and "-live" name a Live API family, "antigravity" and "deep-research" an agent of the Interactions
+                    API, whatever the methods), and a model with none of those methods the id does not name is
+                    unclassified
   mistral           "completion_chat" true -> the id decides, a chat model if it names nothing;
                     false -> the id decides, unclassified if it names nothing
   cloudflare        the "task": "Automatic Speech Recognition" -> transcription, "Text-to-Speech" ->
@@ -218,9 +224,13 @@ model of another usage is listed in the same sections as the rest, with its usag
 "model_info.mode" its entry needs (USAGE_MODES), and the pull requests of additions write its entry like
 any other (PROPOSING WHAT IS NEW): in the access group of its mode (USAGE_GROUPS, which
 check_compose_template.py holds the template to), with a slot at the tail of the cascade of its router
-where it has one. A text entry is written with no "model_info.max_input_tokens": the window is the model's
-own, no catalogue read here gives it, and check_compose_template.py refuses a cascade member without one until
-a person writes it, which the pull request says. Cloudflare's Clef and Clairic families are
+where it has one. A text entry is written with the sheet its catalogue states (THE SHEETS), and where that gives no
+window, which check_compose_template.py requires of a cascade member, its pull request declares the entry in
+LITELLM_WINDOW_UNPUBLISHED of that check, for a person to replace by the window the provider's page gives. A Live
+API model ("realtime") is written in LiteLLM's mode for a session and in the group of the text models, as the
+template's own Live entries are, and in no cascade. An agent ("agent") and a music model ("music") have no mode of
+LiteLLM's that fits and do not answer the chat route: they are report lines with what they are
+(UNWRITTEN_USAGES). Cloudflare's Clef and Clairic families are
 read as "decision" and "extraction" by their id (CLOUDFLARE_FAMILY_USAGES), since their task is not
 documented. Only a model of which the run cannot tell the kind (a usage it did not classify, a Cloudflare
 task it does not know) has no mode to write, and is a report line with that reason. The filters narrow
@@ -229,7 +239,9 @@ filter can ever make a served model look retired -- which is also why OpenRouter
 "output_modalities=all", its default being "text" only.
 
 A video generation model served through "generateContent" (Gemini's "omni" one is) is read as a chat
-model, and is turned down with a "drift-ignore:" line. Gemini's model listing has no field that would
+model, and is turned down with a "drift-ignore:" line. Gemini's documentation, read 2026-11-29, says the Deep Research
+and Antigravity agents are reached through the Interactions API alone ("You cannot access it through
+generate_content"), which LiteLLM serves on a route of its own and no cascade calls. Gemini's model listing has no field that would
 tell it apart (name, version, displayName, description, token limits, supportedGenerationMethods,
 temperature, thinking), and "omni" is not a marker to add: other vendors' "omni" models are chat
 models, one of them routed in the file this check reads.
@@ -423,6 +435,7 @@ positive whole number, 0 being how some lists say "unknown", is no statement). W
   ovhcloud    "context_length"          "max_completion_tokens"          -- (no field)
   aionlabs    "context_length"          "max_completion_tokens"          the input side of "architecture"."modality"
   anthropic   "max_input_tokens"        "max_tokens"                     "capabilities"."image_input"."supported"
+  vercel      "context_window"          "max_tokens"                     "modalities"."input" holds "image"
 
 NVIDIA's list gives an id and nothing else, Z AI and Cent AI document no such field, and no active entry is
 Cerebras' or SambaNova's, so none of them is compared. A field a catalogue has no name for is never compared whatever the file says,
@@ -535,6 +548,13 @@ entry is deleted only when asking the provider says the model does not exist, as
   says "not routed", names no model that stays, and no entry that stays follows the run once the
   statements are read away (the reason would then be that one's as well). Otherwise it stays, and
   is listed under "À relire".
+* when the file is the repository's template, the row of each entry deleted in the table of each router of
+  "docs/ROUTING.md" and its mapping under "models:" in the router contracts, each whole (deletion_companions). Both
+  checks only notice such a row, which would otherwise wait for a person; the row in the section of the entries
+  called by name stays, since its entry is declared in "check_compose_template.py" too, which a person edits. The
+  job of the workflow that writes pushes the two files only as main's without those rows, and the gate merges them
+  only so (the "companion guard" both carry). A line of either file that names a deleted entry elsewhere -- a reason,
+  a last resort -- is prose, and is listed under "À relire" with the comments of the template.
 
 What it leaves where it is, because only a person can tell, is every comment: none is rewritten, and
 a comment can say what is no longer so. Verification reads the structure of the file, not its
@@ -710,9 +730,25 @@ row. A commented-out entry has no slot.
     group for. They are written with LiteLLM's mode for them and a group named for the kind, with no slot, and
     the pull request of the models to verify says the gateway has nothing for that kind yet, so that the person
     keeps it or turns it down by a "drift-ignore" line;
-  * audio, agent, music: models LiteLLM serves through its chat route, written as chat entries with the same
-    remark;
+  * realtime: a Live API session, written with LiteLLM's mode "realtime" in the group of the text models, as the
+    template's Live entries are, and called by name, with no slot: a session held open is no request a cascade
+    could replay;
+  * audio: a model that takes or gives audio beside text through LiteLLM's chat route, written as a chat entry with
+    the same remark;
+  * agent, music: no mode of LiteLLM's fits them and the chat route does not reach them, so they stay report lines
+    that say what they are;
   * a model of which the kind is not known has no mode to write, and stays a report line.
+
+Each text entry carries the sheet its catalogue states ("model_info.max_input_tokens", "max_output_tokens",
+"supports_vision", as THE SHEETS reads them), and nothing its catalogue does not state. Against the repository's own
+template (main gives "companions" the texts of "docs/ROUTING.md" and "check_compose_template.py"), each pull request
+also writes what the checks that hold the template require of an entry it adds: a row at the end of the table of its
+router in "docs/ROUTING.md" for each slot in "Auto-Flash-Lite", "Auto-Fiction" or "Auto-Paid", whose level says it is
+not set and whose other cells say "à compléter" for a person, and, for such a member whose catalogue states no window,
+a row of LITELLM_WINDOW_UNPUBLISHED in "check_compose_template.py" saying so. Both are built from the slots alone,
+the same way by the job that writes, carry no date and are read back by "check_routing_document.py"
+(routing_problem). A text model of Groq or Cloudflare is left a report line there: that check requires a length of
+its answer, which is a choice and which no catalogue gives (SHORT_DEFAULT_ANSWER_PROVIDERS).
 
 A model of a usage other than chat has no ranking to be matched to. It is ready when its provider's API
 states its free tier and the file already serves the usage through that provider (route_known: an entry of
@@ -750,9 +786,10 @@ it is not placed by a figure and goes at the end of the free members of the rout
 model with no measure is never set aside for that, only a model that is not free, retired or not
 callable is. A model merged, or set aside by "drift-ignore", is known and never proposed again.
 
-What is proposed is a provider, an id and a name, written to "proposals.json" with whether every
-source the kind draws on was read; the job of the workflow that writes builds the file from those
-alone, by the rules build_additions() follows, and pushes it only when it is the text this script
+What is proposed is a provider, an id, a name and, for a usage other than chat, the usage, or, for a text model whose
+catalogue states it, its sheet, written to "proposals.json" with whether every source the kind draws on was read;
+the job of the workflow that writes builds the file and its rows from those alone, by the rules build_additions()
+and addition_companions() follow, and pushes it only when it is the text this script
 built and read back (addition_problem: it renders, breaks no offline rule the file did not, holds the
 file's entries and the proposed ones and every cascade as it was). It refuses what this refuses: an
 id or a name of another spelling than ADDITION_ID and ADDITION_NAME, a name that is a word of the
@@ -1022,8 +1059,9 @@ JINJA_TAG = re.compile(r"\{%-?\s*(end)?(\w+)(.*?)-?%\}", re.DOTALL)
 JINJA_BLOCKS = ("if", "for", "macro", "call", "filter", "block", "with", "raw", "autoescape")
 
 # Substrings of an id that name a use other than chat, each with that use. The first that an id holds
-# decides, so a marker precedes the more general one it contains ("transcribe" before "voxtral"). They
-# name a NEW model's usage only, and never touch RETIRED.
+# decides, so a marker precedes the more general one it contains ("transcribe" before "voxtral", "native-audio"
+# before "audio"). Only the last segment of an id is read: a vendor's name ("fish-audio/...") says nothing of what
+# one of its models is for. They name a NEW model's usage only, and never touch RETIRED.
 USAGE_MARKERS = (
     ("whisper", "transcription"), ("transcribe", "transcription"),
     ("tts", "speech"), ("speech", "speech"), ("orpheus", "speech"), ("playai", "speech"),
@@ -1032,6 +1070,7 @@ USAGE_MARKERS = (
     ("veo", "video"), ("lyria", "music"),
     ("guard", "moderation"), ("moderation", "moderation"),
     ("ocr", "ocr"),
+    ("native-audio", "realtime"), ("-live", "realtime"),
     ("audio", "audio"), ("voxtral", "audio"),
     ("antigravity", "agent"), ("computer-use", "agent"), ("deep-research", "agent"),
     ("robotics", "agent"),
@@ -1045,27 +1084,37 @@ UNCLASSIFIED = "unclassified"
 # router, no client and no key for yet, which an addition still writes so that a person keeps it or turns
 # it down.
 USAGE_MODES = {"transcription": "audio_transcription", "speech": "audio_speech", "embeddings": "embedding",
-               "decision": "evaluation", "extraction": "extraction",
+               "decision": "evaluation", "extraction": "extraction", "realtime": "realtime",
                "image": "image_generation", "video": "video_generation", "rerank": "rerank",
                "moderation": "moderation", "ocr": "ocr"}
+# A live session's mode has no group of its own in check_compose_template.py, whose default is the text models'.
 USAGE_GROUPS = {"transcription": "STT", "speech": "TTS", "embeddings": "Embeddings",
-                "decision": "Decisions", "extraction": "Extraction",
+                "decision": "Decisions", "extraction": "Extraction", "realtime": "LLM",
                 "image": "Images", "video": "Videos", "rerank": "Rerank",
                 "moderation": "Moderation", "ocr": "OCR"}
-# The usages the gateway has a router or a client for. Any other typed usage is one it has none for: its entry
-# says so in the pull request, and nothing routes to it.
-SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction"}
-# Usages LiteLLM serves through its chat route although the model does more than text (a voice in and out, an
-# agent that browses or uses a computer, a music model reached by "generateContent"): written like a chat entry,
-# in the group of the text models, and said in the pull request to be of a kind the gateway has no client for.
-CHAT_LIKE_USAGES = {"audio", "agent", "music"}
+# The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
+# open, which no cascade can replay, and the template's Live API entries are called by their name. Any other typed
+# usage is one it has none for: its entry says so in the pull request, and nothing routes to it.
+SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime"}
+# A model that takes or gives audio beside text through the chat route (Voxtral, an OpenRouter model whose outputs
+# are text and audio): written like a chat entry, in the group of the text models, and said in the pull request to
+# be of a kind the gateway has no client for.
+CHAT_LIKE_USAGES = {"audio"}
+# Kinds the run can tell but whose entry it cannot write: no mode of LiteLLM's model_info fits them, and the chat
+# route the cascades use does not reach them. Each is a report line with this reason, in French.
+UNWRITTEN_USAGES = {
+    "agent": "un agent (Gemini le sert par l'API Interactions, et « You cannot access it through generate_content » : "
+             "ni la route de chat des cascades ni aucun `model_info.mode` de LiteLLM ne l'atteignent)",
+    "music": "un modèle de musique, qui ne répond pas en texte et pour lequel LiteLLM n'a aucun `model_info.mode`",
+}
 KEPT_APART_PROVIDERS = {"aionlabs"}
 
 
 def servable(provider, usage):
     """Whether the additions pull requests write an entry for a NEW model of this usage: chat, a usage with a
-    mode and a group, and the chat-like ones. Only a model whose kind the run could not tell (a usage it did
-    not classify, or a Cloudflare task it does not know) has no entry to write, since it has no mode."""
+    mode and a group, and the chat-like ones. A model whose kind the run could not tell (a usage it did not
+    classify, or a Cloudflare task it does not know) has no entry to write, since it has no mode, and neither has
+    one of UNWRITTEN_USAGES."""
     return usage == CHAT or usage in USAGE_MODES or usage in CHAT_LIKE_USAGES
 
 
@@ -1862,8 +1911,9 @@ def is_zero(price):
 
 
 def usage_of_id(identifier, default=CHAT):
-    """What an id says it is for, or "default" when it names no use but its own."""
-    lowered = identifier.lower()
+    """What an id says it is for, or "default" when it names no use but its own. The vendor's segment of an id
+    is not read (see USAGE_MARKERS)."""
+    lowered = identifier.lower().rsplit("/", 1)[-1]
     return next((usage for marker, usage in USAGE_MARKERS if marker in lowered), default)
 
 
@@ -1916,7 +1966,7 @@ def offer(catalogue, identifier, label="", usage=CHAT):
 # is how some lists say "unknown", and Cloudflare's property values are strings.
 SHEET_FIELDS = ("max_input_tokens", "max_output_tokens", "supports_vision")
 # The providers whose catalogue states a field of a sheet (see THE SHEETS): the readers above that record one.
-SHEET_PROVIDERS = frozenset({"openrouter", "kilo", "gemini", "groq", "mistral", "deepseek", "cloudflare",
+SHEET_PROVIDERS = frozenset({"openrouter", "kilo", "gemini", "groq", "mistral", "deepseek", "cloudflare", "vercel",
                              "requesty", "ovhcloud", "aionlabs", "anthropic"})
 
 
@@ -1959,8 +2009,13 @@ def gateway_sheet(model):
                     takes_images(architecture.get("input_modalities")))
 
 
-# What a model that is not text-only is, by an output modality it lists: the first of these it holds.
-MODALITY_USAGES = (("image", "image"), ("audio", "speech"), ("video", "video"), ("embeddings", "embeddings"))
+# What a model that is not text-only is, by an output modality it lists: the first of these it holds. The names
+# are those of "architecture.output_modalities" in OpenRouter's catalogue, read 2026-11-29 ("speech" for a voice,
+# "transcription", "rerank", "decisions"). "audio" beside "text" is a chat model that can also speak, and alone
+# a voice.
+MODALITY_USAGES = (("image", "image"), ("video", "video"), ("speech", "speech"),
+                   ("transcription", "transcription"), ("embeddings", "embeddings"), ("rerank", "rerank"),
+                   ("decisions", "decision"))
 
 
 def modalities_usage(model, identifier):
@@ -1972,8 +2027,12 @@ def modalities_usage(model, identifier):
         return usage_of_id(identifier, UNCLASSIFIED)
     if modalities == ["text"]:
         return usage_of_id(identifier)
-    return next((usage for modality, usage in MODALITY_USAGES if modality in modalities),
-                usage_of_id(identifier, UNCLASSIFIED))
+    found = next((usage for modality, usage in MODALITY_USAGES if modality in modalities), None)
+    if found:
+        return found
+    if "audio" in modalities:
+        return "audio" if "text" in modalities else "speech"
+    return usage_of_id(identifier, UNCLASSIFIED)
 
 
 def read_openrouter(pages):
@@ -2116,11 +2175,17 @@ def read_vercel(pages):
     retired, a "deprecated_at" in milliseconds since the epoch. The API says nothing of the free tier, which is a
     monthly credit that covers a subset of the models, and a price of 0 is no proof, since some models priced 0 are
     outside it: the free tier is read from the models page (add_vercel_free_page), after this list. This list
-    says what it can, that an entry's model has left the catalogue or is announced to."""
+    says what it can, that an entry's model has left the catalogue or is announced to, and its sheet: its
+    "context_window", its "max_tokens" and the input "modalities", which the answer carries though Vercel's reference
+    of the route does not document them, and which every sheet of the template's Vercel entries agreed with on
+    2026-11-29."""
     catalogue = new_catalogue()
     for model in listed(pages[0]):
         identifier = model["id"]
         catalogue["members"].add(identifier)
+        modalities = model.get("modalities") if isinstance(model.get("modalities"), dict) else {}
+        record_sheet(catalogue, (identifier,), sheet_of(model.get("context_window"), model.get("max_tokens"),
+                                                        takes_images(modalities.get("input"))))
         retired = model.get("deprecated_at")
         date = retirement_date(retired / 1000) if isinstance(retired, (int, float)) \
             and not isinstance(retired, bool) else None
@@ -2185,10 +2250,16 @@ def vercel_usage(identifier, kind):
 
 def add_vercel_free_page(opener, url, catalogue):
     """Read Vercel's models page for the free tier and add it to the catalogue read from the API. The models of
-    the page are members too; one it flags free is offered as NEW, with the usage its type gives; a member it does
-    not flag free, whether it flags it false or does not list it (the batch variants are not on it), is a NOTICE
-    that it is no longer free, unless the API announced its retirement already. A model is retired only when
-    neither the API nor the page lists it. The page is public and no key is sent to it."""
+    the page are members too; one it flags free is offered as NEW, with the usage its type gives, when the API lists
+    it as well; a member it does not flag free, whether it flags it false or does not list it (the batch variants
+    are not on it), is a NOTICE that it is no longer free, unless the API announced its retirement already. A model
+    is retired only when neither the API nor the page lists it. The page is public and no key is sent to it.
+
+    The page also holds ids the API does not list, which are not offered: a second spelling of a model the API
+    lists under another id (on 2026-11-29, "alibaba/qwen3-vl-235b-a22b-instruct", whose twin
+    "alibaba/qwen3-vl-instruct" names it among its "searchAliases"), and the web search and fetch tools. LiteLLM
+    sends the id to the API, which is what answers for a model, so an id it does not list is not shown to be one
+    an entry can call."""
     if not catalogue["members"]:
         # A list that holds nothing is a failed read, as it is for every provider (apply_to_result), and the page
         # is not read in its place: its models would make the list look read.
@@ -2201,11 +2272,13 @@ def add_vercel_free_page(opener, url, catalogue):
     except UnicodeDecodeError:
         raise FetchError("the models page is not text") from None
     free = set()
+    listed_by_api = set(catalogue["members"])
     for identifier, (is_free, kind, name) in sorted(records.items()):
         catalogue["members"].add(identifier)
         if is_free:
             free.add(identifier)
-            offer(catalogue, identifier, name, vercel_usage(identifier, kind))
+            if identifier in listed_by_api:
+                offer(catalogue, identifier, name, vercel_usage(identifier, kind))
     for identifier in sorted(catalogue["members"] - free):
         catalogue["notices"].setdefault(identifier, {"what": "paid"})
 
@@ -2244,6 +2317,9 @@ def read_gemini(pages):
                 usage = usage_of_id(identifier)
             elif "embedContent" in methods:
                 usage = "embeddings"
+            elif "bidiGenerateContent" in methods:
+                # The method a Live API session opens with: a socket, not a request.
+                usage = "realtime"
             else:
                 usage = usage_of_id(identifier, UNCLASSIFIED)
             offer(catalogue, identifier, model.get("displayName") or "", usage)
@@ -3330,6 +3406,11 @@ def run_online(text, environment, opener, today):
     add_litellm_dates(result, template, catalogues, today)
     result["sheets"] = sheet_differences(template, catalogues)
     result["sheet_providers"] = sheet_providers(template)
+    # What each catalogue states of the sheet of a NEW model, which the entry an addition writes carries.
+    result["new_sheets"] = {"%s/%s" % (report["name"], finding["id"]): dict(catalogues[report["name"]]["sheets"][finding["id"]])
+                            for report in result["providers"] if report["name"] in catalogues
+                            for finding in report["findings"]
+                            if finding["kind"] == "new" and finding["id"] in catalogues[report["name"]]["sheets"]}
     result["rankings"] = read_rankings(opener, environment, today)
     result["ranked"] = rank_new_models(result, template)
     return result
@@ -6082,6 +6163,86 @@ def apply_to_result(text, result):
     return new_text
 
 
+# The two files that name entries of the template besides it, and keep a row for an entry the deletion takes away:
+# docs/ROUTING.md, a row of the table of each router it was a member of, and the router contracts, the mapping of the
+# entry to its record. Both checks only notice such a row, so it would stay for a person; the deletion takes it with
+# the entry, the row and the block whole, and nothing else of either file. The job of the workflow that writes, and the
+# gate that merges, hold the two files to that (the "companion guard" both carry). A line of either that names a
+# deleted entry elsewhere, in a reason or a last resort, is prose: it stays, and is listed for a person to read.
+ENTRY_HEADER = re.compile(r"^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$", re.M)
+ROUTING_ROW = re.compile(r"\|[^|\n]*\|[ \t]*`([^`\n]+)`[ \t]*\|")
+CONTRACT_MAPPING = re.compile(r"  ([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*")
+CONTRACT_BODY = "    "
+
+
+def entry_header_names(text):
+    """The names of the entries a template writes, active or commented out, read as written."""
+    return set(ENTRY_HEADER.findall(text))
+
+
+def routing_without(routing_text, gone):
+    """docs/ROUTING.md without the rows of the routers' tables that name a deleted entry. A row of the section of the
+    entries called by name stays: the entry is declared in check_compose_template.py too, which a person edits."""
+    sections = {"### `%s`" % ROUTER_PUBLIC_NAMES[router] for router, _ in RANKING_ROUTERS}
+    out, section = [], False
+    for line in routing_text.split("\n"):
+        if line.startswith("#"):
+            section = line.rstrip() in sections
+        row = ROUTING_ROW.match(line)
+        if section and row and row.group(1) in gone:
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def contracts_without(contracts_text, gone):
+    """The router contracts without the mapping of a deleted entry: its line in "models:" and every line under it."""
+    out, models, dropping = [], False, False
+    for line in contracts_text.split("\n"):
+        if re.match(r"[A-Za-z_]", line):
+            models, dropping = line.rstrip() == "models:", False
+        elif models:
+            head = CONTRACT_MAPPING.fullmatch(line)
+            if head:
+                dropping = head.group(1) in gone
+            elif not line.startswith(CONTRACT_BODY):
+                dropping = False
+        if not dropping:
+            out.append(line)
+    return "\n".join(out)
+
+
+def companion_mentions(path, text, gone):
+    """[{"file", "line", "first", "subject"}] of the lines of a file, as the deletion leaves it, that still name a
+    deleted entry: what a person reads."""
+    patterns = {name: mention_pattern(name) for name in sorted(gone)}
+    found = []
+    for number, line in enumerate(text.split("\n"), 1):
+        named = next((name for name, pattern in patterns.items() if pattern.search(line)), None)
+        if named:
+            found.append({"file": path, "line": number, "first": line.strip()[:100], "subject": named})
+    return found
+
+
+def deletion_companions(text, new_text, routing_text, contracts_text):
+    """({"routing", "contracts", "mentions"}) of a deletion: the two files without the rows and the mappings of the
+    entries "new_text" no longer has, either None where the file is not given, and the lines of both that name such an
+    entry still."""
+    gone = entry_header_names(text) - entry_header_names(new_text)
+    out = {"routing": None, "contracts": None, "mentions": [], "removed": {"routing": [], "contracts": []}}
+    for key, path, body, strip, named in (
+            ("routing", "docs/ROUTING.md", routing_text, routing_without, ROUTING_ROW.match),
+            ("contracts", ".github/LiteLLM_router_contracts.yaml", contracts_text, contracts_without,
+             CONTRACT_MAPPING.fullmatch)):
+        if body is None:
+            continue
+        out[key] = strip(body, gone) if gone else body
+        taken = collections.Counter(body.split("\n")) - collections.Counter(out[key].split("\n"))
+        out["removed"][key] = sorted({named(line).group(1) for line in taken if named(line)})
+        out["mentions"] += companion_mentions(path, out[key], gone)
+    return out
+
+
 # ------------------------------------------------------------------------------------------------
 # Correcting the sheets: edited text, read back, like the deletions
 # ------------------------------------------------------------------------------------------------
@@ -6419,11 +6580,15 @@ def by_hand_text(usage, provider=None):
             "" if usage in SERVED_USAGES else " (the gateway has no router or client for it yet)")
     if usage in CHAT_LIKE_USAGES:
         return "its entry is proposed as a chat one (the gateway has no client for this kind yet)"
+    if usage in UNWRITTEN_USAGES:
+        return "its entry is written by hand, if at all: no model_info.mode of LiteLLM fits it"
     return "its entry is written by hand, the kind of model being unknown"
 
 
 def by_hand_reason(usage):
     """The same, in French, as the reason no pull request of additions carries such a model."""
+    if usage in UNWRITTEN_USAGES:
+        return "c'est %s : l'entrée s'écrit à la main, s'il y a lieu" % UNWRITTEN_USAGES[usage]
     return ("le workflow ne sait pas de quel type de modèle il s'agit (`%s`), donc quel `model_info.mode` écrire : "
             "l'entrée s'écrit à la main" % usage)
 
@@ -7260,7 +7425,9 @@ def render_pr_body(result, link=None):
         "",
         "Elle se fusionne seule quand aucune section « À relire » n'y figure, que les lignes "
         "supprimées du modèle sont uniquement des entrées entières, les places de cascade qui les "
-        "nomment, des commentaires ou des lignes vides, %s, qu'elle reste sous "
+        "nomment, des commentaires ou des lignes vides, que les lignes supprimées de `docs/ROUTING.md` et de "
+        "`.github/LiteLLM_router_contracts.yaml`, quand il y en a, sont celles des entrées supprimées (une ligne de "
+        "tableau de routeur, une correspondance entière) et rien d'autre, %s, qu'elle reste sous "
         "les plafonds d'entrées et de lignes fixés par `.github/workflows/dependabot-auto-merge.yml`, "
         "que sa branche contient tout `main` et que les contrôles que ce workflow attend sont verts. "
         "Sinon elle attend une personne." % GENERATED_FILES_CONDITION,
@@ -7282,6 +7449,12 @@ def render_pr_body(result, link=None):
             line += ", avec ses places dans " + slots_text(removal["slots"])
         line += ". Absent du catalogue <%s>, lu le %s." % (catalogue_url(report["name"]),
                                                           result["date"])
+        companions = [what for what, names_of in (("sa ligne dans `docs/ROUTING.md`", "routing"),
+                                                   ("sa correspondance dans les contrats des routeurs", "contracts"))
+                      if any(entry["name"] in (result.get("removals", {}).get("companion_names", {}).get(names_of) or ())
+                             for entry in removal["entries"])]
+        if companions:
+            line += " Supprimées avec elle : %s." % " et ".join(companions)
         if finding.get("confirmed"):
             line += " Interrogé sur ce modèle, le fournisseur répond qu'il n'existe pas."
         lines.append(line)
@@ -7316,7 +7489,8 @@ def render_pr_body(result, link=None):
 
     review = sorted(((report, finding, item) for report, finding in applied
                      for item in finding["removal"]["review"]), key=lambda row: row[2]["line"])
-    if review:
+    mentions = result.get("removals", {}).get("mentions") or []
+    if review or mentions:
         # "dependabot-auto-merge.yml" lets the pull request merge itself only when its body has no
         # section of this exact title: a person has to read what this lists.
         out += [REVIEW_HEADING, "",
@@ -7339,6 +7513,11 @@ def render_pr_body(result, link=None):
                 "mention": "cite `%s`, supprimé" % safe_text(item["subject"] or "", 120),
             }[item["why"]]
             lines.append("- %s (%s) : %s." % (where, code_span(item["first"]), text))
+        # The rows and the mappings of the deleted entries went with them; a line of those files that names one
+        # elsewhere is prose, like a comment of the template.
+        for item in mentions:
+            lines.append("- `%s`, ligne %d (%s) : cite `%s`, supprimé." % (
+                item["file"], item["line"], code_span(item["first"]), safe_text(item["subject"], 120)))
         out += capped(lines) + [""]
 
     if refused:
@@ -7651,8 +7830,11 @@ def addition_block(kind, date, item, anchor):
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
     model = addition_model(item["provider"], item["id"], usage)
-    block += ["%s    access_groups: %s" % (lead, access_groups_text(item["provider"], usage)),
-              "%s  litellm_params:" % lead,
+    block.append("%s    access_groups: %s" % (lead, access_groups_text(item["provider"], usage)))
+    for field in SHEET_FIELDS:
+        if field in item.get("sheet", {}):
+            block.append("%s    %s: %s" % (lead, field, sheet_value(item["sheet"][field])))
+    block += ["%s  litellm_params:" % lead,
               "%s    model: %s" % (lead, model)] + client_retries_off(model, lead + "    ")
     if anchor["fields"].get("api_base") is not None:
         block.append('%s    api_base: "%s"' % (lead, anchor["fields"]["api_base"]))
@@ -7743,6 +7925,24 @@ def cascade_tail(lines, router):
     return len(lines)
 
 
+# The largest count a sheet line takes, as the sheet guard of the workflow reads one: twelve digits.
+SHEET_COUNT_LIMIT = 999_999_999_999
+
+
+def addition_sheet_fits(sheet):
+    """Whether an item's "sheet" is what a catalogue states of a text model: one to three of the fields of a sheet,
+    the counts positive whole numbers of at most twelve digits and the image flag a boolean."""
+    if not isinstance(sheet, dict) or not sheet or not set(sheet) <= set(SHEET_FIELDS):
+        return False
+    for field, value in sheet.items():
+        if field == "supports_vision":
+            if not isinstance(value, bool):
+                return False
+        elif isinstance(value, bool) or not isinstance(value, int) or not 0 < value <= SHEET_COUNT_LIMIT:
+            return False
+    return True
+
+
 def build_additions(text, date, kind, items):
     """(the file with the entries of "items" added, None), or (None, why not), refusing whatever the
     builder of the workflow refuses: the two must give the same text, and the selftest of
@@ -7767,8 +7967,11 @@ def build_additions(text, date, kind, items):
     slots = {}
     for item in items:
         if not isinstance(item, dict) or sorted(item) not in (["id", "name", "provider"],
-                                                                ["id", "name", "provider", "usage"]):
-            return None, "an item is not {provider, id, name} or {provider, id, name, usage}"
+                                                                ["id", "name", "provider", "usage"],
+                                                                ["id", "name", "provider", "sheet"]):
+            return None, "an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, sheet}"
+        if "sheet" in item and not addition_sheet_fits(item["sheet"]):
+            return None, "an item's sheet is not a context window, a longest answer or an image flag its catalogue states"
         provider, identifier, name = item["provider"], item["id"], item["name"]
         usage = item.get("usage", CHAT)
         if not isinstance(provider, str) or provider not in PROVIDER_LABELS:
@@ -7836,6 +8039,132 @@ def build_additions(text, date, kind, items):
         out += after.get(index, [])
     out += before.get(len(lines), [])
     return "\n".join(out), None
+
+
+# What an addition writes beside the template, because a check holds the template to each: the table of each router
+# that "docs/ROUTING.md" keeps (check_routing_document.py), and LITELLM_WINDOW_UNPUBLISHED of
+# "check_compose_template.py", for a member of a text cascade whose catalogue states no window. Both are built from
+# the slots alone, the same way by the builder of the workflow, and carry no date, so that a branch kept for its
+# template's days is kept whole.
+ROUTING = ROOT / "docs" / "ROUTING.md"
+COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
+# The routers a slot goes to whose table docs/ROUTING.md keeps: the text ones.
+ROUTING_TABLE_ROUTERS = ("flash-lite", "fiction", "paid")
+ROUTING_NOT_KNOWN = "à compléter"
+ROUTING_LEVEL = "non fixé : à compléter"
+ROUTING_REASON = ("proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par "
+                  "une personne")
+WINDOW_TABLE_OPEN = "LITELLM_WINDOW_UNPUBLISHED = {"
+WINDOW_TABLE_CLOSE = "}"
+
+
+def addition_slots(text, items):
+    """[(provider, router, name, windowless)] of the slots build_additions gives the items, in their order: an active
+    entry whose mode has a router whose cascade the file has. "windowless" says that the entry is a member of a text
+    cascade whose catalogue states no window, which check_compose_template.py refuses unless it is declared."""
+    lines = text.split("\n")
+    entries = addition_entries(lines) or []
+    slotted = []
+    for item in items:
+        usage = item.get("usage", CHAT)
+        anchor = addition_anchor(entries, item["provider"], usage)
+        router = slot_router(item["provider"], usage)
+        if anchor is None or anchor["commented"] or router is None or cascade_tail(lines, router) in (None, ""):
+            continue
+        windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
+        slotted.append((item["provider"], router, item["name"], windowless))
+    return slotted
+
+
+def split_table_row(line):
+    """The cells of a Markdown table row, as check_routing_document.py reads them."""
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def routing_rows(routing_text, slotted):
+    """(docs/ROUTING.md with a row at the end of its router's table for each slot of a text router, None), or (None,
+    why not). The row says what the run knows, the entry and its provider, and marks the rest to be completed: its
+    level is not set, as the entry sets none."""
+    lines = routing_text.split("\n")
+    rows_after = {}
+    for router in ROUTING_TABLE_ROUTERS:
+        members = [(provider, name) for provider, slot_router_id, name, _ in slotted if slot_router_id == router]
+        if not members:
+            continue
+        heading = "### `%s`" % ROUTER_PUBLIC_NAMES[router]
+        start = next((index for index, line in enumerate(lines) if line.rstrip() == heading), None)
+        if start is None:
+            return None, "docs/ROUTING.md has no section headed %s" % heading
+        header = next((index for index in range(start + 1, len(lines))
+                       if lines[index].startswith("|") or lines[index].startswith("#")), None)
+        if header is None or not lines[header].startswith("|"):
+            return None, "the section %s of docs/ROUTING.md has no table" % heading
+        end = header
+        while end < len(lines) and lines[end].startswith("|"):
+            end += 1
+        columns = split_table_row(lines[header])
+        if "Rang" not in columns or "Entrée" not in columns or "Niveau" not in columns:
+            return None, "the table of %s in docs/ROUTING.md has no column Rang, Entrée or Niveau" % heading
+        rank = 1
+        if end - header > 2:
+            last = split_table_row(lines[end - 1])[0]
+            rank = int(last) + 1 if re.fullmatch(r"[0-9]{1,4}", last) else None
+        written = []
+        for provider, name in members:
+            cells = {"Rang": "—" if rank is None else str(rank), "Entrée": "`%s`" % name,
+                     "Fournisseur": PROVIDER_LABELS[provider], "Niveau": ROUTING_LEVEL, "Raison": ROUTING_REASON}
+            written.append("| %s |" % " | ".join(cells.get(column, ROUTING_NOT_KNOWN) for column in columns))
+            rank = None if rank is None else rank + 1
+        rows_after[end - 1] = written
+    out = []
+    for index, line in enumerate(lines):
+        out.append(line)
+        out += rows_after.get(index, [])
+    return "\n".join(out), None
+
+
+def window_rows(compose_text, slotted):
+    """(check_compose_template.py with a row of LITELLM_WINDOW_UNPUBLISHED for each windowless slot, None), or (None,
+    why not)."""
+    names = [(provider, name) for provider, _, name, windowless in slotted if windowless]
+    if not names:
+        return compose_text, None
+    lines = compose_text.split("\n")
+    start = next((index for index, line in enumerate(lines) if line == WINDOW_TABLE_OPEN), None)
+    close = None if start is None else next(
+        (index for index in range(start + 1, len(lines)) if lines[index] == WINDOW_TABLE_CLOSE), None)
+    if close is None:
+        return None, "check_compose_template.py has no table %s closed by a line %s" % (WINDOW_TABLE_OPEN,
+                                                                                         WINDOW_TABLE_CLOSE)
+    rows = ['    "%s": "the catalogue of %s, read by the drift run that proposed it, states no window: to be read on '
+            "the provider's page\"," % (name, PROVIDER_LABELS[provider]) for provider, name in names]
+    return "\n".join(lines[:close] + rows + lines[close:]), None
+
+
+def addition_companions(routing_text, compose_text, text, items):
+    """({"routing", "compose"}, None) of what the pull request of these items carries beside its template, built on
+    those two files as main has them, or (None, why not)."""
+    slotted = addition_slots(text, items)
+    routing, problem = routing_rows(routing_text, slotted)
+    if problem:
+        return None, problem
+    compose, problem = window_rows(compose_text, slotted)
+    if problem:
+        return None, problem
+    return {"routing": routing, "compose": compose}, None
+
+
+def routing_problem(text, new_text, routing_text, new_routing):
+    """Why docs/ROUTING.md with the rows of the additions says something the file with their slots does not, where
+    it said what the file said before, or None: the rows are read back by the check that holds the document."""
+    sys.modules.setdefault("check_LiteLLM_model_drift", sys.modules[__name__])
+    if str(Path(__file__).resolve().parent) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import check_routing_document
+    _, before, _ = check_routing_document.check(text, routing_text)
+    _, after, _ = check_routing_document.check(new_text, new_routing)
+    fresh = [problem for problem in after if problem not in before]
+    return fresh[0] if fresh else None
 
 
 @functools.lru_cache(maxsize=256)
@@ -8020,13 +8349,30 @@ def addition_name(provider, identifier, taken):
     return None
 
 
-def propose_additions(text, result, link=None):
+# The providers whose text entries check_compose_template.py requires to state the length of their answer
+# (LITELLM_SHORT_DEFAULT_ANSWER_PREFIXES), which no catalogue read here gives: an entry is not written for them.
+SHORT_DEFAULT_ANSWER_PROVIDERS = {"groq", "cloudflare"}
+
+
+def companions_for(arguments):
+    """The texts of docs/ROUTING.md and check_compose_template.py an addition is written beside, when the template
+    read is the repository's own, and None for another one, whose routers those files do not describe."""
+    if Path(arguments.config).resolve() != CONFIG.resolve():
+        return None
+    return ROUTING.read_bytes().decode("utf-8"), COMPOSE_CHECK.read_bytes().decode("utf-8")
+
+
+def propose_additions(text, result, link=None, companions=None):
     """{kind: {"complete", "items", "text", "body", "commit"}} for the two
     addition pull requests, every NEW finding being marked "proposed" (the kind that carries it) or
     "unproposed" (why not, in French, which the summary and the pull request of the models to verify
     show), and "missing" (what the run does not know of it, empty for a ready one). "complete" says
     whether every source the kind draws on was read: a pull request is closed over "nothing left to
-    propose" only then. The bodies also carry what no entry is made of (carried_sections)."""
+    propose" only then. The bodies also carry what no entry is made of (carried_sections). With
+    "companions", the texts of docs/ROUTING.md and check_compose_template.py that hold the repository's template, each
+    kind also gets the two as its pull request writes them beside the template ("routing", "compose"), read back by
+    the check of the document, and a text model of a provider that check requires a length of the answer of
+    (SHORT_DEFAULT_ANSWER_PROVIDERS) is left to a person, no catalogue stating one."""
     proposals = {kind: {"complete": False, "items": []} for kind in PROPOSAL_KINDS}
     if result["unreadable"]:
         return proposals
@@ -8050,6 +8396,12 @@ def propose_additions(text, result, link=None):
                 finding["unproposed"] = "son identifiant n'a pas une forme que le workflow écrit dans le fichier"
             elif anchor is None:
                 finding["unproposed"] = "le fichier n'a aucune entrée de ce fournisseur sur laquelle modeler la sienne"
+            elif (companions and not anchor["commented"] and entry_usage(finding["usage"]) == CHAT
+                  and report["name"] in SHORT_DEFAULT_ANSWER_PROVIDERS):
+                finding["unproposed"] = ("`check_compose_template.py` exige d'une entrée de texte de %s la longueur de "
+                                         "sa réponse (`max_tokens` ou `max_completion_tokens`), qu'aucun catalogue lu "
+                                         "ne donne : l'entrée s'écrit à la main, avec la longueur choisie"
+                                         % PROVIDER_LABELS[report["name"]])
             elif not anchor["commented"] and slot_refusal(report["name"], entry_usage(finding["usage"])):
                 finding["unproposed"] = ("le workflow ne sait pas lui donner la place que son routeur exige : %s ; "
                                          "son entrée s'écrit à la main, avec la table `head` du modèle de "
@@ -8071,22 +8423,35 @@ def propose_additions(text, result, link=None):
         for _, finding, _ in chosen[PROPOSAL_LIMIT:]:
             finding["unproposed"] = "au-delà des %d entrées qu'une pull request porte" % PROPOSAL_LIMIT
         chosen = chosen[:PROPOSAL_LIMIT]
+        sheets = result.get("new_sheets") or {}
         while chosen:
-            items = [dict({"provider": report["name"], "id": finding["id"], "name": name},
-                          **({"usage": finding["usage"]} if entry_usage(finding["usage"]) != CHAT else {}))
-                     for report, finding, name in chosen]
+            items = []
+            for report, finding, name in chosen:
+                item = {"provider": report["name"], "id": finding["id"], "name": name}
+                sheet = sheets.get("%s/%s" % (report["name"], finding["id"]))
+                if entry_usage(finding["usage"]) != CHAT:
+                    item["usage"] = finding["usage"]
+                elif sheet and addition_sheet_fits(sheet):
+                    item["sheet"] = dict(sheet)
+                items.append(item)
             built, problem = build_additions(text, result["date"], kind, items)
             problem = problem or addition_problem(text, built, items)
+            written = None
+            if not problem and companions:
+                written, problem = addition_companions(companions[0], companions[1], text, items)
+                problem = problem or routing_problem(text, built, companions[0], written["routing"])
             if problem:
                 for _, finding, _ in chosen:
                     finding["unproposed"] = ("le fichier que la pull request porterait ne se relit pas : %s"
                                              % code_span(problem))
                 chosen = []
                 break
-            body = render_additions_body(result, kind, chosen, entries, link)
+            body = render_additions_body(result, kind, chosen, entries, link, items=items)
             if len(body) <= BODY_LIMIT:
                 proposals[kind].update(items=items, text=built, body=body,
                                        commit=render_additions_commit(result, kind, chosen))
+                if written:
+                    proposals[kind].update(written)
                 kept[kind] = chosen
                 break
             chosen.pop()[1]["unproposed"] = "le corps de la pull request dépasserait la taille que GitHub accepte"
@@ -8102,7 +8467,7 @@ def propose_additions(text, result, link=None):
             carried = carried_sections(result, kind, back, snippets)
             if not carried:
                 break
-            body = render_additions_body(result, kind, chosen, entries, link, carried)
+            body = render_additions_body(result, kind, chosen, entries, link, carried, proposals[kind]["items"])
             if len(body) <= BODY_LIMIT:
                 proposals[kind]["body"] = body
                 break
@@ -8256,6 +8621,9 @@ def usage_lines(usage):
         return ["**Aucun routeur** : un modèle d'embeddings s'appelle par son nom, seul, et aucune cascade ni "
                 "aucun alias ne le porte (les vecteurs de deux modèles ne se comparent pas). Dimension du "
                 "vecteur à lire sur la première réponse, pas sur une page."]
+    if usage == "realtime":
+        return ["**Aucun routeur** : un modèle de l'API Live tient une session ouverte, qu'aucune cascade ne rejoue "
+                "sur un autre membre ; il s'appelle par son nom, comme les entrées Live du fichier."]
     if usage not in USAGE_ROUTERS:
         return ["**Aucun routeur** : la passerelle n'a ni routeur ni client pour ce type de modèle, et l'entrée "
                 "s'appelle par son nom. La garder, c'est décider d'un routeur, d'un groupe de clés et d'un "
@@ -8275,6 +8643,7 @@ def slot_sentence(provider, usage, name, commented):
     if router is None:
         return ("Aucune cascade : un modèle d'embeddings s'appelle par son nom, et la passerelle n'a pas de routeur "
                 "pour ce type de modèle." if usage == "embeddings" else
+                "Aucune cascade : une session de l'API Live s'appelle par son nom." if usage == "realtime" else
                 "Aucune cascade : la passerelle n'a pas de routeur pour ce type de modèle, l'entrée s'appelle par "
                 "son nom.")
     condition = SLOT_CONDITIONS[provider]
@@ -8346,10 +8715,21 @@ FREE_READING = " ; ".join("chez %s, <%s> : %s" % (PROVIDER_LABELS[name], FREE_PA
                           for name, reading in FREE_READINGS.items())
 
 
-def render_additions_body(result, kind, chosen, entries, link=None, carried=()):
+# What the commit writes beside each entry, said in the body of both pull requests of additions.
+ADDITIONS_COMPANIONS_TEXT = (
+    "L'entrée de texte porte la fiche que le catalogue de son fournisseur donne (`max_input_tokens`, "
+    "`max_output_tokens`, `supports_vision`, et seulement ce qu'il en donne). Un membre de la cascade de `Auto-Flash-Lite`, "
+    "`Auto-Fiction` ou `Auto-Paid` a aussi sa ligne à la fin du tableau de son routeur dans `docs/ROUTING.md`, la "
+    "facturation, le niveau, les chiffres et la raison y étant marqués « à compléter », et, si son catalogue ne donne "
+    "pas de fenêtre de contexte, sa ligne dans `LITELLM_WINDOW_UNPUBLISHED` de `check_compose_template.py`, qui le "
+    "dispense d'en déclarer une : chaque contrôle passe, et ce qui reste à écrire est marqué.")
+
+
+def render_additions_body(result, kind, chosen, entries, link=None, carried=(), items=None):
     """The body of one addition pull request, in French: what it is, how to decide, and each model with
     its entry, its figures and places, and, for the one to verify, which fact is missing and how to
-    get it; then the sections "carried" holds."""
+    get it; then the sections "carried" holds. "items" are the ones the template is built from, each entry
+    being shown as it is written."""
     date = result["date"]
     ready = kind == "ready"
     other = os.environ.get(PROPOSAL_BRANCHES["to_verify" if ready else "ready"])
@@ -8373,9 +8753,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=()):
                "places données plus bas sont des **suggestions, calculées sur le classement actuel, qui est "
                "en cours de révision** : son chiffre est celui d'une seule variante d'effort de "
                "raisonnement, et sa vitesse en jetons par seconde ne dit rien du temps jusqu'à la réponse "
-               "d'un modèle qui raisonne. Rien ne les applique. Le commit n'écrit aucune fenêtre de contexte, aucun "
-               "catalogue lu ici n'en donnant : une entrée de texte en cascade n'a donc pas de `model_info.max_input_tokens`, "
-               "et `check_compose_template.py` la refuse tant qu'une personne ne l'a pas écrit."]
+               "d'un modèle qui raisonne. Rien ne les applique. " + ADDITIONS_COMPANIONS_TEXT]
     else:
         out = ["**Brouillon : à ne pas fusionner avant d'avoir fait, pour chaque modèle, les vérifications "
                "listées sous lui.** Ajouts **à vérifier**, proposés **sans IA** par "
@@ -8394,10 +8772,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=()):
                "commentée, avec une raison provisoire. Elle est mise en **queue** de la cascade de son routeur (celle de "
                "`Auto-Flash-Lite` pour le texte, de son mode pour la voix, la transcription, les décisions et "
                "l'extraction), la place sûre ; les types sans routeur et les embeddings n'ont aucune cascade. Les "
-               "places données plus bas, quand elles se calculent, sont des suggestions. Le commit n'écrit aucune "
-               "fenêtre de contexte, aucun catalogue lu ici n'en donnant : une entrée de texte en cascade n'a donc pas "
-               "de `model_info.max_input_tokens`, et `check_compose_template.py` la refuse tant qu'une personne ne "
-               "l'a pas écrit."]
+               "places données plus bas, quand elles se calculent, sont des suggestions. " + ADDITIONS_COMPANIONS_TEXT]
     out += ["",
             "**Rien ne la fusionne seule** : `.github/workflows/dependabot-auto-merge.yml` ne reconnaît que la "
             "branche des suppressions, et celle-ci%s attend tigerblue77." % (
@@ -8409,6 +8784,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=()):
                "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
                "modèle de configuration s'il en devient le premier membre) ; fusionnée sans cela, l'entrée "
                "s'appelle par son nom." % ("" if ready else "faire ses vérifications, puis, "))
+    out += ["- **Compléter ce qui est marqué** : dans `docs/ROUTING.md`, les cellules « à compléter » de la ligne "
+            "de chaque modèle gardé ; dans `check_compose_template.py`, la ligne de `LITELLM_WINDOW_UNPUBLISHED` d'un "
+            "modèle gardé dont la page du fournisseur donne la fenêtre, à remplacer par `model_info.max_input_tokens` "
+            "dans son entrée ; et, pour un modèle écarté, ses deux lignes avec lui."]
     out += ["- **Écarter un modèle** : remplacer son entrée et le commentaire au-dessus par une ligne "
             "`# drift-ignore: <fournisseur>/<id> -- <raison>`%s, dans un commit sur cette branche. Une fois "
             "fusionnée, le modèle n'est plus jamais proposé." % (
@@ -8422,8 +8801,9 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=()):
         provider, identifier = report["name"], finding["id"]
         usage = finding["usage"]
         anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage))
-        item = dict({"provider": provider, "id": identifier, "name": name},
-                    **({"usage": usage} if entry_usage(usage) != CHAT else {}))
+        item = next((each for each in items or () if each["name"] == name), None) or dict(
+            {"provider": provider, "id": identifier, "name": name},
+            **({"usage": usage} if entry_usage(usage) != CHAT else {}))
         block = addition_block(kind, date, item, anchor)[1:]
         full = "%s/%s" % (provider, identifier)
         out += ["### %s → %s" % (code_span(litellm_id(provider, identifier)[0], 220), code_span(name)), ""]
@@ -8884,6 +9264,16 @@ def main(argv=None, opener=urllib_opener, environment=None):
         new_text = apply_to_result(text, result)
         if new_text != text:
             path.write_bytes(new_text.encode("utf-8"))
+            # The rows and the mappings of the entries deleted go with them, where the files are the repository's.
+            routing_file = ROUTING if contracts_file == CONTRACTS else None
+            companions = deletion_companions(
+                text, new_text, routing_file.read_bytes().decode("utf-8") if routing_file else None,
+                contracts_file.read_bytes().decode("utf-8") if contracts_file else None)
+            for target, key in ((routing_file, "routing"), (contracts_file, "contracts")):
+                if target is not None and companions[key] is not None:
+                    target.write_bytes(companions[key].encode("utf-8"))
+            result["removals"]["mentions"] = companions["mentions"]
+            result["removals"]["companion_names"] = companions["removed"]
             # The figures follow the template in the same pull request, and lose those of the entries it lost.
             written = scores(new_text) if scores else None
             if written is not None:
@@ -8891,7 +9281,8 @@ def main(argv=None, opener=urllib_opener, environment=None):
     if arguments.proposals:
         # Made on the file as main has it, whatever was deleted: the additions are pull requests of
         # their own, built on main.
-        write_proposals(arguments.proposals, propose_additions(text, result, run_link()), today, scores)
+        write_proposals(arguments.proposals, propose_additions(text, result, run_link(), companions_for(arguments)),
+                        today, scores)
     if arguments.sheets:
         # Made on the file as main has it too: a pull request of its own, which only changes values of lines,
         # and which carries the figures of its entries beside its template as the additions do.
