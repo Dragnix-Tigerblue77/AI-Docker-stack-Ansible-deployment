@@ -213,8 +213,11 @@ credential_list:
 # 0, so a member that ought to give up at its timeout holds the request three times as long before the cascade moves
 # on: measured on 2026-11-25, 7.4 s for a timeout of 2 s, and 361 s on the gateway for a dead NVIDIA member and a
 # timeout of 120 s. The entry's own parameter is the only one that turns it off. The providers that LiteLLM reaches
-# through another client make one attempt, except "nvidia_nim/" and "zai/", whose retries LiteLLM does not let a
-# caller turn off, so their members cost three attempts of their timeout.
+# through another client make one attempt, except "nvidia_nim/" and "zai/", which make three as well: LiteLLM drops
+# "max_retries" for them before it reaches their client. Their entries carry two lines instead of one, "max_retries: 0"
+# and an "allowed_openai_params" list naming "max_retries", which lets the parameter through and, measured on
+# 2026-11-25, keeps it out of the request the provider receives. That is a WORKAROUND, not the fix, and both lines go once LiteLLM honours "max_retries" for these providers.
+# "check_compose_template.py" requires both lines on an "nvidia_nim/" or "zai/" entry.
 model_list:
 {% if has.Gemini %}
   # ============================================================================
@@ -1708,6 +1711,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: zai/glm-4.7-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
   # Added 2026-11-24, free per the same page: in LiteLLM's model map at 128,000 tokens with function calling (read
@@ -1722,6 +1727,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: zai/glm-4.5-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
   # Added 2026-11-24, free per the same page, called by name only: a vision model, absent from LiteLLM's model
@@ -1731,6 +1738,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: zai/glm-4.6v-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
 {% endif %}
@@ -2545,6 +2554,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/moonshotai/kimi-k3.1-pro
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 262,144-token context in the capability data of its card page, whose text says up to 1M: the smaller is
@@ -2557,6 +2568,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/mistralai/mistral-large-4-1t-a52b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The same model as "nemotron-ultra-free", through NVIDIA's own pool. 1,048,576-token context.
@@ -2567,6 +2580,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The same model as "nemotron-reasoning-free". 262,144-token context.
@@ -2577,6 +2592,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The same model as "nemotron-lightning-free". 1,048,576-token context.
@@ -2587,6 +2604,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The same model as "nemotron-super-vl-free". 262,144-token context.
@@ -2597,6 +2616,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 65,536-token context, under what "Auto-Claude-Code" requires, and the one record Artificial Analysis has is for a
@@ -2609,6 +2630,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-bolt-e4b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 1,048,576-token context. Its card says reasoning_effort defaults to max, the effort Epoch AI's DeepSWE
@@ -2619,6 +2642,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
     litellm_params:
       model: nvidia_nim/z-ai/glm-5.3-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 262,144-token context in the capability data of its card page, whose text says up to 1M: the smaller is
@@ -2631,6 +2656,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/minimaxai/minimax-m3.1-flash
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A 1,048,576-token context. Index 28.5, 38 s to the first answer token. Epoch AI scores no model of this
@@ -2643,6 +2670,8 @@ model_list:
       supports_vision: true
     litellm_params:
       model: nvidia_nim/stepfun-ai/step-5-preview
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # Poolside's model for agentic coding, with a 262,144-token context. Neither Artificial Analysis nor Epoch AI
@@ -2655,6 +2684,8 @@ model_list:
       supports_vision: false
     litellm_params:
       model: nvidia_nim/poolside/laguna-xs-2.1
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # Served by the endpoint, but no model card was found at the address the catalogue's pattern gives: its tool
@@ -2665,6 +2696,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/google/gemma-3-12b-it
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # As "gemma-3-12b-nvidia": no card was found, so tools and context are unknown. 1.9 s to the first answer
@@ -2674,6 +2707,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/google/gemma-3-4b-it
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The models of the catalogue that no cascade takes, added 2026-11-24 and called by their own name: the list the
@@ -2686,6 +2721,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/cosmos-reason2-8b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A quantum calibration model:
@@ -2694,6 +2731,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/ising-calibration-1.5-31b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # A translation model:
@@ -2702,6 +2741,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/riva-translate-4b-instruct-v2
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The safety filters, whose cards describe a verdict on a text rather than a reply.
@@ -2710,6 +2751,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.1-nemoguard-8b-topic-control
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   - model_name: nemotron-safety-guard-8b-v3-nvidia
@@ -2717,6 +2760,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.1-nemotron-safety-guard-8b-v3
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   - model_name: nemotron-3-5-content-safety-nvidia
@@ -2724,6 +2769,8 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-content-safety
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
   # The embedding models of the catalogue, for the reason given at "gemini-embedding-2" above: in no cascade and behind
@@ -2733,6 +2780,8 @@ model_list:
   - model_name: embed-qa-4-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/embed-qa-4
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2741,6 +2790,8 @@ model_list:
   - model_name: nemoretriever-1b-vlm-embed-v1-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.2-nemoretriever-1b-vlm-embed-v1
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2749,6 +2800,8 @@ model_list:
   - model_name: nv-embedqa-1b-v1-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.2-nv-embedqa-1b-v1
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2757,6 +2810,8 @@ model_list:
   - model_name: nemotron-3-5-embed-1b-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-embed-1b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2765,6 +2820,8 @@ model_list:
   - model_name: nemotron-3-5-embed-8b-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/nemotron-3.5-embed-8b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2773,6 +2830,8 @@ model_list:
   - model_name: nv-embedqa-mistral-7b-v2-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/nv-embedqa-mistral-7b-v2
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2781,6 +2840,8 @@ model_list:
   - model_name: arctic-embed-l-nvidia
     litellm_params:
       model: nvidia_nim/snowflake/arctic-embed-l
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding
@@ -2789,6 +2850,8 @@ model_list:
   - model_name: nvclip-nvidia
     litellm_params:
       model: nvidia_nim/nvidia/nvclip
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
     model_info:
       mode: embedding

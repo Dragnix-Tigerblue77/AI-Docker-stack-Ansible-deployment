@@ -6749,14 +6749,21 @@ def propose_name(provider, identifier, taken):
     return name
 
 
-# What an "openai/" entry carries so that its client makes one attempt and not three: the template's header says why,
-# and check_compose_template.py refuses an entry without it.
+# What an entry carries so that its client makes one attempt and not three: the template's header says why, and
+# check_compose_template.py refuses an entry without it. An "openai/" entry sets "max_retries: 0"; "nvidia_nim/" and
+# "zai/" also list it in "allowed_openai_params", a workaround for LiteLLM dropping it for them.
 NO_CLIENT_RETRIES = "max_retries: 0"
+RETRIES_LET_THROUGH = 'allowed_openai_params: ["max_retries"]'
+RETRIES_FILTERED_PREFIXES = ("nvidia_nim/", "zai/")
 
 
 def client_retries_off(model, lead):
-    """The line that turns the OpenAI client's own retries off, for a "model:" value that goes through it."""
-    return [lead + NO_CLIENT_RETRIES] if model.startswith("openai/") else []
+    """The lines that turn the client's own retries off, for a "model:" value that goes through one."""
+    if model.startswith("openai/"):
+        return [lead + NO_CLIENT_RETRIES]
+    if model.startswith(RETRIES_FILTERED_PREFIXES):
+        return [lead + NO_CLIENT_RETRIES, lead + RETRIES_LET_THROUGH]
+    return []
 
 
 def snippet(provider, identifier, basis, name):

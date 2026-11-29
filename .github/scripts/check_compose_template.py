@@ -2161,6 +2161,9 @@ LITELLM_SHORT_DEFAULT_ANSWER_PREFIXES = ("cloudflare/", "groq/")
 # The entries that LiteLLM calls through the OpenAI client: that client retries a failed call twice by itself, below the
 # router's "num_retries", unless the entry sets "max_retries" to 0. The template's header gives the measure.
 LITELLM_OPENAI_CLIENT_PREFIX = "openai/"
+# LiteLLM drops "max_retries" before it reaches the client of these providers, which retry twice as well, unless the
+# entry also lists it in "allowed_openai_params". A workaround, which goes once LiteLLM honours the parameter for them.
+LITELLM_RETRIES_FILTERED_PREFIXES = ("nvidia_nim/", "zai/")
 # A member of a text cascade declares the context window its provider serves it with, "model_info.max_input_tokens":
 # the router's pre-call checks skip without a call a member a request does not fit, and call blindly one that declares
 # none. The entries that pick their model at run time have no window of their own: OmniRoute's routes and
@@ -2680,13 +2683,22 @@ def check_litellm_config(document, keys, failures):
         parameters = mapping(entry, "litellm_params")
         model = parameters.get("model")
         retries = parameters.get("max_retries")
-        if (isinstance(model, str) and model.startswith(LITELLM_OPENAI_CLIENT_PREFIX)
-                and not (isinstance(retries, int) and not isinstance(retries, bool) and retries == 0)):
+        retries_off = isinstance(retries, int) and not isinstance(retries, bool) and retries == 0
+        if isinstance(model, str) and model.startswith(LITELLM_OPENAI_CLIENT_PREFIX) and not retries_off:
             failures.append(
                 f"[{state}] the entry {entry.get('model_name')!r} ({model}) does not set max_retries to 0: the OpenAI "
                 "client LiteLLM calls it through retries a failed or timed-out call twice by itself, out of the "
                 "router's sight and below its num_retries of 0, so the member holds a request three times as long as its "
                 f"timeout before the cascade moves on (it has {retries!r})"
+            )
+        allowed = parameters.get("allowed_openai_params")
+        if (isinstance(model, str) and model.startswith(LITELLM_RETRIES_FILTERED_PREFIXES)
+                and (not retries_off or not isinstance(allowed, list) or "max_retries" not in allowed)):
+            failures.append(
+                f"[{state}] the entry {entry.get('model_name')!r} ({model}) does not set max_retries to 0 and list "
+                "max_retries in allowed_openai_params: LiteLLM drops max_retries for this provider unless the entry "
+                "lets it through, so the call is retried twice by itself, out of the router's sight and below its "
+                f"num_retries of 0 (it has max_retries {retries!r} and allowed_openai_params {allowed!r})"
             )
     members = {member for item in router_settings.get("fallbacks") or [] if isinstance(item, dict)
                for cascade in item.values() if isinstance(cascade, list) for member in cascade}
@@ -3900,6 +3912,28 @@ LITELLM_CONFIG_CASES = [
      "does not set max_retries to 0"),
     ("an openai/ entry with max_retries a string", _keyless_document(max_retries="0"), set(),
      "does not set max_retries to 0"),
+    # LiteLLM drops max_retries for these two providers unless the entry lists it among the parameters it lets through.
+    *[case for prefix in ("nvidia_nim/", "zai/") for case in (
+        (f"a {prefix} entry with max_retries 0 and the parameter let through, as the template writes it",
+         _keyless_document(model=prefix + "vendor/model", allowed_openai_params=["max_retries"]), set(), None),
+        (f"a {prefix} entry with max_retries 0 and a list that holds other parameters too",
+         _keyless_document(model=prefix + "vendor/model", allowed_openai_params=["reasoning_effort", "max_retries"]),
+         set(), None),
+        (f"a {prefix} entry with max_retries 0 and no allowed_openai_params",
+         _keyless_document(model=prefix + "vendor/model"), set(), "does not set max_retries to 0 and list"),
+        (f"a {prefix} entry with max_retries 0 and a list that lacks it",
+         _keyless_document(model=prefix + "vendor/model", allowed_openai_params=["reasoning_effort"]), set(),
+         "does not set max_retries to 0 and list"),
+        (f"a {prefix} entry that lets the parameter through and sets no max_retries",
+         _keyless_document(model=prefix + "vendor/model", max_retries=None, allowed_openai_params=["max_retries"]),
+         set(), "does not set max_retries to 0 and list"),
+        (f"a {prefix} entry that lets the parameter through and sets max_retries 2",
+         _keyless_document(model=prefix + "vendor/model", max_retries=2, allowed_openai_params=["max_retries"]),
+         set(), "does not set max_retries to 0 and list"),
+        (f"a {prefix} entry whose allowed_openai_params is a string",
+         _keyless_document(model=prefix + "vendor/model", allowed_openai_params="max_retries"), set(),
+         "does not set max_retries to 0 and list"),
+    )],
     ("an entry of another provider needs no max_retries", _keyless_document(model="gemini/vendor-model", max_retries=None),
      set(), None),
     ("a text entry of Cloudflare as the template writes it", _short_answer_document(), set(), None),
