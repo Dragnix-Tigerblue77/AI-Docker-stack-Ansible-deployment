@@ -241,7 +241,7 @@ model_list:
   # tokens are counted or on a paid provider, which keeps the model's own default. "Auto-Flash-Lite" is ranked
   # on time, so a model it shares with another router has one entry per level, named "<entry>-<level>", the
   # unsuffixed name carrying the highest.
-  # "check_compose_template.py" holds each level to the values its model accepts, and "ROUTAGE.md" says where
+  # "check_compose_template.py" holds each level to the values its model accepts, and "docs/ROUTING.md" says where
   # each entry stands. A static level is only a DEFAULT: a client that sends an effort replaces it, and Claude
   # Code always sends one. The entries of one model draw on the same quota, which is why "Auto-Flash-Lite",
   # whose members should not spend the quota "Auto-Pro" and "Auto-Flash" need, holds its own last.
@@ -1253,7 +1253,7 @@ model_list:
   # models that need a paid billing method (the Kimi K2.6 and K2.7, GLM-5.x, DeepSeek V4.x and Inkling
   # ones): none is below. Every model below is absent from that note, so it is DEDUCED free, which the page
   # does not say, and has to be confirmed on the account before it is relied on. The allowance is small: a
-  # day's neurons buy a few hundred thousand tokens of the larger models (the README says how many), which
+  # day's neurons buy a few hundred thousand tokens of the larger models (docs/PROVIDERS.md says how many), which
   # is why a model that another provider serves too sits behind that provider's slot.
   #
   # The identifier of the account is not written here, nor is an "api_base": LiteLLM builds the endpoint's
@@ -1983,7 +1983,7 @@ model_list:
   #
   # Read 2026-11-22. The models list the endpoint serves without a key, and the public catalogue page, give each
   # model below as a chat model with "Function Calling" on its card; the card also says what is left out, see
-  # the README. The limit is 2 requests per minute per IP address and per model, observed from the
+  # docs/PROVIDERS.md. The limit is 2 requests per minute per IP address and per model, observed from the
   # maintainer's network (a second call within the minute answered 429) and written on no page read: each
   # entry has a pool of its own, and each pool is one for the whole house, being counted per IP address. From a shared
   # cloud address on 2026-11-24, Qwen3.5-397B answered 8 calls out of 8 and gpt-oss-20b answered 429 to every call
@@ -2467,7 +2467,7 @@ model_list:
   # further sources of models reached through another key, each right behind its twin. The same day's list also
   # holds models that no cascade takes, called by their own name below: a vision model, a quantum calibration model
   # and a translation model whose cards list no function calling, the safety filters, the embedding models and a CLIP
-  # model. Left out, with what adding them takes in the README's registry: a video detector, a PII entity extractor
+  # model. Left out, with what adding them takes in the registry of docs/PROVIDERS.md: a video detector, a PII entity extractor
   # and a code completion model, whose endpoints are neither chat nor embeddings.
   # ============================================================================
   # Released on the catalogue 2026-11-04, with a 1,048,576-token context. Artificial Analysis's index gives it
@@ -2907,7 +2907,7 @@ model_list:
   # calls). A model another provider serves, a "-fast" tier, a snapshot or a specialised model is no reason to leave
   # one out: more free quota and more choice is the point, and a person decides from the whole list. The one exception
   # is an older version of a line: the credit being one pool, it adds no quota, so it stays commented out with the
-  # version that replaces it, unless it gives what no newer version of its line, routed, gives (ROUTAGE.md gives the
+  # version that replaces it, unless it gives what no newer version of its line, routed, gives (docs/ROUTING.md gives the
   # rule; prices read 2026-11-26, and no page read says that a tokenizer here counts fewer tokens than another). The
   # catalogue ("ai-gateway.vercel.sh/v1/models", public) does not say which models are in the free tier, and a price
   # of 0 is no proof of it, so the drift run reads the free tier from the models page, "availableToFreeTier" (read
@@ -5110,7 +5110,7 @@ router_settings:
     # the others by size. OVHcloud's entries close them.
     # Vercel AI Gateway's entries here are the twins of members of this router, each right behind its own, and no model
     # that "Auto-Pro" or "Auto-Flash" holds, whose quota it would eat.
-    # "ROUTAGE.md" gives each member's figures and the reason of its place.
+    # "docs/ROUTING.md" gives each member's figures and the reason of its place.
 {% if head['flash-lite'] %}
     - Auto-Flash-Lite:
 {% if has.Gemini %}

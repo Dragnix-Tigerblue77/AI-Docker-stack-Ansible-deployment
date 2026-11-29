@@ -60,10 +60,10 @@
         # MANDATORY since #164, and without a default: the key LiteLLM encrypts the credentials stored
         # from "/ui" with. A DIFFERENT value from the master key -- the role refuses the same one -- and
         # one that never changes once a credential is stored. A deployment that ran without it needs
-        # the migration in the role's README, "La clé de sel (#164)", not a fresh value.
+        # the migration in docs/GATEWAY.md, "La clé de sel chiffre ce que `/ui` enregistre", not a fresh value.
         Artificial_Intelligence_LiteLLM_salt_key: "{{ vault_Artificial_Intelligence_LiteLLM_salt_key }}"
 
-        # "/ui"'s own password, now that its port is published (see the role's README for why). Basic
+        # "/ui"'s own password, now that its port is published (see docs/GATEWAY.md for why). Basic
         # protection -- a login form, not HTTP basic auth, and no TLS -- but the one thing standing
         # between the LAN and the dashboard of the container that holds both accounts' provider keys
         # plus the master key -- so it is vaulted like the secrets above, not left to a default.
@@ -113,14 +113,14 @@
         # restricted "internal_user" LiteLLM login with one virtual key -- which reaches every model
         # until #2 builds per-account isolation (#114). Adding a third person is adding a third entry
         # here, never a new pair of variables named after them.
-        # See the role's README, "Un compte par personne, pas une paire figée".
+        # See docs/GATEWAY.md, "Un compte par personne, pas une paire figée".
         Artificial_Intelligence_LiteLLM_internal_users:
           - username: "alice"
             email: "{{ vault_Artificial_Intelligence_LiteLLM_alice_email }}"
 
         # A LIST too, empty by default: each entry becomes a LiteLLM "proxy_admin", invited and never given a
         # password -- the run shows a one-use link, where the person chooses their own. Usernames and emails must
-        # differ from the internal users'. See the role's README, "Les administrateurs de `/ui`".
+        # differ from the internal users'. See docs/GATEWAY.md, "Les administrateurs de `/ui`".
         Artificial_Intelligence_LiteLLM_admin_users:
           - username: "bob"
             email: "{{ vault_Artificial_Intelligence_LiteLLM_admin_email }}"
@@ -147,7 +147,7 @@
         Artificial_Intelligence_LibreChat_JWT_refresh_secret: "{{ vault_Artificial_Intelligence_LibreChat_JWT_refresh_secret }}"
 
         # MANDATORY since #76, without a default: the LibreChat accounts the role creates, "admin: true"
-        # granting the ADMIN role. See "Le contrat du rôle de déploiement" in the role's README for why
+        # granting the ADMIN role. See "Le contrat du rôle de déploiement" in docs/VARIABLES.md for why
         # this only works when the deployment target is Compose.
         Artificial_Intelligence_LibreChat_users:
           - email: "{{ vault_Artificial_Intelligence_LibreChat_admin_email }}"
