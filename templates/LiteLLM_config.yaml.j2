@@ -976,8 +976,9 @@ model_list:
   # A prompt-injection and jailbreak classifier, added 2026-11-29 on the maintainer's rule that every lasting free tier is taken, whether or
   # not a client uses its kind, in no cascade and behind no alias: "console.groq.com/docs/model/meta-llama/llama-prompt-guard-2-22m" (read
   # that day) lists it as a "Preview" model at $0.03 per million tokens, with a 512-token window, and Groq's free plan covers its models with
-  # account-wide limits. Whether the free plan's own figures apply to this model was not established ("console.groq.com/docs/rate-limits"
-  # shows only the Developer plan's row), so none is stated here. Preview models "may be discontinued at short notice".
+  # account-wide limits. "console.groq.com/docs/rate-limits" shows only the Developer plan's row for it, so no per-model figure is stated
+  # here; a one-message call with the gateway's free-plan key answered 200 on 2026-11-29, which settles that the free plan serves it.
+  # Preview models "may be discontinued at short notice".
   - model_name: llama-prompt-guard-2-22m-groq
     model_info:
       mode: moderation
