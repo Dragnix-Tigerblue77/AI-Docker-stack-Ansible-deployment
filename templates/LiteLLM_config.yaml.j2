@@ -1485,13 +1485,12 @@ model_list:
   # page and "developers.cloudflare.com/workers-ai/platform/pricing/", read 2026-11-24, which does not name it among
   # the models that need a paid billing method: free within the daily allowance, DEDUCED from that note). The page
   # says it excels at voice agent tasks with thinking disabled, so there is no reasoning phase to wait for. It is an
-  # alpha, and a release out of alpha comes under another name that this list takes the day it shows. No figure of
-  # Artificial Analysis or Epoch AI measures it (read 2026-11-22), so it stands by size ahead of the last free members of
-  # "Auto-Flash-Lite", and ends the free members of "Auto-Code" and "Auto-Claude-Code", where its context and its
-  # function calling qualify it. Tool calls through this endpoint were not tried.
+  # alpha, and a release out of alpha comes under another name that this list takes the day it shows. A voice-agent
+  # model is a specialised one, so it is called by its name and held by no general cascade: the gateway has no router
+  # for voice agents. Tool calls through this endpoint were not tried.
   - model_name: phonellm-mini-alpha-2-cloudflare
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data"]
       max_input_tokens: 262140
     litellm_params:
       model: cloudflare/@cf/daily-co/phonellm-mini-alpha-2
@@ -1502,7 +1501,7 @@ model_list:
   # (its model page, read 2026-11-22). Not among the models the pricing page
   # (developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-22) says need a paid billing
   # method, so free within the account's daily allowance as far as that page tells.
-  # No figure measures it, so it sits among the last free members of "Auto-Flash-Lite".
+  # A language fine-tune is a specialised model, so it is called by its name and held by no general cascade.
   - model_name: gemma-sea-lion-v4-27b-it-cloudflare
     model_info:
       access_groups: ["LLM", "Private-Data"]
@@ -1643,11 +1642,13 @@ model_list:
   # read 2026-11-22). Not among the models the pricing page
   # (developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-22) says need a paid billing
   # method, so free within the account's daily allowance as far as that page tells.
-  # No figure measures this version, so it sits among the last free members of "Auto-Flash-Lite".
+  # No figure measures this version, so it sits among the last free members of "Auto-Flash-Lite". Its page says it
+  # "adds state-of-the-art vision understanding" (read 2026-11-29), though its record carries no "vision" property.
   - model_name: mistral-small-3-1-24b-instruct-cloudflare
     model_info:
       access_groups: ["LLM", "Private-Data"]
       max_input_tokens: 128000
+      supports_vision: true
     litellm_params:
       model: cloudflare/@cf/mistralai/mistral-small-3.1-24b-instruct
       litellm_credential_name: "cloudflare"
@@ -2302,12 +2303,14 @@ model_list:
       api_key: "ovh-no-key-needed"
 
   # The same, "Being retired" with the same end of life, answered a chat call on 2026-11-24; placed in "Auto-Flash" behind
-  # "qwen3-8-27b-ovh", the model that replaces it.
+  # "qwen3-8-27b-ovh", the model that replaces it. It reads images
+  # (the "Vision" tag of the catalogue page, www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, read 2026-11-29).
   - model_name: qwen3-6-27b-ovh
     model_info:
       access_groups: ["LLM", "Private-Data"]
       max_input_tokens: 262144
       max_output_tokens: 262144
+      supports_vision: true
     litellm_params:
       model: openai/Qwen3.6-27B
       max_retries: 0
@@ -2342,12 +2345,14 @@ model_list:
       api_key: "ovh-no-key-needed"
 
   # Vision models: Qwen3-VL 30B with 32K tokens of context, and Qwen2.5-VL 72B, which the earlier reading of the
-  # catalogue marked retired and without tool calls and which still answered a chat call.
+  # catalogue marked retired and without tool calls and which still answered a chat call. Both read images
+  # (the "Vision" tag of the catalogue page, www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, read 2026-11-29).
   - model_name: qwen3-vl-30b-ovh
     model_info:
       access_groups: ["LLM", "Private-Data"]
       max_input_tokens: 32768
       max_output_tokens: 16384
+      supports_vision: true
     litellm_params:
       model: openai/qwen3-vl-30b-a3b
       max_retries: 0
@@ -2359,6 +2364,7 @@ model_list:
       access_groups: ["LLM", "Private-Data"]
       max_input_tokens: 32768
       max_output_tokens: 32768
+      supports_vision: true
     litellm_params:
       model: openai/Qwen2.5-VL-72B-Instruct
       max_retries: 0
@@ -2992,10 +2998,12 @@ model_list:
 
   # A 1,048,576-token context. Its card says reasoning_effort defaults to max, the effort Epoch AI's DeepSWE
   # file scores it at. Index 27.8, 87 s to the first answer token on Artificial Analysis's probes, close to the
-  # "stream_timeout" below.
+  # "stream_timeout" below. Its card says it understands text and images (build.nvidia.com/z-ai/glm-5-3-flash, read
+  # 2026-11-29).
   - model_name: glm-5-3-flash-nvidia
     model_info:
       access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      supports_vision: true
     litellm_params:
       model: nvidia_nim/z-ai/glm-5.3-flash
       max_retries: 0
@@ -3046,10 +3054,12 @@ model_list:
 
   # Served by the endpoint, but no model card was found at the address the catalogue's pattern gives: its tool
   # support and its context are unknown. In "Auto-Flash-Lite" only, where Artificial Analysis's timing (3.1 s to the
-  # first answer token) places it; that router has no floor.
+  # first answer token) places it; that router has no floor. NVIDIA has no card for it to say whether it takes images;
+  # Google's card says Gemma 3 at this size and at 4B does (ai.google.dev/gemma/docs/core/model_card_3, read 2026-11-29).
   - model_name: gemma-3-12b-nvidia
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: true
     litellm_params:
       model: nvidia_nim/google/gemma-3-12b-it
       max_retries: 0
@@ -3061,6 +3071,7 @@ model_list:
   - model_name: gemma-3-4b-nvidia
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: true
     litellm_params:
       model: nvidia_nim/google/gemma-3-4b-it
       max_retries: 0
@@ -3572,7 +3583,9 @@ model_list:
   # "Auto-Flash-Lite", behind the members that have one, where none does or the level of the one there is was never
   # verified (the records of Muse Ember and Mistral Small, say, which are at levels the catalogue does not say it
   # calls). A model another provider serves, a "-fast" tier, a snapshot or a specialised model is no reason to leave
-  # one out: more free quota and more choice is the point, and a person decides from the whole list. The one exception
+  # one out of the list: more free quota and more choice is the point, and a person decides from the whole list. A
+  # specialised one (a translator, a guard, a summariser, a domain fine-tune...) is called by its name and held by no
+  # general cascade, each saying what its card makes it. The one exception
   # is an older version of a line: the credit being one pool, it adds no quota, so it stays commented out with the
   # version that replaces it, unless it gives what no newer version of its line, routed, gives (docs/ROUTING.md gives the
   # rule; prices read 2026-11-26, and no page read says that a tokenizer here counts fewer tokens than another). The
@@ -4128,6 +4141,9 @@ model_list:
       model: vercel_ai_gateway/deepseek/deepseek-r1
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A visual reasoning model for image and video understanding and captioning, per its card
+  # ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: glimpse-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4158,6 +4174,8 @@ model_list:
       model: vercel_ai_gateway/inclusionai/ling-3.0-flash
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A finance-enhanced fine-tune of Ling 3.0 Flash, per its card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29):
+  # called by its name and held by no general cascade, as a specialised model is.
   - model_name: ling-3-0-flash-fin-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4168,6 +4186,8 @@ model_list:
       model: vercel_ai_gateway/inclusionai/ling-3.0-flash-fin
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A fine-tune of Ling 3.0 Flash specialised for health and medicine, per its card ("ai-gateway.vercel.sh/v1/models",
+  # read 2026-11-29): called by its name and held by no general cascade, as a specialised model is.
   - model_name: ling-3-0-flash-sante-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4197,6 +4217,9 @@ model_list:
   #     model: vercel_ai_gateway/inclusionai/ling-3.1-flash
   #     litellm_credential_name: "vercel-ai-gateway"
 
+  # A model that extracts structured data from HTML to a JSON Schema the caller gives, per its card
+  # ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: schematron-v2-small-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4207,6 +4230,9 @@ model_list:
       model: vercel_ai_gateway/inference-net/schematron-v2-small
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A model that extracts structured data from HTML to a JSON Schema the caller gives, per its card
+  # ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: schematron-v2-turbo-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4217,6 +4243,9 @@ model_list:
       model: vercel_ai_gateway/inference-net/schematron-v2-turbo
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Specialised models merged with an LLM for OCR, scraping, classification and speech to text, per its card
+  # ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: interfaze-beta-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4375,6 +4404,9 @@ model_list:
       model: vercel_ai_gateway/mistral/mistral-nemo
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A model for multi-step retrieval and evidence synthesis over a backend the caller exposes, per its card
+  # ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: toast-1-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4385,6 +4417,9 @@ model_list:
       model: vercel_ai_gateway/mixedbread/toast-1
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A model that applies code changes a frontier model suggests to an existing file, per its card
+  # ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: morph-v3-fast-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4395,6 +4430,9 @@ model_list:
       model: vercel_ai_gateway/morph/morph-v3-fast
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A model that applies code changes a frontier model suggests to an existing file, per its card
+  # ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: morph-v3-large-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4630,6 +4668,8 @@ model_list:
       model: vercel_ai_gateway/openai/gpt-5.2-fast
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A safety model for content moderation and guardrails, per its card ("ai-gateway.vercel.sh/v1/models", read
+  # 2026-11-29): called by its name and held by no general cascade, as a specialised model is.
   - model_name: gpt-oss-safeguard-120b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4640,6 +4680,9 @@ model_list:
       model: vercel_ai_gateway/openai/gpt-oss-safeguard-120b
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A model trained for safety classification against a policy the caller gives, per its card
+  # ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: gpt-oss-safeguard-20b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4689,6 +4732,9 @@ model_list:
       model: vercel_ai_gateway/openai/o3-pro
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A post-training of GLM-5.3 Flash for knowledge work in enterprise operations, finance, law and consulting, per its
+  # card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
+  # specialised model is.
   - model_name: ultramarine-1-flash-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4699,6 +4745,8 @@ model_list:
       model: vercel_ai_gateway/paperinstruments/ultramarine-1-flash
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Perplexity's search-grounded model, which answers from a web search, per its card ("ai-gateway.vercel.sh/v1/models",
+  # read 2026-11-29): called by its name and held by no general cascade, as a specialised model is.
   - model_name: sonar-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4709,6 +4757,8 @@ model_list:
       model: vercel_ai_gateway/perplexity/sonar
       litellm_credential_name: "vercel-ai-gateway"
 
+  # An SVG generation model, per its card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and
+  # held by no general cascade, as a specialised model is.
   - model_name: arrow-2-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4719,6 +4769,8 @@ model_list:
       model: vercel_ai_gateway/quiverai/arrow-2
       litellm_credential_name: "vercel-ai-gateway"
 
+  # The higher-refinement variant of the SVG generation model above, per its card ("ai-gateway.vercel.sh/v1/models",
+  # read 2026-11-29): called by its name and held by no general cascade, as a specialised model is.
   - model_name: arrow-2-telos-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4739,6 +4791,8 @@ model_list:
       model: vercel_ai_gateway/recursive/flint-v1.0
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A task-specific summarisation model, per its card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its
+  # name and held by no general cascade, as a specialised model is.
   - model_name: scaledown-summarize-1-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4759,6 +4813,8 @@ model_list:
       model: vercel_ai_gateway/stepfun/step-3.7-flash
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A translation model with an 8,000-token context, per its card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29):
+  # called by its name and held by no general cascade, as a specialised model is.
   - model_name: hy-mt2-lite-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4769,6 +4825,8 @@ model_list:
       model: vercel_ai_gateway/tencent/hy-mt2-lite
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A translation model with an 8,000-token context, per its card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29):
+  # called by its name and held by no general cascade, as a specialised model is.
   - model_name: hy-mt2-plus-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -4779,6 +4837,8 @@ model_list:
       model: vercel_ai_gateway/tencent/hy-mt2-plus
       litellm_credential_name: "vercel-ai-gateway"
 
+  # A translation model with an 8,000-token context, per its card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29):
+  # called by its name and held by no general cascade, as a specialised model is.
   - model_name: hy-mt2-pro-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5707,14 +5767,8 @@ router_settings:
         - nova-2-lite-vercel
         - seed-2-1-turbo-vercel
         - apex-vercel
-        - glimpse-vercel
         - mercury-3-vercel
-        - ling-3-0-flash-fin-vercel
-        - ling-3-0-flash-sante-vercel
         - ling-3-0-flash-vl-vercel
-        - schematron-v2-small-vercel
-        - schematron-v2-turbo-vercel
-        - interfaze-beta-vercel
         - lfm2-5-24b-a2b-vercel
         - longcat-2-5-vercel
         - llama-3-1-8b-vercel
@@ -5724,24 +5778,11 @@ router_settings:
         - ministral-3b-vercel
         - ministral-8b-vercel
         - mistral-nemo-vercel
-        - toast-1-vercel
-        - morph-v3-fast-vercel
-        - morph-v3-large-vercel
         - nemotron-3-super-120b-a12b-vercel
         - nemotron-nano-12b-v2-vl-vercel
         - nemotron-nano-9b-v2-vercel
         - gpt-5-1-codex-max-vercel
-        - gpt-oss-safeguard-120b-vercel
-        - gpt-oss-safeguard-20b-vercel
-        - ultramarine-1-flash-vercel
-        - sonar-vercel
-        - arrow-2-vercel
-        - arrow-2-telos-vercel
         - flint-v1-0-vercel
-        - scaledown-summarize-1-vercel
-        - hy-mt2-lite-vercel
-        - hy-mt2-plus-vercel
-        - hy-mt2-pro-vercel
         - hy4-flash-vercel
         - glm-4-5v-vercel
         - glm-4-7-flash-vercel
@@ -5892,10 +5933,6 @@ router_settings:
 {% if has.Cloudflare %}
         - gemma-4-26b-cloudflare
         - qwen2-5-coder-32b-instruct-cloudflare
-{% if has.Cloudflare %}
-        - phonellm-mini-alpha-2-cloudflare
-{% endif %}
-        - gemma-sea-lion-v4-27b-it-cloudflare
         - mistral-small-3-1-24b-instruct-cloudflare
         - llama-3-2-11b-vision-instruct-cloudflare
         - mistral-7b-instruct-v0-2-lora-cloudflare
@@ -5980,9 +6017,6 @@ router_settings:
 {% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
-{% if has.Cloudflare %}
-        - phonellm-mini-alpha-2-cloudflare
-{% endif %}
         - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
         - gpt-oss-120b-ovh
@@ -6049,9 +6083,6 @@ router_settings:
 {% endif %}
 {% if has.Zai %}
         - glm-4-5-flash-zai
-{% endif %}
-{% if has.Cloudflare %}
-        - phonellm-mini-alpha-2-cloudflare
 {% endif %}
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
