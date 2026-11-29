@@ -212,6 +212,12 @@ copies drift.
   dependencies impose, and where nothing imposes one, the simplest first, so that each review starts
   from a smaller diff than the last. "This is ready" makes the maintainer go and work all of that
   out from the diff, which is the work the session was supposed to have already done, done twice.
+* **A pull request's body opens with what it brings.** Right after its closing keyword, a section
+  `## Ce que ça apporte` says in plain words what merging it gives: the problem it ends, the
+  capacity it adds with its figures, and what has to be done to benefit from it. The table of
+  files or entries comes after. A body that starts with what changed, file by file, leaves the
+  maintainer to work out why it matters, which is the question they opened it with (asked for on
+  2026-11-29).
 * **Issues and pull requests are opened assigned to `tigerblue77`, and a pull request is a draft
   only while a question of the session can still change it.** Otherwise draft is the owner's call and
   nobody else's: open it ready for review and say in the body what is not verified, rather than using
