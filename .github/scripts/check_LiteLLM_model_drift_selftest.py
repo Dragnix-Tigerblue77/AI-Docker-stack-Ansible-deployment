@@ -9182,6 +9182,9 @@ def sheet_answers(openrouter=None, gemini=None, mistral=None, groq=None, cloudfl
     # Azure AI Speech answers a list of voices, and an empty one is a failed read: it lists one voice of no locale
     # served, which proposes nothing, as the others list nothing.
     answers["azurespeech"] = [azure_voice("en-US-NoneNeural")]
+    # Voyage AI's pages are read with no key, and a page with no row is a failed read: they list a retired model only,
+    # which proposes nothing, as the others list nothing.
+    answers.update(voyage_pages(lifecycle=voyage_lifecycle(("voyage-gone", "Retired", "2025-01-01", None))))
     return answers
 
 
