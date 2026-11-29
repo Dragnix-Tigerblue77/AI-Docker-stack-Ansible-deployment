@@ -166,12 +166,12 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 and, as "openai/<id>" with
 an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
 OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
-("api.cent-ai.dev"), Aion Labs ("api.aionlabs.ai") and Voyage AI ("voyage/") and, as "azure/speech/<voice>", Azure AI Speech. Every provider the model list routes to has its catalogue read here, one that needs
+("api.cent-ai.dev"), Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Voyage AI ("voyage/") and, as "azure/speech/<voice>", Azure AI Speech. Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
 model, and the Auto router, which calls only other routers, are exempt, and the report says how many
 there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai", Aion
-Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai": the workflow's tables read a name as plain letters.
+Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai" and AxForge's "axforge": the workflow's tables read a name as plain letters.
 
   provider    catalogue, and how its key is sent       what the provider's own filter keeps, for NEW
   openrouter  openrouter.ai/api/v1/models              ":free" and both prices "0"
@@ -206,6 +206,7 @@ Labs' "aionlabs" and Azure AI Speech's "azurespeech" and Voyage AI's "voyageai":
               -- "Ocp-Apim-Subscription-Key"             none: a voice is listed with no price
   voyageai    docs.voyageai.com/docs/choose-a-model.md and /docs/embeddings.md -- no key, Markdown pages
                                                        none: its pages call no model free
+  axforge     api.axforge.ai/v1/public/models -- no key  none: no model of it is flagged free
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -332,6 +333,13 @@ usage of the table it is in, "embeddings" or "rerank", and it is never read as f
 written in sentences of its pricing page, where it contradicts itself, and in no table the run reads. A page that
 tables no model is that provider's error and deletes nothing. No model is called: the run reads two pages.
 
+AxForge's public catalogue ("/v1/public/models", which answers without a key, where "/v1/models" answers 401
+without one) lists every model it serves with its "type" ("chat", "embeddings", "rerank", "transcription",
+"speech", "image", "ocr", "decision"), and no price and no free flag: its free tier is the 3 million tokens a
+period of the account. No model of it is read as free, so a NEW one is listed to examine and proposed only in the
+pull request of models to verify, with the usage its type gives it. It is read as a list and nothing else: the
+request asks the catalogue and calls no model, so no token of the allowance is spent by the run.
+
 Kilo Gateway lists all of its models, paid ones included, and flags the free ones with "isFree" (and
 whether it "mayTrainOnYourPrompts"). Its entries are the keyless ones, served without an account, so only
 the free ids are offered as NEW. Every id is a member, though: a model that stops being free is still
@@ -438,7 +446,7 @@ NEW        an id the file does not know. Known ids are those of the active and t
            entries, and those a "# drift-ignore: <provider>/<id> -- <reason>" line names, which is
            how a model examined and turned down stops being reported without an entry of its own.
            <provider> is one of the names above: "sambanova/<id>" for SambaNova, "kilo/<id>" for
-           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "azurespeech/<voice>", "voyageai/<id>", and "nvidia/<id>" for
+           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "azurespeech/<voice>", "voyageai/<id>", "axforge/<id>", and "nvidia/<id>" for
            the entries that read "nvidia_nim/<id>", where the entry itself reads "openai/<id>". A Mistral id is known when one
            of its "aliases" is. Each carries its usage (see above), shown on its line.
 
@@ -1091,7 +1099,7 @@ DRIFT_IGNORE = re.compile(r"^\s*drift-ignore\s*:\s*(?P<target>\S+)\s+--\s+(?P<re
 PROVIDER_KEY_VARIABLES = tuple(
     "Artificial_Intelligence_LiteLLM_%s_API_key" % provider
     for provider in ("Gemini", "Mistral", "Groq", "OpenRouter", "DeepSeek", "Cloudflare", "Zai", "Requesty", "NVIDIA",
-                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Azure_Speech", "Voyage_AI")
+                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Azure_Speech", "Voyage_AI", "AxForge")
 )
 # What the template reads besides the keys: switches of the configuration itself, which have no say in its model
 # list. They are given here at their default, which is the state every deployment starts in, so that reading one is
@@ -1429,12 +1437,17 @@ NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openro
 # its catalogue is read at the endpoint's own address, below.
 OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
                 "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
-                "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai"}
+                "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
 # machine itself holds, so its virtual "auto/..." routes are listed nowhere upstream and no reader could cover them.
 # An "api_base" read whole from the environment, because the address holds the account's identifier: LiteLLM's
 # "cloudflare/" provider has no embedding route, so Cloudflare's embedding entries are "openai/<id>" on it.
 OPENAI_ENV_BASES = {"os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE": "cloudflare"}
+# The prefixes an entry on one of those hosts may carry: "openai/" for chat, speech and vectors, and "jina_ai/" for
+# AxForge's reranker, whose route LiteLLM's "openai/" provider does not have and whose request shape its "jina_ai/"
+# provider speaks. The workflow's builder of additions reads "openai/" alone, so an entry of the second kind is never
+# the one a new model is written after.
+OPENAI_PREFIXES = ("openai", "jina_ai")
 OMNIROUTE_BASE = re.compile(r"https?://omniroute[:/]")
 
 
@@ -1450,7 +1463,7 @@ def attribute(model, api_base):
         return "azurespeech", identifier[len("speech/"):]
     if prefix == "openai" and api_base in OPENAI_ENV_BASES:
         return OPENAI_ENV_BASES[api_base], identifier
-    if prefix == "openai" and isinstance(api_base, str):
+    if prefix in OPENAI_PREFIXES and isinstance(api_base, str):
         for provider, host in OPENAI_HOSTS.items():
             if host in api_base:
                 return provider, identifier
@@ -1556,7 +1569,7 @@ def router_orders(document):
 # that none reads more keys than that. A condition that is a decision list over its keys (a router's head, the
 # first provider given along a chain) reads all of them, which is why the limit sits above what one plain
 # condition reads.
-KEY_SET_STRENGTH_LIMIT = 8
+KEY_SET_STRENGTH_LIMIT = 10
 
 
 class KeySetRefusal(ValueError):
@@ -2526,6 +2539,27 @@ def voyage_next(url, page):
 TEXT_READERS = (read_voyageai,)
 
 
+# What a type of the public catalogue of AxForge is, as the usage the report names it by.
+AXFORGE_TYPE_USAGES = {"chat": CHAT, "embeddings": "embeddings", "rerank": "rerank", "transcription": "transcription",
+                       "speech": "speech", "image": "image"}
+
+
+def read_axforge(pages):
+    """AxForge: a public list of the models it serves, each with a "type" and no price. Its free tier is the
+    allowance of the account and no model's own, so nothing here says one is free: every model is offered as NEW,
+    with the usage its type gives it, and the free tier is checked by a person. It lists no retirement either:
+    a model is retired by leaving the list."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        identifier = model["id"]
+        catalogue["members"].add(identifier)
+        kind = model.get("type")
+        usage = AXFORGE_TYPE_USAGES.get(kind) if isinstance(kind, str) else None
+        offer(catalogue, identifier, model.get("display_name") or "",
+              usage or usage_of_id(identifier, UNCLASSIFIED))
+    return catalogue
+
+
 def read_flagged(pages):
     """Cerebras and SambaNova: an OpenAI-style list, with a "deprecated" flag where there is one."""
     catalogue = new_catalogue()
@@ -2789,6 +2823,8 @@ PROVIDERS = (
      "MODEL_DRIFT_AZURE_SPEECH_API_KEY", azure_key, read_azurespeech, None),
     # Voyage AI lists no model anywhere but in its documentation, which is read as Markdown, with no key.
     ("voyageai", VOYAGE_PAGES[0], None, None, read_voyageai, voyage_next),
+    # AxForge's "/v1/models" answers 401 without a key, and its public catalogue is the same list without one.
+    ("axforge", "https://api.axforge.ai/v1/public/models", None, None, read_axforge, None),
 )
 PROVIDER_NAMES = tuple(provider[0] for provider in PROVIDERS)
 # The providers whose catalogue omits models they serve. An entry of theirs that the catalogue does not
@@ -2868,6 +2904,7 @@ PRICING_PAGES = {
     "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
     "azurespeech": "https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/",
     "voyageai": "https://docs.voyageai.com/docs/pricing",
+    "axforge": "https://axforge.ai/pricing/",
 }
 
 
@@ -6745,7 +6782,7 @@ PROVIDER_LABELS = {
     "cloudflare": "Cloudflare",
     "kilo": "Kilo Gateway",
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
-    "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "azurespeech": "Azure AI Speech", "voyageai": "Voyage AI",
+    "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "azurespeech": "Azure AI Speech", "voyageai": "Voyage AI", "axforge": "AxForge",
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
@@ -6844,7 +6881,7 @@ def conflict_text(notice, french=False):
 # The providers whose entries are "openai/<id>" with the provider's "api_base", by the name the report gives them.
 OPENAI_COMPATIBLE = {"sambanova": "SambaNova", "kilo": "Kilo Gateway", "ovhcloud": "OVHcloud",
                      "requesty": "Requesty", "centai": "Cent AI",
-                     "aionlabs": "Aion Labs"}
+                     "aionlabs": "Aion Labs", "axforge": "AxForge"}
 
 
 def litellm_id(provider, identifier):
@@ -7123,11 +7160,11 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "cerebras": "-cerebras", "sambanova": "-sambanova", "deepseek": "-direct",
                  "cloudflare": "-cloudflare", "kilo": "-kilo", "nvidia": "-nvidia", "zai": "-zai",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
-                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "azurespeech": "-azure", "voyageai": "-voyage"}
+                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "azurespeech": "-azure", "voyageai": "-voyage", "axforge": "-axforge"}
 DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
                  "ovhcloud": "http://ovhcloud_relay:8080/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
-                 "aionlabs": "https://api.aionlabs.ai/v1"}
+                 "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1"}
 # The access group of an entry written for a provider whose models are kept out of "LLM" on purpose, and the one
 # every other provider's entries are in. "check_compose_template.py" holds the template to the same table.
 ACCESS_GROUPS = {"aionlabs": "Fiction"}
@@ -7137,7 +7174,7 @@ DEFAULT_ACCESS_GROUP = "LLM"
 # them, so an entry written here with the wrong one fails that check on the pull request that adds it. A provider
 # whose terms were not read is "Public-Data-Only", which is also what a provider this table lacks gets.
 DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare": "Private-Data",
-               "aionlabs": "Private-Data", "ovhcloud": "Private-Data", "anthropic": "Private-Data", "azurespeech": "Private-Data",
+               "aionlabs": "Private-Data", "ovhcloud": "Private-Data", "anthropic": "Private-Data", "azurespeech": "Private-Data", "axforge": "Private-Data",
                "openrouter": "Public-Data-Only", "groq": "Public-Data-Only", "deepseek": "Public-Data-Only",
                "zai": "Public-Data-Only", "requesty": "Public-Data-Only", "nvidia": "Public-Data-Only",
                "centai": "Public-Data-Only", "kilo": "Public-Data-Only", "cerebras": "Public-Data-Only",
@@ -7991,6 +8028,9 @@ FREE_TIER_CHECKS = {
                 "contredit sur quelques modèles, et dans un tableau par type de modèle ; aucun catalogue ne le dit par "
                 "modèle. Un modèle de Voyage AI est un modèle de vecteurs ou de reclassement, jamais de texte, et "
                 "s'appelle par son nom, hors de toute cascade",
+    "axforge": "la page « Pricing » : l'offre gratuite est celle du compte (3 millions de jetons par période de 30 "
+               "jours, après une vérification de carte sans débit) et non celle d'un modèle, dont le catalogue ne "
+               "donne ni prix ni gratuité ; ses conditions la disent « a launch offer » qui peut changer",
     "cloudflare": "la note qui nomme les modèles demandant un moyen de facturation payant : un modèle qui "
                   "n'y est pas est gratuit dans la limite des 10 000 neurons par jour de tout le compte, "
                   "mais la page ne le dit pas, et rien dans l'API ne le dit : c'est une déduction, que "
@@ -8163,7 +8203,7 @@ ROUTER_PROVIDERS = {"stt": {"groq", "gemini", "mistral"}, "tts": {"gemini", "azu
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
-                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "azurespeech": "has.Azure_Speech",
+                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "azurespeech": "has.Azure_Speech", "axforge": "has.AxForge",
                    "kilo": None, "ovhcloud": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "

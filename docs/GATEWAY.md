@@ -210,7 +210,7 @@ pas un fichier), ni `configs.content` (que `docker stack` refuse).
 ## Le `model_list` du compte de la passerelle (périmètre v1)
 
 `LiteLLM_config.yaml.j2` porte désormais le `model_list` réel du compte de la passerelle -- ses entrées actives, à
-travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Azure AI Speech (voix seulement), Voyage AI (vecteurs et reclassement seulement) et OmniRoute en
+travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Azure AI Speech (voix seulement), Voyage AI (vecteurs et reclassement seulement), AxForge et OmniRoute en
 dernier recours -- repris de son propre POC fonctionnel plutôt que ré-inventé. DeepSeek s'y ajoute en accès direct, payant
 comme Mistral : placé en dernier recours dans chaque cascade où il apparaît, juste
 avant OmniRoute, qui reste le seul vraiment gratuit. La liste suit la règle du mainteneur
@@ -325,6 +325,7 @@ Tout le reste est `Public-Data-Only`, et **un fournisseur dont les conditions n'
 | ![Anthropic][badge-Anthropic] Anthropic | `Private-Data` | Conditions commerciales, celles d'une clé de la Claude Console : « Anthropic may not train models on Customer Content from Services », et le contractant d'un client de l'EEE, de Suisse ou du Royaume-Uni est Anthropic Ireland. Pour l'API, « we automatically delete inputs and outputs on our backend within 30 days of receipt or generation », jusqu'à deux ans seulement pour ce que la surveillance des abus signale, et « By default, no Anthropic personnel can read your retained conversations ». Traitement sous l'accord de traitement des données, qui porte des clauses contractuelles types. Le lieu de traitement est mondial par défaut, hors de l'UE ([conditions](https://www.anthropic.com/legal/commercial-terms), [conservation](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [modèles couverts](https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-mythos-class-models), [accord](https://www.anthropic.com/legal/data-processing-addendum), lus le 2026-11-25) |
 | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech (palier F0) | `Private-Data`, **sous condition** | « Microsoft doesn't retain or store the text that you provide with the real-time synthesis text to speech API. » : rien n'est conservé ni relu, donc rien n'entraîne un modèle ; la région de traitement est celle de la ressource, que l'appelant choisit (une région de l'UE ou de la Suisse l'y garde) ; l'accord de traitement n'a pas été relu sur cette page ([protection des données de la synthèse vocale](https://learn.microsoft.com/legal/cognitive-services/speech-service/text-to-speech/data-privacy-security)) |
 | ![Voyage AI][badge-Voyage_AI] Voyage AI | `Public-Data-Only` | « to train, improve, and otherwise further develop the Service (such as by training the artificial intelligence models we use) » : le contenu envoyé sert à entraîner ses modèles tant que le compte ne l'a pas désactivé ; la désactivation exige un moyen de paiement enregistré et un administrateur de l'organisation, ne vaut que pour le contenu envoyé après, et ne se remet pas dans le tableau de bord ([confidentialité](https://www.voyageai.com/privacy), [FAQ](https://docs.voyageai.com/docs/faq)) |
+| ![AxForge][badge-AxForge] AxForge | `Private-Data` | Société irlandaise (AxForge LTD, Cork), sous-traitante pour le contenu envoyé par l'API, traité à Stockholm : « Customer content is never used to train, fine-tune or evaluate any AxForge model. No exception. », « never written to disk, logs or backups », seul un serveur de modèle peut garder les dernières invites en mémoire « until they are overwritten or the server restarts (every night at 04:45 UTC) », les embeddings n'en gardent aucune ; la politique ne dit rien d'une relecture humaine du contenu de l'API ([confidentialité](https://axforge.ai/privacy.html), [conditions](https://axforge.ai/terms.html)) |
 
 </details>
 
@@ -340,7 +341,7 @@ Les entrées d'embeddings, de transcription, de synthèse vocale, de décision e
 
 ### Les clés fournisseurs : au moins une, et seuls les fournisseurs dont la clé est donnée sont rendus
 
-Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Azure AI Speech, Voyage AI), et échoue en les
+Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Azure AI Speech, Voyage AI, AxForge), et échoue en les
 nommant toutes quand aucune n'est renseignée. Chaque personne choisit son fournisseur : le rôle n'impose ni
 Mistral ni DeepSeek, qui sont payants, à qui n'en veut pas. Un fournisseur sans clé n'a **aucune entrée** dans
 `LiteLLM_config.yaml.j2` et aucun emplacement dans les cascades : un modèle listé sans clé échouerait à chaque
@@ -401,7 +402,7 @@ donc LibreChat les propose toujours. À connaître :
 
 Chaque clé fournisseur arrive à LiteLLM comme un **identifiant nommé** du `credential_list` de `LiteLLM_config.yaml.j2`
 (`gemini`, `mistral`, `groq`, `openrouter`, `deepseek`, `cloudflare`, `zai`, `requesty`, `nvidia-nim`, `cent-ai`,
-`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `azure-speech`, `voyage`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
+`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `azure-speech`, `voyage`, `axforge`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
 là où elles disaient `api_key`. L'onglet « LLM Credentials » de `/ui` les liste donc, avec la source `config` : la
 valeur y est masquée (il en reste les deux premiers et les deux derniers caractères, pour l'administrateur seul : un
 utilisateur interne reçoit un 401 sur `GET /credentials`), et LiteLLM refuse de la modifier ou de la supprimer depuis `/ui` ou l'API.
@@ -907,6 +908,7 @@ des fournisseurs sans clé d'OmniRoute sont émulés depuis le prompt ou ignoré
 [badge-Aion_Labs]: https://img.shields.io/badge/Aion%20Labs-061929
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
 [badge-Azure_Speech]: https://img.shields.io/badge/Azure%20AI%20Speech-0078D4
+[badge-AxForge]: https://img.shields.io/badge/AxForge-808080
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

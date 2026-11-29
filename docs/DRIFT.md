@@ -520,10 +520,11 @@ d'autres routeurs, en sont exemptés.
 | ![Anthropic][badge-Anthropic] Anthropic | `api.anthropic.com/v1/models` | `MODEL_DRIFT_ANTHROPIC_API_KEY` | rien : aucun modèle n'est gratuit ; la liste ne nomme que les modèles que l'organisation de la clé peut appeler, avec leur cycle de vie et leur date de retrait |
 | ![Azure AI Speech][badge-Azure_Speech] Azure AI Speech | `<région>.tts.speech.microsoft.com/cognitiveservices/voices/list` | `MODEL_DRIFT_AZURE_SPEECH_API_KEY` et `MODEL_DRIFT_AZURE_SPEECH_REGION`, ensemble | rien : la liste des voix ne donne aucun prix ; elle ne synthétise rien et ne dépense aucun caractère. Seules les voix **françaises** sont proposées comme nouvelles (la liste compte des centaines de voix d'autres langues) |
 | ![Voyage AI][badge-Voyage_AI] Voyage AI | `docs.voyageai.com/docs/choose-a-model.md` et `/docs/embeddings.md`, deux pages de documentation en Markdown : Voyage AI ne publie aucune liste de ses modèles | aucun | rien : le quota gratuit est écrit dans des phrases de la page des tarifs, qui se contredit sur quelques modèles |
+| ![AxForge][badge-AxForge] AxForge | `api.axforge.ai/v1/public/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue ne donne ni prix ni gratuité ; il donne le type de chaque modèle |
 
 </details>
 
-Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic`, `azurespeech` (l'identifiant est celui d'une voix, `fr-FR-HenriNeural`) ou `voyageai`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
+Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic`, `azurespeech` (l'identifiant est celui d'une voix, `fr-FR-HenriNeural`) ou `voyageai` ou `axforge`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
 
 Pour couvrir ceux qui demandent un secret, créer dans *Settings → Secrets and variables → Actions* ceux du tableau, dont
 **deux** pour Cloudflare Workers AI : `MODEL_DRIFT_CLOUDFLARE_API_KEY`, un jeton d'API du compte dont la seule
@@ -612,6 +613,7 @@ plus protégée qu'une autre branche.
 [badge-Aion_Labs]: https://img.shields.io/badge/Aion%20Labs-061929
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
 [badge-Azure_Speech]: https://img.shields.io/badge/Azure%20AI%20Speech-0078D4
+[badge-AxForge]: https://img.shields.io/badge/AxForge-808080
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

@@ -1997,13 +1997,14 @@ LITELLM_PROVIDERS = {
     "Anthropic": "ANTHROPIC_CONSOLE_API_KEY",
     "Azure_Speech": "AZURE_SPEECH_API_KEY",
     "Voyage_AI": "VOYAGE_API_KEY",
+    "AxForge": "AXFORGE_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
 # model list: no provider is first by construction.
 LITELLM_ROUTERS = ("pro", "flash", "flash-lite", "code", "claude-code")
 # The only providers whose models "claude-code" routes to, and so the ones its existence depends on.
-LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Mistral", "DeepSeek", "Cloudflare", "Zai", "NVIDIA"})
+LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Mistral", "DeepSeek", "Cloudflare", "Zai", "NVIDIA", "AxForge"})
 # The access group each entry of the model list is in, which is what lets a virtual key be limited to a type of
 # models in "/ui": by "model_info.mode" -- an entry with none is a text model. A router is an alias of its head, and
 # LiteLLM lets a key call an alias when the entry it resolves to is in an allowed group, so the routers follow their
@@ -2415,6 +2416,12 @@ LITELLM_DATA_GROUPS = {
         "the account opts out, and the opt-out needs a payment method on file and an organization administrator, "
         "applies only to content sent afterwards, and cannot be turned back on in the dashboard",
         "www.voyageai.com/privacy, docs.voyageai.com/docs/faq, 2026-11-24"),
+    "AXFORGE_API_KEY": (
+        LITELLM_DATA_PRIVATE,
+        "an Irish company (AxForge LTD) acting as processor for the content sent through the API, processed in "
+        "Stockholm: 'never used to train, fine-tune or evaluate any AxForge model. No exception', 'never written to "
+        "disk, logs or backups', kept only in a model server's memory until overwritten or the nightly restart",
+        "axforge.ai/privacy.html, axforge.ai/terms.html, 2026-11-24"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
