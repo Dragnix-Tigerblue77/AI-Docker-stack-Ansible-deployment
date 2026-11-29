@@ -1543,7 +1543,7 @@ def fallback_lists(document):
 # that none reads more keys than that. A condition that is a decision list over its keys (a router's head, the
 # first provider given along a chain) reads all of them, which is why the limit sits above what one plain
 # condition reads.
-KEY_SET_STRENGTH_LIMIT = 9
+KEY_SET_STRENGTH_LIMIT = 10
 
 
 class KeySetRefusal(ValueError):
