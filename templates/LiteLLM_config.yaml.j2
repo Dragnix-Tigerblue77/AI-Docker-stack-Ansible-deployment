@@ -46,8 +46,10 @@
 # the paid providers in "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite", and OmniRoute's behind them, so none of those ever
 # heads one of the three, and Kilo heads "Auto-Flash-Lite" when neither Gemini nor OpenRouter has a key: the table
 # below stops at Kilo. OVHcloud's sit behind every other free member of "Auto-Pro",
-# "Auto-Flash", "Auto-Flash-Lite" and "Auto-Code", ahead of the paid ones, so they head "Auto-Code" when no keyed free provider
-# does. Requesty's members sit behind their OpenRouter twins, in the same routers as those twins.
+# "Auto-Flash", "Auto-Flash-Lite" and "Auto-Code", ahead of the paid ones, so they head none. The entries of
+# Cloudflare's anonymous AI Playground sit right behind the last keyed twin of their model, so
+# "omniroute-cfp-gpt-oss-120b" heads "Auto-Flash" and "omniroute-cfp-glm-4-7-flash" heads "Auto-Code" when no keyed
+# provider ahead of them has a key. Requesty's members sit behind their OpenRouter twins, in the same routers as those twins.
 # Cent AI's sit behind Kilo's in "Auto-Pro" and "Auto-Flash", and among the last of "Auto-Flash-Lite", and in no other
 # router, so it heads none. AxForge's sit among NVIDIA's by their figures in "Auto-Pro", "Auto-Flash", "Auto-Code" and
 # "Auto-Claude-Code", right behind the NVIDIA twin where there is one, so they head those routers when no earlier provider has
@@ -58,9 +60,9 @@
 # router, which they alone make up, so it heads that one and no other.
 {% set head = {
   'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'beam-kilo',
-  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'gemma-4-31b-free' if has.OpenRouter else 'gemma-4-31b-requesty' if has.Requesty else 'particle-1-kilo',
+  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'omniroute-cfp-gpt-oss-120b',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
-  'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'deepseek-v4-1-flash-ovh',
+  'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'omniroute-cfp-glm-4-7-flash',
   'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else 'fr-fr-henri-azure' if has.Azure_Speech else false,
@@ -5417,6 +5419,10 @@ model_list:
   # ============================================================================
   # OmniRoute -- local, last-resort, deliberately keyless (see the note at the top of this file).
   # Reachable by every account: there is no quota behind it to isolate.
+  # Beyond its four routes that close the cascades, the entries below call by name the other routes of OmniRoute and
+  # the models of its keyless providers, those a few of the cascades also hold. The weekly model-drift run cannot
+  # read any of it: OmniRoute runs on the owner's host, so no catalogue of it is reachable from the run, and a model
+  # its provider retires stays in this file until a person deletes it.
   # ============================================================================
   - model_name: omniroute-free-auto
     model_info:
@@ -5493,6 +5499,1725 @@ model_list:
   #     max_retries: 0
   #     api_base: "http://omniroute:20128/v1"
   #     api_key: "omniroute-no-key-needed"
+
+  # The other routes of OmniRoute's "auto" catalogue, each in no cascade and behind no alias, called by name alone.
+  # "/v1/models" lists them under that prefix (read 2026-11-24 on the running container) and describes none, so what
+  # each stands for is read in OmniRoute's source ("open-sse/services/autoCombo/builtinCatalog.ts") and its
+  # "docs/AUTO-COMBO.md", the same day. A route picks a model among the providers OmniRoute has connected, which here
+  # are the ones that need no account, and cannot be told what it will pick: no figure describes any of them, so none
+  # has a place in a router, and none was called for real from here. Several share a profile with a route above, which
+  # OmniRoute's catalogue maps to the same one; each stays an entry of its own, being a name a client may type.
+
+  # The bare "auto" id: every connected provider, last-known-good-provider strategy, balanced weights.
+  - model_name: omniroute-auto
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The last-known-good-provider strategy written out, the same as the bare id.
+  - model_name: omniroute-lkgp
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/lkgp
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # No weight profile of its own in OmniRoute's catalogue: every connected provider with the default weights.
+  - model_name: omniroute-chat
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/chat
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Like "omniroute-chat": no weight profile of its own in OmniRoute's catalogue.
+  - model_name: omniroute-best-chat
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/best-chat
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The cost-optimised profile: the cheapest model first.
+  - model_name: omniroute-cheap
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/cheap
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The cost-optimised profile with a tier overlay of its own, "thrifty".
+  - model_name: omniroute-thrifty
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/thrifty
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The latency-first profile, which OmniRoute's catalogue gives "auto/best-fast" too.
+  - model_name: omniroute-fast
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/fast
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The latency-first profile again: OmniRoute's catalogue maps this id to the same one as "auto/best-fast".
+  - model_name: omniroute-best-coding-fast
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/best-coding-fast
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The coding profile, which OmniRoute's catalogue gives "auto/best-coding" too.
+  - model_name: omniroute-coding
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/coding
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The coding category with the "fast" tier.
+  - model_name: omniroute-coding-fast
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/auto/coding:fast"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The coding category with the "cheap" tier.
+  - model_name: omniroute-coding-cheap
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/auto/coding:cheap"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The coding category with the "free" tier.
+  - model_name: omniroute-coding-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/auto/coding:free"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The coding category with the "reliable" tier.
+  - model_name: omniroute-coding-reliable
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/auto/coding:reliable"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The reasoning category, with no tier.
+  - model_name: omniroute-reasoning
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/reasoning
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The quality-first profile with a higher exploration rate, which OmniRoute's catalogue gives "auto/best-reasoning" too.
+  - model_name: omniroute-smart
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/smart
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Parallel fan-out: one request goes to several models at once, one per provider, so it spends the allowance of each.
+  - model_name: omniroute-chaos
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/chaos
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The same parallel fan-out under the other name OmniRoute's catalogue gives it: one request goes to several models at once.
+  - model_name: omniroute-best-chaos
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/best-chaos
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # The model family selectors: the request goes to a model of that family among the connected providers, the family
+  # being a backend selector and not a tier.
+  - model_name: omniroute-family-deepseek
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/deepseek
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-family-gemini
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/gemini
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-family-gemma
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/gemma
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-family-glm
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/glm
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-family-gpt
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/gpt
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-family-kimi
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/kimi
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-family-llama
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/llama
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-family-minimax
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/minimax
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-family-qwen
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/auto/qwen
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Served by OmniRoute, but not routed to: "auto/pro-chat", "auto/pro-coding", "auto/pro-fast" and
+  # "auto/pro-reasoning" are the paid tier of its catalogue, which its source ("builtinCatalog.ts", read 2026-11-24)
+  # tells apart by their "pro-" prefix and strips from the advertised catalogue when the operator hides paid models.
+  # - model_name: omniroute-pro-chat
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/auto/pro-chat
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
+  #
+  # - model_name: omniroute-pro-coding
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/auto/pro-coding
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
+  #
+  # - model_name: omniroute-pro-fast
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/auto/pro-fast
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
+  #
+  # - model_name: omniroute-pro-reasoning
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/auto/pro-reasoning
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
+
+  # Served by OmniRoute, but not routed to: "auto/offline" is for local models, and none runs behind this OmniRoute,
+  # so it has nothing to pick. ("docs/AUTO-COMBO.md", read 2026-11-24, describes the profile of that name as favouring
+  # the providers with the most quota left, which its name does not say; the entry would be useless either way.)
+  # - model_name: omniroute-offline
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/auto/offline
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
+
+  # Cloudflare's AI Playground ("cfp/"), anonymous: OmniRoute drives the playground with no account, a second way to
+  # reach models the keyed Cloudflare entries above serve through the account's own allowance. Each entry below sits
+  # right behind its keyed twin in the cascades that twin is in, and is rendered whatever keys are given, as Kilo
+  # Gateway's are: it reads no key and belongs to no account. No limit of the playground was read. The window of each
+  # is the one its model page gives at "developers.cloudflare.com/workers-ai/models/<model>/" (read 2026-11-24),
+  # assumed to be what the playground serves and not measured, and none was called for real from here. OmniRoute lists
+  # models under that prefix that are not here: Cloudflare's changelog
+  # ("developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/", read 2026-11-24) says it
+  # retired them on 2026-11-20 and that requests to them fail with HTTP 410 since, and each model page carries that
+  # date: DeepSeek R1 Distill Qwen 32B, DeepSeek V4 Flash and Pro, Llama 3.1 8B, Kimi K2.6 and K2.7 Code, Nemotron 3
+  # 120B, Qwen3 30B A3B, QwQ 32B and GLM 5.2.
+
+  # gpt-oss 120B, 128,000 tokens of context and function calling (its model page, read 2026-11-24). In "Auto-Flash",
+  # right behind "gpt-oss-120b-cloudflare".
+  - model_name: omniroute-cfp-gpt-oss-120b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 128000
+      supports_vision: false
+    litellm_params:
+      model: openai/cfp/openai/gpt-oss-120b
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # gpt-oss 20B, 128,000 tokens of context and function calling (its model page, read 2026-11-24). In
+  # "Auto-Flash-Lite", right behind "gpt-oss-20b-cloudflare".
+  - model_name: omniroute-cfp-gpt-oss-20b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 128000
+      supports_vision: false
+    litellm_params:
+      model: openai/cfp/openai/gpt-oss-20b
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Gemma 4 26B, 256,000 tokens of context, function calling and vision (its model page, read 2026-11-24). In
+  # "Auto-Flash-Lite", right behind "gemma-4-26b-cloudflare".
+  - model_name: omniroute-cfp-gemma-4-26b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 256000
+      supports_vision: true
+    litellm_params:
+      model: openai/cfp/google/gemma-4-26b-a4b-it
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Llama 3.3 70B, 24,000 tokens of context and function calling (its model page, read 2026-11-24). In
+  # "Auto-Flash-Lite", right behind "llama-3-3-70b-cloudflare".
+  - model_name: omniroute-cfp-llama-3-3-70b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 24000
+      supports_vision: false
+    litellm_params:
+      model: openai/cfp/meta-llama/llama-3.3-70b-instruct-fp8-fast
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Llama 4 Scout, 131,000 tokens of context, function calling and vision (its model page, read 2026-11-24). In
+  # "Auto-Flash-Lite", right behind "llama-4-scout-17b-16e-instruct-cloudflare".
+  - model_name: omniroute-cfp-llama-4-scout
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131000
+      supports_vision: true
+    litellm_params:
+      model: openai/cfp/meta/llama-4-scout-17b-16e-instruct
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Qwen2.5 Coder 32B, 32,768 tokens of context and no function calling listed (its model page, read 2026-11-24). In
+  # "Auto-Flash-Lite", right behind "qwen2-5-coder-32b-instruct-cloudflare".
+  - model_name: omniroute-cfp-qwen2-5-coder-32b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 32768
+      supports_vision: false
+    litellm_params:
+      model: openai/cfp/qwen/qwen2.5-coder-32b-instruct
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # SEA-LION v4, 128,000 tokens of context and no function calling listed (its model page, read 2026-11-24). In
+  # "Auto-Flash-Lite", right behind "gemma-sea-lion-v4-27b-it-cloudflare".
+  - model_name: omniroute-cfp-gemma-sea-lion-v4-27b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 128000
+      supports_vision: false
+    litellm_params:
+      model: openai/cfp/aisingapore/gemma-sea-lion-v4-27b-it
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Mistral Small 3.1 24B, 128,000 tokens of context and function calling (its model page, read 2026-11-24). In
+  # "Auto-Flash-Lite", right behind "mistral-small-3-1-24b-instruct-cloudflare".
+  - model_name: omniroute-cfp-mistral-small-3-1-24b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 128000
+    litellm_params:
+      model: openai/cfp/mistralai/mistral-small-3.1-24b-instruct
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # Granite 4.0 H Micro, 131,000 tokens of context and function calling (its model page, read 2026-11-24). In
+  # "Auto-Flash-Lite", right behind "granite-4-0-h-micro-cloudflare".
+  - model_name: omniroute-cfp-granite-4-0-h-micro
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131000
+      supports_vision: false
+    litellm_params:
+      model: openai/cfp/ibm-granite/granite-4.0-h-micro
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # GLM 4.7 Flash, 131,072 tokens of context and function calling (its model page, read 2026-11-24). In "Auto-Code",
+  # and not "Auto-Claude-Code", which is reserved for keyed providers, right behind its keyed twins
+  # "glm-4-7-flash-cloudflare" and "glm-4-7-flash-zai".
+  - model_name: omniroute-cfp-glm-4-7-flash
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/cfp/zai-org/glm-4.7-flash
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # DuckDuckGo AI Chat ("ddgw/"), anonymous, six models, called by name and in no cascade: OmniRoute's registry lists
+  # the provider with no authentication and no tool calls, and a request with an image sent through OmniRoute on
+  # 2026-11-24 was refused by DuckDuckGo with an error, so each entry is written with no vision. Duck.ai's terms
+  # ("duckduckgo.com/duckai/privacy-terms", last updated 2026-11-16, read 2026-11-24) list "automated querying and
+  # developing or offering AI services" among the violations and say DuckDuckGo may suspend or terminate access to
+  # Duck.ai at any time. The maintainer chose to route them for his own use, at that risk, and whoever deploys this
+  # role decides the same for themselves.
+  - model_name: omniroute-ddgw-claude-haiku-4-5
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: false
+    litellm_params:
+      model: openai/ddgw/claude-haiku-4-5
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-ddgw-gpt-5-4-mini
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: false
+    litellm_params:
+      model: openai/ddgw/gpt-5.4-mini
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-ddgw-gpt-5-6-luna
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: false
+    litellm_params:
+      model: openai/ddgw/gpt-5.6-luna
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-ddgw-mistral-small-2603
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: false
+    litellm_params:
+      model: openai/ddgw/mistral-small-2603
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-ddgw-tinfoil-gemma4-31b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: false
+    litellm_params:
+      model: openai/ddgw/tinfoil/gemma4-31b
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-ddgw-tinfoil-gpt-oss-120b
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: false
+    litellm_params:
+      model: openai/ddgw/tinfoil/gpt-oss-120b
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  # UncloseAI ("unc/"), one model, not routed to: the two chat endpoints its page "uncloseai.com" names answer every
+  # request, "/v1/models" included, with HTTP 401 and "The public beta is closed for now. This endpoint needs an API
+  # key, and key registration is closed" (read 2026-11-24), so nothing can call it without an account today. Look
+  # again when "uncloseai.com" says registration is open or the endpoints answer without a key.
+  # - model_name: omniroute-unc-qwen3-8-27b-exl3
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/unc/turboderp/Qwen3.8-27B-exl3
+  #     api_base: "http://omniroute:20128/v1"
+  #     api_key: "omniroute-no-key-needed"
+
+  # AI Horde image models ("aihorde/"), called by name alone: no router takes images, and each model is its own.
+  # OmniRoute lists them under that prefix (read 2026-11-24) and its registry documents the anonymous key
+  # "0000000000", which is why it needs no account. AI Horde is a pool of volunteers' graphics cards: an anonymous
+  # request queues behind registered ones and can wait for minutes, which the gateway's own limit of 120 seconds may
+  # not allow, and prompts and pictures pass through machines nobody here chose, hence "Public-Data-Only". The terms
+  # of "aihorde.net/api/v2/documents/terms" (last updated 07 January, 2023, read 2026-11-24) count the REST API as
+  # part of the Service and forbid sexual depictions of minors, fascist ideology, uses that benefit police forces or
+  # the prison-industrial complex, hate speech and cryptocurrency uses; several models are tuned for adult content, as
+  # their names say. The names ending in "Inpainting" edit a source image under a mask, which the images route carries
+  # no field for: they may answer an error. None was called for real from here.
+
+  - model_name: omniroute-aihorde-526mix-animated
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/526Mix-Animated
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-a-zovya-rpg-inpainting
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/A-Zovya RPG Inpainting"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-acertainthing
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/ACertainThing
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-aio-pixel-art
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/AIO Pixel Art"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-absolutereality
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/AbsoluteReality
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-abyss-orangemix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Abyss OrangeMix"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-abyssorangemix-afterdark
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/AbyssOrangeMix-AfterDark
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-albedobase-xl-sdxl
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/AlbedoBase XL (SDXL)"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-albedobase-xl-3-1
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/AlbedoBase XL 3.1"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-analog-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Analog Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-analog-madness
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Analog Madness"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-anima-turbo-v1-1
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Anima-Turbo-v1.1
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-anime-pencil-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Anime Pencil Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-anylora
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/AnyLoRA
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-anything-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Anything Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-anything-diffusion-inpainting
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Anything Diffusion Inpainting"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-anything-v3
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Anything v3"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-anything-v5
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Anything v5"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-app-icon-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/App Icon Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-art-of-mtg
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Art Of Mtg"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-aurora
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Aurora
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-bb95-furry-mix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/BB95 Furry Mix"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-bb95-furry-mix-v14
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/BB95 Furry Mix v14"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-babes
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Babes
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-bweshmix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/BweshMix
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-camelliamix-2-5d
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/CamelliaMix 2.5D"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-cetus-mix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Cetus-Mix
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-cheese-daddys-landscape-mix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Cheese Daddys Landscape Mix"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-comic-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Comic-Diffusion
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-counterfeit
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Counterfeit
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-cyriousmix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/CyriousMix
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-dan-mumford-style
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Dan Mumford Style"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-deliberate
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Deliberate
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-deliberate-3-0
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Deliberate 3.0"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-deliberate-inpainting
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Deliberate Inpainting"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-double-exposure-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Double Exposure Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-dreamlikesamkuvshinov
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/DreamLikeSamKuvshinov
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-dreamshaper-inpainting
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/DreamShaper Inpainting"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-dreamlike-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Dreamlike Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-dreamshaper
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Dreamshaper
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-duchaiten
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/DucHaiten
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-duchaiten-classic-anime
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/DucHaiten Classic Anime"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-dungeons-and-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Dungeons and Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-dungeons-n-waifus
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Dungeons n Waifus"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-edge-of-realism
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Edge Of Realism"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-eimis-anime-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Eimis Anime Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-elysium-anime
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Elysium Anime"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-epic-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Epic Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-epic-diffusion-inpainting
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Epic Diffusion Inpainting"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-ether-real-mix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Ether Real Mix"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-expmix-line
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/ExpMix Line"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-experience
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Experience
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-faetastic
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/FaeTastic
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-fantasy-card-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Fantasy Card Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-flat-2d-animerge
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Flat-2D Animerge"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-flux-1-schnell-fp8-compact
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Flux.1-Schnell fp8 (Compact)"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-gta5-artwork-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/GTA5 Artwork Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-galena-redux
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Galena Redux"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-ghibli-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Ghibli Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-ghostmix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/GhostMix
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-grapefruit-hentai
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Grapefruit Hentai"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-hrl
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/HRL
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-healy-s-anime-blend
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Healy's Anime Blend"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-hentai-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Hentai Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-icbinp-i-can-t-believe-it-s-not-photography
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/ICBINP - I Can't Believe It's Not Photography"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-inkpunk-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Inkpunk Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-jim-eidomode
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Jim Eidomode"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-juggernaut-xl
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Juggernaut XL"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-krea2-turbo-fp8
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Krea2-Turbo_fp8
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-lawlas-s-yiff-mix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Lawlas's yiff mix"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-liberty
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Liberty
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-lyriel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Lyriel
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-moss-image-sft
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/MOSS-Image-SFT
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-meinamix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/MeinaMix
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-midjourney-paintart
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Midjourney PaintArt"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-modernart-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/ModernArt Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-moonmix-fantasy
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/MoonMix Fantasy"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-moss-image-base
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Moss-Image-Base
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-movie-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Movie Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-neurogen
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Neurogen
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-neverending-dream
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/NeverEnding Dream"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-nova-anime-xl
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Nova Anime XL"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-nova-flat-xl
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Nova Flat XL"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-ppp
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/PPP
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-pastel-mix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Pastel Mix"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-perfect-world
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Perfect World"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-photon
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Photon
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-pony-diffusion-xl
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Pony Diffusion XL"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-pretty-2-5d
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Pretty 2.5D"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-project-unreal-engine-5
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Project Unreal Engine 5"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-rpg
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/RPG
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-rag-illustrious-mix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Rag Illustrious Mix"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-real-dos-mix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Real Dos Mix"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-realbiter
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/RealBiter
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-realistic-vision
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Realistic Vision"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-realistic-vision-inpainting
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Realistic Vision Inpainting"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-reliberate
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Reliberate
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-rev-animated
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Rev Animated"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-sd-silicon
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/SD-Silicon
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-sci-fi-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Sci-Fi Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-something
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Something
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-toonyou
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/ToonYou
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-urpm
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/URPM
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-uhmami
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Uhmami
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-unstable-ink-dream
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Unstable Ink Dream"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-wai-ani-nsfw-ponyxl
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/WAI-ANI-NSFW-PONYXL
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-wai-cute-pony
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/WAI-CUTE Pony"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-wai-nsfw-illustrious-sdxl
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/WAI-NSFW-illustrious-SDXL
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-western-animation-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Western Animation Diffusion"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-woop-woop-photo
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Woop-Woop Photo"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-yiffy
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Yiffy
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-z-image-turbo
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/Z-Image-Turbo
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-zeipher-female-model
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/Zeipher Female Model"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-icomix
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/iCoMix
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-icomix-inpainting
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/iCoMix Inpainting"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-majicmix-realistic
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: "openai/aihorde/majicMIX realistic"
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-stable-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/stable_diffusion
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
+
+  - model_name: omniroute-aihorde-waifu-diffusion
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aihorde/waifu_diffusion
+      max_retries: 0
+      api_base: "http://omniroute:20128/v1"
+      api_key: "omniroute-no-key-needed"
 
 {% if head['pro'] and head['flash'] and head['flash-lite'] %}
   # ============================================================================
@@ -5731,10 +7456,10 @@ router_settings:
     # that router. OVHcloud's entries follow it, behind the last free member and ahead of the paid ones, heaviest
     # first.
     # Cloudflare's "gpt-oss-120b-cloudflare" sits right behind its Groq twin, the same model through an
-    # allowance of its own.
-    # Vercel AI Gateway's entries sit by their figures among the keyed free members, and "gpt-oss-120b-vercel" and
-    # "nemotron-super-vl-vercel" behind their twins; the ones below "gemma-4-31b-requesty" are in the range of its figures
-    # and ahead of the entries that no figure places.
+    # allowance of its own, and "omniroute-cfp-gpt-oss-120b", the same model through Cloudflare's anonymous AI
+    # Playground, right behind that. Vercel AI Gateway's entries sit by their figures among the keyed free members, and
+    # "gpt-oss-120b-vercel" and "nemotron-super-vl-vercel" behind their twins; the ones below "gemma-4-31b-requesty" are in
+    # the range of its figures and ahead of the entries that no figure places.
 {% if head['flash'] %}
 {% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash:
@@ -5811,6 +7536,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - gpt-oss-120b-vercel
 {% endif %}
+        - omniroute-cfp-gpt-oss-120b
 {% if has.Gemini %}
 {% endif %}
 {% if has.Groq %}
@@ -5935,7 +7661,9 @@ router_settings:
     # against 500 for a Flash-Lite, and "qwen3-8-27b-groq" and "hy4-flash-cent-ai" are the entries of "Auto-Flash" itself. The keyless
     # "omniroute-free-fast", OmniRoute's latency-first route, closes the cascade of the keyed members. Where a twin exists, the OpenRouter entry stands ahead of the
     # entries of Requesty, of NVIDIA and of Kilo, in that order, and the Cloudflare twins
-    # ("gpt-oss-20b-cloudflare", "gemma-4-26b-cloudflare") sit right behind the last slot of theirs. NVIDIA's two
+    # ("gpt-oss-20b-cloudflare", "gemma-4-26b-cloudflare") sit right behind the last slot of theirs. Each entry of
+    # Cloudflare's anonymous AI Playground ("omniroute-cfp-*"), the same model as a Cloudflare one with no account,
+    # sits right behind its Cloudflare twin and takes its place. NVIDIA's two
     # Gemma 3 entries are placed by the time Artificial Analysis gives them, "nemotron-bolt-e4b-nvidia", which has no
     # figure, closes the free members that have a quota of their own but OVHcloud's, and "llama-3-3-70b-cloudflare",
     # which no index of Artificial Analysis measures, is placed by its time, as is
@@ -5991,6 +7719,7 @@ router_settings:
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
 {% endif %}
+        - omniroute-cfp-llama-4-scout
 {% if has.NVIDIA %}
         - gemma-3-4b-nvidia
 {% endif %}
@@ -6007,6 +7736,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - llama-3-3-70b-vercel
 {% endif %}
+        - omniroute-cfp-llama-3-3-70b
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
@@ -6033,6 +7763,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - gpt-oss-20b-vercel
 {% endif %}
+        - omniroute-cfp-gpt-oss-20b
 {% if has.Gemini %}
         - gemma-4-26b-gemini
 {% endif %}
@@ -6044,12 +7775,22 @@ router_settings:
 {% endif %}
 {% if has.Cloudflare %}
         - gemma-4-26b-cloudflare
+{% endif %}
+        - omniroute-cfp-gemma-4-26b
+{% if has.Cloudflare %}
         - qwen2-5-coder-32b-instruct-cloudflare
+{% endif %}
+        - omniroute-cfp-qwen2-5-coder-32b
+{% if has.Cloudflare %}
         - mistral-small-3-1-24b-instruct-cloudflare
+{% endif %}
+        - omniroute-cfp-mistral-small-3-1-24b
+{% if has.Cloudflare %}
         - llama-3-2-11b-vision-instruct-cloudflare
         - mistral-7b-instruct-v0-2-lora-cloudflare
         - granite-4-0-h-micro-cloudflare
 {% endif %}
+        - omniroute-cfp-granite-4-0-h-micro
 {% if has.NVIDIA %}
         - nemotron-bolt-e4b-nvidia
 {% endif %}
@@ -6084,7 +7825,8 @@ router_settings:
     # Priority: free models by coding figures -> OmniRoute. NVIDIA's entries follow Gemini 3.8 Flash, where the
     # figures read 2026-11-21 put them, and "laguna-xs-2-1-nvidia", which no figure places, closes its free
     # members. "glm-4-7-flash-cloudflare" and "glm-4-7-flash-zai" close the free members, behind it and ahead
-    # of the paid ones: none of the figures this ranking reads measures them. OVHcloud's entries follow, heaviest
+    # of the paid ones: none of the figures this ranking reads measures them, and "omniroute-cfp-glm-4-7-flash", the
+    # same model through Cloudflare's anonymous AI Playground, sits behind both, the keyless entry after the keyed ones. OVHcloud's entries follow, heaviest
     # first and with Laguna last, ahead of the paid ones.
 {% if head['code'] %}
 {% filter replace('    - Auto-Code:\n        - ' ~ head['code'] ~ '\n', '    - Auto-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
@@ -6128,6 +7870,7 @@ router_settings:
 {% if has.Zai %}
         - glm-4-7-flash-zai
 {% endif %}
+        - omniroute-cfp-glm-4-7-flash
 {% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
@@ -6150,7 +7893,8 @@ router_settings:
     # cascade, member for member and in the same order, without the members that cannot meet that:
     # "omniroute-free-code" routes to whichever free model OmniRoute picks, and OmniRoute's own reference
     # says a free provider may emulate tool calls from the prompt or drop them, so nothing guarantees
-    # either, and nor do OVHcloud's keyless entries, whose two requests per minute are no footing for an agent: the
+    # either, and nor do OmniRoute's entries that name a model ("omniroute-cfp-glm-4-7-flash") or OVHcloud's keyless
+    # entries, whose two requests per minute are no footing for an agent: the
     # router is reserved for keyed providers. "check_compose_template.py" holds the two cascades to this. Excludes models with no
     # structured tool support (e.g. mistral-vibe-cli). This is what the
     # Claude Code agent asks for: whatever it resolves to must never be an Anthropic model reached through
