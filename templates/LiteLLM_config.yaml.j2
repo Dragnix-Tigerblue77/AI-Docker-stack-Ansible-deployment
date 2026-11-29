@@ -520,60 +520,6 @@ model_list:
       model: gemini/gemini-flash-lite-latest
       litellm_credential_name: "gemini"
 
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-3-pro-image-preview
-    model_info:
-      mode: image_generation
-      access_groups: ["Images", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-3-pro-image-preview
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-3-1-flash-image
-    model_info:
-      mode: image_generation
-      access_groups: ["Images", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-3.1-flash-image
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-3-1-flash-image-preview
-    model_info:
-      mode: image_generation
-      access_groups: ["Images", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-3.1-flash-image-preview
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-3-1-flash-lite-image
-    model_info:
-      mode: image_generation
-      access_groups: ["Images", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-3.1-flash-lite-image
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-nano-banana-2-1
-    model_info:
-      mode: image_generation
-      access_groups: ["Images", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-nano-banana-2.1
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: nano-banana-pro-preview
-    model_info:
-      mode: image_generation
-      access_groups: ["Images", "Private-Data"]
-    litellm_params:
-      model: gemini/nano-banana-pro-preview
-      litellm_credential_name: "gemini"
-
   # The Live API models, added 2026-11-24, in no cascade and behind no alias: a live session is a socket held
   # open, not a request a cascade could replay on another member. "ai.google.dev/gemini-api/docs/pricing", read that day,
   # gives "Free of charge" in the Free Tier column for input and output of "gemini-3.8-live" (the low-latency default)
@@ -614,60 +560,6 @@ model_list:
       model: gemini/gemini-3.5-live-translate-preview
       litellm_credential_name: "gemini"
 
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-2-5-flash-native-audio-latest
-    model_info:
-      mode: realtime
-      access_groups: ["LLM", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-2.5-flash-native-audio-latest
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-2-5-flash-native-audio-preview-09-2025
-    model_info:
-      mode: realtime
-      access_groups: ["LLM", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-2.5-flash-native-audio-preview-09-2025
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-2-5-flash-native-audio-preview-12-2025
-    model_info:
-      mode: realtime
-      access_groups: ["LLM", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-2.5-flash-native-audio-preview-12-2025
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-3-5-transcribe-live
-    model_info:
-      mode: realtime
-      access_groups: ["LLM", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-3.5-transcribe-live
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-robotics-er-2-streaming-preview
-    model_info:
-      mode: realtime
-      access_groups: ["LLM", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-robotics-er-2-streaming-preview
-      litellm_credential_name: "gemini"
-
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: genie-4
-    model_info:
-      mode: realtime
-      access_groups: ["LLM", "Private-Data"]
-    litellm_params:
-      model: gemini/genie-4
-      litellm_credential_name: "gemini"
-
   # An embedding model, added 2026-11-22, in no cascade and behind no alias, reached by its own name
   # alone: the vectors of two models are not comparable, so a fallback or an alias that followed the
   # keys given would silently change the vector space of a collection that is already filled.
@@ -692,7 +584,10 @@ model_list:
       mode: embedding
       access_groups: ["Embeddings", "Private-Data"]
 
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
+  # Added 2026-11-29, free: "aistudio.google.com/docs/pricing" (the page "ai.google.dev/gemini-api/docs/pricing" redirects
+  # to; read that day) gives "Free of charge" in the Free Tier column for the input of "gemini-embedding-001", and
+  # "aistudio.google.com/docs/deprecations" (read the same day) gives it no earlier shutdown than 2028-05-14. Like the
+  # entry above, in no cascade and behind no alias. The dimension of its vector is not read here: take it from a first answer.
   - model_name: gemini-embedding-001-gemini
     model_info:
       mode: embedding
@@ -701,20 +596,11 @@ model_list:
       model: gemini/gemini-embedding-001
       litellm_credential_name: "gemini"
 
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
-  - model_name: gemini-embedding-2-preview
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Private-Data"]
-    litellm_params:
-      model: gemini/gemini-embedding-2-preview
-      litellm_credential_name: "gemini"
-
   # Text to speech, for the "Auto-TTS" router and for it alone (its cascade says why these two and in this
   # order). Added 2026-11-22. The speech page of the Gemini API documentation, read that day, lists
   # French as supported by both models and offers 30 prebuilt voices; "ai.google.dev/gemini-api/docs/
   # deprecations", read the same day, shuts down the three older preview speech models no earlier than
-  # 2026-12-18, so none is routed. LiteLLM's own source, read the same day, serves these ids through the
+  # 2026-12-18, so only "gemini-2.5-flash-preview-tts", free of charge since 2026-11-29, is routed, at the tail. LiteLLM's own source, read the same day, serves these ids through the
   # "gemini/" provider, maps the OpenAI voice names to Gemini voices and answers WAV, or raw PCM when the
   # caller asks for "pcm". Whether the free tier covers them, and at what limits, was not read. The free
   # tier is not for sensitive text: the Gemini API terms (effective 2026-03-23), read that day, say to
@@ -741,7 +627,12 @@ model_list:
       mode: audio_speech
       access_groups: ["TTS", "Private-Data"]
 
-  # Proposed by the drift run on 2026-11-29: its free tier on Gemini is not verified yet.
+  # Added 2026-11-29, free: "aistudio.google.com/docs/pricing" (read that day) gives "Free of charge" in the Free Tier column
+  # for the input and the output of "gemini-2.5-flash-preview-tts", and "aistudio.google.com/docs/deprecations" (read the same
+  # day) shuts it down on 2026-12-18, naming gemini-3.8-flash-tts, routed above, as its replacement: the drift run deletes
+  # the entry once Gemini stops listing it. Not yet called through the gateway: "gemini-2.5-flash" and
+  # "gemini-2.5-flash-lite" answered 404 "no longer available to new users" on 2026-11-24, so this one may be refused the
+  # same way, and one call is to be tried before relying on it. No request limit is written, none being read.
   - model_name: gemini-2-5-flash-preview-tts
     model_info:
       mode: audio_speech
@@ -775,6 +666,19 @@ model_list:
   # drift-ignore: gemini/gemini-3-pro-image -- an image generation model, paid only: "aistudio.google.com/docs/pricing" (read 2026-11-29) gives "Not available" in the Free Tier column for its input and its output
   # drift-ignore: gemini/gemini-2.5-computer-use-preview-10-2025 -- shut down on 2026-07-28 per its page "aistudio.google.com/docs/models/gemini-2.5-computer-use-preview-10-2025" and "aistudio.google.com/docs/deprecations" (read 2026-11-29), which name gemini-3.8-flash as its replacement, and computer use is "Not available" in the Free Tier column of "aistudio.google.com/docs/pricing" (read the same day); the catalogue still listed it that day
   # drift-ignore: gemini/antigravity-preview-05-2026 -- shut down on 2026-10-05 per "aistudio.google.com/docs/deprecations" (read 2026-11-29), which names antigravity-preview-09-2026 as its replacement; the catalogue still listed it that day
+  # drift-ignore: gemini/gemini-3-pro-image-preview -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output under the name "gemini-3-pro-image"; "aistudio.google.com/docs/deprecations" (read the same day) shut it down on 2026-06-25
+  # drift-ignore: gemini/gemini-3.1-flash-image -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output
+  # drift-ignore: gemini/gemini-3.1-flash-image-preview -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; "aistudio.google.com/docs/pricing" (read the same day) does not list it
+  # drift-ignore: gemini/gemini-3.1-flash-lite-image -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output
+  # drift-ignore: gemini/gemini-nano-banana-2.1 -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output
+  # drift-ignore: gemini/nano-banana-pro-preview -- turned down by the maintainer on 2026-11-29: no client of the gateway uses image generation, which "docs/GATEWAY.md" says under its images section; and it is paid only, "aistudio.google.com/docs/pricing" (read 2026-11-29) giving "Not available" in the Free Tier column for its input and its output, under its name "gemini-3-pro-image" (Nano Banana Pro)
+  # drift-ignore: gemini/gemini-2.5-flash-native-audio-latest -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; "aistudio.google.com/docs/pricing" (read the same day) does not list it
+  # drift-ignore: gemini/gemini-2.5-flash-native-audio-preview-09-2025 -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; "aistudio.google.com/docs/pricing" (read the same day) does not list it
+  # drift-ignore: gemini/gemini-2.5-flash-native-audio-preview-12-2025 -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; it is free per "aistudio.google.com/docs/pricing" (read the same day), and "aistudio.google.com/docs/deprecations" shuts it down on 2027-03-31, naming gemini-3.8-live, routed above, as its replacement
+  # drift-ignore: gemini/gemini-3.5-transcribe-live -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; it is free per "aistudio.google.com/docs/pricing" (read the same day), with no shutdown date announced
+  # drift-ignore: gemini/gemini-robotics-er-2-streaming-preview -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; it is free per "aistudio.google.com/docs/pricing" (read the same day), with no shutdown date announced
+  # drift-ignore: gemini/genie-4 -- turned down by the maintainer on 2026-11-29: no client of the gateway uses realtime (Live) sessions; and it is paid only, "aistudio.google.com/docs/pricing" (read the same day) saying it "does not support the Free tier"
+  # drift-ignore: gemini/gemini-embedding-2-preview -- shut down on 2026-11-06 per "aistudio.google.com/docs/deprecations" (read 2026-11-29), which routes its requests to gemini-embedding-2, routed above; "aistudio.google.com/docs/pricing" (read the same day) does not list it
   # drift-ignore: gemini/gemini-2.5-flash -- not served to this gateway's key: called through the deployed gateway on 2026-11-24, it answered 404 "no longer available to new users", the measurement for which its entry was deleted (commit 8d503454)
   # drift-ignore: gemini/gemini-2.5-flash-lite -- not served to this gateway's key: called through the deployed gateway on 2026-11-24, it answered 404 "no longer available to new users", the measurement for which its entry was deleted (commit 8d503454)
 
@@ -4449,6 +4353,17 @@ model_list:
       model: vercel_ai_gateway/mistral/mistral-small
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-11-29: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: inkling-2-mini-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 1000000
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/thinkingmachines/inkling-2-mini
+      litellm_credential_name: "vercel-ai-gateway"
+
   # The embedding models of the free tier, reached by name alone and in no cascade, since the vectors of two models
   # are not comparable (LiteLLM's provider calls Vercel's embeddings endpoint, read in its source). The vectors of a
   # model are paid for out of the same credit as the chat entries above, and the data policy of each is its
@@ -5473,6 +5388,9 @@ router_settings:
         - ministral-3b
 {% endif %}
         - omniroute-free-fast
+{% if has.Vercel_AI_Gateway %}
+        - inkling-2-mini-vercel
+{% endif %}
 {% endif %}
 
     # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models.

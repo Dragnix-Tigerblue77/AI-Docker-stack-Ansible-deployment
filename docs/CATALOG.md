@@ -58,7 +58,7 @@ xychart-beta
 
 | Fournisseur | Compteur | Requêtes par jour garanties | Requêtes par jour variables | Jetons par jour garantis | Jetons par jour variables | Garanti ou variable, pourquoi | Calcul | À part, non additionné | Lu le | Page |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | modèle | 30 925 | 0 | 936 366 080 | 1 356 113 920 | requêtes : quota par jour que le fournisseur énonce ; jetons : débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, variable au-delà ; jetons : débit par minute que le fournisseur énonce, ramené à 24 h | 35 modèles routés, dont 23 sans chiffre | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle | 22/11/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
+| ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | modèle | 30 925 | 0 | 936 366 080 | 1 356 113 920 | requêtes : quota par jour que le fournisseur énonce ; jetons : débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, variable au-delà ; jetons : débit par minute que le fournisseur énonce, ramené à 24 h | 22 modèles routés, dont 10 sans chiffre | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle | 22/11/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
 | ![Groq](https://img.shields.io/badge/Groq-F43E01) Groq | modèle | 0 | 7 200 | 0 | 607 200 | requêtes et jetons : les chiffres lus sont les limites de base du palier Developer, et le registre ne confirme pas qu'elles valent pour le palier gratuit | 8 modèles routés, dont 1 sans chiffre | la page donne les limites de base du palier Developer et renvoie à la console du compte pour le palier gratuit : à confirmer ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons | 29/11/2026 | [console.groq.com](https://console.groq.com/docs/rate-limits) |
 | ![Cloudflare](https://img.shields.io/badge/Cloudflare-F48220) Cloudflare | compte | — | — | 166 666 | 0 | jetons : quota par jour que le fournisseur énonce | 10 000 « neurons » au prix d'entrée de `@cf/qwen/qwen2.5-coder-32b-instruct`, le plus cher des 13 modèles routés qui en ont un (60 000 par million de jetons) | 10 000 « neurons » par jour ; 300 requêtes par minute pour le texte, non comptées : les neurons plafonnent bien avant ; un modèle routé sans prix à la page n'entre pas dans la conversion | 29/11/2026 | [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) OpenRouter | compte | 50 | 0 | — | — | requêtes : quota par jour que le fournisseur énonce |  | 1 000 par jour une fois 10 crédits achetés, ce que le compte n'a pas fait | 29/11/2026 | [openrouter.ai](https://openrouter.ai/docs/api_reference/limits) |
@@ -103,7 +103,6 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 | `Private-Data` | `Embeddings` |
 | `Private-Data` | `Extraction` |
 | `Private-Data` | `Fiction` |
-| `Private-Data` | `Images` |
 | `Private-Data` | `LLM` |
 | `Private-Data` | `STT` |
 | `Private-Data` | `TTS` |
@@ -405,6 +404,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `hy4-flash-cent-ai` | ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24) Cent AI | — | — |
 | `ministral-3b` | ![Mistral](https://img.shields.io/badge/Mistral-FA500F) Mistral | — | dernier recours |
 | `omniroute-free-fast` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | — | dernier recours |
+| `inkling-2-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
 
 ### `Auto-Code`
 
@@ -639,7 +639,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (329 entrées)</summary>
+<summary>Le tableau des modèles (317 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -656,25 +656,12 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemma-4-26b-gemini` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 262 144 | — | 30 | 16 000 | 14 400 |
 | `gemini-flash-latest` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | chat | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-flash-lite-latest` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | chat | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-3-pro-image-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `image_generation` | `Images`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-3-1-flash-image` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `image_generation` | `Images`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-3-1-flash-image-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `image_generation` | `Images`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-3-1-flash-lite-image` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `image_generation` | `Images`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-nano-banana-2-1` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `image_generation` | `Images`, `Private-Data` | — | — | — | — | — | — | — |
-| `nano-banana-pro-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `image_generation` | `Images`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-8-live` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-8-live-extended-thinking` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-1-flash-live-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-5-live-translate-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-2-5-flash-native-audio-latest` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-2-5-flash-native-audio-preview-09-2025` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-2-5-flash-native-audio-preview-12-2025` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-3-5-transcribe-live` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-robotics-er-2-streaming-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
-| `genie-4` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-embedding-2` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | 100 | 30 000 | 1 000 |
 | `gemini-embedding-001-gemini` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
-| `gemini-embedding-2-preview` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-8-flash-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | 3 | 10 000 | 10 |
 | `gemini-3-8-flash-lite-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | 3 | 10 000 | 10 |
 | `gemini-2-5-flash-preview-tts` | ![Gemini](https://img.shields.io/badge/Gemini-3186FF) Gemini | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | — | — | — |
@@ -938,6 +925,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `glm-4-7-flashx-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 200 000 | 128 000 | — | — | — |
 | `glm-5v-turbo-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 200 000 | 128 000 | — | — | — |
 | `mistral-small-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 262 144 | 4 000 | — | — | — |
+| `inkling-2-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 1 000 000 | — | — | — |
 | `qwen3-embedding-0-6b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `qwen3-embedding-4b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `qwen3-embedding-8b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
