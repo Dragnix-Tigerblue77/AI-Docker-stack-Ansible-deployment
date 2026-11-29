@@ -2158,6 +2158,9 @@ LITELLM_BLANKED_AUTHORIZATION = frozenset({"Kilo"})
 # first, and Groq's models were measured stopping at 2,048 or 3,072. A text entry of theirs states its own limit,
 # as "max_tokens" or "max_completion_tokens".
 LITELLM_SHORT_DEFAULT_ANSWER_PREFIXES = ("cloudflare/", "groq/")
+# The entries that LiteLLM calls through the OpenAI client: that client retries a failed call twice by itself, below the
+# router's "num_retries", unless the entry sets "max_retries" to 0. The template's header gives the measure.
+LITELLM_OPENAI_CLIENT_PREFIX = "openai/"
 # A member of a text cascade declares the context window its provider serves it with, "model_info.max_input_tokens":
 # the router's pre-call checks skip without a call a member a request does not fit, and call blindly one that declares
 # none. The entries that pick their model at run time have no window of their own: OmniRoute's routes and
@@ -2672,6 +2675,18 @@ def check_litellm_config(document, keys, failures):
                 f"[{state}] the text entry {entry.get('model_name')!r} ({model}) sets no positive max_tokens nor "
                 "max_completion_tokens: its provider cuts an answer that names no limit short, at 256 tokens on most "
                 "Cloudflare models and at 2,048 or 3,072 on Groq, which empties the answer of a model that reasons first"
+            )
+    for entry in entries:
+        parameters = mapping(entry, "litellm_params")
+        model = parameters.get("model")
+        retries = parameters.get("max_retries")
+        if (isinstance(model, str) and model.startswith(LITELLM_OPENAI_CLIENT_PREFIX)
+                and not (isinstance(retries, int) and not isinstance(retries, bool) and retries == 0)):
+            failures.append(
+                f"[{state}] the entry {entry.get('model_name')!r} ({model}) does not set max_retries to 0: the OpenAI "
+                "client LiteLLM calls it through retries a failed or timed-out call twice by itself, out of the "
+                "router's sight and below its num_retries of 0, so the member holds a request three times as long as its "
+                f"timeout before the cascade moves on (it has {retries!r})"
             )
     members = {member for item in router_settings.get("fallbacks") or [] if isinstance(item, dict)
                for cascade in item.values() if isinstance(cascade, list) for member in cascade}
@@ -3257,7 +3272,7 @@ def _litellm_document(entries, cascades, aliases):
 def _keyless_document(gateway="Kilo", **overrides):
     """One entry on a keyless gateway as the template writes it, with `overrides` replacing parts of its
     litellm_params; a value of None drops the key."""
-    parameters = {"model": "openai/vendor/model", "api_base": LITELLM_KEYLESS_BASES[gateway],
+    parameters = {"model": "openai/vendor/model", "max_retries": 0, "api_base": LITELLM_KEYLESS_BASES[gateway],
                   "api_key": "no-key-needed"}
     if gateway in LITELLM_BLANKED_AUTHORIZATION:
         parameters["extra_headers"] = {"Authorization": ""}
@@ -3305,7 +3320,7 @@ def _window_document(name="a-member", info=None, parameters=None, in_cascade=Tru
     litellm_params; a value of None drops the key."""
     # On a keyless gateway, so that no key has to be given and the entry has a data group.
     model_info = {"max_input_tokens": 131072}
-    litellm_params = {"model": "openai/vendor/model", "api_base": LITELLM_KEYLESS_BASES["Kilo"],
+    litellm_params = {"model": "openai/vendor/model", "max_retries": 0, "api_base": LITELLM_KEYLESS_BASES["Kilo"],
                       "api_key": "no-key-needed", "extra_headers": {"Authorization": ""}}
     for target, changes in ((model_info, info or {}), (litellm_params, parameters or {})):
         for key, value in changes.items():
@@ -3876,6 +3891,17 @@ LITELLM_CONFIG_CASES = [
     ("an entry on OVHcloud's own address, still blanking the header",
      _keyless_document("OVHcloud", api_base=OVHCLOUD_DIRECT_BASE, extra_headers={"Authorization": ""}), set(),
      "is on OVHcloud's own address"),
+    # An "openai/" entry is called through the OpenAI client, which retries by itself unless the entry says it must not.
+    ("an openai/ entry with max_retries 0, as the template writes it", _keyless_document(), set(), None),
+    ("an openai/ entry with no max_retries", _keyless_document(max_retries=None), set(),
+     "does not set max_retries to 0"),
+    ("an openai/ entry with max_retries 2", _keyless_document(max_retries=2), set(), "does not set max_retries to 0"),
+    ("an openai/ entry with max_retries False", _keyless_document(max_retries=False), set(),
+     "does not set max_retries to 0"),
+    ("an openai/ entry with max_retries a string", _keyless_document(max_retries="0"), set(),
+     "does not set max_retries to 0"),
+    ("an entry of another provider needs no max_retries", _keyless_document(model="gemini/vendor-model", max_retries=None),
+     set(), None),
     ("a text entry of Cloudflare as the template writes it", _short_answer_document(), set(), None),
     ("a text entry of Cloudflare limited by max_completion_tokens",
      _short_answer_document(max_tokens=None, max_completion_tokens=32768), set(), None),

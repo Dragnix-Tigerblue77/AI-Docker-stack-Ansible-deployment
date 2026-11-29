@@ -6749,12 +6749,23 @@ def propose_name(provider, identifier, taken):
     return name
 
 
+# What an "openai/" entry carries so that its client makes one attempt and not three: the template's header says why,
+# and check_compose_template.py refuses an entry without it.
+NO_CLIENT_RETRIES = "max_retries: 0"
+
+
+def client_retries_off(model, lead):
+    """The line that turns the OpenAI client's own retries off, for a "model:" value that goes through it."""
+    return [lead + NO_CLIENT_RETRIES] if model.startswith("openai/") else []
+
+
 def snippet(provider, identifier, basis, name):
+    model = litellm_id(provider, identifier)[0]
     lines = ["  - model_name: %s" % name,
              "    model_info:",
              "      access_groups: %s" % access_groups_text(provider),
              "    litellm_params:",
-             "      model: %s" % litellm_id(provider, identifier)[0]]
+             "      model: %s" % model] + client_retries_off(model, "      ")
     if basis["api_base"]:
         lines.append('      api_base: "%s"' % basis["api_base"])
     if provider in KEYLESS_GATEWAYS:
@@ -7609,9 +7620,10 @@ def addition_block(kind, date, item, anchor):
              "%s- model_name: %s" % (lead, item["name"]), "%s  model_info:" % lead]
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
+    model = addition_model(item["provider"], item["id"], usage)
     block += ["%s    access_groups: %s" % (lead, access_groups_text(item["provider"], usage)),
               "%s  litellm_params:" % lead,
-              "%s    model: %s" % (lead, addition_model(item["provider"], item["id"], usage))]
+              "%s    model: %s" % (lead, model)] + client_retries_off(model, lead + "    ")
     if anchor["fields"].get("api_base") is not None:
         block.append('%s    api_base: "%s"' % (lead, anchor["fields"]["api_base"]))
     if item["provider"] in KEYLESS_GATEWAYS:

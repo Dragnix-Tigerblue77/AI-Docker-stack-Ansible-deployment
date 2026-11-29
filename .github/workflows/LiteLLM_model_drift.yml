@@ -1298,6 +1298,8 @@ jobs:
                 const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
                 if (usage) block.push(`${lead}    mode: ${usage.mode}`);
                 block.push(`${lead}    access_groups: ["${spec.group ?? (usage ? usage.group : 'LLM')}", "${spec.data}"]`, `${lead}  litellm_params:`, `${lead}    model: ${prefix}${id}`);
+                // The OpenAI client under LiteLLM retries twice by itself unless the entry says "max_retries: 0", which check_compose_template.py requires of an "openai/" entry.
+                if (prefix === 'openai/') block.push(`${lead}    max_retries: 0`);
                 if (envBase !== undefined) block.push(`${lead}    api_base: "${envBase}"`);
                 else if (apiBase !== undefined) block.push(`${lead}    api_base: "${apiBase}"`);
                 if (spec.keyless) {
