@@ -21,7 +21,11 @@ Artificial_Intelligence_Docker_stack_name: "Artificial_Intelligence"
 Artificial_Intelligence_Docker_compose_file_name: "Artificial_Intelligence.docker-compose.yml"
 
 # Where the rendered file lands on the managed node. "/tmp/" has been the default since the skeleton
-# (#31), and a caller that wants the file elsewhere passes another directory.
+# (#31), and a caller that wants the file elsewhere passes another directory. That default is kept for a
+# caller that names its own deployment role, so that its rendering does not change. The built-in Compose deployer
+# has no such history, and Compose rereads this file and the two configurations beside it at every restart of
+# their container, which a directory emptied by the system would break: it defaults to a persistent one, which the
+# role creates.
 #
 # ! This file holds in clear text everything the template interpolates -- and as soon as the service
 # issues land, that includes API keys. The deployment role has to write it "0600" and with
@@ -34,7 +38,7 @@ Artificial_Intelligence_Docker_compose_file_name: "Artificial_Intelligence.docke
 # then writes the result as a JSON string, "| to_json(ensure_ascii=False)", so that a quote or a
 # backslash in it is not read as YAML (#188). A vaulted value is therefore given as it is, never
 # pre-escaped: escaped twice, it would arrive wrong.
-Artificial_Intelligence_Docker_compose_file_destination_directory: "/tmp/"
+Artificial_Intelligence_Docker_compose_file_destination_directory: "{{ '/tmp/' if Artificial_Intelligence_Docker_stack_deployment_role_name is string else '/opt/Artificial_Intelligence/' }}"
 Artificial_Intelligence_Docker_compose_file_destination_path: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}{{ Artificial_Intelligence_Docker_compose_file_name }}"
 
 # The time zone handed to every container through "TZ". A caller may well carry a time zone variable
@@ -87,15 +91,36 @@ Artificial_Intelligence_LiteLLM_UI_URL: false
 # list, a log) needs "true". "false" keeps the short syntax, which Compose and Swarm both read.
 Artificial_Intelligence_LibreChat_publish_in_host_mode: false
 
-# The role that actually deploys the stack, named by the caller. MANDATORY, no default.
+# The role that deploys the stack, named by the caller. OPTIONAL: "false" means "not set", and the role then
+# deploys the stack itself with Docker Compose ("tasks/deploy_with_Docker_Compose.yml"): it renders the compose
+# file, pulls the images on every run and waits until every service is running and healthy. A caller on Swarm,
+# or one that already has a deployment role, names it here and the role hands the rendering over to it exactly as
+# it always has. A default naming any particular deployment role would fail on a caller that does not have it, so
+# the default is the one that needs nothing outside this repository.
 #
-# This is what keeps #31's promise: "the role presupposes neither machine, nor domain, nor account,
-# nor orchestrator". A default pointing at any particular deployment role would be exactly the
-# presupposition the issue forbids, and it would fail on a caller that does not have it -- on a role
-# name appearing nowhere in the call they wrote.
+# The contract a named role has to meet is in docs/VARIABLES.md, under "Utiliser son propre déployeur".
+Artificial_Intelligence_Docker_stack_deployment_role_name: false
+
+# How long the built-in Compose deployer waits for every service to be running, and healthy where a healthcheck
+# says so, before it fails. Also handed to a deployment role the caller names, as the wait it is asked to make.
+# Thirty minutes because a first deployment pulls every image first.
+Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds: 1800
+
+# Where the secrets this role generates for the stack are kept, on the machine that runs Ansible and not on the
+# managed node: one directory per host of the inventory under it, one file per secret, each "0600", the
+# directories "0700". A secret the caller gives is never generated, and so never written here. The role
+# generates, once, every secret the stack needs for itself: the passwords of PostgreSQL, Redis, Qdrant, the
+# LiteLLM and OmniRoute interfaces, the master key and the salt key of LiteLLM, the encryption and token secrets
+# of LibreChat and, with the agent on, the virtual key of the Claude Code agent. Later runs read the files back, so
+# the values do not change. The provider keys are never among them: only the caller can obtain those.
 #
-# The contract that role has to meet is in docs/VARIABLES.md, under "Le contrat du rôle de déploiement".
-# Artificial_Intelligence_Docker_stack_deployment_role_name:
+# ! KEEP THIS DIRECTORY, and back it up. LiteLLM encrypts what it stores with the salt key and LibreChat what it
+# stores with its creds key, and neither can be changed once something is stored: losing the files loses access to
+# that data, and a new run would generate other values over a database that still holds the old ones.
+#
+# A leading "~" is the home of the user who runs Ansible, expanded where the path is used. The directory of each
+# host under it, "Artificial_Intelligence_generated_secrets_host_directory", is not a setting and is in "vars/main.yml".
+Artificial_Intelligence_generated_secrets_directory: "~/.ansible/Artificial_Intelligence_secrets"
 
 # --------------------------------------------------------------------------------------------------
 # The routing configuration (#1)
@@ -154,7 +179,7 @@ Artificial_Intelligence_PostgreSQL_user: "litellm"
 # "ALTER ROLE" by hand, at "docker exec ... psql".
 Artificial_Intelligence_PostgreSQL_superuser: "postgres"
 
-# Its password, MANDATORY and without a default -- a default password is a published one -- and never
+# Its password, without a default -- a default password is a published one -- generated when not given, and never
 # the same value as "Artificial_Intelligence_PostgreSQL_password": LiteLLM's container holds that one,
 # and with it the superuser's login would be one role name away.
 # Artificial_Intelligence_PostgreSQL_superuser_password:
@@ -188,9 +213,10 @@ Artificial_Intelligence_LiteLLM_number_of_workers: "4"
 # configuration (for example "2g").
 Artificial_Intelligence_LiteLLM_memory_limit: false
 
-# The two secrets, MANDATORY and without a default. No default on purpose: a default password is a
+# The two secrets, without a default. No default on purpose: a default password is a
 # password, and one shipped in a public repository is a published one. The caller renders them from
-# its vault, and "tasks/main.yml" refuses to run without them.
+# its vault, or leaves them out for the role to generate them (see
+# "Artificial_Intelligence_generated_secrets_directory"), and "tasks/main.yml" refuses to run without one or the other.
 #
 # ! "Artificial_Intelligence_LiteLLM_master_key" is for ADMINISTRATION only. It is never handed to a consumer: each
 # internal user, each LibreChat account that asks for one and the Claude Code container get a virtual key of their
@@ -210,7 +236,8 @@ Artificial_Intelligence_LiteLLM_memory_limit: false
 # does not give it.
 #
 # "Artificial_Intelligence_LiteLLM_UI_username" has an ordinary default; "Artificial_Intelligence_LiteLLM_UI_password" has none, for the same
-# reason the two secrets above do not.
+# reason the two secrets above do not. Generated when not given: it is then in the file of that name under
+# "Artificial_Intelligence_generated_secrets_host_directory".
 Artificial_Intelligence_LiteLLM_UI_username: "admin"
 # Artificial_Intelligence_LiteLLM_UI_password:
 
@@ -228,8 +255,8 @@ Artificial_Intelligence_LiteLLM_disable_env_credential_login: false
 
 # The key LiteLLM encrypts everything it stores in PostgreSQL with (#164): a model's "litellm_params"
 # (its provider key, its "api_base", even its upstream "model"), the "/credentials" entries, and the
-# environment variables and MCP server credentials saved from "/ui". MANDATORY and without a default,
-# like every other secret here. Without it LiteLLM falls back to the MASTER KEY ("_get_salt_key()" in
+# environment variables and MCP server credentials saved from "/ui". Without a default, like every other
+# secret here, and generated when not given. Without it LiteLLM falls back to the MASTER KEY ("_get_salt_key()" in
 # "litellm/proxy/common_utils/encrypt_decrypt_utils.py", the same at v1.100.0 and v1.105.0, read on
 # 2026-10-11), and changing the master key then loses every stored credential. Measured on v1.100.0:
 # the stored models drop out of routing ("Invalid model name"), the container stays healthy, and only
@@ -249,7 +276,7 @@ Artificial_Intelligence_LiteLLM_disable_env_credential_login: false
 # ("https://docs.litellm.ai/docs/proxy/master_key_rotations" warns about exactly that). Measured on
 # v1.100.0: every stored model gone, as without a salt key.
 #
-# A fresh value is "openssl rand -hex 32", vaulted like the others ("ansible-vault encrypt_string").
+# A fresh value a caller gives is "openssl rand -hex 32", vaulted like the others ("ansible-vault encrypt_string").
 # An EXISTING deployment whose credentials were encrypted with the master key does not get a fresh
 # value: docs/GATEWAY.md, "La clé de sel chiffre ce que `/ui` enregistre", says how to migrate it without losing them.
 # Artificial_Intelligence_LiteLLM_salt_key:
@@ -297,7 +324,7 @@ Artificial_Intelligence_Redis_data_Docker_volume_name: "Redis_data"
 # (#79). For example "256m".
 Artificial_Intelligence_Redis_memory_limit: false
 
-# MANDATORY, without a default: "--requirepass" would otherwise be empty, which is no password at
+# Without a default, and generated when not given: "--requirepass" would otherwise be empty, which is no password at
 # all. Internal-only like Qdrant's API key (#3) -- defence in depth against a compromised workload on
 # the same network, not a port published anywhere.
 # Artificial_Intelligence_Redis_password:
@@ -454,7 +481,7 @@ Artificial_Intelligence_OmniRoute_data_Docker_volume_name: "OmniRoute_data"
 # coding-agent workload; size a limit accordingly if OmniRoute stops being a fallback (for example "2g").
 Artificial_Intelligence_OmniRoute_memory_limit: false
 
-# MANDATORY, without a default: the image ships "CHANGEME" otherwise, documented upstream as
+# Without a default, and generated when not given: the image ships "CHANGEME" otherwise, documented upstream as
 # deliberately weak to force a change. Treated exactly like "Artificial_Intelligence_LiteLLM_UI_password" (#1) -- the
 # port is published for the same reason (the dashboard needs a browser on the LAN), so this is the
 # one thing standing in front of it.
@@ -496,7 +523,7 @@ Artificial_Intelligence_Qdrant_data_Docker_volume_name: "Qdrant_data"
 # is small, so a limit, if set, can be generous rather than tight (for example "1g").
 Artificial_Intelligence_Qdrant_memory_limit: false
 
-# MANDATORY, without a default: #3 requires an API key even though no port is published, as
+# Without a default, and generated when not given: #3 requires an API key even though no port is published, as
 # defence-in-depth against a compromised workload on the internal network. No default on purpose --
 # same reasoning as every other secret this role interpolates.
 # Artificial_Intelligence_Qdrant_API_key:
@@ -512,7 +539,8 @@ Artificial_Intelligence_Qdrant_memory_limit: false
 Artificial_Intelligence_Claude_code_enabled: true
 
 # MANDATORY while the service above is enabled, and without a default -- same reasoning as every other
-# secret this role interpolates. The VALUE is the caller's, vaulted like the others, and it is the
+# secret this role interpolates -- but generated when not given, as "sk-" and letters and digits. A value a
+# caller gives is theirs, vaulted like the others, and it is the
 # role that registers it in LiteLLM (POST "/key/generate" with this exact string as "key", see
 # "tasks/main.yml"), so there is nothing to create by hand and no second run to wait for. Not any
 # string: LiteLLM refuses a custom key that does not start with "sk-" or is shorter than 16
@@ -601,9 +629,10 @@ Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name: "MongoDB_Libr
 Artificial_Intelligence_LibreChat_memory_limit: false
 Artificial_Intelligence_MongoDB_LibreChat_memory_limit: false
 
-# MANDATORY, without a default, all four. LibreChat generates temporary values for these on first
+# Without a default, all four, and generated when not given. LibreChat generates temporary values for these on first
 # start and stores them in its own volume if none are given -- documented upstream as unsuitable for
-# production, precisely because nothing vaults them anywhere. Never left to that default here.
+# production, precisely because nothing vaults them anywhere. Never left to that default here. The creds key and
+# its IV are generated as hexadecimal, which LibreChat reads as bytes.
 # Artificial_Intelligence_LibreChat_creds_key:
 # Artificial_Intelligence_LibreChat_creds_IV:
 # Artificial_Intelligence_LibreChat_JWT_secret:

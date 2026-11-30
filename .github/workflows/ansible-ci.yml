@@ -236,6 +236,71 @@ jobs:
       ROLE_RUN_CLAUDE_CODE_AGENT: "on"
     steps: *role_run_steps
 
+  # The two jobs above stop at the deployer: a stand-in renders the file and has Compose accept it, and nothing
+  # starts. This one runs the role as a newcomer does, "quickstart.yml" and the built-in Compose deployer, so that
+  # the pull of the images, the start of every service, the wait until each is healthy and the post-deployment tasks
+  # that talk to what has started (the LibreChat account, its gateway key) are exercised on a real LiteLLM, a real
+  # LibreChat and a real MongoDB. Nothing in it is a stand-in: the provider key is a placeholder, which no call of this
+  # run ever presents to a provider, and the secrets are the generated ones.
+  #
+  # Then a second run, which must change nothing, and checks that no generated value reached the log and that
+  # the files holding them are as private as the role says. The image pull is several gigabytes: the cap below is
+  # a guard against a run that hangs, not a budget, and the role's own wait for the services is half an hour.
+  #
+  # A job of its own and not a leg of the two above, for the reason given there: its "name:" is a plain string.
+  role-run-built-in-deployer:
+    name: role run (built-in Compose deployer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check the repository out
+        uses: actions/checkout@v7
+
+      - name: Set up the Ansible role environment
+        uses: ./.github/actions/ansible-role-environment
+
+      # What a newcomer does with "quickstart.vars.example.yml", with a placeholder where they put their key.
+      - name: Give the quickstart its provider key
+        run: cp .github/role_run/vars.quickstart.yml quickstart.vars.yml
+
+      - name: Run the quickstart
+        env:
+          ANSIBLE_FORCE_COLOR: "1"
+        run: ansible-playbook quickstart.yml 2>&1 | tee "$RUNNER_TEMP/quickstart_first_run.log"
+        shell: bash -o pipefail {0}
+
+      - name: Run the quickstart again, which must change nothing
+        env:
+          ANSIBLE_FORCE_COLOR: "0"
+        run: |
+          ansible-playbook quickstart.yml 2>&1 | tee "$RUNNER_TEMP/quickstart_second_run.log"
+          grep -E "localhost +: ok=[0-9]+ +changed=0 " "$RUNNER_TEMP/quickstart_second_run.log"
+        shell: bash -o pipefail {0}
+
+      # What the role promises about the generated secrets, read off the machine: a directory and files only their
+      # owner reads, and no value in what a run printed. "grep -F" of each value, never printed.
+      - name: Check the generated secrets are private and were never printed
+        run: |
+          directory=~/.ansible/Artificial_Intelligence_secrets
+          [ "$(stat -c %a "$directory" "$directory"/*)" = "$(printf '700\n700')" ] || { echo "::error::The secrets directories are not 0700"; exit 1; }
+          [ "$(stat -c %a "$directory"/*/* | sort -u)" = "600" ] || { echo "::error::A generated secret is not 0600"; exit 1; }
+          for file in "$directory"/*/*; do
+            if grep -qF -f "$file" "$RUNNER_TEMP"/quickstart_*_run.log; then
+              echo "::error::The value of $(basename "$file") is in the log of a run"
+              exit 1
+            fi
+          done
+          [ "$(stat -c %a /opt/Artificial_Intelligence/Artificial_Intelligence.docker-compose.yml)" = "600" ]
+
+      - name: Check the gateway and the chat answer
+        run: |
+          curl --fail --silent --show-error http://localhost:4000/health/readiness > /dev/null
+          curl --fail --silent --show-error http://localhost:3080/ > /dev/null
+
+      - name: Show what is running, if the run failed
+        if: failure()
+        run: docker ps --all --format "table {{.Names}}\t{{.Status}}"
+
   # The verification cases of the drift check take far longer than every other check together, so they
   # run beside them, in four parts side by side, each across the cores of its runner. Each part is a
   # job of its own and not a matrix leg, for the reason given above the role runs, and the module checks

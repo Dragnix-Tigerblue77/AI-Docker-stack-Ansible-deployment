@@ -74,6 +74,7 @@ ALLOWED_HOSTS = {
     "pypi.org": "installation of the tools in requirements.txt",
     "files.pythonhosted.org": "artefacts served by PyPI",
     "galaxy.ansible.com": "Ansible collections",
+    "example.com": "the domain RFC 2606 reserves for examples, the login of the quickstart's LibreChat account: it names no machine and no mail is ever sent to it",
     "ghcr.io": "image registry",
     "docker.io": "image registry",
     "hub.docker.com": "image registry",
