@@ -6832,7 +6832,7 @@ PROVIDER_LABELS = {
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
-BODY_LIMIT = 60000
+BODY_LIMIT = 62500
 UNCARRIED_HEADING = "## Nouveaux modèles qu'aucun ajout ne porte"
 UNPROPOSED_ELSEWHERE = (" La pull request des modèles à vérifier liste aussi ceux qu'aucun ajout ne "
                         "porte, quand cette exécution l'ouvre ou la réécrit.")
@@ -8921,8 +8921,7 @@ def decision_boxes(provider, identifier):
     """The two boxes a model of the pull request to verify carries, which the next run reads. The text is the workflow's
     and nobody else's: the gate matches a line by its box, its word and the model, and nothing after them."""
     full = "%s/%s" % (provider, identifier)
-    return ["- [ ] **Garder** `%s` : vérifié, l'entrée est écrite telle quelle." % full,
-            "- [ ] **Écarter** `%s` : sa ligne `drift-ignore` remplace l'entrée." % full]
+    return ["- [ ] **Garder** `%s`" % full, "- [ ] **Écarter** `%s`" % full]
 
 
 def propose_additions(text, result, link=None, companions=None, decisions=None):
