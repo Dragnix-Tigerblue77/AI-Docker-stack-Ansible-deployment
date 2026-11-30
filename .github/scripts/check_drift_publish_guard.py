@@ -984,13 +984,16 @@ def node(harness, payload):
     return json.loads(done.stdout)
 
 
-def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False):
+def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False, uncallable=None):
     return dict({"provider": provider, "id": identifier, "name": name}, **({"usage": usage} if usage else {}),
                 **({"paid": paid} if paid else {}), **({"limits": limits} if limits else {}),
+                **({"uncallable": uncallable} if uncallable else {}),
                 **({"unmeasured": True} if unmeasured else {}))
 
 
 # What a row of LITELLM_FREE_API_TIER becomes in the comment above the entry of a model of a provider with no free tier.
+# What LiteLLM's dispatch refusing a kind of model under a provider's prefix becomes in the same comment.
+UNCALLABLE = "litellm.image_generation of LiteLLM 9.9.9 refuses the prefix openrouter for this kind of model"
 PAID = "no free access, a key needs billing activated; it answered 402 'Insufficient Balance' (the pricing page, 2026-11-29)"
 
 
@@ -1086,6 +1089,23 @@ def builder_scenarios(real, drift):
         [item("mistral", "magistral-9", "magistral-9", paid=PAID)], "ready pull request, and only there", kind="to_verify")
     add("real template: a paid model of a provider whose entries are active is refused",
         [item("gemini", "gemini-9-pro", "gemini-9-pro", paid=PAID)], "follows a commented-out entry")
+    add("real template: models LiteLLM's dispatch refuses are ready, written commented out in no cascade, whichever provider's "
+        "entries are active and whether or not the provider's API states its free tier",
+        [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE),
+         item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
+    add("real template: a model LiteLLM refuses is refused in the pull request to verify",
+        [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE)],
+        "ready pull request, and only there", kind="to_verify")
+    for label, more in (("a sheet", {"sheet": {"max_input_tokens": 131072}}), ("limits", {"limits": {"rpm": 5}}),
+                        ("a paid reason", {"paid": PAID}), ("the mark of no ranking", {"unmeasured": True})):
+        add("real template: a model LiteLLM refuses with %s more than its usage is refused" % label,
+            [dict(item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE), **more)],
+            "no more than its usage")
+    for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
+        add("real template: an uncallable reason that is no plain line is refused: %r" % (reason,),
+            [dict(item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image"), uncallable=reason)],
+            "uncallable reason is not one plain line")
     add("real template: a model of a provider with no free tier, not marked paid, is refused when ready",
         [item("mistral", "magistral-9", "magistral-9")], "free tier, and only")
     for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
@@ -2095,8 +2115,18 @@ ADDITION_MUTATIONS = [
     ("refuse a provider this does not read", "!Object.hasOwn(ADDITION_PROVIDERS, provider)",
      "!(provider in ADDITION_PROVIDERS)"),
     ("keep a ready addition to a provider whose API states its free tier or whose row says it is paid",
-     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid'))", "if (false)"),
-    ("keep a ready addition active", "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid'))", "if (false)"),
+     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable'))",
+     "if (false)"),
+    ("keep a ready addition active",
+     "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable'))", "if (false)"),
+    ("keep an uncallable addition commented out", "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';",
+     "const lead = anchor.commented ? '  # ' : '  ';"),
+    ("keep an uncallable addition out of every cascade", "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {",
+     "if (!anchor.commented) {"),
+    ("keep an uncallable addition to the ready pull request", "(kind !== 'ready' || !Object.keys(item).every(", "(false || !Object.keys(item).every("),
+    ("keep an uncallable addition to its usage and its reason", "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key))", "false"),
+    ("refuse an uncallable reason that is no plain line", "!(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))", "false"),
+    ("write the reason of an uncallable model in the comment above its entry", "if (Object.hasOwn(item, 'uncallable')) note =", "if (false) note ="),
     ("keep a paid addition commented out", "if (Object.hasOwn(item, 'paid') && !anchor.commented)", "if (false)"),
     ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
     ("refuse a paid reason that is no plain line", "!(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))", "false"),

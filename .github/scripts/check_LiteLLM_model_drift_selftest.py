@@ -10936,7 +10936,6 @@ def run_litellm_route_cases():
     def first_wrong(*checks):
         return next((message for ok, message in checks if not ok), None)
 
-    import subprocess
     import LiteLLM_dispatch_probe as probe
 
     def stand_in(answers, version="9.9.9", error=None):
@@ -10966,15 +10965,20 @@ def run_litellm_route_cases():
                        (findings[painter].get("route_by") == "`litellm.image_generation` de LiteLLM 9.9.9",
                         "read in: %r" % findings[painter].get("route_by"))))
     findings, proposed, proposals = run(stand_in({("image", "openrouter"): "unsupported"}))
-    said = findings[painter].get("unproposed", "")
-    judged("a kind LiteLLM refuses under the provider's prefix is set aside with the function and the version, and no entry is written",
-           first_wrong((painter not in proposed, "it was proposed: %r" % proposed.get(painter)),
+    written = {item["id"]: item for item in proposals["ready"]["items"]}.get(painter[1], {})
+    reason = "litellm.image_generation of LiteLLM 9.9.9 refuses the prefix openrouter for this kind of model"
+    judged("a kind LiteLLM refuses under the provider's prefix is written commented out and not routed, with the function, the version and the prefix",
+           first_wrong((proposed.get(painter) == "ready", "kind: %r" % proposed.get(painter)),
                        (findings[painter].get("set_aside") is True, "not marked as set aside"),
-                       ("`litellm.image_generation` de LiteLLM 9.9.9" in said and "`openrouter`" in said
-                        and "sans rien à vérifier" in said, "reason: %r" % said),
                        (not findings[painter].get("missing"), "it still asks a person: %r" % findings[painter].get("missing")),
-                       (all("vendor/painter-10" not in item["id"] for part in proposals.values() for item in part["items"]),
-                        "an item carries it")))
+                       (written.get("uncallable") == reason and set(written) == {"provider", "id", "name", "usage", "uncallable"},
+                        "item: %r" % written),
+                       ("# Not routed to: proposed by the drift run on 2026-01-01, LiteLLM cannot call it: %s." % reason
+                        in proposals["ready"]["text"], "the comment is not written"),
+                       ("  # - model_name: %s" % written.get("name") in proposals["ready"]["text"], "the entry is not commented out"),
+                       (not any(line.strip().startswith("- " + written.get("name", "?")) and not line.strip().startswith("# ")
+                                for line in proposals["ready"]["text"].split("\n")),
+                        "the name is a member of a list")))
     findings, proposed, _ = run(stand_in({("image", "openrouter"): "unknown"}))
     judged("a kind LiteLLM serves through its generic client, which says neither yes nor no, stays to be verified",
            first_wrong((proposed.get(painter) == "to_verify", "kind: %r" % proposed.get(painter)),
@@ -11015,7 +11019,7 @@ def run_litellm_route_cases():
     judged("what the file already serves through the provider is known without asking, and LiteLLM's refusal does not undo it",
            first_wrong((provider_served is not None and usage_served in drift.LITELLM_DISPATCH,
                         "the selftest template serves no kind with a lookup: %r" % (entry and entry["fields"].get("mode"),)),
-                       (drift.litellm_refusal(provider_served, usage_served, served,
+                       (drift.litellm_verdict(provider_served, usage_served, served,
                                               stand_in({(usage_served, drift.litellm_prefix(provider_served)): "unsupported"}))
                         is None, "a served route was refused")))
     judged("the prefix LiteLLM sees is the one the entry is written with: an OpenAI-compatible provider's is openai, Voyage's voyage",
@@ -11028,14 +11032,14 @@ def run_litellm_route_cases():
                        (set(probe.CALLS) == set(drift.LITELLM_DISPATCH), "the probe asks %r" % sorted(probe.CALLS)),
                        ("moderation" not in drift.LITELLM_DISPATCH, "moderation has no lookup")))
 
-    # read(): what the probe's answer becomes, with the process it runs replaced.
-    def completed(stdout="", code=0):
-        return lambda *args, **keywords: subprocess.CompletedProcess(args, code, stdout, "")
-
-    good = json.dumps({"version": "9.9.9", "canaries": True,
-                       "answers": {"rerank openrouter": "unsupported", "image openrouter": "supported", "speech groq": "unknown"}})
-    read = drift.LiteLLMLookup.read("python", completed(good))
-    judged("the probe's answer is read into a lookup that names the version",
+    # parse(): what the file of the probe job becomes. It is data from a job that ran a package nobody here reviewed, so
+    # whatever is not exactly what the probe writes is refused whole.
+    answers = {"rerank cohere": "supported", "rerank openrouter": "unsupported", "image openrouter": "supported",
+               "speech groq": "unknown"}
+    good_said = {"version": "9.9.9", "canaries": True, "answers": answers}
+    good = json.dumps(good_said)
+    read = drift.LiteLLMLookup.parse(good)
+    judged("the probe's file is read into a lookup that names the version",
            first_wrong((read.error is None and read.version == "9.9.9", "error %r" % read.error),
                        (read.verdict("rerank", "openrouter") == "unsupported", "rerank"),
                        (read.verdict("image", "openrouter") == "supported", "image"),
@@ -11043,37 +11047,69 @@ def run_litellm_route_cases():
                        (read.verdict("transcription", "groq") is None, "an unasked pair said something"),
                        (read.verdict("moderation", "groq") is None, "a kind with no lookup said something")))
 
-    def raises(error):
-        def run(*args, **keywords):
-            raise error
-        return run
+    def with_(**changes):
+        return json.dumps(dict(good_said, **changes))
 
-    for purpose, runner, text in (
-            ("LiteLLM failed to install, so there is no interpreter", raises(FileNotFoundError("python")), "n'a pas pu tourner"),
-            ("the probe does not finish in time", raises(subprocess.TimeoutExpired("python", 1)), "n'a pas pu tourner"),
-            ("the probe crashes", completed("", 1), "code 1"),
-            ("the probe prints what is no JSON", completed("not json"), "ne se lit pas"),
-            ("the probe prints a verdict it does not have", completed(good.replace("unsupported", "maybe")), "ne se lit pas"),
-            ("the probe prints no version", completed(json.dumps({"canaries": True, "answers": {}})), "ne se lit pas"),
-            ("the canaries disagree", completed(good.replace('"canaries": true', '"canaries": false')), "cas témoins")):
-        lookup = drift.LiteLLMLookup.read("python", runner)
-        judged("%s: the lookup answers nothing, and says why" % purpose,
-               first_wrong((lookup.error is not None and text in lookup.error, "error %r" % lookup.error),
-                           (lookup.verdict("rerank", "openrouter") is None and lookup.verdict("image", "openrouter") is None,
-                            "it answered")))
-    seen = {}
+    def without(*pairs):
+        return with_(answers={key: value for key, value in answers.items() if key not in pairs})
 
-    def spy(command, **keywords):
-        seen.update(keywords, command=command)
-        return subprocess.CompletedProcess(command, 0, good, "")
-
-    drift.LiteLLMLookup.read("/venv/bin/python", spy)
-    judged("the probe runs isolated, with no key of this run in its environment, an interpreter that is the one given, and a cap",
-           first_wrong((seen["command"][:2] == ["/venv/bin/python", "-I"], "command %r" % seen["command"]),
-                       (not any("KEY" in name or "TOKEN" in name or "SECRET" in name for name in seen["env"]),
-                        "environment %r" % sorted(seen["env"])),
-                       (seen["env"].get("LITELLM_LOCAL_MODEL_COST_MAP") == "True", "the price map would be fetched"),
-                       (isinstance(seen.get("timeout"), int) and seen["timeout"] > 0, "no cap")))
+    for purpose, text, said in (
+            ("it is no JSON", "not json", "ne se valide pas"),
+            ("it is no object", "[1]", "ne se valide pas"),
+            ("it is empty", "", "ne se valide pas"),
+            ("it is over the size cap", good + " " * drift.LITELLM_ROUTES_LIMIT, "ne se valide pas"),
+            ("it has a key more", with_(extra=1), "ne se valide pas"),
+            ("it has no version", json.dumps({"canaries": True, "answers": answers}), "ne se valide pas"),
+            ("its version is a number", with_(version=9), "ne se valide pas"),
+            ("its version is not one of a release", with_(version="9.9.9; rm -rf /"), "ne se valide pas"),
+            ("its version is a line of text", with_(version="9.9.9\nmore"), "ne se valide pas"),
+            ("its version is far too long", with_(version="9." * 400 + "9"), "ne se valide pas"),
+            ("its canaries are not a flag", with_(canaries="true"), "ne se valide pas"),
+            ("its canaries say they disagree", with_(canaries=False), "ne se valide pas"),
+            ("its answers are a list", with_(answers=[]), "ne se valide pas"),
+            ("it answers a pair nobody asked", with_(answers=dict(answers, **{"rerank evil": "supported"})), "ne se valide pas"),
+            ("it answers a kind with no lookup", with_(answers=dict(answers, **{"moderation openrouter": "supported"})), "ne se valide pas"),
+            ("it answers with a verdict it does not have", with_(answers=dict(answers, **{"speech groq": "maybe"})), "ne se valide pas"),
+            ("it answers with a verdict that is no text", with_(answers=dict(answers, **{"speech groq": None})), "ne se valide pas"),
+            ("a key has three parts", with_(answers=dict(answers, **{"speech groq x": "unknown"})), "ne se valide pas"),
+            ("a key has no space", with_(answers=dict(answers, speechgroq="unknown")), "ne se valide pas"),
+            ("the first canary is missing", without("rerank cohere"), "cas témoins"),
+            ("the second canary is missing", without("rerank openrouter"), "cas témoins"),
+            ("the first canary says the wrong thing", with_(answers=dict(answers, **{"rerank cohere": "unsupported"})), "cas témoins"),
+            ("the second canary says the wrong thing", with_(answers=dict(answers, **{"rerank openrouter": "supported"})), "cas témoins")):
+        lookup = drift.LiteLLMLookup.parse(text)
+        judged("a file where %s answers nothing, and says why" % purpose,
+               first_wrong((lookup.error is not None and said in lookup.error, "error %r" % lookup.error),
+                           (lookup.verdict("rerank", "openrouter") is None and lookup.verdict("image", "openrouter") is None
+                            and lookup.verdict("rerank", "cohere") is None, "it answered")))
+    judged("a file that is no text answers nothing",
+           first_wrong((drift.LiteLLMLookup.parse(None).error is not None, "no error"),
+                       (drift.LiteLLMLookup.parse(b"{}").error is not None, "bytes were taken")))
+    with tempfile.TemporaryDirectory() as folder:
+        routes = Path(folder) / "routes.json"
+        routes.write_text(good, encoding="utf-8")
+        found = drift.LiteLLMLookup.read(str(routes))
+        routes.write_bytes(b"\xff\xfe")
+        binary = drift.LiteLLMLookup.read(str(routes))
+        missing = drift.LiteLLMLookup.read(str(Path(folder) / "none.json"))
+        folder_read = drift.LiteLLMLookup.read(folder)
+        routes.write_text(good + " " * drift.LITELLM_ROUTES_LIMIT, encoding="utf-8")
+        huge = drift.LiteLLMLookup.read(str(routes))
+    judged("the file is read from disk, and a file that is missing, binary, a folder or too large answers nothing",
+           first_wrong((found.error is None and found.verdict("image", "openrouter") == "supported", "error %r" % found.error),
+                       (all(each.error and each.verdict("image", "openrouter") is None for each in (binary, missing, folder_read, huge)),
+                        "one answered")))
+    pairs = {tuple(pair) for pair in drift.litellm_pairs()}
+    judged("the pairs the probe is asked are every kind with a lookup under every provider's prefix, and the canaries",
+           first_wrong((set(drift.LITELLM_CANARIES) <= pairs, "a canary is not asked"),
+                       (all((usage, drift.litellm_prefix(provider)) in pairs for usage in drift.LITELLM_DISPATCH
+                            for provider in PROVIDER_LABELS), "a provider is not asked"),
+                       ({usage for usage, _ in pairs} == set(drift.LITELLM_DISPATCH), "a kind with no lookup is asked"),
+                       (drift.LITELLM_CANARIES == probe.CANARY_ANSWERS, "the canaries are not the probe's"),
+                       (len(json.dumps(drift.litellm_pairs())) < drift.LITELLM_ROUTES_LIMIT // 4, "the file could not hold the answers")))
+    judged("the script holds no way to run LiteLLM: it takes the answers as a file",
+           first_wrong((not hasattr(drift, "subprocess"), "the script imports subprocess"),
+                       (not hasattr(drift, "LITELLM_PROBE"), "the script knows where the probe is")))
 
     # The reading of LiteLLM's own words, in the probe.
     judged("the probe reads a handler that reached the shut socket as supported, a refusal as unsupported, anything else as unknown",
@@ -11113,7 +11149,7 @@ def run_litellm_route_cases():
     result = run_online(SELFTEST_TEMPLATE, RANKING_KEYS, canned_opener(usage_answers(), []), "2026-01-01")
     lines = {label: drift.litellm_report_line(state) for label, state in (
         ("read", {"version": "9.9.9", "error": None}),
-        ("none", {"version": None, "error": "aucun interpréteur avec LiteLLM n'a été donné"}))}
+        ("none", {"version": None, "error": "aucune réponse de LiteLLM n'a été donnée"}))}
     result["litellm_routes"] = {"version": "9.9.9", "error": None}
     summary = render_summary(result, "selftest")
     judged("the report says which LiteLLM was read and for which kinds, or that none was and what that costs",

@@ -614,7 +614,7 @@ Le workflow tient les clés des fournisseurs et un jeton qui écrit, et aucun tr
 ce jeton à côté de code que personne n'a relu (une mise à jour de PyYAML ou de Jinja2, que Dependabot
 fusionne seule, en est). Il se fait donc en **trois travaux** : `gate`, qui décide si la tentative tourne et ne tient ni clé ni jeton qui écrit, puis `read` (les clés, un
 jeton en lecture seule, le script) et `publish` (le jeton qui écrit, aucune clé de fournisseur, aucun
-script du dépôt), reliés par un artefact. Le découpage borne le jeton qui écrit : un `read` compromis peut au pire lui faire ouvrir une
+script du dépôt), reliés par un artefact. Un quatrième, `routes`, installe LiteLLM sans clé ni jeton qui écrit et ne rend qu'un petit fichier que `read` prend pour une donnée (voir « La route d'un modèle hors chat »). Le découpage borne le jeton qui écrit : un `read` compromis peut au pire lui faire ouvrir une
 pull request qui supprime des lignes du fichier, et cette pull request peut se fusionner seule (voir
 plus haut), à des conditions qui bornent les lignes retirées (cinq entrées et deux cents lignes au plus,
 et rien d'autre que des entrées de modèle, leurs places de cascade, des commentaires et des lignes vides),
@@ -653,12 +653,20 @@ plus protégée qu'une autre branche.
 ## La route d'un modèle hors chat
 
 Pour un nouveau modèle qui n'est pas du chat, l'exécution n'a plus à deviner si LiteLLM sait l'appeler chez son
-fournisseur : elle le lui demande, **sans IA**. Le job de lecture installe la dernière version de LiteLLM
-publiée sur PyPI (celle que la passerelle tire, son image n'ayant pas d'étiquette), dans un environnement
-virtuel à part, et le script lance `.github/scripts/LiteLLM_dispatch_probe.py` avec cet interpréteur, dans un
-processus isolé : aucune clé dans son environnement, toutes les connexions refusées. La sonde appelle la fonction
-publique de LiteLLM de chaque type de modèle avec un modèle du préfixe du fournisseur, et lit comment son
-aiguillage répond.
+fournisseur : elle le lui demande, **sans IA**. Un travail à part du workflow, `routes`, installe la dernière
+version de LiteLLM publiée sur PyPI (celle que la passerelle tire, son image n'ayant pas d'étiquette), dans un
+environnement virtuel, et lance `.github/scripts/LiteLLM_dispatch_probe.py` : la sonde appelle la fonction
+publique de LiteLLM de chaque type de modèle avec un modèle du préfixe du fournisseur, toutes les connexions
+refusées, et lit comment son aiguillage répond. Ce travail **ne tient aucun secret** et n'a qu'un jeton en lecture ;
+il remet ses réponses dans un petit fichier JSON, un artefact.
+
+Le travail de lecture, qui tient les clés, **n'installe ni n'exécute jamais LiteLLM** : il télécharge ce fichier et le
+prend pour une donnée venue d'un travail qui a exécuté un paquet que personne n'a relu (une version piégée de LiteLLM
+a déjà existé, avec un fichier `.pth` qui s'exécute au démarrage de l'interpréteur, avant tout code de la sonde, sous le
+même utilisateur : un sous-processus à l'environnement vidé ne protège de rien, un travail à part si). Le script
+valide le fichier en entier et l'ignore en entier sinon : une taille bornée, une version de la forme de celles de
+LiteLLM, seulement les couples (type, préfixe) qu'il a demandés, l'un de trois verdicts, et les deux cas témoins tels
+qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier.
 
 | Type de modèle | Fonction de LiteLLM interrogée |
 | --- | --- |
@@ -674,7 +682,7 @@ Trois réponses, et une seule fait avancer un modèle :
 | Réponse | Ce que LiteLLM a fait | Ce que devient le modèle |
 | --- | --- | --- |
 | **Pris en charge** | le traitement propre au fournisseur est atteint (il échoue sur la connexion fermée) | « route » n'est plus manquante : le modèle est **prêt** si sa gratuité est connue, et le corps de la pull request dit la fonction et la version lues |
-| **Refusé** | LiteLLM écarte le fournisseur avant tout traitement (« Unsupported provider », « does not support audio transcription », « Unmapped LLM provider for this endpoint »...) | le modèle est **écarté**, sans rien à vérifier : le rapport dit la fonction, la version et le préfixe, et aucune entrée n'est écrite |
+| **Refusé** | LiteLLM écarte le fournisseur avant tout traitement (« Unsupported provider », « does not support audio transcription », « Unmapped LLM provider for this endpoint »...) | le modèle est **écrit commenté**, « not routed », dans la pull request des modèles prêts, après la dernière entrée de son fournisseur et dans aucune cascade, sa raison nommant la fonction, la version et le préfixe : rien à vérifier, et il n'est pas reproposé à chaque exécution |
 | **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant |
 
 Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
@@ -687,4 +695,5 @@ chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages, et **a
 prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un modèle
 déjà servi par le fichier chez le même fournisseur garde sa route connue, et `UNCALLABLE_PAIRS` reste la table
 tenue à la main des paires que LiteLLM ne sait pas appeler : elle ne grossit pas avec la recherche, qui refait sa
-réponse à chaque exécution.
+réponse à chaque exécution. Le jour où LiteLLM sait appeler la paire, la ligne commentée reste dans le fichier et une
+personne la relit : la recherche ne la réactive pas seule.
