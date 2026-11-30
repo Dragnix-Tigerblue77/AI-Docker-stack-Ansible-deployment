@@ -1100,7 +1100,8 @@ def builder_scenarios(real, drift):
     for label, more in (("a sheet", {"sheet": {"max_input_tokens": 131072}}), ("limits", {"limits": {"rpm": 5}}),
                         ("a paid reason", {"paid": PAID}), ("the mark of no ranking", {"unmeasured": True})):
         add("real template: a model LiteLLM refuses with %s more than its usage is refused" % label,
-            [dict(item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE), **more)],
+            [dict(item("openrouter", "vendor/paint-nine:free", "paint-nine-free", None if "sheet" in more else "image",
+                       uncallable=UNCALLABLE), **more)],
             "no more than its usage")
     for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
         add("real template: an uncallable reason that is no plain line is refused: %r" % (reason,),
