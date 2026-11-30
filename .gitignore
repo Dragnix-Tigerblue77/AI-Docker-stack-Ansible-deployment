@@ -54,3 +54,6 @@ storage/
 *.retry
 __pycache__/
 .venv/
+
+# Your provider keys, copied from "quickstart.vars.example.yml" for "quickstart.yml".
+/quickstart.vars.yml
