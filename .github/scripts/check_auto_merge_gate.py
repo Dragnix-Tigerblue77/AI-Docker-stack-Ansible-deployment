@@ -125,7 +125,8 @@ DRIFT_FILE = "templates/LiteLLM_config.yaml.j2"
 # pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
 # its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
 # corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
-# bytes read goes through the same decoding, so nothing else changes.
+# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
+# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
