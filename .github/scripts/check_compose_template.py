@@ -2155,9 +2155,6 @@ LITELLM_CALLED_BY_NAME = {
                                           "reply",
     "nemotron-3-5-content-safety-nvidia": "a safety filter whose card describes a verdict on a text rather than a "
                                           "reply",
-    **{name: "an older Voyage reranker, for which the pricing page says \"we do not offer free tokens\" (read "
-             "2026-11-30), so a free router would bill an account that has a payment method"
-       for name in ("rerank-2-5-voyage", "rerank-2-5-lite-voyage", "rerank-2-voyage", "rerank-2-lite-voyage")},
     "whisper-large-v3-ovh": "a speech-to-text model on a keyless provider, untried: the speech router exists only when "
                             "a keyed provider can answer, which a keyless member would change",
     "whisper-large-v3-turbo-ovh": "the turbo version of the one above, for the same reason",

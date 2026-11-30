@@ -3263,14 +3263,17 @@ model_list:
     litellm_params:
       model: voyage/voyage-law-2
       litellm_credential_name: "voyage"
-
-  - model_name: voyage-code-2-voyage
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-    litellm_params:
-      model: voyage/voyage-code-2
-      litellm_credential_name: "voyage"
+  #
+  # Served, but not routed to: paid only. "docs.voyageai.com/docs/pricing", read 2026-11-30 as the page itself, names
+  # "voyage-code-2" in no table and gives it no free tokens, so every call would be billed on an account with a payment
+  # method.
+  # - model_name: voyage-code-2-voyage
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: voyage/voyage-code-2
+  #     litellm_credential_name: "voyage"
 
   # Contextualized chunk embeddings (200 million tokens): the request is a list of lists of chunks, Voyage's own shape and not the OpenAI one, which LiteLLM sends to its contextualized route by the model's name, untried here. And the multimodal ones (200 million text tokens, 150 billion pixels), whose inputs are lists of text and images in Voyage's shape:
   - model_name: voyage-context-4-voyage
@@ -3297,24 +3300,27 @@ model_list:
       model: voyage/voyage-multimodal-3
       litellm_credential_name: "voyage"
 
-  # CONTRADICTED: free by the sentence of the pricing page, and not free by its table of older models (see above):
-  - model_name: voyage-code-3-voyage
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-    litellm_params:
-      model: voyage/voyage-code-3
-      litellm_credential_name: "voyage"
+  # Served, but not routed to: paid only. "docs.voyageai.com/docs/pricing", read 2026-11-30 as the page itself (its
+  # Markdown), gives free tokens to no model of the older-models table, of which it says "we do not offer free tokens
+  # for them", and lists "voyage-code-3" and "voyage-multilingual-2" there at 0.18 and 0.12 dollar a million tokens;
+  # "voyage-code-2" is on no table of the page. Every call would be billed on an account with a payment method:
+  # - model_name: voyage-code-3-voyage
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: voyage/voyage-code-3
+  #     litellm_credential_name: "voyage"
+  #
+  # - model_name: voyage-multilingual-2-voyage
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: voyage/voyage-multilingual-2
+  #     litellm_credential_name: "voyage"
 
-  - model_name: voyage-multilingual-2-voyage
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-    litellm_params:
-      model: voyage/voyage-multilingual-2
-      litellm_credential_name: "voyage"
-
-  # Rerankers, free by the pricing table (200 million tokens) and the two current ones of its Deprecations page. The tokens of a call are "the number of query tokens x the number of documents + the sum of the tokens of all documents", so one call with a hundred documents is far from one hundred tokens:
+  # Rerankers, free by the pricing table (200 million tokens). The tokens of a call are "the number of query tokens x the number of documents + the sum of the tokens of all documents", so one call with a hundred documents is far from one hundred tokens:
   - model_name: rerank-3-voyage
     model_info:
       mode: rerank
@@ -3331,40 +3337,41 @@ model_list:
       model: voyage/rerank-3-lite
       litellm_credential_name: "voyage"
 
-  # Older rerankers, called by name and held by no router: the pricing page, read 2026-11-30, gives free tokens to
-  # "rerank-3" and "rerank-3-lite" only and says of the older models "we do not offer free tokens for them", so a call
-  # is billed from the first token on an account with a payment method, which "Auto-Rerank" must not spend:
-  - model_name: rerank-2-5-voyage
-    model_info:
-      mode: rerank
-      access_groups: ["Rerank", "Public-Data-Only"]
-    litellm_params:
-      model: voyage/rerank-2.5
-      litellm_credential_name: "voyage"
-
-  - model_name: rerank-2-5-lite-voyage
-    model_info:
-      mode: rerank
-      access_groups: ["Rerank", "Public-Data-Only"]
-    litellm_params:
-      model: voyage/rerank-2.5-lite
-      litellm_credential_name: "voyage"
-
-  - model_name: rerank-2-voyage
-    model_info:
-      mode: rerank
-      access_groups: ["Rerank", "Public-Data-Only"]
-    litellm_params:
-      model: voyage/rerank-2
-      litellm_credential_name: "voyage"
-
-  - model_name: rerank-2-lite-voyage
-    model_info:
-      mode: rerank
-      access_groups: ["Rerank", "Public-Data-Only"]
-    litellm_params:
-      model: voyage/rerank-2-lite
-      litellm_credential_name: "voyage"
+  # Served, but not routed to: paid only. The pricing page, read 2026-11-30 as the page itself, gives free tokens to
+  # "rerank-3" and "rerank-3-lite" only ("The first 200 million tokens for `rerank-3`, `rerank-3-lite` are free for each
+  # account") and lists "rerank-1", "rerank-2", "rerank-2.5", "rerank-lite-1", "rerank-2-lite" and "rerank-2.5-lite" among
+  # the older models, of which it says "we do not offer free tokens for them":
+  # - model_name: rerank-2-5-voyage
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: voyage/rerank-2.5
+  #     litellm_credential_name: "voyage"
+  #
+  # - model_name: rerank-2-5-lite-voyage
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: voyage/rerank-2.5-lite
+  #     litellm_credential_name: "voyage"
+  #
+  # - model_name: rerank-2-voyage
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: voyage/rerank-2
+  #     litellm_credential_name: "voyage"
+  #
+  # - model_name: rerank-2-lite-voyage
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: voyage/rerank-2-lite
+  #     litellm_credential_name: "voyage"
 
 {% endif %}
 
