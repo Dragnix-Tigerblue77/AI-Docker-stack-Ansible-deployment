@@ -2166,6 +2166,8 @@ LITELLM_CALLED_BY_NAME = {
     "orpheus-v1-english-groq": "text to speech with no French, which the speech router asks for, and untried: no page "
                                "read confirms LiteLLM's route for this id",
     "orpheus-arabic-saudi-groq": "text to speech with no French, for the same reason as the English one",
+    "gpt-oss-safeguard-20b-groq": "a safety classifier against a policy the caller gives, which answers with a verdict "
+                                  "rather than a reply",
     "phonellm-mini-alpha-2-cloudflare": "a voice-agent model, which the general cascades do not hold, and no "
                                         "router of its kind exists",
     "gemma-sea-lion-v4-27b-it-cloudflare": "a fine-tune for the languages of Southeast Asia, which the general "

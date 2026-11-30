@@ -79,6 +79,8 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![Gemini][badge-Gemini] Google Gemini | Gemini 3.1 Pro, 2.5 Pro, Gemini 4 Argon, Neon et Carbon | aucune : pas servis en gratuit | — | — |
 | ![Groq][badge-Groq] Groq | gpt-oss, qwen3.8-27b | 30 requêtes par minute, 8 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (page des limites relue le 2026-11-24). Les jetons de raisonnement comptent dans le quota de jetons (sonde du 2026-11-22 : effort bas, 8 jetons de raisonnement ; haut, 562) ; une valeur d'effort que Groq ne liste pas peut recevoir un 400 | modèle et organisation | non relevé |
 | ![Groq][badge-Groq] Groq | whisper-large-v3, whisper-large-v3-turbo | 20 requêtes par minute, 7 200 secondes d'audio par heure (plan non établi), 25 Mo par fichier | modèle et organisation | non relevé |
+| ![Groq][badge-Groq] Groq | llama-prompt-guard-2-22m, llama-prompt-guard-2-86m | 30 requêtes par minute, 15 000 jetons par minute ; 14 400 requêtes et 500 000 jetons par jour (tableau du palier gratuit, page des limites lue le 2026-11-30) | modèle et organisation | non relevé |
+| ![Groq][badge-Groq] Groq | gpt-oss-safeguard-20b | 3 requêtes par minute, 2 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (tableau du palier gratuit, page des limites lue le 2026-11-30) | modèle et organisation | non relevé |
 | ![Cloudflare][badge-Cloudflare] Cloudflare Workers AI | tous | 10 000 « neurons » par jour ; texte : 300 requêtes par minute | compte | 00:00 UTC |
 | ![NVIDIA][badge-NVIDIA] NVIDIA API Catalog | tous | 40 requêtes par minute ; plafond quotidien inconnu | compte | — |
 | ![OpenRouter][badge-OpenRouter] OpenRouter | modèles `:free` | 20 requêtes par minute, 50 par jour (1 000 une fois 10 crédits achetés) | compte | non relevé |
@@ -473,7 +475,7 @@ Tête : `rerank-3-voyage`. Les reclasseurs que la passerelle sait appeler et don
 Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les place, ou aucun routeur ne peut les tenir (un niveau sous ce que demande chaque routeur, un modèle de garde ou de traduction qui ne répond pas comme un modèle de conversation), ou ce sont des modèles spécialisés, que la règle des modèles spécialisés tient hors des cascades générales ; elles sont dans la liste pour qu'une personne choisisse dans la liste entière. Ce sont les seules entrées d'un mode qui a un routeur à n'être dans aucune cascade : `check_compose_template.py` refuse toute autre, et `check_routing_document.py` vérifie que cette section liste exactement celles qu'il déclare.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (110 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (111 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -586,6 +588,7 @@ Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les 
 | 108 | `omniroute-ddgw-mistral-small-2603` | ![OmniRoute][badge-OmniRoute] OmniRoute (local), DuckDuckGo AI Chat | sans quota | défaut du fournisseur | — | — | un modèle de Duck.ai, anonyme, sans appels d'outils ni vision ; aucun routeur ne le prend, d'où l'appel par le nom ; les conditions de Duck.ai interdisent à la lettre ce qu'une passerelle fait, le mainteneur l'a routé quand même pour son usage ; jamais appelée pour de bon |
 | 109 | `omniroute-ddgw-tinfoil-gemma4-31b` | ![OmniRoute][badge-OmniRoute] OmniRoute (local), DuckDuckGo AI Chat | sans quota | défaut du fournisseur | — | — | un modèle de Duck.ai, anonyme, sans appels d'outils ni vision ; aucun routeur ne le prend, d'où l'appel par le nom ; les conditions de Duck.ai interdisent à la lettre ce qu'une passerelle fait, le mainteneur l'a routé quand même pour son usage ; jamais appelée pour de bon |
 | 110 | `omniroute-ddgw-tinfoil-gpt-oss-120b` | ![OmniRoute][badge-OmniRoute] OmniRoute (local), DuckDuckGo AI Chat | sans quota | défaut du fournisseur | — | — | un modèle de Duck.ai, anonyme, sans appels d'outils ni vision ; aucun routeur ne le prend, d'où l'appel par le nom ; les conditions de Duck.ai interdisent à la lettre ce qu'une passerelle fait, le mainteneur l'a routé quand même pour son usage ; jamais appelée pour de bon |
+| 111 | `gpt-oss-safeguard-20b-groq` | ![Groq][badge-Groq] Groq | à la requête, 3 par minute et 1 000 par jour | défaut du fournisseur | — | — | classifieur de sécurité selon une politique que l'appelant fournit (sa fiche, lue le 2026-11-30) : répond un verdict ; modèle de conversation et non de modération, donc écrit sans mode `moderation` que Groq ne sert pas |
 
 Les modèles d'image d'AI Horde (`omniroute-aihorde-*`, mode `image_generation`) sont eux aussi appelés par leur nom, mais ne sont pas listés ici : la passerelle n'a pas de routeur d'images, et `check_compose_template.py` ne demande de déclarer que les entrées d'un mode qui en a un.
 

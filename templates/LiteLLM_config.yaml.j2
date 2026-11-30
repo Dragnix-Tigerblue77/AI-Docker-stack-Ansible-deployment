@@ -871,6 +871,128 @@ model_list:
   #   model_info:
   #     mode: audio_speech
   #     access_groups: ["TTS", "Private-Data"]
+  #
+  # - model_name: mistral-moderation-2603
+  #   model_info:
+  #     mode: moderation
+  #     access_groups: ["Moderation", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/mistral-moderation-2603
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-ocr-2512
+  #   model_info:
+  #     mode: ocr
+  #     access_groups: ["OCR", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/mistral-ocr-2512
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-ocr-3
+  #   model_info:
+  #     mode: ocr
+  #     access_groups: ["OCR", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/mistral-ocr-3
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-ocr-3-0
+  #   model_info:
+  #     mode: ocr
+  #     access_groups: ["OCR", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/mistral-ocr-3-0
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-ocr-4
+  #   model_info:
+  #     mode: ocr
+  #     access_groups: ["OCR", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/mistral-ocr-4
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-ocr-4-1
+  #   model_info:
+  #     mode: ocr
+  #     access_groups: ["OCR", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/mistral-ocr-4-1
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: mistral-ocr-latest
+  #   model_info:
+  #     mode: ocr
+  #     access_groups: ["OCR", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/mistral-ocr-latest
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: voxtral-mini-realtime-2602
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-realtime-2602
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: voxtral-mini-realtime-latest
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-realtime-latest
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: voxtral-mini-transcribe-3
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-transcribe-3
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: voxtral-mini-transcribe-3-0
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-transcribe-3-0
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: voxtral-mini-transcribe-realtime-2602
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-transcribe-realtime-2602
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: voxtral-mini-transcribe-realtime-3
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-transcribe-realtime-3
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: voxtral-mini-transcribe-realtime-3-0
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-transcribe-realtime-3-0
+  #     litellm_credential_name: "mistral"
+  #
+  # - model_name: voxtral-mini-tts-2603
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-tts-2603
+  #     litellm_credential_name: "mistral"
 
   # Looked at on 2026-11-02 and turned down (#305).
   # drift-ignore: mistral/labs-leanstral-1-5 -- an experimental Labs model for Lean 4 formal proofs, scheduled to retire on 2026-09-30 per "docs.mistral.ai/getting-started/changelog" (read 2026-11-02); the catalogue still listed it that day
@@ -962,14 +1084,13 @@ model_list:
       tpd: 200000
 
 
-  # A prompt-injection and jailbreak classifier, added 2026-11-29 on the maintainer's rule that every lasting free tier is taken, whether or
-  # not a client uses its kind, in no cascade and behind no alias: "console.groq.com/docs/model/meta-llama/llama-prompt-guard-2-22m" (read
-  # that day) lists it as a "Preview" model at $0.03 per million tokens, with a 512-token window, and Groq's free plan covers its models with
-  # account-wide limits. "console.groq.com/docs/rate-limits" shows only the Developer plan's row for it, so no per-model figure is stated
-  # here; a one-message call with the gateway's free-plan key answered 200 on 2026-11-29, which settles that the free plan serves it.
-  # Preview models "may be discontinued at short notice". Its mode says what it is, not the route it answers on:
-  # LiteLLM's "/moderations" posts to Groq's "/moderations", which Groq does not serve (404), so a client calls it
-  # by name on the chat route, where it answers.
+  # Prompt-injection and jailbreak classifiers, in no cascade and behind no alias, each taken on the rule that every lasting free tier is
+  # taken, whether or not a client uses its kind. "console.groq.com/docs/rate-limits" (read 2026-11-30) lists them in the table of the Free
+  # plan, which is what the figures below are: 30 requests and 15,000 tokens a minute, 14,400 requests and 500,000 tokens a day for each of the
+  # two Prompt Guard sizes. Their model pages ("console.groq.com/docs/model/meta-llama/llama-prompt-guard-2-22m", read 2026-11-29, and its
+  # 86m sibling) list them as "Preview" models with a 512-token window, which "may be discontinued at short notice". Their mode says what
+  # they are, not the route they answer on: LiteLLM's "/moderations" posts to Groq's "/moderations", which Groq does not serve (404), so a
+  # client calls them by name on the chat route, where they answer.
   - model_name: llama-prompt-guard-2-22m-groq
     model_info:
       mode: moderation
@@ -977,6 +1098,44 @@ model_list:
     litellm_params:
       model: groq/meta-llama/llama-prompt-guard-2-22m
       litellm_credential_name: "groq"
+      rpm: 30
+      tpm: 15000
+      rpd: 14400
+      tpd: 500000
+
+  - model_name: llama-prompt-guard-2-86m-groq
+    model_info:
+      mode: moderation
+      access_groups: ["Moderation", "Public-Data-Only"]
+    litellm_params:
+      model: groq/meta-llama/llama-prompt-guard-2-86m
+      litellm_credential_name: "groq"
+      rpm: 30
+      tpm: 15000
+      rpd: 14400
+      tpd: 500000
+
+  # A reasoning model that classifies a text against a policy the caller gives in the prompt and answers with a verdict
+  # and its rationale: "console.groq.com/docs/model/openai/gpt-oss-safeguard-20b" (read 2026-11-30) lists it as a "Preview"
+  # model with a 131,072-token window, a 65,536-token output, text in and text out, and tool use. It is a chat model, so it
+  # is written as one and not as a "moderation" entry, which would say it answers a "/moderations" call that Groq does not
+  # serve; called by name and held by no general cascade, as a specialised model is. Its free tier is the Free plan's row
+  # of "console.groq.com/docs/rate-limits" (read 2026-11-30): 3 requests and 2,000 tokens a minute, 1,000 requests and
+  # 200,000 tokens a day.
+  - model_name: gpt-oss-safeguard-20b-groq
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      max_output_tokens: 65536
+      supports_vision: false
+    litellm_params:
+      model: groq/openai/gpt-oss-safeguard-20b
+      litellm_credential_name: "groq"
+      max_completion_tokens: 32768
+      rpm: 3
+      tpm: 2000
+      rpd: 1000
+      tpd: 200000
 
   # Speech to text, the first two slots of the "Auto-STT" cascade. "console.groq.com/docs/speech-to-text"
   # ("Speech to Text"), read 2026-11-22, lists "whisper-large-v3" at $0.111 per hour and
