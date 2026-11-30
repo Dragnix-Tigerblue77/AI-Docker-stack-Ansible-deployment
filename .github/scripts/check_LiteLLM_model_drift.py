@@ -761,9 +761,9 @@ row. A commented-out entry has no slot.
   * embeddings: addressed by its own name alone, the way the template's embedding entries are, so with no slot.
     Cloudflare's are written through its OpenAI-compatible endpoint, with the "api_base" read from the
     environment, modelled on the entry that already has it;
-  * speech, transcription, decision, extraction: written with their mode and group, and a slot at the tail of
-    Auto-TTS, Auto-STT, Auto-Decision or Auto-Extraction;
-  * image, video, rerank, moderation, ocr: the kinds of model the gateway has no router, no client and no key
+  * speech, transcription, decision, extraction, rerank: written with their mode and group, and a slot at the tail
+    of Auto-TTS, Auto-STT, Auto-Decision, Auto-Extraction or Auto-Rerank;
+  * image, video, moderation, ocr: the kinds of model the gateway has no router, no client and no key
     group for. They are written with LiteLLM's mode for them and a group named for the kind, with no slot, and
     the pull request of the models to verify says the gateway has nothing for that kind yet, so that the person
     keeps it or turns it down by a "drift-ignore" line;
@@ -1160,7 +1160,7 @@ UNCALLABLE_PAIRS = {
 # The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
 # open, which no cascade can replay, and the template's Live API entries are called by their name. Any other typed
 # usage is one it has none for: its entry says so in the pull request, and nothing routes to it.
-SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime"}
+SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime", "rerank"}
 # A model that takes or gives audio beside text through the chat route (Voxtral, an OpenRouter model whose outputs
 # are text and audio): written like a chat entry, in the group of the text models, and said in the pull request to
 # be of a kind the gateway has no client for.
@@ -1504,6 +1504,7 @@ ROUTER_PUBLIC_NAMES = {
     "extraction": "Auto-Extraction",
     "fiction": "Auto-Fiction",
     "paid": "Auto-Paid",
+    "rerank": "Auto-Rerank",
 }
 ROUTER_OF_PUBLIC_NAME = {public: router for router, public in ROUTER_PUBLIC_NAMES.items()}
 
@@ -8276,18 +8277,19 @@ def addition_block(kind, date, item, anchor):
 # router of their own; a typed one to the router of its mode. Embeddings and the kinds the gateway has no router for are
 # reached by their own name and get no slot.
 ROUTER_OF_USAGE = {CHAT: "flash-lite", "speech": "tts", "transcription": "stt", "decision": "decision",
-                   "extraction": "extraction"}
+                   "extraction": "extraction", "rerank": "rerank"}
 ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
 ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
-                    "extraction": {"cloudflare"}, "fiction": {"aionlabs"}, "paid": {"anthropic"}}
+                    "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
+                    "paid": {"anthropic"}}
 # The condition each provider's members are written under in a cascade, None where the provider needs no key.
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
                    "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge",
-                   "kilo": None, "ovhcloud": None}
+                   "voyageai": "has.Voyage_AI", "kilo": None, "ovhcloud": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
 JINJA_IF_LINE = re.compile(r"\{%-?\s*if\b.*%\}")
@@ -9106,7 +9108,8 @@ def ranked_row(result, provider, identifier):
 
 
 # The router each usage other than embeddings is served through, by the name a client types.
-USAGE_ROUTERS = {"speech": "tts", "transcription": "stt", "decision": "decision", "extraction": "extraction"}
+USAGE_ROUTERS = {"speech": "tts", "transcription": "stt", "decision": "decision", "extraction": "extraction",
+                 "rerank": "rerank"}
 
 
 def usage_lines(usage):
@@ -9280,7 +9283,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                "à défaut), sous un commentaire qui cite le catalogue et le jour, avec le `model_info.mode` et le "
                "groupe d'accès de son usage quand ce n'est pas du chat, et la met en **queue** de la cascade de son routeur "
                "(`Auto-Flash-Lite` pour le texte, celui de son mode pour la voix, la transcription, les "
-               "décisions et l'extraction ; aucune cascade pour les embeddings et les types sans routeur), car "
+               "décisions, l'extraction et le reclassement ; aucune cascade pour les embeddings et les types sans routeur), car "
                "une entrée qui a un routeur est dans une cascade. Les "
                "places données plus bas sont des **suggestions, calculées sur le classement actuel, qui est "
                "en cours de révision** : son chiffre est celui d'une seule variante d'effort de "
@@ -9303,8 +9306,8 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                "groupe d'accès de son usage quand ce n'est pas du chat. L'entrée est active, sauf chez un fournisseur "
                "dont le fichier n'a aucune entrée active : elle suit alors, commentée, sa dernière entrée "
                "commentée, avec une raison provisoire. Elle est mise en **queue** de la cascade de son routeur (celle de "
-               "`Auto-Flash-Lite` pour le texte, de son mode pour la voix, la transcription, les décisions et "
-               "l'extraction), la place sûre ; les types sans routeur et les embeddings n'ont aucune cascade. Les "
+               "`Auto-Flash-Lite` pour le texte, de son mode pour la voix, la transcription, les décisions, "
+               "l'extraction et le reclassement), la place sûre ; les types sans routeur et les embeddings n'ont aucune cascade. Les "
                "places données plus bas, quand elles se calculent, sont des suggestions. " + ADDITIONS_COMPANIONS_TEXT]
     out += ["",
             "**Rien ne la fusionne seule** : `.github/workflows/dependabot-auto-merge.yml` ne reconnaît que la "

@@ -455,7 +455,7 @@ draft where the plan allows, for those one fact of which is missing, saying whic
 and nothing merges either. Every kind of model is written there, not chat
 alone, with its `model_info.mode` and the access group of its kind. One whose kind has a router goes
 at the tail of that router's cascade, under its provider's key condition; an embedding, and a kind
-the gateway has no router or client for (image, video, rerank, moderation, OCR), goes in no cascade
+the gateway has no router or client for (image, video, moderation, OCR), goes in no cascade
 and is called by name, as ready as any other once its free tier and its route are known, and a Live API model is written as a session, called by
 name. A text entry carries the sheet its catalogue states, and the pull request writes beside the template what
 the checks require of a cascade member it adds, so that every check passes: its row at the end of its router's
@@ -580,13 +580,27 @@ count, rank or list of names joined on one line, which keeps a deletion's diff s
 are in `docs/ROUTING.md`, linked from the catalogue and never copied, and `--check` holds the heading it links to.
 
 **A router is published under one name, the one a client types: `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`,
-`Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`.** It is the key of
+`Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`, `Auto-Rerank`.** It is the key of
 its cascade and of its alias in `templates/LiteLLM_config.yaml.j2`, in the agent's defaults, in `docs/ROUTING.md`'s headings and in LibreChat's
 list, and no second name stands beside it: two names for one router are two cascades to keep level, and a
 client choosing between them chooses by luck. The short ids (`pro`, `flash`...) stay the vocabulary of the
 `head` table, of the contracts and of the checks, which translate at the one place each reads a cascade's
 key; `check_compose_template.py` refuses a router published under a short id or under a retired `auto*`
 name. A new router is added to the public-name table of each of those scripts in the same change.
+
+**A kind of model with free, callable entries gets a router, and the CI says when one is missing.** The gateway
+serves every kind, not only chat, so a `model_info.mode` that holds at least two free, callable entries and no router
+leaves them reached by name alone, with no fallback and their quota spent only by a client that knows which to name.
+`check_compose_template.py` prints a `NOTICE` for each such kind (never a failure), and **a session that reads one
+proposes the router to the maintainer in the chat**, with the plan the rule on pull requests asks for. A router makes
+sense only when LiteLLM's router really falls back for that call type (read its source: the plans marked
+`single_attempt` make one attempt with no fallback, as moderation and a realtime session do), when the members answer
+in the same shape so that one can stand in for another, and when two or more can be called. A kind for which none
+makes sense is written in `LITELLM_KINDS_WITHOUT_ROUTER` with its reason, which silences the notice and is read when
+the reason changes: embeddings (a vector space ties a collection to its model), image generation (community
+fine-tunes that are no stand-ins), moderation and realtime (no fallback in LiteLLM). Rerankers have a router,
+`Auto-Rerank`: a call is answered whole by one model and what a caller uses is the order, so only a caller that
+compares scores across calls names its model.
 
 **`Auto` is the one name that is no router of that kind.** It is a model_list entry in the `LLM` group and in `Public-Data-Only`, since the routers it picks mix both data
 groups, built on

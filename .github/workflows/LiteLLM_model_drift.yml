@@ -1270,14 +1270,15 @@ jobs:
               tts: { name: 'Auto-TTS', providers: ['gemini'] },
               decision: { name: 'Auto-Decision', providers: ['cloudflare'] },
               extraction: { name: 'Auto-Extraction', providers: ['cloudflare'] },
+              rerank: { name: 'Auto-Rerank', providers: ['voyageai', 'axforge'] },
               fiction: { name: 'Auto-Fiction', providers: ['aionlabs'] },
               paid: { name: 'Auto-Paid', providers: ['anthropic'] },
             };
-            const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcription: 'stt', decision: 'decision', extraction: 'extraction' };
+            const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcription: 'stt', decision: 'decision', extraction: 'extraction', rerank: 'rerank' };
             const ADDITION_SLOT_CONDITIONS = {
               gemini: 'has.Gemini', mistral: 'has.Mistral', groq: 'has.Groq', openrouter: 'has.OpenRouter', deepseek: 'has.DeepSeek',
               cloudflare: 'has.Cloudflare', zai: 'has.Zai', requesty: 'has.Requesty', nvidia: 'has.NVIDIA', centai: 'has.Cent_AI',
-              aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', kilo: null, ovhcloud: null,
+              aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null,
             };
             const slotRouter = (provider, usage) => {
               if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;
