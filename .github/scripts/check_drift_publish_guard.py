@@ -984,8 +984,13 @@ def node(harness, payload):
     return json.loads(done.stdout)
 
 
-def item(provider, identifier, name, usage=None):
-    return dict({"provider": provider, "id": identifier, "name": name}, **({"usage": usage} if usage else {}))
+def item(provider, identifier, name, usage=None, paid=None):
+    return dict({"provider": provider, "id": identifier, "name": name}, **({"usage": usage} if usage else {}),
+                **({"paid": paid} if paid else {}))
+
+
+# What a row of LITELLM_FREE_API_TIER becomes in the comment above the entry of a model of a provider with no free tier.
+PAID = "no free access, a key needs billing activated; it answered 402 'Insufficient Balance' (the pricing page, 2026-11-29)"
 
 
 # Kilo's free ids are flagged by its catalogue, and some are spelt without ":free": both are written. Vercel's free
@@ -1049,6 +1054,22 @@ def builder_scenarios(real, drift):
     add("real template: one model of every other provider", TO_VERIFY, kind="to_verify")
     add("real template: a model of every usage other than chat, each after the last entry of its mode",
         USAGE_ITEMS, kind="to_verify")
+    add("real template: the models of providers with no free tier are ready, written commented out and paid",
+        [item("mistral", "magistral-9", "magistral-9", paid=PAID), item("deepseek", "deepseek-v9", "deepseek-v9-direct", paid=PAID),
+         item("mistral", "voxtral-9-transcribe", "voxtral-9-transcribe", "transcription", paid=PAID),
+         item("mistral", "mistral-embed-9", "mistral-embed-9", "embeddings", paid=PAID)])
+    add("real template: a paid model beside free ones, and one with its sheet",
+        [item("openrouter", "vendor/fresh-one:free", "fresh-one-free"),
+         dict(item("mistral", "magistral-9", "magistral-9", paid=PAID), sheet={"max_input_tokens": 131072})])
+    add("real template: a paid model is refused in the pull request to verify",
+        [item("mistral", "magistral-9", "magistral-9", paid=PAID)], "ready pull request, and only there", kind="to_verify")
+    add("real template: a paid model of a provider whose entries are active is refused",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", paid=PAID)], "follows a commented-out entry")
+    add("real template: a model of a provider with no free tier, not marked paid, is refused when ready",
+        [item("mistral", "magistral-9", "magistral-9")], "free tier, and only")
+    for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
+        add("real template: a paid reason that is no plain line is refused: %r" % (reason,),
+            [dict(item("mistral", "magistral-9", "magistral-9"), paid=reason)], "paid reason is not one plain line")
     add("real template: an embedding model free on OpenRouter is ready, with the mode and the group of its usage",
         [item("openrouter", "vendor/embed-one:free", "embed-one-free", "embeddings")])
     add("real template: Cloudflare's embedding goes through the OpenAI-compatible endpoint, its base read from the "
@@ -2052,12 +2073,19 @@ ADDITION_MUTATIONS = [
     ("refuse two items of one name", "|| names.has(name)", ""),
     ("refuse a provider this does not read", "!Object.hasOwn(ADDITION_PROVIDERS, provider)",
      "!(provider in ADDITION_PROVIDERS)"),
-    ("keep a ready addition to a provider whose API states its free tier", "if (kind === 'ready' && spec.free === undefined)",
-     "if (false)"),
-    ("keep a ready addition active", "if (kind === 'ready' && anchor.commented)", "if (false)"),
+    ("keep a ready addition to a provider whose API states its free tier or whose row says it is paid",
+     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid'))", "if (false)"),
+    ("keep a ready addition active", "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid'))", "if (false)"),
+    ("keep a paid addition commented out", "if (Object.hasOwn(item, 'paid') && !anchor.commented)", "if (false)"),
+    ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
+    ("refuse a paid reason that is no plain line", "!(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))", "false"),
+    ("refuse a paid reason with a brace in it", "(?!.*[{}])", ""),
+    ("refuse a paid reason of over a thousand characters", "{0,998}", "{0,99998}"),
+    ("write the reason of a paid model in the comment above its entry", "if (Object.hasOwn(item, 'paid')) note =", "if (false) note ="),
     ("ask an id of such a provider for its suffix, where it has one", "spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)", "false"),
     ("refuse an item of another shape",
-     "!['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet'].includes(Object.keys(item).sort().join(','))", "false"),
+     "!['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet', 'id,name,paid,provider', 'id,name,paid,provider,usage', 'id,name,paid,provider,sheet'].includes(Object.keys(item).sort().join(','))", "false"),
+    ("refuse a paid item of a shape of its own", "'id,name,paid,provider,usage', ", ""),
     ("refuse a usage the template has no mode for", "!Object.hasOwn(ADDITION_USAGES, item.usage)", "false"),
     ("write the mode of a typed entry", "if (usage) block.push(`${lead}    mode: ${usage.mode}`);", ""),
     ("write a typed entry in the group of its usage", "spec.group ?? (usage ? usage.group : 'LLM')", "spec.group ?? 'LLM'"),

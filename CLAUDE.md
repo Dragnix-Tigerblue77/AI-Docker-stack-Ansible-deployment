@@ -419,7 +419,11 @@ or the target of an alias, or it is not, and then it goes: deleted, or commented
 A provider with no free tier is held to it by `check_compose_template.py`: `LITELLM_FREE_API_TIER` states for each provider
 whether its API costs nothing, with the page read and its date, and an active entry of a provider that says no is refused
 in every cascade but `Auto-Paid`'s. Its key may stay given with no entry, so that the drift run keeps reading its
-catalogue and proposes a model the day one is free; a new provider gets its row in the commit that adds its entries.
+catalogue; the run records each new model of such a provider, whose file holds commented-out entries only, in the
+ready additions pull request, commented out under a "not routed" reason built from that row and in no cascade, instead
+of asking a person what the row already says (a provider with no row, or with an active entry, is still asked about).
+The day a person changes the row to free, its new models are proposed as any other's. A new provider gets its row in
+the commit that adds its entries.
 The two exceptions are the embedding models, addressed by their own name because their vector space ties
 a collection to them, and the entries declared in `LITELLM_CALLED_BY_NAME` of `check_compose_template.py`,
 each with its reason, which must be the same ones as the section of `docs/ROUTING.md` that lists the entries

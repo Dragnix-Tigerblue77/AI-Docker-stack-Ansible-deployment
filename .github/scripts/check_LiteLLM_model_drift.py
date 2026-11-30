@@ -7932,6 +7932,9 @@ ADDITION_CREDENTIAL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 ADDITION_BASE = re.compile(r"https://[a-z0-9.-]+(?::[0-9]{1,5})?(?:/[A-Za-z0-9._-]+)*/?"
                            r"|http://ovhcloud_relay:8080(?:/[A-Za-z0-9._-]+)*/?")
 ADDITION_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# The reason written in the comment above the entry of a paid model: one line of printable ASCII, with no brace, since
+# the template is Jinja and a comment of it is read as such.
+PAID_REASON = re.compile(r"(?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?")
 # The file as written, read line by line the way the builder of the workflow reads it.
 ADDITION_ENTRY = re.compile(r"  (# )?- model_name: ([^\s#]+)\s*")
 ADDITION_FIELD = re.compile(r"\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:\"([^\"]*)\"|(\S+))\s*")
@@ -8098,10 +8101,38 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
 FREE_SUFFIX = {"openrouter": ":free"}
 
 
-def addition_note(kind, date, provider, commented):
+@functools.lru_cache(maxsize=None)
+def free_api_tier_table():
+    """LITELLM_FREE_API_TIER of check_compose_template.py, the one table that says whether a provider's API is free:
+    {the key variable: (free, why, the page and the day read)}. That module imports this one for the sets of keys, so
+    it is imported when a table is wanted, and this module stands in for itself while it loads."""
+    sys.modules.setdefault("check_LiteLLM_model_drift", sys.modules[__name__])
+    if str(Path(__file__).resolve().parent) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import check_compose_template
+    return check_compose_template.LITELLM_FREE_API_TIER
+
+
+def paid_reason(provider, anchor):
+    """Why a new model of "provider" is written as paid, or None: the evidence of its row of LITELLM_FREE_API_TIER, as
+    "why (the page and the day read)", for a provider whose row says its API has no free tier and which the file holds
+    entries of commented out only. A provider with a router of its own for paid models, a keyless one, one with no
+    row and one whose row says free are none of those, and are proposed as ever."""
+    if (anchor is None or not anchor["commented"] or provider in ROUTER_OF_PROVIDER or provider in KEYLESS_GATEWAYS
+            or anchor.get("variable") is None):
+        return None
+    row = free_api_tier_table().get(anchor["variable"])
+    if row is None or row[0]:
+        return None
+    return "%s (%s)" % (row[1], row[2])
+
+
+def addition_note(kind, date, provider, commented, paid=None):
     """The comment written above a proposed entry. A commented-out one says "not routed", which is
-    what the offline rule asks of its reason."""
+    what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does."""
     label = PROVIDER_LABELS[provider]
+    if paid:
+        return "Not routed to: proposed by the drift run on %s, paid: %s." % (date, paid)
     if commented:
         return ("Not routed to: proposed by the drift run on %s, its free tier on %s not "
                 "verified yet." % (date, label))
@@ -8124,7 +8155,7 @@ def addition_block(kind, date, item, anchor):
     """The lines a proposed entry adds after its anchor: a blank line, its comment, the entry."""
     lead = "  # " if anchor["commented"] else "  "
     usage = item.get("usage", CHAT)
-    block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"]),
+    block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"], item.get("paid")),
              "%s- model_name: %s" % (lead, item["name"]), "%s  model_info:" % lead]
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
@@ -8267,8 +8298,16 @@ def build_additions(text, date, kind, items):
     for item in items:
         if not isinstance(item, dict) or sorted(item) not in (["id", "name", "provider"],
                                                                 ["id", "name", "provider", "usage"],
-                                                                ["id", "name", "provider", "sheet"]):
-            return None, "an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, sheet}"
+                                                                ["id", "name", "provider", "sheet"],
+                                                                ["id", "name", "paid", "provider"],
+                                                                ["id", "name", "paid", "provider", "usage"],
+                                                                ["id", "name", "paid", "provider", "sheet"]):
+            return None, ("an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, "
+                          "sheet}, with a paid reason or none")
+        if "paid" in item and not (isinstance(item["paid"], str) and PAID_REASON.fullmatch(item["paid"])):
+            return None, "an item's paid reason is not one plain line"
+        if "paid" in item and kind != "ready":
+            return None, "a paid addition goes in the ready pull request, and only there"
         if "sheet" in item and not addition_sheet_fits(item["sheet"]):
             return None, "an item's sheet is not a context window, a longest answer or an image flag its catalogue states"
         provider, identifier, name = item["provider"], item["id"], item["name"]
@@ -8277,7 +8316,7 @@ def build_additions(text, date, kind, items):
             return None, "an item names no provider this reads"
         if "usage" in item and not (isinstance(usage, str) and usage in USAGE_MODES):
             return None, "an item's usage is none the template has a mode for"
-        if kind == "ready" and provider not in FREE_CATALOGUES:
+        if kind == "ready" and provider not in FREE_CATALOGUES and "paid" not in item:
             return None, "a ready addition is of a provider whose API states its free tier, and only"
         if not isinstance(identifier, str) or not ADDITION_ID.fullmatch(identifier):
             return None, "an id is not spelt like one"
@@ -8315,7 +8354,9 @@ def build_additions(text, date, kind, items):
             return None, "the credential of the entry %s is declared by no credential_list" % anchor["name"]
         if base is not None and not ADDITION_BASE.fullmatch(base):
             return None, "the api_base of the entry %s is not a plain https address, nor the relay's" % anchor["name"]
-        if kind == "ready" and anchor["commented"]:
+        if "paid" in item and not anchor["commented"]:
+            return None, "a paid addition follows a commented-out entry"
+        if kind == "ready" and anchor["commented"] and "paid" not in item:
             return None, "a ready addition follows an active entry"
         after.setdefault(anchor["last"], []).extend(addition_block(kind, date, item, anchor))
         refusal = slot_refusal(provider, usage)
@@ -8677,9 +8718,14 @@ def propose_additions(text, result, link=None, companions=None):
         return proposals
     read = {report["name"]: report["status"] == "read" for report in result["providers"]}
     ranking = (result.get("rankings") or {"status": "no key"})["status"]
-    proposals["ready"]["complete"] = all(read.get(name) for name in FREE_CATALOGUES) and ranking != "error"
-    proposals["to_verify"]["complete"] = all(read.values())
     entries = addition_entries(text.split("\n")) or []
+    # The ready pull request also carries the new models of the providers recorded as paid, so it is only closed over
+    # "nothing left" once their catalogues were read too.
+    paid_providers = {report["name"] for report in result["providers"]
+                      if paid_reason(report["name"], addition_anchor(entries, report["name"], CHAT))}
+    proposals["ready"]["complete"] = all(read.get(name) for name in (*FREE_CATALOGUES, *paid_providers)) \
+        and ranking != "error"
+    proposals["to_verify"]["complete"] = all(read.values())
     taken = set(WORD.findall(text))
     candidates = {kind: [] for kind in PROPOSAL_KINDS}
     kept = {}
@@ -8714,7 +8760,10 @@ def propose_additions(text, result, link=None, companions=None):
                 if name is None:
                     finding["unproposed"] = "aucun nom libre pour son entrée"
             if name is not None:
-                finding["missing"] = missing_facts(result, report["name"], finding, entries)
+                # A provider whose row says its API has no free tier: the answer is known, and is written as the
+                # entry, commented out and paid, which a person has nothing to decide on.
+                finding["paid"] = paid_reason(report["name"], anchor)
+                finding["missing"] = [] if finding["paid"] else missing_facts(result, report["name"], finding, entries)
                 candidates["to_verify" if finding["missing"] else "ready"].append((report, finding, name))
 
     for kind in PROPOSAL_KINDS:
@@ -8732,6 +8781,8 @@ def propose_additions(text, result, link=None, companions=None):
                     item["usage"] = finding["usage"]
                 elif sheet and addition_sheet_fits(sheet):
                     item["sheet"] = dict(sheet)
+                if finding.get("paid"):
+                    item["paid"] = finding["paid"]
                 items.append(item)
             built, problem = build_additions(text, result["date"], kind, items)
             problem = problem or addition_problem(text, built, items)
@@ -9024,6 +9075,13 @@ ADDITIONS_COMPANIONS_TEXT = (
     "dispense d'en déclarer une : chaque contrôle passe, et ce qui reste à écrire est marqué.")
 
 
+# What the body of the ready pull request says of the models recorded as paid.
+ADDITIONS_PAID_TEXT = ("Les nouveaux modèles d'un fournisseur dont la ligne de `LITELLM_FREE_API_TIER` dit que son API "
+                       "n'a pas d'offre gratuite sont écrits ici directement, commentés et payants, plutôt que "
+                       "proposés « à vérifier » : la réponse est connue d'avance. Le jour où une personne change "
+                       "cette ligne, ses nouveaux modèles sont proposés comme les autres.")
+
+
 def render_additions_body(result, kind, chosen, entries, link=None, carried=(), items=None):
     """The body of one addition pull request, in French: what it is, how to decide, and each model with
     its entry, its figures and places, and, for the one to verify, which fact is missing and how to
@@ -9034,7 +9092,18 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     other = os.environ.get(PROPOSAL_BRANCHES["to_verify" if ready else "ready"])
     branch = os.environ.get(PROPOSAL_BRANCHES[kind])
     run = "à l'exécution du %s%s" % (date, " (%s)" % link if link else "")
-    if ready:
+    # The models of a provider recorded as paid are written commented out, and listed in a section of their own.
+    paid = {item["name"]: item["paid"] for item in items or () if item.get("paid")}
+    paid_chosen = [each for each in chosen if each[2] in paid]
+    chosen = [each for each in chosen if each[2] not in paid]
+    if ready and not chosen:
+        out = ["Ajouts **enregistrés comme payants**, proposés **sans IA** par "
+               "`.github/workflows/LiteLLM_model_drift.yml`, %s. Aucun modèle ci-dessous n'est à décider : le "
+               "fournisseur de chacun n'a pas d'offre gratuite pour son API, ce que dit sa ligne de "
+               "`LITELLM_FREE_API_TIER` dans `check_compose_template.py`, et la règle du dépôt est qu'un modèle "
+               "servi contre de l'argent reste dans le fichier, commenté, avec sa raison. %s" % (
+                   run, ADDITIONS_PAID_TEXT)]
+    elif ready:
         out = ["Ajouts **prêts**, proposés **sans IA** par `.github/workflows/LiteLLM_model_drift.yml`, %s. "
                "Pour chaque modèle ci-dessous, l'exécution tient tout ce qu'il faut pour l'ajouter sans y "
                "réfléchir : sa gratuité, lue dans l'API de son fournisseur (%s), et "
@@ -9052,7 +9121,8 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                "places données plus bas sont des **suggestions, calculées sur le classement actuel, qui est "
                "en cours de révision** : son chiffre est celui d'une seule variante d'effort de "
                "raisonnement, et sa vitesse en jetons par seconde ne dit rien du temps jusqu'à la réponse "
-               "d'un modèle qui raisonne. Rien ne les applique. " + ADDITIONS_COMPANIONS_TEXT]
+               "d'un modèle qui raisonne. Rien ne les applique. " + ADDITIONS_COMPANIONS_TEXT
+               + (" " + ADDITIONS_PAID_TEXT if paid_chosen else "")]
     else:
         out = ["**Brouillon : à ne pas fusionner avant d'avoir fait, pour chaque modèle, les vérifications "
                "listées sous lui.** Ajouts **à vérifier**, proposés **sans IA** par "
@@ -9079,14 +9149,18 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             "",
             "## Décider",
             ""]
-    out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
-               "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
-               "modèle de configuration s'il en devient le premier membre) ; fusionnée sans cela, l'entrée "
-               "s'appelle par son nom." % ("" if ready else "faire ses vérifications, puis, "))
-    out += ["- **Compléter ce qui est marqué** : dans `docs/ROUTING.md`, les cellules « à compléter » de la ligne "
-            "de chaque modèle gardé ; dans `check_compose_template.py`, la ligne de `LITELLM_WINDOW_UNPUBLISHED` d'un "
-            "modèle gardé dont la page du fournisseur donne la fenêtre, à remplacer par `model_info.max_input_tokens` "
-            "dans son entrée ; et, pour un modèle écarté, ses deux lignes avec lui."]
+    if chosen:
+        out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
+                   "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
+                   "modèle de configuration s'il en devient le premier membre) ; fusionnée sans cela, l'entrée "
+                   "s'appelle par son nom." % ("" if ready else "faire ses vérifications, puis, "))
+        out += ["- **Compléter ce qui est marqué** : dans `docs/ROUTING.md`, les cellules « à compléter » de la ligne "
+                "de chaque modèle gardé ; dans `check_compose_template.py`, la ligne de `LITELLM_WINDOW_UNPUBLISHED` d'un "
+                "modèle gardé dont la page du fournisseur donne la fenêtre, à remplacer par `model_info.max_input_tokens` "
+                "dans son entrée ; et, pour un modèle écarté, ses deux lignes avec lui."]
+    else:
+        out += ["- **Rien à décider** : chaque entrée est commentée, sans cascade ni ligne dans `docs/ROUTING.md`, "
+                "et fusionnée telle quelle elle ne change rien de ce que sert la passerelle."]
     out += ["- **Écarter un modèle** : remplacer son entrée et le commentaire au-dessus par une ligne "
             "`# drift-ignore: <fournisseur>/<id> -- <raison>`%s, dans un commit sur cette branche. Une fois "
             "fusionnée, le modèle n'est plus jamais proposé." % (
@@ -9094,7 +9168,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             "- **Fermer sans fusionner ne décide rien** : la pull request revient à l'exécution suivante "
             "avec les modèles que le fichier ne connaît toujours pas.",
             "",
-            "## %s" % ("Modèle proposé" if len(chosen) == 1 else "Modèles proposés"), ""]
+            ] + (["## %s" % ("Modèle proposé" if len(chosen) == 1 else "Modèles proposés"), ""] if chosen else [])
     anchors = {}
     for report, finding, name in chosen:
         provider, identifier = report["name"], finding["id"]
@@ -9179,7 +9253,25 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             out += yaml_fence(['  # drift-ignore: %s -- not free per "%s" (read %s)' % (full, page_name, date)],
                               "  ")
         out.append("")
+    if paid_chosen:
+        out += ["## %s" % ("Modèle enregistré comme payant" if len(paid_chosen) == 1
+                           else "Modèles enregistrés comme payants"), "",
+                "Chacun est écrit **commenté**, sous une raison « not routed » qui cite la ligne de son fournisseur "
+                "dans `LITELLM_FREE_API_TIER`, sans cascade, sans ligne de `docs/ROUTING.md` et sans cellule à compléter.",
+                ""]
+        for report, finding, name in paid_chosen:
+            out.append("- %s → %s : payant, %s" % (
+                code_span(litellm_id(report["name"], finding["id"])[0], 220), code_span(name), paid[name]))
+        out.append("")
     out += list(carried)
+    if not chosen:
+        out += ["## Comment elle évolue", "",
+                "Elle est refaite à chaque exécution depuis `main`, comme celle des modèles prêts qui portent une "
+                "entrée active. Un modèle fusionné, ou écarté par sa ligne `drift-ignore`, n'y revient plus. Le jour "
+                "où une personne change la ligne de ce fournisseur dans `LITELLM_FREE_API_TIER` pour dire que son API "
+                "a une offre gratuite, ses nouveaux modèles sont de nouveau proposés comme n'importe quels autres.",
+                "", PROPOSAL_SIGNATURE]
+        return "\n".join(out)
     ranking = result.get("rankings") or {"status": "no key"}
     out += ["## Classement", ""]
     if ranking["status"] == "read":
@@ -9210,9 +9302,20 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
 
 def render_additions_commit(result, kind, chosen):
     """The commit that carries the proposed entries, in English like every commit here."""
+    paid = [each for each in chosen if each[1].get("paid")]
+    chosen = [each for each in chosen if not each[1].get("paid")]
     identifiers = ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
                             for report, finding, _ in chosen)
     count = count_phrase(len(chosen), "model", "models")
+    if kind == "ready" and not chosen:
+        subject = "Record the new LiteLLM models of providers with no free tier as paid, commented out"
+        found = ("The drift check found on %s %s whose provider's row of LITELLM_FREE_API_TIER says its API has no "
+                 "free tier: %s. Each is added commented out after the last entry of its provider, under a "
+                 "\"not routed\" comment that cites the row, and is in no cascade." % (
+                     result["date"], count_phrase(len(paid), "model", "models"),
+                     ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
+                               for report, finding, _ in paid)))
+        return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped("Nothing merges it but a person.") + "\n"
     if kind == "ready":
         subject = "Propose the new LiteLLM models the drift check knows everything of (#346)"
         found = ("The drift check found on %s %s the model list does not know and of which it holds "
@@ -9223,6 +9326,12 @@ def render_additions_commit(result, kind, chosen):
                  "of its usage, under a comment citing the catalogue and the day, "
                  "at the tail of its router's cascade: the places the pull request suggests are computed on a ranking that is "
                  "under revision." % (result["date"], count, identifiers))
+        if paid:
+            found += (" It also records %s whose provider's row of LITELLM_FREE_API_TIER says its API has no free "
+                      "tier, commented out and in no cascade: %s." % (
+                          count_phrase(len(paid), "model", "models"),
+                          ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
+                                    for report, finding, _ in paid)))
     else:
         subject = "Propose the new LiteLLM models a person has to check before adding (#346)"
         found = ("The drift check found on %s %s the model list does not know and of which at least "
