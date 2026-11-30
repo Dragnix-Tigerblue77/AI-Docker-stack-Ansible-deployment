@@ -1129,6 +1129,10 @@ def builder_scenarios(real, drift):
     add("real template: a commented-out entry this run did not write as uncallable is not re-activated",
         [again("openrouter", "nvidia/nemotron-3.5-rerank-8b:free", "nemotron-3-5-rerank-8b-free", "rerank")],
         "not one this run wrote as uncallable", base=written)
+    by_hand = written.replace(", LiteLLM cannot call it: litellm.image_generation", ", written by hand: litellm.image_generation")
+    add("real template: an entry written commented out by hand, with a blank line above its comment, is not re-activated",
+        [again("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image")], "not one this run wrote as uncallable",
+        base=by_hand)
     add("real template: an entry the template does not hold is not re-activated",
         [again("openrouter", "vendor/none-nine:free", "none-nine-free", "image")], "no commented-out entry of that name", base=written)
     add("real template: a model is not re-activated under another model's name",
@@ -2172,7 +2176,8 @@ ADDITION_MUTATIONS = [
     ("keep a re-activated model to the ready pull request", "item.reactivate !== true || kind !== 'ready'", "item.reactivate !== true"),
     ("keep a re-activated model to its usage",
      "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key))", "false"),
-    ("refuse the re-activation of an entry the template does not hold", "if (old === null) return", "if (false) return"),
+    ("keep a re-activation to the model of its entry", "entry.commented && entry.name === name && entry.fields.model === prefix + id",
+     "entry.commented && entry.name === name"),
     ("write the reason of an uncallable model in the comment above its entry", "if (Object.hasOwn(item, 'uncallable')) note =", "if (false) note ="),
     ("keep a paid addition commented out", "if (Object.hasOwn(item, 'paid') && !anchor.commented)", "if (false)"),
     ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
@@ -2220,7 +2225,7 @@ ADDITION_MUTATIONS = [
     ("give Aion Labs' text models the slot of their own router", "if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;", ""),
     ("write a slot only for an active entry", "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {\n      const refusal",
      "if (true) {\n      const refusal"),
-    ("refuse an id already an entry", "if (known.has(prefix + id))", "if (false)"),
+    ("refuse an id already an entry", "if (old === null && known.has(prefix + id))", "if (false)"),
     ("refuse an id set aside by drift-ignore", "if (ignored.has(`${provider}/${id}`))", "if (false)"),
     ("model an entry on a credential", "!ADDITION_CREDENTIAL.test(credential)", "false"),
     ("model a keyless gateway's entry on a plain marker", "!ADDITION_MARKER.test(key)", "false"),
