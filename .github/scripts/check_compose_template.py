@@ -156,7 +156,8 @@ from jinja2 import Environment, FileSystemLoader, meta
 # file, so that both render it for the same ones.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_LiteLLM_model_drift import (  # noqa: E402
-    HEAD_PLACEHOLDER, KEY_SET_STRENGTH_LIMIT, KeySetRefusal, head_row_text, key_set_plan, provider_name, read_head)
+    HEAD_PLACEHOLDER, KEY_SET_STRENGTH_LIMIT, UNCALLABLE_PAIRS, KeySetRefusal, head_row_text, key_set_plan, provider_name,
+    read_head)
 
 ROLE = Path(__file__).resolve().parents[2]
 
@@ -2888,6 +2889,16 @@ def check_litellm_config(document, keys, failures, free_tier=None):
             )
 
     for entry in entries:
+        mode = mapping(entry, "model_info").get("mode")
+        model = mapping(entry, "litellm_params").get("model")
+        pair = (mode, model.split("/", 1)[0]) if isinstance(model, str) else None
+        if pair in UNCALLABLE_PAIRS:
+            failures.append(
+                f"[{state}] the entry {entry.get('model_name')!r} ({model}) is of a kind LiteLLM cannot call for its "
+                f"provider, and every call to it would answer an error: {UNCALLABLE_PAIRS[pair]}. Comment it out with "
+                "its reason, as the template does for a model not routed to"
+            )
+    for entry in entries:
         parameters = mapping(entry, "litellm_params")
         model = parameters.get("model")
         if mapping(entry, "model_info").get("mode") or not (
@@ -3547,6 +3558,16 @@ def _litellm_document(entries, cascades, aliases):
                             "model_group_alias": aliases,
                             "enable_pre_call_checks": True},
     }
+
+
+def _uncallable_document(model, mode):
+    """A document with one entry of this mode on this model, in no cascade, by its own name alone."""
+    document = _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
+                                  ("a-" + mode, "os.environ/GEMINI_API_KEY", mode)],
+                                 [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
+                                 {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"})
+    document["model_list"][1]["litellm_params"]["model"] = model
+    return document
 
 
 def _keyless_document(gateway="Kilo", **overrides):
@@ -4416,6 +4437,15 @@ LITELLM_CONFIG_CASES = [
                          "model_info": {"mode": mode, "access_groups": ["LLM"]}}]),
        {"Gemini"}, f"makes it a {LITELLM_ACCESS_GROUPS[mode]!r} entry")
       for mode in sorted(LITELLM_UNROUTED_MODES)],
+    ("a rerank entry on OpenRouter, which LiteLLM cannot call",
+     _with_tts(_with_stt(_uncallable_document("openrouter/nvidia/nemotron-3.5-rerank-8b:free", "rerank"), "GEMINI_API_KEY")),
+     {"Gemini"}, "is of a kind LiteLLM cannot call"),
+    ("a rerank entry on Voyage, which LiteLLM calls",
+     _with_tts(_with_stt(_uncallable_document("voyage/rerank-3", "rerank"), "GEMINI_API_KEY")),
+     {"Gemini"}, None),
+    ("an embedding entry on OpenRouter, which LiteLLM calls",
+     _with_tts(_with_stt(_uncallable_document("openrouter/nvidia/nemotron-3.5-embed-1b:free", "embedding"), "GEMINI_API_KEY")),
+     {"Gemini"}, None),
     ("a rerank model served by its own name alone",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                                             ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],

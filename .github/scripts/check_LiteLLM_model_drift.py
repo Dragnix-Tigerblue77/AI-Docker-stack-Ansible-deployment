@@ -1136,6 +1136,18 @@ USAGE_GROUPS = {"transcription": "STT", "speech": "TTS", "embeddings": "Embeddin
                 "decision": "Decisions", "extraction": "Extraction", "realtime": "LLM",
                 "image": "Images", "video": "Videos", "rerank": "Rerank",
                 "moderation": "Moderation", "ocr": "OCR"}
+# The pairs (model_info.mode, provider) that LiteLLM cannot call, kept by hand, each with its reason and the source it
+# was read in. The provider is spelled as this script names its catalogue and as "model:" prefixes it ("openrouter"); one
+# the two spell differently ("voyageai" and "voyage") needs a row in each spelling.
+# A catalogue may list a model of such a kind all the same, and an entry written for it answers an error to every call:
+# no entry of a pair is active in the template ("check_compose_template.py" refuses it), and no pull request of
+# additions proposes one. A row goes the day LiteLLM calls the pair, and a commented-out entry of it comes back then.
+UNCALLABLE_PAIRS = {
+    ("rerank", "openrouter"): (
+        "LiteLLM's rerank has no OpenRouter configuration: get_provider_rerank_config (litellm/utils.py) falls back to "
+        "the Cohere one for a provider it does not name, and the generic branch of litellm/rerank_api/main.py raises "
+        "'Unsupported provider: openrouter' (read 2026-11-29), although OpenRouter has a /api/v1/rerank route"),
+}
 # The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
 # open, which no cascade can replay, and the template's Live API entries are called by their name. Any other typed
 # usage is one it has none for: its entry says so in the pull request, and nothing routes to it.
@@ -1198,7 +1210,9 @@ def servable(provider, usage):
     """Whether the additions pull requests write an entry for a NEW model of this usage: chat, a usage with a
     mode and a group, and the chat-like ones. A model whose kind the run could not tell (a usage it did not
     classify, or a Cloudflare task it does not know) has no entry to write, since it has no mode, and neither has
-    one of UNWRITTEN_USAGES."""
+    one of UNWRITTEN_USAGES, nor a pair of UNCALLABLE_PAIRS, which LiteLLM cannot call."""
+    if (USAGE_MODES.get(usage), provider) in UNCALLABLE_PAIRS:
+        return False
     return usage == CHAT or usage in USAGE_MODES or usage in CHAT_LIKE_USAGES
 
 
@@ -6837,6 +6851,8 @@ def by_hand_text(usage, provider=None):
     """What a NEW model of a usage other than chat gets, in English: an entry the pull requests of additions
     write, or none when the run cannot tell what the model is or its router does not route to its provider."""
     mode = USAGE_MODES.get(usage)
+    if (mode, provider) in UNCALLABLE_PAIRS:
+        return "no entry is written: LiteLLM cannot call this kind of model for this provider (UNCALLABLE_PAIRS)"
     if provider and servable(provider, usage) and slot_refusal(provider, entry_usage(usage)):
         return "its entry is written by hand, with model_info.mode %s, and a slot its router does not route to" % mode
     if mode:
@@ -6852,8 +6868,12 @@ def by_hand_text(usage, provider=None):
     return "its entry is written by hand, the kind of model being unknown"
 
 
-def by_hand_reason(usage):
+def by_hand_reason(usage, provider=None):
     """The same, in French, as the reason no pull request of additions carries such a model."""
+    if (USAGE_MODES.get(usage), provider) in UNCALLABLE_PAIRS:
+        return ("LiteLLM ne sait pas appeler ce type de modèle chez ce fournisseur, donc l'entrée répondrait une erreur "
+                "à chaque appel et n'est pas écrite (`UNCALLABLE_PAIRS` de `check_LiteLLM_model_drift.py`) : %s"
+                % UNCALLABLE_PAIRS[(USAGE_MODES[usage], provider)])
     if usage in UNWRITTEN_USAGES:
         return "c'est %s : l'entrée s'écrit à la main, s'il y a lieu" % UNWRITTEN_USAGES[usage]
     if usage in SPECIALISED_USAGES:
@@ -8670,7 +8690,7 @@ def propose_additions(text, result, link=None, companions=None):
             anchor = addition_anchor(entries, report["name"], finding["usage"])
             name = None
             if not servable(report["name"], finding["usage"]):
-                finding["unproposed"] = by_hand_reason(finding["usage"])
+                finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
             elif not ADDITION_ID.fullmatch(finding["id"]):
                 finding["unproposed"] = "son identifiant n'a pas une forme que le workflow écrit dans le fichier"
             elif anchor is None:
