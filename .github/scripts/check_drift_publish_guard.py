@@ -2194,7 +2194,7 @@ ADDITION_MUTATIONS = [
     ("refuse a provider this does not read", "!Object.hasOwn(ADDITION_PROVIDERS, provider)",
      "!(provider in ADDITION_PROVIDERS)"),
     ("keep a ready addition to a provider whose API states its free tier or whose row says it is paid",
-     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid'))", "if (false)"),
+     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped'))", "if (false)"),
     ("keep a ready addition active", "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid'))", "if (false)"),
     ("keep a paid addition commented out", "if (Object.hasOwn(item, 'paid') && !anchor.commented)", "if (false)"),
     ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
@@ -3207,7 +3207,7 @@ def decisions_scenarios():
     shapes = [("a line that is not the one the script writes", "- [x] Garder `gemini/gemini-9-pro` : x"),
               ("a box without a model", "- [x] **Garder** : x"),
               ("a box of another word", "- [x] **Garder tout** `gemini/gemini-9-pro` : x"),
-              ("a model whose id is spelt with a newline-like", "- [x] **Garder** `gemini/a::b` : x"),
+              ("a model whose id is spelt with a newline-like", "- [x] **Garder** `gemini/a//b` : x"),
               ("an indented box", "  - [x] **Garder** `gemini/gemini-9-pro` : x"),
               ("a provider spelt in capitals", "- [x] **Garder** `Gemini/gemini-9-pro` : x"),
               ("a box inside a sentence", "voir - [x] **Garder** `gemini/gemini-9-pro` : x"),
@@ -3247,8 +3247,8 @@ def decisions_scenarios():
     case("a note of somebody who may not decide, or an id that is no id, is not carried",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by mallory on 2026-11-28: gemini/gemini-9-pro.\n"
-                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a::b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
-                     "  # drift-ignore: groq/a::b -- set aside by a person on 2026-11-27\n"
+                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a//b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
+                     "  # drift-ignore: groq/a//b -- set aside by a person on 2026-11-27\n"
                      "  # drift-ignore: groq/x -- not free\n  # Verified by tigerblue77 on 2026-11-28: gemini/y. \n"))
     case("a box ticked overrides what the branch carried for the same model",
          lambda r: first((decided(r)["decisions"][0] == dict(action="drop", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-29"),

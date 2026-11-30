@@ -5248,8 +5248,8 @@ def run_free_page_cases():
     result, undecided = chat_run(None, SELFTEST_KEYS)
     verify_body = undecided["to_verify"]["body"]
     judged("each model of the pull request to verify carries a box to keep it and a box to set it aside, which the run reads",
-           first_wrong((all("- [ ] **Garder** `%s` : " % each in verify_body and "- [ ] **Écarter** `%s` : " % each in verify_body
-                            for each in (keep_id, drop_id)), "the boxes are not in the body"),
+           first_wrong((all(line in verify_body.split("\n") for each in (keep_id, drop_id)
+                            for line in drift.decision_boxes(*each.split("/", 1))), "the boxes are not in the body"),
                        ("Décisions lues" not in verify_body, "a decision is read where nobody decided")))
     result, _ = chat_run(None, SELFTEST_KEYS)
     both = drift.load_decisions(json.dumps({"decisions": [dict(action="keep", provider="openrouter", id="vendor/epoch-only:free", **day),
