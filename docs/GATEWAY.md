@@ -23,6 +23,7 @@ SPDX-License-Identifier: AGPL-3.0-only
   - [La transcription de la parole : le routeur `Auto-STT`](#la-transcription-de-la-parole--le-routeur-auto-stt)
   - [La synthèse vocale : le routeur `Auto-TTS`](#la-synthèse-vocale--le-routeur-auto-tts)
   - [Décider et extraire : les routeurs `Auto-Decision` et `Auto-Extraction`](#décider-et-extraire--les-routeurs-auto-decision-et-auto-extraction)
+  - [Reclasser : le routeur `Auto-Rerank`](#reclasser--le-routeur-auto-rerank)
   - [Les modèles de jeu de rôle : le routeur `Auto-Fiction` et le groupe `Fiction`](#les-modèles-de-jeu-de-rôle--le-routeur-auto-fiction-et-le-groupe-fiction)
   - [Les capacités sans routeur : ce qui a été lu, et pourquoi rien n'est routé](#les-capacités-sans-routeur--ce-qui-a-été-lu-et-pourquoi-rien-nest-routé)
   - [Les modèles d'embeddings, et pourquoi il n'y a ni routeur ni repli pour eux](#les-modèles-dembeddings-et-pourquoi-il-ny-a-ni-routeur-ni-repli-pour-eux)
@@ -276,7 +277,7 @@ Chaque entrée du `model_list` est dans **un groupe d'accès de type**, écrit d
 | `Decisions` | les modèles de décision de Cloudflare, Clef (`evaluation`), qu'atteint le routeur `Auto-Decision` |
 | `Extraction` | les modèles d'extraction de Cloudflare, Clairic (`extraction`), qu'atteint le routeur `Auto-Extraction` |
 | `Images`, `Videos`, `Moderation`, `OCR` | les types de modèle pour lesquels la passerelle n'a ni routeur ni client (`image_generation`, `video_generation`, `moderation`, `ocr`) : les seules entrées du fichier sont les modèles d'image d'AI Horde, `Images`, appelés par leur nom ; la veille de modèles en écrit une quand le catalogue d'un fournisseur en liste un nouveau, dans aucune cascade, pour qu'une personne la garde ou l'écarte |
-| `Rerank` | les modèles de reclassement (`rerank`), qui rangent des passages selon une question : un modèle de ce type s'appelle par son nom, comme un modèle de vecteurs, jamais par un routeur, car les scores de deux modèles ne sont pas sur la même échelle |
+| `Rerank` | les modèles de reclassement (`rerank`), qui rangent des passages selon une question : qu'atteint le routeur `Auto-Rerank` ; les scores de deux modèles ne sont pas sur la même échelle, donc qui les compare d'un appel à l'autre appelle son modèle par son nom |
 | `Private-Data` | les entrées des fournisseurs auxquels on peut envoyer des données privées, quel que soit leur type (verdict par fournisseur plus bas) |
 | `Public-Data-Only` | toutes les autres : ce que leurs conditions permettent (entraînement, journalisation, relecture humaine, exploitant inconnu, juridiction sans équivalence) ne les rend bonnes que pour des données qu'on accepterait de voir publiées |
 
@@ -611,6 +612,14 @@ curl -s "$GATEWAY/v1/systemone" -H "Authorization: Bearer $KEY" -H "Content-Type
 
 > [!NOTE]
 > **Ce qui n'est pas vérifié** : qu'un routeur à replis s'applique à `/v1/systemone` et à `/v1/extraction` comme au chat est ce que dit la documentation de LiteLLM, lue le 2026-11-23, et les routes demandent une version récente de LiteLLM (l'image n'est pas épinglée). Clairic est en préversion, Clairic Flash en préversion de recherche.
+
+### Reclasser : le routeur `Auto-Rerank`
+
+Le routeur du reclassement, pour `POST /v1/rerank` : on envoie une question et des passages, on reçoit les passages rangés avec un score de pertinence. Il est servi dès que la clé de Voyage AI ou celle d'AxForge est donnée. Sa cascade : `rerank-3` et `rerank-3-lite` de Voyage, dont la page des tarifs donne les 200 millions de jetons gratuits (lue le 2026-11-30), puis `bge-reranker-v2-m3` d'AxForge. Les anciens reclasseurs de Voyage sont payants, sa page disant ne pas leur donner de jetons gratuits : ils sont commentés dans le gabarit.
+
+**Pourquoi un routeur ici et pas pour les embeddings.** Les vecteurs de deux modèles ne se mélangent pas dans une collection. Un reclasseur, lui, n'écrit rien : un appel est servi en entier par un seul modèle, et l'ordre qu'il rend est cohérent quel que soit le membre qui répond. Seuls les scores changent d'échelle d'un modèle à l'autre ; qui les compare d'un appel à l'autre, ou applique un seuil absolu, appelle son modèle par son nom.
+
+**Ce que le code de LiteLLM dit des replis, par type d'appel** (lu le 2026-11-30, dans la dernière version stable) : `arerank`, `aimage_generation`, `atranscription` et `aspeech` passent par la machinerie de repli ; `amoderation` et `_arealtime` sont des plans à `single_attempt`, « no retries and no fallbacks », et ne replient jamais. C'est pourquoi la modération et le temps réel n'ont pas de routeur, quel que soit le nombre de leurs membres. La CI le rappelle : `check_compose_template.py` affiche une `NOTICE` pour tout type de modèle qui a au moins deux entrées gratuites et appelables et ni routeur ni raison écrite dans `LITELLM_KINDS_WITHOUT_ROUTER`.
 
 ### Les modèles de jeu de rôle : le routeur `Auto-Fiction` et le groupe `Fiction`
 

@@ -4966,7 +4966,7 @@ def run_usage_cases():
                 "has none for"),
                ({drift.USAGE_MODES[usage] for usage in drift.USAGE_MODES if usage not in drift.SERVED_USAGES}
                 == compose.LITELLM_UNROUTED_MODES, "the kinds with no router are not LITELLM_UNROUTED_MODES"),
-               ({router: {provider.lower() for provider in providers}
+               ({router: {provider.lower().replace("_", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_MEDIA_ROUTERS.items()}
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router not in compose.LITELLM_KEPT_APART_ROUTERS},
@@ -4976,7 +4976,7 @@ def run_usage_cases():
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router in compose.LITELLM_KEPT_APART_ROUTERS},
                 "ROUTER_PROVIDERS is not LITELLM_KEPT_APART_ROUTERS"),
-               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction")}
+               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank")}
                 == {router: mode for router, (_, mode) in compose.LITELLM_MEDIA_ROUTERS.items()},
                 "ROUTER_OF_USAGE does not send each mode to its router")))
 
@@ -10541,6 +10541,108 @@ def run_addition_companion_cases():
     return failures
 
 
+def paid_template(mistral="MISTRAL_API_KEY", groq="GROQ_API_KEY"):
+    """SELFTEST_TEMPLATE with the entries of Mistral and of Groq commented out and their credentials reading the variables
+    named: the real ones, which LITELLM_FREE_API_TIER has a row for, or the template's own, which it has none for."""
+    text = SELFTEST_TEMPLATE.replace("MISTRAL_API_KEY_SELFTEST", mistral).replace("GROQ_API_KEY_SELFTEST", groq)
+    for name, model, credential in (("large", "mistral/mistral-large-latest", "mistral-selftest"),
+                                    ("fast", "groq/vendor/fast", "groq-selftest")):
+        entry = ("  - model_name: %s\n    litellm_params:\n      model: %s\n      litellm_credential_name: \"%s\"\n"
+                 % (name, model, credential))
+        assert entry in text
+        text = text.replace(entry, "  # Not routed to: selftest.\n" + "".join(
+            "  # " + line[2:] + "\n" if line.startswith("  ") else "  #\n" for line in entry.splitlines()))
+    return text.replace("        - large\n", "")
+
+
+def run_paid_provider_cases():
+    """The new models of a provider whose API has no free tier: written commented out and paid, in the ready pull
+    request, and nowhere else; those of a free provider, and of one with no row, as ever."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    def ids(part):
+        return [(item["provider"], item["id"]) for item in part["items"]]
+
+    paid_row = drift.free_api_tier_table()["MISTRAL_API_KEY"]
+    text = paid_template()
+    result, proposals = proposal_run(text, proposal_answers(text))
+    ready, to_verify = proposals["ready"], proposals["to_verify"]
+    item = next((each for each in ready["items"] if each["id"] == "magistral-9"), {})
+    lines = ready["text"].split("\n")
+    missing = {finding["id"]: finding.get("missing") for report in result["providers"]
+               for finding in report["findings"] if finding["kind"] == "new"}
+    judged("a new model of a provider whose row says no free tier is ready, commented out, with that row as its reason",
+           first_wrong(
+               (("mistral", "magistral-9") in ids(ready) and ("mistral", "magistral-9") not in ids(to_verify),
+                "ready %r, to verify %r" % (ids(ready), ids(to_verify))),
+               (item.get("paid") == "%s (%s)" % (paid_row[1], paid_row[2]), "its reason is %r" % item.get("paid")),
+               (missing["magistral-9"] == [], "it misses %r" % missing["magistral-9"]),
+               ("  # - model_name: magistral-9" in lines and "  - model_name: magistral-9" not in lines,
+                "the entry is not commented out"),
+               (any(line.startswith("  # Not routed to: proposed by the drift run on 2026-01-01, paid: ") and paid_row[2] in line
+                    for line in lines), "its comment does not say it is paid, with the row's page and day"),
+               (not any(line.strip() == "- magistral-9" for line in lines), "it has a slot in a cascade"),
+               (ready["complete"], "the ready pull request is incomplete")))
+    body = ready["body"]
+    section = body.split("## Modèle enregistré comme payant")[-1].split("\n## ")[0] if (
+        "## Modèle enregistré comme payant" in body) else ""
+    judged("the body lists each paid model on one line under a heading of its own",
+           first_wrong(
+               ("## Modèle enregistré comme payant" in body, "no heading"),
+               (len([line for line in section.split("\n") if line.startswith("- ")]) == 1, "not one line per model"),
+               ("`mistral/magistral-9`" in section and paid_row[2] in section, "the line does not name the model and the row"),
+               ("### `mistral/magistral-9`" not in body, "the model also has a section as a proposed one"),
+               ("Rien à décider" not in body, "a body with free models says there is nothing to decide")))
+    judged("the commit message says what it records as paid",
+           first_wrong(("mistral/magistral-9" in ready["commit"] and "has no free tier" in " ".join(ready["commit"].split()),
+                        ready["commit"])))
+    judged("a model of a free provider whose entries are commented out is proposed to verify, as ever",
+           first_wrong((("groq", "vendor/quick") in ids(to_verify) and ("groq", "vendor/quick") not in ids(ready),
+                        "groq: ready %r, to verify %r" % (ids(ready), ids(to_verify))),
+                       (not any("paid" in each for each in to_verify["items"]), "a free provider's item is paid")))
+    plain = paid_template("MISTRAL_API_KEY_SELFTEST", "GROQ_API_KEY_SELFTEST")
+    unrowed, unrowed_proposals = proposal_run(plain, proposal_answers(plain))
+    judged("a model of a provider with no row is proposed to verify, as ever: a person is asked",
+           first_wrong((("mistral", "magistral-9") in ids(unrowed_proposals["to_verify"])
+                        and ("mistral", "magistral-9") not in ids(unrowed_proposals["ready"]),
+                        "ready %r, to verify %r" % (ids(unrowed_proposals["ready"]), ids(unrowed_proposals["to_verify"]))),
+                       (not any("paid" in each for kind in ("ready", "to_verify") for each in unrowed_proposals[kind]["items"]),
+                        "an item is paid")))
+    real = drift.free_api_tier_table
+    try:
+        drift.free_api_tier_table = lambda: dict(real(), MISTRAL_API_KEY=(True, "free again", "a page, 2026-12-01"))
+        _, freed = proposal_run(text, proposal_answers(text))
+    finally:
+        drift.free_api_tier_table = real
+    judged("the day its row says free, a provider's new models are proposed to verify again",
+           first_wrong((("mistral", "magistral-9") in ids(freed["to_verify"]) and ("mistral", "magistral-9") not in ids(freed["ready"]),
+                        "ready %r, to verify %r" % (ids(freed["ready"]), ids(freed["to_verify"])))))
+    _, unread = proposal_run(text, proposal_answers(text), dict(RANKING_KEYS, MODEL_DRIFT_MISTRAL_API_KEY=""))
+    judged("the ready pull request is not complete while the catalogue of a paid provider it carries is unread",
+           first_wrong((not unread["ready"]["complete"], "complete although Mistral was not read")))
+    alone = dict(answers_listing(text), rankings=proposal_answers(text)["rankings"])
+    alone["mistral"]["data"].append({"id": "magistral-9", "capabilities": {"completion_chat": True}})
+    _, lone = proposal_run(text, alone)
+    judged("a pull request with paid models alone has nothing to decide, and no ranking to show",
+           first_wrong((ids(lone["ready"]) == [("mistral", "magistral-9")] and ids(lone["to_verify"]) == [],
+                        "ready %r, to verify %r" % (ids(lone["ready"]), ids(lone["to_verify"]))),
+                       ("Rien à décider" in lone["ready"]["body"] and "## Classement" not in lone["ready"]["body"],
+                        "the body asks for a decision or shows a ranking"),
+                       (lone["ready"]["commit"].startswith("Record the new LiteLLM models"), lone["ready"]["commit"][:80])))
+    return failures
+
+
 PARTS = 4
 
 # What a part runs is a list of units, each a group of the table above or a deletion from the real
@@ -10687,6 +10789,7 @@ def run_pool_cases():
 # counted, with its weight added here.
 GROUPS_OF_THE_PARTS = (
     (
+        run_paid_provider_cases,
         run_coverage_cases,
         run_online_apply_cases,
         run_vercel_page_cases,

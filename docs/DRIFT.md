@@ -258,7 +258,17 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   qui n'est pas du chat, qu'aucun classement ne mesure, est prêt quand l'API de son fournisseur dit sa
   gratuité et que le fichier sert déjà cet usage chez le même fournisseur (une entrée du même `mode`),
   ce qui montre que LiteLLM a la route sous ce préfixe. Un fournisseur dont la gratuité deviendrait
-  lisible dans son API y arriverait sans que la règle change ;
+  lisible dans son API y arriverait sans que la règle change. Y vont aussi, **enregistrés comme payants**, les
+  nouveaux modèles d'un fournisseur dont la ligne de `LITELLM_FREE_API_TIER` (dans `check_compose_template.py`) dit
+  que son API n'a pas d'offre gratuite, quand le fichier n'a de lui que des entrées commentées (aujourd'hui Mistral
+  et DeepSeek) : la réponse est connue d'avance, donc l'entrée est écrite directement **commentée**, sous une raison
+  « not routed » qui reprend la raison, la page et le jour de cette ligne, sans cascade, sans ligne de
+  `docs/ROUTING.md` et sans cellule à compléter. Le corps les liste à raison d'une ligne par modèle, sous un titre à
+  part. La ligne est lue par le script en important `check_compose_template.py` à la demande, et le job qui écrit ne
+  reçoit que le texte de la raison, qu'il borne (une ligne d'ASCII imprimable, sans accolade) : il ne peut écrire un
+  modèle payant qu'en commentaire. Le jour où une personne change la ligne du fournisseur pour dire que son API a une
+  offre gratuite, ses nouveaux modèles sont de nouveau proposés comme les autres. Un fournisseur sans ligne, ou dont
+  le fichier a une entrée active, reste proposé « à vérifier » : c'est alors à une personne de répondre ;
 - **`claude/LiteLLM-model-additions-to-verify`, les modèles à vérifier, en brouillon** : tous ceux à qui
   il manque au moins une de ces informations, quel que soit leur fournisseur -- une gratuité que l'API
   ne dit pas (tous les fournisseurs autres qu'OpenRouter aujourd'hui), aucun chiffre du classement, un
@@ -283,7 +293,7 @@ commentée, avec une raison provisoire, chez un fournisseur qui n'a aucune entr�
 active d'un usage qui a un routeur est mise en **queue** de la cascade de ce routeur, sous la condition
 de la clé de son fournisseur, puisqu'une telle entrée est toujours dans une cascade : `Auto-Flash-Lite`,
 le routeur sans plancher, pour le texte (`Auto-Fiction` pour Aion Labs, `Auto-Paid` pour Anthropic), `Auto-TTS`, `Auto-STT`,
-`Auto-Decision` ou `Auto-Extraction` pour la voix, la transcription, les décisions et l'extraction. Une entrée
+`Auto-Decision`, `Auto-Extraction` ou `Auto-Rerank` pour la voix, la transcription, les décisions, l'extraction et le reclassement. Une entrée
 de texte porte la fiche que le catalogue de son fournisseur donne (`model_info.max_input_tokens`,
 `max_output_tokens`, `supports_vision`, et seulement ce qu'il en donne). Pour que chaque contrôle de la pull request
 passe, le commit écrit aussi, à côté du modèle de configuration, la ligne de chaque membre de `Auto-Flash-Lite`,
