@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+name: Node crash diagnosis
+
+# TEMPORARY. Measures how often the guard selftest's "node -e" dies on each Node, to tell a defect of
+# the runtime from one of this repository. It is no required check and no job of "ansible-ci.yml", so
+# the ruleset is untouched; it is removed before the pull request that carries it is ready.
+
+on:
+  push:
+    branches: [claude/node-crash-diagnosis]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Selftest x runs on ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: node 26.13.1
+            node: "26.13.1"
+            options: ""
+          - label: node 24
+            node: "24"
+            options: ""
+          - label: node 26.13.1 jitless
+            node: "26.13.1"
+            options: "--jitless"
+    env:
+      RUNS: "16"
+      PARALLEL: "4"
+      NODE_OPTIONS: ${{ matrix.options }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Show the runtime
+        run: |
+          node --version
+          node -p "process.versions.v8 + ' ' + process.report.getReport().header.glibcVersionRuntime"
+          echo "image: $ImageOS $ImageVersion"
+      - name: Run the selftest many times
+        run: |
+          mkdir -p runs
+          seq 1 "$RUNS" | xargs -P "$PARALLEL" -I{} sh -c \
+            'python3 .github/scripts/check_drift_publish_guard.py --selftest > runs/{}.log 2>&1; echo $? > runs/{}.rc'
+      - name: Count the failures and their messages
+        if: always()
+        run: |
+          total=$(ls runs/*.rc | wc -l)
+          failed=$(grep -L '^0$' runs/*.rc | wc -l)
+          echo "runs: $total, failed: $failed"
+          echo "== distinct messages after 'node failed:'"
+          grep -h -A3 'node failed:' runs/*.log | grep -v 'node failed:' | grep -v '^--$' | sort | uniq -c | sort -rn
+          echo "== every failure, whole"
+          for f in runs/*.log; do
+            if ! grep -q '^0$' "${f%.log}.rc"; then echo "--- $f"; grep -B2 -A12 'node failed:' "$f" | cut -c1-400; fi
+          done
