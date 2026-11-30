@@ -808,10 +808,11 @@ would then say nothing.
   "0", Kilo's "isFree", Requesty's two prices at 0, "availableToFreeTier" on Vercel's page, the Free plan's "freeRows"
   of Groq's rate-limits page, whose row also gives the limits the entry carries, and "Free" in both price columns of
   Z AI's pricing page; FREE_LISTED names the two providers whose page says it model by model), and, for a model that
-  is no chat one, a route the file serves already. A provider whose free tier becomes machine-readable is added to
+  is no chat one, a route the file serves already, or one LiteLLM's own dispatch has a handler of its own for (see
+  LiteLLMLookup; a refusal sets the model aside instead). A provider whose free tier becomes machine-readable is added to
   FREE_CATALOGUES, and nothing else changes;
 * "to_verify", opened as a draft: a model of which at least one of those facts is missing
-  (missing_facts: a free tier neither the API nor a page states, no route, or neither ranking read). Its body says, for each model, which
+  (missing_facts: a free tier neither the API nor a page states, no route that the file or LiteLLM's dispatch shows, or neither ranking read). Its body says, for each model, which
   fact is missing and how to get it: for a free tier, the page to open and what to look for on it
   (FREE_TIER_CHECKS, held to PRICING_PAGES by the selftest), the comment with its date to write above
   the entry, and the "drift-ignore" line that sets the model aside if the answer is no; for the
@@ -1044,6 +1045,7 @@ import json
 import os
 import re
 import statistics
+import subprocess
 import sys
 import textwrap
 import traceback
@@ -1157,6 +1159,122 @@ UNCALLABLE_PAIRS = {
         "the Cohere one for a provider it does not name, and the generic branch of litellm/rerank_api/main.py raises "
         "'Unsupported provider: openrouter' (read 2026-11-29), although OpenRouter has a /api/v1/rerank route"),
 }
+# The call types whose route under a provider's prefix LiteLLM's own dispatch can be asked, each with the function of
+# LiteLLM that dispatches it, which the report names. The question is put by LiteLLM_dispatch_probe.py, which runs under
+# the interpreter that has LiteLLM installed, with no key and every way out of the process shut; its docstring says how a
+# verdict is made and why a provider LiteLLM serves through its generic client is neither a yes nor a no. A usage that is
+# not here (moderation, whose every provider the generic client serves; video; a live session) has no lookup, and the
+# route of a model of it stays to be verified.
+LITELLM_DISPATCH = {"rerank": "litellm.rerank", "embeddings": "litellm.embedding",
+                    "transcription": "litellm.transcription", "speech": "litellm.speech",
+                    "image": "litellm.image_generation", "ocr": "litellm.ocr"}
+LITELLM_PROBE = Path(__file__).resolve().parent / "LiteLLM_dispatch_probe.py"
+# A cap on the probe, which imports a large package and drives HTTP clients whose every connection it has shut: it is
+# there for the day one of them waits for ever, not as a budget.
+LITELLM_PROBE_TIMEOUT = 300
+# What the probe may see of the environment: no key of this run, the local copy of LiteLLM's price map so that it fetches
+# nothing, and a proxy that refuses every connection for a client that would bypass the shut socket.
+LITELLM_PROBE_ENVIRONMENT = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LITELLM_LOCAL_MODEL_COST_MAP": "True",
+                             "HTTP_PROXY": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9"}
+# The lookup of this run, set by main() when the run was given an interpreter with LiteLLM: None means no lookup was
+# made, and every route stays to be verified.
+ROUTE_LOOKUP = None
+
+
+def litellm_prefix(provider):
+    """The prefix LiteLLM's dispatch sees for this provider's entries: the one "model:" starts with, "openai" for a provider
+    reached through an OpenAI-compatible base."""
+    return litellm_id(provider, "model")[0].split("/")[0]
+
+
+class LiteLLMLookup:
+    """What LiteLLM's dispatch says of each (usage, prefix): "supported", "unsupported" or "unknown", from the version of
+    LiteLLM named in "version". A lookup that failed carries "error" instead and answers nothing. It is built from the
+    probe's answers by read(), and by hand in the selftest, which is why the answers are an argument."""
+
+    def __init__(self, answers, version, error=None):
+        self.answers = dict(answers)
+        self.version = version
+        self.error = error
+
+    @classmethod
+    def read(cls, python, run=subprocess.run):
+        """The lookup that "python", an interpreter with LiteLLM installed, gives, or one with the reason it gave none. "run"
+        is subprocess.run, and what the selftest replaces."""
+        pairs = [[usage, prefix] for usage in LITELLM_DISPATCH
+                 for prefix in sorted({litellm_prefix(provider) for provider in PROVIDER_LABELS})]
+        try:
+            done = run([python, "-I", str(LITELLM_PROBE)], input=json.dumps(pairs), env=dict(LITELLM_PROBE_ENVIRONMENT),
+                       capture_output=True, text=True, timeout=LITELLM_PROBE_TIMEOUT)
+        except (OSError, subprocess.SubprocessError) as error:
+            return cls({}, None, "le sondage de LiteLLM n'a pas pu tourner (%s)" % error.__class__.__name__)
+        if done.returncode != 0:
+            return cls({}, None, "le sondage de LiteLLM s'est arrêté avec le code %d" % done.returncode)
+        try:
+            said = json.loads(done.stdout)
+            version, canaries, answers = said["version"], said["canaries"], said["answers"]
+            if not (isinstance(version, str) and isinstance(canaries, bool) and isinstance(answers, dict)):
+                raise ValueError
+            table = {}
+            for key, verdict in answers.items():
+                usage, prefix = key.split(" ", 1)
+                if verdict not in ("supported", "unsupported", "unknown"):
+                    raise ValueError
+                table[(usage, prefix)] = verdict
+        except (ValueError, KeyError, TypeError):
+            return cls({}, None, "la réponse du sondage de LiteLLM ne se lit pas")
+        if not canaries:
+            return cls({}, version, "LiteLLM %s ne répond plus comme les deux cas témoins du sondage le savent : aucune de "
+                                    "ses réponses n'est prise" % version)
+        return cls(table, version)
+
+    def verdict(self, usage, provider):
+        """"supported" or "unsupported" for this usage under this provider, or None where LiteLLM's dispatch does not say:
+        a usage with no lookup, a provider it serves through its generic client, or a lookup that failed."""
+        if self.error or usage not in LITELLM_DISPATCH:
+            return None
+        verdict = self.answers.get((usage, litellm_prefix(provider)))
+        return verdict if verdict in ("supported", "unsupported") else None
+
+
+def litellm_report_line(state):
+    """One line, in French, on what the run read of LiteLLM's dispatch: the version and the call types asked, or why nothing
+    was, which leaves the route of every non-chat model to be verified."""
+    if state.get("error"):
+        return ("Routes de LiteLLM : **non lues** à cette exécution (%s), donc la route de chaque nouveau modèle qui n'est "
+                "pas du chat reste à vérifier." % state["error"])
+    return ("Routes de LiteLLM : lues dans le code de LiteLLM %s, sans IA, pour %s ; les autres types de modèle "
+            "(modération, vidéo, session en direct) n'ont pas de recherche et restent à vérifier."
+            % (state["version"], ", ".join("`%s` (`%s`)" % pair for pair in LITELLM_DISPATCH.items())))
+
+
+def route_lookup(lookup=None):
+    """The lookup a call uses: the one it is given, or this run's."""
+    return ROUTE_LOOKUP if lookup is None else lookup
+
+
+def litellm_verdict(provider, usage, entries, lookup=None):
+    """"supported" or "unsupported" for a NEW model of this usage under this provider where the file does not already
+    serve the usage through it, and LiteLLM's dispatch says; None otherwise, which leaves the route to be verified."""
+    lookup = route_lookup(lookup)
+    if lookup is None or usage not in LITELLM_DISPATCH or route_known(entries, provider, usage):
+        return None
+    return lookup.verdict(usage, provider)
+
+
+def litellm_source(lookup, usage):
+    """Where a verdict was read, in French, for the sentences that carry one."""
+    return "`%s` de LiteLLM %s" % (LITELLM_DISPATCH[usage], lookup.version)
+
+
+def litellm_refusal(provider, usage, entries, lookup=None):
+    """Why a NEW model is set aside because LiteLLM's dispatch refuses its usage under its provider, in French, or None. It is
+    a fact the run read and no decision of a person: the entry would answer an error to every call."""
+    if litellm_verdict(provider, usage, entries, lookup) != "unsupported":
+        return None
+    return ("LiteLLM ne sait pas appeler ce type de modèle chez ce fournisseur (%s refuse le préfixe `%s`), donc l'entrée "
+            "répondrait une erreur à chaque appel et n'est pas écrite : le modèle est écarté sans rien à vérifier"
+            % (litellm_source(route_lookup(lookup), usage), litellm_prefix(provider)))
 # The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
 # open, which no cascade can replay, and the template's Live API entries are called by their name. Any other typed
 # usage is one it has none for: its entry says so in the pull request, and nothing routes to it.
@@ -7492,6 +7610,8 @@ def summary_body(result, config_name, link, snippets):
     run = "Exécution du %s" % result["date"]
     out.append(run + (" : %s" % link if link else "") + ".")
     out.append("")
+    if result.get("litellm_routes"):
+        out += [litellm_report_line(result["litellm_routes"]), ""]
 
     if result["unreadable"]:
         out += ["## Fichier illisible", ""]
@@ -8794,10 +8914,10 @@ def is_unmeasured(result, provider, identifier):
             and epoch_figure(result.get("epoch"), identifier) is None)
 
 
-def missing_facts(result, provider, finding, entries=()):
+def missing_facts(result, provider, finding, entries=(), lookup=None):
     """[(what, sentence)] of what the run does not know of a NEW model, in French. A model is ready when it knows its free
     tier, from its provider's own page or API, and, for a model that is no chat one, a route: the file already serves the
-    usage through the provider. A kind with no router is no obstacle, since a free model that can be called is taken
+    usage through the provider, or LiteLLM's own dispatch has a handler for it under the provider's prefix. A kind with no router is no obstacle, since a free model that can be called is taken
     and called by name. A chat model needs no figure: one of Artificial Analysis or of Epoch AI places it, and without
     either it goes to the tail of the free members of its router, not measured. All it needs is that one of the two
     sources was read, so that "not measured" is what the sources say and not a failed read."""
@@ -8807,7 +8927,8 @@ def missing_facts(result, provider, finding, entries=()):
                         if provider not in FREE_LISTED else
                         "sa gratuité se lit sur la page de %s, qui ne le liste pas gratuit" % PROVIDER_LABELS[provider]))
     if entry_usage(finding["usage"]) != CHAT:
-        if not route_known(entries, provider, finding["usage"]):
+        if not route_known(entries, provider, finding["usage"]) and litellm_verdict(
+                provider, finding["usage"], entries, lookup) != "supported":
             missing.append(("route", "le fichier ne sert encore l'usage `%s` par aucune entrée de %s : rien ne montre "
                             "que LiteLLM le route sous ce préfixe" % (finding["usage"], PROVIDER_LABELS[provider])))
         return missing
@@ -8842,7 +8963,7 @@ def companions_for(arguments):
     return ROUTING.read_bytes().decode("utf-8"), COMPOSE_CHECK.read_bytes().decode("utf-8")
 
 
-def propose_additions(text, result, link=None, companions=None):
+def propose_additions(text, result, link=None, companions=None, lookup=None):
     """{kind: {"complete", "items", "text", "body", "commit"}} for the two
     addition pull requests, every NEW finding being marked "proposed" (the kind that carries it) or
     "unproposed" (why not, in French, which the summary and the pull request of the models to verify
@@ -8852,7 +8973,9 @@ def propose_additions(text, result, link=None, companions=None):
     "companions", the texts of docs/ROUTING.md and check_compose_template.py that hold the repository's template, each
     kind also gets the two as its pull request writes them beside the template ("routing", "compose"), read back by
     the check of the document, and a text model of a provider that check requires a length of the answer of
-    (SHORT_DEFAULT_ANSWER_PROVIDERS) is left to a person, no catalogue stating one."""
+    (SHORT_DEFAULT_ANSWER_PROVIDERS) is left to a person, no catalogue stating one. With "lookup" (by default this run's
+    ROUTE_LOOKUP), what LiteLLM's own dispatch says of a kind of model under its provider settles its route: a handler of
+    its own makes the model ready, and a refusal sets it aside as one of UNCALLABLE_PAIRS would."""
     proposals = {kind: {"complete": False, "items": []} for kind in PROPOSAL_KINDS}
     if result["unreadable"]:
         return proposals
@@ -8875,8 +8998,12 @@ def propose_additions(text, result, link=None, companions=None):
                 continue
             anchor = addition_anchor(entries, report["name"], finding["usage"])
             name = None
+            refusal = litellm_refusal(report["name"], finding["usage"], entries, lookup)
             if not servable(report["name"], finding["usage"]):
                 finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
+            elif refusal:
+                finding["unproposed"] = refusal
+                finding["set_aside"] = True
             elif not ADDITION_ID.fullmatch(finding["id"]):
                 finding["unproposed"] = "son identifiant n'a pas une forme que le workflow écrit dans le fichier"
             elif anchor is None:
@@ -8903,7 +9030,10 @@ def propose_additions(text, result, link=None, companions=None):
                 # A provider whose row says its API has no free tier: the answer is known, and is written as the
                 # entry, commented out and paid, which a person has nothing to decide on.
                 finding["paid"] = paid_reason(report["name"], anchor)
-                finding["missing"] = [] if finding["paid"] else missing_facts(result, report["name"], finding, entries)
+                finding["missing"] = [] if finding["paid"] else missing_facts(result, report["name"], finding, entries, lookup)
+                if (not finding["missing"] and not finding["paid"]
+                        and litellm_verdict(report["name"], finding["usage"], entries, lookup) == "supported"):
+                    finding["route_by"] = litellm_source(route_lookup(lookup), finding["usage"])
                 # A chat model no ranking measures for certain is not held back: it goes to the tail of the free members.
                 finding["unmeasured"] = bool(not finding["missing"] and not finding["paid"]
                                              and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]))
@@ -9205,9 +9335,10 @@ def yaml_fence(lines, indent=""):
 MISSING_HOWTO = {
     "ranking": "attendre l'exécution suivante, qui lit l'un des deux (Artificial Analysis, <%s>, ou Epoch AI) ; sans "
                "chiffre sûr d'aucun des deux, le modèle est écrit « non mesuré », en queue des membres gratuits" % RANKING_SITE,
-    "route": "la fusion ne suffit pas à le savoir : appeler le modèle par son nom depuis la passerelle une fois "
-             "l'entrée fusionnée, ou lire la documentation de LiteLLM pour ce fournisseur et cet usage ; si la "
-             "route n'existe pas, supprimer l'entrée et écrire la ligne `drift-ignore` ci-dessous",
+    "route": "la recherche dans le code de LiteLLM n'a pas tranché (type de modèle sans recherche, fournisseur servi par son "
+             "client générique, ou LiteLLM non lu à cette exécution, ce que dit le début du rapport) : appeler le modèle par son "
+             "nom depuis la passerelle une fois l'entrée fusionnée, ou lire la documentation de LiteLLM pour ce fournisseur et "
+             "cet usage ; si la route n'existe pas, supprimer l'entrée et écrire la ligne `drift-ignore` ci-dessous",
 }
 
 
@@ -9269,7 +9400,8 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                "Pour chaque modèle ci-dessous, l'exécution tient tout ce qu'il faut pour l'ajouter sans y "
                "réfléchir : sa gratuité, lue dans l'API de son fournisseur ou sur sa page (%s) ; pour un modèle "
                "qui n'est pas du chat (embeddings, voix, transcription, décisions, extraction, modération et les autres types), une route déjà servie par "
-               "le fichier chez le même fournisseur, un type sans routeur n'étant pas un obstacle (l'entrée s'appelle par son "
+               "le fichier chez le même fournisseur ou un traitement propre que le code de LiteLLM a pour ce type chez lui (lu à "
+               "l'exécution, voir plus bas), un type sans routeur n'étant pas un obstacle (l'entrée s'appelle par son "
                "nom, hors de toute cascade). Pour un modèle de chat, aucun chiffre n'est exigé : un chiffre d'Artificial Analysis ou "
                "l'indice d'Epoch AI, rapproché de façon sûr (son identifiant, sans `:free`, s'écrit à la casse et à la ponctuation près comme "
                "le slug ou le nom d'une seule entrée du classement, sans marque de variante entre parenthèses, ou comme le nom d'une seule entrée "
@@ -9364,6 +9496,9 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             out += ["Usage : `%s`, écrit comme une entrée de chat, LiteLLM le servant par sa route de chat." % usage, ""]
         if ready:
             out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
+            if finding.get("route_by"):
+                out.append("- Route : %s a un traitement propre à ce type de modèle sous le préfixe `%s`, lu à cette "
+                           "exécution sans IA." % (finding["route_by"], litellm_prefix(provider)))
             out += [line if line.startswith("  - ") else "- " + line for line in placing]
             out.append("")
             continue
@@ -9775,6 +9910,10 @@ def main(argv=None, opener=urllib_opener, environment=None):
                              "the figures of its entries")
     parser.add_argument("--config", metavar="PATH", default=str(CONFIG),
                         help="the LiteLLM configuration to read (default: %(default)s)")
+    parser.add_argument("--litellm-python", metavar="PATH",
+                        help="an interpreter that has LiteLLM installed: it is asked, with no key, which kinds of model "
+                             "LiteLLM's own dispatch routes under each provider's prefix, which settles the route of a "
+                             "new model that is not a chat one. Without it every such route stays to be verified")
     parser.add_argument("--contracts", metavar="PATH",
                         help="the router contracts to read, by default the repository's own when "
                              "--config is the repository's template, and none for another one")
@@ -9836,6 +9975,11 @@ def main(argv=None, opener=urllib_opener, environment=None):
 
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     result = run_online(text, environment, opener, today)
+    global ROUTE_LOOKUP
+    ROUTE_LOOKUP = LiteLLMLookup.read(arguments.litellm_python) if arguments.litellm_python else None
+    result["litellm_routes"] = {"version": ROUTE_LOOKUP.version if ROUTE_LOOKUP else None,
+                                "error": ("aucun interpréteur avec LiteLLM n'a été donné" if ROUTE_LOOKUP is None
+                                          else ROUTE_LOOKUP.error)}
     contracts_file = contracts_file_for(arguments)
     # The archive of Epoch AI is read only where the contracts are, and after the ranking they stand on:
     # a run that has no section of contracts has no use for it.

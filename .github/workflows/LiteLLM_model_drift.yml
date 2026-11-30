@@ -521,6 +521,26 @@ jobs:
       - name: Install PyYAML and Jinja2
         run: pip install "$(grep -E '^PyYAML==' requirements.txt)" "$(grep -E '^Jinja2==' requirements.txt)"
 
+      # LiteLLM, so that the script can ask its own dispatch which kinds of model it routes under a provider's
+      # prefix (embeddings, transcription, speech, images, OCR, reranking), which settles the route of a new model
+      # that is no chat one instead of leaving it to a person. The latest release PyPI gives, pre-releases left out,
+      # since the gateway's image is pulled with no tag and runs the same: the script names the version it read.
+      # It goes into a virtual environment of its own and is never imported by the script that holds the keys: that
+      # script starts it as a subprocess with no key in its environment and every connection shut (see the docstring
+      # of LiteLLM_dispatch_probe.py). This step holds no key either. A failure here costs the answers and not the
+      # run: the routes of the new models then stay to be verified, as they were, and the report says so. The cap is
+      # on the download, the one thing in this step that can wait for ever.
+      - name: Install LiteLLM, to ask which kinds of model it routes
+        id: litellm
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          started=$SECONDS
+          python3 -m venv "$RUNNER_TEMP/litellm"
+          "$RUNNER_TEMP/litellm/bin/pip" install --quiet --disable-pip-version-check litellm
+          "$RUNNER_TEMP/litellm/bin/python" -I -c 'import importlib.metadata as m; print("LiteLLM", m.version("litellm"))'
+          echo "Installed in $((SECONDS - started)) s, $(du -sm "$RUNNER_TEMP/litellm" | cut -f1) MB, $("$RUNNER_TEMP/litellm/bin/pip" list --disable-pip-version-check 2>/dev/null | tail -n +3 | wc -l) packages."
+
       # 0 no drift, 1 drift, 2 a provider could not be read: the next job handles all three, so
       # none of them fails this step. Anything else is a crash, and this step fails on it: the
       # script gives a crash a status of its own (70) because an uncaught exception would exit 1,
@@ -535,12 +555,14 @@ jobs:
       # of, built on it too,
       # "--summary" the whole report, which goes to the run's summary, and "--unreadable" the
       # catalogues it could not read, or no file when the model list itself could not be read. All
-      # of it goes to one directory, which is what the next job receives.
+      # of it goes to one directory, which is what the next job receives. "--litellm-python" is the
+      # interpreter of the step above, given only when that step succeeded.
       - name: Compare the model list with every provider's catalogue, and delete what they retired
         id: drift
         env:
           ATTEMPT: ${{ needs.gate.outputs.attempt }}
           EVENT: ${{ github.event_name }}
+          LITELLM_INSTALLED: ${{ steps.litellm.outcome }}
           MODEL_DRIFT_GEMINI_API_KEY: ${{ secrets.MODEL_DRIFT_GEMINI_API_KEY }}
           MODEL_DRIFT_GROQ_API_KEY: ${{ secrets.MODEL_DRIFT_GROQ_API_KEY }}
           MODEL_DRIFT_MISTRAL_API_KEY: ${{ secrets.MODEL_DRIFT_MISTRAL_API_KEY }}
@@ -556,7 +578,11 @@ jobs:
           mkdir -p "$out"
           status=0
           started=$SECONDS
-          python3 .github/scripts/check_LiteLLM_model_drift.py --online --apply \
+          litellm=()
+          if [ "$LITELLM_INSTALLED" = success ]; then
+            litellm=(--litellm-python "$RUNNER_TEMP/litellm/bin/python")
+          fi
+          python3 .github/scripts/check_LiteLLM_model_drift.py --online --apply "${litellm[@]}" \
             --summary "$out/summary.md" \
             --unreadable "$out/unreadable.txt" \
             --pr-body "$out/pull_request.md" \

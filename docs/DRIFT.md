@@ -23,6 +23,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [Ce qui s'ajoute : deux pull requests](#ce-qui-sajoute--deux-pull-requests)
 - [Les fiches qui diffèrent du catalogue](#les-fiches-qui-diffèrent-du-catalogue)
 - [Le classement des nouveaux modèles](#le-classement-des-nouveaux-modèles)
+- [La route d'un modèle hors chat](#la-route-dun-modèle-hors-chat)
 - [Les contrats par routeur](#les-contrats-par-routeur)
 - [Réglages et secrets à prévoir](#réglages-et-secrets-à-prévoir)
 - [Les catalogues lus](#les-catalogues-lus)
@@ -256,7 +257,8 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   (`freeRows`) de la page des limites de Groq, dont la ligne donne aussi les `rpm`, `tpm`, `rpd` et `tpd` que l'entrée écrit, et
   les modèles dont la page des prix de Z AI dit « Free » en entrée comme en sortie), et, **hors chat**, une
   route que le fichier sert déjà chez le même fournisseur (une entrée du même `mode`), ce qui montre que
-  LiteLLM la connaît sous ce préfixe. Un type de modèle que la passerelle n'a aucun routeur pour
+  LiteLLM la connaît sous ce préfixe, ou que le code de LiteLLM lui-même a un traitement propre pour ce type chez ce
+  fournisseur (voir « La route d'un modèle hors chat » plus bas). Un type de modèle que la passerelle n'a aucun routeur pour
   (image, vidéo, modération, OCR) n'est plus un obstacle : un modèle gratuit qui s'appelle est pris, que l'un
   de ses clients s'en serve ou non, et son entrée est écrite avec le `mode` de LiteLLM pour ce type et un
   groupe nommé pour lui, dans aucune cascade, appelée par son nom (aucune déclaration de plus n'est requise
@@ -285,7 +287,7 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   il manque au moins une de ces informations, quel que soit leur fournisseur -- une gratuité que ni
   l'API ni la page du fournisseur ne disent (Gemini, Cerebras, SambaNova, Cloudflare, NVIDIA, OVHcloud, Cent AI,
   Mistral, DeepSeek, et tout modèle que la page de Groq ou de Z AI ne liste pas), une lecture des deux classements qui a échoué, ou, hors chat, une
-  route que le fichier ne sert encore chez aucune entrée du même fournisseur. L'entrée est écrite quand même, avec le `mode`
+  route que le fichier ne sert encore chez aucune entrée du même fournisseur et que la recherche dans LiteLLM n'a pas tranchée. L'entrée est écrite quand même, avec le `mode`
   de LiteLLM pour son type, dans aucune cascade s'il n'a pas de routeur, et la personne la garde ou l'écarte par une
   ligne `drift-ignore`. Son corps dit, pour chaque
   modèle, ce qui manque et comment l'obtenir : la page de tarifs à ouvrir et ce qu'il faut y chercher,
@@ -647,3 +649,42 @@ plus protégée qu'une autre branche.
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
 [badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
 [badge-Zai]: https://img.shields.io/badge/Zai-808080
+
+## La route d'un modèle hors chat
+
+Pour un nouveau modèle qui n'est pas du chat, l'exécution n'a plus à deviner si LiteLLM sait l'appeler chez son
+fournisseur : elle le lui demande, **sans IA**. Le job de lecture installe la dernière version de LiteLLM
+publiée sur PyPI (celle que la passerelle tire, son image n'ayant pas d'étiquette), dans un environnement
+virtuel à part, et le script lance `.github/scripts/LiteLLM_dispatch_probe.py` avec cet interpréteur, dans un
+processus isolé : aucune clé dans son environnement, toutes les connexions refusées. La sonde appelle la fonction
+publique de LiteLLM de chaque type de modèle avec un modèle du préfixe du fournisseur, et lit comment son
+aiguillage répond.
+
+| Type de modèle | Fonction de LiteLLM interrogée |
+| --- | --- |
+| Reclassement (`rerank`) | `litellm.rerank` |
+| Embeddings | `litellm.embedding` |
+| Transcription | `litellm.transcription` |
+| Voix (`speech`) | `litellm.speech` |
+| Image | `litellm.image_generation` |
+| OCR | `litellm.ocr` |
+
+Trois réponses, et une seule fait avancer un modèle :
+
+| Réponse | Ce que LiteLLM a fait | Ce que devient le modèle |
+| --- | --- | --- |
+| **Pris en charge** | le traitement propre au fournisseur est atteint (il échoue sur la connexion fermée) | « route » n'est plus manquante : le modèle est **prêt** si sa gratuité est connue, et le corps de la pull request dit la fonction et la version lues |
+| **Refusé** | LiteLLM écarte le fournisseur avant tout traitement (« Unsupported provider », « does not support audio transcription », « Unmapped LLM provider for this endpoint »...) | le modèle est **écarté**, sans rien à vérifier : le rapport dit la fonction, la version et le préfixe, et aucune entrée n'est écrite |
+| **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant |
+
+Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
+un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération, la
+vidéo et les sessions en direct n'ont pas de recherche (tous les fournisseurs y passent par le client
+générique) : leur route reste à vérifier.
+
+Deux cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé) accompagnent
+chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages, et **aucune réponse de l'exécution n'est
+prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un modèle
+déjà servi par le fichier chez le même fournisseur garde sa route connue, et `UNCALLABLE_PAIRS` reste la table
+tenue à la main des paires que LiteLLM ne sait pas appeler : elle ne grossit pas avec la recherche, qui refait sa
+réponse à chaque exécution.

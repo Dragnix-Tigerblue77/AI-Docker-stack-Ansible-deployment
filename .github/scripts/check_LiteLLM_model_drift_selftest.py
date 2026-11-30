@@ -10918,6 +10918,213 @@ def run_paid_provider_cases():
     return failures
 
 
+def run_litellm_route_cases():
+    """The route of a NEW model that is not a chat one, settled by what LiteLLM's own dispatch says of its kind under its
+    provider's prefix: a handler of its own makes it ready, a refusal sets it aside with the function and the version
+    that said so, a kind with no lookup and a lookup that gave nothing leave it to be verified, and nothing but a
+    lookup that read LiteLLM ever says "supported". The lookup is a stand-in, so no case needs LiteLLM."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    import subprocess
+    import LiteLLM_dispatch_probe as probe
+
+    def stand_in(answers, version="9.9.9", error=None):
+        return drift.LiteLLMLookup(answers, version, error)
+
+    painter = ("openrouter", "vendor/painter-10:free")
+
+    def run(lookup):
+        result = run_online(SELFTEST_TEMPLATE, RANKING_KEYS, canned_opener(usage_answers(), []), "2026-01-01")
+        proposals = propose_additions(SELFTEST_TEMPLATE, result, lookup=lookup)
+        findings = {(report["name"], finding["id"]): finding for report in result["providers"]
+                    for finding in report["findings"] if finding["kind"] == "new"}
+        proposed = {(item["provider"], item["id"]): kind for kind, part in proposals.items() for item in part["items"]}
+        return findings, proposed, proposals
+
+    # An OpenRouter image model, free by its catalogue: only its route is missing, which is what each case below moves.
+    findings, proposed, _ = run(None)
+    judged("with no lookup, a new model of a kind the file does not serve yet stays to be verified, as it always was",
+           first_wrong((proposed.get(painter) == "to_verify", "kind: %r" % proposed.get(painter)),
+                       ([what for what, _ in findings[painter]["missing"]] == ["route"],
+                        "missing: %r" % findings[painter]["missing"]),
+                       ("route_by" not in findings[painter], "a route was said to be read")))
+    findings, proposed, proposals = run(stand_in({("image", "openrouter"): "supported"}))
+    judged("a kind LiteLLM has a handler of its own for under the provider's prefix is ready, and says where it was read",
+           first_wrong((proposed.get(painter) == "ready", "kind: %r" % proposed.get(painter)),
+                       (findings[painter]["missing"] == [], "missing: %r" % findings[painter]["missing"]),
+                       (findings[painter].get("route_by") == "`litellm.image_generation` de LiteLLM 9.9.9",
+                        "read in: %r" % findings[painter].get("route_by"))))
+    findings, proposed, proposals = run(stand_in({("image", "openrouter"): "unsupported"}))
+    said = findings[painter].get("unproposed", "")
+    judged("a kind LiteLLM refuses under the provider's prefix is set aside with the function and the version, and no entry is written",
+           first_wrong((painter not in proposed, "it was proposed: %r" % proposed.get(painter)),
+                       (findings[painter].get("set_aside") is True, "not marked as set aside"),
+                       ("`litellm.image_generation` de LiteLLM 9.9.9" in said and "`openrouter`" in said
+                        and "sans rien à vérifier" in said, "reason: %r" % said),
+                       (not findings[painter].get("missing"), "it still asks a person: %r" % findings[painter].get("missing")),
+                       (all("vendor/painter-10" not in item["id"] for part in proposals.values() for item in part["items"]),
+                        "an item carries it")))
+    findings, proposed, _ = run(stand_in({("image", "openrouter"): "unknown"}))
+    judged("a kind LiteLLM serves through its generic client, which says neither yes nor no, stays to be verified",
+           first_wrong((proposed.get(painter) == "to_verify", "kind: %r" % proposed.get(painter)),
+                       ("route" in [what for what, _ in findings[painter]["missing"]], "no route missing"),
+                       (not findings[painter].get("set_aside"), "set aside")))
+    findings, proposed, _ = run(stand_in({("image", "openrouter"): "supported", ("moderation", "openrouter"): "supported"},
+                                         error="le sondage de LiteLLM s'est arrêté avec le code 1"))
+    judged("a lookup that failed, whatever its answers, never says supported: the route stays to be verified",
+           first_wrong((proposed.get(painter) == "to_verify", "kind: %r" % proposed.get(painter)),
+                       ("route_by" not in findings[painter], "a route was said to be read"),
+                       (not findings[painter].get("set_aside"), "set aside")))
+    findings, proposed, _ = run(stand_in({("rerank", "openrouter"): "supported"}))
+    rerank = ("openrouter", "vendor/rank-11:free")
+    judged("a pair of UNCALLABLE_PAIRS stays refused, whatever the lookup says of it",
+           first_wrong(("UNCALLABLE_PAIRS" in findings[rerank].get("unproposed", ""), "not refused by the table"),
+                       (rerank not in proposed, "proposed")))
+
+    entries = addition_entries(SELFTEST_TEMPLATE.split("\n"))
+    unsupported = stand_in({("rerank", "groq"): "unsupported", ("rerank", "gemini"): "supported",
+                            ("moderation", "groq"): "supported", ("speech", "groq"): "supported"})
+    no_free = {"free": True, "usage": "rerank"}
+
+    def route_missing(provider, usage, lookup, served=entries):
+        return "route" in [what for what, _ in drift.missing_facts({}, provider, dict(no_free, usage=usage), served, lookup)]
+
+    judged("covered and supported: no route is missing; covered and unsupported, a kind with no lookup and no lookup at all: it is",
+           first_wrong((not route_missing("gemini", "rerank", unsupported), "a supported route is missing"),
+                       (route_missing("groq", "rerank", unsupported), "an unsupported route is not missing"),
+                       (route_missing("groq", "moderation", unsupported), "a kind with no lookup was taken from the answers"),
+                       (route_missing("groq", "rerank", None), "no lookup said supported"),
+                       (route_missing("groq", "speech", stand_in({("speech", "groq"): "supported"}, error="x")),
+                        "a failed lookup said supported")))
+    served = [entry for entry in entries if entry["fields"].get("mode") in drift.USAGE_MODES.values()]
+    entry = served[0] if served else None
+    provider_served = (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] if entry else None
+    usage_served = next((usage for usage, mode in drift.USAGE_MODES.items()
+                         if entry and mode == entry["fields"]["mode"]), None)
+    judged("what the file already serves through the provider is known without asking, and LiteLLM's refusal does not undo it",
+           first_wrong((provider_served is not None and usage_served in drift.LITELLM_DISPATCH,
+                        "the selftest template serves no kind with a lookup: %r" % (entry and entry["fields"].get("mode"),)),
+                       (drift.litellm_refusal(provider_served, usage_served, served,
+                                              stand_in({(usage_served, drift.litellm_prefix(provider_served)): "unsupported"}))
+                        is None, "a served route was refused")))
+    judged("the prefix LiteLLM sees is the one the entry is written with: an OpenAI-compatible provider's is openai, Voyage's voyage",
+           first_wrong((drift.litellm_prefix("sambanova") == "openai", drift.litellm_prefix("sambanova")),
+                       (drift.litellm_prefix("voyageai") == "voyage", drift.litellm_prefix("voyageai")),
+                       (drift.litellm_prefix("nvidia") == "nvidia_nim", drift.litellm_prefix("nvidia")),
+                       (drift.litellm_prefix("gemini") == "gemini", drift.litellm_prefix("gemini"))))
+    judged("the call types asked are modes the template has, and the probe asks the same ones",
+           first_wrong((set(drift.LITELLM_DISPATCH) <= set(drift.USAGE_MODES), "a call type has no mode"),
+                       (set(probe.CALLS) == set(drift.LITELLM_DISPATCH), "the probe asks %r" % sorted(probe.CALLS)),
+                       ("moderation" not in drift.LITELLM_DISPATCH, "moderation has no lookup")))
+
+    # read(): what the probe's answer becomes, with the process it runs replaced.
+    def completed(stdout="", code=0):
+        return lambda *args, **keywords: subprocess.CompletedProcess(args, code, stdout, "")
+
+    good = json.dumps({"version": "9.9.9", "canaries": True,
+                       "answers": {"rerank openrouter": "unsupported", "image openrouter": "supported", "speech groq": "unknown"}})
+    read = drift.LiteLLMLookup.read("python", completed(good))
+    judged("the probe's answer is read into a lookup that names the version",
+           first_wrong((read.error is None and read.version == "9.9.9", "error %r" % read.error),
+                       (read.verdict("rerank", "openrouter") == "unsupported", "rerank"),
+                       (read.verdict("image", "openrouter") == "supported", "image"),
+                       (read.verdict("speech", "groq") is None, "unknown said something"),
+                       (read.verdict("transcription", "groq") is None, "an unasked pair said something"),
+                       (read.verdict("moderation", "groq") is None, "a kind with no lookup said something")))
+
+    def raises(error):
+        def run(*args, **keywords):
+            raise error
+        return run
+
+    for purpose, runner, text in (
+            ("LiteLLM failed to install, so there is no interpreter", raises(FileNotFoundError("python")), "n'a pas pu tourner"),
+            ("the probe does not finish in time", raises(subprocess.TimeoutExpired("python", 1)), "n'a pas pu tourner"),
+            ("the probe crashes", completed("", 1), "code 1"),
+            ("the probe prints what is no JSON", completed("not json"), "ne se lit pas"),
+            ("the probe prints a verdict it does not have", completed(good.replace("unsupported", "maybe")), "ne se lit pas"),
+            ("the probe prints no version", completed(json.dumps({"canaries": True, "answers": {}})), "ne se lit pas"),
+            ("the canaries disagree", completed(good.replace('"canaries": true', '"canaries": false')), "cas témoins")):
+        lookup = drift.LiteLLMLookup.read("python", runner)
+        judged("%s: the lookup answers nothing, and says why" % purpose,
+               first_wrong((lookup.error is not None and text in lookup.error, "error %r" % lookup.error),
+                           (lookup.verdict("rerank", "openrouter") is None and lookup.verdict("image", "openrouter") is None,
+                            "it answered")))
+    seen = {}
+
+    def spy(command, **keywords):
+        seen.update(keywords, command=command)
+        return subprocess.CompletedProcess(command, 0, good, "")
+
+    drift.LiteLLMLookup.read("/venv/bin/python", spy)
+    judged("the probe runs isolated, with no key of this run in its environment, an interpreter that is the one given, and a cap",
+           first_wrong((seen["command"][:2] == ["/venv/bin/python", "-I"], "command %r" % seen["command"]),
+                       (not any("KEY" in name or "TOKEN" in name or "SECRET" in name for name in seen["env"]),
+                        "environment %r" % sorted(seen["env"])),
+                       (seen["env"].get("LITELLM_LOCAL_MODEL_COST_MAP") == "True", "the price map would be fetched"),
+                       (isinstance(seen.get("timeout"), int) and seen["timeout"] > 0, "no cap")))
+
+    # The reading of LiteLLM's own words, in the probe.
+    judged("the probe reads a handler that reached the shut socket as supported, a refusal as unsupported, anything else as unknown",
+           first_wrong(*[(probe.classify(message) == verdict, "%r is %s" % (message, probe.classify(message)))
+                         for message, verdict in (
+                             ("MistralAudioTranscriptionException: %s" % probe.SHUT, "supported"),
+                             ("APIConnectionError: OpenrouterException - %s" % probe.SHUT, "supported"),
+                             ("APIConnectionError: OpenrouterException - Unsupported provider: openrouter", "unsupported"),
+                             ("UnsupportedEndpointError: cloudflare/x does not support audio transcription.", "unsupported"),
+                             ("LiteLLMUnknownProvider: Unmapped LLM provider for this endpoint.", "unsupported"),
+                             ("Exception: Unable to map the custom llm provider=voyage to a known provider", "unsupported"),
+                             ("BadRequestError: invalid provider: groq", "unsupported"),
+                             ("APIConnectionError: Connection error.", "unknown"),
+                             ("InternalServerError: GroqException - Connection error.", "unknown"),
+                             ("BadRequestError: Cohere Parse cannot read this document", "unknown"),
+                             ("", "unknown"))]))
+
+    class Stand:
+        """A LiteLLM whose every call fails the way a test says."""
+        def __init__(self, error):
+            self.error = error
+
+        def __getattr__(self, name):
+            def function(**keywords):
+                if self.error is not None:
+                    raise self.error
+            return function
+
+    judged("the probe turns what a dispatch raises into its text, and a call that raises nothing into none",
+           first_wrong((probe.call(Stand(ValueError("Unsupported provider: x")), "rerank", "x")
+                        == "ValueError: Unsupported provider: x", "text"),
+                       (probe.call(Stand(None), "embeddings", "x") == "", "a call that raised nothing is not empty"),
+                       (probe.classify(probe.call(Stand(None), "image", "x")) == "unknown", "nothing raised is not unknown"),
+                       (probe.classify(probe.call(Stand(None), "moderation", "x")) == "unknown", "a kind not asked is not unknown")))
+
+    # What the report says of the run.
+    result = run_online(SELFTEST_TEMPLATE, RANKING_KEYS, canned_opener(usage_answers(), []), "2026-01-01")
+    lines = {label: drift.litellm_report_line(state) for label, state in (
+        ("read", {"version": "9.9.9", "error": None}),
+        ("none", {"version": None, "error": "aucun interpréteur avec LiteLLM n'a été donné"}))}
+    result["litellm_routes"] = {"version": "9.9.9", "error": None}
+    summary = render_summary(result, "selftest")
+    judged("the report says which LiteLLM was read and for which kinds, or that none was and what that costs",
+           first_wrong(("LiteLLM 9.9.9" in lines["read"] and all("`%s`" % function in lines["read"]
+                                                                  for function in drift.LITELLM_DISPATCH.values()),
+                        "read: %r" % lines["read"]),
+                       ("non lues" in lines["none"] and "reste à vérifier" in lines["none"], "none: %r" % lines["none"]),
+                       (lines["read"] in summary, "the summary does not say it")))
+    return failures
+
+
 PARTS = 4
 
 # What a part runs is a list of units, each a group of the table above or a deletion from the real
@@ -11055,6 +11262,7 @@ def run_pool_cases():
 #   run_coverage_cases                     1.1
 #   run_contract_cases, run_review_cases   0.9, 0.8
 #   run_online_apply_cases                 0.7
+#   run_litellm_route_cases                0.7
 #   each of the others                     0.5 or less, about 4 in all
 #
 # The deletions come to about 2,400 per part, so the groups are what evens the parts out: the one group
@@ -11086,6 +11294,7 @@ GROUPS_OF_THE_PARTS = (
     (
         run_apply_cases,
         run_free_page_cases,
+        run_litellm_route_cases,
     ),
     (
         run_contract_cases,
