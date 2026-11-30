@@ -43,6 +43,10 @@
             "integration_id": 15368
           },
           {
+            "context": "role run (built-in Compose deployer)",
+            "integration_id": 15368
+          },
+          {
             "context": "LiteLLM drift check: verification cases, part 1 of 4",
             "integration_id": 15368
           },

@@ -6,163 +6,173 @@ SPDX-License-Identifier: AGPL-3.0-only
 <h1 align="center">🧠 AI-Docker-stack</h1>
 
 <p align="center">
-  <strong>La pile Docker de l'IA du homelab, déployée par un rôle Ansible.</strong><br>
-  Passerelle LLM, base vectorielle, interface de discussion et agent Claude Code, rendus par un seul template.
+  <strong>An LLM gateway, a chat interface and a vector database, deployed by one Ansible role.</strong><br>
+  Free providers first, one compose file, nothing to write before a first run but an API key.
 </p>
 
 <p align="center">
-  <img alt="Licence" src="https://img.shields.io/badge/licence-AGPL--3.0--only-blue"> <img alt="Rôle Ansible" src="https://img.shields.io/badge/Ansible-r%C3%B4le-EE0000?logo=ansible&logoColor=white"> <img alt="Docker Compose ou Swarm" src="https://img.shields.io/badge/Docker-Compose%20ou%20Swarm-2496ED?logo=docker&logoColor=white">
+  <img alt="Licence" src="https://img.shields.io/badge/licence-AGPL--3.0--only-blue"> <img alt="Ansible role" src="https://img.shields.io/badge/Ansible-role-EE0000?logo=ansible&logoColor=white"> <img alt="Docker Compose or Swarm" src="https://img.shields.io/badge/Docker-Compose%20or%20Swarm-2496ED?logo=docker&logoColor=white">
 </p>
 
 <p align="center">
-  <a href="docs/SERVICES.md">Services</a> · <a href="docs/VARIABLES.md">Variables</a> · <a href="docs/GATEWAY.md">Passerelle</a> · <a href="docs/ROUTING.md">Routage</a> · <a href="docs/PROVIDERS.md">Fournisseurs</a> · <a href="docs/CATALOG.md">Catalogue</a> · <a href="docs/DRIFT.md">Veille</a> · <a href="docs/LIBRECHAT.md">LibreChat</a> · <a href="docs/CLAUDE_CODE.md">Claude Code</a> · <a href="docs/OPERATIONS.md">Exploitation</a> · <a href="CONTRIBUTING.md">Contribuer</a>
+  <a href="docs/SERVICES.md">Services</a> · <a href="docs/VARIABLES.md">Variables</a> · <a href="docs/GATEWAY.md">Gateway</a> · <a href="docs/ROUTING.md">Routing</a> · <a href="docs/PROVIDERS.md">Providers</a> · <a href="docs/CATALOG.md">Catalogue</a> · <a href="docs/DRIFT.md">Model watch</a> · <a href="docs/LIBRECHAT.md">LibreChat</a> · <a href="docs/CLAUDE_CODE.md">Claude Code</a> · <a href="docs/OPERATIONS.md">Operations</a> · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-**Ce dépôt est le rôle Ansible `deploy_Artificial_Intelligence_Docker_stack`, et rien d'autre autour de lui : il rend le
-`docker-compose` du stack et délègue son déploiement au rôle que l'appelant désigne.** `tasks/`,
-`defaults/`, `templates/` et le reste vivent à sa racine plutôt que sous un `roles/<nom>/` à lui : c'est
-ce qui permet à un appelant de l'installer directement, par Galaxy ou par un submodule, et d'avoir le
-checkout résolu comme le rôle lui-même -- sans une couche de dossier en plus qui n'existe que pour ce
-dépôt et que personne d'autre n'a de raison de reproduire.
+> [!NOTE]
+> This page is in English. The documents it links to, under [`docs/`](docs/), and [`CONTRIBUTING.md`](CONTRIBUTING.md) are written in French.
 
-Ce que la pile offre gratuitement, additionné fournisseur par fournisseur, est dans la [capacité gratuite du catalogue](docs/CATALOG.md#capacité-gratuite).
+## Contents
 
-## Sommaire
+- [Quickstart](#-quickstart)
+- [What the stack deploys](#-what-the-stack-deploys)
+- [Going further](#-going-further)
+- [Documentation](#-documentation)
+- [The daily model watch](#-the-daily-model-watch)
+- [Known limits](#-known-limits)
+- [What this repository contains](#-what-this-repository-contains)
+- [Licence](#licence), [Author](#author)
 
-- [Ce que déploie le stack](#-ce-que-déploie-le-stack)
-- [Comment l'appeler](#-comment-lappeler)
-- [La documentation](#-la-documentation)
-- [La veille quotidienne des modèles](#-la-veille-quotidienne-des-modèles)
-- [Limites connues](#-limites-connues)
-- [Ce que contient ce dépôt](#-ce-que-contient-ce-dépôt)
-- [Licence](#licence), [Auteur](#auteur)
+## 🚀 Quickstart
 
-## 🧩 Ce que déploie le stack
+You need a Linux machine with Docker Engine and Docker Compose v2, Python 3, and an API key from at least one model provider: [`quickstart.vars.example.yml`](quickstart.vars.example.yml) says where to get a free one.
 
-| Service | À quoi il sert | Pour en savoir plus |
+```bash
+git clone https://github.com/Dragnix-Tigerblue77/AI-Docker-stack-Ansible-deployment && cd AI-Docker-stack-Ansible-deployment
+python3 -m venv .venv && . .venv/bin/activate && pip install ansible-core docker && ansible-galaxy collection install -r requirements.yml
+cp quickstart.vars.example.yml quickstart.vars.yml   # then put your key between the quotes of one provider in it
+ansible-playbook quickstart.yml                      # as root; as another user add --ask-become-pass
+```
+
+The first run pulls every image, which takes a few minutes and several gigabytes. When it ends, on the same machine:
+
+| What | Where | Login |
 | --- | --- | --- |
-| `litellm` | La passerelle LLM : tout appel de modèle du parc passe par elle | [Passerelle](docs/GATEWAY.md), [Routage](docs/ROUTING.md) |
-| `postgres`, `redis` | La base de la passerelle, et l'état de refroidissement que ses processus partagent | [Passerelle](docs/GATEWAY.md) |
-| `omniroute` | Le repli gratuit et sans clé de la passerelle | [Passerelle](docs/GATEWAY.md) |
-| `ovhcloud_relay` | Le relais qui retire l'en-tête `Authorization` avant OVHcloud AI Endpoints | [`RELAIS_OVHCLOUD.md`](RELAIS_OVHCLOUD.md) |
-| `qdrant` | Le moteur vectoriel | [Services](docs/SERVICES.md#qdrant----déployé-pas-encore-rempli) |
-| `librechat`, `librechat_mongodb` | L'interface de discussion et sa base | [LibreChat](docs/LIBRECHAT.md) |
-| `claude_code` | L'agent Claude Code, facultatif | [Claude Code](docs/CLAUDE_CODE.md) |
+| LibreChat, the chat | `http://localhost:3080` | `admin@example.com`, password in `~/.ansible/Artificial_Intelligence_secrets/localhost/LibreChat_admin_password` |
+| LiteLLM, the gateway and its dashboard | `http://localhost:4000/ui` | `admin`, password in `~/.ansible/Artificial_Intelligence_secrets/localhost/LiteLLM_UI_password` |
 
-Les dépendances, les réseaux et les ports publiés sont dans [docs/SERVICES.md](docs/SERVICES.md).
+No domain, no reverse proxy and no vault: the playbook runs against `localhost`, and the passwords and keys the stack needs for itself are generated on the first run. Running it again changes nothing that did not change.
 
-Le rôle ne présuppose **ni machine, ni domaine, ni compte, ni orchestrateur** : tout ce qui identifie un déploiement
-(inventaire, FQDN, labels du reverse proxy, réseau publié, nom du rôle de déploiement) est une variable de l'appelant.
-Il n'y a donc dans ce dépôt aucune adresse IP, aucun nom d'hôte et aucun domaine.
+> [!WARNING]
+> **Keep `~/.ansible/Artificial_Intelligence_secrets`, and back it up.** The salt key and the master key of the gateway, and the encryption key of LibreChat, are in it, and none of them can change once something is stored under it. Delete it and the data it protects is lost; a new run would generate other keys over a database that still holds the old ones.
 
-## 🚀 Comment l'appeler
+`quickstart.yml` leaves the Claude Code agent off, since it needs more images and a provider that serves its model. It stops with `docker compose -p artificial_intelligence -f /opt/Artificial_Intelligence/Artificial_Intelligence.docker-compose.yml down`, which keeps the data in its volumes.
+
+## 🧩 What the stack deploys
+
+| Service | What it is for | Learn more |
+| --- | --- | --- |
+| `litellm` | The LLM gateway: every model call goes through it | [Gateway](docs/GATEWAY.md), [Routing](docs/ROUTING.md) |
+| `postgres`, `redis` | The gateway's database, and the cooldown state its processes share | [Gateway](docs/GATEWAY.md) |
+| `omniroute` | The gateway's free, keyless fallback | [Gateway](docs/GATEWAY.md) |
+| `ovhcloud_relay` | The relay that removes the `Authorization` header before OVHcloud AI Endpoints (in French) | [`RELAIS_OVHCLOUD.md`](RELAIS_OVHCLOUD.md) |
+| `qdrant` | The vector engine | [Services](docs/SERVICES.md#qdrant----déployé-pas-encore-rempli) |
+| `librechat`, `librechat_mongodb` | The chat interface and its database | [LibreChat](docs/LIBRECHAT.md) |
+| `claude_code` | The Claude Code agent, optional | [Claude Code](docs/CLAUDE_CODE.md) |
+
+What the stack offers for free, added up provider by provider, is in the [free capacity of the catalogue](docs/CATALOG.md#capacité-gratuite). Dependencies, networks and published ports are in [docs/SERVICES.md](docs/SERVICES.md).
+
+## 🔭 Going further
+
+The quickstart is the same role as the one below, called with defaults. What follows is what a real estate changes.
+
+**Call the role from your own playbook.** [`playbook.Artificial_Intelligence.example.yaml`](playbook.Artificial_Intelligence.example.yaml) is the full, commented call, with your own inventory, FQDNs, reverse proxy network and vaulted secrets. Every variable is described in [docs/VARIABLES.md](docs/VARIABLES.md) (in French) and, with the reason for its default, in [`defaults/main.yml`](defaults/main.yml).
 
 ```yaml
 - role: deploy_Artificial_Intelligence_Docker_stack
   vars:
-    Artificial_Intelligence_Docker_stack_deployment_role_name: "your_stack_deployment_role"
-    Artificial_Intelligence_server_time_zone: "{{ server_time_zone | default('Etc/UTC') }}"
+    Artificial_Intelligence_LiteLLM_Gemini_API_key: "{{ vault_Gemini_API_key }}"
+    Artificial_Intelligence_LibreChat_users:
+      - { email: "...", name: "...", username: "...", password: "{{ vault_password }}", admin: true }
 ```
 
-Ce court exemple ne montre que le paramètre qui nomme le rôle déployant réellement le stack, et il ne suffit pas à lui seul : les mots de passe et
-les clés que le rôle exige sans défaut s'y ajoutent. `playbook.Artificial_Intelligence.example.yaml`, à la racine du dépôt, en donne la version complète et commentée,
-chaque variable est décrite dans [docs/VARIABLES.md](docs/VARIABLES.md), et le rôle nommé doit remplir
-[le contrat du rôle de déploiement](docs/VARIABLES.md#le-contrat-du-rôle-de-déploiement).
+**Secrets.** Every secret the stack needs for itself is generated when you do not give it: the passwords of PostgreSQL, Redis, Qdrant and the two interfaces, the master key and the salt key of the gateway, and the secrets of LibreChat. They are written once to `Artificial_Intelligence_generated_secrets_directory`, on the machine that runs Ansible, and read back by every later run. A value you give, from a vault or anywhere else, is used as it is and never generated over. Provider keys are never generated: only you can obtain them.
 
-> [!IMPORTANT]
-> Le rôle nommé par `Artificial_Intelligence_Docker_stack_deployment_role_name` doit être résoluble depuis le `roles_path` de l'appelant. Ce dépôt n'en fournit aucun.
+**Your own deployer, for Swarm or anything else.** Left alone, the role deploys with Docker Compose. Name your own role in `Artificial_Intelligence_Docker_stack_deployment_role_name` and the role renders the stack's files and hands the deployment over to it, as it did before the built-in one existed. That is how a Swarm is deployed: the built-in deployer is Compose only. What such a role has to do is in [docs/VARIABLES.md](docs/VARIABLES.md#utiliser-son-propre-déployeur).
 
 <details>
-<summary>Prérequis</summary>
+<summary>Prerequisites</summary>
 
-- La collection `community.docker` (`requirements.yml`, à la racine du dépôt) : le compte
-  admin de LibreChat s'y crée par `docker_host_info` et `docker_container_exec`, pas par
-  `ansible.builtin.assert`/`include_role` comme le reste du rôle.
-- **Sur le nœud géré** (pas sur celui qui lance Ansible, s'ils diffèrent) : le SDK Python `docker`
-  (`pip install docker`). Les deux modules ci-dessus parlent à l'API du moteur Docker à travers lui,
-  jamais à travers le CLI `docker` -- son absence échoue à l'intérieur du module, avec son propre
-  message, plutôt que d'être vérifiée ici où il n'y a rien à vérifier avant que le module ne tourne.
-
-- Aucune dépendance n'est déclarée dans `meta/` : le rôle de déploiement est un paramètre, justement pour qu'elle ne le soit pas.
+- The `community.docker` collection, at the version [`requirements.yml`](requirements.yml) names.
+- **On the managed node** (not on the machine that runs Ansible, if they differ): Docker Compose v2 for the built-in deployer, and the `docker` Python package (`pip install docker`), which the modules that create the LibreChat account use to reach the Docker Engine, never through the `docker` command.
+- Nothing is declared in `meta/`: the deployment role is a parameter, so that it need not be.
 
 </details>
 
-## 📚 La documentation
+## 📚 Documentation
 
-| Document | Ce qu'il dit |
+The documents are in French.
+
+| Document | What it says |
 | --- | --- |
-| [Services](docs/SERVICES.md) | Les services rendus, leurs dépendances, leurs réseaux, leurs ports |
-| [Variables](docs/VARIABLES.md) | Chaque variable du rôle, et le contrat du rôle de déploiement |
-| [Passerelle](docs/GATEWAY.md) | LiteLLM : configuration, groupes d'accès, clés, routeurs, comptes, OmniRoute |
-| [Routage](docs/ROUTING.md) | L'ordre des cascades et le niveau de réflexion de chaque modèle |
-| [Fournisseurs](docs/PROVIDERS.md) | Le registre des fournisseurs examinés, retenus ou écartés |
-| [Catalogue](docs/CATALOG.md) | Tout ce que sert la passerelle, généré à partir du template |
-| [Veille](docs/DRIFT.md) | Le workflow quotidien qui propose d'ajouter, de retirer ou de corriger des modèles |
-| [LibreChat](docs/LIBRECHAT.md) | L'interface de discussion, ses comptes et ses secrets |
-| [Claude Code](docs/CLAUDE_CODE.md) | L'agent, sa clé virtuelle et son modèle |
-| [Exploitation](docs/OPERATIONS.md) | Migrations de PostgreSQL et points qui attendent la bascule Swarm |
-| [Contribuer](CONTRIBUTING.md) | Installer un clone, lancer les contrôles, vérifier une modification du template |
+| [Services](docs/SERVICES.md) | The services rendered, their dependencies, their networks and ports |
+| [Variables](docs/VARIABLES.md) | Every variable of the role, and what a deployment role of your own has to do |
+| [Gateway](docs/GATEWAY.md) | LiteLLM: configuration, access groups, keys, routers, accounts, OmniRoute |
+| [Routing](docs/ROUTING.md) | The order of the cascades and the reasoning level of each model |
+| [Providers](docs/PROVIDERS.md) | The register of the providers examined, kept or set aside |
+| [Catalogue](docs/CATALOG.md) | Everything the gateway serves, generated from the template |
+| [Model watch](docs/DRIFT.md) | The daily workflow that proposes to add, remove or correct models |
+| [LibreChat](docs/LIBRECHAT.md) | The chat interface, its accounts and its secrets |
+| [Claude Code](docs/CLAUDE_CODE.md) | The agent, its virtual key and its model |
+| [Operations](docs/OPERATIONS.md) | PostgreSQL migrations and what waits for the Swarm switch |
+| [Contributing](CONTRIBUTING.md) | Setting up a clone, running the checks, verifying a template change |
 
-## 🔁 La veille quotidienne des modèles
+## 🔁 The daily model watch
 
-Chaque jour, un workflow lit le catalogue de chaque fournisseur : il ouvre une pull request pour ce qui se supprime, deux pour ce qui s'ajoute,
-une pour les fiches qui diffèrent, et une issue quand un catalogue reste illisible. Ce qu'il lit, ce qu'il propose et ce qu'il laisse à une personne
-sont dans [docs/DRIFT.md](docs/DRIFT.md).
+Every day a workflow reads each provider's catalogue: it opens one pull request for what is to be removed, two for what is to be added, one for the sheets that differ, and an issue when a catalogue stays unreadable. What it reads, what it proposes and what it leaves to a person are in [docs/DRIFT.md](docs/DRIFT.md).
 
-## 🚧 Limites connues
+## 🚧 Known limits
 
-- **Le dépôt fournit le stack, pas la mécanique qui le déploie.** Le rôle de déploiement est celui de l'appelant ; la CI exécute le rôle (jobs « role run ») avec un déployeur de substitution qui ne démarre pas la pile, mais fait seulement accepter le fichier rendu par `docker compose config`, et une passerelle factice qui répond aux appels d'administration.
-- **Un seul nœud, pour la création des comptes LibreChat.** La tâche cherche le conteneur sur le nœud qui l'exécute et saute proprement sous un Swarm à plusieurs nœuds.
-- **Aucun `.env`, ni `.env.example`.** Chaque secret est une variable du rôle, interpolée par Ansible dans le fichier rendu.
-- **Un seul réseau interne**, plus le réseau publié que l'appelant crée et donne, facultatif.
-- **Trois ports publiés, sans TLS** : le `4000` de LiteLLM, le `20128` d'OmniRoute et le `3080` de LibreChat. Aucun autre service n'en publie.
-- **Aucune limite mémoire par défaut.** Seul l'appelant en pose une, par la variable `*_memory_limit` du service.
-- **Qdrant est déployé vide** : le rôle ne crée aucune collection.
+- **The built-in deployer is Docker Compose, on one machine.** A Swarm, or a deployment that is split across machines, brings its own deployer. CI runs the role with the built-in deployer and with a stand-in that only has `docker compose config` accept the rendered file, plus a stand-in gateway that answers the administration calls.
+- **One node, for creating the LibreChat accounts.** The task looks for the container on the node that runs it and skips cleanly under a Swarm of several nodes.
+- **No `.env` file, and no `.env.example`.** Every secret is a variable of the role, interpolated by Ansible into the rendered file.
+- **One internal network**, plus the published network that the caller creates and names, which is optional.
+- **Three published ports, without TLS**: LiteLLM's `4000`, OmniRoute's `20128` and LibreChat's `3080`. No other service publishes one.
+- **No memory limit by default.** Only the caller sets one, with the `*_memory_limit` variable of the service.
+- **Qdrant is deployed empty**: the role creates no collection.
 
-## 🧱 Ce que contient ce dépôt
+## 🧱 What this repository contains
 
 <details>
-<summary>Les fichiers du rôle et ce qui les vérifie</summary>
+<summary>The files of the role and what checks them</summary>
 
-Un rôle, le playbook d'exemple qui montre comment l'appeler, et de quoi vérifier les deux.
+The repository root is the role itself, which is what lets you install it from Galaxy, a git submodule or a symlink without a wrapper directory ([CONTRIBUTING.md](CONTRIBUTING.md#le-dépôt-est-le-rôle) explains it, in French).
 
 ```
-playbook.Artificial_Intelligence.example.yaml                     l'appel du rôle, commenté
-defaults/, tasks/, templates/, files/,        le rôle lui-même : le docker-compose du stack,
-handlers/, vars/, meta/                       ses variables, sa configuration LiteLLM/LibreChat
-.ansible-lint                                 ce que « conforme » veut dire ici
-.github/scripts/check_compose_template.py     rend le template et le tient à ses conventions
-docs/                                         la documentation, un sujet par fichier
+quickstart.yml, quickstart.vars.example.yml                       the quickstart: this machine, one provider key
+playbook.Artificial_Intelligence.example.yaml                     the call of the role for a real estate, commented
+defaults/, tasks/, templates/, files/,        the role itself: the stack's compose file,
+handlers/, vars/, meta/                       its variables, its LiteLLM and LibreChat configuration
+.ansible-lint                                 what "compliant" means here
+.github/scripts/check_compose_template.py     renders the template and holds it to its conventions
+docs/                                         the documentation, one subject per file
 ```
 
-Pour vérifier une modification du template et pour savoir pourquoi tout vit sous `deploy:`, voir [CONTRIBUTING.md](CONTRIBUTING.md#vérifier-une-modification-du-template).
+To verify a template change, and for why everything lives under `deploy:`, see [CONTRIBUTING.md](CONTRIBUTING.md#vérifier-une-modification-du-template).
 
 </details>
 
 ## Licence
 
-Double licence, et les deux arms ne sont pas symétriques :
+Dual licence, and the two arms are not symmetrical:
 
-- **AGPL-3.0-only** pour tout le monde, sans frais et sans formalité. Le texte est dans [`LICENSE`](LICENSE) ;
-- ou une **licence commerciale négociée séparément**, pour qui ne peut pas tenir les obligations de l'AGPL.
+- **AGPL-3.0-only** for everyone, at no cost and with no formality. The text is in [`LICENSE`](LICENSE);
+- or a **separately negotiated commercial licence**, for those who cannot meet the obligations of the AGPL.
 
-Le choix est celui du destinataire. Prendre ce travail sous l'AGPL ne demande ni permission, ni
-enregistrement, ni notification à quiconque.
+The choice is the recipient's. Taking this work under the AGPL needs no permission, no registration and no notice to anyone.
 
 <details>
-<summary>Les trois fichiers qui portent le reste</summary>
+<summary>The three files that carry the rest</summary>
 
-| Fichier | Ce qu'il dit |
+| File | What it says |
 |---|---|
-| [`LICENSE-COMMERCIAL.md`](LICENSE-COMMERCIAL.md) | Ce que couvre l'arm commercial, dans quels cas il est nécessaire — presque jamais — et comment le demander. **Ce n'est pas une licence** : c'est la description d'une offre de négocier. |
-| [`NOTICE`](NOTICE) | Le titulaire, l'absence d'historique de licence, et le matériel tiers — au premier chef les images que le stack nommera, qui gardent chacune leur licence et ne deviennent pas des œuvres dérivées de ce dépôt. |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | La clause qui permet à une contribution d'être offerte sous les **deux** arms. Elle est arrivée avant la première contribution extérieure, ce qui est la seule façon qu'elle avait de les couvrir toutes. |
+| [`LICENSE-COMMERCIAL.md`](LICENSE-COMMERCIAL.md) | What the commercial arm covers, when it is needed (almost never) and how to ask for it. **It is not a licence**: it describes an offer to negotiate. |
+| [`NOTICE`](NOTICE) | The holder, the absence of any licence history, and the third-party material, first of all the images the stack names, which each keep their own licence and do not become derivative works of this repository. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | The clause that lets a contribution be offered under **both** arms (in French). It arrived before the first outside contribution, which is the only way it had of covering them all. |
 
-Chaque fichier source de ce dépôt porte un en-tête SPDX. Les templates n'en portent pas : ils sont rendus
-sur les nœuds gérés, et l'en-tête finirait recopié dans le `docker-compose` déployé.
+Every source file of this repository carries an SPDX header. Templates do not: they are rendered onto the managed nodes, and the header would end up copied into the deployed `docker-compose` file.
 
 </details>
 
-## Auteur
+## Author
 
 [tigerblue77](https://github.com/tigerblue77)

@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+# The only thing you have to fill in to run "quickstart.yml": the Ansible counterpart of a ".env.example".
+#
+#   cp quickstart.vars.example.yml quickstart.vars.yml
+#
+# then put a key between the quotes of at least one provider below. ONE is enough: the gateway serves the models of
+# the providers whose key is given and no others, so a second key adds models and daily quota, not a requirement.
+# "quickstart.vars.yml" holds your keys and is ignored by git.
+#
+# Nothing else is asked of you. The passwords and keys the stack needs for itself are generated on the first run,
+# and kept in "~/.ansible/Artificial_Intelligence_secrets": keep that directory, and see the README for what is in it.
+
+# Google Gemini: free tier, no card. Create a key at https://aistudio.google.com/apikey
+Artificial_Intelligence_LiteLLM_Gemini_API_key: ""
+
+# Groq: free tier, no card. Create a key at https://console.groq.com/keys
+Artificial_Intelligence_LiteLLM_Groq_API_key: ""
+
+# OpenRouter: a number of models marked ":free", no card. Create a key at https://openrouter.ai/settings/keys
+Artificial_Intelligence_LiteLLM_OpenRouter_API_key: ""
+
+# The role reads about a dozen more providers (Cloudflare Workers AI, Z AI, NVIDIA, AxForge and others): each one is
+# a variable of the same shape, listed with the free terms of its provider in docs/VARIABLES.md and docs/PROVIDERS.md.
+# Add one here the same way, by the name that page gives it.

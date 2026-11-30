@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+# What the "role run (built-in Compose deployer)" job of ".github/workflows/ansible-ci.yml" copies to
+# "quickstart.vars.yml": what a newcomer makes from "quickstart.vars.example.yml", with a placeholder where they put
+# a key. It is not a secret and has not to work: nothing presents it to a provider while the stack starts and while the
+# role makes the LibreChat account's gateway key, which is all this run does with it.
+Artificial_Intelligence_LiteLLM_Gemini_API_key: "role-run-placeholder-LiteLLM_Gemini_API_key"

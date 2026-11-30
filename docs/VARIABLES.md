@@ -3,18 +3,19 @@ SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deploym
 SPDX-License-Identifier: AGPL-3.0-only
 -->
 
-# Les variables du rôle et le contrat de déploiement
+# Les variables du rôle et le déploiement
 
 [README](../README.md) · [Services](SERVICES.md) · **Variables** · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
-> Chaque variable du rôle, son défaut et ce qu'elle règle, puis ce que le rôle qui déploie réellement le stack doit faire.
+> Chaque variable du rôle, son défaut et ce qu'elle règle, puis ce que doit faire le rôle de déploiement d'un appelant qui ne se sert pas du déployeur intégré.
 > Le sens d'une valeur est aussi dans le commentaire qui la précède dans `defaults/main.yml`.
 
 ## Sommaire
 
 - [Variables du rôle](#variables-du-rôle)
-- [Le contrat du rôle de déploiement](#le-contrat-du-rôle-de-déploiement)
+- [Les secrets générés](#les-secrets-générés)
+- [Utiliser son propre déployeur](#utiliser-son-propre-déployeur)
 
 ## Variables du rôle
 
@@ -38,10 +39,13 @@ dont les conventions sont écrites à l'endroit où on les oublie.
 
 | Variable | Défaut | Description |
 |---|---|---|
-| `Artificial_Intelligence_Docker_stack_deployment_role_name` | aucun | **Obligatoire.** Le rôle qui déploie réellement le stack. Sans défaut, délibérément : en avoir un présupposerait un orchestrateur. |
+| `Artificial_Intelligence_Docker_stack_deployment_role_name` | `false` | **Facultatif.** Le rôle qui déploie le stack. `false` : le rôle le déploie lui-même avec Docker Compose (voir [« Utiliser son propre déployeur »](#utiliser-son-propre-déployeur)). Une chaîne : le rôle rend ses fichiers et lui confie le déploiement, comme avant l'existence du déployeur intégré, et rien d'autre ne change pour l'appelant. Un `false` ou le nom d'un rôle, jamais une chaîne vide. |
+| `Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds` | `1800` | Combien de temps le déployeur intégré attend que chaque service tourne, et soit sain quand il a un healthcheck, avant d'échouer. Un déployeur nommé par l'appelant reçoit la même valeur, comme attente à faire. Trente minutes, parce qu'un premier déploiement commence par récupérer toutes les images. |
+| `Artificial_Intelligence_generated_secrets_directory` | `~/.ansible/Artificial_Intelligence_secrets` | Où le rôle range, **sur la machine qui lance Ansible**, les secrets qu'il génère (voir [« Les secrets générés »](#les-secrets-générés)). **À conserver et à sauvegarder.** |
+| `Artificial_Intelligence_generated_secrets_host_directory` | *dérivé du précédent et du nom de l'hôte* | **Pas un réglage.** Le sous-dossier de cet hôte, un fichier par secret. |
 | `Artificial_Intelligence_Docker_stack_name` | `Artificial_Intelligence` | Le « namespace » du stack chez l'orchestrateur. Compose le normalise en minuscules pour son nom de projet. |
 | `Artificial_Intelligence_Docker_compose_file_name` | `Artificial_Intelligence.docker-compose.yml` | Le template rendu, sans le suffixe `.j2`. |
-| `Artificial_Intelligence_Docker_compose_file_destination_directory` | `/tmp/` | Où le fichier rendu atterrit sur le nœud géré, et aussi les configurations de LiteLLM et de LibreChat que leurs conteneurs montent. **Sous Compose**, ces deux fichiers sont relus à chaque démarrage de leur conteneur, et Debian 13 vide `/tmp` au démarrage puis après dix jours sans accès : Docker crée alors un répertoire vide à la place du fichier et le conteneur ne redémarre plus. Un appelant sous Compose donne ici un répertoire persistant. **Sous Swarm**, c'est sans effet après le déploiement : les configurations sont copiées dans le cluster. |
+| `Artificial_Intelligence_Docker_compose_file_destination_directory` | `/tmp/` avec un déployeur nommé, `/opt/Artificial_Intelligence/` sinon | Où le fichier rendu atterrit sur le nœud géré, et aussi les configurations de LiteLLM et de LibreChat que leurs conteneurs montent. **Sous Compose**, ces deux fichiers sont relus à chaque démarrage de leur conteneur, et Debian 13 vide `/tmp` au démarrage puis après dix jours sans accès : Docker crée alors un répertoire vide à la place du fichier et le conteneur ne redémarre plus. Un appelant sous Compose donne ici un répertoire persistant. Le déployeur intégré, qui n'a pas d'historique à ménager, en a un par défaut et le crée ; un déployeur nommé garde `/tmp/`, pour que son rendu ne change pas. **Sous Swarm**, c'est sans effet après le déploiement : les configurations sont copiées dans le cluster. |
 | `Artificial_Intelligence_Docker_compose_file_destination_path` | *dérivé des deux précédents* | Chemin complet. À ne surcharger que si l'on veut le découpler du répertoire. |
 | `Artificial_Intelligence_server_time_zone` | `Etc/UTC` | Le `TZ` injecté dans chaque conteneur. Un appelant qui a déjà le sien le passe ici. |
 | `Artificial_Intelligence_internal_Docker_network_name` | `Artificial_Intelligence_internal` | Le réseau que les services du stack utilisent entre eux. Déclaré par le stack, donc créé et détruit avec lui. |
@@ -59,11 +63,11 @@ Et celles de la passerelle et de sa base :
 
 | Variable | Défaut | Description |
 |---|---|---|
-| `Artificial_Intelligence_PostgreSQL_password` | aucun | **Obligatoire.** Le mot de passe du rôle de LiteLLM, `Artificial_Intelligence_PostgreSQL_user` -- un rôle **ordinaire**, propriétaire de sa base et de rien d'autre, jamais superutilisateur. Rendu depuis le vault de l'appelant. Sans défaut : un mot de passe par défaut est un mot de passe, et livré dans un dépôt, un mot de passe publié. |
+| `Artificial_Intelligence_PostgreSQL_password` | aucun | **Obligatoire, généré s'il n'est pas donné.** Le mot de passe du rôle de LiteLLM, `Artificial_Intelligence_PostgreSQL_user` -- un rôle **ordinaire**, propriétaire de sa base et de rien d'autre, jamais superutilisateur. Rendu depuis le vault de l'appelant. Sans défaut : un mot de passe par défaut est un mot de passe, et livré dans un dépôt, un mot de passe publié. |
 | `Artificial_Intelligence_PostgreSQL_superuser` | `postgres` | Le superutilisateur du cluster. Rien ne s'y connecte : il crée le rôle de LiteLLM à l'initialisation, et sert à un humain par `docker exec … psql`. Doit différer du rôle de LiteLLM. |
-| `Artificial_Intelligence_PostgreSQL_superuser_password` | aucun | **Obligatoire**. Rendu depuis le vault, et **différent** de `Artificial_Intelligence_PostgreSQL_password` : le rôle refuse la même valeur pour les deux. |
-| `Artificial_Intelligence_LiteLLM_master_key` | aucun | **Obligatoire.** Administration **uniquement** : chaque consommateur reçoit sa propre clé virtuelle. |
-| `Artificial_Intelligence_LiteLLM_salt_key` | aucun | **Obligatoire**. `LITELLM_SALT_KEY`, la clé qui chiffre en base ce que `/ui` enregistre. **Ne change plus jamais** une fois un identifiant enregistré, et **différente** de la clé maîtresse, ce que le rôle vérifie. Un déploiement existant ne reçoit pas une valeur neuve : voir [« La clé de sel »](GATEWAY.md#la-passerelle-et-sa-base). |
+| `Artificial_Intelligence_PostgreSQL_superuser_password` | aucun | **Obligatoire, généré s'il n'est pas donné.** Rendu depuis le vault, et **différent** de `Artificial_Intelligence_PostgreSQL_password` : le rôle refuse la même valeur pour les deux. |
+| `Artificial_Intelligence_LiteLLM_master_key` | aucun | **Obligatoire, généré s'il n'est pas donné.** Administration **uniquement** : chaque consommateur reçoit sa propre clé virtuelle. |
+| `Artificial_Intelligence_LiteLLM_salt_key` | aucun | **Obligatoire, généré s'il n'est pas donné**. `LITELLM_SALT_KEY`, la clé qui chiffre en base ce que `/ui` enregistre. **Ne change plus jamais** une fois un identifiant enregistré, et **différente** de la clé maîtresse, ce que le rôle vérifie. Un déploiement existant ne reçoit pas une valeur neuve : voir [« La clé de sel »](GATEWAY.md#la-passerelle-et-sa-base). |
 | `Artificial_Intelligence_LiteLLM_number_of_workers` | `4` | Chaque worker réplique la configuration : ce nombre multiplie l'empreinte mémoire. |
 | `Artificial_Intelligence_LiteLLM_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`2g`) limite le service à cette taille, `false` n'en pose aucune. À dimensionner avec le nombre de workers. |
 | `Artificial_Intelligence_PostgreSQL_database` · `Artificial_Intelligence_PostgreSQL_user` | `litellm` | Base et rôle de la passerelle. Le nom de base se limite aux lettres ASCII, aux chiffres et à `-` `.` `_` `~` `$` ; `tasks/main.yml` refuse le reste, parce que Prisma lit ce nom dans `DATABASE_URL` sans le décoder. |
@@ -72,7 +76,7 @@ Et celles de la passerelle et de sa base :
 | `Artificial_Intelligence_LiteLLM_config_file_name` · `..._destination_path` | `LiteLLM_config.yaml` | La configuration de routage, montée en lecture seule. Le `model_list` du compte de la passerelle la remplit. |
 | `Artificial_Intelligence_LiteLLM_config_checksum` · `Artificial_Intelligence_LibreChat_config_checksum` · `Artificial_Intelligence_OVHcloud_relay_config_checksum` | `false` | **Pas des réglages.** Le SHA-1 de chaque configuration montée, tel que le run vient de l'écrire : `tasks/main.yml` le passe lui-même au rôle de déploiement, et ce paramètre l'emporte sur tout sauf une *extra var*. Le nom de la config Docker qui porte chaque fichier en est dérivé (`..._config_Docker_name`). Voir « Une configuration modifiée recrée le conteneur qui la lit » plus bas. |
 | `Artificial_Intelligence_LiteLLM_UI_username` | `admin` | Le compte de connexion à `/ui`, dont le port est publié -- voir [La passerelle et sa base](GATEWAY.md#la-passerelle-et-sa-base). |
-| `Artificial_Intelligence_LiteLLM_UI_password` | aucun | **Obligatoire.** Rendu depuis le vault de l'appelant, comme les secrets ci-dessus. |
+| `Artificial_Intelligence_LiteLLM_UI_password` | aucun | **Obligatoire, généré s'il n'est pas donné.** Rendu depuis le vault de l'appelant, comme les secrets ci-dessus. |
 | `Artificial_Intelligence_LiteLLM_disable_env_credential_login` | `false` | Fait refuser à `/ui` la connexion par `UI_USERNAME`/`UI_PASSWORD` et par la clé maîtresse, que LiteLLM signale comme critique. **Le rôle refuse `true` tant que `Artificial_Intelligence_LiteLLM_admin_users` est vide** : sans administrateur en base, plus personne ne se connecte, et on revient en la remettant à `false`. Un booléen, jamais une chaîne (`tasks/main.yml` la refuse). Voir « La connexion par identifiants d'environnement ». |
 | `Artificial_Intelligence_LiteLLM_internal_users` | `[]` | Une **liste**, jamais une paire de variables nommées : chaque `{username, email}` devient un compte `internal_user` à lui, self-service, avec une seule clé virtuelle qui atteint tous les modèles tant que l'isolation par compte n'est pas construite. Voir [« Un compte par personne, pas une paire figée »](GATEWAY.md#un-compte-par-personne-pas-une-paire-figée). |
 | `Artificial_Intelligence_LiteLLM_admin_users` | `[]` | Une **liste** de `{username, email}` : chaque entrée devient un compte `proxy_admin` de LiteLLM, **invité** par un lien à usage unique, sur lequel le run s'arrête une fois, et jamais doté d'un mot de passe par le rôle. Noms d'utilisateur et courriels distincts de ceux des comptes internes. Voir [« Les administrateurs de `/ui`, invités et non dotés d'un mot de passe »](GATEWAY.md#les-administrateurs-de-ui-invités-et-non-dotés-dun-mot-de-passe). |
@@ -120,7 +124,7 @@ Et celles de Redis :
 |---|---|---|
 | `Artificial_Intelligence_Redis_data_Docker_volume_name` | `Redis_data` | Volume nommé : `--save 60 1` sans volume derrière ne sert à rien. |
 | `Artificial_Intelligence_Redis_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`256m`) limite le service à cette taille, `false` n'en pose aucune. |
-| `Artificial_Intelligence_Redis_password` | aucun | **Obligatoire.** `--requirepass` serait vide sinon. |
+| `Artificial_Intelligence_Redis_password` | aucun | **Obligatoire, généré s'il n'est pas donné.** `--requirepass` serait vide sinon. |
 
 </details>
 
@@ -133,7 +137,7 @@ Et celles d'OmniRoute :
 |---|---|---|
 | `Artificial_Intelligence_OmniRoute_data_Docker_volume_name` | `OmniRoute_data` | Volume nommé pour son magasin SQLite. |
 | `Artificial_Intelligence_OmniRoute_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`2g`) limite le service à cette taille, `false` n'en pose aucune. À dimensionner si l'usage dépasse le simple dernier recours. |
-| `Artificial_Intelligence_OmniRoute_dashboard_password` | aucun | **Obligatoire.** Remplace le `CHANGEME` de l'image. |
+| `Artificial_Intelligence_OmniRoute_dashboard_password` | aucun | **Obligatoire, généré s'il n'est pas donné.** Remplace le `CHANGEME` de l'image. |
 
 </details>
 
@@ -158,7 +162,7 @@ Et celles de Qdrant :
 |---|---|---|
 | `Artificial_Intelligence_Qdrant_data_Docker_volume_name` | `Qdrant_data` | Volume nommé pour `/qdrant/storage`. |
 | `Artificial_Intelligence_Qdrant_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`1g`) limite le service à cette taille, `false` n'en pose aucune. Le corpus visé est petit : une limite peut être généreuse. |
-| `Artificial_Intelligence_Qdrant_API_key` | aucun | **Obligatoire.** Défense en profondeur, même sans port publié. |
+| `Artificial_Intelligence_Qdrant_API_key` | aucun | **Obligatoire, généré s'il n'est pas donné.** Défense en profondeur, même sans port publié. |
 
 </details>
 
@@ -172,7 +176,7 @@ pour un appelant qui n'en veut pas, et avec lui son volume et les tâches qui en
 | Variable | Défaut | Description |
 |---|---|---|
 | `Artificial_Intelligence_Claude_code_enabled` | `true` | Déploie le service. `false` le retire, lui et ses volumes ; le rôle n'enregistre alors aucune clé dans LiteLLM. |
-| `Artificial_Intelligence_Claude_code_virtual_key` | aucun | **Obligatoire si activé.** La **valeur** de la clé virtuelle de l'agent, que l'appelant rend depuis son vault et que **le rôle enregistre lui-même dans LiteLLM** (voir [« L'agent Claude Code »](CLAUDE_CODE.md)). Commence par `sk-`, au moins 16 caractères, jamais la clé maîtresse : le rôle refuse autrement. |
+| `Artificial_Intelligence_Claude_code_virtual_key` | aucun | **Obligatoire si activé, générée si elle n'est pas donnée** (`sk-` suivi de lettres et de chiffres). La **valeur** de la clé virtuelle de l'agent, que l'appelant rend depuis son vault et que **le rôle enregistre lui-même dans LiteLLM** (voir [« L'agent Claude Code »](CLAUDE_CODE.md)). Commence par `sk-`, au moins 16 caractères, jamais la clé maîtresse : le rôle refuse autrement. |
 | `Artificial_Intelligence_Claude_code_GitHub_token` | `false` | **Facultatif** ; `false` veut dire « non fourni ». Jeton personnel, posé dans le conteneur en `GH_TOKEN` et `GITHUB_TOKEN` s'il est fourni, et absent de son environnement sinon. Claude Code les lit lui-même, sans `gh`, pour interroger l'API GitHub, dont son pied de page d'état de la PR de la branche ; sans jeton, ce pied de page n'a pas de repli dans l'image (voir [« L'agent Claude Code »](CLAUDE_CODE.md)). Fourni, il doit être une chaîne non vide : une valeur vide ou qui n'est pas une chaîne fait échouer le rôle. |
 | `Artificial_Intelligence_Claude_code_workspace_directory` | `false` | **Facultatif** ; `false` veut dire « non fourni » : le dossier de travail de l'agent est alors le volume nommé ci-dessous, sans rien à préparer sur l'hôte. Une chaîne est un chemin **absolu** de l'hôte, monté en bind à la place ; le rôle ne crée pas ce dossier, et le refuse s'il n'est pas absolu. |
 | `Artificial_Intelligence_Claude_code_workspace_Docker_volume_name` | `Claude_code_workspace` | Le volume nommé monté sur `/workspace` quand le dossier hôte n'est pas fourni. Déclaré seulement dans ce cas. |
@@ -191,7 +195,7 @@ Et celles de LibreChat et de sa base :
 
 | Variable | Défaut | Description |
 |---|---|---|
-| `Artificial_Intelligence_LibreChat_creds_key` · `..._creds_IV` · `..._JWT_secret` · `..._JWT_refresh_secret` | aucun | **Obligatoires**, les quatre. Sans eux, LibreChat en génère des temporaires au premier démarrage. |
+| `Artificial_Intelligence_LibreChat_creds_key` · `..._creds_IV` · `..._JWT_secret` · `..._JWT_refresh_secret` | aucun | **Obligatoires, générés s'ils ne sont pas donnés**, les quatre. Sans eux, LibreChat en génère des temporaires au premier démarrage. La clé et le vecteur d'initialisation sont générés en hexadécimal, que LibreChat lit comme des octets. |
 | `Artificial_Intelligence_LibreChat_allow_registration` | `false` | Fermé : le port est publié sur le LAN. Comptes créés via `create-user`. |
 | `Artificial_Intelligence_LibreChat_session_cookie_secure` | `false` | Tant que LibreChat est servi en HTTP simple : l'image, en `NODE_ENV=production`, marque sinon ses cookies de session `Secure`, que le navigateur rejette en HTTP -- chaque rechargement et chaque expiration du jeton (15 min) ramène à la page de connexion. `true` le jour où un reverse proxy TLS est le seul accès. |
 | `Artificial_Intelligence_LibreChat_uploads_Docker_volume_name` · `Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name` | `LibreChat_uploads` · `MongoDB_LibreChat_data` | Volumes nommés pour les pièces jointes et la base. |
@@ -222,10 +226,34 @@ Les secrets qui doivent différer entre eux (le mot de passe du superutilisateur
 > `kRestrictedPorts` de Chromium -- un port restreint est refusé *dans* le navigateur, avant que la
 > connexion ne le quitte, donc le service reste sain et ses journaux restent vides.
 
-## Le contrat du rôle de déploiement
+## Les secrets générés
 
-Ce rôle rend le stack, il ne le déploie pas. `Artificial_Intelligence_Docker_stack_deployment_role_name` nomme celui qui s'en
-charge, et ce rôle-là doit :
+Un secret du stack que l'appelant ne donne pas est généré, une fois, par `ansible.builtin.password`, dans `Artificial_Intelligence_generated_secrets_host_directory` : **sur la machine qui lance Ansible**, un dossier par hôte de l'inventaire en `0700`, un fichier par secret en `0600`, des lettres et des chiffres seulement. Chaque exécution relit les fichiers, donc les valeurs ne changent pas.
+
+| Secret | Forme générée |
+| --- | --- |
+| `..._PostgreSQL_password` · `..._PostgreSQL_superuser_password` · `..._Redis_password` · `..._Qdrant_API_key` | 32 caractères |
+| `..._LiteLLM_master_key` | `sk-` et 40 caractères : LiteLLM refuse une clé maîtresse qui ne commence pas ainsi |
+| `..._LiteLLM_salt_key` | 40 caractères |
+| `..._LiteLLM_UI_password` · `..._OmniRoute_dashboard_password` | 24 caractères : ce sont ceux qu'une personne saisit |
+| `..._LibreChat_creds_key` · `..._LibreChat_creds_IV` | 64 et 32 chiffres hexadécimaux, les 32 et 16 octets que LibreChat lit |
+| `..._LibreChat_JWT_secret` · `..._LibreChat_JWT_refresh_secret` | 64 caractères |
+| `..._Claude_code_virtual_key` | `sk-` et 40 caractères, **agent activé seulement** : LiteLLM refuse une clé virtuelle qui ne commence pas ainsi |
+
+* **Une valeur donnée l'emporte, d'où qu'elle vienne** (vault, inventaire, paramètre du rôle) : le rôle ne génère que ce qui n'est pas défini, et ne touche pas à une valeur que l'appelant a laissée vide, que les vérifications du rôle refusent comme avant.
+* **Les clés des fournisseurs n'en font pas partie** : seul l'appelant peut en obtenir une.
+* **Conserver le dossier.** La clé de sel de LiteLLM chiffre ce que la passerelle enregistre, la clé de LibreChat ce que LibreChat enregistre, et ni l'une ni l'autre ne peut changer une fois que quelque chose est chiffré dessous. Les perdre perd l'accès à ces données, et une nouvelle exécution en générerait d'autres, par-dessus une base qui garde les anciennes.
+* **Un essai à blanc (`--check`) écrit ces fichiers**, puisque le rendu du fichier compose en a besoin pour être le même que celui d'un vrai déploiement.
+* **Chaque tâche qui tient une valeur est en `no_log`**, et le rôle n'en imprime aucune : il dit seulement où le dossier se trouve.
+* Les mots de passe des deux interfaces, de LiteLLM et d'OmniRoute, se lisent dans leur fichier : `cat <dossier>/LiteLLM_UI_password`.
+
+## Utiliser son propre déployeur
+
+Sans `Artificial_Intelligence_Docker_stack_deployment_role_name`, ce rôle déploie le stack lui-même, avec Docker Compose (`tasks/deploy_with_Docker_Compose.yml`) : il rend le fichier compose en `0600` et `diff: false`, lance `community.docker.docker_compose_v2` avec `pull: always`, `remove_orphans` et `wait: true` (borné par `Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds`), et ne rend la main que quand chaque service tourne, et est sain quand il a un healthcheck. Il lui faut Docker Compose version 2 sur le nœud géré, et `community.docker` 3.8 au moins.
+
+Le déployeur intégré **ne pose pas** `Docker_stack_first_deployment` ni `Docker_stack_deployment_state`, que rien dans ce rôle ne lit. Il ne fait **que** Compose : un Swarm passe son propre rôle, comme avant.
+
+`Artificial_Intelligence_Docker_stack_deployment_role_name` nomme alors celui qui s'en charge, et ce rôle-là doit :
 
 1. **rendre `{{ Docker_compose_file_name }}.j2` depuis le `templates/` de son appelant**, c'est-à-dire
    depuis celui du rôle Artificial Intelligence. C'est le point qui fait tenir tout le reste : un dépôt peut fournir un stack
@@ -258,13 +286,13 @@ partout ailleurs**. Un appelant qui ne la déclare pas échoue au déploiement, 
 définie, à l'intérieur d'un rôle d'un autre dépôt, portant un nom qui n'apparaît nulle part dans l'appel
 qu'il a écrit.
 
-Les deux rôles rendent en plus deux faits que les issues de service voudront lire :
+Un rôle nommé rend en plus deux faits que les issues de service voudront lire :
 `Docker_stack_first_deployment`, qui dit si le stack est déployé pour la première fois sur cette machine,
 et `Docker_stack_deployment_state`.
 
 > [!NOTE]
 > **Ce rôle demande au rôle de déploiement d'attendre que le stack ait convergé**, avec
-> `Docker_stack_deployment_detached: false` et `Docker_stack_deployment_timeout_in_seconds: 1800`, les
+> `Docker_stack_deployment_detached: false` et `Docker_stack_deployment_timeout_in_seconds` (`1800`, la valeur de `Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds`), les
 > deux paramètres par lesquels un rôle de déploiement Swarm attend que chaque service tourne, et soit sain
 > quand il a un healthcheck, avant de rendre la main. Tout ce qui suit le déploiement parle à ce qu'il
 > vient de déployer : l'API d'administration de LiteLLM, puis `docker exec` dans LibreChat et sa MongoDB.
