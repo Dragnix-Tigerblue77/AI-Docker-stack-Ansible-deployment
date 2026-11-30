@@ -42,6 +42,12 @@ name: LiteLLM model drift
 # nobody, and that is the point: the issue is kept for the one finding no pull request can carry, a
 # catalogue that could not be read (below).
 #
+# A NEW model of a provider whose API has no free tier (its row of LITELLM_FREE_API_TIER in
+# check_compose_template.py, which the script imports when it needs it) is not asked about: it goes in the
+# ready additions pull request, written commented out with that row as its "not routed" reason. Its item
+# carries the reason as one line of plain text, which the job that writes bounds and writes in a comment, so
+# that the only thing such an item can do is add a commented-out entry.
+#
 # Every day, because a model a provider releases or retires then waits at most a day before a pull
 # request proposes or deletes it. A retirement is announced weeks ahead (Groq gave four weeks for
 # Compound, announced 2026-08-24 and shut 2026-09-21) but not always where an API carries it, and the
@@ -1330,6 +1336,9 @@ jobs:
             const ADDITION_MARKER = /^[a-z][a-z0-9-]{0,63}$/;
             const ADDITION_BASE = /^(?:https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?|http:\/\/ovhcloud_relay:8080)(?:\/[A-Za-z0-9._-]+)*\/?$/;
             const ADDITION_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+            // The reason an item of a provider recorded as paid carries, written in a comment: one line of printable ASCII
+            // with no brace, since the template is Jinja and a comment of it is read as such.
+            const ADDITION_PAID = /^(?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?$/;
             const ADDITION_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
             const ADDITION_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
             const providerOf = (model, apiBase) => {
@@ -1392,7 +1401,9 @@ jobs:
               const slots = new Map();
               const slotted = [];
               for (const item of items) {
-                if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet'].includes(Object.keys(item).sort().join(','))) return { problem: 'an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, sheet}' };
+                if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet', 'id,name,paid,provider', 'id,name,paid,provider,usage', 'id,name,paid,provider,sheet'].includes(Object.keys(item).sort().join(','))) return { problem: 'an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, sheet}, with a paid reason or none' };
+                if (Object.hasOwn(item, 'paid') && !(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))) return { problem: 'an item\'s paid reason is not one plain line' };
+                if (Object.hasOwn(item, 'paid') && kind !== 'ready') return { problem: 'a paid addition goes in the ready pull request, and only there' };
                 if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return { problem: 'an item\'s sheet is not a context window, a longest answer or an image flag its catalogue states' };
                 const { provider, id, name } = item;
                 if (typeof provider !== 'string' || !Object.hasOwn(ADDITION_PROVIDERS, provider)) return { problem: 'an item names no provider this reads' };
@@ -1402,7 +1413,7 @@ jobs:
                 const usage = hasUsage ? ADDITION_USAGES[item.usage] : null;
                 const embedsThroughEnv = provider === 'cloudflare' && item.usage === 'embeddings';
                 const prefix = embedsThroughEnv ? 'openai/' : spec.prefix;
-                if (kind === 'ready' && spec.free === undefined) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
+                if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
                 if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };
                 if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
                 if (typeof name !== 'string' || name.length > 80 || !ADDITION_NAME.test(name)) return { problem: 'a name is not spelt like the file\'s' };
@@ -1429,10 +1440,12 @@ jobs:
                   if (typeof key !== 'string' || !ADDITION_MARKER.test(key)) return { problem: `the key of the entry ${anchor.name} is not a plain marker, as a keyless gateway's is` };
                 } else if (typeof credential !== 'string' || !ADDITION_CREDENTIAL.test(credential)) return { problem: `the entry ${anchor.name} does not read its key through a credential` };
                 if (apiBase !== undefined && !ADDITION_BASE.test(apiBase)) return { problem: `the api_base of the entry ${anchor.name} is not a plain https address, nor the relay's` };
-                if (kind === 'ready' && anchor.commented) return { problem: 'a ready addition follows an active entry' };
+                if (Object.hasOwn(item, 'paid') && !anchor.commented) return { problem: 'a paid addition follows a commented-out entry' };
+                if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid')) return { problem: 'a ready addition follows an active entry' };
                 const lead = anchor.commented ? '  # ' : '  ';
                 let note;
-                if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
+                if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
+                else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
                 else if (spec.free !== undefined) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
                 else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
                 const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
