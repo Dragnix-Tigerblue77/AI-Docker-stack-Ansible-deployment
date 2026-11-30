@@ -342,6 +342,7 @@ jobs:
             # The workflows and the checks the cases describe the texts and thresholds of. They are not
             # read by the cases, but a change to either side of that contract is the one they are for.
             '^\.github/workflows/LiteLLM_model_drift\.yml$'
+            '^\.github/workflows/LiteLLM_model_drift_body_edits\.yml$'
             '^\.github/scripts/check_drift_publish_guard\.py$'
             '^\.github/workflows/dependabot-auto-merge\.yml$'
             '^\.github/scripts/check_auto_merge_gate\.py$'

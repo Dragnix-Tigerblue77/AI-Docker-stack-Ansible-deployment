@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+name: LiteLLM model drift body edits
+
+# Records who edits the body of the pull request of the models to verify, and does nothing else. The REST API
+# lists no edit of a body (an issue's timeline and events carry titles, labels and assignees, not text), but it lists
+# the runs of a workflow with the person whose event started each, and an "edited" event of a pull request is one.
+# The run's name carries the pull request's number, and only for an edit of the body. "LiteLLM_model_drift.yml" reads
+# these runs, in the "Read the decisions a person took by ticking a box" step of its gate, to tell a box ticked by the
+# maintainer from one ticked by somebody else: a box counts only when every edit of the body since the last run that
+# wrote the pull requests is the maintainer's. The runs are the record, so there is nothing to write and nothing to
+# keep.
+#
+# From the base branch, as "pull_request_target" always is: the job holds no token, checks nothing out and never reads
+# a word of the pull request, so it cannot be made to do anything by a body. The run is recorded for every pull request
+# whose body is edited, and the job runs only for the one of the models to verify.
+
+run-name: "${{ github.event.changes.body && format('PR body edited: #{0}', github.event.pull_request.number) || 'PR edited, not its body' }}"
+
+on:
+  pull_request_target:
+    types: [edited]
+
+permissions: {}
+
+jobs:
+  record:
+    name: record who edited the body
+    if: ${{ github.event.changes.body && github.event.pull_request.head.ref == 'claude/LiteLLM-model-additions-to-verify' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Nothing to do, the run is the record
+        run: echo "The run itself records who edited the body."

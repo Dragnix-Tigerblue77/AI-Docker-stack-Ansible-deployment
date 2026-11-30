@@ -93,8 +93,9 @@ name: LiteLLM model drift
 # rule "dependabot-auto-merge.yml" is built on. A freshly bumped PyYAML or Jinja2 is such code:
 # Dependabot's updates merge themselves once CI is green, and the script imports both.
 #
-#   "gate"     holds a token that reads the Actions records and nothing else, and none of the keys.
-#              It checks nothing out, and decides whether this attempt runs (above).
+#   "gate"     holds a token that reads the Actions records, the branches and the pull requests, and nothing
+#              else, and none of the keys. It checks nothing out, decides whether this attempt runs (above),
+#              and reads the decisions a person took by ticking a box (below).
 #   "read"     holds the providers' keys and a READ-ONLY token. It checks main out, installs
 #              PyYAML and Jinja2, runs the script, and hands the texts, the edited template and the
 #              proposals to the next job as an artifact, each with the figures of its entries and the
@@ -309,11 +310,23 @@ name: LiteLLM model drift
 # the deletions and of the sheet corrections alone, and "check_auto_merge_gate.py" plays both branches against it. A person's
 # commit on either means somebody is deciding, so the open pull request is left as it is, with no
 # failure; a person's commit on a branch whose pull request is no longer open fails the run until the
-# branch is deleted. A box ticked in a body stays ticked while its line does not change, and a
+# branch is deleted. A box ticked in a body stays ticked while its line does not change, bar the boxes that decide a model (below), and a
 # branch that differs from the new build only by the days its comments were proposed on is kept, so
 # that a run with nothing new pushes nothing and starts no check. Each closes,
 # with a comment, when nothing is left to propose -- unless a source it draws on (a catalogue, and the
 # ranking for the ready one) could not be read, or the report was not trusted.
+#
+# A model of the pull request to verify is decided by ticking a box of its body, so that no session is needed to settle it:
+# "Garder" writes it as a final entry, active, in the ready pull request, under a comment that says who verified it and
+# when; "Écarter" writes, there too, the "drift-ignore" line that sets it aside. A box is text anybody with write access
+# can edit, so the "gate" reads it (its step "Read the decisions a person took by ticking a box"), counts only the boxes
+# the script wrote and only a tick of DECIDERS, whose author it takes from GitHub's record of the runs of
+# "LiteLLM_model_drift_body_edits.yml" (the REST API lists no edit of a body), and hands the decisions to the "read" job as
+# data and to "publish" as the only source an item may say "verified" or "dropped" on: the "read" job, which holds the keys
+# next to libraries nobody has reviewed, cannot make a person decide. A decision already written on the branch of the ready
+# pull request, whose commits are the Actions bot's alone, is carried on until it is merged. A box that decides a model is
+# written unticked at every run (keepTicks), whoever ticked it, so a tick lives from one run to the next. The gate merges
+# neither pull request: a kept entry and a line set aside are lines added to a branch of additions, which it never merges.
 #
 # The pull request of the sheet corrections has a branch of its own (SHEETS_BRANCH, below), and is kept the
 # same way: main plus one commit of the Actions bot, rebuilt at every run that still finds a difference,
@@ -367,9 +380,12 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The runs of this workflow and their artifacts' names, and nothing else: no key, no checkout.
+    # The runs of this workflow and their artifacts' names, the pull request to verify and the branch of the ready
+    # one, and nothing else: no key, no checkout, no write.
     permissions:
       actions: read
+      contents: read
+      pull-requests: read
     outputs:
       # "true" when this attempt reads the catalogues, "false" when it has nothing to do.
       run: ${{ steps.decide.outputs.run }}
@@ -379,6 +395,9 @@ jobs:
       last: ${{ steps.decide.outputs.last }}
       # When the earlier attempts of the day that could not read a catalogue started, in UTC.
       earlier: ${{ steps.decide.outputs.earlier }}
+      # What a person decided of the models to verify, by the boxes of that pull request's body: {"decisions", "notes"}
+      # as JSON (see the step). The job that writes and the script hold it as data and check its shape.
+      decisions: ${{ steps.decisions.outputs.decisions }}
     steps:
       - name: Find what the earlier attempts of the day ended with
         id: decide
@@ -468,6 +487,137 @@ jobs:
             decide(true, attempt, attempt === schedules.length, earlier);
             // END gate
 
+      # The decisions of a person on the models of the pull request to verify, which this workflow writes itself, so that
+      # no session is needed to settle a model. Each model of that pull request's body carries two boxes written by the
+      # script, "Garder" and "Écarter". A box counts when it is one of those lines, for a model, ticked, and when every
+      # edit of the body since the last run that wrote the pull requests is one of DECIDERS, which GitHub's own record of
+      # the runs of "LiteLLM_model_drift_body_edits.yml" says: the REST API of an issue lists no edit of a body, and that
+      # workflow's run, started by the edit, carries its author. Both boxes ticked, or an edit of anybody else's, or no
+      # record of the edit, and the box is not counted, which the body then says. A decision already written on the
+      # branch of the ready pull request (its commit is the Actions bot's alone) is carried on, so that it survives the
+      # day after the one it was read on, until it is merged. Holds no key and runs no code from a pull request.
+      - name: Read the decisions a person took by ticking a box
+        id: decisions
+        uses: actions/github-script@v9
+        env:
+          ADDITIONS_BRANCH: claude/LiteLLM-model-additions
+          ADDITIONS_TO_VERIFY_BRANCH: claude/LiteLLM-model-additions-to-verify
+          # The workflow whose runs record who edited a body, and the name of the job of this one that writes the pull requests:
+          # "check_drift_publish_guard.py" holds the first to the file and the second to the job below.
+          EDITS_WORKFLOW: LiteLLM_model_drift_body_edits.yml
+          PUBLISH_JOB: publish the issue and the pull requests
+        with:
+          script: |
+            // BEGIN decisions
+            // "check_drift_publish_guard.py" plays this code against made-up pull requests, branches and runs; keep the markers.
+            const { owner, repo } = context.repo;
+            const DECIDERS = ['tigerblue77'];
+            const template = 'templates/LiteLLM_config.yaml.j2';
+            const DAY = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
+            const ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
+            const PROVIDER = /^[a-z][a-z0-9]{0,30}$/;
+            const BOX = /^- \[([ xX])\] \*\*(Garder|Écarter)\*\* `([a-z][a-z0-9]{0,30})\/([^`\s]+)`(?: |$)/;
+            const VERIFIED = new RegExp(`^  # Verified by (\\S+) on (${DAY}): ([a-z][a-z0-9]{0,30})\\/(\\S+)\\.$`);
+            const DROPPED = new RegExp(`^  # drift-ignore: ([a-z][a-z0-9]{0,30})\\/(\\S+) -- set aside by a person on (${DAY})$`);
+            const LIMIT = 50;
+            const decisions = new Map();
+            const notes = [];
+            const emit = () => core.setOutput('decisions', JSON.stringify({ decisions: [...decisions.values()].slice(0, LIMIT), notes: notes.slice(0, LIMIT) }));
+            const textAt = async (path, ref) => {
+              const { data } = await github.rest.repos.getContent({ owner, repo, path, ref });
+              return data.type === 'file' && data.encoding === 'base64' ? Buffer.from(data.content, 'base64').toString('utf8') : null;
+            };
+            try {
+              // What the ready pull request's branch already says: lines its commit adds to main's template, a branch that is
+              // the Actions bot's alone being the only one read.
+              const readyBranch = process.env.ADDITIONS_BRANCH;
+              let readyHead = null;
+              try {
+                readyHead = (await github.rest.git.getRef({ owner, repo, ref: `heads/${readyBranch}` })).data.object.sha;
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+              if (readyHead) {
+                const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `main...${readyHead}`, per_page: 100 });
+                const ours = comparison.total_commits === comparison.commits.length &&
+                  comparison.commits.every((commit) => commit.commit.author?.name === 'github-actions[bot]' || commit.parents.length > 1);
+                if (ours) {
+                  const [onMain, onBranch] = [await textAt(template, 'main'), await textAt(template, readyHead)];
+                  if (onMain !== null && onBranch !== null) {
+                    const old = new Set(onMain.split('\n'));
+                    for (const line of onBranch.split('\n')) {
+                      if (old.has(line)) continue;
+                      let found = VERIFIED.exec(line);
+                      if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {
+                        decisions.set(`${found[3]}/${found[4]}`, { action: 'keep', provider: found[3], id: found[4], by: found[1], on: found[2] });
+                        continue;
+                      }
+                      found = DROPPED.exec(line);
+                      // A line of a model set aside names no one: the persons who may decide are the one it was written for.
+                      if (found && ID.test(found[2])) decisions.set(`${found[1]}/${found[2]}`, { action: 'drop', provider: found[1], id: found[2], by: DECIDERS[0], on: found[3] });
+                    }
+                  }
+                }
+              }
+
+              // The boxes ticked in the body of the pull request to verify.
+              const { data: pulls } = await github.rest.pulls.list({
+                owner, repo, state: 'open', head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`, base: 'main', per_page: 5,
+              });
+              const pull = pulls[0];
+              const boxes = new Map();
+              for (const line of (pull?.body ?? '').replace(/\r\n/g, '\n').split('\n')) {
+                const box = BOX.exec(line);
+                if (!box || box[1] === ' ' || !PROVIDER.test(box[3]) || !ID.test(box[4])) continue;
+                const full = `${box[3]}/${box[4]}`;
+                boxes.set(full, { ...(boxes.get(full) ?? {}), provider: box[3], id: box[4], [box[2] === 'Garder' ? 'keep' : 'drop']: true });
+              }
+              if (boxes.size === 0) {
+                emit();
+                return;
+              }
+
+              // Who edited the body since the last run that wrote the pull requests: the runs the edits started, and no one else.
+              const { data: current } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: context.runId });
+              const { data: earlier } = await github.rest.actions.listWorkflowRuns({
+                owner, repo, workflow_id: current.workflow_id, status: 'completed', per_page: 20,
+              });
+              let since = '1970-01-01T00:00:00Z';
+              for (const run of earlier.workflow_runs.filter((each) => each.id !== current.id && each.created_at < current.created_at)
+                .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))) {
+                const { data: listed } = await github.rest.actions.listJobsForWorkflowRun({ owner, repo, run_id: run.id, per_page: 100 });
+                const wrote = listed.jobs.find((job) => job.name === process.env.PUBLISH_JOB && ['success', 'failure'].includes(job.conclusion));
+                if (wrote?.completed_at) {
+                  since = wrote.completed_at;
+                  break;
+                }
+              }
+              let edits = [];
+              try {
+                const { data } = await github.rest.actions.listWorkflowRuns({
+                  owner, repo, workflow_id: process.env.EDITS_WORKFLOW, event: 'pull_request_target', created: `>=${since}`, per_page: 100,
+                });
+                edits = data.workflow_runs.filter((run) => run.display_title === `PR body edited: #${pull.number}` && run.created_at >= since)
+                  .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+              const trusted = edits.length > 0 && edits.every((run) => DECIDERS.includes(run.actor?.login));
+              const code = edits.length === 0 ? 'no-record' : 'edited';
+              for (const [full, box] of boxes) {
+                if (box.keep && box.drop) notes.push({ provider: box.provider, id: box.id, code: 'both' });
+                else if (!trusted) notes.push({ provider: box.provider, id: box.id, code });
+                else decisions.set(full, { action: box.keep ? 'keep' : 'drop', provider: box.provider, id: box.id, by: edits[0].actor.login, on: edits[0].created_at.slice(0, 10) });
+              }
+            } catch (error) {
+              // A reading that fails decides nothing: the models stay as the run finds them, and the next run reads again.
+              core.warning(`The decisions could not be read (${error.status ?? error.name}): none is applied in this run.`);
+              decisions.clear();
+              notes.length = 0;
+            }
+            emit();
+            // END decisions
+
   read:
     name: read the providers' catalogues
     needs: gate
@@ -541,6 +691,8 @@ jobs:
         env:
           ATTEMPT: ${{ needs.gate.outputs.attempt }}
           EVENT: ${{ github.event_name }}
+          # What a person decided of the models to verify, read by the gate; the script takes it as data and checks its shape.
+          DRIFT_DECISIONS: ${{ needs.gate.outputs.decisions }}
           MODEL_DRIFT_GEMINI_API_KEY: ${{ secrets.MODEL_DRIFT_GEMINI_API_KEY }}
           MODEL_DRIFT_GROQ_API_KEY: ${{ secrets.MODEL_DRIFT_GROQ_API_KEY }}
           MODEL_DRIFT_MISTRAL_API_KEY: ${{ secrets.MODEL_DRIFT_MISTRAL_API_KEY }}
@@ -989,6 +1141,9 @@ jobs:
           # of: the very list "dependabot-auto-merge.yml" dispatches after a merge, each carrying the
           # "workflow_dispatch" trigger. "check_required_checks.py" fails CI when the two differ.
           WORKFLOW_FILES: ansible-ci.yml gitleaks.yml
+          # What the gate job attested of the decisions a person took by ticking a box of the pull request to verify: the
+          # only source an item of the ready pull request may say "verified" or "dropped" on.
+          DECISIONS: ${{ needs.gate.outputs.decisions }}
         with:
           # The App's token when there is one, GITHUB_TOKEN otherwise: a pull request is then the
           # App bot's or the Actions bot's, and the gate accepts both for the deletions and the sheet corrections alone.
@@ -1334,6 +1489,7 @@ jobs:
               Délai: 'voir la pull request',
               Raison: 'proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer',
             };
+            const ADDITION_VERIFIED_BILLING = 'gratuit, vérifié par une personne : voir le commentaire de l\'entrée';
             const ADDITION_UNMEASURED_REASON = 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade';
             const ADDITION_SHEET_FIELDS = ['max_input_tokens', 'max_output_tokens', 'supports_vision'];
             // A sheet as a catalogue states it of a text model: one to three of its fields, the counts positive whole
@@ -1344,11 +1500,31 @@ jobs:
                   : Number.isInteger(sheet[field]) && sheet[field] >= 1 && sheet[field] <= 999999999999));
             // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
             // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
-            const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured'];
+            const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'verified', 'dropped'];
+            // Who may decide a model of the pull request to verify by ticking a box of its body: the maintainer. The gate job
+            // reads who ticked, from GitHub's record of the edits; the script holds the same list (DECIDERS).
+            const DECIDERS = ['tigerblue77'];
             const ADDITION_LIMIT_FIELDS = ['rpm', 'tpm', 'rpd', 'tpd'];
             const limitsFit = (limits) => limits !== null && typeof limits === 'object' && !Array.isArray(limits) &&
               Object.keys(limits).length > 0 && Object.keys(limits).every((field) => ADDITION_LIMIT_FIELDS.includes(field) &&
                 Number.isInteger(limits[field]) && limits[field] >= 1 && limits[field] <= 999999999999);
+            // The "verified" of an item is { by, on }, by one of DECIDERS and on a day, and its "dropped" is { on }, which is all
+            // an item set aside carries beside its provider, its id and its name. The one excludes the other.
+            const isDay = (value) => typeof value === 'string' && ADDITION_DATE.test(value);
+            const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+            const decisionFits = (item) => {
+              if (Object.hasOwn(item, 'verified') && Object.hasOwn(item, 'dropped')) return false;
+              if (Object.hasOwn(item, 'verified')) {
+                const { verified } = item;
+                return isPlain(verified) && Object.keys(verified).length === 2 && DECIDERS.includes(verified.by) && isDay(verified.on);
+              }
+              if (Object.hasOwn(item, 'dropped')) {
+                const { dropped } = item;
+                return isPlain(dropped) && Object.keys(dropped).length === 1 && isDay(dropped.on) &&
+                  Object.keys(item).length === 4 && ['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key));
+              }
+              return true;
+            };
             const ADDITION_KINDS = ['ready', 'to_verify'];
             const ADDITION_LIMIT = 25;
             const ADDITION_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
@@ -1423,6 +1599,8 @@ jobs:
               const slotted = [];
               for (const item of items) {
                 if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key)) || !Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key)) || (Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))) return { problem: 'an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the limits of its free plan and the mark that no ranking measures it' };
+                if (!decisionFits(item)) return { problem: 'an item\'s decision is not one a person of DECIDERS made on a day, nor a dropped item\'s alone' };
+                if ((Object.hasOwn(item, 'verified') || Object.hasOwn(item, 'dropped')) && (kind !== 'ready' || Object.hasOwn(item, 'paid'))) return { problem: 'a decided addition goes in the ready pull request, and only there, and is not a paid one' };
                 if (Object.hasOwn(item, 'limits') && !limitsFit(item.limits)) return { problem: 'an item\'s limits are not the requests and tokens per minute and per day its provider\'s page states' };
                 if (Object.hasOwn(item, 'unmeasured') && (item.unmeasured !== true || kind !== 'ready')) return { problem: 'only an item of the ready pull request is marked as measured by no ranking, and by true' };
                 if (Object.hasOwn(item, 'paid') && !(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))) return { problem: 'an item\'s paid reason is not one plain line' };
@@ -1436,7 +1614,7 @@ jobs:
                 const usage = hasUsage ? ADDITION_USAGES[item.usage] : null;
                 const embedsThroughEnv = provider === 'cloudflare' && item.usage === 'embeddings';
                 const prefix = embedsThroughEnv ? 'openai/' : spec.prefix;
-                if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
+                if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
                 if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };
                 if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
                 if (typeof name !== 'string' || name.length > 80 || !ADDITION_NAME.test(name)) return { problem: 'a name is not spelt like the file\'s' };
@@ -1464,10 +1642,16 @@ jobs:
                 } else if (typeof credential !== 'string' || !ADDITION_CREDENTIAL.test(credential)) return { problem: `the entry ${anchor.name} does not read its key through a credential` };
                 if (apiBase !== undefined && !ADDITION_BASE.test(apiBase)) return { problem: `the api_base of the entry ${anchor.name} is not a plain https address, nor the relay's` };
                 if (Object.hasOwn(item, 'paid') && !anchor.commented) return { problem: 'a paid addition follows a commented-out entry' };
+                if (Object.hasOwn(item, 'dropped')) {
+                  // The model is set aside: the one line that says so, where its entry would have gone, and nothing else.
+                  after.set(anchor.last, (after.get(anchor.last) ?? []).concat([['', `  # drift-ignore: ${provider}/${id} -- set aside by a person on ${item.dropped.on}`]]));
+                  continue;
+                }
                 if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid')) return { problem: 'a ready addition follows an active entry' };
                 const lead = anchor.commented ? '  # ' : '  ';
                 let note;
-                if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
+                if (Object.hasOwn(item, 'verified')) note = `Verified by ${item.verified.by} on ${item.verified.on}: ${provider}/${id}.`;
+                else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
                 else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
                 else if (spec.free !== undefined) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
                 else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
@@ -1498,7 +1682,7 @@ jobs:
                   if (router !== null) {
                     slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
                     const windowless = ADDITION_TABLE_ROUTERS.includes(router) && !(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'));
-                    slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured') });
+                    slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured'), verified: Object.hasOwn(item, 'verified') });
                   }
                 }
               }
@@ -1553,10 +1737,11 @@ jobs:
                   rank = /^[0-9]{1,4}$/.test(last) ? Number(last) + 1 : null;
                 }
                 const written = [];
-                for (const { provider, name, unmeasured } of members) {
+                for (const { provider, name, unmeasured, verified } of members) {
                   const cells = { Rang: rank === null ? '—' : String(rank), Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].label, Niveau: ADDITION_LEVEL, Raison: ADDITION_REASON };
                   if (kind === 'ready') {
                     Object.assign(cells, ADDITION_READY_CELLS);
+                    if (verified) cells.Facturation = ADDITION_VERIFIED_BILLING;
                     if (unmeasured) Object.assign(cells, { Indice: ADDITION_UNMEASURED, Délai: ADDITION_UNMEASURED, Raison: ADDITION_UNMEASURED_REASON });
                   }
                   written.push(`| ${columns.map((column) => (Object.hasOwn(cells, column) ? cells[column] : ADDITION_NOT_KNOWN)).join(' | ')} |`);
@@ -1589,8 +1774,10 @@ jobs:
             // A checkbox a person ticked in a body stays ticked when the body is written again with
             // the same line.
             const keepTicks = (body, previous) => {
+              // Not the boxes that decide a model: a tick of those lives from one run to the next and is read by the gate, so the
+              // body is written with them unticked, whoever ticked them and whatever the reading found.
               const ticked = new Set((previous ?? '').replace(/\r\n/g, '\n').split('\n')
-                .filter((line) => /^\s*- \[[xX]\] /.test(line)).map((line) => line.replace(/^(\s*- )\[[xX]\]/, '$1[ ]')));
+                .filter((line) => /^\s*- \[[xX]\] /.test(line) && !/^\s*- \[[xX]\] \*\*(?:Garder|Écarter)\*\* /.test(line)).map((line) => line.replace(/^(\s*- )\[[xX]\]/, '$1[ ]')));
               return body.split('\n').map((line) => (ticked.has(line) ? line.replace(/^(\s*- )\[ \]/, '$1[x]') : line)).join('\n');
             };
 
@@ -1898,6 +2085,24 @@ jobs:
               ready: 'Ajouter à la liste LiteLLM les nouveaux modèles prêts, dont le run connaît tout',
               to_verify: "Vérifier, puis ajouter à la liste LiteLLM, les nouveaux modèles auxquels il manque une information",
             };
+            // The decisions the gate job attested, by "provider/id": the ticks of a person it read in the body of the pull request
+            // to verify, and those it found already written on the branch of the ready one. Anything of another shape is none.
+            const attestedDecisions = () => {
+              let data = null;
+              try {
+                data = JSON.parse(process.env.DECISIONS ?? '');
+              } catch (error) {
+                return new Map();
+              }
+              const found = new Map();
+              if (!isPlain(data) || !Array.isArray(data.decisions)) return found;
+              for (const each of data.decisions) {
+                if (isPlain(each) && ['keep', 'drop'].includes(each.action) && typeof each.provider === 'string' &&
+                    Object.hasOwn(ADDITION_PROVIDERS, each.provider) && typeof each.id === 'string' && ADDITION_ID.test(each.id) &&
+                    DECIDERS.includes(each.by) && isDay(each.on)) found.set(`${each.provider}/${each.id}`, each);
+              }
+              return found;
+            };
             const additions = async (kind) => {
               const spec = kind === 'ready'
                 ? { branch: process.env.ADDITIONS_BRANCH, draft: false }
@@ -1918,6 +2123,20 @@ jobs:
               if (part.problem) {
                 core.setFailed(`The proposals are refused, and nothing is pushed for ${spec.branch}: ${part.problem}.`);
                 return;
+              }
+              // An item that says a person decided it is written only where the gate job said so, of that model, with that
+              // choice and on that day: the other job holds the providers' keys next to libraries nobody reviewed, and
+              // cannot make a person decide.
+              const attested = attestedDecisions();
+              for (const item of part.items) {
+                const choice = item !== null && typeof item === 'object' ? (Object.hasOwn(item, 'verified') ? 'keep' : Object.hasOwn(item, 'dropped') ? 'drop' : null) : null;
+                if (choice === null) continue;
+                const said = attested.get(`${item.provider}/${item.id}`);
+                const stated = choice === 'keep' ? item.verified : item.dropped;
+                if (!said || said.action !== choice || !isPlain(stated) || said.on !== stated.on || (choice === 'keep' && said.by !== stated.by)) {
+                  core.setFailed(`The proposals say a person decided ${item.provider}/${item.id}, which the gate job did not attest: nothing is pushed for ${spec.branch}.`);
+                  return;
+                }
               }
 
               const existing = await openPullRequest(spec.branch);
@@ -1947,7 +2166,7 @@ jobs:
                 }
                 await github.rest.issues.createComment({
                   owner, repo, issue_number: existing.number,
-                  body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main` ou écarté par une ligne `drift-ignore`, ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
+                  body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main`, écarté par une ligne `drift-ignore`, décidé par une case cochée (il est alors dans la pull request des modèles prêts), ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
                 });
                 await github.rest.pulls.update({ owner, repo, pull_number: existing.number, state: 'closed' });
                 core.notice(`Nothing left to propose: #${existing.number} closed.`);

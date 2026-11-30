@@ -8218,10 +8218,12 @@ def paid_reason(provider, anchor):
     return "%s (%s)" % (row[1], row[2])
 
 
-def addition_note(kind, date, provider, commented, paid=None):
+def addition_note(kind, date, provider, commented, paid=None, verified=None, identifier=None):
     """The comment written above a proposed entry. A commented-out one says "not routed", which is
     what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does."""
     label = PROVIDER_LABELS[provider]
+    if verified:
+        return "Verified by %s on %s: %s/%s." % (verified["by"], verified["on"], provider, identifier)
     if paid:
         return "Not routed to: proposed by the drift run on %s, paid: %s." % (date, paid)
     if commented:
@@ -8246,7 +8248,8 @@ def addition_block(kind, date, item, anchor):
     """The lines a proposed entry adds after its anchor: a blank line, its comment, the entry."""
     lead = "  # " if anchor["commented"] else "  "
     usage = item.get("usage", CHAT)
-    block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"], item.get("paid")),
+    block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"], item.get("paid"),
+                                  item.get("verified"), item["id"]),
              "%s- model_name: %s" % (lead, item["name"]), "%s  model_info:" % lead]
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
@@ -8355,7 +8358,10 @@ SHEET_COUNT_LIMIT = 999_999_999_999
 
 
 # The keys an item of an addition may carry beside its provider, its id and its name.
-ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unmeasured"}
+ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unmeasured", "verified", "dropped"}
+# Who may decide a model of the pull request to verify by ticking a box of its body: the maintainer, and nobody else. The
+# gate job of the workflow reads who ticked, from GitHub's own record of the edits; the job that writes holds the same list.
+DECIDERS = ("tigerblue77",)
 # The limits a provider's page states of a model, in the order its entries write them.
 LIMIT_FIELDS = ("rpm", "tpm", "rpd", "tpd")
 
@@ -8379,6 +8385,23 @@ def addition_sheet_fits(sheet):
                 return False
         elif isinstance(value, bool) or not isinstance(value, int) or not 0 < value <= SHEET_COUNT_LIMIT:
             return False
+    return True
+
+
+def addition_decision_fits(item):
+    """Whether the "verified" or "dropped" of an item is what a decision of a person is: "verified" is {by, on}, "by" one
+    of DECIDERS and "on" a day, and "dropped" is {on} alone; the one excludes the other, and a dropped item carries
+    nothing but its provider, id and name, since the only line it writes is the one that sets the model aside."""
+    if "verified" in item and "dropped" in item:
+        return False
+    if "verified" in item:
+        decision = item["verified"]
+        return (isinstance(decision, dict) and set(decision) == {"by", "on"} and decision["by"] in DECIDERS
+                and isinstance(decision["on"], str) and bool(ADDITION_DATE.fullmatch(decision["on"])))
+    if "dropped" in item:
+        decision = item["dropped"]
+        return (isinstance(decision, dict) and set(decision) == {"on"} and isinstance(decision["on"], str)
+                and bool(ADDITION_DATE.fullmatch(decision["on"])) and set(item) == {"id", "name", "provider", "dropped"})
     return True
 
 
@@ -8409,6 +8432,10 @@ def build_additions(text, date, kind, items):
                 "sheet" in item and "usage" in item):
             return None, ("an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the "
                           "limits of its free plan and the mark that no ranking measures it")
+        if not addition_decision_fits(item):
+            return None, "an item's decision is not one a person of DECIDERS made on a day, nor a dropped item's alone"
+        if ("verified" in item or "dropped" in item) and (kind != "ready" or "paid" in item):
+            return None, "a decided addition goes in the ready pull request, and only there, and is not a paid one"
         if "paid" in item and not (isinstance(item["paid"], str) and PAID_REASON.fullmatch(item["paid"])):
             return None, "an item's paid reason is not one plain line"
         if "paid" in item and kind != "ready":
@@ -8425,7 +8452,8 @@ def build_additions(text, date, kind, items):
             return None, "an item names no provider this reads"
         if "usage" in item and not (isinstance(usage, str) and usage in USAGE_MODES):
             return None, "an item's usage is none the template has a mode for"
-        if kind == "ready" and provider not in FREE_CATALOGUES and "paid" not in item:
+        if kind == "ready" and provider not in FREE_CATALOGUES and "paid" not in item and "verified" not in item \
+                and "dropped" not in item:
             return None, "a ready addition is of a provider whose API states its free tier, and only"
         if not isinstance(identifier, str) or not ADDITION_ID.fullmatch(identifier):
             return None, "an id is not spelt like one"
@@ -8465,6 +8493,11 @@ def build_additions(text, date, kind, items):
             return None, "the api_base of the entry %s is not a plain https address, nor the relay's" % anchor["name"]
         if "paid" in item and not anchor["commented"]:
             return None, "a paid addition follows a commented-out entry"
+        if "dropped" in item:
+            # The model is set aside: the one line that says so, where its entry would have gone, and nothing else.
+            after.setdefault(anchor["last"], []).extend(
+                ["", "  # drift-ignore: %s/%s -- set aside by a person on %s" % (provider, identifier, item["dropped"]["on"])])
+            continue
         if kind == "ready" and anchor["commented"] and "paid" not in item:
             return None, "a ready addition follows an active entry"
         after.setdefault(anchor["last"], []).extend(addition_block(kind, date, item, anchor))
@@ -8511,6 +8544,8 @@ READY_ROW_CELLS = {"Facturation": "gratuit, lu par la veille sur la page ou dans
                    "Indice": "voir la pull request", "Délai": "voir la pull request",
                    "Raison": "proposé par la veille en queue de cascade, chiffres dans la pull request : la place "
                              "se règle à la main si elle doit changer"}
+# The row of a model a person kept: its free tier is no reading of the run's but the person's, which the entry's comment names.
+ROUTING_VERIFIED_BILLING = "gratuit, vérifié par une personne : voir le commentaire de l'entrée"
 ROUTING_UNMEASURED_REASON = ("non mesuré : ni Artificial Analysis ni Epoch AI n'a de chiffre sûr pour lui, donc en "
                              "queue des membres gratuits de sa cascade")
 WINDOW_TABLE_OPEN = "LITELLM_WINDOW_UNPUBLISHED = {"
@@ -8518,7 +8553,7 @@ WINDOW_TABLE_CLOSE = "}"
 
 
 def addition_slots(text, items):
-    """[(provider, router, name, windowless, unmeasured)] of the slots build_additions gives the items, in their order: an active
+    """[(provider, router, name, windowless, unmeasured, verified)] of the slots build_additions gives the items, in their order: an active
     entry whose mode has a router whose cascade the file has. "windowless" says that the entry is a member of a text
     cascade whose catalogue states no window, which check_compose_template.py refuses unless it is declared."""
     lines = text.split("\n")
@@ -8531,7 +8566,8 @@ def addition_slots(text, items):
         if anchor is None or anchor["commented"] or router is None or cascade_tail(lines, router) in (None, ""):
             continue
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
-        slotted.append((item["provider"], router, item["name"], windowless, item.get("unmeasured", False)))
+        slotted.append((item["provider"], router, item["name"], windowless, item.get("unmeasured", False),
+                        "verified" in item))
     return slotted
 
 
@@ -8547,7 +8583,7 @@ def routing_rows(routing_text, slotted, kind="to_verify"):
     lines = routing_text.split("\n")
     rows_after = {}
     for router in ROUTING_TABLE_ROUTERS:
-        members = [(provider, name, unmeasured) for provider, slot_router_id, name, _, unmeasured in slotted
+        members = [(provider, name, unmeasured, verified) for provider, slot_router_id, name, _, unmeasured, verified in slotted
                    if slot_router_id == router]
         if not members:
             continue
@@ -8570,11 +8606,13 @@ def routing_rows(routing_text, slotted, kind="to_verify"):
             last = split_table_row(lines[end - 1])[0]
             rank = int(last) + 1 if re.fullmatch(r"[0-9]{1,4}", last) else None
         written = []
-        for provider, name, unmeasured in members:
+        for provider, name, unmeasured, verified in members:
             cells = {"Rang": "—" if rank is None else str(rank), "Entrée": "`%s`" % name,
                      "Fournisseur": PROVIDER_LABELS[provider], "Niveau": ROUTING_LEVEL, "Raison": ROUTING_REASON}
             if kind == "ready":
                 cells.update(READY_ROW_CELLS)
+                if verified:
+                    cells["Facturation"] = ROUTING_VERIFIED_BILLING
                 if unmeasured:
                     cells.update({"Indice": ROUTING_UNMEASURED, "Délai": ROUTING_UNMEASURED,
                                   "Raison": ROUTING_UNMEASURED_REASON})
@@ -8591,7 +8629,7 @@ def routing_rows(routing_text, slotted, kind="to_verify"):
 def window_rows(compose_text, slotted):
     """(check_compose_template.py with a row of LITELLM_WINDOW_UNPUBLISHED for each windowless slot, None), or (None,
     why not)."""
-    names = [(provider, name) for provider, _, name, windowless, _ in slotted if windowless]
+    names = [(provider, name) for provider, _, name, windowless, _, _ in slotted if windowless]
     if not names:
         return compose_text, None
     lines = compose_text.split("\n")
@@ -8842,7 +8880,52 @@ def companions_for(arguments):
     return ROUTING.read_bytes().decode("utf-8"), COMPOSE_CHECK.read_bytes().decode("utf-8")
 
 
-def propose_additions(text, result, link=None, companions=None):
+# What the gate job hands over of the decisions a person took by ticking a box of the pull request to verify, as the
+# workflow gives it in "DRIFT_DECISIONS": {"decisions": [{action, provider, id, by, on}], "notes": [{provider, id,
+# code}]}. Anything of another shape is no decision at all, and the notes it carries are bounded to a few codes, each
+# said in French by the body.
+DECISION_NOTES = {
+    "both": "les deux cases, « Garder » et « Écarter », sont cochées : le modèle reste tel quel, et il suffit de n'en laisser qu'une",
+    "edited": "la case n'est pas retenue : une modification du corps depuis la dernière exécution n'est pas de %s" % DECIDERS[0],
+    "no-record": "la case n'est pas retenue : GitHub n'a gardé aucune trace de qui a modifié le corps, et sans elle personne ne peut dire qui l'a cochée",
+}
+
+
+def load_decisions(raw):
+    """({"provider/id": {"action", "by", "on"}}, [(provider/id, code)]) from what the workflow hands over, ({}, []) for
+    anything that is not exactly that shape."""
+    try:
+        data = json.loads(raw) if raw else None
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or set(data) != {"decisions", "notes"} or not all(
+            isinstance(data[key], list) and len(data[key]) <= 2 * PROPOSAL_LIMIT for key in data):
+        return {}, []
+    decisions, notes = {}, []
+    for each in data["decisions"]:
+        if (isinstance(each, dict) and set(each) == {"action", "provider", "id", "by", "on"}
+                and each["action"] in ("keep", "drop") and isinstance(each["provider"], str)
+                and each["provider"] in PROVIDER_LABELS and isinstance(each["id"], str)
+                and ADDITION_ID.fullmatch(each["id"]) and each["by"] in DECIDERS
+                and isinstance(each["on"], str) and ADDITION_DATE.fullmatch(each["on"])):
+            decisions["%s/%s" % (each["provider"], each["id"])] = {key: each[key] for key in ("action", "by", "on")}
+    for each in data["notes"]:
+        if (isinstance(each, dict) and set(each) == {"provider", "id", "code"} and each["code"] in DECISION_NOTES
+                and isinstance(each["provider"], str) and each["provider"] in PROVIDER_LABELS
+                and isinstance(each["id"], str) and ADDITION_ID.fullmatch(each["id"])):
+            notes.append(("%s/%s" % (each["provider"], each["id"]), each["code"]))
+    return decisions, notes
+
+
+def decision_boxes(provider, identifier):
+    """The two boxes a model of the pull request to verify carries, which the next run reads. The text is the workflow's
+    and nobody else's: the gate matches a line by its box, its word and the model, and nothing after them."""
+    full = "%s/%s" % (provider, identifier)
+    return ["- [ ] **Garder** `%s` : vérifié, l'entrée est écrite telle quelle." % full,
+            "- [ ] **Écarter** `%s` : sa ligne `drift-ignore` remplace l'entrée." % full]
+
+
+def propose_additions(text, result, link=None, companions=None, decisions=None):
     """{kind: {"complete", "items", "text", "body", "commit"}} for the two
     addition pull requests, every NEW finding being marked "proposed" (the kind that carries it) or
     "unproposed" (why not, in French, which the summary and the pull request of the models to verify
@@ -8852,7 +8935,13 @@ def propose_additions(text, result, link=None, companions=None):
     "companions", the texts of docs/ROUTING.md and check_compose_template.py that hold the repository's template, each
     kind also gets the two as its pull request writes them beside the template ("routing", "compose"), read back by
     the check of the document, and a text model of a provider that check requires a length of the answer of
-    (SHORT_DEFAULT_ANSWER_PROVIDERS) is left to a person, no catalogue stating one."""
+    (SHORT_DEFAULT_ANSWER_PROVIDERS) is left to a person, no catalogue stating one. "decisions" is what load_decisions()
+    returns: a model to verify that a person decided, by a box of its body, is written as the decision says, in the
+    ready pull request: kept, as a final entry that says who verified it and when, or set aside by a "drift-ignore" line;
+    one whose entry would not read back stays to verify, and says why."""
+    decisions, decision_notes = decisions if decisions is not None else ({}, [])
+    result["decision_notes"] = list(decision_notes)
+    result["decided"] = []
     proposals = {kind: {"complete": False, "items": []} for kind in PROPOSAL_KINDS}
     if result["unreadable"]:
         return proposals
@@ -8868,6 +8957,7 @@ def propose_additions(text, result, link=None, companions=None):
     proposals["to_verify"]["complete"] = all(read.values())
     taken = set(WORD.findall(text))
     candidates = {kind: [] for kind in PROPOSAL_KINDS}
+    decided = []
     kept = {}
     for report in result["providers"]:
         for finding in report["findings"]:
@@ -8907,7 +8997,28 @@ def propose_additions(text, result, link=None, companions=None):
                 # A chat model no ranking measures for certain is not held back: it goes to the tail of the free members.
                 finding["unmeasured"] = bool(not finding["missing"] and not finding["paid"]
                                              and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]))
+                full = "%s/%s" % (report["name"], finding["id"])
+                decision = decisions.get(full) if finding["missing"] and not finding["paid"] else None
+                if decision is not None:
+                    trial = decided_item(report, finding, name, decision, result)
+                    built, problem = build_additions(text, result["date"], "ready", [trial])
+                    kept_trial = [] if "dropped" in trial else [trial]
+                    problem = problem or (addition_problem(text, built, kept_trial) if kept_trial else None)
+                    if not problem and companions and kept_trial:
+                        written, problem = addition_companions(companions[0], companions[1], text, kept_trial, "ready")
+                        problem = problem or routing_problem(text, built, companions[0], written["routing"])
+                    if problem:
+                        result["decision_notes"].append((full, "refused: " + code_span(problem)))
+                    else:
+                        finding["decided"] = decision
+                        finding["missing"] = []
+                        finding["unmeasured"] = bool(trial.get("unmeasured"))
+                        result["decided"].append((full, decision))
+                        decided.append((report, finding, name))
+                        continue
                 candidates["to_verify" if finding["missing"] else "ready"].append((report, finding, name))
+    # A person's decision is not capped out by the models the run found.
+    candidates["ready"] = decided + candidates["ready"]
 
     for kind in PROPOSAL_KINDS:
         chosen = candidates[kind]
@@ -8918,6 +9029,9 @@ def propose_additions(text, result, link=None, companions=None):
         while chosen:
             items = []
             for report, finding, name in chosen:
+                if finding.get("decided"):
+                    items.append(decided_item(report, finding, name, finding["decided"], result))
+                    continue
                 item = {"provider": report["name"], "id": finding["id"], "name": name}
                 sheet = sheets.get("%s/%s" % (report["name"], finding["id"]))
                 if entry_usage(finding["usage"]) != CHAT:
@@ -8932,10 +9046,11 @@ def propose_additions(text, result, link=None, companions=None):
                     item["unmeasured"] = True
                 items.append(item)
             built, problem = build_additions(text, result["date"], kind, items)
-            problem = problem or addition_problem(text, built, items)
+            entries_of = [each for each in items if "dropped" not in each]
+            problem = problem or addition_problem(text, built, entries_of)
             written = None
             if not problem and companions:
-                written, problem = addition_companions(companions[0], companions[1], text, items, kind)
+                written, problem = addition_companions(companions[0], companions[1], text, entries_of, kind)
                 problem = problem or routing_problem(text, built, companions[0], written["routing"])
             if problem:
                 for _, finding, _ in chosen:
@@ -8970,6 +9085,26 @@ def propose_additions(text, result, link=None, companions=None):
                 break
     result["proposals"] = {kind: len(proposals[kind]["items"]) for kind in PROPOSAL_KINDS}
     return proposals
+
+
+def decided_item(report, finding, name, decision, result):
+    """The item of the ready pull request that a person's decision makes of a model to verify: the item the run would
+    have written for a ready one, marked verified by the person and the day, or only the three fields and the mark of a
+    model set aside."""
+    base = {"provider": report["name"], "id": finding["id"], "name": name}
+    if decision["action"] == "drop":
+        return dict(base, dropped={"on": decision["on"]})
+    item = dict(base)
+    sheet = (result.get("new_sheets") or {}).get("%s/%s" % (report["name"], finding["id"]))
+    if entry_usage(finding["usage"]) != CHAT:
+        item["usage"] = finding["usage"]
+    elif sheet and addition_sheet_fits(sheet):
+        item["sheet"] = dict(sheet)
+    if finding.get("limits") and addition_limits_fit(finding["limits"]):
+        item["limits"] = dict(finding["limits"])
+    if entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]):
+        item["unmeasured"] = True
+    return dict(item, verified={"by": decision["by"], "on": decision["on"]})
 
 
 def carried_sections(result, kind, back, snippets):
@@ -9309,6 +9444,13 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                "`Auto-Flash-Lite` pour le texte, de son mode pour la voix, la transcription, les décisions, "
                "l'extraction et le reclassement), la place sûre ; les types sans routeur et les embeddings n'ont aucune cascade. Les "
                "places données plus bas, quand elles se calculent, sont des suggestions. " + ADDITIONS_COMPANIONS_TEXT]
+    decided_here = [(each[1], each[1]["decided"]) for each in chosen if each[1].get("decided")]
+    if ready and decided_here:
+        out += ["", "%s de ces modèles viennent de la pull request des modèles à vérifier, où une personne a coché la case "
+                "« Garder » ou « Écarter » sous chacun : l'exécution a écrit son choix, sans que personne ait eu à éditer la "
+                "branche. Un modèle gardé est une entrée définitive, dont le commentaire dit qui l'a vérifiée et quand ; "
+                "un modèle écarté n'est plus qu'une ligne `drift-ignore`, avec le jour." % (
+                    "Un" if len(decided_here) == 1 else "%d" % len(decided_here))]
     out += ["",
             "**Rien ne la fusionne seule** : `.github/workflows/dependabot-auto-merge.yml` ne reconnaît que la "
             "branche des suppressions, et celle-ci%s attend tigerblue77." % (
@@ -9316,6 +9458,13 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             "",
             "## Décider",
             ""]
+    if not ready and chosen:
+        out += ["- **Cocher une case sous un modèle**, plutôt que d'éditer la branche : « Garder » (ce qui manque est vérifié) "
+                "ou « Écarter ». À l'exécution suivante, le workflow lit les cases cochées et écrit le choix lui-même, dans "
+                "la pull request des modèles prêts ; le modèle quitte celle-ci. Seule une case cochée par %s compte, "
+                "et seulement si toutes les modifications du corps depuis la dernière exécution sont de lui ; les deux "
+                "cases cochées, ou aucune, laissent le modèle tel quel. Le workflow décoche les cases à chaque "
+                "exécution : une coche ne vit que jusqu'à la suivante." % ", ".join(DECIDERS)]
     if chosen:
         out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
                    "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
@@ -9347,7 +9496,19 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             **({"usage": usage} if entry_usage(usage) != CHAT else {}))
         block = addition_block(kind, date, item, anchor)[1:]
         full = "%s/%s" % (provider, identifier)
+        decision = finding.get("decided")
+        if decision and decision["action"] == "drop":
+            out += ["### %s, écarté" % code_span(full, 220), "",
+                    "Écarté par %s le %s, en cochant la case « Écarter » de la pull request des modèles à vérifier. Le commit "
+                    "n'écrit aucune entrée : il écrit, là où elle serait allée, la ligne qui fait que le modèle n'est plus "
+                    "jamais proposé :" % (decision["by"], decision["on"]), ""]
+            out += yaml_fence(["  # drift-ignore: %s -- set aside by a person on %s" % (full, decision["on"])], "  ")
+            out.append("")
+            continue
         out += ["### %s → %s" % (code_span(litellm_id(provider, identifier)[0], 220), code_span(name)), ""]
+        if decision:
+            out += ["Gardé par %s le %s, en cochant la case « Garder » de la pull request des modèles à vérifier : ce qui "
+                    "manquait est vérifié, et le commentaire de l'entrée le dit." % (decision["by"], decision["on"]), ""]
         if finding.get("label"):
             # Groq's catalogue names no model, only who owns it, which is what its label holds.
             out += ["%s chez %s : %s." % ("Propriétaire" if provider == "groq" else "Nom",
@@ -9363,7 +9524,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         elif usage != CHAT:
             out += ["Usage : `%s`, écrit comme une entrée de chat, LiteLLM le servant par sa route de chat." % usage, ""]
         if ready:
-            out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
+            if decision:
+                out.append("- Gratuité : vérifiée par %s le %s, la veille ne pouvant pas la lire." % (decision["by"], decision["on"]))
+            else:
+                out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
             out += [line if line.startswith("  - ") else "- " + line for line in placing]
             out.append("")
             continue
@@ -9418,6 +9582,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                     ""]
             out += yaml_fence(['  # drift-ignore: %s -- not free per "%s" (read %s)' % (full, page_name, date)],
                               "  ")
+        out += [""] + decision_boxes(provider, identifier)
         out.append("")
     if paid_chosen:
         out += ["## %s" % ("Modèle enregistré comme payant" if len(paid_chosen) == 1
@@ -9428,6 +9593,19 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         for report, finding, name in paid_chosen:
             out.append("- %s → %s : payant, %s" % (
                 code_span(litellm_id(report["name"], finding["id"])[0], 220), code_span(name), paid[name]))
+        out.append("")
+    if not ready and (result.get("decided") or result.get("decision_notes")):
+        out += ["## Décisions lues", "",
+                "Ce que le workflow a lu des cases « Garder » et « Écarter » de cette pull request à cette exécution."
+                " Il décoche chaque case à chaque fois, quelle que soit la suite."
+                " Une case non retenue se recoche une fois la raison levée.", ""]
+        for full, decision in result.get("decided") or ():
+            out.append("- `%s` : %s par %s le %s, dans la pull request des modèles prêts." % (
+                full, "gardé" if decision["action"] == "keep" else "écarté", decision["by"], decision["on"]))
+        for full, code in result.get("decision_notes") or ():
+            out.append("- `%s` : %s." % (full, DECISION_NOTES[code] if code in DECISION_NOTES
+                                         else "non appliqué, le fichier que la pull request porterait ne se relit pas : "
+                                         + code.split(": ", 1)[-1]))
         out.append("")
     out += list(carried)
     if not chosen:
@@ -9864,7 +10042,9 @@ def main(argv=None, opener=urllib_opener, environment=None):
     if arguments.proposals:
         # Made on the file as main has it, whatever was deleted: the additions are pull requests of
         # their own, built on main.
-        write_proposals(arguments.proposals, propose_additions(text, result, run_link(), companions_for(arguments)),
+        write_proposals(arguments.proposals,
+                        propose_additions(text, result, run_link(), companions_for(arguments),
+                                          load_decisions(os.environ.get("DRIFT_DECISIONS"))),
                         today, scores)
     if arguments.sheets:
         # Made on the file as main has it too: a pull request of its own, which only changes values of lines,

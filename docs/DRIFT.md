@@ -21,6 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [Ce qui se décide à la main](#ce-qui-se-décide-à-la-main)
 - [Les retraits annoncés](#les-retraits-annoncés)
 - [Ce qui s'ajoute : deux pull requests](#ce-qui-sajoute--deux-pull-requests)
+- [Trancher un modèle en cochant une case](#trancher-un-modèle-en-cochant-une-case)
 - [Les fiches qui diffèrent du catalogue](#les-fiches-qui-diffèrent-du-catalogue)
 - [Le classement des nouveaux modèles](#le-classement-des-nouveaux-modèles)
 - [Les contrats par routeur](#les-contrats-par-routeur)
@@ -319,9 +320,10 @@ son fournisseur (la voix chez Groq, par exemple, `Auto-TTS` n'étant servi que p
 une ligne du rapport, son entrée s'écrivant à la main avec la table `head`. Le corps donne ses chiffres
 et sa place suggérée dans chaque routeur (voir le classement ci-dessous), une suggestion calculée sur un
 classement lui-même en révision, et un modèle que le classement ne mesure pas n'est pas placé par un chiffre : il reste en
-queue de la cascade où l'entrée l'a mis, jamais écarté pour cela. Pour **garder** un modèle, on fusionne, après avoir
-déplacé son nom, dans un commit sur la branche, à la place voulue des cascades, la queue n'étant que la
-place sûre ; pour l'**écarter**, on remplace son entrée par sa ligne `drift-ignore` avant de fusionner.
+queue de la cascade où l'entrée l'a mis, jamais écarté pour cela. Pour **trancher** un modèle, on coche une case de son corps, sans éditer la branche
+(voir [Trancher un modèle en cochant une case](#trancher-un-modèle-en-cochant-une-case)) ; pour **placer** un
+modèle gardé ailleurs qu'en queue, on déplace son nom, dans un commit sur la branche, à la place voulue des
+cascades, la queue n'étant que la place sûre.
 Un modèle fusionné ou écarté ne revient plus ; fermer sans fusionner ne décide rien, la pull request
 revient le lendemain. Un commit d'une personne fige la branche : tant que sa pull request est ouverte,
 le workflow n'y touche plus, sans échouer ; une fois qu'elle est fermée sans être fusionnée, l'exécution
@@ -334,6 +336,29 @@ classement pour celle des modèles prêts) n'a pas pu être lue. Le job qui écr
 qu'un fournisseur, un identifiant, un nom et, hors chat, un usage, ou, pour un modèle de texte, la fiche que son
 catalogue donne, qu'il valide, et construit lui-même le fichier et les lignes écrites à côté ; il ne pousse que si c'est le texte que le script a construit et relu
 (`check_drift_publish_guard.py` tient les deux au même résultat).
+
+## Trancher un modèle en cochant une case
+
+Sous chaque modèle de la pull request des ajouts à vérifier, le corps porte deux cases, écrites par le workflow : **Garder** (ce qui est listé comme manquant est vérifié) et **Écarter**. Il n'y a rien d'autre à faire, aucune session à ouvrir ni aucune branche à éditer : l'exécution suivante lit les cases cochées et écrit le choix.
+
+| Case cochée | Ce que l'exécution écrit | Où |
+| --- | --- | --- |
+| **Garder** | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| **Écarter** | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by a person on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| Les deux, ou aucune | Rien : le modèle reste tel quel, et le corps le dit sous « Décisions lues » | |
+
+Une case est du texte dans le corps d'une pull request, que toute personne ayant l'accès en écriture peut modifier. Le workflow n'en croit donc qu'une partie :
+
+- Seules comptent les cases qu'il a écrites lui-même, retrouvées par leur forme exacte et par l'identifiant du modèle, et seulement pour un modèle qu'il propose bien « à vérifier » ce jour-là.
+- Seule compte une case cochée par tigerblue77. L'API REST ne dit pas qui a modifié un corps (ni la chronologie d'une pull request ni ses événements ne portent de modification de texte). Elle dit en revanche, pour chaque exécution d'un workflow, la personne dont l'événement l'a déclenchée : `.github/workflows/LiteLLM_model_drift_body_edits.yml`, sur `pull_request_target` `edited`, ne fait rien d'autre qu'exister, et son nom d'exécution porte le numéro de la pull request. L'étape « Read the decisions a person took by ticking a box » du `gate` liste ces exécutions : une case est retenue si, depuis la fin de la dernière exécution de la veille qui a écrit les pull requests, il y a au moins une modification du corps et toutes sont de tigerblue77. Sans trace, ou avec la modification de quelqu'un d'autre, la case n'est pas retenue et le corps le dit.
+- Le workflow réécrit les cases de décision décochées à chaque exécution, quelle que soit la suite : une coche ne vit que d'une exécution à la suivante, et ne se mélange pas à ce que quelqu'un d'autre aurait coché entre-temps.
+- Ce que la case provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
+- La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot.
+
+Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseur dont toutes les entrées sont commentées, une route que le fichier ne sert pas) reste à vérifier, et « Décisions lues » en donne la raison.
+
+> [!NOTE]
+> Pour changer qui peut trancher, la liste `DECIDERS` est écrite à trois endroits que `check_drift_publish_guard.py` tient égaux : le script de la veille, l'étape du `gate` et le constructeur du job qui écrit.
 
 ## Les fiches qui diffèrent du catalogue
 
@@ -610,7 +635,7 @@ alimente le classement ci-dessus, et il est tenu par `read` comme les autres, ja
 
 Le workflow tient les clés des fournisseurs et un jeton qui écrit, et aucun travail ne doit tenir
 ce jeton à côté de code que personne n'a relu (une mise à jour de PyYAML ou de Jinja2, que Dependabot
-fusionne seule, en est). Il se fait donc en **trois travaux** : `gate`, qui décide si la tentative tourne et ne tient ni clé ni jeton qui écrit, puis `read` (les clés, un
+fusionne seule, en est). Il se fait donc en **trois travaux** : `gate`, qui décide si la tentative tourne, lit les cases cochées d'une personne (voir plus haut) et ne tient ni clé ni jeton qui écrit, puis `read` (les clés, un
 jeton en lecture seule, le script) et `publish` (le jeton qui écrit, aucune clé de fournisseur, aucun
 script du dépôt), reliés par un artefact. Le découpage borne le jeton qui écrit : un `read` compromis peut au pire lui faire ouvrir une
 pull request qui supprime des lignes du fichier, et cette pull request peut se fusionner seule (voir

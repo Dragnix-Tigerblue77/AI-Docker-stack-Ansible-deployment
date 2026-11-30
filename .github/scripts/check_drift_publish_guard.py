@@ -984,10 +984,16 @@ def node(harness, payload):
     return json.loads(done.stdout)
 
 
-def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False):
+def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False, verified=None, dropped=None):
     return dict({"provider": provider, "id": identifier, "name": name}, **({"usage": usage} if usage else {}),
                 **({"paid": paid} if paid else {}), **({"limits": limits} if limits else {}),
-                **({"unmeasured": True} if unmeasured else {}))
+                **({"unmeasured": True} if unmeasured else {}), **({"verified": verified} if verified is not None else {}),
+                **({"dropped": dropped} if dropped is not None else {}))
+
+
+# What a person's decision on a model to verify makes of its item: kept, by the maintainer on a day, or set aside on a day.
+KEPT = {"by": "tigerblue77", "on": "2026-11-30"}
+SET_ASIDE = {"on": "2026-11-30"}
 
 
 # What a row of LITELLM_FREE_API_TIER becomes in the comment above the entry of a model of a provider with no free tier.
@@ -1082,6 +1088,48 @@ def builder_scenarios(real, drift):
     add("real template: a paid model beside free ones, and one with its sheet",
         [item("openrouter", "vendor/fresh-one:free", "fresh-one-free"),
          dict(item("mistral", "magistral-9", "magistral-9", paid=PAID), sheet={"max_input_tokens": 131072})])
+    add("real template: models a person kept are ready, written active under the note that says who verified them and when, "
+        "in the cascade their kind has, with no free tier to read",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT), item("groq", "vendor/fast-9", "fast-9-groq", verified=KEPT),
+         item("gemini", "gemini-9-flash", "gemini-9-flash", unmeasured=True, verified=KEPT),
+         item("nvidia", "vendor/embed-nine", "embed-nine-nvidia", "embeddings", verified=KEPT),
+         dict(item("groq", "vendor/fast-8", "fast-8-groq", verified=KEPT), sheet={"max_input_tokens": 131072}),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
+    add("real template: models a person set aside are one line each, where their entry would have gone, and add no entry",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=SET_ASIDE), item("mistral", "magistral-9", "magistral-9", dropped=SET_ASIDE),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free", dropped=SET_ASIDE),
+         item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare", dropped=SET_ASIDE),
+         item("kilo", "vendor/fresh-four", "fresh-four-kilo")])
+    add("miniature: a model a person kept and one a person set aside, beside a ready one",
+        [item("gemini", "gem-kept", "gem-kept", verified=KEPT), item("gemini", "gem-aside", "gem-aside", dropped=SET_ASIDE),
+         item("openrouter", "vendor/or-ready:free", "or-ready-free")], base=miniature)
+    add("a model a person kept follows an active entry: a provider with commented-out entries only is refused",
+        [item("mistral", "magistral-9", "magistral-9", verified=KEPT)], "follows an active entry")
+    add("a model a person kept is refused in the pull request to verify",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT)], "ready pull request, and only there", kind="to_verify")
+    add("a model a person set aside is refused in the pull request to verify",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=SET_ASIDE)], "ready pull request, and only there", kind="to_verify")
+    add("a decided model is refused when it is a paid one",
+        [item("mistral", "magistral-9", "magistral-9", paid=PAID, verified=KEPT)], "ready pull request, and only there")
+    for label, bad in (("somebody else", {"by": "mallory", "on": "2026-11-30"}), ("no day", {"by": "tigerblue77", "on": "today"}),
+                       ("a day with a newline", {"by": "tigerblue77", "on": "2026-11-30\n"}), ("no author", {"on": "2026-11-30"}),
+                       ("a field more", {"by": "tigerblue77", "on": "2026-11-30", "why": "x"}), ("a text", "tigerblue77"),
+                       ("a list", [KEPT])):
+        add("a model kept is refused with a decision of %s" % label, [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=bad)],
+            "decision is not one a person of DECIDERS")
+    for label, bad in (("a day that is no day", {"on": "30/11/2026"}), ("the author, which a line of a model set aside does not name",
+                                                                       {"by": "tigerblue77", "on": "2026-11-30"}), ("nothing", {}),
+                       ("a text", "2026-11-30")):
+        add("a model set aside is refused with a decision of %s" % label, [item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=bad)],
+            "decision is not one a person of DECIDERS")
+    add("a model both kept and set aside is refused",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT, dropped=SET_ASIDE)], "decision is not one a person of DECIDERS")
+    for label, extra in (("a sheet", {"sheet": {"max_input_tokens": 1000}}), ("a usage", {"usage": "embeddings"}),
+                         ("limits", {"limits": {"rpm": 5}}), ("the mark of a model no ranking measures", {"unmeasured": True})):
+        add("a model set aside is refused when it carries %s" % label,
+            [dict(item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=SET_ASIDE), **extra)], "decision is not one a person of DECIDERS")
+    add("a model a person set aside, whose id a drift-ignore line already sets aside, is refused",
+        [item("gemini", "gemini-pro-latest", "gemini-pro-latest-new", dropped=SET_ASIDE)], "set aside by a drift-ignore line")
     add("real template: a paid model is refused in the pull request to verify",
         [item("mistral", "magistral-9", "magistral-9", paid=PAID)], "ready pull request, and only there", kind="to_verify")
     add("real template: a paid model of a provider whose entries are active is refused",
@@ -1318,10 +1366,12 @@ def script_verdict(drift, base, date, kind, items):
     if key not in SCRIPT_VERDICTS:
         text, problem = drift.build_additions(base, date, kind, items)
         companions = None
+        # An item a person set aside writes one line and no entry, so the checks of the entries leave it out, as the script does.
+        entries = None if problem is not None else [each for each in items if "dropped" not in each]
         if problem is None:
-            made, why = drift.addition_companions(*companion_bases(), base, items, kind)
+            made, why = drift.addition_companions(*companion_bases(), base, entries, kind)
             companions = {"problem": why} if why else made
-        SCRIPT_VERDICTS[key] = (text, problem, None if problem is not None else drift.addition_problem(base, text, items),
+        SCRIPT_VERDICTS[key] = (text, problem, None if problem is not None else drift.addition_problem(base, text, entries),
                                 companions)
     return SCRIPT_VERDICTS[key]
 
@@ -1375,7 +1425,8 @@ def step_scenarios(real, drift, folder):
     built = {"ready": drift.build_additions(real, date, "ready", READY_ITEMS)[0],
              "to_verify": drift.build_additions(real, date, "to_verify", TO_VERIFY)[0]}
     body = {"ready": "Ajouts prêts.\n\n- [ ] une case\n",
-            "to_verify": "À vérifier.\n\n- [ ] **Gratuité.** une case\n- [ ] **Catalogue.** une autre\n"}
+            "to_verify": "À vérifier.\n\n- [ ] **Gratuité.** une case\n- [ ] **Catalogue.** une autre\n"
+                         "- [ ] **Garder** `gemini/gemini-9-pro` : une case\n- [ ] **Écarter** `gemini/gemini-9-pro` : une autre\n"}
     out = []
     count = [0]
     empty_parts = {"ready": {"complete": True, "items": []}, "to_verify": {"complete": True, "items": []}}
@@ -1534,6 +1585,54 @@ def step_scenarios(real, drift, folder):
                  (all("draft" not in args for args in calls(r, "pulls.update")), "an update touched the draft")),
              refs=stale, pulls=[pull(7, branches["ready"], "an older body"),
                                 pull(8, branches["to_verify"], "Avant.\n\n- [x] **Gratuité.** une case\n", draft=True)])
+    ticked_decisions = body["to_verify"].replace("- [ ] **Garder**", "- [x] **Garder**").replace("- [ ] **Écarter**", "- [x] **Écarter**")
+    scenario("the boxes that decide a model are written unticked at every run, whoever ticked them, and the other ticked boxes stay",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (any(args["pull_number"] == 8 and "- [x] **Gratuité.** une case" in args.get("body", "")
+                      and "- [ ] **Garder** `gemini/gemini-9-pro` : une case" in args.get("body", "")
+                      and "- [ ] **Écarter** `gemini/gemini-9-pro` : une autre" in args.get("body", "")
+                      and "[x] **Garder**" not in args.get("body", "") and "[x] **Écarter**" not in args.get("body", "")
+                      for args in calls(r, "pulls.update")),
+                  "a box that decides a model stayed ticked, or the other ticked box was lost")),
+             refs=refs, pulls=[pull(7, branches["ready"], body["ready"]),
+                               pull(8, branches["to_verify"], ticked_decisions.replace("- [ ] **Gratuité.**", "- [x] **Gratuité.**"), True)])
+    # A model a person decided: the ready pull request is written with it only where the gate job attested it.
+    kept_item = item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT)
+    aside_item = item("groq", "vendor/fast-9", "fast-9-groq", dropped=SET_ASIDE)
+    decided_items = [kept_item, aside_item]
+    decided_text = drift.build_additions(real, date, "ready", decided_items)[0]
+    decided_companions = drift.addition_companions(*companion_bases(), real, [kept_item], "ready")[0]
+    decided_parts = {"ready": {"complete": True, "items": decided_items}, "to_verify": {"complete": True, "items": []}}
+    attested = {"decisions": [dict(action="keep", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-30"),
+                              dict(action="drop", provider="groq", id="vendor/fast-9", by="tigerblue77", on="2026-11-30")], "notes": []}
+
+    def decided_case(name, attestation, ok, why):
+        scenario(name,
+                 lambda r: first(*(
+                     [(not r["failures"], "it failed: %s" % r["failures"][:1]),
+                      (blob_texts(r) == [decided_text, catalogs["ready"], figures["ready"], decided_companions["routing"],
+                                         decided_companions["compose"]], "it pushed another text than the one built"),
+                      (len(created(r, branches["ready"])) == 1, "the ready pull request was not opened")] if ok else
+                     [(any(why in failure for failure in r["failures"]), "it did not fail on %r: %s" % (why, r["failures"][:1])),
+                      (not calls(r, "git.createCommit") and not calls(r, "pulls.create") and not calls(r, "git.createRef"),
+                       "it wrote something over a decision nobody attested")])),
+                 parts=decided_parts, env={"DECISIONS": attestation if isinstance(attestation, str) else json.dumps(attestation)},
+                 files={"ready_template.j2": decided_text})
+
+    decided_case("a model kept and a model set aside are written when the gate job attested both", attested, True, "")
+    decided_case("an item that says a person decided is refused when the gate attested nothing", "", False, "did not attest")
+    decided_case("an item that says a person decided is refused when the gate's answer is not JSON", "{", False, "did not attest")
+    decided_case("a model kept is refused when the gate attested the other choice",
+                 {"decisions": [dict(attested["decisions"][0], action="drop"), attested["decisions"][1]], "notes": []}, False, "did not attest")
+    decided_case("a model kept is refused when the gate attested another day",
+                 {"decisions": [dict(attested["decisions"][0], on="2026-11-29"), attested["decisions"][1]], "notes": []}, False, "did not attest")
+    decided_case("a model set aside is refused when the gate attested only the other",
+                 {"decisions": [attested["decisions"][0]], "notes": []}, False, "did not attest")
+    decided_case("a decision of somebody who may not decide attests nothing",
+                 {"decisions": [dict(attested["decisions"][0], by="mallory"), attested["decisions"][1]], "notes": []}, False, "did not attest")
+    decided_case("a decision of a provider that is no key of the table attests nothing",
+                 {"decisions": [dict(attested["decisions"][0], provider="__proto__"), attested["decisions"][1]], "notes": []}, False, "did not attest")
     earlier = {kind: drift.build_additions(real, "2026-11-16", kind, items)[0]
                for kind, items in (("ready", READY_ITEMS), ("to_verify", TO_VERIFY))}
     scenario("a later run with the same proposals: the days the entries were proposed are kept, nothing is pushed",
@@ -2233,6 +2332,18 @@ ADDITION_MUTATIONS = [
      "if (!draft || error.status !== 422 || !/draft/i.test(error.message)) throw error;", "throw error;"),
     ("rewrite a body only when it changed", "if (existing.title !== title || !same(existing.body, body)) {", "if (true) {"),
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
+    ("write the boxes that decide a model unticked, whoever ticked them", r"&& !/^\s*- \[[xX]\] \*\*(?:Garder|Écarter)\*\* /.test(line)", ""),
+    ("refuse a decision of a person who may not decide", "DECIDERS.includes(verified.by) &&", ""),
+    ("refuse a decision with a day that is no day", "&& isDay(verified.on);", ";"),
+    ("refuse an item set aside that carries more than the mark", "Object.keys(item).length === 4 &&", ""),
+    ("refuse a model both kept and set aside", "if (Object.hasOwn(item, 'verified') && Object.hasOwn(item, 'dropped')) return false;", ""),
+    ("keep a decided addition in the ready pull request", "(kind !== 'ready' || Object.hasOwn(item, 'paid'))", "false"),
+    ("write the note that says who verified a model", "if (Object.hasOwn(item, 'verified')) note =", "if (false) note ="),
+    ("write the line that sets a model aside as the script does", "-- set aside by a person on ${item.dropped.on}", "-- set aside on ${item.dropped.on}"),
+    ("need no free tier to write a model a person decided", " && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return", ") return"),
+    ("refuse a decided item the gate did not attest", "if (!said || said.action !== choice", "if (said.action !== choice"),
+    ("refuse a decision attested for the other choice", "said.action !== choice ||", ""),
+    ("refuse a decision attested on another day", "said.on !== stated.on ||", ""),
     ("leave a pull request a person is working on", "if (foreign && existing)", "if (false)"),
     ("close only when every catalogue the kind draws on was read", "|| !part.complete ||", "||"),
     ("close only on a trusted report", "!part.complete || process.env.ISSUE_OUTCOME !== 'success'", "!part.complete"),
@@ -2875,10 +2986,427 @@ def run_attempts_selftest():
     return 0
 
 
+# ---------------------------------------------------------------------------------------------------
+# The decisions a person takes by ticking a box of the pull request to verify
+# ---------------------------------------------------------------------------------------------------
+
+DECISIONS_STEP = "Read the decisions a person took by ticking a box"
+DECISIONS_BEGIN, DECISIONS_END = "// BEGIN decisions", "// END decisions"
+EDITS_WORKFLOW = ROOT / ".github" / "workflows" / "LiteLLM_model_drift_body_edits.yml"
+MAIN_TEMPLATE = "model_list:\n  - model_name: old\n"
+BOX_PROVIDER, BOX_ID = "gemini", "gemini-9-pro"
+OTHER_ID = "gemini-9-flash"
+
+# Plays the step of the gate that reads the decisions against a made-up GitHub: the pull request to verify, the branch of
+# the ready one with its commits and its template, the runs of the workflow itself and the runs the edits of a body started.
+DECISIONS_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+async function play(scenario) {
+  const run = new AsyncFunction('github', 'context', 'core', 'process', 'require', input.script);
+  const calls = [];
+  const warnings = [];
+  const outputs = {};
+  const record = (name, args) => calls.push({ name, args });
+  const fail = (message, status) => Object.assign(new Error(message), { status });
+  const github = { rest: {
+    pulls: {
+      list: async (args) => {
+        record('pulls.list', args);
+        if (scenario.broken === 'pulls') throw fail('made-up failure', 500);
+        const branch = args.head.split(':')[1];
+        return { data: (scenario.pulls ?? []).filter((pull) => pull.head === branch) };
+      },
+    },
+    git: {
+      getRef: async (args) => {
+        record('git.getRef', args);
+        const ref = (scenario.refs ?? {})[args.ref.replace(/^heads\//, '')];
+        if (!ref) throw fail('Not Found', 404);
+        return { data: { object: { sha: ref.sha } } };
+      },
+    },
+    repos: {
+      compareCommitsWithBasehead: async (args) => {
+        record('repos.compare', args);
+        const ref = Object.values(scenario.refs ?? {}).find((each) => each.sha === args.basehead.split('...')[1]);
+        const commits = (ref?.commits ?? []).map((each) => ({ commit: { author: { name: each.author } }, parents: each.parents }));
+        return { data: { commits, total_commits: commits.length + (ref?.hidden ?? 0) } };
+      },
+      getContent: async (args) => {
+        record('repos.getContent', args);
+        const ref = Object.values(scenario.refs ?? {}).find((each) => each.sha === args.ref);
+        const text = args.ref === 'main' ? scenario.main : ref?.text;
+        if (text === undefined) throw fail('no file at ' + args.ref, 404);
+        return { data: { type: 'file', encoding: 'base64', content: Buffer.from(text).toString('base64') } };
+      },
+    },
+    actions: {
+      getWorkflowRun: async (args) => {
+        record('actions.getWorkflowRun', args);
+        return { data: scenario.runs.find((each) => each.id === args.run_id) };
+      },
+      listWorkflowRuns: async (args) => {
+        record('actions.listWorkflowRuns', args);
+        if (typeof args.workflow_id === 'string') {
+          if (scenario.noEditsWorkflow) throw fail('Not Found', 404);
+          if (args.event !== 'pull_request_target') return { data: { workflow_runs: [] } };
+          return { data: { workflow_runs: scenario.edits ?? [] } };
+        }
+        return { data: { workflow_runs: scenario.runs.filter((each) => each.workflow_id === args.workflow_id && each.status === 'completed') } };
+      },
+      listJobsForWorkflowRun: async (args) => {
+        record('actions.listJobsForWorkflowRun', args);
+        return { data: { jobs: (scenario.jobs ?? {})[String(args.run_id)] ?? [] } };
+      },
+    },
+  } };
+  const core = {
+    notice: () => {},
+    warning: (message) => warnings.push(String(message)),
+    setFailed: (message) => warnings.push('FAILED ' + String(message)),
+    setOutput: (name, value) => { outputs[name] = value; },
+  };
+  const context = { repo: { owner: 'o', repo: 'r' }, runId: 4 };
+  let crashed = null;
+  try {
+    await run(github, context, core, { env: scenario.env }, require);
+  } catch (error) {
+    crashed = String(error && error.stack || error);
+  }
+  return { calls, warnings, outputs, crashed };
+}
+
+(async () => {
+  const out = [];
+  for (const scenario of input.scenarios) out.push(await play(scenario));
+  process.stdout.write(JSON.stringify(out));
+})();
+"""
+
+
+def decisions_script():
+    step = named_step("gate", DECISIONS_STEP)[1]
+    script = step["with"]["script"]
+    if script.count(DECISIONS_BEGIN) != 1 or script.count(DECISIONS_END) != 1:
+        raise SystemExit("the step %r must hold the markers %r and %r once each" % (DECISIONS_STEP, DECISIONS_BEGIN, DECISIONS_END))
+    return step, script
+
+
+def decisions_env():
+    step, _ = decisions_script()
+    return {key: str(value) for key, value in step["env"].items()}
+
+
+def decision_box(action, provider=BOX_PROVIDER, identifier=BOX_ID, ticked=True):
+    """The line the drift script writes for one of the two boxes of a model, ticked or not."""
+    lines = drift_module().decision_boxes(provider, identifier)
+    line = lines[0] if action == "Garder" else lines[1]
+    return line.replace("- [ ]", "- [x]", 1) if ticked else line
+
+
+def decisions_scenarios():
+    """[(name, scenario, check)] for the decisions step."""
+    env = decisions_env()
+    verify_branch, ready_branch = env["ADDITIONS_TO_VERIFY_BRANCH"], env["ADDITIONS_BRANCH"]
+    publish_job, edits_file = env["PUBLISH_JOB"], env["EDITS_WORKFLOW"]
+    out = []
+
+    def run(identifier, created, conclusion=None, completed=None, status="completed"):
+        return {"id": identifier, "workflow_id": 77, "created_at": created, "status": status}
+
+    runs = [run(4, "2026-11-30T03:17:00Z", status="in_progress"), run(3, "2026-11-29T07:17:00Z"), run(2, "2026-11-29T03:17:00Z"),
+            run(1, "2026-11-28T03:17:00Z")]
+    # The attempt of the day before wrote the pull requests until 03:19; run 3 was a retry that read nothing, whose gate ended
+    # at 07:17:20 and whose job that writes was skipped, and run 1 wrote them the day before that.
+    jobs = {"3": [{"name": "decide whether this attempt runs", "conclusion": "success", "completed_at": "2026-11-29T07:17:20Z"},
+                  {"name": publish_job, "conclusion": "skipped", "completed_at": "2026-11-29T07:17:30Z"}],
+            "2": [{"name": publish_job, "conclusion": "success", "completed_at": "2026-11-29T03:19:00Z"}],
+            "1": [{"name": publish_job, "conclusion": "failure", "completed_at": "2026-11-28T03:19:00Z"}]}
+
+    def edit(login, when, number=8, title=None):
+        return {"display_title": title or "PR body edited: #%d" % number, "actor": {"login": login}, "created_at": when}
+
+    def pull(body, number=8, branch=verify_branch):
+        return {"number": number, "head": branch, "body": body}
+
+    def case(name, check, body=None, edits=None, refs=None, main=MAIN_TEMPLATE, **extra):
+        scenario = {"env": env, "runs": runs, "jobs": jobs, "edits": edits or [], "refs": refs or {}, "main": main,
+                    "pulls": [pull(body)] if body is not None else []}
+        scenario.update(extra)
+        out.append((name, scenario, check))
+
+    def decided(result):
+        return json.loads(result["outputs"]["decisions"])
+
+    def first(*checks):
+        return next((why for ok, why in checks if not ok), None)
+
+    def nothing(result):
+        data = decided(result)
+        return data["decisions"] == [] and data["notes"] == []
+
+    maintainer = [edit("tigerblue77", "2026-11-29T18:00:00Z")]
+    keep, drop = decision_box("Garder"), decision_box("Écarter")
+    unticked = [decision_box("Garder", ticked=False), decision_box("Écarter", ticked=False)]
+    wanted = dict(provider=BOX_PROVIDER, id=BOX_ID, by="tigerblue77", on="2026-11-29")
+    case("no pull request and no branch: nothing is decided",
+         lambda r: first((nothing(r), "something was decided: %s" % r["outputs"]), (not r["crashed"], r["crashed"])))
+    case("boxes nobody ticked decide nothing, and ask nothing of the edits",
+         lambda r: first((nothing(r), "something was decided"), (not any(call["name"] == "actions.listWorkflowRuns" for call in r["calls"]),
+                                                               "the runs were listed for no box")),
+         body="\n".join(unticked), edits=maintainer)
+    case("a box the maintainer ticked, in the only edit of the body since the last run that wrote the pull requests, keeps the model",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **wanted)], "decided %s" % r["outputs"]),
+                         (decided(r)["notes"] == [], "a note")),
+         body="\n".join([keep, unticked[1]]), edits=maintainer)
+    case("the box to set aside, ticked, sets the model aside",
+         lambda r: first((decided(r)["decisions"] == [dict(action="drop", **wanted)], "decided %s" % r["outputs"])),
+         body="\n".join([unticked[0], drop]), edits=maintainer)
+    case("both boxes of a model ticked decide nothing, and say so",
+         lambda r: first((decided(r)["decisions"] == [], "decided"),
+                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="both")], "notes %s" % r["outputs"])),
+         body="\n".join([keep, drop]), edits=maintainer)
+    case("the date and the author are those of the last edit, when the maintainer edited twice",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **dict(wanted, on="2026-11-30"))], "decided %s" % r["outputs"])),
+         body=keep, edits=maintainer + [edit("tigerblue77", "2026-11-30T01:00:00Z")])
+    for label, edits in (("an edit by somebody else", [edit("mallory", "2026-11-29T18:00:00Z")]),
+                         ("an edit by somebody else after the maintainer's", maintainer + [edit("mallory", "2026-11-30T01:00:00Z")]),
+                         ("an edit by somebody else before the maintainer's", [edit("mallory", "2026-11-29T17:00:00Z")] + maintainer),
+                         ("an edit by the workflow's own bot after the last run's writing", [edit("drift-app[bot]", "2026-11-29T19:00:00Z")])):
+        case("a box ticked is not counted after %s since the last run that wrote" % label,
+             lambda r: first((decided(r)["decisions"] == [], "decided"),
+                             (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="edited")], "notes %s" % r["outputs"])),
+             body=keep, edits=edits)
+    case("a box ticked with no record of any edit is not counted",
+         lambda r: first((decided(r)["decisions"] == [], "decided"),
+                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="no-record")], "notes %s" % r["outputs"])),
+         body=keep, edits=[])
+    case("a box ticked is not counted when the edits' workflow does not exist",
+         lambda r: first((decided(r)["decisions"] == [], "decided"),
+                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="no-record")], "notes %s" % r["outputs"])),
+         body=keep, noEditsWorkflow=True)
+    case("an edit before the last run's writing is the bot's own, and the maintainer's older one counts for nothing",
+         lambda r: first((decided(r)["decisions"] == [], "decided"),
+                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="no-record")], "notes %s" % r["outputs"])),
+         body=keep, edits=[edit("mallory", "2026-11-29T03:18:00Z"), edit("tigerblue77", "2026-11-29T03:18:30Z")])
+    case("the edits of other pull requests, and of a title, say nothing of this body",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **wanted)], "decided %s" % r["outputs"])),
+         body=keep, edits=maintainer + [edit("mallory", "2026-11-29T19:00:00Z", number=9),
+                                        edit("mallory", "2026-11-29T20:00:00Z", title="PR edited, not its body"),
+                                        edit("mallory", "2026-11-29T21:00:00Z", title="PR body edited: #80"),
+                                        edit("mallory", "2026-11-29T21:30:00Z", title="PR body edited: #8 ")])
+    case("a run whose publish job was skipped, or that has no such job over a success, is not the last that wrote, the one before is",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **dict(wanted, on="2026-11-29"))], "decided %s" % r["outputs"])),
+         body=keep, edits=[edit("tigerblue77", "2026-11-29T05:00:00Z")])
+    case("with no earlier run that wrote, every edit counts",
+         lambda r: first((decided(r)["decisions"] == [], "decided"),
+                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="edited")], "notes %s" % r["outputs"])),
+         body=keep, edits=maintainer + [edit("mallory", "2026-11-20T00:00:00Z")], jobs={})
+    shapes = [("a line that is not the one the script writes", "- [x] Garder `gemini/gemini-9-pro` : x"),
+              ("a box without a model", "- [x] **Garder** : x"),
+              ("a box of another word", "- [x] **Garder tout** `gemini/gemini-9-pro` : x"),
+              ("a model whose id is spelt with a newline-like", "- [x] **Garder** `gemini/a::b` : x"),
+              ("an indented box", "  - [x] **Garder** `gemini/gemini-9-pro` : x"),
+              ("a provider spelt in capitals", "- [x] **Garder** `Gemini/gemini-9-pro` : x"),
+              ("a box inside a sentence", "voir - [x] **Garder** `gemini/gemini-9-pro` : x"),
+              ("a box whose model is followed at once by other characters", "- [x] **Garder** `gemini/gemini-9-pro`x")]
+    for label, line in shapes:
+        case("%s is no box of the script's" % label, lambda r: first((nothing(r), "decided %s" % r["outputs"])), body=line, edits=maintainer)
+    case("a ticked box with the script's own end of line, or none, counts, and so does a capital X",
+         lambda r: first((sorted(entry["id"] for entry in decided(r)["decisions"]) == sorted([BOX_ID, OTHER_ID]), "decided %s" % r["outputs"])),
+         body="- [X] **Garder** `gemini/gemini-9-pro`\n- [x] **Écarter** `gemini/gemini-9-flash` : x", edits=maintainer)
+    case("the boxes are read from the pull request of the branch to verify and from no other",
+         lambda r: first((nothing(r), "decided"), (all(call["args"]["head"].endswith(":" + verify_branch)
+                                                       for call in r["calls"] if call["name"] == "pulls.list"), "another branch")),
+         pulls=[pull(keep, number=9, branch="claude/another")], edits=maintainer, body=None)
+
+    # What the branch of the ready pull request already says is carried on, when the Actions bot wrote all of it.
+    kept_line = "  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-pro."
+    set_aside = "  # drift-ignore: groq/vendor/fast-9 -- set aside by a person on 2026-11-27"
+    branch_text = MAIN_TEMPLATE + "\n" + kept_line + "\n  - model_name: x\n\n" + set_aside + "\n"
+    bot = [{"author": "github-actions[bot]", "parents": ["p"]}]
+
+    def branch(text=branch_text, commits=bot, hidden=0):
+        return {ready_branch: {"sha": "ready-sha", "text": text, "commits": commits, "hidden": hidden}}
+
+    carried = [dict(action="keep", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-28"),
+               dict(action="drop", provider="groq", id="vendor/fast-9", by="tigerblue77", on="2026-11-27")]
+    case("a decision written on the branch of the ready pull request by the bot is carried on",
+         lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])), refs=branch())
+    case("a merge commit of the branch is the bot's too",
+         lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])),
+         refs=branch(commits=bot + [{"author": "somebody", "parents": ["a", "b"]}]))
+    case("nothing is carried from a branch with a commit of a person",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(commits=bot + [{"author": "somebody", "parents": ["p"]}]))
+    case("nothing is carried from a branch with more commits than the comparison lists",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(hidden=1))
+    case("a line of the branch that main has too is no decision of this branch",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), main=branch_text)
+    case("a note of somebody who may not decide, or an id that is no id, is not carried",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by mallory on 2026-11-28: gemini/gemini-9-pro.\n"
+                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a::b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
+                     "  # drift-ignore: groq/a::b -- set aside by a person on 2026-11-27\n"
+                     "  # drift-ignore: groq/x -- not free\n  # Verified by tigerblue77 on 2026-11-28: gemini/y. \n"))
+    case("a box ticked overrides what the branch carried for the same model",
+         lambda r: first((decided(r)["decisions"][0] == dict(action="drop", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-29"),
+                          "decided %s" % r["outputs"])),
+         refs=branch(), body=drop, edits=maintainer)
+    case("a failing API decides nothing, and says so, without failing the gate",
+         lambda r: first((nothing(r), "decided"), (any("could not be read" in warning for warning in r["warnings"]), "no warning"),
+                         (not any(warning.startswith("FAILED") for warning in r["warnings"]), "the step failed")),
+         body=keep, edits=maintainer, broken="pulls")
+    case("a failing API decides nothing even of what the branch carried",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), body=keep, edits=maintainer, broken="pulls")
+    many = "\n".join("- [x] **Garder** `gemini/m%d` : x" % number for number in range(80))
+    case("at most fifty decisions are handed over",
+         lambda r: first((len(decided(r)["decisions"]) == 50, "decided %d" % len(decided(r)["decisions"]))), body=many, edits=maintainer)
+    return out
+
+
+def play_decisions(script, cases):
+    return node(DECISIONS_HARNESS, {"script": script, "scenarios": [scenario for _, scenario, _ in cases]})
+
+
+def decisions_wrong(script=None):
+    cases = decisions_scenarios()
+    script = decisions_script()[1].split(DECISIONS_BEGIN, 1)[1].split(DECISIONS_END, 1)[0] if script is None else script
+    wrong = []
+    for (name, _, check), result in zip(cases, play_decisions(script, cases)):
+        why = check(result)
+        if why:
+            wrong.append((name, why))
+    return wrong, len(cases)
+
+
+def decisions_wiring_problem():
+    """Why the decisions the gate reads would not reach, or not come from, where they should, or None: the step's
+    branches and names are the workflow's own, the edits' workflow is the file it reads the runs of and names its runs
+    as the step matches them, the boxes and notes the script writes are what the step reads, and the job that writes
+    and the script take what the gate hands over."""
+    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    step, script = decisions_script()
+    env = {key: str(value) for key, value in step["env"].items()}
+    publish_env = document["jobs"]["publish"]["env"]
+    gate = document["jobs"]["gate"]
+    for key in ("ADDITIONS_BRANCH", "ADDITIONS_TO_VERIFY_BRANCH"):
+        if env.get(key) != publish_env.get(key):
+            return "the decisions step's %s (%r) is not the publish job's (%r)" % (key, env.get(key), publish_env.get(key))
+    if env["PUBLISH_JOB"] != document["jobs"]["publish"]["name"]:
+        return "the decisions step's PUBLISH_JOB (%r) is not the name of the publish job" % env["PUBLISH_JOB"]
+    if not (ROOT / ".github" / "workflows" / env["EDITS_WORKFLOW"]).is_file() or EDITS_WORKFLOW.name != env["EDITS_WORKFLOW"]:
+        return "the decisions step reads the runs of %r, which is not the workflow that records the edits" % env["EDITS_WORKFLOW"]
+    edits = yaml.safe_load(EDITS_WORKFLOW.read_text(encoding="utf-8"))
+    triggers = edits.get("on", edits.get(True))
+    if list(triggers) != ["pull_request_target"] or triggers["pull_request_target"] != {"types": ["edited"]}:
+        return "the edits' workflow is not started by the edit of a pull request, from the base branch, and by nothing else"
+    if edits.get("permissions") != {} or any("uses" in each or "with" in each for job in edits["jobs"].values() for each in job["steps"]):
+        return "the edits' workflow holds a token or runs an action: it must hold nothing and run nothing of a pull request"
+    if "PR body edited: #{0}" not in str(edits.get("run-name")) or "github.event.pull_request.number" not in str(edits.get("run-name")):
+        return "the edits' workflow does not name its runs 'PR body edited: #<number>', which the decisions step matches"
+    if "github.event.changes.body" not in str(edits.get("run-name")):
+        return "the edits' workflow names the run of an edit of a title as it names that of a body"
+    if any(verify_branch not in str(job.get("if")) for job in edits["jobs"].values() for verify_branch in [env["ADDITIONS_TO_VERIFY_BRANCH"]]):
+        return "the job of the edits' workflow does not run for the branch to verify only"
+    if document["jobs"]["publish"]["env"].get("ADDITIONS_TO_VERIFY_BRANCH") not in str(next(iter(edits["jobs"].values())).get("if")):
+        return "the edits' workflow names another branch than the one to verify"
+    for permission in ("actions", "contents", "pull-requests"):
+        if gate["permissions"].get(permission) != "read":
+            return "the gate holds no read of %s, which the decisions step needs" % permission
+    if any(str(value) not in ("read",) for value in gate["permissions"].values()):
+        return "the gate holds more than a read"
+    if gate["outputs"].get("decisions") != "${{ steps.decisions.outputs.decisions }}":
+        return "the gate does not hand over what the decisions step wrote"
+    if document["jobs"]["publish"]["steps"][-1] is None or "${{ needs.gate.outputs.decisions }}" not in json.dumps(
+            named_step("publish", STEP)[1]["env"]):
+        return "the step that writes the pull requests does not read the decisions the gate attested"
+    read_env = next(each for each in document["jobs"]["read"]["steps"] if each.get("id") == "drift")["env"]
+    if read_env.get("DRIFT_DECISIONS") != "${{ needs.gate.outputs.decisions }}":
+        return "the script is not handed what the gate attested"
+    # The same list of people on the three sides, and the script's boxes and notes as the step reads them.
+    drift = drift_module()
+    builder = load_builder()
+    if list(drift.DECIDERS) != ["tigerblue77"] or "const DECIDERS = ['tigerblue77'];" not in script or \
+            "const DECIDERS = ['tigerblue77'];" not in builder:
+        return "the list of those who may decide is not the same in the script, the gate and the job that writes"
+    if script.count("DECIDERS = ['tigerblue77']") != 1:
+        return "the gate holds the list of those who may decide more than once"
+    return None
+
+
+DECISION_MUTATIONS = [
+    ("count a box only when it is ticked", "box[1] === ' ' ||", ""),
+    ("count only the boxes the script writes", "const BOX = /^- \\[([ xX])\\] \\*\\*(Garder|Écarter)\\*\\* `([a-z][a-z0-9]{0,30})\\/([^`\\s]+)`(?: |$)/;",
+     "const BOX = /^- \\[([ xX])\\] \\*\\*(Garder|Écarter)\\*\\* `([a-z][a-z0-9]{0,30})\\/([^`\\s]+)`/;"),
+    ("read a line from its start", "const BOX = /^- ", "const BOX = /- "),
+    ("refuse an id that is spelt oddly", "|| !ID.test(box[4])) continue;", ") continue;"),
+    ("count nothing when both boxes of a model are ticked", "if (box.keep && box.drop) notes.push", "if (false) notes.push"),
+    ("count only the edits of those who may decide", "edits.every((run) => DECIDERS.includes(run.actor?.login))", "true"),
+    ("count nothing without a record of an edit", "edits.length > 0 && edits.every", "edits.every"),
+    ("say that there is no record when there is none", "const code = edits.length === 0 ? 'no-record' : 'edited';", "const code = 'edited';"),
+    ("read the edits of this pull request only", "run.display_title === `PR body edited: #${pull.number}` &&", ""),
+    ("read the edits since the last run that wrote only", "&& run.created_at >= since)", ")"),
+    ("find the last run that wrote by its publish job", "job.name === process.env.PUBLISH_JOB && ", ""),
+    ("find the last run that wrote by what its publish job ended with", "['success', 'failure'].includes(job.conclusion)", "true"),
+    ("take the last run that wrote, and not an older one", "since = wrote.completed_at;", "since = wrote.completed_at; continue;"),
+    ("take the latest edit's author and day", "by: edits[0].actor.login, on: edits[0].created_at.slice(0, 10)", "by: DECIDERS[0], on: '2026-01-01'"),
+    ("take the latest edit and not the first", "by: edits[0].actor.login, on: edits[0].created_at.slice(0, 10)",
+     "by: edits[edits.length - 1].actor.login, on: edits[edits.length - 1].created_at.slice(0, 10)"),
+    ("read the pull request of the branch to verify", "head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`", "head: `${owner}:${process.env.ADDITIONS_BRANCH}`"),
+    ("carry on only what the bot wrote", "comparison.commits.every((commit) => commit.commit.author?.name === 'github-actions[bot]' || commit.parents.length > 1)",
+     "true"),
+    ("carry on only a branch whose commits were all read", "comparison.total_commits === comparison.commits.length &&", ""),
+    ("carry on only a line the branch adds", "if (old.has(line)) continue;", ""),
+    ("carry on only a note of those who may decide", "if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {", "if (found && ID.test(found[4])) {"),
+    ("carry on only an id that is spelt like one", "if (found && ID.test(found[2])) decisions.set", "if (found) decisions.set"),
+    ("let a box ticked override what the branch carried", "else decisions.set(full, { action: box.keep", "else if (!decisions.has(full)) decisions.set(full, { action: box.keep"),
+    ("hand over at most fifty decisions", "decisions.values()].slice(0, LIMIT)", "decisions.values()]"),
+    ("decide nothing when the reading fails", "decisions.clear();", ""),
+]
+
+
+def run_decisions_selftest():
+    wrong, count = decisions_wrong()
+    if wrong:
+        print("the decisions step fails its own scenarios before anything is broken:")
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        return 1
+    problem = decisions_wiring_problem()
+    if problem:
+        print("selftest: the wiring of the decisions is wrong before anything is broken: %s" % problem)
+        return 1
+    script = decisions_script()[1].split(DECISIONS_BEGIN, 1)[1].split(DECISIONS_END, 1)[0]
+    failures = 0
+    for label, old, new in DECISION_MUTATIONS:
+        if script.count(old) != 1:
+            failures += 1
+            print("selftest: the text of the decisions step that should %s has moved: %r" % (label, old[:80]))
+            continue
+        try:
+            noticed = bool(decisions_wrong(script.replace(old, new, 1))[0])
+        except SystemExit as error:
+            failures += 1
+            print("selftest: breaking the decisions step that should %s left a script that does not run: %s" % (label, str(error)[:200]))
+            continue
+        if noticed:
+            print("selftest: ok -- some scenario notices a decisions step that stops: %s" % label)
+        else:
+            failures += 1
+            print("selftest: FAILED -- no scenario notices a decisions step that stops: %s" % label)
+    if failures:
+        return 1
+    print("check_drift_publish_guard selftest: the decisions step as expected on %d scenario(s), %d broken guard(s) of it noticed."
+          % (count, len(DECISION_MUTATIONS)))
+    return 0
+
+
 def main(argv):
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest()
-                or run_additions_selftest() or run_attempts_selftest())
+                or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest]", file=sys.stderr)
         return 2
@@ -2922,6 +3450,17 @@ def main(argv):
         return 1
     print("Attempts: %d scenario(s) of the gate and of the issue step as expected, and the gate numbers the "
           "attempts as on.schedule lists them." % played)
+    wrong, played = decisions_wrong()
+    problem = decisions_wiring_problem()
+    if wrong or problem:
+        print("%d scenario(s) of the decisions went the wrong way:\n" % len(wrong))
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        if problem:
+            print("  wiring: %s" % problem)
+        return 1
+    print("Decisions: %d scenario(s) of the step that reads a person's boxes as expected, and its wiring to the edits' "
+          "workflow, the gate, the script and the job that writes." % played)
     return 0
 
 
