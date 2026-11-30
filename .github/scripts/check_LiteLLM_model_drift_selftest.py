@@ -4816,6 +4816,8 @@ def run_usage_cases():
     slotless = {("openrouter", "vendor/voice-10:free"), ("openrouter", "fish-audio/voice-11:free"),
                 ("openrouter", "vendor/hear-11:free"), ("openrouter", "vendor/decide-11:free")}
     chat_like = {("mistral", "voxtral-mini-10"), ("openrouter", "vendor/talk-11:free")}
+    # A kind LiteLLM cannot call for their provider (UNCALLABLE_PAIRS): told, and no entry written.
+    uncallable = {("openrouter", "vendor/rank-11:free")}
     answers = usage_answers()
     result, proposals = proposal_run(SELFTEST_TEMPLATE, answers)
     ready, to_verify = proposals["ready"], proposals["to_verify"]
@@ -4831,7 +4833,7 @@ def run_usage_cases():
     other = {key: usage for key, usage in expected.items() if usage != "chat"}
     # This file has no entry of Cloudflare, so there is none to model one of its models on.
     no_model = {key for key in other if key[0] == "cloudflare"} - unknown
-    written = set(other) - unknown - slotless - no_model
+    written = set(other) - unknown - slotless - no_model - uncallable
     items = {(item["provider"], item["id"]): item for part in (ready, to_verify) for item in part["items"]}
 
     judged("a new model of every usage is NEW, with the usage its catalogue or its id gives it",
@@ -4851,6 +4853,9 @@ def run_usage_cases():
                 "a model of an unknown kind or with no slot is not marked as not proposed"),
                (all("routeur exige" in findings[key]["unproposed"]
                     for key in slotless), "a model with no slot is not told why"),
+               (all("UNCALLABLE_PAIRS" in findings[key].get("unproposed", "") and not findings[key].get("proposed")
+                    and key not in proposed_ids for key in uncallable),
+                "a model LiteLLM cannot call is proposed, or not told why"),
                (all(items[key].get("usage") == other[key] for key in written - chat_like),
                 "an item does not carry its usage: %r" % {key: items[key].get("usage") for key in written}),
                (all("usage" not in items[key] for key in chat_like), "a chat-like model carries a usage"),
@@ -5113,7 +5118,8 @@ def run_specialised_usage_cases():
     answers = proposal_answers()
     answers["openrouter"]["data"] += [
         dict(openrouter_model("vendor/turn-15:free"), description="A translation model for 33 languages."),
-        dict(openrouter_model("vendor/judge-15:free"), description="An open-weight safety model for content moderation.")]
+        dict(openrouter_model("vendor/judge-15:free"), description="An open-weight safety model for content moderation."),
+        openrouter_model("vendor/rank-15:free", outputs=("rerank",))]
     answers["rankings"]["data"].append(ranking_model("turn-15", "Turn 15", 40, 30, 200, 0.0))
     result, proposals = proposal_run(SELFTEST_TEMPLATE, answers)
     findings = {finding["id"]: finding for report in result["providers"] for finding in report["findings"]
@@ -5143,6 +5149,21 @@ def run_specialised_usage_cases():
                           and "appelée par son nom" in drift.by_hand_reason(usage)
                           and "called by name" in drift.by_hand_text(usage), usage)
                          for usage in drift.SPECIALISED_USAGES]))
+    rank = findings.get("vendor/rank-15:free", {})
+    judged("a NEW model of a pair LiteLLM cannot call is a line with that reason, never an addition, and the same kind "
+           "is still written for a provider LiteLLM calls it for",
+           first_wrong(
+               (rank.get("usage") == "rerank", "usage %r" % rank.get("usage")),
+               ("vendor/rank-15:free" not in items and not rank.get("proposed"), "the reranker was proposed"),
+               ("UNCALLABLE_PAIRS" in rank.get("unproposed", "") and "Unsupported provider: openrouter" in rank.get(
+                   "unproposed", ""), "the reason: %r" % rank.get("unproposed")),
+               (not any("rank-15" in text for text in texts), "the reranker is in a template proposed"),
+               ("no entry is written" in drift.by_hand_text("rerank", "openrouter")
+                and "is proposed" in drift.by_hand_text("rerank", "voyageai"), "the report line"),
+               (not drift.servable("openrouter", "rerank") and drift.servable("voyageai", "rerank")
+                and drift.servable("openrouter", "embeddings") and drift.servable("groq", "transcription"),
+                "the table refuses more or less than its rows"),
+               (("rerank", "openrouter") in drift.UNCALLABLE_PAIRS, "the first row is gone")))
     return failures
 
 
