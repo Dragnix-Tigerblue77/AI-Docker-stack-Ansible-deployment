@@ -9700,8 +9700,8 @@ def render_additions_commit(result, kind, chosen):
                  "at the tail of its router's cascade: the places the pull request suggests are computed on a ranking that is "
                  "under revision." % (result["date"], count, identifiers))
         if paid:
-            found += (" It also records %s that cannot be routed to (no free tier at their provider, or a kind of model "
-                      "LiteLLM does not call there), commented out and in no cascade: %s." % (
+            found += (" It also records %s that cannot be routed to (their provider's API has no free tier, or LiteLLM does "
+                      "not call that kind of model there), commented out and in no cascade: %s." % (
                           count_phrase(len(paid), "model", "models"),
                           ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
                                     for report, finding, _ in paid)))

@@ -1093,6 +1093,7 @@ def builder_scenarios(real, drift):
         "entries are active and whether or not the provider's API states its free tier",
         [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE),
          item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE),
+         item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", uncallable=UNCALLABLE),
          item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
     add("real template: a model LiteLLM refuses is refused in the pull request to verify",
         [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE)],
