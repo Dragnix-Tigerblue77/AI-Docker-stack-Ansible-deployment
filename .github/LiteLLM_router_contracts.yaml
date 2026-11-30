@@ -559,7 +559,10 @@ models:
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
     epoch: unknown
   ernie-5-5-flash-free:
-    no_record: "Artificial Analysis lists no ERNIE 5.5 Flash on 2026-11-21"
+    slug: ernie-5-5-flash
+    level: unknown
+    level_source: "unknown: Artificial Analysis names no level for the record (read 2026-11-30), and the template sets the static reasoning_effort high, which the provider is not known to honour"
+    note: "Artificial Analysis lists ERNIE 5.5 Flash Preview since 2026-11-30, one record, index 31 and 11.75 s to the first answer token on Baidu's API; the capabilities index holds no ERNIE"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
     epoch: unknown
   lfm-3-1-7b-free:
@@ -603,7 +606,10 @@ models:
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
   ernie-5-5-flash-kilo:
-    no_record: "Artificial Analysis lists no ERNIE 5.5 Flash on 2026-11-21"
+    slug: ernie-5-5-flash
+    level: unknown
+    level_source: "unknown: Artificial Analysis names no level for the record (read 2026-11-30), and the template sets the static reasoning_effort high, which the provider is not known to honour"
+    note: "Artificial Analysis lists ERNIE 5.5 Flash Preview since 2026-11-30, one record, index 31 and 11.75 s to the first answer token on Baidu's API; the capabilities index holds no ERNIE"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
   lfm-3-1-7b-kilo:
@@ -639,7 +645,8 @@ models:
     epoch:
       ale_bench_external: [deepseek-v4.1-flash-1017_max, deepseek-v4.1-flash_max]
   qwen3-5-397b-ovh:
-    no_record: "No Artificial Analysis record was matched to Qwen3.5-397B-A17B on 2026-11-22"
+    no_record: "Artificial Analysis's Qwen3.5 397B A17B Reasoning record has no index (read 2026-11-30); Epoch AI's capabilities index holds Qwen3.5 397B-A17B (147.92, read 2026-11-30)"
+    eci: "Qwen3.5 397B-A17B"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   gpt-oss-120b-ovh:
@@ -666,7 +673,8 @@ models:
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   qwen3-6-35b-ovh:
-    no_record: "No Artificial Analysis record was matched to qwen3.6-35b-a3b on 2026-11-22"
+    no_record: "Artificial Analysis's Qwen3.6 35B A3B record has no index (read 2026-11-30); Epoch AI's capabilities index holds Qwen3.6 35B-A3B (144.08, read 2026-11-30)"
+    eci: "Qwen3.6 35B-A3B"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   nemotron3-omni-30b-ovh:
@@ -705,7 +713,8 @@ models:
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   qwen3-5-9b-ovh:
-    no_record: "No Artificial Analysis record was matched to Qwen3.5-9B on 2026-11-22"
+    no_record: "Artificial Analysis's Qwen3.5 9B record has no index (read 2026-11-30); Epoch AI's capabilities index holds Qwen3.5-9B (139.51, read 2026-11-30)"
+    eci: "Qwen3.5-9B"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   olala-mini-ovh:
@@ -763,7 +772,8 @@ models:
     tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
     epoch: unknown
   qwen2-5-coder-32b-instruct-cloudflare:
-    no_record: "Artificial Analysis's Qwen2.5 Coder Instruct 32B record has neither an index nor a timing (read 2026-11-22); Epoch AI scores Qwen2.5-Coder-32B at 118.73 on its capabilities index"
+    no_record: "Artificial Analysis's Qwen2.5 Coder Instruct 32B record has neither an index nor a timing (read 2026-11-22); Epoch AI's capabilities index holds Qwen2.5-Coder-32B (118.64, read 2026-11-30)"
+    eci: "Qwen2.5-Coder-32B"
     tools: {support: "unknown", source: "neither its model page on developers.cloudflare.com, read 2026-11-22, nor LiteLLM's model map lists function calling"}
     epoch: unknown
   gemma-sea-lion-v4-27b-it-cloudflare:
@@ -1039,7 +1049,8 @@ models:
     epoch: unknown
 
   omniroute-cfp-qwen2-5-coder-32b:
-    no_record: "Artificial Analysis's Qwen2.5 Coder Instruct 32B record has neither an index nor a timing (read 2026-11-22); Epoch AI scores Qwen2.5-Coder-32B at 118.73 on its capabilities index"
+    no_record: "Artificial Analysis's Qwen2.5 Coder Instruct 32B record has neither an index nor a timing (read 2026-11-22); Epoch AI's capabilities index holds Qwen2.5-Coder-32B (118.64, read 2026-11-30)"
+    eci: "Qwen2.5-Coder-32B"
     tools: {support: "unknown", source: "its model page on developers.cloudflare.com/workers-ai/models/qwen2.5-coder-32b-instruct/, read 2026-11-24, lists no function calling"}
     epoch: unknown
 
@@ -1220,11 +1231,13 @@ models:
     tools: {support: "no", source: "developers.cloudflare.com/workers-ai/models/mistral-7b-instruct-v0.2-lora/, read 2026-11-24: no function calling listed"}
     epoch: unknown
   llama-3-3-70b-ovh:
-    no_record: "No Artificial Analysis record was matched to Llama 3.3 70B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
+    no_record: "Artificial Analysis's Llama 3.3 Instruct 70B record has no index (read 2026-11-30); Epoch AI's capabilities index holds Llama 3.3 70B (126.18, read 2026-11-30)"
+    eci: "Llama 3.3 70B"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   qwen3-6-27b-ovh:
-    no_record: "No Artificial Analysis record was matched to Qwen3.6 27B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
+    no_record: "No Artificial Analysis record carries an index for Qwen3.6 27B (read 2026-11-30); Epoch AI's capabilities index holds it (146.75, read 2026-11-30)"
+    eci: "Qwen3.6 27B"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, marked Being retired, read 2026-11-22: the card was not read again, a keyless chat call answered on 2026-11-24"}
     epoch: unknown
   olala-summarise-ovh:
@@ -1314,6 +1327,14 @@ models:
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists a reasoning toggle and no default"
     note: "Artificial Analysis publishes one record, named Ling 3.1 Flash 1019, with an index and no timing"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
+    epoch: unknown
+  inkling-2-mini-vercel:
+    slug: inkling-2-mini
+    level: unknown
+    level_source: "unknown: the page of Artificial Analysis for the model, read 2026-11-30, names no level, and nothing read gives the level the Vercel AI Gateway calls it at by default"
+    eci: "Inkling 2 Mini"
+    note: "Artificial Analysis publishes one record (index 20, 26.17 s to the first answer token on Thinking Machines's API, read 2026-11-30)"
+    tools: {support: "unknown", source: "nothing read declares it: the catalogue of ai-gateway.vercel.sh was not read for this entry"}
     epoch: unknown
   inkling-vercel:
     slug: inkling
@@ -1601,7 +1622,8 @@ models:
   qwen3-7-flash-vercel:
     no_record: "No Artificial Analysis record was matched to alibaba/qwen3.7-flash on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
+    epoch:
+      ale_bench_external: [qwen3.7-flash]
   qwen3-8-omni-flash-vercel:
     no_record: "No Artificial Analysis record was matched to alibaba/qwen3.8-omni-flash on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
@@ -1615,7 +1637,8 @@ models:
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
+    epoch:
+      ale_bench_external: [amazon.nova-lite-v1:0]
   nova-micro-vercel:
     slug: nova-micro
     level: unknown
@@ -1715,6 +1738,7 @@ models:
     slug: muse-ember
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts minimal, low, medium, high, xhigh and max and gives no default"
+    eci: "Muse Ember"
     note: "Artificial Analysis has an Xhigh and a Max record and the catalogue lists efforts below them"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
@@ -1723,13 +1747,15 @@ models:
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
+    epoch:
+      ale_bench_external: [MiniMax-M2.5]
   minimax-m2-7-vercel:
     slug: minimax-m2-7
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
+    epoch:
+      ale_bench_external: [MiniMax-M2.7]
   codestral-vercel:
     no_record: "No Artificial Analysis record was matched to mistral/codestral on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
@@ -1772,7 +1798,8 @@ models:
   nemotron-3-super-120b-a12b-vercel:
     no_record: "No Artificial Analysis record was matched to nvidia/nemotron-3-super-120b-a12b on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
+    epoch:
+      ale_bench_external: [nemotron-3-super]
   nemotron-nano-12b-v2-vl-vercel:
     no_record: "No Artificial Analysis record was matched to nvidia/nemotron-nano-12b-v2-vl on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
@@ -1866,11 +1893,13 @@ models:
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
+    epoch:
+      ale_bench_external: [gpt-5.1-codex]
   gpt-5-1-codex-max-vercel:
     no_record: "No Artificial Analysis record was matched to openai/gpt-5.1-codex-max on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
+    epoch:
+      ale_bench_external: [gpt-5.1-codex-max, gpt-5.1-codex-max_xhigh]
   gpt-5-1-codex-mini-vercel:
     slug: gpt-5-1-codex-mini
     level: unknown
@@ -1950,7 +1979,8 @@ models:
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
+    epoch:
+      ale_bench_external: [step-3.7-flash]
   hy-mt2-lite-vercel:
     no_record: "No Artificial Analysis record was matched to tencent/hy-mt2-lite on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "no", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: supported_parameters lists no tools"}

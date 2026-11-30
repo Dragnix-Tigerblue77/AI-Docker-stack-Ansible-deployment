@@ -1384,8 +1384,9 @@ model_list:
 
   # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 1,024,000-token context, "tools" and "tool_choice" among its supported parameters and no
-  # "expiration_date". Neither Artificial Analysis nor Epoch AI lists it, so it has no figure to be
-  # placed by: it sits right behind "particle-1-free" in "Auto-Flash" and nowhere else. It is a preview
+  # "expiration_date". Artificial Analysis lists it since 2026-11-30 ("artificialanalysis.ai/models/ernie-5-5-flash",
+  # read that day) at 31 on its intelligence index and 11.75 s to the first answer token, which places it in
+  # "Auto-Flash" among the first, and nowhere else. It is a preview
   # checkpoint, free "for as long as the preview lasts" with no end date (Baidu's own "Introducing
   # ERNIE 5.5 Flash Preview"), served by Baidu's platform. Tried by hand the same day, nine requests:
   # all but one answered (the other was refused with a 429 by the shared upstream), the first answer
@@ -2140,7 +2141,7 @@ model_list:
   # index gives it 150.84 (same day): over the floor of "Auto-Flash", under that of "Auto-Pro", where the Nemotron
   # entries are under it too, and ahead of each of them on both figures. It therefore leads the free entries of
   # "Auto-Pro" and sits in "Auto-Flash" ahead of "nemotron-super-vl-free", behind "particle-1-free" and
-  # "ernie-5-5-flash-free", which were placed there first. It is not in "Auto-Flash-Lite", whose point is speed and
+  # "particle-1-kilo", which were placed there first. It is not in "Auto-Flash-Lite", whose point is speed and
   # which 10.8 s does not serve, nor in "Auto-Code" and "Auto-Claude-Code": Epoch AI scores it on one of the five
   # benchmarks "Auto-Code" is ranked on, too few to place it, and "Auto-Claude-Code" holds keyed providers only.
   - model_name: beam-kilo
@@ -7348,6 +7349,13 @@ router_settings:
 {% if has.NVIDIA %}
         - kimi-k3-1-pro-nvidia
 {% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - muse-ember-vercel
+{% endif %}
+{% if has.OpenRouter %}
+        - ernie-5-5-flash-free
+{% endif %}
+        - ernie-5-5-flash-kilo
 {% if has.Gemini %}
         - gemini-3-8-flash
         - gemini-3-7-flash
@@ -7440,16 +7448,13 @@ router_settings:
         - deepseek-v3-1-vercel
         - gemini-2-5-flash-vercel
         - mistral-medium-3-5-vercel
+        - mistral-small-vercel
         - gpt-5-nano-vercel
 {% endif %}
 {% if has.OpenRouter %}
         - particle-1-free
 {% endif %}
         - particle-1-kilo
-{% if has.OpenRouter %}
-        - ernie-5-5-flash-free
-{% endif %}
-        - ernie-5-5-flash-kilo
         - beam-kilo
 {% if has.OpenRouter %}
         - nemotron-super-vl-free
@@ -7496,7 +7501,6 @@ router_settings:
         - lfm2-5-24b-a2b-vercel
         - longcat-2-5-vercel
         - llama-3-1-8b-vercel
-        - muse-ember-vercel
         - codestral-vercel
         - ministral-14b-vercel
         - ministral-3b-vercel
@@ -7512,7 +7516,6 @@ router_settings:
         - glm-4-7-flash-vercel
         - glm-4-7-flashx-vercel
         - glm-5v-turbo-vercel
-        - mistral-small-vercel
 {% endif %}
         - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
@@ -7576,6 +7579,9 @@ router_settings:
         - nemotron-lightning-vercel
 {% endif %}
         - nemotron-lightning-kilo
+{% if has.Vercel_AI_Gateway %}
+        - inkling-2-mini-vercel
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gemini-2-5-flash-lite-vercel
 {% endif %}
@@ -7692,9 +7698,6 @@ router_settings:
         - hy4-flash-cent-ai
 {% endif %}
         - omniroute-free-fast
-{% if has.Vercel_AI_Gateway %}
-        - inkling-2-mini-vercel
-{% endif %}
 {% endfilter %}
 {% endif %}
 
