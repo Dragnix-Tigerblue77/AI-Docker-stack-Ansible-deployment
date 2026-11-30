@@ -38,7 +38,7 @@ Treize services, dont cinq facultatifs : `claude_code`, rendu par défaut, que `
 | `librechat` | `ghcr.io/danny-avila/librechat` | L'interface de discussion | `librechat_mongodb` | `3080` du conteneur | oui | oui |
 | `librechat_mongodb` | `mongo:9` | La base de LibreChat | aucun | aucun | oui | oui |
 | `claude_code` | `ghcr.io/dragnix-tigerblue77/claude-code-docker-container` | L'agent Claude Code (facultatif) | `litellm` | aucun | deux, ou un seul si le dossier de travail est un montage de l'appelant | aucune |
-| `open_webui` | `ghcr.io/open-webui/open-webui` | Une seconde interface de discussion, avec documents et recherche web (facultatif, éteint par défaut) | `postgres`, `litellm`, `qdrant`, et `docling`, `searxng` quand ils sont déployés | aucun : par le proxy inverse de l'appelant | oui | oui |
+| `open_webui` | `ghcr.io/open-webui/open-webui` | Une seconde interface de discussion, avec documents et recherche web (facultatif, éteint par défaut) | `postgres`, `litellm`, `qdrant`, et `docling`, `searxng` quand ils sont déployés | `8080` du conteneur sans réseau publié ; sinon par le proxy inverse de l'appelant | oui | oui |
 | `searxng` | `searxng/searxng` | La recherche web d'Open WebUI et de LibreChat (facultatif, éteint par défaut) | `searxng_valkey` | aucun : par le proxy inverse si l'appelant lui donne un nom | oui | oui |
 | `searxng_valkey` | `valkey/valkey` | Les compteurs du limiteur de SearXNG | aucun | aucun | aucun | oui |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | L'extraction des documents d'Open WebUI (facultatif, éteint par défaut) | aucun | aucun | aucun | oui |
@@ -133,7 +133,7 @@ pourquoi.
 | `Artificial_Intelligence_web_search_Docker_network_name` | `searxng`, `open_webui`, `librechat`, quand SearXNG est déployé | SearXNG et ses clients |
 | `Artificial_Intelligence_SearXNG_Valkey_Docker_network_name` | `searxng`, `searxng_valkey` | SearXNG et son Valkey, et rien d'autre |
 | `Artificial_Intelligence_document_extraction_Docker_network_name` | `docling`, `open_webui`, quand Docling est déployé | Docling et son seul client |
-| `Artificial_Intelligence_published_Docker_network_name` | `open_webui`, et `searxng` quand il a un nom | Défini seulement si `Artificial_Intelligence_published_Docker_network_definition` est une chaîne. Il appartient à l'appelant, qui le crée et y attache son proxy inverse : le stack s'y accroche (`external: true`) |
+| `Artificial_Intelligence_published_Docker_network_name` | `open_webui` quand l'appelant le donne, et `searxng` quand il a aussi un nom | Défini seulement si `Artificial_Intelligence_published_Docker_network_definition` est une chaîne. Il appartient à l'appelant, qui le crée et y attache son proxy inverse : le stack s'y accroche (`external: true`) |
 
 Les services de toujours n'ont que le réseau interne ; un réseau de plus ne porte que des services qui s'appellent,
 et `check_compose_template.py` tient chacun à ses membres.
@@ -145,8 +145,9 @@ et `check_compose_template.py` tient chacun à ses membres.
 | `litellm` | `4000` | celui de la variable | `Artificial_Intelligence_LiteLLM_port_to_expose` |
 | `omniroute` | `20128` | celui de la variable | `Artificial_Intelligence_OmniRoute_port_to_expose` |
 | `librechat` | `3080` | celui de la variable, en `mode: host` si `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai | `Artificial_Intelligence_LibreChat_port_to_expose`, `Artificial_Intelligence_LibreChat_publish_in_host_mode` |
+| `open_webui` | `8080` | celui de la variable, **seulement sans réseau publié** ; avec un, le proxy inverse de l'appelant le joint par ce réseau | `Artificial_Intelligence_Open_WebUI_port_to_expose` |
 
-Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, sous le nom de leur service, et `open_webui` et `searxng` passent par le proxy inverse de l'appelant.
+Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, sous le nom de leur service, et `searxng` ne passe que par le proxy inverse de l'appelant, quand il lui donne un nom.
 
 ## Les volumes et les configurations
 

@@ -808,9 +808,11 @@ services:
 
     environment:
       TZ: "{{ Artificial_Intelligence_server_time_zone }}"
+{% if Artificial_Intelligence_Open_WebUI_FQDN is string %}
       # The address its links and redirections are built on, and the one origin its API answers a browser from.
       WEBUI_URL: {{ ('https://' ~ Artificial_Intelligence_Open_WebUI_FQDN) | replace('$', '$$') | to_json(ensure_ascii=False) }}
       CORS_ALLOW_ORIGIN: {{ ('https://' ~ Artificial_Intelligence_Open_WebUI_FQDN) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
       WEBUI_SECRET_KEY: {{ Artificial_Intelligence_Open_WebUI_secret_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
       # Its own role and database in the stack's PostgreSQL, created by the init script of "postgres". The user
       # and the password are percent-encoded for the reason given at LiteLLM's "DATABASE_URL"; SQLAlchemy decodes
@@ -866,7 +868,12 @@ services:
       # Uploaded files, under the path the database records for each, and what the image keeps there.
       - "{{ Artificial_Intelligence_Open_WebUI_data_Docker_volume_name }}:/app/backend/data:rw"
 
-    # No "ports:": reached through the caller's reverse proxy, over the published network below.
+{% if Artificial_Intelligence_published_Docker_network_name is not string %}
+    # Published on the host only for a caller with no reverse proxy, the quickstart's case, as LibreChat is: one with
+    # a published network reaches it through that network below, and publishes no port.
+    ports:
+      - "{{ Artificial_Intelligence_Open_WebUI_port_to_expose }}:8080"
+{% endif %}
 
     healthcheck:
       # The image's own probe, "curl" and "jq" on "/health", which it ships with no "start_period": the first start
@@ -915,7 +922,7 @@ services:
       - {{ Artificial_Intelligence_web_search_Docker_network_name }}
 {% endif %}
 {% if Artificial_Intelligence_published_Docker_network_name is string %}
-      # How the caller's reverse proxy reaches it: "tasks/main.yml" refuses Open WebUI without this network.
+      # How the caller's reverse proxy reaches it, in place of the host port above.
       - {{ Artificial_Intelligence_published_Docker_network_name }}
 {% endif %}
 {% endif %}

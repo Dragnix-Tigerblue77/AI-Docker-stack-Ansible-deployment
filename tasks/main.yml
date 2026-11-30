@@ -3,21 +3,30 @@
 ---
 # tasks file for deploy_Artificial_Intelligence_Docker_stack
 
-# Both checks are made HERE, up front and outside any condition, rather than left to whatever reads
-# the variable: a parameter read behind a condition that almost never holds is a parameter nobody
-# notices is missing, until the day it is missing on a fresh machine.
+# The secrets the stack needs for itself and the caller did not give are generated first, so that every check
+# below, and the templates, see them as they see a given one.
+- name: "Generate the stack's own secrets the caller did not give"
+  ansible.builtin.include_tasks: generate_secrets.yml
+
+# Made HERE, up front and outside any condition, rather than left to whatever reads the variable: a
+# parameter read behind a condition that almost never holds is a parameter nobody notices is wrong, until
+# the day it is wrong on a fresh machine.
 - name: "Check the Artificial Intelligence stack parameters"
   ansible.builtin.assert:
     that:
-      - Artificial_Intelligence_Docker_stack_deployment_role_name is defined
-      - Artificial_Intelligence_Docker_stack_deployment_role_name is string
-      - Artificial_Intelligence_Docker_stack_deployment_role_name | length > 0
+      - >-
+        Artificial_Intelligence_Docker_stack_deployment_role_name is sameas false
+        or (Artificial_Intelligence_Docker_stack_deployment_role_name is string
+        and Artificial_Intelligence_Docker_stack_deployment_role_name | length > 0)
+      - Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds is integer
+      - Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds > 0
     quiet: true
     fail_msg: >-
-      "Artificial_Intelligence_Docker_stack_deployment_role_name" is mandatory: this role renders the Artificial Intelligence stack's
-      compose file but does not deploy it, and it is the caller that names the role which does.
-      It has no default because having one would presuppose an orchestrator, which #31 forbids.
-      See the "Le contrat du rôle de déploiement" section of docs/VARIABLES.md.
+      "Artificial_Intelligence_Docker_stack_deployment_role_name" is optional: leave it unset (false) for this role
+      to deploy the stack itself with Docker Compose, or give the name of the role that deploys it, which this
+      role then hands the rendering over to. An empty string or a non-string is refused rather than read as one
+      of the two. "Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds" is a positive integer.
+      See the "Utiliser son propre déployeur" section of docs/VARIABLES.md.
 
 # The template writes a limit only for a string, so a number or `true` would silently leave the service
 # unlimited and an empty string would write an invalid limit. The names are read off the caller's
@@ -425,19 +434,18 @@
       - Artificial_Intelligence_Open_WebUI_virtual_key.startswith('sk-')
       - Artificial_Intelligence_Open_WebUI_virtual_key | length >= 16
       - "';' not in Artificial_Intelligence_Open_WebUI_virtual_key"
-      - Artificial_Intelligence_Open_WebUI_FQDN is defined
-      - Artificial_Intelligence_Open_WebUI_FQDN is string
-      - Artificial_Intelligence_Open_WebUI_FQDN | length > 0
-      - Artificial_Intelligence_published_Docker_network_name is string
+      - >-
+        Artificial_Intelligence_Open_WebUI_FQDN is sameas false
+        or (Artificial_Intelligence_Open_WebUI_FQDN is string and Artificial_Intelligence_Open_WebUI_FQDN | length > 0)
       - Artificial_Intelligence_Open_WebUI_reverse_proxy_labels is mapping
     quiet: true
     fail_msg: >-
-      Open WebUI is switched on, and it needs "Artificial_Intelligence_Open_WebUI_secret_key",
-      "Artificial_Intelligence_Open_WebUI_PostgreSQL_password" and "Artificial_Intelligence_Open_WebUI_virtual_key",
-      which have no default, the last one starting with "sk-", holding at least 16 characters and no ";" (Open WebUI
-      splits its keys on it); "Artificial_Intelligence_Open_WebUI_FQDN", the name the caller's reverse proxy serves
-      it on; the published network, since Open WebUI publishes no port; and labels given as a mapping, empty for a
-      reverse proxy that reads none.
+      Open WebUI is switched on, and "Artificial_Intelligence_Open_WebUI_secret_key",
+      "Artificial_Intelligence_Open_WebUI_PostgreSQL_password" and "Artificial_Intelligence_Open_WebUI_virtual_key"
+      must be non-empty strings when given (the role generates the ones that are not), the last one starting with
+      "sk-", holding at least 16 characters and no ";" (Open WebUI splits its keys on it);
+      "Artificial_Intelligence_Open_WebUI_FQDN" is false or the non-empty name the caller's reverse proxy serves it
+      on; and its labels are a mapping, empty for a reverse proxy that reads none.
   when: Artificial_Intelligence_Open_WebUI_enabled
 
 - name: "Check the models Open WebUI calls"
@@ -512,7 +520,8 @@
       - Artificial_Intelligence_SearXNG_reverse_proxy_labels is mapping
     quiet: true
     fail_msg: >-
-      SearXNG is switched on, and it needs "Artificial_Intelligence_SearXNG_secret_key", which has no default.
+      SearXNG is switched on, and "Artificial_Intelligence_SearXNG_secret_key" must be a non-empty string when given
+      (the role generates it when it is not).
       "Artificial_Intelligence_SearXNG_FQDN" is false, or the non-empty name the caller's reverse proxy publishes it
       on, which also needs the published network; its labels are a mapping, empty for a reverse proxy that reads none.
   when: Artificial_Intelligence_SearXNG_enabled
@@ -666,11 +675,22 @@
 # The two secrets never appear in a file of their own: they are interpolated straight into the
 # compose template by Ansible, alongside everything else it already renders (#1). That is one fewer
 # file to secure -- the compose file itself already carries the "0600" / "diff: false" contract the
-# deployment role owes it, in "Le contrat du rôle de déploiement" above, for exactly this reason.
+# deployment role owes it, in "Utiliser son propre déployeur" in docs/VARIABLES.md, for exactly this reason.
 #
 # No secret in this one either -- the gateway reads the master key and the database URL from its
 # own container environment, not from here -- so it is neither "no_log" nor undiffable. It is
 # mounted read-only: the gateway reads its routing configuration, it does not rewrite it.
+# The built-in Compose deployer is the only one that needs the directory, since it owns where the compose file
+# lives: a caller that names its own deployment role has always been left to provide it.
+- name: "Create the directory the stack's files are written in"
+  ansible.builtin.file:
+    path: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}"
+    state: directory
+    owner: "root"
+    group: "root"
+    mode: "0755"
+  when: Artificial_Intelligence_Docker_stack_deployment_role_name is sameas false
+
 - name: "Render the {{ Artificial_Intelligence_Docker_stack_name }} stack LiteLLM configuration"
   ansible.builtin.template:
     src: "LiteLLM_config.yaml.j2"
@@ -724,9 +744,14 @@
   register: Artificial_Intelligence_SearXNG_config_deployment
   when: Artificial_Intelligence_SearXNG_enabled
 
+# The caller's deployment role when it names one, and this very role's own Compose deployer when it does not:
+# the same call, the same parameters and the same wait either way, so that what the role does after it cannot
+# tell which one ran. "role_path" and not the role's name, since a caller that vendors this repository may
+# call it by any name, or by a path.
 - name: "Deploy the {{ Artificial_Intelligence_Docker_stack_name }} Docker stack"
   ansible.builtin.include_role:
-    name: "{{ Artificial_Intelligence_Docker_stack_deployment_role_name }}"
+    name: "{{ Artificial_Intelligence_Docker_stack_deployment_role_name if Artificial_Intelligence_Docker_stack_deployment_role_name is string else role_path }}"
+    tasks_from: "{{ 'main' if Artificial_Intelligence_Docker_stack_deployment_role_name is string else 'deploy_with_Docker_Compose' }}"
   vars:
     Docker_stack_name: "{{ Artificial_Intelligence_Docker_stack_name }}"
     Docker_compose_file_name: "{{ Artificial_Intelligence_Docker_compose_file_name }}"
@@ -760,7 +785,7 @@
     # wait below is then the only line of defence. Thirty minutes because a first deployment pulls
     # every image first.
     Docker_stack_deployment_detached: false
-    Docker_stack_deployment_timeout_in_seconds: 1800
+    Docker_stack_deployment_timeout_in_seconds: "{{ Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds }}"
 
 # Open WebUI's role and database on a PostgreSQL volume initialised before Open WebUI was switched on, where the
 # image never runs its init scripts: the very file "postgres" writes at every start, run again as the superuser over
@@ -1091,7 +1116,7 @@
 # the node hosting the "librechat" container, and finding it would mean querying the Swarm API for
 # its current placement and then acting on that node, which this role does not do. The task below
 # finds nothing and skips cleanly in that case (see "Skip cleanly" below) rather than acting on the
-# wrong node's Docker daemon. Left for whoever brings the multi-node Swarm target, per "Le contrat du rôle de déploiement"
+# wrong node's Docker daemon. Left for whoever brings the multi-node Swarm target, per "Utiliser son propre déployeur"
 # in docs/VARIABLES.md.
 #
 # ! Needs "community.docker" (see "requirements.yml") AND the "docker" Python SDK installed on the

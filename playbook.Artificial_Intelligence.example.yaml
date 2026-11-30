@@ -16,10 +16,12 @@
   roles:
     - role: deploy_Artificial_Intelligence_Docker_stack
       vars:
-        # MANDATORY. The role renders the stack's compose file, it does not deploy it: this parameter
-        # names the role that does. That role has to render "{{ Docker_compose_file_name }}.j2" from
-        # ITS OWN CALLER's "templates/" -- that is, from the Artificial Intelligence role's -- and read the three other
-        # variables "tasks/main.yml" hands it. The README spells the contract out.
+        # OPTIONAL. Left out, the role deploys the stack itself with Docker Compose, which is what "quickstart.yml" does on
+        # one machine. A caller on Swarm, or with a deployment role of its own, names it here and the role renders the
+        # stack's compose file and hands the deployment over to it. That role has to render
+        # "{{ Docker_compose_file_name }}.j2" from ITS OWN CALLER's "templates/" -- that is, from the Artificial Intelligence
+        # role's -- and read the three other variables "tasks/main.yml" hands it: see "Utiliser son propre déployeur" in
+        # docs/VARIABLES.md.
         Artificial_Intelligence_Docker_stack_deployment_role_name: "your_stack_deployment_role"
 
         # Whatever the role named above needs is the CALLER's to provide: this role cannot know what
@@ -38,6 +40,11 @@
         # Artificial_Intelligence_published_Docker_network_name: "{{ DMZ_Docker_network_name }}"
         # Artificial_Intelligence_published_Docker_network_definition: "{{ DMZ_Docker_network_definition }}"
 
+        # The secrets of the stack itself, down to the Qdrant and LibreChat ones, are generated when left out, once, in
+        # "Artificial_Intelligence_generated_secrets_directory" of the machine that runs Ansible, which is to be kept.
+        # Given here, from a vault as below, they are used as they are and never generated. Provider keys are never
+        # generated.
+        #
         # MANDATORY since #1, and without a default: a default password is a password, and one
         # shipped in a repository is a published one. All three come from the caller's vault -- here
         # in the "ansible-vault encrypt_string" form, so the ciphertext lives in the playbook and the
@@ -153,7 +160,7 @@
         Artificial_Intelligence_LibreChat_JWT_refresh_secret: "{{ vault_Artificial_Intelligence_LibreChat_JWT_refresh_secret }}"
 
         # MANDATORY since #76, without a default: the LibreChat accounts the role creates, "admin: true"
-        # granting the ADMIN role. See "Le contrat du rôle de déploiement" in docs/VARIABLES.md for why
+        # granting the ADMIN role. See "Utiliser son propre déployeur" in docs/VARIABLES.md for why
         # this only works when the deployment target is Compose.
         Artificial_Intelligence_LibreChat_users:
           - email: "{{ vault_Artificial_Intelligence_LibreChat_admin_email }}"

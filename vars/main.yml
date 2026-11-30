@@ -2,3 +2,64 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 ---
 # vars file for deploy_Artificial_Intelligence_Docker_stack
+
+# NOT a setting, and so not a default a caller may override: where the secrets of this host are, under the directory
+# of "Artificial_Intelligence_generated_secrets_directory", "~" expanded, one directory per host of the inventory so
+# that two hosts never share a secret.
+Artificial_Intelligence_generated_secrets_base_directory: "{{ Artificial_Intelligence_generated_secrets_directory | expanduser }}"
+Artificial_Intelligence_generated_secrets_host_directory: "{{ Artificial_Intelligence_generated_secrets_base_directory }}/{{ inventory_hostname }}"
+
+# The secrets the stack needs for itself, which "tasks/generate_secrets.yml" generates when the caller gives none.
+# One entry per variable: the variable, its length, its alphabet and, where a service reads a shape, a prefix.
+# A provider key is never here: only its owner can obtain one.
+#
+# Letters and digits only, since a secret ends up in a connection string, a command line and a YAML file. Two
+# exceptions of shape and not of alphabet: LiteLLM refuses a master key or a virtual key that does not start with
+# "sk-", and LibreChat reads its creds key and its IV as hexadecimal bytes, 32 and 16 of them.
+Artificial_Intelligence_generated_secrets_table:
+  - variable: Artificial_Intelligence_PostgreSQL_password
+    length: 32
+  - variable: Artificial_Intelligence_PostgreSQL_superuser_password
+    length: 32
+  - variable: Artificial_Intelligence_LiteLLM_master_key
+    length: 40
+    prefix: "sk-"
+  - variable: Artificial_Intelligence_LiteLLM_salt_key
+    length: 40
+  - variable: Artificial_Intelligence_LiteLLM_UI_password
+    length: 24
+  - variable: Artificial_Intelligence_Redis_password
+    length: 32
+  - variable: Artificial_Intelligence_OmniRoute_dashboard_password
+    length: 24
+  - variable: Artificial_Intelligence_Qdrant_API_key
+    length: 32
+  - variable: Artificial_Intelligence_LibreChat_creds_key
+    length: 64
+    chars: ["0123456789abcdef"]
+  - variable: Artificial_Intelligence_LibreChat_creds_IV
+    length: 32
+    chars: ["0123456789abcdef"]
+  - variable: Artificial_Intelligence_LibreChat_JWT_secret
+    length: 64
+  - variable: Artificial_Intelligence_LibreChat_JWT_refresh_secret
+    length: 64
+
+# The one secret the role asks for only with the Claude Code agent on.
+Artificial_Intelligence_generated_secrets_agent_table:
+  - variable: Artificial_Intelligence_Claude_code_virtual_key
+    length: 40
+    prefix: "sk-"
+
+# The secrets the role asks for only with Open WebUI on, its gateway key shaped as the agent's, and only with SearXNG on.
+Artificial_Intelligence_generated_secrets_open_webui_table:
+  - variable: Artificial_Intelligence_Open_WebUI_secret_key
+    length: 64
+  - variable: Artificial_Intelligence_Open_WebUI_PostgreSQL_password
+    length: 32
+  - variable: Artificial_Intelligence_Open_WebUI_virtual_key
+    length: 40
+    prefix: "sk-"
+Artificial_Intelligence_generated_secrets_searxng_table:
+  - variable: Artificial_Intelligence_SearXNG_secret_key
+    length: 64

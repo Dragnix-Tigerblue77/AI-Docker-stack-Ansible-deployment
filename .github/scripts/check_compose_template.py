@@ -30,9 +30,10 @@ alias: one left at another value, or dropped, is a request the gateway refuses, 
 "check_agent_models" holds each agent render to it, the render with a "$" in the alias included.
 
 Open WebUI, SearXNG with its Valkey, and Docling are off by default, so the states above never render them. They are
-rendered on together, once with only what a caller must give and once with every option, the published network set
-in both since Open WebUI publishes no port; and the states above, which leave them off, are held to holding nothing of
-theirs, since off is what every deployment that never asked for them gets. Rendered on, the networks are held to
+rendered on together, once with their secrets alone, as the quickstart gets them, and once with every option, the
+published network included; Open WebUI is held to one way in, that network when the caller sets one and a port of the
+host otherwise. The states above, which leave them off, are held to holding nothing of theirs, since off is what every
+deployment that never asked for them gets. Rendered on, the networks are held to
 their members: SearXNG shares one with its clients and another with its Valkey alone, Docling one with Open WebUI
 alone, and none of the three is on the internal network, which they have no reason to reach. Every client is held to
 sharing a network with the service it calls by name, and Open WebUI's environment to the gateway's address and its own
@@ -282,9 +283,9 @@ CLAUDE_CODE_STATE = "Claude Code agent enabled"
 CLAUDE_CODE_TOKEN_STATE = f"{CLAUDE_CODE_STATE}, GitHub token set"
 
 # Open WebUI, SearXNG and Docling are off by default, so no state above renders them, and each "{% if %}" of theirs
-# would render and parse cleanly forever whatever it held. They are rendered on together twice: with what a caller
-# must give and nothing more, and with every optional value given too -- SearXNG published, labels for the reverse
-# proxy, a reranker. Open WebUI publishes no port, so the published network is set in both, as the role requires.
+# would render and parse cleanly forever whatever it held. They are rendered on together twice: with their secrets
+# and nothing more, as the quickstart gets them, Open WebUI then publishing a port of the host; and with every
+# optional value given too -- the published network, the names served, labels for the reverse proxy, a reranker.
 # Fake but well-formed values, under no domain a host could be read from.
 OPEN_WEBUI_SERVICE = "open_webui"
 SEARXNG_SERVICE = "searxng"
@@ -296,18 +297,18 @@ REVERSE_PROXY_LABELS_VARIABLES = (
     "Artificial_Intelligence_SearXNG_reverse_proxy_labels",
 )
 FEATURES_MANDATORY = {
-    **PUBLISHED_NETWORK,
     "Artificial_Intelligence_Open_WebUI_enabled": True,
     "Artificial_Intelligence_SearXNG_enabled": True,
     "Artificial_Intelligence_Docling_enabled": True,
     "Artificial_Intelligence_Open_WebUI_secret_key": "selftest-secret",
     "Artificial_Intelligence_Open_WebUI_virtual_key": "sk-selftest-open-webui",
     "Artificial_Intelligence_Open_WebUI_PostgreSQL_password": "selftest-password",
-    "Artificial_Intelligence_Open_WebUI_FQDN": "open-webui.selftest",
     "Artificial_Intelligence_SearXNG_secret_key": "selftest-searxng-secret",
 }
 FEATURES_ENABLED = {
     **FEATURES_MANDATORY,
+    **PUBLISHED_NETWORK,
+    "Artificial_Intelligence_Open_WebUI_FQDN": "open-webui.selftest",
     "Artificial_Intelligence_SearXNG_FQDN": "searxng.selftest",
     "Artificial_Intelligence_Open_WebUI_reverse_proxy_labels": {"selftest.enable": "true", "selftest.rule": "Host(`x`)"},
     "Artificial_Intelligence_SearXNG_reverse_proxy_labels": {"selftest.enable": "true"},
@@ -340,6 +341,7 @@ FREE_FORM_WITH_A_DEFAULT = (
     "Artificial_Intelligence_Open_WebUI_PostgreSQL_database",
     "Artificial_Intelligence_Open_WebUI_embedding_model",
     "Artificial_Intelligence_Open_WebUI_reranking_model",
+    "Artificial_Intelligence_Open_WebUI_FQDN",
     "Artificial_Intelligence_SearXNG_FQDN",
     "Artificial_Intelligence_SearXNG_settings_file_destination_path",
     "Artificial_Intelligence_SearXNG_limiter_file_destination_path",
@@ -833,6 +835,25 @@ def check_reaches(document, state, pairs, failures):
         shared = set(services[client].get("networks") or []) & set(services[server].get("networks") or [])
         if not shared:
             failures.append(f"[{state}] {client!r} calls {server!r} by its name, and they share no network")
+
+
+def check_open_webui_publication(document, state, published, failures):
+    """Hold Open WebUI to one way in: the caller's published network when it sets one, a port of the host otherwise.
+
+    `published` is the published network's name, or None. Both at once would open a port the reverse proxy was meant
+    to stand in front of; neither would leave an interface nobody reaches.
+    """
+    block = mapping(mapping(document, "services"), OPEN_WEBUI_SERVICE)
+    where = f"[{state}] {OPEN_WEBUI_SERVICE!r}"
+    ports = block.get("ports") or []
+    on_published = published is not None and published in (block.get("networks") or [])
+    if published is not None:
+        if not on_published:
+            failures.append(f"{where}: is not on the published network {published!r}, which the caller set to reach it")
+        if ports:
+            failures.append(f"{where}: publishes {ports!r} on the host although the caller's reverse proxy reaches it")
+    elif not any(str(port).endswith(":8080") for port in ports):
+        failures.append(f"{where}: publishes no port of the host and has no published network: nothing reaches it")
 
 
 def check_features_off(document, state, names, failures):
@@ -2244,6 +2265,23 @@ OPEN_WEBUI_ENVIRONMENT_CASES = [
      "ENABLE_WEB_SEARCH is None, expected 'true'"),
     ("a reranker given and not written", _open_webui_environment(), True, True, True,
      "RAG_RERANKING_ENGINE is None, expected 'external'"),
+]
+
+
+def _published(ports=None, networks=("internal", "DMZ")):
+    block = {"networks": list(networks)}
+    if ports is not None:
+        block["ports"] = ports
+    return {"services": {"open_webui": block}}
+
+
+# (what it is, the document, the published network or None, a fragment every run must report -- None when it must pass)
+OPEN_WEBUI_PUBLICATION_CASES = [
+    ("behind the caller's reverse proxy", _published(), "DMZ", None),
+    ("on a port of the host, with no reverse proxy", _published(["3000:8080"], ("internal",)), None, None),
+    ("a port opened beside the reverse proxy", _published(["3000:8080"]), "DMZ", "although the caller's reverse proxy"),
+    ("the published network set and not joined", _published(networks=("internal",)), "DMZ", "is not on the published"),
+    ("no reverse proxy and no port", _published(networks=("internal",)), None, "nothing reaches it"),
 ]
 
 
@@ -5349,6 +5387,11 @@ def selftest():
         check_open_webui_environment(document, "selftest", docling, searxng, reranker, failures)
         problems.extend(_verdict(name, failures, expected))
 
+    for name, document, published, expected in OPEN_WEBUI_PUBLICATION_CASES:
+        failures = []
+        check_open_webui_publication(document, "selftest", published, failures)
+        problems.extend(_verdict(name, failures, expected))
+
     for name, defaults, expected in OPEN_WEBUI_MODEL_DEFAULT_CASES:
         failures = []
         check_open_webui_model_defaults(defaults, _MODEL_ENTRIES, failures)
@@ -5450,6 +5493,7 @@ def selftest():
         f"case(s), {len(OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES)} Open WebUI gateway key models default "
         f"case(s), {len(NETWORK_MEMBER_CASES)} network member case(s), {len(REACH_CASES)} reachability case(s), "
         f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(OPEN_WEBUI_ENVIRONMENT_CASES)} Open WebUI environment "
+        f"case(s), {len(OPEN_WEBUI_PUBLICATION_CASES)} Open WebUI publication "
         f"case(s), {len(OPEN_WEBUI_MODEL_DEFAULT_CASES)} Open WebUI model default "
         f"case(s), {len(VOLUME_NAME_DEFAULT_CASES)} volume name default "
         f"case(s), {len(TOKEN_ARRIVES_CASES)} token arrival case(s), {len(AGENT_MODEL_CASES)} agent model "
@@ -5532,7 +5576,7 @@ def main():
     web_search = defaults["Artificial_Intelligence_web_search_Docker_network_name"]
     valkey_network = defaults["Artificial_Intelligence_SearXNG_Valkey_Docker_network_name"]
     extraction = defaults["Artificial_Intelligence_document_extraction_Docker_network_name"]
-    for state, searxng_published in ((FEATURES_STATE, True), (FEATURES_MANDATORY_STATE, False)):
+    for state, with_options in ((FEATURES_STATE, True), (FEATURES_MANDATORY_STATE, False)):
         if state not in documents:
             continue
         check_network_members(
@@ -5541,11 +5585,12 @@ def main():
                 web_search: {SEARXNG_SERVICE, OPEN_WEBUI_SERVICE, "librechat"},
                 valkey_network: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE},
                 extraction: {DOCLING_SERVICE, OPEN_WEBUI_SERVICE},
-                published: {OPEN_WEBUI_SERVICE} | ({SEARXNG_SERVICE} if searxng_published else set()),
+                **({published: {OPEN_WEBUI_SERVICE, SEARXNG_SERVICE}} if with_options else {}),
             },
             {internal: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE, DOCLING_SERVICE}},
             failures,
         )
+        check_open_webui_publication(documents[state], state, published if with_options else None, failures)
         check_reaches(documents[state], state, (
             (OPEN_WEBUI_SERVICE, "litellm"), (OPEN_WEBUI_SERVICE, "postgres"), (OPEN_WEBUI_SERVICE, "qdrant"),
             (OPEN_WEBUI_SERVICE, DOCLING_SERVICE), (OPEN_WEBUI_SERVICE, SEARXNG_SERVICE), ("librechat", SEARXNG_SERVICE),

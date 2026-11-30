@@ -23,8 +23,8 @@ deliberately do not overlap -- a second copy of a document drifts away from the 
 
 | Question | File |
 | --- | --- |
-| What the repository is, how the role is called | `README.md` |
-| The contract the deployment role must meet, and every variable of the role | `docs/VARIABLES.md` |
+| What the repository is, how to start in a few commands, how the role is called | `README.md`, in English |
+| Every variable of the role, the secrets it generates, and what a deployment role of the caller's own must do | `docs/VARIABLES.md` |
 | How the gateway, LibreChat, Open WebUI with SearXNG and Docling, and the Claude Code agent are configured, how to migrate PostgreSQL and import an Open WebUI | `docs/GATEWAY.md`, `docs/LIBRECHAT.md`, `docs/OPEN_WEBUI.md`, `docs/CLAUDE_CODE.md`, `docs/OPERATIONS.md` |
 | How to verify a template change, and why everything lives under `deploy:` | `CONTRIBUTING.md` |
 | Which free providers were read, what each offers, its limits, its terms and why it is in or out | `docs/PROVIDERS.md`, kept by hand |
@@ -288,13 +288,18 @@ copies drift.
 
 ## Language
 
-What is written in French here is **only what is read inside GitHub, and the session's replies to
-the maintainer**, because this repository is shared between two French speakers:
+What is written in French here is **what is read inside GitHub, apart from the README, and the session's
+replies to the maintainer**, because this repository is shared between two French speakers; the README is
+the repository's front page for everyone else:
 
 | | |
 | --- | --- |
-| **French** | issues, pull requests, `README.md`, `docs/*.md`, `CONTRIBUTING.md`, issue templates, every reply to the maintainer in a session (whatever language the instructions and tool output around it are in) |
-| **English** | commit messages, code, comments, Ansible task names, error messages (`fail_msg`), PR closing keywords, `NOTICE`, `LICENSE-COMMERCIAL.md` |
+| **French** | issues, pull requests, `docs/*.md`, `CONTRIBUTING.md`, issue templates, every reply to the maintainer in a session (whatever language the instructions and tool output around it are in) |
+| **English** | `README.md`, commit messages, code, comments, Ansible task names, error messages (`fail_msg`), PR closing keywords, `NOTICE`, `LICENSE-COMMERCIAL.md` |
+
+`README.md` is in English since 2026-11-30, the maintainer's choice, for the reason that the repository is public and
+the README is where a newcomer decides whether to adopt it. It links to the French documents and says that they
+are in French.
 
 `NOTICE` and `LICENSE-COMMERCIAL.md` sit on the English side while `CONTRIBUTING.md` sits on the
 French one, and the split is not an oversight: the first two address a prospective licensee and stand
@@ -342,6 +347,16 @@ is added to `PERSON_NAMES` in the commit that adds them.
 **No inventory data, anywhere.** No IP address, no hostname, no domain, in the code or in an issue.
 They belong to the caller's inventory: a role that carries them stops being reusable, and publishes
 the homelab on the way. `check_no_inventory_data.py` is this rule, and it has a `--selftest` that checks the check itself.
+
+**The stack's own secrets are generated when the caller gives none, and a provider key never is.** The passwords
+and keys the stack needs for itself (PostgreSQL, Redis, Qdrant, both interfaces, the master key and salt key of LiteLLM,
+LibreChat's, the agent's virtual key) are made once by `tasks/generate_secrets.yml`, with `ansible.builtin.password`, in
+a directory of the controller (`Artificial_Intelligence_generated_secrets_directory`), `0600`, letters and digits only,
+under `no_log`, and read back on later runs. A variable the caller defines, wherever it comes from, is never generated
+over. The table is `Artificial_Intelligence_generated_secrets_table` in `vars/main.yml`: a new mandatory secret of the
+stack is added to it in the same change as its assert. The directory is to be kept, since the salt key and the creds
+key cannot change once something is stored under them. A provider key is only ever the caller's, so it is never in
+that table.
 
 **The rendered compose file holds every secret the template interpolates**, which is why the
 deployment role must write it `0600` and with `diff: false`.
@@ -892,9 +907,12 @@ when `gitleaks` is installed -- the pre-commit hook refuses every commit without
 ## The deployment target
 
 The role is **parameterisable**: the caller provides the inventory, the FQDNs, the reverse proxy
-labels and the network, and names the role that actually deploys the stack through
-`Artificial_Intelligence_Docker_stack_deployment_role_name`. The role itself presupposes neither Swarm nor Compose, nor
-any particular machine.
+labels and the network, and may name the role that deploys the stack through
+`Artificial_Intelligence_Docker_stack_deployment_role_name`. Left unset, the role deploys with Docker Compose
+itself (`tasks/deploy_with_Docker_Compose.yml`): Compose is the default and a caller on another orchestrator, Swarm
+first, overrides it with its own role, which the role then hands the rendering over to exactly as before. This reverses
+an earlier decision that the role presupposed no orchestrator, on the maintainer's approval: a role that deploys
+nothing until its caller has written a deployer could not be tried. It still presupposes no particular machine.
 
 What differs between Compose and Swarm is documented in `CONTRIBUTING.md` and `docs/OPERATIONS.md` rather than frozen into
 the role.

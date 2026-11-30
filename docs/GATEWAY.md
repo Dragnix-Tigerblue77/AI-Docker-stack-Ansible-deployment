@@ -139,8 +139,8 @@ tous, sauf les mots de passe des comptes LibreChat, que seul `create-user` reço
 sont des variables du rôle, que l'appelant rend depuis son vault et qu'Ansible interpole au rendu,
 comme le reste du template -- c'est ce qui permet à la même forme de servir Compose et Swarm sans y
 toucher : Ansible rend ce fichier de la même façon quel que soit celui qui le lira ensuite. C'est aussi
-pourquoi le fichier compose porte l'obligation `0600` / `diff: false` du contrat du rôle de
-déploiement : elle existe depuis le début, précisément pour le jour où le template interpolerait un secret.
+pourquoi le fichier compose porte l'obligation `0600` / `diff: false` d'un rôle de
+déploiement (voir [« Utiliser son propre déployeur »](VARIABLES.md#utiliser-son-propre-déployeur)) : elle existe depuis le début, précisément pour le jour où le template interpolerait un secret.
 
 **Et chaque `$` d'une valeur y est doublé.** Compose -- comme `docker stack deploy` -- relit le
 fichier rendu avec sa propre interpolation `$VAR` / `${VAR}`, après Ansible : un `$` resté simple y est

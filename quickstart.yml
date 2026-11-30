@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+# The stack on THIS machine, with nothing to write but a provider key: see the README, "Quickstart".
+#
+#   ansible-playbook quickstart.yml
+#
+# It runs against localhost, by a local connection, and needs Docker Engine with Compose v2 on this machine. As root,
+# or as a user that can become root ("--ask-become-pass" if sudo asks for a password): the role writes the stack's
+# files under "/opt" and talks to the Docker daemon. No domain and no reverse proxy: LiteLLM answers on port 4000
+# and LibreChat on port 3080 of this machine, the ports the role publishes by default.
+#
+# This file is not the way to run the role anywhere else, nor in production: "playbook.Artificial_Intelligence.example.yaml"
+# shows that, with your own inventory, secrets and deployer.
+
+- name: "Deploy the Artificial Intelligence stack on this machine"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: true
+
+  vars_files:
+    # Your provider keys, copied from "quickstart.vars.example.yml". Missing, the play stops here and says so.
+    - quickstart.vars.yml
+
+  vars:
+    # The interpreter that runs Ansible: it is the one that has the "docker" Python package installed, which the role
+    # needs to create the LibreChat account in its container.
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+    # The Claude Code agent stays off: it asks for several more images and for a provider that serves its model.
+    # Set it to true, with a key of Gemini, Groq, Cloudflare, Z AI, NVIDIA or AxForge, to have it.
+    Artificial_Intelligence_Claude_code_enabled: false
+
+    # The one LibreChat account, an administrator, whose gateway key the role makes and stores itself, so that the chat
+    # works at once. Its password is generated like the stack's own secrets and kept beside them. The address is the
+    # login only: LibreChat sends no mail here.
+    Artificial_Intelligence_LibreChat_users:
+      - email: "admin@example.com"
+        name: "Administrator"
+        username: "admin"
+        password: >-
+          {{ lookup('ansible.builtin.password', Artificial_Intelligence_generated_secrets_host_directory ~ '/LibreChat_admin_password',
+          length=24, chars=['ascii_letters', 'digits']) }}
+        admin: true
+        gateway_key: true
+
+  tasks:
+    # By path, because this repository is the role and Ansible's own search never looks in the directory the playbook
+    # sits in. "public" keeps the role's variables in scope for the message below.
+    - name: "Deploy the stack"
+      ansible.builtin.include_role:
+        name: "{{ playbook_dir }}"
+        public: true
+
+    - name: "Say where to find the stack"
+      ansible.builtin.debug:
+        msg:
+          - "The stack is running."
+          - "LibreChat, the chat:  http://localhost:{{ Artificial_Intelligence_LibreChat_port_to_expose }}  (login admin@example.com, password in {{ Artificial_Intelligence_generated_secrets_host_directory }}/LibreChat_admin_password)"
+          - "LiteLLM, the gateway: http://localhost:{{ Artificial_Intelligence_LiteLLM_port_to_expose }}/ui  (login {{ Artificial_Intelligence_LiteLLM_UI_username }}, password in {{ Artificial_Intelligence_generated_secrets_host_directory }}/LiteLLM_UI_password)"
+          - "KEEP {{ Artificial_Intelligence_generated_secrets_base_directory }}: the keys that encrypt what the stack stores are in it."

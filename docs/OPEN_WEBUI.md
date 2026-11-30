@@ -31,12 +31,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 | Service | Image | Interrupteur | Réseaux | Publié |
 | --- | --- | --- | --- | --- |
-| `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié | par le proxy inverse de l'appelant, sur `Artificial_Intelligence_Open_WebUI_FQDN`, en HTTPS |
+| `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
 | `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné |
 | `searxng_valkey` | `valkey/valkey` | le même que SearXNG | `SearXNG_Valkey` | jamais |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | `Artificial_Intelligence_Docling_enabled` | `Document_extraction` | jamais |
 
-Aucun ne publie de port sur l'hôte. Les quatre images flottent, sans tag : aucune ne tient seule des données qu'un
+Seul Open WebUI publie un port sur l'hôte, et seulement sans réseau publié, comme LibreChat. Les quatre images flottent, sans tag : aucune ne tient seule des données qu'un
 changement de majeur rendrait illisibles (celles d'Open WebUI sont dans PostgreSQL, dans Qdrant et dans son volume, et il
 migre lui-même sa base au démarrage).
 
@@ -90,30 +90,36 @@ flowchart LR
 
 ## Les allumer
 
+Les trois interrupteurs suffisent, au quickstart comme ailleurs : les secrets que l'appelant ne donne pas -- celui
+d'Open WebUI, le mot de passe de sa base, sa clé de la passerelle et celui de SearXNG -- sont générés une fois et rangés
+avec les autres secrets générés (voir [« Les secrets générés »](VARIABLES.md#les-secrets-générés)), et sans réseau
+publié Open WebUI s'ouvre sur `http://<hôte>:3000`. Le modèle d'embedding par défaut demande la clé Gemini.
+
 ```yaml
 Artificial_Intelligence_Open_WebUI_enabled: true
 Artificial_Intelligence_SearXNG_enabled: true
 Artificial_Intelligence_Docling_enabled: true
+```
 
-# Obligatoires pour Open WebUI : ses trois secrets, son nom, et le réseau publié (Open WebUI ne publie aucun port).
+Derrière un proxy inverse, l'appelant ajoute son réseau publié, le nom servi et les étiquettes, et peut donner ses
+secrets depuis son vault plutôt que de les laisser générer :
+
+```yaml
+Artificial_Intelligence_published_Docker_network_name: "{{ DMZ_Docker_network_name }}"
+Artificial_Intelligence_published_Docker_network_definition: "{{ DMZ_Docker_network_definition }}"
+Artificial_Intelligence_Open_WebUI_FQDN: "{{ Open_WebUI_FQDN }}"
+Artificial_Intelligence_Open_WebUI_reverse_proxy_labels: "{{ Open_WebUI_reverse_proxy_labels }}"
+Artificial_Intelligence_SearXNG_FQDN: "{{ SearXNG_FQDN }}"                # facultatif
 Artificial_Intelligence_Open_WebUI_secret_key: "{{ vault_Artificial_Intelligence_Open_WebUI_secret_key }}"
 Artificial_Intelligence_Open_WebUI_virtual_key: "{{ vault_Artificial_Intelligence_Open_WebUI_virtual_key }}"
 Artificial_Intelligence_Open_WebUI_PostgreSQL_password: "{{ vault_Artificial_Intelligence_Open_WebUI_PostgreSQL_password }}"
-Artificial_Intelligence_Open_WebUI_FQDN: "{{ Open_WebUI_FQDN }}"
-Artificial_Intelligence_Open_WebUI_reverse_proxy_labels: "{{ Open_WebUI_reverse_proxy_labels }}"
-
-# Obligatoire pour SearXNG ; son nom publié est facultatif.
 Artificial_Intelligence_SearXNG_secret_key: "{{ vault_Artificial_Intelligence_SearXNG_secret_key }}"
 ```
 
-| Valeur | Comment la faire |
-| --- | --- |
-| `..._Open_WebUI_secret_key`, `..._SearXNG_secret_key` | `openssl rand -hex 32` |
-| `..._Open_WebUI_PostgreSQL_password` | `openssl rand -hex 32`, différent des deux mots de passe de PostgreSQL déjà donnés |
-| `..._Open_WebUI_virtual_key` | `echo "sk-$(openssl rand -hex 24)"`, différente de la clé maîtresse et de celle de l'agent |
-
-Les étiquettes du proxy inverse sont un dictionnaire nom → valeur, écrit sur les conteneurs et sur le service Swarm : le
-rôle ne présuppose aucun proxy. Open WebUI écoute sur le port `8080` du conteneur, SearXNG aussi.
+Une clé de la passerelle donnée commence par `sk-`, tient au moins 16 caractères, aucun `;`, et diffère de la clé
+maîtresse et de celle de l'agent ; un mot de passe de base donné diffère des deux de PostgreSQL. Les étiquettes du proxy
+inverse sont un dictionnaire nom → valeur, écrit sur les conteneurs et sur le service Swarm : le rôle ne présuppose
+aucun proxy. Open WebUI écoute sur le port `8080` du conteneur, SearXNG aussi.
 
 ## La clé d'Open WebUI et ce qu'elle peut appeler
 

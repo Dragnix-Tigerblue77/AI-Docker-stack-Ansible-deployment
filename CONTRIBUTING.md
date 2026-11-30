@@ -66,6 +66,22 @@ Deux propriétés à connaître plutôt qu'à découvrir :
   qui se désactive tout seul chez qui ne l'a pas installé ment à la personne qui en a le plus
   besoin.
 
+## Le dépôt est le rôle
+
+Ce dépôt est le rôle Ansible `deploy_Artificial_Intelligence_Docker_stack`, et rien d'autre autour de lui. `tasks/`,
+`defaults/`, `templates/` et le reste vivent à sa racine plutôt que sous un `roles/<nom>/` à lui : c'est ce qui permet à
+un appelant de l'installer directement, par Galaxy, par un submodule ou par un lien symbolique, et d'avoir le checkout
+résolu comme le rôle lui-même, sans une couche de dossier en plus qui n'existe que pour ce dépôt. Le revers est le lien
+symbolique de la section précédente, et le fait que `quickstart.yml` appelle le rôle par son chemin
+(`playbook_dir`) plutôt que par son nom.
+
+Le rôle ne présuppose ni machine, ni domaine, ni compte : tout ce qui identifie un déploiement (inventaire, FQDN,
+labels du reverse proxy, réseau publié) est une variable de l'appelant, et il n'y a donc dans ce dépôt aucune adresse
+IP, aucun nom d'hôte et aucun domaine. Il présupposait aussi un orchestrateur de l'appelant ; ce n'est plus le cas :
+sans `Artificial_Intelligence_Docker_stack_deployment_role_name`, il déploie lui-même avec Docker Compose, et un
+appelant sous Swarm nomme son propre rôle de déploiement, que [docs/VARIABLES.md](docs/VARIABLES.md#utiliser-son-propre-déployeur)
+décrit.
+
 ## Lancer ce que la CI lancera
 
 Aucun de ces contrôles n'a besoin de la moindre machine du homelab.
@@ -109,6 +125,13 @@ gitleaks dir . --no-banner --redact       # ce que le workflow "Secret scan" lan
 # « -e @.github/role_run/vars.claude_code_agent_off.yml ».
 ANSIBLE_ROLES_PATH=.github/role_run/roles:~/.ansible/roles ansible-playbook \
   -i .github/role_run/inventory.ini -e @.github/role_run/vars.yml playbook.Artificial_Intelligence.example.yaml
+
+# Le troisième job « role run » : le démarrage rapide, déployeur Compose intégré, sans rien de substitué. Il récupère
+# toutes les images (plusieurs gigaoctets) et démarre la pile sur la machine ; il écrit dans /opt/Artificial_Intelligence
+# et dans ~/.ansible/Artificial_Intelligence_secrets, qui sont à garder ou à supprimer, selon qu'il s'agit d'un vrai
+# déploiement ou d'un essai. Il faut Docker, Compose version 2 et le SDK « docker » de requirements.txt.
+cp .github/role_run/vars.quickstart.yml quickstart.vars.yml    # ignoré par git ; une clé factice y tient lieu de clé
+ansible-playbook quickstart.yml
 ```
 
 `check_no_inventory_data.py` et `check_sign_off.py` n'utilisent que la bibliothèque standard.
