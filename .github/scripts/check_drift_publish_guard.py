@@ -74,6 +74,14 @@ template, a row of the table of each text router a slot is given in and, for a m
 window, a row of LITELLM_WINDOW_UNPUBLISHED: the builder's "additionCompanions" is held to the script's
 addition_companions() on every scenario, and the step's commit to holding the five files.
 
+The gate, "dependabot-auto-merge.yml", merges the pull request of the ready additions when its "additions guard",
+between the "BEGIN/END additions guard" markers, finds the head to be the template with lines put in, each of a shape
+the builder writes. It cannot load the builder, so it carries its own tables of provider labels, of the cells of a row of
+the routing document and of the modes, which this check compares with the builder's, and plays the guard on everything the
+builder writes for the ready models in the scenarios of the additions, which it must accept, template and files beside it,
+and on what it writes for the models to verify, which it must refuse. "--selftest" breaks the guard six ways and requires
+a scenario to notice each. "check_auto_merge_gate.py" plays the guard's refusals.
+
 The workflow keeps an issue for one thing, a catalogue still unreadable at the day's last attempt, and
 two more scripts decide it. The gate's, between "BEGIN/END gate", is played on made-up days: a run
 started by hand and the first attempt read without asking anything; a retry reads only when the latest
@@ -2875,10 +2883,142 @@ def run_attempts_selftest():
     return 0
 
 
+# ---------------------------------------------------------------------------------------------------
+# The gate's additions guard, held to the builder it reads back
+# ---------------------------------------------------------------------------------------------------
+# The pull request of the ready additions merges itself when the gate's "additions guard" finds that the head is main
+# with lines put in, each of a shape the builder writes. The gate cannot load the builder, so it carries its own tables
+# (the labels of the providers, the cells of a row, the modes) and its own reading of an entry. Two things keep them
+# true: the tables are compared with the builder's here, and the guard is played on what the builder writes, which it
+# must accept, and on what the builder writes for a model to verify, whose comment says "not verified", which it must
+# refuse. This is the one place the two are ever run against each other.
+
+ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END additions guard"
+ADDITIONS_GUARD_CAP = 5
+
+ADDITIONS_GUARD_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON };')();
+const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_ROW_CELLS, ADD_MODES };')();
+const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
+const tables = [];
+if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.label), guard.ADD_LABELS)) tables.push('the labels of the providers');
+const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDITION_REASON, ...Object.values(builder.ADDITION_READY_CELLS),
+  builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON];
+if (!same(cells, guard.ADD_ROW_CELLS)) tables.push('the cells of a row of the routing document');
+const modes = Object.fromEntries(Object.values(builder.ADDITION_USAGES).map((each) => [each.mode, each.group]));
+if (JSON.stringify(Object.entries(modes).sort()) !== JSON.stringify(Object.entries(guard.ADD_MODES).sort())) tables.push('the modes and their groups');
+const out = input.cases.map((c) => {
+  const built = builder.additionsTemplate(c.base, c.date, c.kind, c.items);
+  if (built.problem) return { skipped: built.problem };
+  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind);
+  if (companions.problem) return { skipped: companions.problem };
+  const found = guard.additionsProblem(c.base, built.text, input.cap);
+  const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length };
+  if (!found.problem) {
+    if (companions.routing !== input.routing) result.routing = guard.additionsCompanionProblem('docs/ROUTING.md', input.routing, companions.routing, found);
+    if (companions.compose !== input.compose) result.compose = guard.additionsCompanionProblem('.github/scripts/check_compose_template.py', input.compose, companions.compose, found);
+  }
+  return result;
+});
+process.stdout.write(JSON.stringify({ tables, out }));
+"""
+
+
+def load_additions_guard():
+    """The gate's block, after checking that the gate asks it of the template on the merge base and the head and of each
+    file beside it, and refuses on a problem."""
+    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
+    if script.count(ADDITIONS_GUARD_BEGIN) != 1 or script.count(ADDITIONS_GUARD_END) != 1:
+        raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END))
+    for pattern, what in (
+            (r"const found = additionsProblem\(await read\(comparison\.merge_base_commit\.sha\), await read\(headSha\), "
+             r"Number\(process\.env\.ADDITIONS_MAX_ENTRIES\)\);\s*if \(found\.problem\) \{",
+             "ask the additions guard of the template on the merge base and the head, with the cap"),
+            (r"const problem = additionsCompanionProblem\(each\.filename, await read\(comparison\.merge_base_commit\.sha, "
+             r"each\.filename\),\s*await read\(headSha, each\.filename\), found\);",
+             "ask the additions guard of each file beside the template, on the merge base and the head")):
+        if not re.search(pattern, script):
+            raise SystemExit("the gate does not %s" % what)
+    return script.split(ADDITIONS_GUARD_BEGIN, 1)[1].split(ADDITIONS_GUARD_END, 1)[0]
+
+
+def additions_guard_wrong(guard=None, builder=None):
+    """([(scenario, what went wrong)], how many were played): the tables of the guard against the builder's, the guard
+    on the entries the builder writes for models that are ready (accepted, a template and each file beside it), and
+    on those it writes for models to verify (refused)."""
+    guard = load_additions_guard() if guard is None else guard
+    builder = load_builder() if builder is None else builder
+    real, _, cases = additions_cases()
+    played = []
+    for name, base, date, kind, items, expected in cases:
+        if base != real or expected is not None:
+            continue
+        for start in range(0, len(items), ADDITIONS_GUARD_CAP):
+            played.append(("%s (items %d to %d)" % (name, start + 1, min(start + ADDITIONS_GUARD_CAP, len(items))),
+                           base, date, kind, items[start:start + ADDITIONS_GUARD_CAP]))
+    routing, compose = companion_bases()
+    answer = node(ADDITIONS_GUARD_HARNESS, {
+        "guard": guard, "builder": builder, "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
+        "cases": [{"base": base, "date": date, "kind": kind, "items": items} for _, base, date, kind, items in played]})
+    wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
+    ready = 0
+    for (name, _base, _date, kind, _items), got in zip(played, answer["out"]):
+        if "skipped" in got:
+            continue
+        if kind == "ready":
+            ready += 1
+            for where in ("template", "routing", "compose"):
+                if got.get(where):
+                    wrong.append((name, "the gate refuses what the builder writes for a ready model (%s): %s" % (where, got[where])))
+        elif got["template"] is None:
+            wrong.append((name, "the gate accepts what the builder writes for a model to verify"))
+    if ready == 0:
+        wrong.append(("the ready models", "no scenario of ready models was played, so the guard is held to nothing"))
+    return wrong, len(played)
+
+
+# What breaks in the guard, one at a time: (what it stops doing, its text, its replacement).
+ADDITIONS_GUARD_BREAKS = (
+    ("hold its labels to the builder's", "'OVHcloud', 'Requesty',", "'Requesty',"),
+    ("hold its row cells to the builder's", "'non mesuré',", "'non mesuré!',"),
+    ("hold its modes to the builder's", "audio_speech: 'TTS',", "audio_speech: 'TTS2',"),
+    ("accept the comment of a free model", "const ADD_NOTE_FREE = /^  # Proposed by", "const ADD_NOTE_FREE = /^  # Proposd by"),
+    ("accept a slot at the tail of a cascade", "if (heading < 0 || !ADD_CASCADE.test(before[heading])) return 'a slot is written outside the members of a cascade';",
+     "return 'a slot is refused';"),
+    ("accept the entry a model of a keyless gateway is", "if (header ? anchor.fields.Authorization !== '' : anchor.fields.Authorization !== undefined) return",
+     "if (true) return"),
+)
+
+
+def run_additions_guard_selftest():
+    guard = load_additions_guard()
+    wrong, played = additions_guard_wrong(guard)
+    if wrong:
+        print("selftest: the additions guard fails its own scenarios before anything is broken:")
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        return 1
+    failures = 0
+    for label, old, new in ADDITIONS_GUARD_BREAKS:
+        if guard.count(old) != 1:
+            print("selftest: the text of the additions guard that should %s has moved: %r" % (label, old))
+            failures += 1
+            continue
+        broken, _ = additions_guard_wrong(guard.replace(old, new))
+        if broken:
+            print("selftest: ok -- some scenario notices an additions guard that stops to %s: %s" % (label, broken[0][0]))
+        else:
+            print("selftest: FAILED -- no scenario notices an additions guard that stops to %s" % label)
+            failures += 1
+    return 1 if failures else 0
+
+
 def main(argv):
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest()
-                or run_additions_selftest() or run_attempts_selftest())
+                or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest]", file=sys.stderr)
         return 2
@@ -2906,6 +3046,14 @@ def main(argv):
                 print("  %s: %s" % (name, why))
             return 1
         print("Companion guard of %s: %d scenario(s) judged as expected." % (where, played))
+    wrong, played = additions_guard_wrong()
+    if wrong:
+        print("%d scenario(s) of the additions guard of %s went the wrong way:\n" % (len(wrong), GATE_WORKFLOW.name))
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        return 1
+    print("Additions guard of %s: %d scenario(s) of what the builder writes judged as expected, its tables the builder's." % (
+        GATE_WORKFLOW.name, played))
     wrong, built = additions_wrong()
     if wrong:
         print("%d scenario(s) of the additions went the wrong way:\n" % len(wrong))

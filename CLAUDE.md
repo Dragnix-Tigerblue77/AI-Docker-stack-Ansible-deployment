@@ -450,9 +450,10 @@ the workflow proposes the new models in two pull requests of their own, split by
 of each, never by provider -- one for the models of which it knows every fact an addition needs (a
 free tier its provider states in its API or on its own page, and, outside chat, a route the file
 already serves; a chat model needs no figure, since one of Artificial Analysis or of Epoch AI places
-it and with neither it is written "not measured" at the tail of the free members), one, opened as a
-draft where the plan allows, for those one fact of which is missing, saying which and how to get it --
-and nothing merges either. Every kind of model is written there, not chat
+it and with neither it is written "not measured" at the tail of the free members), which merges
+itself under the conditions below once every check is green, one, opened as a
+draft where the plan allows, for those one fact of which is missing, saying which and how to get it,
+which a person merges. Every kind of model is written there, not chat
 alone, with its `model_info.mode` and the access group of its kind. One whose kind has a router goes
 at the tail of that router's cascade, under its provider's key condition; an embedding, and a kind
 the gateway has no router or client for (image, video, moderation, OCR), goes in no cascade
@@ -902,20 +903,23 @@ required until then either. A change to `main.json`, a rename or an addition of 
 with the maintainer's re-import, and its pull request body says so. `check_required_checks.py` fails
 CI until the file follows the workflows; it cannot see what is imported.
 
-**Dependabot's updates and the model-drift deletion and sheet-correction pull requests are merged by CI.**
+**Dependabot's updates and the model-drift deletion, sheet-correction and ready-addition pull requests are merged by CI.**
 `dependabot-auto-merge.yml` merges a minor or patch one only once every check
 `.github/rulesets/main.json` names has succeeded on its head commit (invariant 9), so the gate and the
 ruleset ask the same. Renaming a job or adding one therefore changes what gates those merges, and
 `check_required_checks.py` fails CI until the file follows; renaming a workflow does the same to the
 `workflows:` list of `dependabot-auto-merge.yml`, which matches on the workflow's `name:` and not on
-its file. So are the two pull requests the model-drift run opens, one to delete the models their provider
-has retired and one to correct the sheets of entries: the same workflow merges them, but only a
-deletion diff that adds no line to `templates/LiteLLM_config.yaml.j2`, deletes at most five entries,
+its file. So are the three pull requests the model-drift run opens, one to delete the models their provider
+has retired, one to correct the sheets of entries and the ready one that adds new models: the same workflow
+merges them, but only a deletion diff that adds no line to `templates/LiteLLM_config.yaml.j2`, deletes at most five entries,
 takes nothing out of `docs/ROUTING.md` and the router contracts but the rows of the entries it deletes,
-and leaves nothing for a person to read, and a sheet diff that changes nothing but the value of
-sheet lines of that template, at most ten of them, and leaves nothing for a person to read, each beside
+and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
+sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
+diff that only puts lines into the template, at most five whole entries each copied from an entry of the same
+provider that the file already holds, their cascade slots at the tail of a cascade, and the matching rows of
+`docs/ROUTING.md` and of the compose check, and leaves nothing for a person to read, each beside
 the catalogue and the figures file rewritten by any lines (the workflow's header lists the conditions),
-`sign-off` among the checks. Those pull requests are opened with a GitHub App's
+`sign-off` among the checks. The pull request of the additions to verify is a draft and stays a person's. Those pull requests are opened with a GitHub App's
 token where the repository configures one, so that GitHub starts their checks itself, `sign-off`
 included, and the gate hears of them. Without one the workflow dispatches the checks itself, nothing
 starts `sign-off` on them, and the ruleset keeps anybody from merging them: the App is what lets
@@ -1027,7 +1031,8 @@ the role.
    read, for both pull requests: no file but the template and the two generated ones, `docs/CATALOG.md` and
    `docs/catalog_scores.json` (and, for the deletions, `docs/ROUTING.md` and the router contracts, read whole at the
    merge base and the head and losing nothing but the table rows and the whole mappings of the entries the
-   template lost, which the "companion guard" both workflows copy asks), each of those generated ones only rewritten (modified, never added, removed or renamed, at
+   template lost, which the "companion guard" both workflows copy asks; for the ready additions, `docs/ROUTING.md` and the
+   compose check, which only gain lines), each of those generated ones only rewritten (modified, never added, removed or renamed, at
    least one line and at most the cap changed, whatever lines it gains or loses) and never without the
    template. That is the one thing the gate opens beyond what it reads in the template, and it is opened on
    purpose: a compromised `read` job could publish wrong figures in a pull request that merges unseen,
@@ -1044,7 +1049,20 @@ the role.
    is written twice, in the publish job and in the gate, neither being able to load a file of the
    repository, and `check_drift_publish_guard.py` refuses two copies that differ. `check_auto_merge_gate.py`
    plays the step against made-up pull requests and breaks its script a guard at a time, so a guard
-   that stops guarding fails CI instead of going unseen.
+   that stops guarding fails CI instead of going unseen. The ready additions merge themselves too, and that
+   is a risk taken knowingly: an addition routes traffic to one more model nobody has read. What bounds it is
+   the "additions guard" of the gate, read in the two whole template files and never in the body the workflow
+   wrote: the head is main with lines put in and none changed, moved or removed; at most five entries, each a
+   block the builder writes line for line, copied from the entry it follows (its prefix, `api_base`, key or
+   credential, headers and data group are that entry's, so no new provider, address or credential can come in,
+   and its type group is the one its mode gives), an active one under the free-tier comment and a
+   commented-out one under the paid comment; its slots at the tail of a cascade, alone or under a condition the
+   template already uses, naming one of the new active entries once; and the rows of the routing document and of
+   the compose check's table of unpublished windows, each naming such a slot and saying only what the builder
+   says. A model that costs money is a commented-out entry in no cascade, so it routes nothing. A model of a
+   provider the file does not know, a changed line, a sixth entry or a slot in the middle of a cascade is a
+   person's to merge. The gate carries its own tables of labels, cells and modes, which
+   `check_drift_publish_guard.py` holds to the builder's.
 
 10. **`postgres` starts through `sh -c`, and LiteLLM is not its superuser (#159).** The official image
     makes `POSTGRES_USER` the bootstrap superuser, which can never lose the attribute, so LiteLLM logs

@@ -42,13 +42,14 @@ name: Dependabot auto-merge
 # request is checked out or executed, so no job both holds a write token and runs code nobody has
 # reviewed. The header of "ansible-ci.yml" says why every job runs on hosted runners only.
 #
-# The same step also merges two pull requests that "LiteLLM_model_drift.yml" opens, the one that
-# deletes the models their provider has retired and the one that corrects the sheets of entries
-# (the value of a "max_input_tokens", "max_output_tokens" or "supports_vision" line), and nothing
-# else that workflow's tokens open: the two pull requests of additions are a choice, and stay a
-# person's. Neither is Dependabot's, so each is held to what makes it safe in its own terms, all
-# read from GitHub's own account of the pull request, bar the one heading of its body that says a
-# person has to read. What both share:
+# The same step also merges three pull requests that "LiteLLM_model_drift.yml" opens, the one that
+# deletes the models their provider has retired, the one that corrects the sheets of entries
+# (the value of a "max_input_tokens", "max_output_tokens" or "supports_vision" line) and the one
+# that adds the new models it knows everything of, and nothing else that workflow's tokens open: the
+# pull request of additions to verify is a draft, and stays a person's. None is Dependabot's, so
+# each is held to what makes it safe in its own terms, all read from GitHub's own account of the pull
+# request and from the whole files on main and on its head, bar the one heading of its body that says
+# a person has to read. What all three share:
 #
 #   * it is on that workflow's fixed branch for it, from this repository, opened by the Actions bot or
 #     by that workflow's GitHub App (MODEL_DRIFT_APP_SLUG, a repository variable, empty until the
@@ -57,7 +58,8 @@ name: Dependabot auto-merge
 #     repository's administrator can install is what opens it, and nobody else can name it here;
 #   * it changes the model list's template, and beside it, in no other way, the two files generated in
 #     the same run (and, for the deletions alone, the two files named below that lose the rows of the
-#     entries deleted): the catalogue of what the gateway serves and the figures file that catalogue shows
+#     entries deleted, and for the additions alone the two files that gain the rows of the entries added):
+#     the catalogue of what the gateway serves and the figures file that catalogue shows
 #     (the Artificial Analysis and Epoch AI figures of each entry, which the drift workflow reads online
 #     and the CI cannot). What is allowed of the template is the one thing each kind adds, below. The two
 #     generated files are not held to lines: each is let through for its identity, which must be a file
@@ -120,6 +122,29 @@ name: Dependabot auto-merge
 #     in for each, counted in the diff: a catalogue that turns wrong all at once (a renamed field,
 #     a unit changed) has one cause and many values, and a person looks first.
 #
+# What the additions add. This is a risk taken on purpose: a model is routed to with nobody having read it.
+# What bounds it is that the pull request can only put in what the job that writes it builds from nothing but
+# a provider, an id and a name, and that this step asks it again of the two whole template files, on main and
+# on the head, with the "additions guard" below:
+#
+#   * the head is main with lines put in and none changed, moved or removed, in the template, and in the
+#     routing document and the compose check beside it, which gain lines and lose none;
+#   * at most ADDITIONS_MAX_ENTRIES whole entries, the commented-out ones counted, each written line for line
+#     as the builder writes it and copied from the entry of the same provider it follows: the prefix of its
+#     model, its "api_base", its key or credential, its headers and its data group are that entry's, so no
+#     provider, address, credential or header can come in that the file did not already have, and its type
+#     group is the one its mode gives. An active entry carries the comment of a model listed free, a
+#     commented-out one the comment of a model that is paid, which routes nothing;
+#   * its cascade slots stand at the tail of a cascade, alone or under a condition the template already uses,
+#     and name one of those new active entries, once. A model called by name has none;
+#   * the rows of the routing document and of the compose check's table of unpublished windows are one for a
+#     slot each, in a shape the builder writes, at the end of a table, in a table closing line;
+#   * a body with no "À relire" section, and all that the other two share. The pull request of additions to
+#     verify is neither this branch nor merged.
+#
+# The function that asks it is in this workflow alone: "check_drift_publish_guard.py" holds its tables
+# to the builder's and plays it on what the builder writes, and "check_auto_merge_gate.py" plays it.
+#
 # "check_auto_merge_gate.py" runs the step below against made-up pull requests -- those that must
 # merge and, one by one, the shapes that must not -- and breaks its script and its environment a
 # guard at a time to prove a scenario notices each. A guard that stops guarding is otherwise seen by
@@ -139,7 +164,7 @@ name: Dependabot auto-merge
 #   * (Dependabot) any commit on the branch that is not Dependabot's own and signed as such. A
 #     branch someone pushed to has stopped being a Dependabot update, whatever its title says.
 #     Nothing in this repository writes to a Dependabot branch, so there is no exception to that;
-#   * (the deletions, the sheet corrections) anything the lists above do not allow;
+#   * (the deletions, the sheet corrections, the additions) anything the lists above do not allow;
 #   * a required check that is missing, still running, or anything but a success -- cancelled and
 #     skipped included, since neither says the change was checked.
 #
@@ -186,7 +211,8 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       (startsWith(github.event.workflow_run.head_branch, 'dependabot/') ||
       github.event.workflow_run.head_branch == 'claude/LiteLLM-model-drift-removals' ||
-      github.event.workflow_run.head_branch == 'claude/LiteLLM-model-drift-sheets')
+      github.event.workflow_run.head_branch == 'claude/LiteLLM-model-drift-sheets' ||
+      github.event.workflow_run.head_branch == 'claude/LiteLLM-model-additions')
     permissions:
       # Merging a pull request is a write to the repository's contents; nothing else here writes.
       contents: write
@@ -203,9 +229,10 @@ jobs:
         uses: actions/github-script@v9
         env:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          # The model-drift deletions and sheet corrections: see the header.
+          # The model-drift deletions, sheet corrections and ready additions: see the header.
           REMOVALS_BRANCH: claude/LiteLLM-model-drift-removals
           SHEETS_BRANCH: claude/LiteLLM-model-drift-sheets
+          ADDITIONS_BRANCH: claude/LiteLLM-model-additions
           # The slug of the GitHub App that workflow opens its pull requests with, when it has one:
           # a pull request is then authored by "<slug>[bot]" and not by the Actions bot, which
           # stays accepted. A repository variable only an administrator can set, empty until the
@@ -227,11 +254,17 @@ jobs:
           # that turns wrong at once (a renamed field, a unit changed) rewrites many values with one
           # cause, and that is a person's to read before it reaches the file the routers read.
           SHEETS_MAX_VALUES: '10'
+          # What a ready addition may write beside the template, and how many entries it may bring in. The routing
+          # document is the one the deletions take rows out of too; the compose check holds the table of windows the
+          # catalogue of a provider does not state.
+          DRIFT_COMPOSE_FILE: .github/scripts/check_compose_template.py
+          ADDITIONS_MAX_ENTRIES: '5'
           # The title of the section of the body of each that asks a person to read.
           # "check_auto_merge_gate.py" reads the script that writes them, and fails if it stops
           # fitting.
           REMOVALS_REVIEW_HEADING: '## À relire'
           SHEETS_REVIEW_HEADING: '## À relire'
+          ADDITIONS_REVIEW_HEADING: '## À relire'
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -445,6 +478,290 @@ jobs:
             };
             // END companion guard
 
+            // BEGIN additions guard
+            // What the pull request of the ready additions may hand over, read in the whole files, not in the patch: the
+            // template on the commit it was made on with new entries written in and nothing else changed (no line of the
+            // base is changed, moved or removed), and, beside it, the lines such an addition writes in the routing document
+            // and in the compose check. Everything inserted is read line by line against the exact shape the job that writes
+            // the additions gives it, so that no key name, address, header or group of the entry it follows, nor any other
+            // line, can be written by what that job handed over: an entry is a whole block copied from the entry it follows,
+            // an active one under a free-tier note and a commented-out one under a paid note, never a line more than the
+            // builder writes; a cascade slot names one of those new active entries and stands at the tail of a cascade,
+            // alone or under a condition the template already uses; a row of the routing document and a row of the compose
+            // check's table of unpublished windows name one of those slots and say only what the builder says. At most
+            // "cap" entries, at least one. Returns { problem } or { entries: [{ name, commented, windowless }], slots }.
+            // The same block stands in no other workflow: only the gate asks it. "check_drift_publish_guard.py" holds its
+            // tables to the builder's, and "check_auto_merge_gate.py" plays it. Keep the markers.
+            const ADD_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
+            const ADD_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
+            const ADD_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+            const ADD_NOTE_START = /^  # (?:Proposed|Not routed to: proposed) by the drift run on /;
+            const ADD_NOTE_FREE = /^  # Proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}: listed free by "[A-Za-z0-9._\/?=-]+" that day\.$/;
+            const ADD_NOTE_PAID = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, paid: (?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?\.$/;
+            const ADD_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
+            const ADD_MODES = {
+              embedding: 'Embeddings', audio_speech: 'TTS', audio_transcription: 'STT', evaluation: 'Decisions', extraction: 'Extraction',
+              realtime: 'LLM', image_generation: 'Images', video_generation: 'Videos', rerank: 'Rerank', moderation: 'Moderation', ocr: 'OCR',
+            };
+            const ADD_LABELS = [
+              'OpenRouter', 'Cerebras', 'SambaNova', 'Gemini', 'Groq', 'Mistral', 'DeepSeek', 'Cloudflare', 'Kilo Gateway', 'NVIDIA',
+              'OVHcloud', 'Requesty', 'Z AI', 'Cent AI', 'Aion Labs', 'Vercel AI Gateway', 'Anthropic', 'Voyage AI', 'AxForge',
+            ];
+            const ADD_ROW_CELLS = [
+              'à compléter', 'non fixé : à compléter', 'proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne',
+              'gratuit, lu par la veille sur la page ou dans l\'API de son fournisseur', 'non fixé : la veille ne règle aucun niveau', 'voir la pull request',
+              'proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer',
+              'non mesuré', 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade',
+            ];
+            const ADD_MEMBER = /^ {8}- [^\s#]+$/;
+            const ADD_IF = /^\{%-?\s*if\b.*%\}$/;
+            const ADD_ENDIF = /^\{%-?\s*endif\s*-?%\}$/;
+            const ADD_CASCADE = /^    - Auto-[A-Za-z-]+:\s*$/;
+            const addBaseEntries = (lines) => {
+              const start = lines.indexOf('model_list:');
+              if (start < 0) return null;
+              let end = lines.findIndex((line, index) => index > start && /^[A-Za-z_][A-Za-z0-9_]*:/.test(line));
+              if (end < 0) end = lines.length;
+              const entries = [];
+              for (let index = start + 1; index < end; index++) {
+                const head = ADD_ENTRY.exec(lines[index]);
+                if (!head) continue;
+                const commented = head[1] !== undefined;
+                const entry = { name: head[2], commented, fields: {}, first: index, last: index };
+                const body = commented ? /^  # {2,}\S/ : /^ {4,}\S/;
+                let at = index + 1;
+                while (at < end && body.test(lines[at])) {
+                  const text = commented ? lines[at].slice(4) : lines[at];
+                  const field = ADD_FIELD.exec(text);
+                  if (field && !Object.hasOwn(entry.fields, field[1])) entry.fields[field[1]] = field[2] ?? field[3];
+                  const header = /^\s+Authorization:\s*"([^"]*)"\s*$/.exec(text);
+                  if (header && !Object.hasOwn(entry.fields, 'Authorization')) entry.fields.Authorization = header[1];
+                  const groups = /^\s+access_groups:\s*\[\s*"([^"]+)"\s*,\s*"([^"]+)"/.exec(text);
+                  if (groups && !Object.hasOwn(entry.fields, 'group')) { entry.fields.group = groups[1]; entry.fields.data = groups[2]; }
+                  entry.last = at;
+                  at += 1;
+                }
+                while (commented && at < end && /^  #( |$)/.test(lines[at])) {
+                  entry.last = at;
+                  at += 1;
+                }
+                entries.push(entry);
+              }
+              return entries;
+            };
+            const additionsProblem = (baseText, newText, cap) => {
+              const fail = (problem) => ({ problem });
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return fail('a template is no text');
+              if (baseText.includes('\r') || newText.includes('\r')) return fail('a template holds a carriage return');
+              if (!Number.isInteger(cap) || cap < 1) return fail('the cap on entries is no positive whole number');
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const bases = addBaseEntries(before);
+              if (!bases) return fail('the base template has no "model_list:" line');
+              const endsAt = new Map(bases.map((entry) => [entry.last, entry]));
+              const baseModels = new Set(bases.map((entry) => entry.fields.model).filter(Boolean));
+              const words = new Set(baseText.match(/[A-Za-z0-9_.-]+/g) ?? []);
+              const conditions = new Set(before.map((line) => /^\{% if (has\.[A-Za-z][A-Za-z0-9_]*) %\}$/.exec(line)).filter(Boolean).map((m) => m[1]));
+              const entries = [];
+              const slots = [];
+              const isNewName = (name) => ADD_NAME.test(name) && name.length <= 80 && !words.has(name);
+
+              // One block, from its note: the lines of an entry exactly as the builder writes them, each checked against the
+              // entry it follows. Returns { next } or { problem }.
+              const block = (at, anchor) => {
+                const note = after[at];
+                const head = ADD_ENTRY.exec(after[at + 1] ?? '');
+                const commented = head[1] !== undefined;
+                const name = head[2];
+                if (!isNewName(name) || entries.some((each) => each.name === name)) return { problem: `the name ${name.slice(0, 80)} is no new name spelt like the file's` };
+                if (anchor.commented !== commented) return { problem: `${name} is ${commented ? 'commented out' : 'active'} after an entry that is ${anchor.commented ? 'commented out' : 'active'}` };
+                if (commented ? !ADD_NOTE_PAID.test(note) : !ADD_NOTE_FREE.test(note)) return { problem: `the comment above ${name} is not the one the builder writes for ${commented ? 'a paid' : 'a free'} model` };
+                const lead = commented ? '  # ' : '  ';
+                let cursor = at + 2;
+                const take = (pattern) => {
+                  const found = new RegExp(`^${lead}${pattern}$`).exec(after[cursor] ?? '');
+                  if (found) cursor += 1;
+                  return found;
+                };
+                const own = {};
+                if (!take(' {2}model_info:')) return { problem: `${name} has no model_info where the builder writes it` };
+                const mode = take(' {4}mode: ([a-z_]+)');
+                if (mode) own.mode = mode[1];
+                const groups = take(' {4}access_groups: \\["([A-Za-z-]+)", "(Private-Data|Public-Data-Only)"\\]');
+                if (!groups) return { problem: `${name} has no access_groups of exactly a type group and a data group` };
+                const sheet = {};
+                for (const [key, shape] of [['max_input_tokens', '[1-9][0-9]{0,11}'], ['max_output_tokens', '[1-9][0-9]{0,11}'], ['supports_vision', '(?:true|false)']]) {
+                  if (take(` {4}${key}: (${shape})`)) sheet[key] = true;
+                }
+                if (!take(' {2}litellm_params:')) return { problem: `${name} has no litellm_params where the builder writes them` };
+                const model = take(' {4}model: (\\S+)');
+                if (!model) return { problem: `${name} has no model line where the builder writes it` };
+                const slash = model[1].indexOf('/');
+                const prefix = slash > 0 ? model[1].slice(0, slash + 1) : '';
+                const id = slash > 0 ? model[1].slice(slash + 1) : '';
+                const anchorModel = anchor.fields.model ?? '';
+                const anchorPrefix = anchorModel.includes('/') ? anchorModel.slice(0, anchorModel.indexOf('/') + 1) : null;
+                if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return { problem: `the model of ${name} is not an id under the prefix of the entry it follows` };
+                if (baseModels.has(model[1]) || entries.some((each) => each.model === model[1])) return { problem: `the model of ${name} is already an entry` };
+                const retries = take(' {4}max_retries: 0');
+                const allowed = take(' {4}allowed_openai_params: \\["max_retries"\\]');
+                if (Boolean(retries) !== ['openai/', 'nvidia_nim/', 'zai/'].includes(prefix) || Boolean(allowed) !== ['nvidia_nim/', 'zai/'].includes(prefix)) {
+                  return { problem: `${name} carries a retry setting the builder does not write for its prefix` };
+                }
+                const base = take(' {4}api_base: "([^"\\n]+)"');
+                if ((base ? base[1] : undefined) !== anchor.fields.api_base) return { problem: `the api_base of ${name} differs from the one of the entry it follows` };
+                const key = take(' {4}api_key: "([a-z][a-z0-9-]{0,63})"');
+                let credential = null;
+                if (key) {
+                  if (key[1] !== anchor.fields.api_key || anchor.fields.litellm_credential_name !== undefined) return { problem: `the api_key of ${name} differs from the one of the entry it follows` };
+                  const header = take(' {4}extra_headers:');
+                  if (header) {
+                    if (!take(' {6}Authorization: ""')) return { problem: `the header of ${name} is not the blank Authorization of a keyless gateway` };
+                  }
+                  if (header ? anchor.fields.Authorization !== '' : anchor.fields.Authorization !== undefined) return { problem: `the headers of ${name} differ from the ones of the entry it follows` };
+                } else {
+                  credential = take(' {4}litellm_credential_name: "([a-z][a-z0-9]*(?:-[a-z0-9]+)*)"');
+                  if (!credential || credential[1] !== anchor.fields.litellm_credential_name || anchor.fields.api_key !== undefined || anchor.fields.Authorization !== undefined) {
+                    return { problem: `${name} reads no credential, or another one than the entry it follows` };
+                  }
+                }
+                for (const field of ['rpm', 'tpm', 'rpd', 'tpd']) take(` {4}${field}: [1-9][0-9]{0,11}`);
+                if (own.mode !== undefined && !Object.hasOwn(ADD_MODES, own.mode)) return { problem: `${name} has a mode the template does not know` };
+                const wanted = own.mode === undefined ? 'LLM' : ADD_MODES[own.mode];
+                if (groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
+                if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
+                entries.push({ name, commented, model: model[1], windowless: sheet.max_input_tokens !== true });
+                return { next: cursor };
+              };
+
+              // The tail of a cascade: the base line the slot stands before ends the members of an "Auto-..." cascade, and the
+              // lines before it down to its heading are members and conditions that close. Returns why not, or null.
+              const tailProblem = (at) => {
+                let heading = at - 1;
+                while (heading >= 0 && (ADD_MEMBER.test(before[heading]) || ADD_IF.test(before[heading]) || ADD_ENDIF.test(before[heading]))) heading -= 1;
+                if (heading < 0 || !ADD_CASCADE.test(before[heading])) return 'a slot is written outside the members of a cascade';
+                let depth = 0;
+                for (let index = heading + 1; index < at; index += 1) {
+                  if (ADD_IF.test(before[index])) depth += 1;
+                  else if (ADD_ENDIF.test(before[index])) depth -= 1;
+                  if (depth < 0) return 'a slot is written in a cascade whose conditions do not close';
+                }
+                if (depth !== 0) return 'a slot is written inside a condition of its cascade';
+                const next = before[at];
+                if (next !== undefined && (ADD_MEMBER.test(next) || ADD_IF.test(next))) return 'a slot is written before another member of its cascade, not at its tail';
+                return null;
+              };
+
+              let at = 0;
+              let index = 0;
+              while (index < after.length) {
+                const line = after[index];
+                const header = line === '' && ADD_NOTE_START.test(after[index + 1] ?? '') ? ADD_ENTRY.exec(after[index + 2] ?? '') : null;
+                if (header && isNewName(header[2])) {
+                  const anchor = endsAt.get(at - 1);
+                  if (!anchor) return fail(`the entry ${header[2].slice(0, 80)} is written somewhere that is not right after another entry`);
+                  const parsed = block(index + 1, anchor);
+                  if (parsed.problem) return fail(parsed.problem);
+                  if (entries.length > cap) return fail(`it adds more than ${cap} entries`);
+                  index = parsed.next;
+                  continue;
+                }
+                const slot = (position) => {
+                  const found = /^ {8}- ([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(after[position] ?? '');
+                  return found && !words.has(found[1]) ? found[1] : null;
+                };
+                const wrapped = /^\{% if (has\.[A-Za-z][A-Za-z0-9_]*) %\}$/.exec(line);
+                if (wrapped && slot(index + 1) !== null && after[index + 2] === '{% endif %}') {
+                  if (!conditions.has(wrapped[1])) return fail(`a slot is written under ${wrapped[1]}, a condition the template does not use`);
+                  const tail = tailProblem(at);
+                  if (tail) return fail(tail);
+                  slots.push(slot(index + 1));
+                  index += 3;
+                  continue;
+                }
+                if (slot(index) !== null) {
+                  const tail = tailProblem(at);
+                  if (tail) return fail(tail);
+                  slots.push(slot(index));
+                  index += 1;
+                  continue;
+                }
+                if (at < before.length && line === before[at]) {
+                  at += 1;
+                  index += 1;
+                  continue;
+                }
+                return fail(`line ${index + 1} is neither a line of the base nor one the builder writes: ${line.slice(0, 120)}`);
+              }
+              if (at !== before.length) return fail('a line of the base is changed, moved or missing');
+              if (entries.length === 0) return fail('it adds no entry');
+              const active = new Set(entries.filter((each) => !each.commented).map((each) => each.name));
+              if (new Set(slots).size !== slots.length || slots.some((name) => !active.has(name))) return fail('a slot names an entry that is not a new active one, or names one twice');
+              return { entries: entries.map(({ name, commented, windowless }) => ({ name, commented, windowless })), slots };
+            };
+
+            // What an addition may write in the two files beside the template, read whole: only lines of the shape the builder
+            // writes for one of the slots the template holds. "found" is what additionsProblem returned.
+            const additionsCompanionProblem = (path, baseText, newText, found) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return `${path} is no text`;
+              if (baseText.includes('\r') || newText.includes('\r')) return `${path} holds a carriage return`;
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const slotted = new Set(found.slots);
+              const windowless = new Set(found.entries.filter((each) => each.windowless && !each.commented).map((each) => each.name));
+              const baseWords = new Set(baseText.match(/[A-Za-z0-9_.-]+/g) ?? []);
+              const inserted = new Set();
+              const seen = new Set();
+              let at = 0;
+              let close = -1;
+              if (path === '.github/scripts/check_compose_template.py') {
+                const open = before.indexOf('LITELLM_WINDOW_UNPUBLISHED = {');
+                close = open < 0 ? -1 : before.indexOf('}', open + 1);
+                if (close < 0) return `${path} has no table LITELLM_WINDOW_UNPUBLISHED = { closed by a line }`;
+              } else if (path !== 'docs/ROUTING.md') {
+                return `${path} is no file an addition may change beside the template`;
+              }
+              const row = (line) => {
+                if (close >= 0) {
+                  const found = /^    "([a-z0-9]+(?:-[a-z0-9]+)*)": "the catalogue of ([A-Za-z ]+), read by the drift run that proposed it, states no window: to be read on the provider's page",$/.exec(line);
+                  return found && ADD_LABELS.includes(found[2]) && windowless.has(found[1]) && slotted.has(found[1]) ? found[1] : null;
+                }
+                const cells = line.startsWith('| ') && line.endsWith(' |') ? line.slice(2, -2).split(' | ') : null;
+                if (!cells || cells.length < 3 || !/^(?:[0-9]{1,4}|—)$/.test(cells[0])) return null;
+                const named = /^`([a-z0-9]+(?:-[a-z0-9]+)*)`$/.exec(cells[1]);
+                if (!named || !slotted.has(named[1])) return null;
+                return cells.slice(2).every((cell) => ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;
+              };
+              for (let index = 0; index < after.length; index += 1) {
+                const line = after[index];
+                const name = row(line);
+                if (name !== null && !baseWords.has(name)) {
+                  if (seen.has(name)) return `${path} writes a row for ${name} twice`;
+                  if (close >= 0 && at !== close) return `${path} writes a row of the table of unpublished windows somewhere else than at its end`;
+                  seen.add(name);
+                  inserted.add(index);
+                  continue;
+                }
+                if (at < before.length && line === before[at]) {
+                  at += 1;
+                  continue;
+                }
+                return `${path} holds a line that is neither its base's nor a row the builder writes: ${line.slice(0, 120)}`;
+              }
+              if (at !== before.length) return `${path} loses or moves a line of its base`;
+              if (inserted.size === 0) return `${path} gains no row`;
+              if (close < 0) {
+                for (const index of inserted) {
+                  if (inserted.has(index - 1)) continue;
+                  let last = index;
+                  while (inserted.has(last + 1)) last += 1;
+                  if (!(after[index - 1] ?? '').startsWith('|') || (after[last + 1] ?? '').startsWith('|')) return `${path} writes a row elsewhere than at the end of a table`;
+                }
+              }
+              return null;
+            };
+            // END additions guard
+
 
             const defaultBranch = context.payload.repository.default_branch;
             const allowedUpdateTypes = new Set([
@@ -495,8 +812,10 @@ jobs:
               pr.head.ref === process.env.REMOVALS_BRANCH;
             const sheets = driftAuthors.includes(pr.user.login) &&
               pr.head.ref === process.env.SHEETS_BRANCH;
-            if ((!dependabot && !removals && !sheets) || pr.draft) {
-              core.notice(`${label} is neither a Dependabot pull request nor the model deletions nor the sheet corrections, or is a draft. Left alone.`);
+            const adds = driftAuthors.includes(pr.user.login) &&
+              pr.head.ref === process.env.ADDITIONS_BRANCH;
+            if ((!dependabot && !removals && !sheets && !adds) || pr.draft) {
+              core.notice(`${label} is neither a Dependabot pull request nor the model deletions nor the sheet corrections nor the ready additions, or is a draft. Left alone.`);
               return;
             }
 
@@ -535,10 +854,10 @@ jobs:
                 core.notice(`${label}: the branch is not main plus the one commit the workflow made. It is waiting for a human.`);
                 return;
               }
-              const heading = (removals ? process.env.REMOVALS_REVIEW_HEADING : process.env.SHEETS_REVIEW_HEADING)
+              const heading = (removals ? process.env.REMOVALS_REVIEW_HEADING : adds ? process.env.ADDITIONS_REVIEW_HEADING : process.env.SHEETS_REVIEW_HEADING)
                 .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
               if (new RegExp(`^${heading}\\s*$`, 'm').test(pr.body ?? '')) {
-                core.notice(`${label} lists what a person has to read ${removals ? 'once these models are gone' : 'before these sheets are corrected'}. It is waiting for a human.`);
+                core.notice(`${label} lists what a person has to read ${removals ? 'once these models are gone' : adds ? 'before these models are added' : 'before these sheets are corrected'}. It is waiting for a human.`);
                 return;
               }
               const files = await github.paginate(github.rest.pulls.listFiles, {
@@ -560,13 +879,14 @@ jobs:
               // A deletion may also take, out of the routing document and the router contracts, the rows of the
               // entries it deletes: each such file must exist and lose lines and gain none, and what it loses is read
               // in the whole files below. The sheet corrections change neither.
-              const companionPaths = removals ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE] : [];
+              const companionPaths = removals ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE]
+                : adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE] : [];
               const companions = files.filter((each) => companionPaths.includes(each.filename));
               const others = files.filter((each) => !generatedNames.includes(each.filename) && !companionPaths.includes(each.filename));
               const file = others[0] ?? {};
               if (others.length !== 1 || file.filename !== process.env.DRIFT_FILE ||
-                  file.status !== 'modified' || (removals && file.additions !== 0) || !file.patch) {
-                core.notice(`${label} is not ${removals ? 'a deletion of lines from' : 'a rewrite of sheet values in'} ${process.env.DRIFT_FILE} alone, beside ${generatedNames.join(' and ')}. It is waiting for a human.`);
+                  file.status !== 'modified' || (removals && file.additions !== 0) || (adds && (file.deletions !== 0 || !(file.additions >= 1))) || !file.patch) {
+                core.notice(`${label} is not ${removals ? 'a deletion of lines from' : adds ? 'lines added to' : 'a rewrite of sheet values in'} ${process.env.DRIFT_FILE} alone, beside ${generatedNames.join(' and ')}. It is waiting for a human.`);
                 return;
               }
               // A cap that is not a number would let every comparison below pass: refuse to merge
@@ -576,9 +896,15 @@ jobs:
                 core.setFailed(`DRIFT_GENERATED_MAX_CHANGES ("${process.env.DRIFT_GENERATED_MAX_CHANGES}") must be a positive whole number: no drift pull request merges until it is.`);
                 return;
               }
-              if (companions.some((each) => !(each.status === 'modified' && each.additions === 0 && each.deletions >= 1)) ||
+              if ((removals && companions.some((each) => !(each.status === 'modified' && each.additions === 0 && each.deletions >= 1))) ||
                   new Set(companions.map((each) => each.filename)).size !== companions.length) {
                 core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of a file that exists. It is waiting for a human.`);
+                return;
+              }
+              // What an addition writes beside the template is lines put in, never taken out: each file must exist, gain at
+              // least one line and lose none, and what it gains is read in the whole files below.
+              if (adds && companions.some((each) => each.deletions !== 0 || !(each.additions >= 1) || each.status !== 'modified')) {
+                core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by putting lines into a file that exists. It is waiting for a human.`);
                 return;
               }
               const rewritten = generatedNames.map((name) => generated.filter((each) => each.filename === name));
@@ -607,6 +933,13 @@ jobs:
                 const shape = removalsPatchProblem(file.patch);
                 if (shape) {
                   core.notice(`${label}: ${shape}. It is waiting for a human.`);
+                  return;
+                }
+              } else if (adds) {
+                // A cap that is not a number would let every comparison pass: refuse to merge anything, loudly.
+                const maxAdded = Number(process.env.ADDITIONS_MAX_ENTRIES);
+                if (!Number.isInteger(maxAdded) || maxAdded < 1) {
+                  core.setFailed(`ADDITIONS_MAX_ENTRIES ("${process.env.ADDITIONS_MAX_ENTRIES}") must be a positive whole number: no addition pull request merges until it is.`);
                   return;
                 }
               } else {
@@ -644,7 +977,7 @@ jobs:
                 });
                 return text;
               };
-              if (companions.length > 0) {
+              if (removals && companions.length > 0) {
                 const kept = companionNames(await read(headSha, process.env.DRIFT_FILE));
                 const gone = new Set([...companionNames(await read(comparison.merge_base_commit.sha, process.env.DRIFT_FILE))]
                   .filter((name) => !kept.has(name)));
@@ -653,6 +986,21 @@ jobs:
                     await read(headSha, each.filename), gone);
                   if (problem) {
                     core.notice(`${label} takes out of ${each.filename} more than the rows of the entries it deletes: ${problem}. It is waiting for a human.`);
+                    return;
+                  }
+                }
+              }
+              if (adds) {
+                const found = additionsProblem(await read(comparison.merge_base_commit.sha), await read(headSha), Number(process.env.ADDITIONS_MAX_ENTRIES));
+                if (found.problem) {
+                  core.notice(`${label} is not ${process.env.DRIFT_FILE} on ${defaultBranch} with new entries written in: ${found.problem}. It is waiting for a human.`);
+                  return;
+                }
+                for (const each of companions) {
+                  const problem = additionsCompanionProblem(each.filename, await read(comparison.merge_base_commit.sha, each.filename),
+                    await read(headSha, each.filename), found);
+                  if (problem) {
+                    core.notice(`${label} puts into ${each.filename} more than the rows of the entries it adds: ${problem}. It is waiting for a human.`);
                     return;
                   }
                 }
