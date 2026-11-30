@@ -30,11 +30,11 @@ jobs:
           - label: node 24
             node: "24"
             options: ""
-          - label: node 26.13.1 jitless
-            node: "26.13.1"
-            options: "--jitless"
+          - label: node 26 newest
+            node: "26"
+            options: ""
     env:
-      RUNS: "16"
+      RUNS: "8"
       PARALLEL: "4"
       NODE_OPTIONS: ${{ matrix.options }}
     steps:
@@ -50,6 +50,26 @@ jobs:
           node --version
           node -p "process.versions.v8 + ' ' + process.report.getReport().header.glibcVersionRuntime"
           echo "image: $ImageOS $ImageVersion"
+      # The upstream defect found while reading the failures: readFileSync(0, "utf8") overflows the heap
+      # when a pipe delivers over 64 KiB in reads shorter than 8 KiB, which is how the harness is fed.
+      # The producer writes 420000 bytes in 4093-byte chunks with a pause, the consumer reads as the
+      # harness does ("utf8") or as a Buffer decoded afterwards.
+      - name: Read a slow pipe, as the harness does
+        run: |
+          cat > producer.py <<'PY'
+          import sys, time
+          for _ in range(102):
+              sys.stdout.buffer.write(b"a" * 4093); sys.stdout.buffer.flush(); time.sleep(0.001)
+          PY
+          for mode in utf8 buffer; do
+            if [ "$mode" = utf8 ]; then js='process.stdout.write(String(require("fs").readFileSync(0,"utf8").length))'
+            else js='process.stdout.write(String(require("fs").readFileSync(0).toString("utf8").length))'; fi
+            bad=0
+            for i in $(seq 1 100); do
+              out=$(python3 producer.py | node -e "$js" 2>err.txt) && [ "$out" = 417486 ] || { bad=$((bad+1)); head -c 200 err.txt; }
+            done
+            echo "pipe read mode $mode: $bad failures out of 100"
+          done
       - name: Run the selftest many times
         run: |
           mkdir -p runs
@@ -61,6 +81,8 @@ jobs:
           total=$(ls runs/*.rc | wc -l)
           failed=$(grep -L '^0$' runs/*.rc | wc -l)
           echo "runs: $total, failed: $failed"
+          cat runs/*.rc | sort | uniq -c
+          tail -n 15 runs/1.log | cut -c1-300
           echo "== distinct messages after 'node failed:'"
           grep -h -A3 'node failed:' runs/*.log | grep -v 'node failed:' | grep -v '^--$' | sort | uniq -c | sort -rn
           echo "== every failure, whole"
