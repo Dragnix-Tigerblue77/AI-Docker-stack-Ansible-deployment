@@ -1279,14 +1279,14 @@ def litellm_verdict(provider, usage, entries, lookup=None):
     return lookup.verdict(usage, provider)
 
 
-def litellm_uncallable(provider, usage, entries, lookup=None):
+def litellm_uncallable(provider, usage, entries, lookup=None, date="1970-01-01"):
     """The reason written in the comment of the entry of a NEW model LiteLLM's dispatch refuses, in English, on one line of
-    printable ASCII with no brace, or None."""
+    printable ASCII with no brace, or None. It names the function, the prefix and the day, and no version: the run re-asks
+    LiteLLM for it at every run and re-activates the entry the day LiteLLM supports it, so the reason cannot go stale, and the
+    version is in the report."""
     if litellm_verdict(provider, usage, entries, lookup) != "unsupported":
         return None
-    lookup = route_lookup(lookup)
-    return "%s of LiteLLM %s refuses the prefix %s for this kind of model" % (
-        LITELLM_DISPATCH[usage], lookup.version, litellm_prefix(provider))
+    return "%s refuses the %s prefix (read %s)" % (LITELLM_DISPATCH[usage], litellm_prefix(provider), date)
 
 
 def litellm_source(lookup, usage):
@@ -1294,29 +1294,6 @@ def litellm_source(lookup, usage):
     return "`%s` de LiteLLM %s" % (LITELLM_DISPATCH[usage], lookup.version)
 
 
-def litellm_uncallable(provider, usage, entries, lookup=None):
-    """The reason written in the comment of the entry of a NEW model LiteLLM's dispatch refuses, in English, on one line of
-    printable ASCII with no brace, or None."""
-    if litellm_verdict(provider, usage, entries, lookup) != "unsupported":
-        return None
-    lookup = route_lookup(lookup)
-    return "%s of LiteLLM %s refuses the prefix %s for this kind of model" % (
-        LITELLM_DISPATCH[usage], lookup.version, litellm_prefix(provider))
-
-
-def litellm_source(lookup, usage):
-    """Where a verdict was read, in French, for the sentences that carry one."""
-    return "`%s` de LiteLLM %s" % (LITELLM_DISPATCH[usage], lookup.version)
-
-
-def litellm_refusal(provider, usage, entries, lookup=None):
-    """Why a NEW model is set aside because LiteLLM's dispatch refuses its usage under its provider, in French, or None. It is
-    a fact the run read and no decision of a person: the entry would answer an error to every call."""
-    if litellm_verdict(provider, usage, entries, lookup) != "unsupported":
-        return None
-    return ("LiteLLM ne sait pas appeler ce type de modèle chez ce fournisseur (%s refuse le préfixe `%s`), donc l'entrée "
-            "répondrait une erreur à chaque appel et n'est pas écrite : le modèle est écarté sans rien à vérifier"
-            % (litellm_source(route_lookup(lookup), usage), litellm_prefix(provider)))
 # The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
 # open, which no cascade can replay, and the template's Live API entries are called by their name. Any other typed
 # usage is one it has none for: its entry says so in the pull request, and nothing routes to it.
@@ -8305,7 +8282,7 @@ def addition_entries(lines):
         if not head:
             continue
         commented = head.group(1) is not None
-        entry = {"name": head.group(2), "commented": commented, "fields": {}, "last": index}
+        entry = {"name": head.group(2), "commented": commented, "fields": {}, "last": index, "start": index}
         body = ADDITION_COMMENTED_BODY if commented else ADDITION_ACTIVE_BODY
         at = index + 1
         while at < end and body.match(lines[at]):
@@ -8315,6 +8292,11 @@ def addition_entries(lines):
                                                    else field.group(3))
             entry["last"] = at
             at += 1
+        entry["end"] = entry["last"]
+        # One this run wrote as uncallable is never the model of a new entry: it is commented out, and an addition modelled on it
+        # would follow a commented-out entry.
+        entry["uncallable"] = bool(commented and index >= 2 and lines[index - 2] == ""
+                                   and UNCALLABLE_NOTE.fullmatch(lines[index - 1]))
         # A commented-out entry is followed after the comment block that holds it, so that a run of
         # them and the reason they share stay together.
         while commented and at < end and ADDITION_COMMENT_RUN.match(lines[at]):
@@ -8330,8 +8312,8 @@ def addition_anchor(entries, provider, usage=CHAT):
     chat, the provider's last entry of the same mode, active before commented out; failing that, and for chat,
     its last entry of no mode, then any of its entries, with the same preference. An entry whose "api_base" is
     read from the environment is only the model of an embedding, which a chat model is not written after."""
-    own = [entry for entry in entries
-           if (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider]
+    own = [entry for entry in entries if not entry.get("uncallable")
+           and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider]
     usable = [entry for entry in own if entry["fields"].get("api_base") not in OPENAI_ENV_BASES]
     mode = USAGE_MODES.get(usage)
     if mode:
@@ -8520,7 +8502,10 @@ SHEET_COUNT_LIMIT = 999_999_999_999
 
 
 # The keys an item of an addition may carry beside its provider, its id and its name.
-ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unmeasured", "uncallable"}
+ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unmeasured", "uncallable", "reactivate"}
+# The comment this run writes above an entry it wrote as uncallable, and the only one whose entry it re-activates.
+UNCALLABLE_NOTE = re.compile(r"  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, "
+                             r"LiteLLM cannot call it: [!-~](?:[ -~]*[!-~])?\.")
 # The limits a provider's page states of a model, in the order its entries write them.
 LIMIT_FIELDS = ("rpm", "tpm", "rpd", "tpd")
 
@@ -8569,6 +8554,7 @@ def build_additions(text, date, kind, items):
     names = set()
     after = {}
     slots = {}
+    deleted = set()
     for item in items:
         if not isinstance(item, dict) or not {"id", "name", "provider"} <= set(item) <= ITEM_KEYS or (
                 "sheet" in item and "usage" in item):
@@ -8582,6 +8568,9 @@ def build_additions(text, date, kind, items):
             return None, "an item's uncallable reason is not one plain line"
         if "uncallable" in item and (kind != "ready" or set(item) - {"id", "name", "provider", "usage", "uncallable"}):
             return None, "an uncallable addition goes in the ready pull request, and only there, with no more than its usage"
+        if "reactivate" in item and (item["reactivate"] is not True or kind != "ready"
+                                     or set(item) - {"id", "name", "provider", "usage", "reactivate"}):
+            return None, "a reactivated model goes in the ready pull request, and only there, with no more than its usage"
         if "limits" in item and not addition_limits_fit(item["limits"]):
             return None, "an item's limits are not the requests and tokens per minute and per day its provider's page states"
         if "unmeasured" in item and (item["unmeasured"] is not True or kind != "ready"):
@@ -8603,14 +8592,25 @@ def build_additions(text, date, kind, items):
         if (not isinstance(name, str) or len(name) > ADDITION_NAME_LIMIT
                 or not ADDITION_NAME.fullmatch(name)):
             return None, "a name is not spelt like the file's"
-        if name in words or name in names:
+        old = None
+        if "reactivate" in item:
+            old = next((entry for entry in entries if entry["commented"] and entry["name"] == name
+                        and entry["fields"].get("model") == addition_model(provider, identifier, usage)), None)
+            if old is None:
+                return None, "the template holds no commented-out entry of that name and model to re-activate"
+            if (old["start"] < 2 or lines[old["start"] - 2] != "" or not UNCALLABLE_NOTE.fullmatch(lines[old["start"] - 1])):
+                return None, "the entry %s is not one this run wrote as uncallable" % name
+            if name in names:
+                return None, "the name %s is already another item's" % name
+            deleted.update(range(old["start"] - 2, old["end"] + 1))
+        elif name in words or name in names:
             return None, "the name %s is already a word of the template or another item's" % name
         names.add(name)
-        if addition_model(provider, identifier, usage) in known:
+        if old is None and addition_model(provider, identifier, usage) in known:
             return None, "%s/%s is already an entry" % (provider, identifier)
         if "%s/%s" % (provider, identifier) in ignored:
             return None, "%s/%s is set aside by a drift-ignore line" % (provider, identifier)
-        anchor = addition_anchor(entries, provider, usage)
+        anchor = addition_anchor([entry for entry in entries if entry is not old], provider, usage)
         if anchor is None:
             return None, "the template has no entry of %s to model one on" % provider
         key, base = anchor["fields"].get("api_key"), anchor["fields"].get("api_base")
@@ -8653,7 +8653,8 @@ def build_additions(text, date, kind, items):
     out = []
     for index, line in enumerate(lines):
         out += before.get(index, []) if index else []
-        out.append(line)
+        if index not in deleted:
+            out.append(line)
         out += after.get(index, [])
     out += before.get(len(lines), [])
     return "\n".join(out), None
@@ -8695,7 +8696,8 @@ def addition_slots(text, items):
     slotted = []
     for item in items:
         usage = item.get("usage", CHAT)
-        anchor = addition_anchor(entries, item["provider"], usage)
+        anchor = addition_anchor([entry for entry in entries if entry["name"] != item["name"] or "reactivate" not in item],
+                                 item["provider"], usage)
         router = slot_router(item["provider"], usage)
         if (anchor is None or anchor["commented"] or "uncallable" in item or router is None
                 or cascade_tail(lines, router) in (None, "")):
@@ -8870,7 +8872,7 @@ def addition_problem(text, new_text, items):
     wanted = pairs(before) | {(item["name"], addition_model(item["provider"], item["id"], item.get("usage", CHAT)))
                               for item in items}
     if pairs(after) != wanted or len(after["active"]) + len(after["commented"]) != (
-            len(before["active"]) + len(before["commented"]) + len(items)):
+            len(before["active"]) + len(before["commented"]) + sum(1 for item in items if "reactivate" not in item)):
         return "the entries it reads are not the file's and the proposed ones"
     # Every cascade is what it was, plus the slots the active entries were given at the tail of their router's.
     lines_before = text.split("\n")
@@ -9013,6 +9015,41 @@ def companions_for(arguments):
     return ROUTING.read_bytes().decode("utf-8"), COMPOSE_CHECK.read_bytes().decode("utf-8")
 
 
+def reactivations(text, entries, result, lookup=None):
+    """[(report, finding, name)] of the entries this run wrote as uncallable (the comment above them says so, in the words it
+    writes them in, and no other) that LiteLLM's dispatch now supports, each to be re-activated in the ready pull request as an
+    addition would be: only under a provider whose API states its free tier and whose catalogue was read, and only where the
+    builder accepts it on its own, so that one of them can never stop the pull request of the others."""
+    lookup = route_lookup(lookup)
+    if lookup is None:
+        return []
+    lines = text.split("\n")
+    reports = {report["name"]: report for report in result["providers"]}
+    found = []
+    for entry in entries:
+        model, mode = entry["fields"].get("model"), entry["fields"].get("mode")
+        if (not entry["commented"] or entry["start"] < 2 or lines[entry["start"] - 2] != ""
+                or not UNCALLABLE_NOTE.fullmatch(lines[entry["start"] - 1]) or not model):
+            continue
+        provider = (attribute(model, entry["fields"].get("api_base")) or (None,))[0]
+        usage = next((each for each, each_mode in USAGE_MODES.items() if each_mode == mode), CHAT)
+        if (provider not in FREE_CATALOGUES or provider not in reports or reports[provider]["status"] != "read"
+                or usage not in LITELLM_DISPATCH or lookup.verdict(usage, provider) != "supported"):
+            continue
+        prefix = litellm_id(provider, "")[0]
+        if not model.startswith(prefix):
+            continue
+        item = {"provider": provider, "id": model[len(prefix):], "name": entry["name"], "reactivate": True}
+        if usage != CHAT:
+            item["usage"] = usage
+        built, problem = build_additions(text, result["date"], "ready", [item])
+        if problem or addition_problem(text, built, [item]):
+            continue
+        found.append((reports[provider], {"id": item["id"], "usage": usage, "kind": "reactivated", "reactivated": True,
+                                          "missing": [], "route_by": litellm_source(lookup, usage)}, entry["name"]))
+    return found
+
+
 def propose_additions(text, result, link=None, companions=None, lookup=None):
     """{kind: {"complete", "items", "text", "body", "commit"}} for the two
     addition pull requests, every NEW finding being marked "proposed" (the kind that carries it) or
@@ -9078,7 +9115,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None):
                 # entry, commented out and paid, which a person has nothing to decide on.
                 # A kind LiteLLM's dispatch refuses under the provider's prefix is written the same way, commented out and
                 # not routed, and for the same reason nothing is left to a person: it would answer an error to every call.
-                finding["uncallable"] = litellm_uncallable(report["name"], finding["usage"], entries, lookup) if refusal else None
+                finding["uncallable"] = litellm_uncallable(report["name"], finding["usage"], entries, lookup,
+                                                                    result["date"]) if refusal else None
                 finding["set_aside"] = bool(finding["uncallable"])
                 finding["paid"] = None if finding["uncallable"] else paid_reason(report["name"], anchor)
                 finding["missing"] = [] if finding["paid"] or finding["uncallable"] else missing_facts(
@@ -9090,6 +9128,7 @@ def propose_additions(text, result, link=None, companions=None, lookup=None):
                 finding["unmeasured"] = bool(not finding["missing"] and not finding["paid"] and not finding["uncallable"]
                                              and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]))
                 candidates["to_verify" if finding["missing"] else "ready"].append((report, finding, name))
+    candidates["ready"] += reactivations(text, entries, result, lookup)
 
     for kind in PROPOSAL_KINDS:
         chosen = candidates[kind]
@@ -9106,7 +9145,9 @@ def propose_additions(text, result, link=None, companions=None, lookup=None):
                     item["usage"] = finding["usage"]
                 elif sheet and addition_sheet_fits(sheet):
                     item["sheet"] = dict(sheet)
-                if finding.get("uncallable"):
+                if finding.get("reactivated"):
+                    item["reactivate"] = True
+                elif finding.get("uncallable"):
                     item["uncallable"] = finding["uncallable"]
                 elif finding.get("paid"):
                     item["paid"] = finding["paid"]
@@ -9441,8 +9482,9 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     branch = os.environ.get(PROPOSAL_BRANCHES[kind])
     run = "à l'exécution du %s%s" % (date, " (%s)" % link if link else "")
     # The models of a provider recorded as paid are written commented out, and listed in a section of their own.
+    version = (result.get("litellm_routes") or {}).get("version")
     paid = {item["name"]: ("payant, %s" % item["paid"]) if item.get("paid") else
-            "LiteLLM ne sait pas l'appeler, %s" % item["uncallable"]
+            "LiteLLM ne sait pas l'appeler, %s%s" % (item["uncallable"], (" (LiteLLM %s)" % version) if version else "")
             for item in items or () if item.get("paid") or item.get("uncallable")}
     paid_chosen = [each for each in chosen if each[2] in paid]
     chosen = [each for each in chosen if each[2] not in paid]
@@ -9532,7 +9574,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     for report, finding, name in chosen:
         provider, identifier = report["name"], finding["id"]
         usage = finding["usage"]
-        anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage))
+        if finding.get("reactivated"):
+            anchor = addition_anchor([entry for entry in entries if entry["name"] != name], provider, usage)
+        else:
+            anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage))
         item = next((each for each in items or () if each["name"] == name), None) or dict(
             {"provider": provider, "id": identifier, "name": name},
             **({"usage": usage} if entry_usage(usage) != CHAT else {}))
@@ -9554,7 +9599,13 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         elif usage != CHAT:
             out += ["Usage : `%s`, écrit comme une entrée de chat, LiteLLM le servant par sa route de chat." % usage, ""]
         if ready:
-            out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
+            if finding.get("reactivated"):
+                out.append("- Réactivation : l'entrée était écrite commentée parce que LiteLLM refusait ce type de modèle chez "
+                           "ce fournisseur ; %s a maintenant un traitement propre sous le préfixe `%s`, lu à cette exécution "
+                           "sans IA. Elle prend la place d'une entrée neuve, avec les mêmes gardes." % (
+                               finding["route_by"], litellm_prefix(provider)))
+            else:
+                out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
             if finding.get("route_by"):
                 out.append("- Route : %s a un traitement propre à ce type de modèle sous le préfixe `%s`, lu à cette "
                            "exécution sans IA." % (finding["route_by"], litellm_prefix(provider)))
@@ -9699,6 +9750,12 @@ def render_additions_commit(result, kind, chosen):
                  "of its usage, under a comment citing the catalogue and the day, "
                  "at the tail of its router's cascade: the places the pull request suggests are computed on a ranking that is "
                  "under revision." % (result["date"], count, identifiers))
+        again = [each for each in chosen if each[1].get("reactivated")]
+        if again:
+            found += (" It re-activates %s that an earlier run wrote commented out because LiteLLM's dispatch refused them "
+                      "and that it now supports: %s." % (count_phrase(len(again), "model", "models"), ", ".join(
+                          addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
+                          for report, finding, _ in again)))
         if paid:
             found += (" It also records %s that cannot be routed to (their provider's API has no free tier, or LiteLLM does "
                       "not call that kind of model there), commented out and in no cascade: %s." % (

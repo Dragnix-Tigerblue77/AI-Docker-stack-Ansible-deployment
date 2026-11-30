@@ -10966,7 +10966,7 @@ def run_litellm_route_cases():
                         "read in: %r" % findings[painter].get("route_by"))))
     findings, proposed, proposals = run(stand_in({("image", "openrouter"): "unsupported"}))
     written = {item["id"]: item for item in proposals["ready"]["items"]}.get(painter[1], {})
-    reason = "litellm.image_generation of LiteLLM 9.9.9 refuses the prefix openrouter for this kind of model"
+    reason = "litellm.image_generation refuses the openrouter prefix (read 2026-01-01)"
     judged("a kind LiteLLM refuses under the provider's prefix is written commented out and not routed, with the function, the version and the prefix",
            first_wrong((proposed.get(painter) == "ready", "kind: %r" % proposed.get(painter)),
                        (findings[painter].get("set_aside") is True, "not marked as set aside"),
@@ -10976,6 +10976,8 @@ def run_litellm_route_cases():
                        ("# Not routed to: proposed by the drift run on 2026-01-01, LiteLLM cannot call it: %s." % reason
                         in proposals["ready"]["text"], "the comment is not written"),
                        ("  # - model_name: %s" % written.get("name") in proposals["ready"]["text"], "the entry is not commented out"),
+                       ("9.9.9" not in written.get("uncallable", "") and "9.9.9" not in proposals["ready"]["text"],
+                        "the comment names a version"),
                        (not any(line.strip().startswith("- " + written.get("name", "?")) and not line.strip().startswith("# ")
                                 for line in proposals["ready"]["text"].split("\n")),
                         "the name is a member of a list")))
@@ -10995,6 +10997,54 @@ def run_litellm_route_cases():
     judged("a pair of UNCALLABLE_PAIRS stays refused, whatever the lookup says of it",
            first_wrong(("UNCALLABLE_PAIRS" in findings[rerank].get("unproposed", ""), "not refused by the table"),
                        (rerank not in proposed, "proposed")))
+
+    # The re-check: an entry an earlier run wrote as uncallable is asked again, and comes back the day LiteLLM supports it.
+    old_item = {"provider": "openrouter", "id": "vendor/old-paint:free", "name": "old-paint-free", "usage": "image",
+                "uncallable": "litellm.image_generation refuses the openrouter prefix (read 2025-12-31)"}
+    base, problem = drift.build_additions(SELFTEST_TEMPLATE, "2025-12-31", "ready", [old_item])
+
+    def recheck(lookup):
+        result = run_online(base, RANKING_KEYS, canned_opener(usage_answers(), []), "2026-01-01")
+        result["litellm_routes"] = {"version": "9.9.9", "error": None}
+        proposals = propose_additions(base, result, lookup=lookup)
+        return [item for item in proposals["ready"]["items"] if item.get("reactivate")], proposals["ready"]
+
+    still, ready = recheck(stand_in({("image", "openrouter"): "unsupported"}))
+    judged("an entry written as uncallable that LiteLLM still refuses is left as it is",
+           first_wrong((problem is None, "the template does not build: %s" % problem),
+                       (still == [], "re-activated: %r" % still),
+                       ("  # - model_name: old-paint-free" in base and "LiteLLM cannot call it: litellm.image_generation refuses "
+                        "the openrouter prefix (read 2025-12-31)." in base, "the entry was not written commented out"),
+                       ("  - model_name: old-paint-free" not in ready.get("text", "").split("\n"),
+                        "the pull request makes it active")))
+    for purpose, lookup in (("a lookup that gave nothing", stand_in({("image", "openrouter"): "supported"}, error="x")),
+                            ("an answer that is unknown", stand_in({("image", "openrouter"): "unknown"})),
+                            ("no lookup", None)):
+        again, _ = recheck(lookup)
+        judged("an entry written as uncallable is not re-activated on %s" % purpose, None if again == [] else "re-activated")
+    again, ready = recheck(stand_in({("image", "openrouter"): "supported"}))
+    lines = ready.get("text", "").split("\n")
+    judged("an entry written as uncallable that LiteLLM now supports is re-activated in the ready pull request, as an addition",
+           first_wrong((len(again) == 1 and again[0] == {"provider": "openrouter", "id": "vendor/old-paint:free",
+                                                          "name": "old-paint-free", "usage": "image", "reactivate": True},
+                        "items: %r" % again),
+                       ("  - model_name: old-paint-free" in lines and "  # - model_name: old-paint-free" not in lines,
+                        "the entry is not active, or still commented"),
+                       (not any("cannot call it" in line and "old-paint" in line for line in lines)
+                        and "LiteLLM cannot call it: litellm.image_generation refuses the openrouter prefix (read 2025-12-31)." not in
+                        ready["text"], "the comment of its refusal stays"),
+                       ("Proposed by the drift run on 2026-01-01" in ready["text"], "no comment of an addition"),
+                       ("Réactivation" in ready["body"] and "LiteLLM 9.9.9" in ready["body"], "the body does not say it"),
+                       ("re-activates" in ready["commit"], "the commit does not say it")))
+    # A hand-written commented-out entry is no entry of this run: it is never re-activated.
+    hand = base.replace("LiteLLM cannot call it: litellm.image_generation refuses the openrouter prefix (read 2025-12-31).",
+                        "Not routed to: written by hand.").replace("Not routed to: proposed by the drift run on 2025-12-31, "
+                                                                    "Not routed to: written by hand.", "Not routed to: by hand.")
+    hand_result = run_online(hand, RANKING_KEYS, canned_opener(usage_answers(), []), "2026-01-01")
+    judged("a commented-out entry the run did not write as uncallable is never re-activated",
+           first_wrong((not [item for item in propose_additions(
+               hand, hand_result, lookup=stand_in({("image", "openrouter"): "supported"}))["ready"]["items"]
+               if item.get("reactivate")], "re-activated")))
 
     entries = addition_entries(SELFTEST_TEMPLATE.split("\n"))
     unsupported = stand_in({("rerank", "groq"): "unsupported", ("rerank", "gemini"): "supported",

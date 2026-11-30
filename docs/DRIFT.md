@@ -682,7 +682,7 @@ Trois réponses, et une seule fait avancer un modèle :
 | Réponse | Ce que LiteLLM a fait | Ce que devient le modèle |
 | --- | --- | --- |
 | **Pris en charge** | le traitement propre au fournisseur est atteint (il échoue sur la connexion fermée) | « route » n'est plus manquante : le modèle est **prêt** si sa gratuité est connue, et le corps de la pull request dit la fonction et la version lues |
-| **Refusé** | LiteLLM écarte le fournisseur avant tout traitement (« Unsupported provider », « does not support audio transcription », « Unmapped LLM provider for this endpoint »...) | le modèle est **écrit commenté**, « not routed », dans la pull request des modèles prêts, après la dernière entrée de son fournisseur et dans aucune cascade, sa raison nommant la fonction, la version et le préfixe : rien à vérifier, et il n'est pas reproposé à chaque exécution |
+| **Refusé** | LiteLLM écarte le fournisseur avant tout traitement (« Unsupported provider », « does not support audio transcription », « Unmapped LLM provider for this endpoint »...) | le modèle est **écrit commenté**, « not routed », dans la pull request des modèles prêts, après la dernière entrée de son fournisseur et dans aucune cascade, sa raison nommant la fonction, le préfixe et le jour de la lecture (pas la version, qui est dans le rapport) : rien à vérifier, et il n'est pas reproposé à chaque exécution |
 | **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant |
 
 Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
@@ -695,5 +695,21 @@ chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages, et **a
 prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un modèle
 déjà servi par le fichier chez le même fournisseur garde sa route connue, et `UNCALLABLE_PAIRS` reste la table
 tenue à la main des paires que LiteLLM ne sait pas appeler : elle ne grossit pas avec la recherche, qui refait sa
-réponse à chaque exécution. Le jour où LiteLLM sait appeler la paire, la ligne commentée reste dans le fichier et une
-personne la relit : la recherche ne la réactive pas seule.
+réponse à chaque exécution. Le jour où LiteLLM sait appeler la paire, l'exécution la
+réactive d'elle-même (voir plus bas), de sorte qu'une raison écrite ne peut pas rester vraie à tort.
+
+### Les entrées écartées sont relues à chaque exécution
+
+La sonde interroge chaque type pour chaque préfixe à chaque exécution, donc aussi les couples des entrées que le
+fichier porte commentées avec la raison « LiteLLM cannot call it ». Si LiteLLM prend désormais le couple en charge,
+la pull request des modèles prêts **réactive** l'entrée : ses lignes commentées et leur commentaire disparaissent,
+et l'entrée est écrite comme un ajout neuf (même commentaire d'ajout, même mode et même groupe d'accès, et la place en
+queue de la cascade de son routeur quand il en a un). Les gardes sont celles d'un ajout : un fournisseur dont l'API dit
+la gratuité du modèle et dont le catalogue a été lu à cette exécution, un identifiant et un nom qui correspondent à
+l'entrée commentée, et rien de plus que son usage dans l'élément (`reactivate`). Seule l'entrée dont le commentaire
+est exactement celui que l'exécution écrit est réactivée, jamais une ligne commentée à la main. Une paire encore
+refusée, inconnue ou non lue laisse l'entrée telle quelle. Le commentaire n'a donc besoin d'aucune version : il dit
+« `<fonction>` refuses the `<préfixe>` prefix (read `<jour>`) », et la version de LiteLLM lue est dans le rapport et
+dans le corps de la pull request. Les entrées commentées de cette sorte ne servent jamais de modèle à une entrée neuve.
+La gratuité du modèle n'est pas relue à ce moment : elle est celle qu'avait écrite l'ajout, et le retrait d'un modèle
+que son fournisseur ne liste plus reste affaire de la pull request des suppressions.
