@@ -75,6 +75,9 @@ providers:
       whisper-large-v3-turbo: *groq_whisper
       canopylabs/orpheus-v1-english: &groq_orpheus [{unit: requests, amount: 100, period: day}, {unit: requests, amount: 10, period: minute}, {unit: tokens, amount: 3600, period: day}, {unit: tokens, amount: 1200, period: minute}]
       canopylabs/orpheus-arabic-saudi: *groq_orpheus
+      meta-llama/llama-prompt-guard-2-22m: &groq_guard [{unit: requests, amount: 14400, period: day}, {unit: requests, amount: 30, period: minute}, {unit: tokens, amount: 500000, period: day}, {unit: tokens, amount: 15000, period: minute}]
+      meta-llama/llama-prompt-guard-2-86m: *groq_guard
+      openai/gpt-oss-safeguard-20b: [{unit: requests, amount: 1000, period: day}, {unit: requests, amount: 3, period: minute}, {unit: tokens, amount: 200000, period: day}, {unit: tokens, amount: 2000, period: minute}]
   Cloudflare:
     scope: account
     source: https://developers.cloudflare.com/workers-ai/platform/pricing/
