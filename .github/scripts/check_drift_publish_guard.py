@@ -789,7 +789,7 @@ const { additionsTemplate, additionCompanions } = new Function(input.builder + '
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem !== undefined) return { problem: String(built.problem) };
-  const companions = additionCompanions(input.routing, input.compose, built.slotted);
+  const companions = additionCompanions(input.routing, input.compose, built.slotted, c.kind);
   return { text: built.text, companions: companions.problem !== undefined ? { problem: String(companions.problem) } : companions };
 })));
 """
@@ -964,7 +964,7 @@ def load_builder():
             (r"const content = kept !== null && onlyDaysDiffer\(kept, built\) \? kept : built\.text;",
              "push the text it built, or the branch's own where only the days differ"),
             (r"const companions = additionCompanions\(await templateAt\(base, routingDocument\), await templateAt\(base, composeCheck\), "
-             r"built\.slotted\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
+             r"built\.slotted, kind\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
              "build the rows the slots call for on the files of the commit it builds on, and stop when it cannot"),
             (r"publish\(spec\.branch, head, \[\[template, content\], \[catalog, handedCatalog\], \[scores, handedScores\],\s*"
              r"\[routingDocument, companions\.routing\], \[composeCheck, companions\.compose\]\], message,",
@@ -984,9 +984,10 @@ def node(harness, payload):
     return json.loads(done.stdout)
 
 
-def item(provider, identifier, name, usage=None, paid=None):
+def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False):
     return dict({"provider": provider, "id": identifier, "name": name}, **({"usage": usage} if usage else {}),
-                **({"paid": paid} if paid else {}))
+                **({"paid": paid} if paid else {}), **({"limits": limits} if limits else {}),
+                **({"unmeasured": True} if unmeasured else {}))
 
 
 # What a row of LITELLM_FREE_API_TIER becomes in the comment above the entry of a model of a provider with no free tier.
@@ -1058,6 +1059,26 @@ def builder_scenarios(real, drift):
         [item("mistral", "magistral-9", "magistral-9", paid=PAID), item("deepseek", "deepseek-v9", "deepseek-v9-direct", paid=PAID),
          item("mistral", "voxtral-9-transcribe", "voxtral-9-transcribe", "transcription", paid=PAID),
          item("mistral", "mistral-embed-9", "mistral-embed-9", "embeddings", paid=PAID)])
+    limits = {"rpm": 30, "tpm": 15000, "rpd": 14400, "tpd": 500000}
+    add("real template: models whose free tier a page states are ready, one with the limits of its row, one of a kind with "
+        "no router in no cascade, and a chat model no ranking measures is marked and its row says so",
+        [item("groq", "vendor/guard-nine", "guard-nine-groq", "moderation", limits=limits),
+         item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", limits={"rpm": 20, "rpd": 2000}),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free", unmeasured=True),
+         item("kilo", "vendor/fresh-four", "fresh-four-kilo")])
+    add("real template: a model of Z AI that its pricing page tables free is ready",
+        [item("zai", "glm-9-flash", "glm-9-flash-zai", unmeasured=True)])
+    for label, bad in (("empty", {}), ("with a field no page states", {"rpm": 5, "ash": 7}), ("a count of zero", {"rpm": 0}),
+                       ("a count of thirteen digits", {"tpd": 1000000000000}), ("a count that is a text", {"rpm": "5"}),
+                       ("a count that is a flag", {"rpd": True}), ("a count that is a fraction", {"tpm": 1.5}),
+                       ("a list", [5]), ("no object", "5")):
+        add("limits %s are refused" % label, [dict(item("groq", "vendor/guard-nine", "guard-nine-groq", "moderation"), limits=bad)],
+            "limits are not")
+    for label, bad in (("false", False), ("a text", "true"), ("a count", 1)):
+        add("the mark of a model no ranking measures is refused when it is %s" % label,
+            [dict(item("openrouter", "vendor/fresh-one:free", "fresh-one-free"), unmeasured=bad)], "marked as measured by no ranking")
+    add("the mark of a model no ranking measures is refused in the pull request to verify",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", unmeasured=True)], "marked as measured by no ranking", kind="to_verify")
     add("real template: a paid model beside free ones, and one with its sheet",
         [item("openrouter", "vendor/fresh-one:free", "fresh-one-free"),
          dict(item("mistral", "magistral-9", "magistral-9", paid=PAID), sheet={"max_input_tokens": 131072})])
@@ -1298,7 +1319,7 @@ def script_verdict(drift, base, date, kind, items):
         text, problem = drift.build_additions(base, date, kind, items)
         companions = None
         if problem is None:
-            made, why = drift.addition_companions(*companion_bases(), base, items)
+            made, why = drift.addition_companions(*companion_bases(), base, items, kind)
             companions = {"problem": why} if why else made
         SCRIPT_VERDICTS[key] = (text, problem, None if problem is not None else drift.addition_problem(base, text, items),
                                 companions)
@@ -1369,7 +1390,7 @@ def step_scenarios(real, drift, folder):
     files_of_a_commit = ["templates/LiteLLM_config.yaml.j2", "docs/CATALOG.md", "docs/catalog_scores.json"]
     # A pull request of additions also carries the rows its slots call for, which the step builds on the base's files.
     files_of_an_addition = files_of_a_commit + [ROUTING_PATH, ".github/scripts/check_compose_template.py"]
-    companions = {kind: drift.addition_companions(*companion_bases(), real, items)[0]
+    companions = {kind: drift.addition_companions(*companion_bases(), real, items, kind)[0]
                   for kind, items in (("ready", READY_ITEMS), ("to_verify", TO_VERIFY))}
 
     def addition_texts(kind, text=None, catalog=None, scores=None):
@@ -2052,7 +2073,7 @@ ADDITION_MUTATIONS = [
     ("refuse an image flag that is no flag", "typeof sheet[field] === 'boolean'", "true"),
     ("refuse a field no sheet has", "ADDITION_SHEET_FIELDS.includes(field) &&", ""),
     ("refuse an empty sheet", "Object.keys(sheet).length > 0 &&", ""),
-    ("refuse a sheet on a typed item", "'id,name,provider,sheet'", "'id,name,provider,sheet', 'id,name,provider,sheet,usage'"),
+    ("refuse a sheet on a typed item", "(Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))", "false"),
     ("write the sheet a catalogue states", "if (Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, field)) block.push",
      "if (false) block.push"),
     ("write a Live API model in the mode of a session", "realtime: { mode: 'realtime', group: 'LLM' },", ""),
@@ -2083,9 +2104,21 @@ ADDITION_MUTATIONS = [
     ("refuse a paid reason of over a thousand characters", "{0,998}", "{0,99998}"),
     ("write the reason of a paid model in the comment above its entry", "if (Object.hasOwn(item, 'paid')) note =", "if (false) note ="),
     ("ask an id of such a provider for its suffix, where it has one", "spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)", "false"),
-    ("refuse an item of another shape",
-     "!['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet', 'id,name,paid,provider', 'id,name,paid,provider,usage', 'id,name,paid,provider,sheet'].includes(Object.keys(item).sort().join(','))", "false"),
-    ("refuse a paid item of a shape of its own", "'id,name,paid,provider,usage', ", ""),
+    ("refuse an item with a key more", "!Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key))", "false"),
+    ("refuse an item with a key less", "!['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key))", "false"),
+    ("refuse limits that are no limits", "if (Object.hasOwn(item, 'limits') && !limitsFit(item.limits)) return", "if (false) return"),
+    ("refuse a limit of thirteen digits", "limits[field] <= 999999999999", "true"),
+    ("refuse a limit of zero", "limits[field] >= 1 &&", ""),
+    ("refuse a limit that is no whole number", "Number.isInteger(limits[field]) &&", ""),
+    ("refuse a field no page states", "ADDITION_LIMIT_FIELDS.includes(field) &&", ""),
+    ("refuse empty limits", "Object.keys(limits).length > 0 &&", ""),
+    ("write the limits a page states", "if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push", "if (false) block.push"),
+    ("keep the mark of a model no ranking measures to the ready pull request", "(item.unmeasured !== true || kind !== 'ready')",
+     "(item.unmeasured !== true)"),
+    ("refuse a mark that is not true", "(item.unmeasured !== true || kind !== 'ready')", "(kind !== 'ready')"),
+    ("say a ready model's row is read, with no level set", "Object.assign(cells, ADDITION_READY_CELLS);", ""),
+    ("say a model no ranking measures is not measured",
+     "if (unmeasured) Object.assign(cells, { Indice: ADDITION_UNMEASURED, Délai: ADDITION_UNMEASURED, Raison: ADDITION_UNMEASURED_REASON });", ""),
     ("refuse a usage the template has no mode for", "!Object.hasOwn(ADDITION_USAGES, item.usage)", "false"),
     ("write the mode of a typed entry", "if (usage) block.push(`${lead}    mode: ${usage.mode}`);", ""),
     ("write a typed entry in the group of its usage", "spec.group ?? (usage ? usage.group : 'LLM')", "spec.group ?? 'LLM'"),

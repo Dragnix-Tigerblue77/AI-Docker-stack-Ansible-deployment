@@ -289,19 +289,21 @@ name: LiteLLM model drift
 # window, a row of LITELLM_WINDOW_UNPUBLISHED in "check_compose_template.py": "publish" builds both from
 # the slots of the template it builds, on main's files, so that every check of the pull request passes.
 # The first, ready for review, holds the models of which it knows every
-# fact an addition needs: a free tier its provider's API or models page states (OpenRouter's ":free" at a price
-# of 0, Kilo Gateway's "isFree", Requesty's prices of 0 in and out, Vercel AI Gateway's "availableToFreeTier") and a figure of the ranking matched for certain: the end of the id, less ":free", spelt like
-# the slug or name of one entry of the ranking and no other once case and punctuation are dropped,
-# with no variant marker such as "(Reasoning)" on that entry. The second, opened as a draft, holds any
+# fact an addition needs: a free tier its provider's API or page states (OpenRouter's ":free" at a price
+# of 0, Kilo Gateway's "isFree", Requesty's prices of 0 in and out, Vercel AI Gateway's "availableToFreeTier", the
+# Free plan's table of Groq's rate-limits page, whose row gives the limits the entry carries, and the "Free" of
+# Z AI's pricing page), and, for a model that is no chat one, a route the file serves already. A chat model needs no
+# figure: one of Artificial Analysis or of Epoch AI places it, and with neither it is written "not measured", at the tail
+# of the free members of its router, which its item says (its row of docs/ROUTING.md too). The second, opened as a draft, holds any
 # model one of those facts is missing for, whatever its provider, with which one and how to get it --
 # where GitHub refuses a draft, as it does on a private repository of its free plan, it is opened
 # ready for review
 # and its body alone says to wait. Every kind of model is written, not chat alone: an item that is no chat
 # model carries its usage, and its entry its "model_info.mode" and the access group of that mode (embeddings,
 # speech, transcription, decisions, extraction, and the kinds the gateway has no router or client for yet --
-# images, videos, rerank, moderation, OCR -- which only the "to verify" one carries, with a line saying so,
-# and Live API sessions, called by name in the group of the text models).
-# A model that is no chat one has no ranking: it is ready when its API states its free tier and the file
+# images, videos, rerank, moderation, OCR -- which are written in no cascade, called by name, and are ready
+# like the others), and Live API sessions, called by name in the group of the text models).
+# A model that is no chat one has no ranking: it is ready when its API or page states its free tier and the file
 # already serves the usage through that provider. An active entry whose mode has a router is written with a slot at
 # the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade); the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges neither: it knows the branches of
 # the deletions and of the sheet corrections alone, and "check_auto_merge_gate.py" plays both branches against it. A person's
@@ -1218,7 +1220,7 @@ jobs:
               cerebras: { prefix: 'cerebras/', label: 'Cerebras', data: 'Public-Data-Only' },
               sambanova: { prefix: 'openai/', label: 'SambaNova', data: 'Public-Data-Only' },
               gemini: { prefix: 'gemini/', label: 'Gemini', data: 'Private-Data' },
-              groq: { prefix: 'groq/', label: 'Groq', data: 'Public-Data-Only' },
+              groq: { prefix: 'groq/', label: 'Groq', free: 'console.groq.com/docs/rate-limits', data: 'Public-Data-Only' },
               mistral: { prefix: 'mistral/', label: 'Mistral', data: 'Private-Data' },
               deepseek: { prefix: 'deepseek/', label: 'DeepSeek', data: 'Public-Data-Only' },
               cloudflare: { prefix: 'cloudflare/', label: 'Cloudflare', data: 'Private-Data' },
@@ -1226,7 +1228,7 @@ jobs:
               nvidia: { prefix: 'nvidia_nim/', label: 'NVIDIA', data: 'Public-Data-Only' },
               ovhcloud: { prefix: 'openai/', label: 'OVHcloud', keyless: true, data: 'Private-Data' },
               requesty: { prefix: 'openai/', label: 'Requesty', free: 'router.eu.requesty.ai/v1/models', data: 'Public-Data-Only' },
-              zai: { prefix: 'zai/', label: 'Z AI', data: 'Public-Data-Only' },
+              zai: { prefix: 'zai/', label: 'Z AI', free: 'docs.z.ai/guides/overview/pricing.md', data: 'Public-Data-Only' },
               centai: { prefix: 'openai/', label: 'Cent AI', data: 'Public-Data-Only' },
               aionlabs: { prefix: 'openai/', label: 'Aion Labs', group: 'Fiction', data: 'Private-Data' },
               vercel: { prefix: 'vercel_ai_gateway/', label: 'Vercel AI Gateway', free: 'vercel.com/ai-gateway/models?freeTier=true', data: 'Public-Data-Only' },
@@ -1322,6 +1324,17 @@ jobs:
             const ADDITION_NOT_KNOWN = 'à compléter';
             const ADDITION_LEVEL = 'non fixé : à compléter';
             const ADDITION_REASON = 'proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne';
+            // What the row of a ready model says, which the run knows more of than of a model to verify, and what the row of
+            // one that no ranking measures for certain says where its figures would be.
+            const ADDITION_UNMEASURED = 'non mesuré';
+            const ADDITION_READY_CELLS = {
+              Facturation: 'gratuit, lu par la veille sur la page ou dans l\'API de son fournisseur',
+              Niveau: 'non fixé : la veille ne règle aucun niveau',
+              Indice: 'voir la pull request',
+              Délai: 'voir la pull request',
+              Raison: 'proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer',
+            };
+            const ADDITION_UNMEASURED_REASON = 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade';
             const ADDITION_SHEET_FIELDS = ['max_input_tokens', 'max_output_tokens', 'supports_vision'];
             // A sheet as a catalogue states it of a text model: one to three of its fields, the counts positive whole
             // numbers of at most twelve digits and the image flag a boolean.
@@ -1329,6 +1342,13 @@ jobs:
               Object.keys(sheet).length > 0 && Object.keys(sheet).every((field) => ADDITION_SHEET_FIELDS.includes(field) &&
                 (field === 'supports_vision' ? typeof sheet[field] === 'boolean'
                   : Number.isInteger(sheet[field]) && sheet[field] >= 1 && sheet[field] <= 999999999999));
+            // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
+            // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
+            const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured'];
+            const ADDITION_LIMIT_FIELDS = ['rpm', 'tpm', 'rpd', 'tpd'];
+            const limitsFit = (limits) => limits !== null && typeof limits === 'object' && !Array.isArray(limits) &&
+              Object.keys(limits).length > 0 && Object.keys(limits).every((field) => ADDITION_LIMIT_FIELDS.includes(field) &&
+                Number.isInteger(limits[field]) && limits[field] >= 1 && limits[field] <= 999999999999);
             const ADDITION_KINDS = ['ready', 'to_verify'];
             const ADDITION_LIMIT = 25;
             const ADDITION_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
@@ -1402,7 +1422,9 @@ jobs:
               const slots = new Map();
               const slotted = [];
               for (const item of items) {
-                if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet', 'id,name,paid,provider', 'id,name,paid,provider,usage', 'id,name,paid,provider,sheet'].includes(Object.keys(item).sort().join(','))) return { problem: 'an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, sheet}, with a paid reason or none' };
+                if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key)) || !Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key)) || (Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))) return { problem: 'an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the limits of its free plan and the mark that no ranking measures it' };
+                if (Object.hasOwn(item, 'limits') && !limitsFit(item.limits)) return { problem: 'an item\'s limits are not the requests and tokens per minute and per day its provider\'s page states' };
+                if (Object.hasOwn(item, 'unmeasured') && (item.unmeasured !== true || kind !== 'ready')) return { problem: 'only an item of the ready pull request is marked as measured by no ranking, and by true' };
                 if (Object.hasOwn(item, 'paid') && !(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))) return { problem: 'an item\'s paid reason is not one plain line' };
                 if (Object.hasOwn(item, 'paid') && kind !== 'ready') return { problem: 'a paid addition goes in the ready pull request, and only there' };
                 if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return { problem: 'an item\'s sheet is not a context window, a longest answer or an image flag its catalogue states' };
@@ -1465,6 +1487,9 @@ jobs:
                   block.push(`${lead}    api_key: "${key}"`);
                   if (spec.blanksAuthorization) block.push(`${lead}    extra_headers:`, `${lead}      Authorization: ""`);
                 } else block.push(`${lead}    litellm_credential_name: "${credential}"`);
+                for (const field of ADDITION_LIMIT_FIELDS) {
+                  if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push(`${lead}    ${field}: ${item.limits[field]}`);
+                }
                 after.set(anchor.last, (after.get(anchor.last) ?? []).concat([block]));
                 if (!anchor.commented) {
                   const refusal = slotRefusal(provider, hasUsage ? item.usage : 'chat');
@@ -1473,7 +1498,7 @@ jobs:
                   if (router !== null) {
                     slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
                     const windowless = ADDITION_TABLE_ROUTERS.includes(router) && !(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'));
-                    slotted.push({ provider, router, name, windowless });
+                    slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured') });
                   }
                 }
               }
@@ -1503,7 +1528,7 @@ jobs:
             // check_compose_template.py for a member of a text cascade whose catalogue states no window. No date, so that
             // a branch kept for its template's days is kept whole. Returns { routing, compose } or { problem }.
             const tableCells = (line) => line.trim().replace(/^\|+|\|+$/g, '').split('|').map((cell) => cell.trim());
-            const additionCompanions = (routingText, composeText, slotted) => {
+            const additionCompanions = (routingText, composeText, slotted, kind) => {
               if (typeof routingText !== 'string' || typeof composeText !== 'string') return { problem: 'docs/ROUTING.md or check_compose_template.py is no text' };
               const lines = routingText.split('\n');
               const rowsAfter = new Map();
@@ -1528,8 +1553,12 @@ jobs:
                   rank = /^[0-9]{1,4}$/.test(last) ? Number(last) + 1 : null;
                 }
                 const written = [];
-                for (const { provider, name } of members) {
+                for (const { provider, name, unmeasured } of members) {
                   const cells = { Rang: rank === null ? '—' : String(rank), Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].label, Niveau: ADDITION_LEVEL, Raison: ADDITION_REASON };
+                  if (kind === 'ready') {
+                    Object.assign(cells, ADDITION_READY_CELLS);
+                    if (unmeasured) Object.assign(cells, { Indice: ADDITION_UNMEASURED, Délai: ADDITION_UNMEASURED, Raison: ADDITION_UNMEASURED_REASON });
+                  }
                   written.push(`| ${columns.map((column) => (Object.hasOwn(cells, column) ? cells[column] : ADDITION_NOT_KNOWN)).join(' | ')} |`);
                   rank = rank === null ? null : rank + 1;
                 }
@@ -1962,7 +1991,7 @@ jobs:
                 return;
               }
               // The rows the slots call for, built here too, on the files of the commit the template is built on.
-              const companions = additionCompanions(await templateAt(base, routingDocument), await templateAt(base, composeCheck), built.slotted);
+              const companions = additionCompanions(await templateAt(base, routingDocument), await templateAt(base, composeCheck), built.slotted, kind);
               if (companions.problem) {
                 core.setFailed(`The rows the additions of ${spec.branch} call for cannot be written, and nothing is pushed: ${companions.problem}.`);
                 return;

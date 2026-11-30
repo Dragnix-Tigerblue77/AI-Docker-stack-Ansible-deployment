@@ -447,13 +447,16 @@ if that does not name it, with a one-token chat call, and is deleted only when Z
 model does not exist; any other absence is a notice (`INCOMPLETE_CATALOGUES` in the script). An
 addition stays a person's too, since each claim in the list cites the provider's page and the date:
 the workflow proposes the new models in two pull requests of their own, split by how much it knows
-of each, never by provider -- one for the models of which it knows every fact an addition needs,
-one, opened as a draft where the plan allows, for those one fact of which is missing, saying which
-and how to get it -- and nothing merges either. Every kind of model is written there, not chat
+of each, never by provider -- one for the models of which it knows every fact an addition needs (a
+free tier its provider states in its API or on its own page, and, outside chat, a route the file
+already serves; a chat model needs no figure, since one of Artificial Analysis or of Epoch AI places
+it and with neither it is written "not measured" at the tail of the free members), one, opened as a
+draft where the plan allows, for those one fact of which is missing, saying which and how to get it --
+and nothing merges either. Every kind of model is written there, not chat
 alone, with its `model_info.mode` and the access group of its kind. One whose kind has a router goes
 at the tail of that router's cascade, under its provider's key condition; an embedding, and a kind
-the gateway has no router or client for (image, video, moderation, OCR), goes in no cascade,
-the body saying so for a person to keep or turn down, and a Live API model is written as a session, called by
+the gateway has no router or client for (image, video, moderation, OCR), goes in no cascade
+and is called by name, as ready as any other once its free tier and its route are known, and a Live API model is written as a session, called by
 name. A text entry carries the sheet its catalogue states, and the pull request writes beside the template what
 the checks require of a cascade member it adds, so that every check passes: its row at the end of its router's
 table in `docs/ROUTING.md`, the cells the run cannot fill marked for a person, and, where its catalogue states no

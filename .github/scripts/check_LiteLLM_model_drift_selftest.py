@@ -55,7 +55,7 @@ from check_LiteLLM_model_drift import (
     ADDITION_NAME_LIMIT, CLOUDFLARE_PER_PAGE, NAME_SUFFIXES, SAFE_MODEL_ID, BANNER_RULE, CONFIG,
     CONTRACTS, CRASH_STATUS,
     DRIFT_IGNORE_START, EPOCH_ECI_KEY, EPOCH_ECI_MEMBER, EPOCH_FILES, EPOCH_KEYS,
-    EPOCH_MAX_ARCHIVE, EPOCH_URL, FREE_CATALOGUES, FREE_READABLE, FREE_TIER_CHECKS, FetchError,
+    EPOCH_MAX_ARCHIVE, EPOCH_URL, FREE_CATALOGUES, FREE_LISTED, FREE_READABLE, FREE_TIER_CHECKS, FetchError,
     JINJA_PLACEHOLDER, LOOKUPS, LOOKUP_LIMIT, MAX_PAGES, PRICING_PAGES, PROPOSAL_LIMIT,
     PROPOSAL_SIGNATURE, PROVIDERS, PROVIDER_KEY_VARIABLES, PROVIDER_NAMES, Path, RANKING_LISTED,
     RANKING_URL, REASON, REFUSALS, REVIEW_HEADING, SETTINGS_SECTIONS, TIMEOUT, UNCARRIED_HEADING,
@@ -565,6 +565,28 @@ def vercel_page_of(answer):
     return vercel_page(models + [("vendor/vc-selftest-paid", False, "chat")])
 
 
+GROQ_DECOY = ("vendor/groq-selftest-dev-only", "250", "100K", "50K", "-", "-", "-")
+
+
+def groq_page(free_rows, key="freeRows", decoys=True):
+    """The HTML of Groq's rate-limits page the way Next.js streams it: chunks of a script that push a piece of text, which
+    together are a line of RSC data holding the Free plan's table under "freeRows" (split in two chunks in the middle) and
+    the Developer plan's under "devRows". Every row is [model id, RPM, RPD, TPM, TPD, ASH, ASD] of strings. With "decoys",
+    a model of the Developer plan alone, a text that quotes the key and the markup carry it too, none of which is free."""
+    dev = [list(GROQ_DECOY)] + [list(row) for row in free_rows]
+    text = '18:["$","$L49",null,{"%s":%s,"devRows":%s}]\n' % (key, json.dumps([list(row) for row in free_rows]),
+                                                            json.dumps(dev))
+    if decoys:
+        text = '0:{"help":"a model of \\"freeRows\\":[[\\"vendor/groq-text\\"]] is free"}\n' + text
+    cut = len(text) - len(text.split("\n")[-2]) // 2
+    chunks = [text[:cut], text[cut:]]
+    scripts = "".join("<script>self.__next_f.push([1,%s])</script>" % json.dumps(chunk) for chunk in chunks)
+    return "<!DOCTYPE html><html><body><p>\"freeRows\":[[\"vendor/groq-markup\"]]</p>%s</body></html>" % scripts
+
+
+GROQ_DEFAULT_ROWS = (("vendor/groq-selftest-unrelated", "30", "1K", "8K", "200K", "-", "-"),)
+
+
 def voyage_lifecycle(*rows):
     """The page of Voyage AI's model lifecycles as Markdown: one tab of text embeddings and one of rerankers, with
     the (id, status, retirement date, replacement) rows given."""
@@ -805,6 +827,13 @@ def canned_opener(answers, calls):
             return probe_answer(answers["probes"][model])
         if url == drift.INCOMPLETE_CATALOGUES["zai"]["free_listing"]:
             answer = answers.get("zai_pricing", ZAI_PRICING_NONE_FREE)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else answer.encode()
+        if url == drift.GROQ_FREE_PAGE:
+            # Groq's rate-limits page: a case serves one in "answers", and the others get a page that lists one model
+            # nobody knows, so that none of their models is free.
+            answer = answers.get("groq_page") or groq_page(GROQ_DEFAULT_ROWS)
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else answer.encode()
@@ -4188,27 +4217,30 @@ def run_proposal_cases():
                   for finding in report["findings"] if finding["kind"] == "new"}
     missing = {(report["name"], finding["id"]): [what for what, _ in finding.get("missing", [])]
                for report in result["providers"] for finding in report["findings"] if finding["kind"] == "new"}
-    judged("a model the run knows everything of is ready; one with a fact missing, whatever its provider, is to verify",
+    marked = {item["id"] for item in ready["items"] if item.get("unmeasured")}
+    judged("a model the run knows its free tier of is ready, a figure or none; one with a fact missing, whatever its "
+           "provider, is to verify",
            first_wrong(
-               (ids(ready) == [("openrouter", "vendor/fresh:free"), ("kilo", "vendor/gateway-fresh:free")],
+               (ids(ready) == [("openrouter", "vendor/fresh:free"), ("openrouter", "vendor/rough-cut:free"),
+                               ("openrouter", "vendor/unmeasured:free"), ("kilo", "vendor/gateway-fresh:free"),
+                               ("kilo", "vendor/gateway-plain")],
                 "ready: %r" % ids(ready)),
-               (ids(to_verify) == [("openrouter", "vendor/rough-cut:free"), ("openrouter", "vendor/unmeasured:free"),
-                                   ("sambanova", "SN-Two"), ("gemini", "gemini-10-pro"), ("groq", "vendor/quick"),
-                                   ("mistral", "magistral-9"), ("deepseek", "deepseek-v10"),
-                                   ("kilo", "vendor/gateway-plain")],
+               (ids(to_verify) == [("sambanova", "SN-Two"), ("gemini", "gemini-10-pro"), ("groq", "vendor/quick"),
+                                   ("mistral", "magistral-9"), ("deepseek", "deepseek-v10")],
                 "to verify: %r" % ids(to_verify)),
                ([item["name"] for item in to_verify["items"]] == [
-                   "rough-cut-free", "unmeasured-free", "sn-two-sambanova", "gemini-10-pro", "quick-groq",
-                   "magistral-9", "deepseek-v10-direct", "gateway-plain-kilo"],
+                   "sn-two-sambanova", "gemini-10-pro", "quick-groq", "magistral-9", "deepseek-v10-direct"],
                 "the names are %r" % [item["name"] for item in to_verify["items"]]),
                (missing[("openrouter", "vendor/fresh:free")] == [], "the ready model misses %r"
                 % missing[("openrouter", "vendor/fresh:free")]),
-               (missing[("openrouter", "vendor/rough-cut:free")] == ["match"], "an approximate match is not said"),
-               (missing[("openrouter", "vendor/unmeasured:free")] == ["ranking"], "an unmeasured model is not said"),
+               (missing[("openrouter", "vendor/rough-cut:free")] == [], "an approximate match holds a model back"),
+               (missing[("openrouter", "vendor/unmeasured:free")] == [], "an unmeasured model is held back"),
+               (marked == {"vendor/rough-cut:free", "vendor/unmeasured:free", "vendor/gateway-plain"},
+                "the models marked as not measured are %r" % marked),
                (missing[("gemini", "gemini-10-pro")] == ["free"], "a certain match made a free tier known"),
                (missing[("kilo", "vendor/gateway-fresh:free")] == [], "the ready Kilo model misses %r"
                 % missing[("kilo", "vendor/gateway-fresh:free")]),
-               (missing[("kilo", "vendor/gateway-plain")] == ["ranking"], "an unmeasured Kilo model is not said"),
+               (missing[("kilo", "vendor/gateway-plain")] == [], "an unmeasured Kilo model is held back"),
                (ready["complete"] and to_verify["complete"], "a kind is said incomplete")))
     judged("a model of a provider with no entry, or of a spelling the file is not written with, is left to the summary",
            first_wrong(
@@ -4221,8 +4253,8 @@ def run_proposal_cases():
                ("vendor/fresh:free" not in summary and "gemini-10-pro" not in summary and "rough-cut" not in summary
                 and "gateway-fresh" not in summary and "gateway-plain" not in summary,
                 "the summary still lists a proposed model"),
-               ("## Ajouts proposés par pull request" in summary and ": 2 modèles." in summary
-                and "comment l'obtenir : 8 modèles." in summary, "the summary does not point at the pull requests"),
+               ("## Ajouts proposés par pull request" in summary and ": 5 modèles." in summary
+                and "comment l'obtenir : 5 modèles." in summary, "the summary does not point at the pull requests"),
                (exit_status(result) == 1 and left_outside_pull_requests(result), "the status moved, or what no "
                 "pull request carries is not said to be left outside them")))
     added = [line for line in difflib.ndiff(SELFTEST_TEMPLATE.split("\n"), to_verify["text"].split("\n"))
@@ -4244,9 +4276,9 @@ def run_proposal_cases():
                 '      max_retries: 0\n      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "kilo-selftest-marker"\n'
                 '      extra_headers:\n        Authorization: ""\n' in ready["text"],
                 "the Kilo entry is not after kilo-one, with its marker and the header that blanks Authorization"),
-               ("  - model_name: gateway-plain-kilo\n" in to_verify["text"]
-                and to_verify["text"].count('Authorization: ""') == 2,
-                "the Kilo entry to verify is wrong, or another entry lost its header"),
+               ("  - model_name: gateway-plain-kilo\n" in ready["text"]
+                and ready["text"].count('Authorization: ""') == 3 and to_verify["text"].count('Authorization: ""') == 1,
+                "the Kilo entry is wrong, or another entry lost its header"),
                ('  #     litellm_credential_name: "sambanova-selftest"\n\n  # Not routed to: proposed by the '
                 'drift run on 2026-01-01, its free tier on SambaNova not verified yet.\n'
                 '  # - model_name: sn-two-sambanova\n  #   model_info:\n  #     access_groups: ["LLM", "Public-Data-Only"]\n'
@@ -4266,8 +4298,8 @@ def run_proposal_cases():
 
     gemini = section(body, "### `gemini/gemini-10-pro`")
     samba = section(body, "### `openai/SN-Two`")
-    rough = section(body, "### `openrouter/vendor/rough-cut:free`")
-    unmeasured = section(body, "### `openrouter/vendor/unmeasured:free`")
+    rough = section(ready["body"], "### `openrouter/vendor/rough-cut:free`")
+    unmeasured = section(ready["body"], "### `openrouter/vendor/unmeasured:free`")
     judged("the draft says, for each model, which page to open, what to look for, how to read the catalogue, "
            "what comment to write and what line sets it aside",
            first_wrong(
@@ -4288,23 +4320,30 @@ def run_proposal_cases():
                 "(read 2026-01-01)" in gemini, "the drift-ignore line is missing"),
                ("SECRET" not in body, "a key reached the body"),
                (body.endswith(PROPOSAL_SIGNATURE), "the body is not signed")))
-    judged("an OpenRouter model to verify says which fact is missing, how to get it, and not to check its free tier",
+    judged("a ready chat model a ranking matches only approximately, or knows not at all, is written all the same, said "
+           "not measured, in no checklist and with no line to set it aside",
            first_wrong(
-               ("**Ce qui manque** :" in rough and "rapprochement vers une variante : « Rough Cut (Reasoning) »" in rough
-                and "- [ ] **Rapprochement.** Ouvrir sa fiche sur <https://artificialanalysis.ai/>" in rough,
-                "the approximate match is not said with how to check it: %s" % rough[:900]),
-               ("- Gratuité : lue dans <https://openrouter.ai/api/v1/models>, le 2026-01-01 ; rien à vérifier." in rough
-                and "**Gratuité.**" not in rough and "not free per" not in rough, "its free tier is to check"),
-               ("  - Places suggérées :" in rough, "the places that can be computed are missing"),
-               ("- [ ] **Classement.** Le chercher sur <https://artificialanalysis.ai/>" in unmeasured
-                and "en queue des membres gratuits" in unmeasured
-                and "drift-ignore" not in unmeasured, "the unmeasured model is not said so, or is offered a line to set it aside")))
+               ("**Ce qui manque**" not in rough and "- [ ]" not in rough and "drift-ignore" not in rough,
+                "the approximate match holds a model back: %s" % rough[:900]),
+               ("Classement : intelligence 35.0" in rough and "rapproché par l'identifiant : à vérifier" in rough
+                and "**Non mesuré** : ni Artificial Analysis ni Epoch AI n'a de chiffre sûr pour lui" in rough,
+                "an approximate match is not said not to be a figure: %s" % rough[:900]),
+               ("- Gratuité : lue dans <https://openrouter.ai/api/v1/models>, le 2026-01-01." in rough
+                and "not free per" not in rough, "its free tier is to check"),
+               ("Artificial Analysis : aucune entrée du classement ne s'écrit comme lui." in unmeasured
+                and "Epoch AI : archive non lue à cette exécution." in unmeasured
+                and "**Non mesuré**" in unmeasured and "en queue des membres gratuits" in unmeasured
+                and "drift-ignore" not in unmeasured and "- [ ]" not in unmeasured,
+                "the unmeasured model is not said so: %s" % unmeasured[:900]),
+               ("non mesuré" in ready["routing"].lower() if "routing" in ready else True,
+                "the row of the unmeasured model does not say it")))
     vbody = ready["body"]
     judged("the ready pull request names what it read, places nothing, and says the places are under revision",
            first_wrong(
                ("<https://openrouter.ai/api/v1/models?output_modalities=all>" in vbody, "the catalogue is not named"),
                ("- Gratuité : lue dans <https://openrouter.ai/api/v1/models>, le 2026-01-01." in vbody
-                and "rapprochement sûr." in vbody and "qui ne porte aucune marque de variante" in vbody,
+                and "rapprochement sûr." in vbody and "sans marque de variante entre parenthèses" in vbody
+                and "**non mesuré**" in vbody and "Epoch AI" in vbody,
                 "the facts it holds are not said"),
                ("**suggestions, calculées sur le classement actuel, qui est en cours de révision**" in vbody
                 and "aucune cascade" in vbody, "the places are not said to be suggestions under revision"),
@@ -4333,11 +4372,10 @@ def run_proposal_cases():
     judged("a model merged, or set aside by drift-ignore, is never proposed again",
            first_wrong(
                (ids(again_proposals["to_verify"]) == [], "merged models came back: %r" % ids(again_proposals["to_verify"])),
-               (ids(again_proposals["ready"]) == [("openrouter", "vendor/fresh:free"),
-                                                  ("kilo", "vendor/gateway-fresh:free")], "the other kind moved"),
-               (ids(aside_proposals["ready"]) == [("kilo", "vendor/gateway-fresh:free")],
+               (ids(again_proposals["ready"]) == ids(ready), "the other kind moved"),
+               (ids(aside_proposals["ready"]) == ids(ready)[1:],
                 "a model set aside came back, or the other one of its kind moved"),
-               (len(aside_proposals["to_verify"]["items"]) == 8, "the other kind moved")))
+               (len(aside_proposals["to_verify"]["items"]) == 5, "the other kind moved")))
 
     # Partial, and unreadable.
     partial, partial_proposals = proposal_run(SELFTEST_TEMPLATE, proposal_answers(),
@@ -4349,8 +4387,10 @@ def run_proposal_cases():
     nothing = propose_additions("model_list: [unclosed\n", unreadable)
     judged("a catalogue not read leaves its kind incomplete, and a file not read proposes nothing",
            first_wrong(
-               (partial_proposals["ready"]["complete"] and not partial_proposals["to_verify"]["complete"],
-                "the completeness is wrong"),
+               (not partial_proposals["ready"]["complete"] and not partial_proposals["to_verify"]["complete"],
+                "a Groq whose key is missing leaves its rate-limits page unread, which the ready pull request needs"),
+               (proposal_run(SELFTEST_TEMPLATE, proposal_answers(), dict(RANKING_KEYS, MODEL_DRIFT_GEMINI_API_KEY=""))[1][
+                   "ready"]["complete"], "a provider whose free tier is no page's leaves the ready kind incomplete"),
                (("groq", "vendor/quick") not in ids(partial_proposals["to_verify"]), "an unread model was proposed"),
                (not failed_proposals["ready"]["complete"] and failed_proposals["to_verify"]["complete"],
                 "a ranking that failed leaves the ready pull request complete"),
@@ -4372,16 +4412,16 @@ def run_proposal_cases():
     ranked_proposals = propose_additions(RANKING_TEMPLATE, ranked)
     vbody = ranked_proposals["ready"]["body"]
     fresh = section(vbody, "### `openrouter/vendor/fresh-model:free`")
-    mystery = section(ranked_proposals["to_verify"]["body"], "### `openrouter/vendor/mystery-thing:free`")
-    judged("a model matched for certain is ready with its places, an unmeasured one is to verify and not placed",
+    mystery = section(vbody, "### `openrouter/vendor/mystery-thing:free`")
+    judged("a model matched for certain is ready with its places, an unmeasured one is ready too, said not measured and not placed",
            first_wrong(
                ("- Classement : intelligence 55.0, code 70.0, vitesse 250.0" in fresh
                 and "rapprochement sûr" in fresh, "the figures are missing: %s" % fresh[:600]),
                ("  - `flash` : avant `groq-mid`" in fresh and "  - `code` : avant `gem-top`" in fresh,
                 "the places are missing"),
                ("drift-ignore" not in fresh, "a measured model is offered a line to set it aside"),
-               ("**Non placé**, faute de mesure : aucune entrée du classement ne s'écrit comme lui" in mystery
-                and "en queue des membres gratuits" in mystery
+               ("Artificial Analysis : aucune entrée du classement ne s'écrit comme lui" in mystery
+                and "**Non mesuré**" in mystery and "en queue des membres gratuits" in mystery
                 and "drift-ignore: openrouter/vendor/mystery-thing:free" not in mystery,
                 "the unmeasured model is placed, or offered a line to set it aside: %s" % mystery[:600]),
                ("**approximatif**" in vbody, "the caveat of the matching is missing"),
@@ -4529,11 +4569,13 @@ def run_proposal_cases():
                             openrouter_extra=[("vendor/blank-model:free", "Vendor: Blank Model (free)")])
     blanked = run_online(RANKING_TEMPLATE, RANKING_KEYS, canned_opener(blank, []), "2026-01-01")
     blank_proposals = propose_additions(RANKING_TEMPLATE, blanked)
-    blank_body = blank_proposals["to_verify"]["body"]
-    judged("a model the ranking knows with no figure is to verify, not placed by a figure, and is never offered a line to set it aside",
+    blank_body = blank_proposals["ready"]["body"]
+    judged("a model the ranking knows with no figure is ready all the same, not placed by a figure, said not measured, and never offered a line to set it aside",
            first_wrong(
-               (blank_proposals["ready"]["items"] == [], "a model with no figure is ready"),
-               ("**Non placé**, faute de mesure : le classement le connaît, sans aucun chiffre" in blank_body
+               (len(blank_proposals["ready"]["items"]) == 1 and blank_proposals["ready"]["items"][0].get("unmeasured")
+                and blank_proposals["to_verify"]["items"] == [], "a model with no figure is held back"),
+               ("Artificial Analysis : le classement le connaît, sans aucun chiffre" in blank_body
+                and "**Non mesuré**" in blank_body
                 and "drift-ignore: openrouter/vendor/blank-model:free" not in blank_body, "it was placed, or offered a line to set it aside"),
                ("Aucune dérive." in render_summary(blanked, "selftest"),
                 "a summary whose only news is proposed does not say there is no drift")))
@@ -4546,14 +4588,15 @@ def run_proposal_cases():
     twinned = run_online(RANKING_TEMPLATE, RANKING_KEYS, canned_opener(twins, []), "2026-01-01")
     twin_proposals = propose_additions(RANKING_TEMPLATE, twinned)
     unread = section(unranked_proposals["to_verify"]["body"], "### `openrouter/vendor/fresh:free`")
-    judged("a match by name after the id found two entries is not certain; an unread ranking is said so",
+    judged("a match by name after the id found two entries is not a figure; an unread ranking is said so",
            first_wrong(
-               (twin_proposals["ready"]["items"] == [] and len(twin_proposals["to_verify"]["items"]) == 1
-                and "rapprochement par le nom seulement" in twin_proposals["to_verify"]["body"]
-                and "rapproché par le nom : à vérifier" in twin_proposals["to_verify"]["body"],
-                "a match by name made a model ready"),
-               ("**Non placé** : le classement d'Artificial Analysis n'a pas été lu" in unread
-                and "en queue des membres gratuits" in unread
+               (len(twin_proposals["ready"]["items"]) == 1 and twin_proposals["ready"]["items"][0].get("unmeasured")
+                and twin_proposals["to_verify"]["items"] == []
+                and "rapproché par le nom : à vérifier" in twin_proposals["ready"]["body"]
+                and "**Non mesuré**" in twin_proposals["ready"]["body"],
+                "a match by name is a figure"),
+               ("**Non placé** : ni Artificial Analysis ni Epoch AI n'a été lu" in unread
+                and "- [ ] **Classement.**" in unread and "en queue des membres gratuits" in unread
                 and "drift-ignore: openrouter/vendor/fresh:free" not in unread,
                 "an unread ranking is not said, or the model is offered a line to set it aside: %s" % unread[:600])))
     # What "certain" means, case by case: the same model spelt with other punctuation, by its slug or by
@@ -4573,24 +4616,15 @@ def run_proposal_cases():
                           ("vendor/mid-paren:free", "Vendor: Mid Paren (free)")])
     certain_result = run_online(RANKING_TEMPLATE, RANKING_KEYS, canned_opener(certainty, []), "2026-01-01")
     certain_proposals = propose_additions(RANKING_TEMPLATE, certain_result)
-    reasons = {finding["id"]: [sentence for _, sentence in finding.get("missing", [])]
-               for report in certain_result["providers"] for finding in report["findings"] if finding["kind"] == "new"}
-    judged("a match is certain on punctuation, by slug or by name, and only on one entry with no variant",
+    unmeasured_ids = {item["id"] for item in certain_proposals["ready"]["items"] if item.get("unmeasured")}
+    cutter = section(certain_proposals["ready"]["body"], "### `openrouter/vendor/cutter:free`")
+    judged("a figure is sure on punctuation, by slug or by name, and only on one entry with no variant; every other is ready, not measured",
            first_wrong(
-               (ids(certain_proposals["ready"]) == [("openrouter", "liquid/lfm-3-1.7b:free"),
-                                                    ("openrouter", "vendor/mid-paren:free"),
-                                                    ("openrouter", "vendor/nova-lite:free")],
+               (len(ids(certain_proposals["ready"])) == 6 and certain_proposals["to_verify"]["items"] == [],
                 "ready: %r" % ids(certain_proposals["ready"])),
-               (any("rapprochement ambigu" in reason for reason in reasons["vendor/dup_model:free"])
-                and "- [ ] **Rapprochement.**" in section(certain_proposals["to_verify"]["body"],
-                                                          "### `openrouter/vendor/dup_model:free`"),
-                "two entries that spell alike: %r" % reasons["vendor/dup_model:free"]),
-               (any("aucune entrée du classement" in reason for reason in reasons["liquid/lfm-3-1.8b:free"]),
-                "a digit apart: %r" % reasons["liquid/lfm-3-1.8b:free"]),
-               (any("rapprochement vers une variante : « Cutter (Max) »" in reason
-                    for reason in reasons["vendor/cutter:free"]), "a variant: %r" % reasons["vendor/cutter:free"]),
-               ("rapproché par l'identifiant : à vérifier" in section(certain_proposals["to_verify"]["body"],
-                                                                      "### `openrouter/vendor/cutter:free`"),
+               (unmeasured_ids == {"liquid/lfm-3-1.8b:free", "vendor/dup_model:free", "vendor/cutter:free"},
+                "the models not measured are %r" % sorted(unmeasured_ids)),
+               ("rapproché par l'identifiant : à vérifier" in cutter and "**Non mesuré**" in cutter,
                 "a variant's figures are said to come from a certain match")))
     commented_only = ADDITIONS_TEMPLATE.replace(
         "  - model_name: free-one\n    litellm_params:\n      model: openrouter/vendor/one:free\n"
@@ -4703,7 +4737,7 @@ def run_proposal_cases():
     judged("each provider listed to verify has what to look for, and each command quotes nothing it should not",
            first_wrong(
                (set(FREE_TIER_CHECKS) == set(PRICING_PAGES), "FREE_TIER_CHECKS and PRICING_PAGES differ"),
-               (set(FREE_CATALOGUES) == FREE_READABLE, "FREE_CATALOGUES and FREE_READABLE differ"),
+               (set(FREE_CATALOGUES) == FREE_READABLE | FREE_LISTED, "FREE_CATALOGUES, FREE_READABLE and FREE_LISTED differ"),
                (set(FREE_READINGS) == set(FREE_CATALOGUES), "FREE_READINGS and FREE_CATALOGUES differ"),
                (set(FREE_SUFFIX) <= set(FREE_CATALOGUES), "FREE_SUFFIX names a provider that states no free tier"),
                (set(PROVIDER_LABELS) == set(NAME_SUFFIXES) == set(PROVIDER_NAMES),
@@ -4930,8 +4964,9 @@ def run_usage_cases():
                 "the body does not say the mode and the group of a transcription model"),
                ("`model_info.mode: image_generation`, groupe d'accès `Images`" in body,
                 "the body does not say the mode and the group of an image model"),
-               ("la passerelle n'a ni routeur, ni groupe de clés, ni client pour le type `image`" in body,
-                "the body does not say the gateway has nothing for an image model"),
+               ("le fichier ne sert encore l'usage `image` par aucune entrée de OpenRouter" in body
+                and "n'a ni routeur, ni groupe de clés, ni client" not in body,
+                "the body does not say the file has no route for an image model, or still holds back a kind with no router"),
                ("Place laissée à une personne" in body and "`Auto-STT`" in body,
                 "the body does not leave the place in the router of a transcription model to a person"),
                ("Aucun routeur** : un modèle d'embeddings" in body, "the body does not say embeddings are in no router"),
@@ -5000,6 +5035,240 @@ def run_usage_cases():
         judged("a %s model of %s is refused: the router of its mode does not route to it" % (usage, provider),
                None if refused and "is not one of the providers of the" in refused else "answer: %r" % refused)
     return failures
+
+
+GROQ_ROWS = (("vendor/guard-9", "30", "14.4K", "15K", "500K", "-", "-"),
+             ("whisper-9", "20", "2K", "-", "-", "7.2K", "28.8K"),
+             ("vendor/chat-9", "30", "1K", "8K", "200K", "-", "-"))
+GROQ_PAGE_TEMPLATE = SELFTEST_TEMPLATE.replace("\nrouter_settings:", """
+  - model_name: guard-groq
+    model_info:
+      mode: moderation
+      access_groups: ["Moderation", "Public-Data-Only"]
+    litellm_params:
+      model: groq/vendor/guard-8
+      litellm_credential_name: "groq-selftest"
+
+  - model_name: hear-groq
+    model_info:
+      mode: audio_transcription
+      access_groups: ["STT", "Public-Data-Only"]
+    litellm_params:
+      model: groq/whisper-8
+      litellm_credential_name: "groq-selftest"
+
+router_settings:""", 1)
+ROUTING_WITH_FIGURES = """\
+# Routage
+
+### `Auto-Flash-Lite`
+
+| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `gem-one` | Gemini | au jeton | défaut du fournisseur | 12,0 | 4,0 s | une raison |
+
+## Après
+"""
+
+
+def groq_run(rows=GROQ_ROWS, page=None, extra=()):
+    """A run of GROQ_PAGE_TEMPLATE whose Groq catalogue lists the models of the page's rows, the Developer plan's one
+    and the ones of "extra", and whose rate-limits page is the one given or the Free plan's table of "rows"."""
+    answers = answers_listing(GROQ_PAGE_TEMPLATE)
+    answers["groq"]["data"] += [{"id": row[0], "active": True} for row in rows] + [
+        {"id": identifier, "active": True} for identifier in extra]
+    answers["groq_page"] = groq_page(rows) if page is None else page
+    result = run_online(GROQ_PAGE_TEMPLATE, SELFTEST_KEYS, canned_opener(answers, []), "2026-01-01")
+    return result, propose_additions(GROQ_PAGE_TEMPLATE, result)
+
+
+def run_free_page_cases():
+    """What a provider's own page says of its free tier, and what the run does without a figure: Groq's rate-limits
+    page read for the models of its Free plan and their limits, a page that cannot be read leaving the models to
+    verify, a kind with no router written all the same, called by name, and a chat model placed by a figure of
+    Epoch AI alone or by none."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    def ids(part):
+        return [(item["provider"], item["id"]) for item in part["items"]]
+
+    # The page itself.
+    read = drift.read_groq_page(groq_page(GROQ_ROWS))
+    judged("Groq's rate-limits page is read for the models of its Free plan and their limits, and for nothing it quotes "
+           "or the Developer plan lists",
+           first_wrong(
+               (read == {"vendor/guard-9": {"rpm": 30, "rpd": 14400, "tpm": 15000, "tpd": 500000},
+                         "whisper-9": {"rpm": 20, "rpd": 2000},
+                         "vendor/chat-9": {"rpm": 30, "rpd": 1000, "tpm": 8000, "tpd": 200000}}, "read %r" % read),
+               ("vendor/groq-selftest-dev-only" not in read and "vendor/groq-text" not in read
+                and "vendor/groq-markup" not in read, "a model of another table, a text or the markup was read"),
+               ([drift.groq_count(cell) for cell in ("1.2K", "14.4K", "4M", "-", "", "0", "12x", "1e3", " 7 ")]
+                == [1200, 14400, 4000000, None, None, None, None, None, 7], "the counts")))
+    for label, page, why in (
+            ("a page with no such table", groq_page(GROQ_ROWS, key="rows"), '"freeRows" table'),
+            ("a page that is no text of chunks", "<html>nothing here</html>", '"freeRows" table'),
+            ("an empty table", groq_page(()), "lists no model"),
+            ("a repeated model", groq_page(GROQ_ROWS + GROQ_ROWS[:1]), "repeats a model"),
+            ("a row of another shape", groq_page(GROQ_ROWS + (("vendor/short", "1"),)), "not of the shape"),
+            ("a model that is no id", groq_page(GROQ_ROWS + (("vendor//a", "1", "1", "1", "1", "-", "-"),)), "not of the shape")):
+        try:
+            drift.read_groq_page(page)
+            judged("%s is not one this check reads" % label, "it was read")
+        except FetchError as error:
+            judged("%s is not one this check reads" % label, None if why in str(error) else "refused for %r" % str(error))
+
+    # A model of the Free plan is free, with its limits; one the API lists and the page does not is not.
+    result, proposals = groq_run(extra=("vendor/dev-only-9",))
+    ready, to_verify = proposals["ready"], proposals["to_verify"]
+    findings = {finding["id"]: finding for report in result["providers"] if report["name"] == "groq"
+                for finding in report["findings"] if finding["kind"] == "new"}
+    items = {item["id"]: item for item in ready["items"]}
+    moderation = items.get("vendor/guard-9", {})
+    text = ready.get("text", "")
+    entry = "  - model_name: guard-9-groq\n" if "  - model_name: guard-9-groq\n" in text else ""
+    written = text.split(entry, 1)[1].split("\n\n", 1)[0] if entry else ""
+    judged("a Groq model its Free plan lists is free and ready, written with the limits of its row, after its credential, "
+           "in the order its entries write them",
+           first_wrong(
+               (findings["vendor/guard-9"]["free"] and findings["vendor/guard-9"]["limits"] == {
+                   "rpm": 30, "rpd": 14400, "tpm": 15000, "tpd": 500000}, "the finding: %r" % findings["vendor/guard-9"]),
+               (ids(ready) == [("groq", "vendor/guard-9"), ("groq", "whisper-9")], "ready: %r" % ids(ready)),
+               (moderation.get("limits") == {"rpm": 30, "rpd": 14400, "tpm": 15000, "tpd": 500000}
+                and items["whisper-9"]["limits"] == {"rpm": 20, "rpd": 2000}, "the items: %r" % ready["items"]),
+               ('      litellm_credential_name: "groq-selftest"\n      rpm: 30\n      tpm: 15000\n      rpd: 14400\n'
+                '      tpd: 500000' in written, "the limits are not written after the credential: %s" % written),
+               ('# Proposed by the drift run on 2026-01-01: listed free by "console.groq.com/docs/rate-limits" that day.'
+                in text, "the comment does not cite the page"),
+               ("chez Groq, <https://console.groq.com/docs/rate-limits>" in ready["body"], "the body does not name the page"),
+               (addition_problem(GROQ_PAGE_TEMPLATE, text, ready["items"]) is None,
+                "it does not read back: %s" % addition_problem(GROQ_PAGE_TEMPLATE, text, ready["items"]))))
+    judged("a Groq model its Free plan does not list is to verify, with its free tier the thing that is missing",
+           first_wrong(
+               (not findings["vendor/dev-only-9"]["free"], "a model of no Free plan is free"),
+               (("groq", "vendor/dev-only-9") in ids(to_verify) and ("groq", "vendor/dev-only-9") not in ids(ready),
+                "to verify: %r" % ids(to_verify)),
+               ("free" in [what for what, _ in findings["vendor/dev-only-9"]["missing"]],
+                "the free tier is not what is missing"),
+               ("sa gratuité se lit sur la page de Groq, qui ne le liste pas gratuit"
+                in findings["vendor/dev-only-9"]["missing"][0][1], "the sentence is %r" % findings["vendor/dev-only-9"]["missing"])))
+
+    # A model of a kind with no router, free and callable, is written in its own mode, in no cascade, called by name.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("check_compose_template", Path(__file__).with_name("check_compose_template.py"))
+    compose = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(compose)
+    judged("a moderation model free and callable is ready: written in its mode and its group, in no cascade and behind "
+           "no alias, called by name, where the template holds no declaration of a kind no router judges",
+           first_wrong(
+               ("      mode: moderation\n      access_groups: [\"Moderation\", \"Public-Data-Only\"]" in written,
+                "the mode and the group: %s" % written),
+               ("guard-9-groq" not in text.split("\nrouter_settings:")[1], "it is in a cascade"),
+               (findings["vendor/guard-9"]["usage"] == "moderation" and not findings["vendor/guard-9"]["missing"],
+                "something is missing of it: %r" % findings["vendor/guard-9"]["missing"]),
+               ("Aucun routeur" in ready["body"] and "appelé par son nom" in ready["body"].replace("s'appelle", "appelé")
+                or "s'appelle par son nom, hors de toute cascade" in ready["body"],
+                "the body does not say it is called by name, in no cascade"),
+               ("moderation" in compose.LITELLM_UNROUTED_MODES, "check_compose_template.py judges the mode")))
+
+    # A page that cannot be read: the models fall back to the models to verify, never to free.
+    for label, page in (("an HTTP error", http_error(503)), ("a page that is not the table", b"<html>moved</html>")):
+        result, proposals = groq_run(page=page)
+        report = next(report for report in result["providers"] if report["name"] == "groq")
+        guard = next(finding for finding in report["findings"] if finding["id"] == "vendor/guard-9")
+        judged("a rate-limits page that is %s is the provider's error, and its models are to verify, never free" % label,
+               first_wrong(
+                   (report["status"] == "error" and "its rate-limits page" in report["error"], "status %r" % report["status"]),
+                   (guard["free"] is False and "limits" not in guard, "a model was free: %r" % guard),
+                   (ids(proposals["ready"]) == [] and ("groq", "vendor/guard-9") in ids(proposals["to_verify"]),
+                    "ready %r, to verify %r" % (ids(proposals["ready"]), ids(proposals["to_verify"]))),
+                   (not proposals["ready"]["complete"], "the ready kind is closed over an unread page")))
+
+    # A chat model is placed by a figure of Epoch AI alone, or by none, and is held back by neither.
+    def chat_run(epoch, keys=RANKING_KEYS):
+        answers = answers_listing(SELFTEST_TEMPLATE)
+        answers["openrouter"]["data"] += [openrouter_model("vendor/epoch-only:free"), openrouter_model("vendor/none-at-all:free")]
+        answers["rankings"] = ranking_page(ranking_model("other", "Other", 10, 10, 10, 0.0))
+        result = run_online(SELFTEST_TEMPLATE, keys, canned_opener(answers, []), "2026-01-01")
+        if epoch is not None:
+            result["epoch"] = epoch
+        return result, propose_additions(SELFTEST_TEMPLATE, result)
+
+    archive = {"status": "read", "date": "2026-01-01", "files": {}, "skipped": {}, "eci": {"Epoch Only": 140.0, "Twin A": 1.0,
+                                                                                         "Twin-A": 2.0}}
+    result, proposals = chat_run(archive)
+    ready = proposals["ready"]
+    flagged = {item["id"]: item.get("unmeasured", False) for item in ready["items"]}
+    only = ready["body"].split("### `openrouter/vendor/epoch-only:free`")[1].split("\n### ")[0] if ready["items"] else ""
+    judged("a chat model only Epoch AI measures is ready, placed by that figure and not marked unmeasured; one nothing "
+           "measures is ready too, marked, at the tail of the free members",
+           first_wrong(
+               (ids(ready) == [("openrouter", "vendor/epoch-only:free"), ("openrouter", "vendor/none-at-all:free")]
+                and proposals["to_verify"]["items"] == [], "ready %r" % ids(ready)),
+               (flagged == {"vendor/epoch-only:free": False, "vendor/none-at-all:free": True}, "marked %r" % flagged),
+               ("Epoch AI : indice de capacités 140.0, d'après « Epoch Only »" in only and "**Non mesuré**" not in only
+                and "Artificial Analysis : aucune entrée du classement ne s'écrit comme lui." in only,
+                "the figures of the model: %s" % only),
+               ("**Non mesuré**" in ready["body"].split("### `openrouter/vendor/none-at-all:free`")[1],
+                "the other is not said not measured")))
+    twins = drift.epoch_figure(archive, "vendor/twin-a:free")
+    judged("an entry of Epoch AI is a figure only when it is the one entry that spells like the id",
+           first_wrong((twins is None, "two entries that spell alike are a figure: %r" % twins),
+                       (drift.epoch_figure(archive, "vendor/epoch-only:free") == {"name": "Epoch Only", "eci": 140.0},
+                        "the one that spells alike is not"),
+                       (drift.epoch_figure(archive, "vendor/epoch:free") is None, "a longer name is a figure"),
+                       (drift.epoch_figure({"status": "error", "eci": archive["eci"]}, "vendor/epoch-only:free") is None,
+                        "an archive not read is a figure"),
+                       (drift.epoch_figure(archive, "vendor/ab") is None, "a spelling too short is a figure")))
+    result, proposals = chat_run(archive, SELFTEST_KEYS)
+    judged("with Epoch AI read and no key for the ranking, a chat model is ready all the same",
+           first_wrong((ids(proposals["ready"]) == [("openrouter", "vendor/epoch-only:free"),
+                                                    ("openrouter", "vendor/none-at-all:free")], "ready %r" % ids(proposals["ready"])),
+                       (proposals["ready"]["complete"], "the kind is incomplete")))
+    result, proposals = chat_run(None, SELFTEST_KEYS)
+    judged("with neither source read, a chat model is to verify, \"not measured\" saying nothing then",
+           first_wrong((ids(proposals["ready"]) == [] and len(proposals["to_verify"]["items"]) == 2, "ready %r" % ids(proposals["ready"])),
+                       ([what for report in result["providers"] for finding in report["findings"]
+                         if finding["id"] == "vendor/epoch-only:free" for what, _ in finding["missing"]] == ["ranking"],
+                        "what is missing")))
+
+    # The row of a ready model in docs/ROUTING.md says what is known, and "not measured" where no figure is.
+    cascaded = ADDITIONS_TEMPLATE.replace("    - flash:\n", "    - Auto-Flash-Lite:\n")
+    chosen = [{"provider": "openrouter", "id": "vendor/tail:free", "name": "tail-free", "unmeasured": True},
+              {"provider": "gemini", "id": "gem-tail", "name": "gem-tail"}]
+    rows = {}
+    for kind in ("ready", "to_verify"):
+        made, why = drift.addition_companions(ROUTING_WITH_FIGURES, COMPANION_COMPOSE, cascaded,
+                                              [dict(each) for each in chosen], kind)
+        rows[kind] = [line for line in (made or {}).get("routing", "").split("\n") if "tail" in line and line.startswith("|")]
+        if why:
+            rows[kind] = [why]
+    judged("the row of a ready model says its free tier is read and no level is set, and 'non mesuré' where no ranking "
+           "measures it; the row of one to verify still says 'à compléter'",
+           first_wrong(
+               (rows["ready"] == [
+                   "| 2 | `tail-free` | OpenRouter | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
+                   "non fixé : la veille ne règle aucun niveau | non mesuré | non mesuré | %s |" % drift.ROUTING_UNMEASURED_REASON,
+                   "| 3 | `gem-tail` | Gemini | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
+                   "non fixé : la veille ne règle aucun niveau | voir la pull request | voir la pull request | %s |"
+                   % drift.READY_ROW_CELLS["Raison"]], "ready rows: %r" % rows["ready"]),
+               (rows["to_verify"] == [
+                   "| 2 | `tail-free` | OpenRouter | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
+                   % drift.ROUTING_REASON,
+                   "| 3 | `gem-tail` | Gemini | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
+                   % drift.ROUTING_REASON], "rows to verify: %r" % rows["to_verify"])))
+    return failures
+
 
 
 def run_specialised_usage_cases():
@@ -5202,10 +5471,12 @@ def run_carried_cases():
     def news(answers, fresh=True):
         """"answers" with a model free again (paid-one), an announced retirement (free-one) and, unless
         "fresh" is false, the one model the run knows everything of."""
+        readied = {"vendor/fresh:free", "vendor/rough-cut:free", "vendor/unmeasured:free", "vendor/gateway-fresh:free",
+                   "vendor/gateway-plain"}
         listing = [openrouter_model("vendor/one:free", expiration="2026-02-01") if model["id"] == "vendor/one:free"
                    else model for model in answers["openrouter"]["data"]
-                   if fresh or model["id"] != "vendor/fresh:free"]
-        kilo = [model for model in answers["kilo"]["data"] if fresh or model["id"] != "vendor/gateway-fresh:free"]
+                   if fresh or model["id"] not in readied]
+        kilo = [model for model in answers["kilo"]["data"] if fresh or model["id"] not in readied]
         return dict(answers, openrouter={"data": listing + [openrouter_model("vendor/paid-one:free")]},
                     kilo={"data": kilo})
 
@@ -5323,7 +5594,11 @@ def run_proposal_command_line_cases():
              and sorted(data) == ["date", "ready", "to_verify"]
              and data["ready"] == {"complete": True, "items": [
                  {"provider": "openrouter", "id": "vendor/fresh:free", "name": "fresh-free"},
-                 {"provider": "kilo", "id": "vendor/gateway-fresh:free", "name": "gateway-fresh-kilo"}]}
+                 {"provider": "openrouter", "id": "vendor/rough-cut:free", "name": "rough-cut-free", "unmeasured": True},
+                 {"provider": "openrouter", "id": "vendor/unmeasured:free", "name": "unmeasured-free",
+                  "unmeasured": True},
+                 {"provider": "kilo", "id": "vendor/gateway-fresh:free", "name": "gateway-fresh-kilo"},
+                 {"provider": "kilo", "id": "vendor/gateway-plain", "name": "gateway-plain-kilo", "unmeasured": True}]}
              and Path(config).read_text(encoding="utf-8") == SELFTEST_TEMPLATE),
             ("--unreadable is an empty file when every catalogue was read, whatever drifted", unread() == ""),
         ]
@@ -7621,8 +7896,9 @@ def run_epoch_cases():
                            (status_bad == status and status_boom == status, "the status moved")))
         status_off, _, body_off, asked_off = run(online, run_archive, environment=SELFTEST_KEYS)
         status_other, _, body_other, asked_other = run(["--online", "--config", config, "--summary", summary], run_archive)
-        judged("the archive is not read where there is no section to use it: without the ranking, or with another template and no contracts",
-               first_wrong((asked_off == [] and asked_other == [], "asked: %r %r" % (asked_off, asked_other)),
+        judged("the archive is read where the contracts are, even without the ranking, since a figure of Epoch AI alone makes "
+               "a new model ready, and not with another template and no contracts, where there is no section to use it",
+               first_wrong((asked_off == [EPOCH_URL] and asked_other == [], "asked: %r %r" % (asked_off, asked_other)),
                            ("## Contrats par routeur" not in body_off and "## Contrats par routeur" not in body_other, "a section without its inputs")))
 
         def refusing(url, headers, limit=None):
@@ -8708,13 +8984,14 @@ def run_coverage_cases():
     answers["rankings"] = ranking_page(ranking_model("req-fresh", "Req Fresh", 40, 30, 200, 0.0))
     result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, RANKING_KEYS)
     ready = proposals["ready"]
-    judged("a free Requesty model the ranking matches for certain is ready, one it does not know is to verify, "
-           "and the entries are modelled on Requesty's own, base and key included, and read back",
+    judged("a free Requesty model the ranking matches for certain is ready, and so is one it does not know, marked not "
+           "measured, and the entries are modelled on Requesty's own, base and key included, and read back",
            first_wrong(
-               ([(item["provider"], item["id"]) for item in ready["items"]] == [("requesty", "vendor/req-fresh")],
+               ([(item["provider"], item["id"]) for item in ready["items"]]
+                == [("requesty", "vendor/req-fresh"), ("requesty", "vendor/req-unranked")]
+                and [item.get("unmeasured", False) for item in ready["items"]] == [False, True],
                 "ready %r" % ready["items"]),
-               ([(item["provider"], item["id"]) for item in proposals["to_verify"]["items"]]
-                == [("requesty", "vendor/req-unranked")], "to verify %r" % proposals["to_verify"]["items"]),
+               (proposals["to_verify"]["items"] == [], "to verify %r" % proposals["to_verify"]["items"]),
                ('  # Proposed by the drift run on 2026-01-01: listed free by "router.eu.requesty.ai/v1/models" that day.\n'
                 '  - model_name: req-fresh-requesty\n    model_info:\n      access_groups: ["LLM", "Public-Data-Only"]\n    litellm_params:\n'
                 '      model: openai/vendor/req-fresh\n      max_retries: 0\n      api_base: "https://router.eu.requesty.ai/v1"\n'
@@ -9289,16 +9566,14 @@ def incomplete_catalogue_cases():
             return "Z AI findings are %r" % found
         if new_text != INCOMPLETE_ACTIVE_TEMPLATE:
             return "the file was changed"
-        if "zai/glm-7-flash: to examine" not in report:
-            return "the model only the pricing page names is not offered: %s" % report
+        if "zai/glm-7-flash: free" not in report or "zai/glm-9-paid: to examine" not in report:
+            return "the model only the pricing page names is not offered, or not as free: %s" % report
         if summary.count("listed free on its pricing page") != 2 or "`glm-9-paid`" in summary.split(
                 "listed free on its pricing page")[0].rsplit("\n", 1)[-1]:
             return "the pricing page's label is not carried by exactly the models it names"
-        if "## Nouveaux modèles gratuits" in summary:
-            return "a model read on the pricing page was claimed free by the API"
         return None
-    cases.append(("the free models Z AI's pricing page tables are offered as NEW, the list's own and the ones "
-                  "it omits, to examine, never claimed free by the API",
+    cases.append(("the free models Z AI's pricing page tables are offered as NEW, free, the list's own and the ones "
+                  "it omits, and the one it prices is to examine",
                   INCOMPLETE_ACTIVE_TEMPLATE, priced, pricing_gives_new, 1))
 
     # The page unreadable: that provider's error, never a deletion.
@@ -10810,6 +11085,7 @@ GROUPS_OF_THE_PARTS = (
     ),
     (
         run_apply_cases,
+        run_free_page_cases,
     ),
     (
         run_contract_cases,

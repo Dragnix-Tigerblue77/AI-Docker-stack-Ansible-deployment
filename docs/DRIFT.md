@@ -249,16 +249,28 @@ branche, et `dependabot-auto-merge.yml`, qui ne reconnaît que les branches des 
 ne fusionne ni l'une ni l'autre (`check_auto_merge_gate.py` joue les deux branches contre lui). Elles se partagent
 les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur :
 
-- **`claude/LiteLLM-model-additions`, les modèles prêts** : ceux dont l'exécution tient toutes les
-  informations qu'un ajout demande -- une gratuité que l'API du fournisseur dit elle-même (aujourd'hui
-  les modèles `:free` d'OpenRouter à 0 $, les modèles `isFree` de Kilo Gateway et les modèles `availableToFreeTier` de la page des modèles de Vercel AI Gateway) et un chiffre du
-  classement d'Artificial Analysis rapproché de façon sûre : la fin de l'identifiant, sans `:free`,
-  s'écrit à la casse et à la ponctuation près comme le slug ou le nom d'une seule entrée du classement,
-  qui ne porte aucune marque de variante entre parenthèses (« (Reasoning) », « (Xhigh) »...). Un modèle
-  qui n'est pas du chat, qu'aucun classement ne mesure, est prêt quand l'API de son fournisseur dit sa
-  gratuité et que le fichier sert déjà cet usage chez le même fournisseur (une entrée du même `mode`),
-  ce qui montre que LiteLLM a la route sous ce préfixe. Un fournisseur dont la gratuité deviendrait
-  lisible dans son API y arriverait sans que la règle change. Y vont aussi, **enregistrés comme payants**, les
+- **`claude/LiteLLM-model-additions`, les modèles prêts** : ceux dont l'exécution tient ce qu'un ajout
+  demande, et rien de plus -- une gratuité que le fournisseur dit lui-même, dans son API ou sur sa page
+  (les modèles `:free` d'OpenRouter à 0 $, les modèles `isFree` de Kilo Gateway, les modèles
+  `availableToFreeTier` de la page des modèles de Vercel AI Gateway, les modèles du tableau du plan gratuit
+  (`freeRows`) de la page des limites de Groq, dont la ligne donne aussi les `rpm`, `tpm`, `rpd` et `tpd` que l'entrée écrit, et
+  les modèles dont la page des prix de Z AI dit « Free » en entrée comme en sortie), et, **hors chat**, une
+  route que le fichier sert déjà chez le même fournisseur (une entrée du même `mode`), ce qui montre que
+  LiteLLM la connaît sous ce préfixe. Un type de modèle que la passerelle n'a aucun routeur pour
+  (image, vidéo, modération, OCR) n'est plus un obstacle : un modèle gratuit qui s'appelle est pris, que l'un
+  de ses clients s'en serve ou non, et son entrée est écrite avec le `mode` de LiteLLM pour ce type et un
+  groupe nommé pour lui, dans aucune cascade, appelée par son nom (aucune déclaration de plus n'est requise
+  d'un type que `check_compose_template.py` ne juge pas). **Pour le chat, aucun chiffre n'est exigé** : un
+  chiffre d'Artificial Analysis rapproché de façon sûre (la fin de l'identifiant, sans `:free`, s'écrit à la casse et à la
+  ponctuation près comme le slug ou le nom d'une seule entrée du classement, sans marque de variante entre
+  parenthèses) **ou** l'indice de capacités d'Epoch AI (le nom d'une seule entrée de l'indice, une fois ramené aux
+  lettres et aux chiffres, est celui de la fin de l'identifiant) le place, les deux étant lus pour chaque modèle et
+  donnés dans le corps. Sans chiffre sûr de l'un ni de l'autre, le modèle est écrit quand même, **non mesuré**, en queue
+  des membres gratuits de sa cascade, et la ligne de `docs/ROUTING.md` le dit (« non mesuré » dans ses cellules d'indice et de délai). Il ne lui manque
+  alors que de ne rien savoir du tout : ni l'un ni l'autre des deux classements n'a été lu à cette exécution. La route
+  qu'une entrée de plus d'un type demande reste ce que le fichier montre, et le script ne demande pas à LiteLLM si elle existe. Un fournisseur dont la gratuité deviendrait
+  lisible dans son API ou sur sa page y arriverait sans que la règle change. Une page qui ne se lit pas est l'erreur de ce
+  fournisseur, et ses modèles reviennent « à vérifier », jamais « gratuits ». Y vont aussi, **enregistrés comme payants**, les
   nouveaux modèles d'un fournisseur dont la ligne de `LITELLM_FREE_API_TIER` (dans `check_compose_template.py`) dit
   que son API n'a pas d'offre gratuite, quand le fichier n'a de lui que des entrées commentées (aujourd'hui Mistral
   et DeepSeek) : la réponse est connue d'avance, donc l'entrée est écrite directement **commentée**, sous une raison
@@ -270,13 +282,12 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   offre gratuite, ses nouveaux modèles sont de nouveau proposés comme les autres. Un fournisseur sans ligne, ou dont
   le fichier a une entrée active, reste proposé « à vérifier » : c'est alors à une personne de répondre ;
 - **`claude/LiteLLM-model-additions-to-verify`, les modèles à vérifier, en brouillon** : tous ceux à qui
-  il manque au moins une de ces informations, quel que soit leur fournisseur -- une gratuité que l'API
-  ne dit pas (tous les fournisseurs autres qu'OpenRouter aujourd'hui), aucun chiffre du classement, un
-  rapprochement approximatif ou ambigu, ou, hors chat, une route que le fichier ne sert encore chez
-  aucune entrée du même fournisseur, ou un type de modèle (image, vidéo, reranking, modération, OCR)
-  pour lequel la passerelle n'a aujourd'hui ni routeur, ni groupe de clés, ni client : son entrée est
-  écrite quand même, avec le `mode` de LiteLLM pour ce type et un groupe nommé pour lui, dans aucune
-  cascade, et la personne la garde ou l'écarte par une ligne `drift-ignore`. Son corps dit, pour chaque
+  il manque au moins une de ces informations, quel que soit leur fournisseur -- une gratuité que ni
+  l'API ni la page du fournisseur ne disent (Gemini, Cerebras, SambaNova, Cloudflare, NVIDIA, OVHcloud, Cent AI,
+  Mistral, DeepSeek, et tout modèle que la page de Groq ou de Z AI ne liste pas), une lecture des deux classements qui a échoué, ou, hors chat, une
+  route que le fichier ne sert encore chez aucune entrée du même fournisseur. L'entrée est écrite quand même, avec le `mode`
+  de LiteLLM pour son type, dans aucune cascade s'il n'a pas de routeur, et la personne la garde ou l'écarte par une
+  ligne `drift-ignore`. Son corps dit, pour chaque
   modèle, ce qui manque et comment l'obtenir : la page de tarifs à ouvrir et ce qu'il faut y chercher,
   l'endroit du classement où le chercher, une commande qui lit le modèle dans le catalogue du
   fournisseur sans rien afficher de secret (celles qui demandent une clé se lancent en root sur la
@@ -515,7 +526,7 @@ d'autres routeurs, en sont exemptés.
 | Cerebras | `api.cerebras.ai/public/v1/models` | aucun | rien |
 | SambaNova | `api.sambanova.ai/v1/models` | aucun | rien |
 | ![Gemini][badge-Gemini] Gemini | `generativelanguage.googleapis.com/v1beta/models` | `MODEL_DRIFT_GEMINI_API_KEY` | rien |
-| ![Groq][badge-Groq] Groq | `api.groq.com/openai/v1/models` | `MODEL_DRIFT_GROQ_API_KEY` | rien |
+| ![Groq][badge-Groq] Groq | `api.groq.com/openai/v1/models`, puis la page des limites `console.groq.com/docs/rate-limits` | `MODEL_DRIFT_GROQ_API_KEY` | rien dans l'API ; la page donne le tableau du plan gratuit (`freeRows`, une ligne `[modèle, rpm, rpd, tpm, tpd, ash, asd]`) : un modèle qui y figure est gratuit, avec ses limites. Le HTML de la page porte son contenu dans les morceaux que Next.js envoie au navigateur, et seul le tableau `freeRows` est lu, jamais le texte autour ni le tableau `devRows` du plan Developer |
 | ![Mistral][badge-Mistral] Mistral | `api.mistral.ai/v1/models` | `MODEL_DRIFT_MISTRAL_API_KEY` | rien |
 | ![DeepSeek][badge-DeepSeek] DeepSeek | `api.deepseek.com/models` | `MODEL_DRIFT_DEEPSEEK_API_KEY` | rien |
 | ![Cloudflare][badge-Cloudflare] Cloudflare Workers AI | `api.cloudflare.com/client/v4/accounts/<compte>/ai/models/search` | `MODEL_DRIFT_CLOUDFLARE_API_KEY` et `MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID` | rien |
@@ -523,7 +534,7 @@ d'autres routeurs, en sont exemptés.
 | ![NVIDIA][badge-NVIDIA] NVIDIA | `integrate.api.nvidia.com/v1/models` | aucun | rien |
 | ![OVHcloud][badge-OVHcloud] OVHcloud | `oai.endpoints.kepler.ai.cloud.ovh.net/v1/models` | aucun | un prix par jeton, qui ne dit rien de l'accès sans clé des entrées : rien |
 | ![Requesty][badge-Requesty] Requesty | `router.eu.requesty.ai/v1/models` | aucun | `input_price` et `output_price` à 0 |
-| ![Zai][badge-Zai] Z AI | `api.z.ai/api/paas/v4/models` | `MODEL_DRIFT_ZAI_API_KEY` | rien |
+| ![Zai][badge-Zai] Z AI | `api.z.ai/api/paas/v4/models`, puis la page des prix `docs.z.ai/guides/overview/pricing.md` | `MODEL_DRIFT_ZAI_API_KEY` | rien dans l'API ; la page dit « Free » en entrée et en sortie pour un modèle gratuit, et ce modèle est alors gratuit |
 | ![Cent AI][badge-Cent_AI] Cent AI | `api.cent-ai.dev/v1/models` | `MODEL_DRIFT_CENT_AI_API_KEY` | rien |
 | ![Aion Labs][badge-Aion_Labs] Aion Labs | `api.aionlabs.ai/v1/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue donne un prix à chaque modèle |
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | `ai-gateway.vercel.sh/v1/models`, puis la page des modèles `vercel.com/ai-gateway/models?freeTier=true` | aucun | `availableToFreeTier` sur la page, jamais dans l'API : le HTML de la page porte le catalogue dans le tableau `models` des morceaux que Next.js envoie au navigateur, un objet par modèle (`copyString`, `type`, `availableToFreeTier`), et seuls les objets de ce tableau comptent. Un modèle que la page ne marque plus gratuit est signalé, jamais supprimé ; un identifiant que la page porte et que l'API ne liste pas (une seconde écriture d'un modèle que l'API liste sous un autre nom, un outil de recherche) n'est pas proposé ; une page qui n'a plus cette forme est une erreur du fournisseur |
