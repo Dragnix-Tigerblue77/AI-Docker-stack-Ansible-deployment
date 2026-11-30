@@ -104,6 +104,7 @@ Ce que ça change, en clair :
 
 - **Quand le compteur est celui d'un modèle**, toutes les entrées de ce modèle chez ce fournisseur le partagent, quel que soit leur niveau de réflexion. Par exemple, les têtes de `Auto-Pro` et de `Auto-Flash` n'ont que 20 requêtes par jour : `gemini-4-hydrogen` et `gemini-4-hydrogen-low` puisent dans les mêmes 20, et `gemini-3-8-flash` et `gemini-3-8-flash-low` dans les mêmes 20 aussi. Les deux Flash-Lite ont 500 requêtes par jour chacun : c'est pourquoi ils ouvrent `Auto-Flash-Lite` et pourquoi les entrées Hydrogen et 3.8 Flash y sont en dernier.
 - **Quand le compteur est celui d'un compte ou d'une adresse IP**, toutes les entrées du fournisseur le partagent, quel que soit le modèle : une fois épuisé, chacune répond par un refus, et la cascade passe au membre suivant.
+- **Une cascade peut contenir plusieurs entrées d'un même compteur.** Elle sert aussi aux pannes, aux modèles retirés et aux modèles indisponibles, et LiteLLM n'a pas de compteur partagé entre entrées : chacune a sa propre pause, donc un compteur épuisé coûte quelques échecs rapides et rien de plus. Retirer les entrées qui partagent un compteur réduirait la résilience pour un gain mince : le mainteneur l'a décidé le 2026-11-30.
 
 ## Les routeurs
 
