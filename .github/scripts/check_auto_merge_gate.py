@@ -1553,7 +1553,7 @@ def scenarios():
     refused("a name that is no name of the file's spelling", with_entries(a_base, ("g0", a_block(FREE_NOTE, a_entry("G1", "gemini/g1")))),
             "neither a line of the base")
     refused("a model that is already an entry", one(a_entry("g1", "gemini/g0")), "is already an entry")
-    refused("an id of another spelling than the file's", one(a_entry("m1", "gemini/a::b")), "not an id under the prefix of the entry it follows")
+    refused("an id of another spelling than the file's", one(a_entry("m1", "gemini/a//b")), "not an id under the prefix of the entry it follows")
     refused("a retry setting the prefix does not call for", one(a_entry("m1", "gemini/m1", retries=True)), "a retry setting the builder does not write")
     refused("a retry setting missing where the prefix calls for it", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
         "k2", "openai/k2", key="kilo", header="", api_base="https://ai-gateway.kilo.ai/api/v1", groups='"LLM", "Public-Data-Only"')))),
