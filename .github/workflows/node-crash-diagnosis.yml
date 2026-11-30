@@ -30,11 +30,8 @@ jobs:
           - label: node 24
             node: "24"
             options: ""
-          - label: node 22
-            node: "22"
-            options: ""
     env:
-      RUNS: "12"
+      RUNS: "2"
       PARALLEL: "4"
       NODE_OPTIONS: ${{ matrix.options }}
     steps:
@@ -72,22 +69,48 @@ jobs:
             done
             echo "pipe read mode $mode: $bad failures out of 100"
           done
-      - name: Run the selftest many times
+      # A "node" ahead of the real one on the PATH keeps the harness and the standard input of every call
+      # that exits non-zero, through "tee" so that the child still reads a pipe, as it does under Python.
+      - name: Run the selftest with the calls recorded
         run: |
-          mkdir -p runs
-          seq 1 "$RUNS" | xargs -P "$PARALLEL" -I{} sh -c \
-            'python3 .github/scripts/check_drift_publish_guard.py --selftest > runs/{}.log 2>&1; echo $? > runs/{}.rc'
-      - name: Count the failures and their messages
+          real=$(command -v node)
+          mkdir -p "$HOME/bin" captured
+          cat > "$HOME/bin/node" <<WRAP
+          #!/usr/bin/env bash
+          f=\$(mktemp -p "$PWD/captured" XXXXXX)
+          printf '%s' "\$2" > "\$f.js"
+          tee "\$f.in" | "$real" "\$@"
+          rc=\${PIPESTATUS[1]}
+          if [ "\$rc" = 0 ]; then rm -f "\$f" "\$f.js" "\$f.in"; else echo "\$rc" > "\$f.rc"; fi
+          exit "\$rc"
+          WRAP
+          chmod +x "$HOME/bin/node"
+          for i in $(seq 1 "$RUNS"); do
+            PATH="$HOME/bin:$PATH" python3 .github/scripts/check_drift_publish_guard.py --selftest > "self$i.log" 2>&1 || true
+          done
+          echo "calls that died: $(ls captured/*.rc 2>/dev/null | wc -l)"
+          cat captured/*.rc 2>/dev/null | sort | uniq -c
+          grep -h -A2 'node failed:' self*.log | grep -v 'node failed:\|^--$' | sort | uniq -c | sort -rn
+      - name: Replay each captured call, as a pipe, as a file, and with a Buffer read
         if: always()
         run: |
-          total=$(ls runs/*.rc | wc -l)
-          failed=$(grep -L '^0$' runs/*.rc | wc -l)
-          echo "runs: $total, failed: $failed"
-          cat runs/*.rc | sort | uniq -c
-          tail -n 15 runs/1.log | cut -c1-300
-          echo "== distinct messages after 'node failed:'"
-          grep -h -A3 'node failed:' runs/*.log | grep -v 'node failed:' | grep -v '^--$' | sort | uniq -c | sort -rn
-          echo "== every failure, whole"
-          for f in runs/*.log; do
-            if ! grep -q '^0$' "${f%.log}.rc"; then echo "--- $f"; grep -B2 -A12 'node failed:' "$f" | cut -c1-400; fi
+          shopt -s nullglob
+          n=0
+          for rc in captured/*.rc; do
+            f=${rc%.rc}; n=$((n+1)); [ "$n" -le 3 ] || break
+            echo "== call $n: exit $(cat "$rc"), input $(stat -c %s "$f.in") bytes, harness $(stat -c %s "$f.js") bytes"
+            js=$(cat "$f.js")
+            js_buf=$(sed "s/readFileSync(0, 'utf8')/readFileSync(0).toString('utf8')/" "$f.js")
+            [ "$js" != "$js_buf" ] && echo "(harness rewritten for the Buffer read)"
+            for mode in pipe file buffer-pipe; do
+              bad=0
+              for i in $(seq 1 40); do
+                case $mode in
+                  pipe) cat "$f.in" | node -e "$js" > /dev/null 2> err.txt || bad=$((bad+1)) ;;
+                  file) node -e "$js" < "$f.in" > /dev/null 2> err.txt || bad=$((bad+1)) ;;
+                  buffer-pipe) cat "$f.in" | node -e "$js_buf" > /dev/null 2> err.txt || bad=$((bad+1)) ;;
+                esac
+              done
+              echo "$mode: $bad failures out of 40; last stderr: $(head -c 120 err.txt)"
+            done
           done
