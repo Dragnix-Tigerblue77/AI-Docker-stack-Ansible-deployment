@@ -525,7 +525,7 @@ aucune page lue n'en parle.
 
 ## Le registre des embeddings et du rerank
 
-Même registre, même lecture que ci-dessus, pages lues le 2026-11-22 et le 2026-11-24. Le rerank est un type de modèle à part (groupe d'accès `Rerank`, mode `rerank`, appelé par son nom comme les modèles de vecteurs, jamais par un routeur) ; rien dans le stack n'appelle aujourd'hui `/rerank`, ni `/embeddings` : ce sont des routes que la passerelle sert, pour les services qui s'y ajouteront. Voyage AI et AxForge, plus bas, en sont les deux sources.
+Même registre, même lecture que ci-dessus, pages lues le 2026-11-22 et le 2026-11-24. Le rerank est un type de modèle à part (groupe d'accès `Rerank`, mode `rerank`, tenu par le routeur `Auto-Rerank` pour les modèles gratuits et appelable par son nom, comme les modèles de vecteurs, qu'aucun routeur ne tient) ; rien dans le stack n'appelle aujourd'hui `/rerank`, ni `/embeddings` : ce sont des routes que la passerelle sert, pour les services qui s'y ajouteront. Voyage AI et AxForge, plus bas, en sont les deux sources.
 
 **Groupe 1 -- utilisés aujourd'hui.**
 

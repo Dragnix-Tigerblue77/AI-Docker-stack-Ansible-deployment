@@ -29,6 +29,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
   - [`Auto-Extraction`](#auto-extraction)
   - [`Auto-Fiction`](#auto-fiction)
   - [`Auto-Paid`](#auto-paid)
+  - [`Auto-Rerank`](#auto-rerank)
 - [Les fournisseurs](#les-fournisseurs)
 - [Les modèles](#les-modèles)
   - [Les scores d'Artificial Analysis et d'Epoch AI](#les-scores-dartificial-analysis-et-depoch-ai)
@@ -138,6 +139,7 @@ Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie le
 | `Auto-Extraction` | Clairic's typed extraction, for "/v1/extraction" | `clairic-cloudflare` |
 | `Auto-Fiction` | The role-play and fiction models of Aion Labs, and only those | `aion-3-5-aion-labs` |
 | `Auto-Paid` | The models paid from a credit, Anthropic's, and only those | `claude-fable-5-2-anthropic` |
+| `Auto-Rerank` | Rerankers, for "/v1/rerank" | `rerank-3-voyage` |
 
 ### `Auto`
 
@@ -512,6 +514,15 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | défaut : high | — |
 | `claude-haiku-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | défaut : medium | — |
 
+### `Auto-Rerank`
+
+
+| Entrée | Fournisseur | Niveau | Remarque |
+| --- | --- | --- | --- |
+| `rerank-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | — | tête, appelée par l'alias |
+| `rerank-3-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | — | — |
+| `bge-reranker-v2-m3-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
+
 [↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
 ## Les fournisseurs
@@ -597,12 +608,12 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Voyage_AI_API_key`
-- Routeurs où il figure : —
+- Routeurs où il figure : `Auto-Rerank`
 
 ### ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_AxForge_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code`, `Auto-Rerank`
 
 ### ![Kilo](https://img.shields.io/badge/Kilo-FFDD00) Kilo
 
@@ -787,7 +798,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 500 000 | 65 536 | — | — | — |
 | `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 262 144 | 65 536 | — | — | — |
 | `qwen3-embed-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
-| `bge-reranker-v2-m3-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | `rerank` | `Rerank`, `Private-Data` | — | — | — | — | — | — | — |
+| `bge-reranker-v2-m3-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | `rerank` | `Rerank`, `Private-Data` | `Auto-Rerank` | — | — | — | — | — | — |
 | `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) Aion Labs | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 32 768 | 32 768 | — | — | — |
@@ -803,8 +814,8 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `voyage-multimodal-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `voyage-code-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `voyage-multilingual-2-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `rerank-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `rerank-3-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `rerank-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | `Auto-Rerank` | — | — | — | — | — | — |
+| `rerank-3-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | `Auto-Rerank` | — | — | — | — | — | — |
 | `rerank-2-5-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `rerank-2-5-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `rerank-2-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | `rerank` | `Rerank`, `Public-Data-Only` | — | — | — | — | — | — | — |

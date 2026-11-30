@@ -4966,7 +4966,7 @@ def run_usage_cases():
                 "has none for"),
                ({drift.USAGE_MODES[usage] for usage in drift.USAGE_MODES if usage not in drift.SERVED_USAGES}
                 == compose.LITELLM_UNROUTED_MODES, "the kinds with no router are not LITELLM_UNROUTED_MODES"),
-               ({router: {provider.lower() for provider in providers}
+               ({router: {provider.lower().replace("_", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_MEDIA_ROUTERS.items()}
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router not in compose.LITELLM_KEPT_APART_ROUTERS},
@@ -4976,7 +4976,7 @@ def run_usage_cases():
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router in compose.LITELLM_KEPT_APART_ROUTERS},
                 "ROUTER_PROVIDERS is not LITELLM_KEPT_APART_ROUTERS"),
-               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction")}
+               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank")}
                 == {router: mode for router, (_, mode) in compose.LITELLM_MEDIA_ROUTERS.items()},
                 "ROUTER_OF_USAGE does not send each mode to its router")))
 

@@ -2015,11 +2015,31 @@ LITELLM_ACCESS_GROUPS = {"audio_transcription": "STT", "audio_speech": "TTS", "e
                          "moderation": "Moderation", "ocr": "OCR"}
 # The modes of the kinds of model the gateway has no router for: an entry of one is reached by its own name and
 # is in no cascade, whichever it is, since a text request sent to it can only fail.
-LITELLM_UNROUTED_MODES = frozenset({"image_generation", "video_generation", "rerank", "moderation", "ocr"})
+LITELLM_UNROUTED_MODES = frozenset({"image_generation", "video_generation", "moderation", "ocr"})
 # The modes whose output is only comparable with the same model's: the vectors of two embedding models are in two
-# spaces, and the scores of two rerankers are on two scales, so an entry of either is reached by its own name
-# alone, in no cascade and behind no alias.
-LITELLM_OWN_NAME_MODES = {"embedding": "vectors", "rerank": "scores"}
+# spaces, so an entry of one is reached by its own name alone, in no cascade and behind no alias. A reranker is not
+# one: a call is answered whole by one model and what a caller uses is the order it returns, which is coherent
+# whichever member answered, so the rerankers have a router, and a caller that compares scores from one call to the
+# next names its model.
+LITELLM_OWN_NAME_MODES = {"embedding": "vectors"}
+# The kinds of model that have free, callable entries and no router on purpose, each with its reason. A kind that is
+# in neither this table nor LITELLM_MEDIA_ROUTERS and holds at least two free callable entries is reported by
+# "litellm_kind_notices" as a NOTICE, which is how a kind with no router is noticed: an AI session that reads it
+# proposes the router to the maintainer, who decides, and the kind lands here with its reason when none makes sense.
+# A router makes sense only when LiteLLM's own source falls back for that call (its "single_attempt" plans do not),
+# when the members answer in the same shape so that one can stand in for another, and when two or more can be called.
+LITELLM_KINDS_WITHOUT_ROUTER = {
+    "embedding": "the vectors of two models are in two spaces, so a fallback would change the space of a collection "
+                 "already filled: an embedding model is reached by its own name alone",
+    "image_generation": "the members are community fine-tunes, each with its own style and its own content policy, and "
+                        "several are inpainting models that need a source image the route has no field for, so none "
+                        "stands in for another; the anonymous queue of the pool they run on can outlast the "
+                        "gateway's own limit, and none has been called for real",
+    "moderation": "LiteLLM's router makes one attempt for a moderation call, with no retry and no fallback, so a "
+                  "cascade would never be walked",
+    "realtime": "LiteLLM's router makes one attempt for a realtime session, with no fallback, and a session is a "
+                "socket held open that nothing can replay",
+}
 # The one exception: text models kept out of "LLM" on purpose, each group named for the key an entry reads. Such an
 # entry is in that group whatever its mode, and no other entry is, so that no key holding "LLM" reaches it.
 LITELLM_KEPT_APART_GROUPS = {"AION_LABS_API_KEY": "Fiction"}
@@ -2045,6 +2065,7 @@ LITELLM_MEDIA_ROUTERS = {
     "tts": (frozenset({"Gemini"}), "audio_speech"),
     "decision": (frozenset({"Cloudflare"}), "evaluation"),
     "extraction": (frozenset({"Cloudflare"}), "extraction"),
+    "rerank": (frozenset({"Voyage_AI", "AxForge"}), "rerank"),
 }
 # The name each router is published under, which is the one a client types and the key the rendered file
 # carries. The rules below reason on the short ids above, and "litellm_logical_document" translates a rendering
@@ -2072,6 +2093,7 @@ LITELLM_ROUTER_PUBLIC_NAMES = {
     "extraction": "Auto-Extraction",
     "fiction": "Auto-Fiction",
     "paid": "Auto-Paid",
+    "rerank": "Auto-Rerank",
 }
 # The names a router no longer goes by, each with the name that replaced it: the short ids and the "auto-*"
 # aliases that stood beside them. A router keeps one name, since two names for one router are two cascades to
@@ -2133,6 +2155,9 @@ LITELLM_CALLED_BY_NAME = {
                                           "reply",
     "nemotron-3-5-content-safety-nvidia": "a safety filter whose card describes a verdict on a text rather than a "
                                           "reply",
+    **{name: "an older Voyage reranker, for which the pricing page says \"we do not offer free tokens\" (read "
+             "2026-11-30), so a free router would bill an account that has a payment method"
+       for name in ("rerank-2-5-voyage", "rerank-2-5-lite-voyage", "rerank-2-voyage", "rerank-2-lite-voyage")},
     "whisper-large-v3-ovh": "a speech-to-text model on a keyless provider, untried: the speech router exists only when "
                             "a keyed provider can answer, which a keyless member would change",
     "whisper-large-v3-turbo-ovh": "the turbo version of the one above, for the same reason",
@@ -3096,10 +3121,9 @@ def check_litellm_config(document, keys, failures, free_tier=None):
                 "only an entry declared in LITELLM_CALLED_BY_NAME, with its reason, stays out of every router"
             )
 
-    # An embedding or a rerank model is reached by its own name alone: the vectors of two embedding models are not
-    # comparable, nor are the scores of two rerankers, and LiteLLM does walk fallbacks for an embedding or a rerank
-    # call, so one in a cascade, or one an alias resolves to whichever keys were given, would change the vector
-    # space of a filled collection, or the scale a caller thresholds on, without a word.
+    # An embedding model is reached by its own name alone: the vectors of two embedding models are not comparable,
+    # and LiteLLM does walk fallbacks for an embedding call, so one in a cascade, or one an alias resolves to
+    # whichever keys were given, would change the vector space of a filled collection without a word.
     own_name = {
         entry.get("model_name"): LITELLM_OWN_NAME_MODES[mapping(entry, "model_info").get("mode")]
         for entry in entries if mapping(entry, "model_info").get("mode") in LITELLM_OWN_NAME_MODES
@@ -3107,7 +3131,7 @@ def check_litellm_config(document, keys, failures, free_tier=None):
     for name, members in cascades.items():
         if name in own_name:
             failures.append(
-                f"[{state}] the {'embedding' if own_name[name] == 'vectors' else 'rerank'} model {name!r} has a "
+                f"[{state}] the embedding model {name!r} has a "
                 f"cascade of its own: its {own_name[name]} are comparable with no other model's, so nothing can "
                 "stand in for it when it fails"
             )
@@ -3115,7 +3139,7 @@ def check_litellm_config(document, keys, failures, free_tier=None):
             if member in own_name:
                 failures.append(
                     f"[{state}] the cascade of {name!r} holds the "
-                    f"{'embedding' if own_name[member] == 'vectors' else 'rerank'} model {member!r}: a fallback to "
+                    f"embedding model {member!r}: a fallback to "
                     f"another model silently changes its {own_name[member]}, so such a model is in no cascade"
                 )
     for alias, target in aliases.items():
@@ -3123,7 +3147,7 @@ def check_litellm_config(document, keys, failures, free_tier=None):
             involved = alias if alias in own_name else target
             failures.append(
                 f"[{state}] the alias {alias!r} involves the "
-                f"{'embedding' if own_name[involved] == 'vectors' else 'rerank'} model {involved!r}: an alias "
+                f"embedding model {involved!r}: an alias "
                 f"follows the keys given, and with it the {own_name[involved]} of a model, so such a model is "
                 "addressed by its own name only"
             )
@@ -3253,6 +3277,42 @@ def check_litellm_config(document, keys, failures, free_tier=None):
                 "side by side and have drifted apart"
             )
     check_litellm_reasoning_efforts(entries, state, failures)
+
+
+def litellm_kind_notices(entries, free_tier=None, without_router=None):
+    """The NOTICE lines for the kinds of model that have at least two free, callable entries and no router. Not a
+    failure: a kind may have none for a reason, which LITELLM_KINDS_WITHOUT_ROUTER records, and a person decides.
+    An entry counts when its provider has a free tier (a keyless gateway is free by construction) and LiteLLM can
+    call its kind for that provider; the entries of the template are the active ones, a commented-out entry being
+    no entry."""
+    free_tier = LITELLM_FREE_API_TIER if free_tier is None else free_tier
+    without_router = LITELLM_KINDS_WITHOUT_ROUTER if without_router is None else without_router
+    routed = {None, "chat"} | {mode for _, mode in LITELLM_MEDIA_ROUTERS.values()}
+    by_mode = {}
+    for entry in entries:
+        info = mapping(entry, "model_info")
+        parameters = mapping(entry, "litellm_params")
+        mode = info.get("mode")
+        if mode in routed or mode in without_router:
+            continue
+        reference = parameters.get("api_key")
+        if isinstance(reference, str) and reference.startswith("os.environ/"):
+            row = free_tier.get(reference[len("os.environ/"):])
+            if not row or not row[0]:
+                continue
+        model = parameters.get("model")
+        if isinstance(model, str) and (mode, model.split("/", 1)[0]) in UNCALLABLE_PAIRS:
+            continue
+        by_mode.setdefault(mode, []).append(entry.get("model_name"))
+    return [
+        f"NOTICE: the kind {mode!r} has {len(names)} free, callable entries ({', '.join(sorted(names)[:4])}"
+        f"{', ...' if len(names) > 4 else ''}) and no router. If LiteLLM's router falls back for that call (its "
+        "'single_attempt' plans do not: read the source) and its members answer in the same shape, so that one can "
+        "stand in for another, it gets one: name it like the others (Auto-<Kind>), add it to LITELLM_MEDIA_ROUTERS, "
+        "to the public-name tables and to the template, and propose it to the maintainer in the chat. If none makes "
+        "sense, add the kind to LITELLM_KINDS_WITHOUT_ROUTER with its reason."
+        for mode, names in sorted(by_mode.items(), key=lambda item: str(item[0])) if len(names) >= 2
+    ]
 
 
 def check_litellm_tier_router(entries, declared, aliases, cascades, state, failures):
@@ -3428,7 +3488,7 @@ def check_ovhcloud_relay_service(document, state, internal_network, failures):
 
 def check_litellm_configs(failures):
     """Render the routing configuration for the sets of provider keys that litellm_key_sets gives and judge each
-    one. Returns (the number of sets rendered, the strength they cover)."""
+    one. Returns (the number of sets rendered, the strength they cover, the notices of the kinds with no router)."""
     source = (ROLE / "templates" / LITELLM_CONFIG_TEMPLATE).read_text(encoding="utf-8")
     for name in litellm_unsupplied_variables(source, LITELLM_PROVIDERS):
         failures.append(
@@ -3464,6 +3524,18 @@ def check_litellm_configs(failures):
         else:
             check_litellm_heads(logical, written, state, failures)
         rendered += 1
+    notices = []
+    try:
+        every_key = yaml.safe_load(render_litellm_config(frozenset(LITELLM_PROVIDERS)))
+    except Exception as error:  # noqa: BLE001 - the message is the whole point
+        failures.append(f"[LiteLLM config, every key] does not render: {error}")
+    else:
+        notices = litellm_kind_notices([entry for entry in every_key.get("model_list") or [] if isinstance(entry, dict)])
+    for mode in LITELLM_KINDS_WITHOUT_ROUTER:
+        if mode in {routed for _, routed in LITELLM_MEDIA_ROUTERS.values()}:
+            failures.append(
+                f"[LiteLLM config] LITELLM_KINDS_WITHOUT_ROUTER lists {mode!r}, a kind that has a router: take it out"
+            )
     try:
         relay_text = RELAY_CONFIG_PATH.read_text(encoding="utf-8")
     except OSError as error:
@@ -3483,7 +3555,7 @@ def check_litellm_configs(failures):
             failures.append(f"[LiteLLM config, login switch {'on' if switch else 'off'}] does not render: {error}")
             continue
         check_litellm_login_switch(document, switch, failures)
-    return rendered, strength
+    return rendered, strength, notices
 
 
 LITELLM_LOGIN_SWITCH_CASES = [
@@ -3792,6 +3864,14 @@ def _tts_document(**faults):
 
 
 _TTS_ONLY = _tts_document()
+
+
+def _rerank_document(entries=("rerank-a", "rerank-b"), **faults):
+    """The Gemini-only rendering with a rerank router over entries read from the Voyage key."""
+    return _with_media(_tts_document(), "rerank", "VOYAGE_API_KEY", entries, **faults)
+
+
+_RERANK_ROUTED = _rerank_document()
 
 
 def _tts_fault(fault):
@@ -4440,39 +4520,35 @@ LITELLM_CONFIG_CASES = [
     ("a rerank entry on OpenRouter, which LiteLLM cannot call",
      _with_tts(_with_stt(_uncallable_document("openrouter/nvidia/nemotron-3.5-rerank-8b:free", "rerank"), "GEMINI_API_KEY")),
      {"Gemini"}, "is of a kind LiteLLM cannot call"),
-    ("a rerank entry on Voyage, which LiteLLM calls",
-     _with_tts(_with_stt(_uncallable_document("voyage/rerank-3", "rerank"), "GEMINI_API_KEY")),
-     {"Gemini"}, None),
+    ("a rerank entry on Voyage, which LiteLLM calls, in the rerank router", _RERANK_ROUTED, {"Gemini", "Voyage_AI"},
+     None),
     ("an embedding entry on OpenRouter, which LiteLLM calls",
      _with_tts(_with_stt(_uncallable_document("openrouter/nvidia/nemotron-3.5-embed-1b:free", "embedding"), "GEMINI_API_KEY")),
      {"Gemini"}, None),
-    ("a rerank model served by its own name alone",
+    ("a rerank model in no cascade, which no router reaches",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                                             ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
                                            [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
                                            {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
                          "GEMINI_API_KEY")),
-     {"Gemini"}, None),
-    ("a rerank model in a cascade",
+     {"Gemini"}, "the entry 'reranker' is in no cascade and behind no alias"),
+    ("the rerank router served as an alias by its cascade's head", _RERANK_ROUTED, {"Gemini", "Voyage_AI"}, None),
+    ("the rerank router served by a Gemini key alone", _RERANK_ROUTED, {"Gemini"}, "'rerank' is served"),
+    ("the rerank router absent although Voyage has a key", _tts_document(), {"Gemini", "Voyage_AI"},
+     "'rerank' is absent"),
+    ("the rerank router served by an AxForge key alone", _with_media(
+        _tts_document(), "rerank", "AXFORGE_API_KEY", ("bge-a",)), {"Gemini", "AxForge"}, None),
+    ("a rerank model in a text cascade",
      _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                         ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
                        [("pro", ["gemini-3-8-flash", "reranker"]), ("claude-code", ["gemini-3-8-flash"])],
                        {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
-     {"Gemini"}, "holds the rerank model 'reranker'"),
-    ("a rerank model with a cascade of its own",
-     _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
-                        ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
-                       [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"]),
-                        ("reranker", ["gemini-3-8-flash"])],
-                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
-     {"Gemini"}, "the rerank model 'reranker' has a cascade of its own"),
-    ("an alias that resolves to a rerank model",
-     _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
-                        ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
-                       [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"]),
-                        ("rank", ["gemini-3-8-flash"])],
-                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash", "rank": "reranker"}),
-     {"Gemini"}, "involves the rerank model 'reranker'"),
+     {"Gemini"}, "a member of a non-chat router"),
+    ("a text model in the rerank cascade", _rerank_document(entries=("rerank-a", "rerank-b")) | {
+        "router_settings": {**_RERANK_ROUTED["router_settings"],
+                            "fallbacks": [{**item, "rerank": [*item["rerank"], "chat"]} if "rerank" in item else item
+                                          for item in _RERANK_ROUTED["router_settings"]["fallbacks"]]}},
+     {"Gemini", "Voyage_AI"}, "model_info.mode is None"),
     ("a rerank entry in the text group", _rerank_in_the_wrong_group(), {"Gemini"}, "makes it a 'Rerank' entry"),
     ("the speech router served as an alias by its cascade's head", _TTS_ONLY, {"Gemini"}, None),
     ("the speech router written as an entry of the model list", _tts_fault("entry"), {"Gemini"},
@@ -4604,6 +4680,32 @@ def _named_document(entries=("m",), cascades=("Auto-Pro",), aliases=("Auto-Pro",
 
 # (what it is, the document, a fragment every run must report -- None when it must pass, and the entries,
 # cascade keys and alias keys the translation leaves, in this order)
+def _kind_entry(name, mode, key="os.environ/GEMINI_API_KEY", model="x/m"):
+    return {"model_name": name, "litellm_params": {"model": model, "api_key": key}, "model_info": {"mode": mode}}
+
+
+# (what it is, the entries, how many notices, a fragment the first must carry -- None when there is none)
+LITELLM_KIND_NOTICE_CASES = [
+    ("two free callable entries of a kind with no router and no reason",
+     [_kind_entry("a", "ocr"), _kind_entry("b", "ocr")], 1, "the kind 'ocr' has 2 free, callable entries"),
+    ("one entry of a kind with no router is not enough", [_kind_entry("a", "ocr")], 0, None),
+    ("a kind that has a router", [_kind_entry("a", "rerank"), _kind_entry("b", "rerank")], 0, None),
+    ("embeddings, which have a reason", [_kind_entry("a", "embedding"), _kind_entry("b", "embedding")], 0, None),
+    ("a kind the table gives a reason for", [_kind_entry("a", "moderation"), _kind_entry("b", "moderation")], 0, None),
+    ("text entries", [_kind_entry("a", None), _kind_entry("b", "chat")], 0, None),
+    ("two entries of a provider with no free tier",
+     [_kind_entry("a", "ocr", "os.environ/MISTRAL_API_KEY"), _kind_entry("b", "ocr", "os.environ/MISTRAL_API_KEY")],
+     0, None),
+    ("one free entry and one of a provider with no free tier",
+     [_kind_entry("a", "ocr"), _kind_entry("b", "ocr", "os.environ/MISTRAL_API_KEY")], 0, None),
+    ("two entries of a kind LiteLLM cannot call for their provider",
+     [_kind_entry("a", "rerank", model="openrouter/m"), _kind_entry("b", "rerank", model="openrouter/n")], 0, None),
+    ("two entries on a keyless gateway", [_kind_entry("a", "video_generation", "no-key-needed"),
+                                          _kind_entry("b", "video_generation", "no-key-needed")], 1,
+     "the kind 'video_generation'"),
+]
+
+
 LITELLM_PUBLIC_NAME_CASES = [
     ("every router under its public name", _named_document(
         cascades=tuple(LITELLM_ROUTER_PUBLIC_NAMES.values()), aliases=tuple(LITELLM_ROUTER_PUBLIC_NAMES.values())),
@@ -4798,6 +4900,14 @@ def selftest():
             problems.append(f"{name!r}: raised {type(error).__name__}: {error}")
             continue
         problems.extend(_verdict(name, failures, expected))
+
+    for name, entries, count, fragment in LITELLM_KIND_NOTICE_CASES:
+        notices = litellm_kind_notices(entries, without_router={**LITELLM_KINDS_WITHOUT_ROUTER})
+        if len(notices) != count or (fragment and fragment not in notices[0]):
+            problems.append(f"{name!r}: {len(notices)} notice(s), expected {count}"
+                            + (f" the first carrying {fragment!r}" if fragment else "") + f" -- {notices}")
+    if set(LITELLM_KINDS_WITHOUT_ROUTER) & {mode for _, mode in LITELLM_MEDIA_ROUTERS.values()}:
+        problems.append("LITELLM_KINDS_WITHOUT_ROUTER lists a kind that has a router")
 
     for name, document, written, expected in LITELLM_HEADS_CASES:
         failures = []
@@ -5218,7 +5328,9 @@ def main():
                 "auto mode model was not judged: it must stay in FREE_FORM_WITH_A_DEFAULT"
             )
     check_quote_exemptions(defaults, failures)
-    key_sets, key_strength = check_litellm_configs(failures)
+    key_sets, key_strength, kind_notices = check_litellm_configs(failures)
+    for notice in kind_notices:
+        print(notice)
     if "published network unset" in documents:
         check_litellm_key_environment(documents["published network unset"], "published network unset", failures)
         check_ovhcloud_relay_service(
