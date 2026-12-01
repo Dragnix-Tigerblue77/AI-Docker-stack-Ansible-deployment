@@ -164,6 +164,13 @@ name: LiteLLM model drift
 # with its HTTP status and nothing else, a key found in an error is replaced, and a redirect is not
 # followed, since the keys travel in the headers.
 #
+# LiteLLM is asked, in a job of its own ("routes") with no key and a read-only token, which kinds of model its
+# dispatch routes under each provider's prefix, and the answers reach "read" as one small file it validates and
+# takes for data: no job that holds a key installs or runs LiteLLM, whose releases are installed unpinned. A new
+# model of a kind LiteLLM refuses is written commented out and not routed, in the ready pull request, by an item
+# of its own ("uncallable") that "publish" bounds like a paid one, and the day LiteLLM supports it, the same
+# run re-activates it with an item of its own ("reactivate") under the guards of an addition.
+#
 # Every provider the model list routes to has its catalogue read here, one that needs a key included, and
 # the offline run fails on an active entry of a provider no reader covers (OmniRoute's virtual routes and the
 # Auto router, which no catalogue lists, apart).
@@ -468,10 +475,62 @@ jobs:
             decide(true, attempt, attempt === schedules.length, earlier);
             // END gate
 
-  read:
-    name: read the providers' catalogues
+  # LiteLLM is installed here and nowhere else, in a job that holds no key and a read-only token, and what it says
+  # leaves as one small file that the "read" job takes for data. A release of a package that is installed unpinned
+  # can be hostile (a ".pth" file runs at every start of the interpreter, as the same user, before anything of the
+  # probe's own), so it never shares a job, a runner or an interpreter with a key, and the job that holds the keys
+  # runs none of it. It checks out main for the script that lists the pairs to ask and the probe, which are read as
+  # text of the repository and run by the system interpreter, then by the venv's.
+  routes:
+    name: ask LiteLLM which kinds of model it routes
     needs: gate
     if: ${{ github.ref == 'refs/heads/main' && needs.gate.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    # The download of LiteLLM and its packages is the one thing here that can wait for ever, and the probe drives
+    # clients whose connections it has shut: a guard against a hung job, not a budget.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check main out
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: ".python-version"
+
+      # The latest release PyPI gives, pre-releases left out, since the gateway's image is pulled with no tag and
+      # runs the same: the file names the version it read. The pairs to ask come from the repository's script, run
+      # by the system interpreter before LiteLLM is installed.
+      - name: Install LiteLLM and ask which kinds of model it routes
+        run: |
+          started=$SECONDS
+          mkdir "$RUNNER_TEMP/routes"
+          python3 .github/scripts/check_LiteLLM_model_drift.py --litellm-pairs > "$RUNNER_TEMP/pairs.json"
+          python3 -m venv "$RUNNER_TEMP/litellm"
+          "$RUNNER_TEMP/litellm/bin/pip" install --quiet --disable-pip-version-check litellm
+          echo "Installed in $((SECONDS - started)) s, $(du -sm "$RUNNER_TEMP/litellm" | cut -f1) MB."
+          LITELLM_LOCAL_MODEL_COST_MAP=True "$RUNNER_TEMP/litellm/bin/python" -I \
+            .github/scripts/LiteLLM_dispatch_probe.py < "$RUNNER_TEMP/pairs.json" > "$RUNNER_TEMP/routes/routes.json"
+          echo "Asked in $((SECONDS - started)) s in all."
+
+      - name: Hand the answers to the job that reads
+        uses: actions/upload-artifact@v7
+        with:
+          name: LiteLLM-dispatch-routes
+          path: ${{ runner.temp }}/routes/routes.json
+          if-no-files-found: error
+          retention-days: 1
+
+  read:
+    name: read the providers' catalogues
+    needs: [gate, routes]
+    # Whatever "routes" ended with: the run goes on without its answers when it failed.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.gate.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     # A guard against a hung run, not a budget: the script reads every provider's catalogue and the
     # ranking sites one after another and has been seen to run past ten minutes, which cancelled the
@@ -521,6 +580,20 @@ jobs:
       - name: Install PyYAML and Jinja2
         run: pip install "$(grep -E '^PyYAML==' requirements.txt)" "$(grep -E '^Jinja2==' requirements.txt)"
 
+      # What the "routes" job found out of LiteLLM's dispatch, taken as data: the file is validated by the script
+      # (a size, a version, only the pairs it asked and one of three verdicts each, the two canaries as they must be)
+      # and ignored whole if it is anything else. Nothing of LiteLLM is installed or run in this job, which holds the keys.
+      # No artifact, or one that does not download, costs the answers and not the run: the routes of the new models
+      # then stay to be verified, as they were, and the report says so.
+      - name: Receive what LiteLLM's dispatch says of each kind of model
+        id: routes
+        if: ${{ needs.routes.result == 'success' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: LiteLLM-dispatch-routes
+          path: ${{ runner.temp }}/routes
+
       # 0 no drift, 1 drift, 2 a provider could not be read: the next job handles all three, so
       # none of them fails this step. Anything else is a crash, and this step fails on it: the
       # script gives a crash a status of its own (70) because an uncaught exception would exit 1,
@@ -535,12 +608,14 @@ jobs:
       # of, built on it too,
       # "--summary" the whole report, which goes to the run's summary, and "--unreadable" the
       # catalogues it could not read, or no file when the model list itself could not be read. All
-      # of it goes to one directory, which is what the next job receives.
+      # of it goes to one directory, which is what the next job receives. "--litellm-routes" is the file of
+      # the "routes" job, given only when it was received.
       - name: Compare the model list with every provider's catalogue, and delete what they retired
         id: drift
         env:
           ATTEMPT: ${{ needs.gate.outputs.attempt }}
           EVENT: ${{ github.event_name }}
+          ROUTES_RECEIVED: ${{ steps.routes.outcome }}
           MODEL_DRIFT_GEMINI_API_KEY: ${{ secrets.MODEL_DRIFT_GEMINI_API_KEY }}
           MODEL_DRIFT_GROQ_API_KEY: ${{ secrets.MODEL_DRIFT_GROQ_API_KEY }}
           MODEL_DRIFT_MISTRAL_API_KEY: ${{ secrets.MODEL_DRIFT_MISTRAL_API_KEY }}
@@ -556,7 +631,11 @@ jobs:
           mkdir -p "$out"
           status=0
           started=$SECONDS
-          python3 .github/scripts/check_LiteLLM_model_drift.py --online --apply \
+          litellm=()
+          if [ "$ROUTES_RECEIVED" = success ] && [ -f "$RUNNER_TEMP/routes/routes.json" ]; then
+            litellm=(--litellm-routes "$RUNNER_TEMP/routes/routes.json")
+          fi
+          python3 .github/scripts/check_LiteLLM_model_drift.py --online --apply "${litellm[@]}" \
             --summary "$out/summary.md" \
             --unreadable "$out/unreadable.txt" \
             --pr-body "$out/pull_request.md" \
@@ -1344,7 +1423,7 @@ jobs:
                   : Number.isInteger(sheet[field]) && sheet[field] >= 1 && sheet[field] <= 999999999999));
             // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
             // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
-            const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured'];
+            const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate'];
             const ADDITION_LIMIT_FIELDS = ['rpm', 'tpm', 'rpd', 'tpd'];
             const limitsFit = (limits) => limits !== null && typeof limits === 'object' && !Array.isArray(limits) &&
               Object.keys(limits).length > 0 && Object.keys(limits).every((field) => ADDITION_LIMIT_FIELDS.includes(field) &&
@@ -1360,6 +1439,8 @@ jobs:
             // The reason an item of a provider recorded as paid carries, written in a comment: one line of printable ASCII
             // with no brace, since the template is Jinja and a comment of it is read as such.
             const ADDITION_PAID = /^(?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?$/;
+            // The comment this run writes above an entry it wrote as uncallable, and the only one whose entry it re-activates.
+            const ADDITION_UNCALLABLE_NOTE = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, LiteLLM cannot call it: [!-~](?:[ -~]*[!-~])?\.$/;
             const ADDITION_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
             const ADDITION_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
             const providerOf = (model, apiBase) => {
@@ -1389,7 +1470,7 @@ jobs:
                 const head = ADDITION_ENTRY.exec(lines[index]);
                 if (!head) continue;
                 const commented = head[1] !== undefined;
-                const entry = { name: head[2], commented, fields: {}, last: index };
+                const entry = { name: head[2], commented, fields: {}, last: index, start: index };
                 const body = commented ? /^  # {2,}\S/ : /^ {4,}\S/;
                 let at = index + 1;
                 while (at < end && body.test(lines[at])) {
@@ -1398,6 +1479,8 @@ jobs:
                   entry.last = at;
                   at += 1;
                 }
+                entry.end = entry.last;
+                entry.uncallable = commented && index >= 2 && lines[index - 2] === '' && ADDITION_UNCALLABLE_NOTE.test(lines[index - 1]);
                 while (commented && at < end && /^  #( |$)/.test(lines[at])) {
                   entry.last = at;
                   at += 1;
@@ -1421,12 +1504,16 @@ jobs:
               const after = new Map();
               const slots = new Map();
               const slotted = [];
+              const deleted = new Set();
               for (const item of items) {
                 if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key)) || !Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key)) || (Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))) return { problem: 'an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the limits of its free plan and the mark that no ranking measures it' };
                 if (Object.hasOwn(item, 'limits') && !limitsFit(item.limits)) return { problem: 'an item\'s limits are not the requests and tokens per minute and per day its provider\'s page states' };
                 if (Object.hasOwn(item, 'unmeasured') && (item.unmeasured !== true || kind !== 'ready')) return { problem: 'only an item of the ready pull request is marked as measured by no ranking, and by true' };
                 if (Object.hasOwn(item, 'paid') && !(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))) return { problem: 'an item\'s paid reason is not one plain line' };
                 if (Object.hasOwn(item, 'paid') && kind !== 'ready') return { problem: 'a paid addition goes in the ready pull request, and only there' };
+                if (Object.hasOwn(item, 'uncallable') && !(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))) return { problem: 'an item\'s uncallable reason is not one plain line' };
+                if (Object.hasOwn(item, 'uncallable') && (kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key)))) return { problem: 'an uncallable addition goes in the ready pull request, and only there, with no more than its usage' };
+                if (Object.hasOwn(item, 'reactivate') && (item.reactivate !== true || kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key)))) return { problem: 'a reactivated model goes in the ready pull request, and only there, with no more than its usage' };
                 if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return { problem: 'an item\'s sheet is not a context window, a longest answer or an image flag its catalogue states' };
                 const { provider, id, name } = item;
                 if (typeof provider !== 'string' || !Object.hasOwn(ADDITION_PROVIDERS, provider)) return { problem: 'an item names no provider this reads' };
@@ -1436,15 +1523,22 @@ jobs:
                 const usage = hasUsage ? ADDITION_USAGES[item.usage] : null;
                 const embedsThroughEnv = provider === 'cloudflare' && item.usage === 'embeddings';
                 const prefix = embedsThroughEnv ? 'openai/' : spec.prefix;
-                if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
+                if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
                 if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };
                 if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
                 if (typeof name !== 'string' || name.length > 80 || !ADDITION_NAME.test(name)) return { problem: 'a name is not spelt like the file\'s' };
-                if (words.has(name) || names.has(name)) return { problem: `the name ${name} is already a word of the template or another item's` };
+                let old = null;
+                if (Object.hasOwn(item, 'reactivate')) {
+                  old = entries.find((entry) => entry.commented && entry.name === name && entry.fields.model === prefix + id) ?? null;
+                  if (old === null) return { problem: 'the template holds no commented-out entry of that name and model to re-activate' };
+                  if (old.start < 2 || lines[old.start - 2] !== '' || !ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])) return { problem: `the entry ${name} is not one this run wrote as uncallable` };
+                  if (names.has(name)) return { problem: `the name ${name} is already another item's` };
+                  for (let at = old.start - 2; at <= old.end; at++) deleted.add(at);
+                } else if (words.has(name) || names.has(name)) return { problem: `the name ${name} is already a word of the template or another item's` };
                 names.add(name);
-                if (known.has(prefix + id)) return { problem: `${provider}/${id} is already an entry` };
+                if (old === null && known.has(prefix + id)) return { problem: `${provider}/${id} is already an entry` };
                 if (ignored.has(`${provider}/${id}`)) return { problem: `${provider}/${id} is set aside by a drift-ignore line` };
-                const own = entries.filter((entry) => providerOf(entry.fields.model, entry.fields.api_base) === provider);
+                const own = entries.filter((entry) => entry !== old && !entry.uncallable).filter((entry) => providerOf(entry.fields.model, entry.fields.api_base) === provider);
                 const lastOf = (pool) => [...pool].reverse().find((entry) => !entry.commented) ?? pool[pool.length - 1];
                 const usable = own.filter((entry) => !Object.hasOwn(ADDITION_ENV_BASES, entry.fields.api_base));
                 const same = usage ? own.filter((entry) => entry.fields.mode === usage.mode) : [];
@@ -1464,10 +1558,11 @@ jobs:
                 } else if (typeof credential !== 'string' || !ADDITION_CREDENTIAL.test(credential)) return { problem: `the entry ${anchor.name} does not read its key through a credential` };
                 if (apiBase !== undefined && !ADDITION_BASE.test(apiBase)) return { problem: `the api_base of the entry ${anchor.name} is not a plain https address, nor the relay's` };
                 if (Object.hasOwn(item, 'paid') && !anchor.commented) return { problem: 'a paid addition follows a commented-out entry' };
-                if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid')) return { problem: 'a ready addition follows an active entry' };
-                const lead = anchor.commented ? '  # ' : '  ';
+                if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable')) return { problem: 'a ready addition follows an active entry' };
+                const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';
                 let note;
-                if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
+                if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
+                else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
                 else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
                 else if (spec.free !== undefined) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
                 else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
@@ -1491,7 +1586,7 @@ jobs:
                   if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push(`${lead}    ${field}: ${item.limits[field]}`);
                 }
                 after.set(anchor.last, (after.get(anchor.last) ?? []).concat([block]));
-                if (!anchor.commented) {
+                if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {
                   const refusal = slotRefusal(provider, hasUsage ? item.usage : 'chat');
                   if (refusal !== null) return { problem: refusal };
                   const router = slotRouter(provider, hasUsage ? item.usage : 'chat');
@@ -1514,7 +1609,7 @@ jobs:
               const notes = [];
               lines.forEach((line, index) => {
                 if (index > 0) out.push(...(slotsBefore.get(index) ?? []));
-                out.push(line);
+                if (!deleted.has(index)) out.push(line);
                 for (const block of after.get(index) ?? []) {
                   notes.push(out.length + 1);
                   out.push(...block);
