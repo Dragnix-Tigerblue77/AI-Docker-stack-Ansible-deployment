@@ -129,8 +129,14 @@ TEMPLATE = ROOT / "templates" / "LiteLLM_config.yaml.j2"
 STEP = "Open, update or close the drift pull requests"
 BEGIN, END = "// BEGIN template guard", "// END template guard"
 
+# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
+# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
+# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
+# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
+# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
+# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const templateProblem = new Function(input.guard + '\nreturn templateProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => templateProblem(c.base, c.new))));
 """
@@ -346,7 +352,7 @@ def run_selftest():
 SHEET_BEGIN, SHEET_END = "// BEGIN sheet guard", "// END sheet guard"
 
 SHEET_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const sheetProblem = new Function(input.guard + '\nreturn sheetProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => sheetProblem(c.base, c.new))));
 """
@@ -562,7 +568,7 @@ COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 ROUTING_PATH, CONTRACTS_PATH = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
 
 COMPANION_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const { companionProblem, companionNames } = new Function(input.guard + '\nreturn { companionProblem, companionNames };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const kept = companionNames(c.newTemplate);
@@ -784,7 +790,7 @@ BUILDER_BEGIN, BUILDER_END = "// BEGIN additions builder", "// END additions bui
 BASE_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 BUILDER_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const { additionsTemplate, additionCompanions } = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
@@ -797,7 +803,7 @@ process.stdout.write(JSON.stringify(input.cases.map((c) => {
 # Plays the whole step against a made-up GitHub, which keeps the branches and the pull requests a
 # scenario starts from and records every call: the same objects github-script hands a script.
 STEP_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const crypto = require('crypto');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const fail = (message, status) => Object.assign(new Error(message), { status });
@@ -2331,7 +2337,7 @@ SCHEDULES = ["17 3 * * *", "17 5 * * *", "17 7 * * *"]
 # filters nothing the real API would filter for the script ("event", "created"), so that the filters
 # the script applies itself are what is tested.
 ACTIONS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 async function play(scenario) {
