@@ -30,6 +30,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
   - [`Auto-Fiction`](#auto-fiction)
   - [`Auto-Paid`](#auto-paid)
   - [`Auto-Rerank`](#auto-rerank)
+- [Niveaux fixés sans délai mesuré](#niveaux-fixés-sans-délai-mesuré)
 - [Les fournisseurs](#les-fournisseurs)
 - [Les modèles](#les-modèles)
   - [Les scores d'Artificial Analysis et d'Epoch AI](#les-scores-dartificial-analysis-et-depoch-ai)
@@ -522,6 +523,20 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `rerank-3-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | — | tête, appelée par l'alias |
 | `rerank-3-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) Voyage AI | — | — |
 | `bge-reranker-v2-m3-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) AxForge | — | — |
+
+[↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
+
+## Niveaux fixés sans délai mesuré
+
+Une entrée dont le modèle de configuration fixe un `reasoning_effort` et dont aucune source ne donne le délai avant la première réponse : on ne sait pas combien de temps ce niveau prend, l'entrée garde donc l'attente du routeur, et un niveau trop lent serait abandonné au profit du membre suivant.
+
+| Entrée | Niveau fixé |
+| --- | --- |
+| `particle-1-free` | `xhigh` |
+| `ernie-5-5-flash-free` | `high` |
+| `particle-1-kilo` | `max` |
+| `ernie-5-5-flash-kilo` | `high` |
+| `nemotron-reasoning-requesty` | `max` |
 
 [↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 

@@ -1093,8 +1093,8 @@ def builder_scenarios(real, drift):
          dict(item("mistral", "magistral-9", "magistral-9", paid=PAID), sheet={"max_input_tokens": 131072})])
     add("real template: a paid model is refused in the pull request to verify",
         [item("mistral", "magistral-9", "magistral-9", paid=PAID)], "ready pull request, and only there", kind="to_verify")
-    add("real template: a paid model of a provider whose entries are active is refused",
-        [item("gemini", "gemini-9-pro", "gemini-9-pro", paid=PAID)], "follows a commented-out entry")
+    add("real template: a paid model of a provider whose entries are active is written commented out, in no cascade",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", paid=PAID)])
     add("real template: models LiteLLM's dispatch refuses are ready, written commented out in no cascade, whichever provider's "
         "entries are active and whether or not the provider's API states its free tier",
         [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE),
@@ -2170,10 +2170,18 @@ ADDITION_MUTATIONS = [
      "if (false)"),
     ("keep a ready addition active",
      "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable'))", "if (false)"),
-    ("keep an uncallable addition commented out", "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';",
-     "const lead = anchor.commented ? '  # ' : '  ';"),
-    ("keep an uncallable addition out of every cascade", "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {",
-     "if (!anchor.commented) {"),
+    ("keep an uncallable addition commented out",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';",
+     "const lead = anchor.commented || Object.hasOwn(item, 'paid') ? '  # ' : '  ';"),
+    ("keep a paid addition commented out",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';"),
+    ("keep an uncallable addition out of every cascade",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {",
+     "if (!anchor.commented && !Object.hasOwn(item, 'paid')) {"),
+    ("keep a paid addition out of every cascade",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {"),
     ("keep an uncallable addition to the ready pull request", "(kind !== 'ready' || !Object.keys(item).every(", "(false || !Object.keys(item).every("),
     ("keep an uncallable addition to its usage and its reason", "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key))", "false"),
     ("refuse an uncallable reason that is no plain line", "!(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))", "false"),
@@ -2185,7 +2193,6 @@ ADDITION_MUTATIONS = [
     ("keep a re-activation to the model of its entry", "entry.commented && entry.name === name && entry.fields.model === prefix + id",
      "entry.commented && entry.name === name"),
     ("write the reason of an uncallable model in the comment above its entry", "if (Object.hasOwn(item, 'uncallable')) note =", "if (false) note ="),
-    ("keep a paid addition commented out", "if (Object.hasOwn(item, 'paid') && !anchor.commented)", "if (false)"),
     ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
     ("refuse a paid reason that is no plain line", "!(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))", "false"),
     ("refuse a paid reason with a brace in it", "(?!.*[{}])", ""),
