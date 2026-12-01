@@ -5247,9 +5247,10 @@ def run_free_page_cases():
     day = {"by": "tigerblue77", "on": "2026-02-02"}
     result, undecided = chat_run(None, SELFTEST_KEYS)
     verify_body = undecided["to_verify"]["body"]
-    judged("each model of the pull request to verify carries a box to keep it and a box to set it aside, which the run reads",
-           first_wrong((all(line in verify_body.split("\n") for each in (keep_id, drop_id)
-                            for line in drift.decision_boxes(*each.split("/", 1))), "the boxes are not in the body"),
+    judged("the body of the pull request to verify says that a reaction to a model's comment decides it, and carries no box",
+           first_wrong(("👍" in verify_body and "👎" in verify_body and "Réagir au commentaire du modèle" in verify_body,
+                        "the body does not say how to decide"),
+                       ("**Garder**" not in verify_body and "**Écarter**" not in verify_body, "a box is left in the body"),
                        ("Décisions lues" not in verify_body, "a decision is read where nobody decided")))
     result, _ = chat_run(None, SELFTEST_KEYS)
     both = drift.load_decisions(json.dumps({"decisions": [dict(action="keep", provider="openrouter", id="vendor/epoch-only:free", **day),
@@ -5272,14 +5273,13 @@ def run_free_page_cases():
                         and "écarté" in decided["ready"]["body"], "the body of the ready pull request says nothing of the decisions")))
     result, _ = chat_run(None, SELFTEST_KEYS)
     one = propose_additions(SELFTEST_TEMPLATE, result, decisions=(
-        {keep_id: dict(action="keep", **day)}, [(drop_id, "both"), (keep_id, "edited"), ("openrouter/vendor/unknown:free", "no-record")]))
+        {keep_id: dict(action="keep", **day)}, [(drop_id, "both"), ("openrouter/vendor/unknown:free", "both")]))
     judged("a decision on one model leaves the other to verify, and the body says what the run read and could not use",
            first_wrong((ids(one["to_verify"]) == [("openrouter", "vendor/none-at-all:free")], "to verify %r" % ids(one["to_verify"])),
                        (ids(one["ready"]) == [("openrouter", "vendor/epoch-only:free")], "ready %r" % ids(one["ready"])),
                        ("## Décisions lues" in one["to_verify"]["body"]
                         and "`%s` : gardé par tigerblue77 le 2026-02-02" % keep_id in one["to_verify"]["body"]
-                        and drift.DECISION_NOTES["both"] in one["to_verify"]["body"]
-                        and drift.DECISION_NOTES["edited"] in one["to_verify"]["body"], "the body does not say it")))
+                        and drift.DECISION_NOTES["both"] in one["to_verify"]["body"], "the body does not say it")))
     shaped = [("nothing", None), ("another shape", "[]"), ("not JSON", "{"),
               ("an author who may not decide", json.dumps({"decisions": [dict(action="keep", provider="openrouter",
                                                                               id="vendor/epoch-only:free", by="mallory", on="2026-02-02")],

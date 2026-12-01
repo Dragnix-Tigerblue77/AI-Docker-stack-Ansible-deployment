@@ -95,7 +95,7 @@ name: LiteLLM model drift
 #
 #   "gate"     holds a token that reads the Actions records, the branches and the pull requests, and nothing
 #              else, and none of the keys. It checks nothing out, decides whether this attempt runs (above),
-#              and reads the decisions a person took by ticking a box (below).
+#              and reads the decisions a person took by reacting to a comment (below).
 #   "read"     holds the providers' keys and a READ-ONLY token. It checks main out, installs
 #              PyYAML and Jinja2, runs the script, and hands the texts, the edited template and the
 #              proposals to the next job as an artifact, each with the figures of its entries and the
@@ -310,23 +310,24 @@ name: LiteLLM model drift
 # the deletions and of the sheet corrections alone, and "check_auto_merge_gate.py" plays both branches against it. A person's
 # commit on either means somebody is deciding, so the open pull request is left as it is, with no
 # failure; a person's commit on a branch whose pull request is no longer open fails the run until the
-# branch is deleted. A box ticked in a body stays ticked while its line does not change, bar the boxes that decide a model (below), and a
+# branch is deleted. A box ticked in a body stays ticked while its line does not change, and a
 # branch that differs from the new build only by the days its comments were proposed on is kept, so
 # that a run with nothing new pushes nothing and starts no check. Each closes,
 # with a comment, when nothing is left to propose -- unless a source it draws on (a catalogue, and the
 # ranking for the ready one) could not be read, or the report was not trusted.
 #
-# A model of the pull request to verify is decided by ticking a box of its body, so that no session is needed to settle it:
-# "Garder" writes it as a final entry, active, in the ready pull request, under a comment that says who verified it and
-# when; "Écarter" writes, there too, the "drift-ignore" line that sets it aside. A box is text anybody with write access
-# can edit, so the "gate" reads it (its step "Read the decisions a person took by ticking a box"), counts only the boxes
-# the script wrote and only a tick of DECIDERS, whose author it takes from GitHub's record of the runs of
-# "LiteLLM_model_drift_body_edits.yml" (the REST API lists no edit of a body), and hands the decisions to the "read" job as
-# data and to "publish" as the only source an item may say "verified" or "dropped" on: the "read" job, which holds the keys
-# next to libraries nobody has reviewed, cannot make a person decide. A decision already written on the branch of the ready
-# pull request, whose commits are the Actions bot's alone, is carried on until it is merged. A box that decides a model is
-# written unticked at every run (keepTicks), whoever ticked it, so a tick lives from one run to the next. The gate merges
-# neither pull request: a kept entry and a line set aside are lines added to a branch of additions, which it never merges.
+# A model of the pull request to verify is decided by a reaction, so that no session is needed to settle it: the "publish" job
+# posts one comment per model on that pull request (and rewrites its own comment rather than posting another), a thumbs up
+# from one of DECIDERS writes the model as a final entry, active, in the ready pull request, under a comment that says who
+# verified it and when, and a thumbs down writes there the "drift-ignore" line that sets it aside. GitHub's REST API gives
+# the author of a reaction and does not give the author of an edit of a body, which is why a reaction decides and a box
+# ticked in a body does not. The "gate" reads them (its step "Read the decisions a person took by reacting to a comment"):
+# a reaction counts when it is on a comment the workflow itself wrote, from one of DECIDERS, posted after the comment's last
+# edit, and the only one of its two kinds; it hands the decisions to the "read" job as data and to "publish" as the only
+# source an item may say "verified" or "dropped" on: the "read" job, which holds the keys next to libraries nobody has
+# reviewed, cannot make a person decide. A decision already written on the branch of the ready pull request, whose commits
+# are the Actions bot's alone, is carried on until it is merged. The gate merges neither pull request: a kept entry and a
+# line set aside are lines added to a branch of additions, which it never merges.
 #
 # The pull request of the sheet corrections has a branch of its own (SHEETS_BRANCH, below), and is kept the
 # same way: main plus one commit of the Actions bot, rebuilt at every run that still finds a difference,
@@ -380,8 +381,8 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The runs of this workflow and their artifacts' names, the pull request to verify and the branch of the ready
-    # one, and nothing else: no key, no checkout, no write.
+    # The runs of this workflow and their artifacts' names, the pull request to verify with its comments and their
+    # reactions, and the branch of the ready one, and nothing else: no key, no checkout, no write.
     permissions:
       actions: read
       contents: read
@@ -395,7 +396,7 @@ jobs:
       last: ${{ steps.decide.outputs.last }}
       # When the earlier attempts of the day that could not read a catalogue started, in UTC.
       earlier: ${{ steps.decide.outputs.earlier }}
-      # What a person decided of the models to verify, by the boxes of that pull request's body: {"decisions", "notes"}
+      # What a person decided of the models to verify, by reacting to the comments of that pull request: {"decisions", "notes"}
       # as JSON (see the step). The job that writes and the script hold it as data and check its shape.
       decisions: ${{ steps.decisions.outputs.decisions }}
     steps:
@@ -488,38 +489,36 @@ jobs:
             // END gate
 
       # The decisions of a person on the models of the pull request to verify, which this workflow writes itself, so that
-      # no session is needed to settle a model. Each model of that pull request's body carries two boxes written by the
-      # script, "Garder" and "Écarter". A box counts when it is one of those lines, for a model, ticked, and when every
-      # edit of the body since the last run that wrote the pull requests is one of DECIDERS, which GitHub's own record of
-      # the runs of "LiteLLM_model_drift_body_edits.yml" says: the REST API of an issue lists no edit of a body, and that
-      # workflow's run, started by the edit, carries its author. Both boxes ticked, or an edit of anybody else's, or no
-      # record of the edit, and the box is not counted, which the body then says. A decision already written on the
-      # branch of the ready pull request (its commit is the Actions bot's alone) is carried on, so that it survives the
-      # day after the one it was read on, until it is merged. Holds no key and runs no code from a pull request.
-      - name: Read the decisions a person took by ticking a box
+      # no session is needed to settle a model. The "publish" job posts one comment per model on that pull request;
+      # a thumbs up from one of DECIDERS keeps the model and a thumbs down sets it aside. GitHub's REST API gives the author
+      # of a reaction, and not the author of an edit of a body, which is why a reaction decides and a box ticked does not.
+      # A reaction counts when it is on a comment the workflow itself wrote (its author is the Actions bot or the App's bot,
+      # and its first line is the marker), was posted after the comment's last edit, and is the only one of the two kinds of
+      # that person on it; both kinds, and the model stays as it is, which the body says. A decision already written on the
+      # branch of the ready pull request (its commit is the Actions bot's alone) is carried on, so that it survives the day
+      # after the one it was read on, until it is merged. Holds no key and runs no code from a pull request.
+      - name: Read the decisions a person took by reacting to a comment
         id: decisions
         uses: actions/github-script@v9
         env:
           ADDITIONS_BRANCH: claude/LiteLLM-model-additions
           ADDITIONS_TO_VERIFY_BRANCH: claude/LiteLLM-model-additions-to-verify
-          # The workflow whose runs record who edited a body, and the name of the job of this one that writes the pull requests:
-          # "check_drift_publish_guard.py" holds the first to the file and the second to the job below.
-          EDITS_WORKFLOW: LiteLLM_model_drift_body_edits.yml
-          PUBLISH_JOB: publish the issue and the pull requests
+          # The App's slug, when one writes the pull requests: its bot is then the author of the comments.
+          APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
         with:
           script: |
             // BEGIN decisions
-            // "check_drift_publish_guard.py" plays this code against made-up pull requests, branches and runs; keep the markers.
+            // "check_drift_publish_guard.py" plays this code against made-up pull requests, branches and comments; keep the markers.
             const { owner, repo } = context.repo;
             const DECIDERS = ['tigerblue77'];
             const template = 'templates/LiteLLM_config.yaml.j2';
             const DAY = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
             const ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
-            const PROVIDER = /^[a-z][a-z0-9]{0,30}$/;
-            const BOX = /^- \[([ xX])\] \*\*(Garder|Écarter)\*\* `([a-z][a-z0-9]{0,30})\/([^`\s]+)`(?: |$)/;
+            const MARKER = /^<!-- LiteLLM-model-drift-decision: ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
             const VERIFIED = new RegExp(`^  # Verified by (\\S+) on (${DAY}): ([a-z][a-z0-9]{0,30})\\/(\\S+)\\.$`);
             const DROPPED = new RegExp(`^  # drift-ignore: ([a-z][a-z0-9]{0,30})\\/(\\S+) -- set aside by a person on (${DAY})$`);
             const LIMIT = 50;
+            const bots = ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
             const decisions = new Map();
             const notes = [];
             const emit = () => core.setOutput('decisions', JSON.stringify({ decisions: [...decisions.values()].slice(0, LIMIT), notes: notes.slice(0, LIMIT) }));
@@ -560,54 +559,26 @@ jobs:
                 }
               }
 
-              // The boxes ticked in the body of the pull request to verify.
+              // The reactions of a person to the comments of the pull request to verify.
               const { data: pulls } = await github.rest.pulls.list({
                 owner, repo, state: 'open', head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`, base: 'main', per_page: 5,
               });
               const pull = pulls[0];
-              const boxes = new Map();
-              for (const line of (pull?.body ?? '').replace(/\r\n/g, '\n').split('\n')) {
-                const box = BOX.exec(line);
-                if (!box || box[1] === ' ' || !PROVIDER.test(box[3]) || !ID.test(box[4])) continue;
-                const full = `${box[3]}/${box[4]}`;
-                boxes.set(full, { ...(boxes.get(full) ?? {}), provider: box[3], id: box[4], [box[2] === 'Garder' ? 'keep' : 'drop']: true });
-              }
-              if (boxes.size === 0) {
-                emit();
-                return;
-              }
-
-              // Who edited the body since the last run that wrote the pull requests: the runs the edits started, and no one else.
-              const { data: current } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: context.runId });
-              const { data: earlier } = await github.rest.actions.listWorkflowRuns({
-                owner, repo, workflow_id: current.workflow_id, status: 'completed', per_page: 20,
-              });
-              let since = '1970-01-01T00:00:00Z';
-              for (const run of earlier.workflow_runs.filter((each) => each.id !== current.id && each.created_at < current.created_at)
-                .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))) {
-                const { data: listed } = await github.rest.actions.listJobsForWorkflowRun({ owner, repo, run_id: run.id, per_page: 100 });
-                const wrote = listed.jobs.find((job) => job.name === process.env.PUBLISH_JOB && ['success', 'failure'].includes(job.conclusion));
-                if (wrote?.completed_at) {
-                  since = wrote.completed_at;
-                  break;
+              const comments = pull ? await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 }) : [];
+              for (const comment of comments) {
+                const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;
+                if (!marker || !ID.test(marker[2])) continue;
+                const reactions = await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id, per_page: 100 });
+                // A reaction counts from the person's own account, posted after the text it was given to was last written.
+                const counted = reactions.filter((reaction) => DECIDERS.includes(reaction.user?.login) && ['+1', '-1'].includes(reaction.content) &&
+                  reaction.created_at >= comment.updated_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+                const up = counted.find((reaction) => reaction.content === '+1');
+                const down = counted.find((reaction) => reaction.content === '-1');
+                if (up && down) notes.push({ provider: marker[1], id: marker[2], code: 'both' });
+                else if (up || down) {
+                  const reaction = up ?? down;
+                  decisions.set(`${marker[1]}/${marker[2]}`, { action: up ? 'keep' : 'drop', provider: marker[1], id: marker[2], by: reaction.user.login, on: reaction.created_at.slice(0, 10) });
                 }
-              }
-              let edits = [];
-              try {
-                const { data } = await github.rest.actions.listWorkflowRuns({
-                  owner, repo, workflow_id: process.env.EDITS_WORKFLOW, event: 'pull_request_target', created: `>=${since}`, per_page: 100,
-                });
-                edits = data.workflow_runs.filter((run) => run.display_title === `PR body edited: #${pull.number}` && run.created_at >= since)
-                  .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-              } catch (error) {
-                if (error.status !== 404) throw error;
-              }
-              const trusted = edits.length > 0 && edits.every((run) => DECIDERS.includes(run.actor?.login));
-              const code = edits.length === 0 ? 'no-record' : 'edited';
-              for (const [full, box] of boxes) {
-                if (box.keep && box.drop) notes.push({ provider: box.provider, id: box.id, code: 'both' });
-                else if (!trusted) notes.push({ provider: box.provider, id: box.id, code });
-                else decisions.set(full, { action: box.keep ? 'keep' : 'drop', provider: box.provider, id: box.id, by: edits[0].actor.login, on: edits[0].created_at.slice(0, 10) });
               }
             } catch (error) {
               // A reading that fails decides nothing: the models stay as the run finds them, and the next run reads again.
@@ -1141,9 +1112,11 @@ jobs:
           # of: the very list "dependabot-auto-merge.yml" dispatches after a merge, each carrying the
           # "workflow_dispatch" trigger. "check_required_checks.py" fails CI when the two differ.
           WORKFLOW_FILES: ansible-ci.yml gitleaks.yml
-          # What the gate job attested of the decisions a person took by ticking a box of the pull request to verify: the
+          # What the gate job attested of the decisions a person took by reacting to the comment of a model of the pull request to verify: the
           # only source an item of the ready pull request may say "verified" or "dropped" on.
           DECISIONS: ${{ needs.gate.outputs.decisions }}
+          # The App's slug, when one writes: its bot's comments are the ones the decisions are read from.
+          APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
         with:
           # The App's token when there is one, GITHUB_TOKEN otherwise: a pull request is then the
           # App bot's or the Actions bot's, and the gate accepts both for the deletions and the sheet corrections alone.
@@ -1501,8 +1474,8 @@ jobs:
             // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
             // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
             const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'verified', 'dropped'];
-            // Who may decide a model of the pull request to verify by ticking a box of its body: the maintainer. The gate job
-            // reads who ticked, from GitHub's record of the edits; the script holds the same list (DECIDERS).
+            // Who may decide a model of the pull request to verify by reacting to its comment: the maintainer. The gate job
+            // reads who reacted; the script holds the same list (DECIDERS).
             const DECIDERS = ['tigerblue77'];
             const ADDITION_LIMIT_FIELDS = ['rpm', 'tpm', 'rpd', 'tpd'];
             const limitsFit = (limits) => limits !== null && typeof limits === 'object' && !Array.isArray(limits) &&
@@ -1774,10 +1747,8 @@ jobs:
             // A checkbox a person ticked in a body stays ticked when the body is written again with
             // the same line.
             const keepTicks = (body, previous) => {
-              // Not the boxes that decide a model: a tick of those lives from one run to the next and is read by the gate, so the
-              // body is written with them unticked, whoever ticked them and whatever the reading found.
               const ticked = new Set((previous ?? '').replace(/\r\n/g, '\n').split('\n')
-                .filter((line) => /^\s*- \[[xX]\] /.test(line) && !/^\s*- \[[xX]\] \*\*(?:Garder|Écarter)\*\* /.test(line)).map((line) => line.replace(/^(\s*- )\[[xX]\]/, '$1[ ]')));
+                .filter((line) => /^\s*- \[[xX]\] /.test(line)).map((line) => line.replace(/^(\s*- )\[[xX]\]/, '$1[ ]')));
               return body.split('\n').map((line) => (ticked.has(line) ? line.replace(/^(\s*- )\[ \]/, '$1[x]') : line)).join('\n');
             };
 
@@ -1952,11 +1923,12 @@ jobs:
             // assigns it and asks for its checks.
             const publish = async (branch, head, files, message, request) => {
               const tip = await pushCommit(branch, head, files, message);
-              if (!tip) return;
+              if (!tip) return null;
               const pr = await openOrUpdate({ branch, ...request });
-              if (!pr) return;
+              if (!pr) return null;
               numbers.push(pr.number);
               await dispatchChecks(branch, tip, pr.number);
+              return pr;
             };
 
             // The pull request that deletes what the providers retired, which the gate may merge.
@@ -2234,11 +2206,53 @@ jobs:
               const kept = head ? await templateAt(head) : null;
               const content = kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text;
 
-              await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
+              const pr = await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
                 [routingDocument, companions.routing], [composeCheck, companions.compose]], message, {
                 title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
               });
+              // One comment per model of the pull request to verify, which a person reacts to.
+              if (kind === 'to_verify' && pr) await syncDecisionComments(pr, part.items);
             };
+
+            // BEGIN decision comments
+            // The comment a model of the pull request to verify carries, which the maintainer reacts to: a thumbs up keeps the model,
+            // a thumbs down sets it aside. Built here from a provider and an id the item validation has passed, never from text the
+            // other job handed over. Its first line is the marker the gate finds it by, and it ends with the signature and the line
+            // that hides the platform's own footer. A model that is no longer to verify has its comment rewritten under another
+            // marker, which the gate does not read.
+            // "check_drift_publish_guard.py" plays this code and reads the gate's reading of what it writes; keep the markers.
+            const DECISION_SIGNATURE = '---\n\n_Generated by [Claude Code](https://claude.ai/code/session_01RFPPZ73Abj4AkXu1wRnrtu) and supervised by @tigerblue77._\n\n<!--\n';
+            const decisionComment = (provider, id, active) => active
+              ? `<!-- LiteLLM-model-drift-decision: ${provider}/${id} -->\n\n**\`${provider}/${id}\`** : à vérifier, voir le corps de cette pull request.\n\n` +
+                `👍 sur ce commentaire **garde** le modèle : l'entrée est écrite telle quelle, active, dans la pull request des modèles prêts, sous un commentaire qui dit qui l'a vérifiée et quand.\n\n` +
+                `👎 **l'écarte** : une ligne \`drift-ignore\` prend la place de l'entrée, dans la même pull request.\n\n` +
+                `Seule compte la réaction de ${DECIDERS.join(', ')}, posée après la dernière modification de ce commentaire. Les deux ensemble, ou aucune, ne changent rien.\n\n${DECISION_SIGNATURE}`
+              : `<!-- LiteLLM-model-drift-decided: ${provider}/${id} -->\n\n**\`${provider}/${id}\`** : ce modèle n'est plus à vérifier ici (fusionné, écarté, ou décidé et passé dans la pull request des modèles prêts). Les réactions à ce commentaire ne décident plus rien.\n\n${DECISION_SIGNATURE}`;
+            const DECISION_MARKER = /^<!-- LiteLLM-model-drift-(decision|decided): ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
+            // Who writes the pull requests: the Actions bot, or the App's bot when one is configured.
+            const botLogins = () => ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
+            const syncDecisionComments = async (pull, items) => {
+              const bots = botLogins();
+              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 });
+              const ours = comments.filter((comment) => bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? ''));
+              const wanted = new Map(items.map((item) => [`${item.provider}/${item.id}`, item]));
+              for (const [full, item] of wanted) {
+                const text = decisionComment(item.provider, item.id, true);
+                const found = ours.find((comment) => DECISION_MARKER.exec(comment.body)?.slice(2, 4).join('/') === full);
+                if (!found) {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });
+                } else if (found.body !== text) {
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: found.id, body: text });
+                }
+              }
+              for (const comment of ours) {
+                const [, state, provider, id] = DECISION_MARKER.exec(comment.body);
+                if (state === 'decision' && !wanted.has(`${provider}/${id}`)) {
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: comment.id, body: decisionComment(provider, id, false) });
+                }
+              }
+            };
+            // END decision comments
 
             // The pull request that corrects the sheets, which the gate merges when nothing but the value
             // of sheet lines changed. The template it carries is the one the other job wrote, pushed

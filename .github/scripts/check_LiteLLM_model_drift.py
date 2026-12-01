@@ -6832,7 +6832,7 @@ PROVIDER_LABELS = {
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
-BODY_LIMIT = 62500
+BODY_LIMIT = 60000
 UNCARRIED_HEADING = "## Nouveaux modèles qu'aucun ajout ne porte"
 UNPROPOSED_ELSEWHERE = (" La pull request des modèles à vérifier liste aussi ceux qu'aucun ajout ne "
                         "porte, quand cette exécution l'ouvre ou la réécrit.")
@@ -8880,14 +8880,12 @@ def companions_for(arguments):
     return ROUTING.read_bytes().decode("utf-8"), COMPOSE_CHECK.read_bytes().decode("utf-8")
 
 
-# What the gate job hands over of the decisions a person took by ticking a box of the pull request to verify, as the
+# What the gate job hands over of the decisions a person took by reacting to the comment of a model of the pull request to verify, as the
 # workflow gives it in "DRIFT_DECISIONS": {"decisions": [{action, provider, id, by, on}], "notes": [{provider, id,
 # code}]}. Anything of another shape is no decision at all, and the notes it carries are bounded to a few codes, each
 # said in French by the body.
 DECISION_NOTES = {
-    "both": "les deux cases, « Garder » et « Écarter », sont cochées : le modèle reste tel quel, et il suffit de n'en laisser qu'une",
-    "edited": "la case n'est pas retenue : une modification du corps depuis la dernière exécution n'est pas de %s" % DECIDERS[0],
-    "no-record": "la case n'est pas retenue : GitHub n'a gardé aucune trace de qui a modifié le corps, et sans elle personne ne peut dire qui l'a cochée",
+    "both": "les deux réactions, 👍 et 👎, sont sur le commentaire de ce modèle : il reste tel quel, et il suffit de n'en laisser qu'une",
 }
 
 
@@ -8915,13 +8913,6 @@ def load_decisions(raw):
                 and isinstance(each["id"], str) and ADDITION_ID.fullmatch(each["id"])):
             notes.append(("%s/%s" % (each["provider"], each["id"]), each["code"]))
     return decisions, notes
-
-
-def decision_boxes(provider, identifier):
-    """The two boxes a model of the pull request to verify carries, which the next run reads. The text is the workflow's
-    and nobody else's: the gate matches a line by its box, its word and the model, and nothing after them."""
-    full = "%s/%s" % (provider, identifier)
-    return ["- [ ] **Garder** `%s`" % full, "- [ ] **Écarter** `%s`" % full]
 
 
 def propose_additions(text, result, link=None, companions=None, decisions=None):
@@ -9445,8 +9436,8 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                "places données plus bas, quand elles se calculent, sont des suggestions. " + ADDITIONS_COMPANIONS_TEXT]
     decided_here = [(each[1], each[1]["decided"]) for each in chosen if each[1].get("decided")]
     if ready and decided_here:
-        out += ["", "%s de ces modèles viennent de la pull request des modèles à vérifier, où une personne a coché la case "
-                "« Garder » ou « Écarter » sous chacun : l'exécution a écrit son choix, sans que personne ait eu à éditer la "
+        out += ["", "%s de ces modèles viennent de la pull request des modèles à vérifier, où une personne a réagi par un 👍 ou un 👎 au "
+                "commentaire de chacun : l'exécution a écrit son choix, sans que personne ait eu à éditer la "
                 "branche. Un modèle gardé est une entrée définitive, dont le commentaire dit qui l'a vérifiée et quand ; "
                 "un modèle écarté n'est plus qu'une ligne `drift-ignore`, avec le jour." % (
                     "Un" if len(decided_here) == 1 else "%d" % len(decided_here))]
@@ -9458,12 +9449,11 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             "## Décider",
             ""]
     if not ready and chosen:
-        out += ["- **Cocher une case sous un modèle**, plutôt que d'éditer la branche : « Garder » (ce qui manque est vérifié) "
-                "ou « Écarter ». À l'exécution suivante, le workflow lit les cases cochées et écrit le choix lui-même, dans "
-                "la pull request des modèles prêts ; le modèle quitte celle-ci. Seule une case cochée par %s compte, "
-                "et seulement si toutes les modifications du corps depuis la dernière exécution sont de lui ; les deux "
-                "cases cochées, ou aucune, laissent le modèle tel quel. Le workflow décoche les cases à chaque "
-                "exécution : une coche ne vit que jusqu'à la suivante." % ", ".join(DECIDERS)]
+        out += ["- **Réagir au commentaire du modèle**, plutôt que d'éditer la branche : le workflow poste, sur cette pull "
+                "request, un commentaire par modèle ci-dessous. 👍 le garde (ce qui manque est vérifié), 👎 l'écarte. À "
+                "l'exécution suivante, il lit les réactions et écrit le choix lui-même, dans la pull request des modèles "
+                "prêts ; le modèle quitte celle-ci. Seule compte la réaction de %s, sur un commentaire que le workflow a "
+                "écrit ; 👍 et 👎 ensemble, ou aucune, laissent le modèle tel quel." % ", ".join(DECIDERS)]
     if chosen:
         out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
                    "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
@@ -9498,7 +9488,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         decision = finding.get("decided")
         if decision and decision["action"] == "drop":
             out += ["### %s, écarté" % code_span(full, 220), "",
-                    "Écarté par %s le %s, en cochant la case « Écarter » de la pull request des modèles à vérifier. Le commit "
+                    "Écarté par %s le %s, par un 👎 sur son commentaire dans la pull request des modèles à vérifier. Le commit "
                     "n'écrit aucune entrée : il écrit, là où elle serait allée, la ligne qui fait que le modèle n'est plus "
                     "jamais proposé :" % (decision["by"], decision["on"]), ""]
             out += yaml_fence(["  # drift-ignore: %s -- set aside by a person on %s" % (full, decision["on"])], "  ")
@@ -9506,7 +9496,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             continue
         out += ["### %s → %s" % (code_span(litellm_id(provider, identifier)[0], 220), code_span(name)), ""]
         if decision:
-            out += ["Gardé par %s le %s, en cochant la case « Garder » de la pull request des modèles à vérifier : ce qui "
+            out += ["Gardé par %s le %s, par un 👍 sur le commentaire du modèle dans la pull request des modèles à vérifier : ce qui "
                     "manquait est vérifié, et le commentaire de l'entrée le dit." % (decision["by"], decision["on"]), ""]
         if finding.get("label"):
             # Groq's catalogue names no model, only who owns it, which is what its label holds.
@@ -9581,7 +9571,6 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                     ""]
             out += yaml_fence(['  # drift-ignore: %s -- not free per "%s" (read %s)' % (full, page_name, date)],
                               "  ")
-        out += [""] + decision_boxes(provider, identifier)
         out.append("")
     if paid_chosen:
         out += ["## %s" % ("Modèle enregistré comme payant" if len(paid_chosen) == 1
@@ -9595,9 +9584,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         out.append("")
     if not ready and (result.get("decided") or result.get("decision_notes")):
         out += ["## Décisions lues", "",
-                "Ce que le workflow a lu des cases « Garder » et « Écarter » de cette pull request à cette exécution."
-                " Il décoche chaque case à chaque fois, quelle que soit la suite."
-                " Une case non retenue se recoche une fois la raison levée.", ""]
+                "Ce que le workflow a lu des réactions 👍 et 👎 aux commentaires de cette pull request à cette exécution.", ""]
         for full, decision in result.get("decided") or ():
             out.append("- `%s` : %s par %s le %s, dans la pull request des modèles prêts." % (
                 full, "gardé" if decision["action"] == "keep" else "écarté", decision["by"], decision["on"]))

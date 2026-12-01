@@ -1046,11 +1046,11 @@ the role.
    plays the step against made-up pull requests and breaks its script a guard at a time, so a guard
    that stops guarding fails CI instead of going unseen.
 
-   A model of the pull request to verify is settled by a box ticked in its body, never by a session, and the same frame
-   holds it: the gate, which holds no key, reads who ticked from GitHub's own record of the runs of
-   `LiteLLM_model_drift_body_edits.yml` (the REST API lists no edit of a body), and the job that writes accepts an item
-   that says a person decided it only where the gate attested it, so the job that holds the keys cannot make anyone
-   decide. The boxes are rewritten unticked at every run, and `docs/DRIFT.md` says the rest.
+   A model of the pull request to verify is settled by a reaction to its comment, never by a session, and the same frame
+   holds it: the workflow posts one comment per model, the gate, which holds no key, reads a thumbs up or down of the
+   maintainer on a comment the workflow wrote (the REST API gives the author of a reaction, and not of an edit of a body,
+   which is why a box ticked in a body is no decision), and the job that writes accepts an item that says a person decided
+   it only where the gate attested it, so the job that holds the keys cannot make anyone decide. `docs/DRIFT.md` says the rest.
 
 10. **`postgres` starts through `sh -c`, and LiteLLM is not its superuser (#159).** The official image
     makes `POSTGRES_USER` the bootstrap superuser, which can never lose the attribute, so LiteLLM logs

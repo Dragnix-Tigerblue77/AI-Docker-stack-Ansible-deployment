@@ -817,7 +817,7 @@ async function play(scenario) {
   const tree = (base64) => 'tree-' + crypto.createHash('sha1').update(base64).digest('hex');
   // The modes of the base's paths: an executable script, and a plain file, among those a pull request writes.
   const BASE_MODES = [['.github/scripts/check_compose_template.py', '100755'], ['templates/LiteLLM_config.yaml.j2', '100644']];
-  const github = { rest: {
+  const github = { paginate: async (method, args) => (await method(args)).data, rest: {
     pulls: {
       list: async (args) => {
         record('pulls.list', args);
@@ -839,7 +839,15 @@ async function play(scenario) {
         return { data: pull };
       },
     },
-    issues: { createComment: async (args) => { record('issues.createComment', args); return { data: {} }; } },
+    issues: {
+      // The comment a model of the pull request to verify carries is told from the one that says why a pull request is closed.
+      createComment: async (args) => {
+        record(/^<!-- LiteLLM-model-drift-decision: /.test(args.body) ? 'issues.createDecisionComment' : 'issues.createComment', args);
+        return { data: {} };
+      },
+      listComments: async (args) => { record('issues.listComments', args); return { data: JSON.parse(JSON.stringify(scenario.comments ?? [])) }; },
+      updateComment: async (args) => { record('issues.updateComment', args); return { data: {} }; },
+    },
     git: {
       getRef: async (args) => {
         record('git.getRef', args);
@@ -1425,8 +1433,7 @@ def step_scenarios(real, drift, folder):
     built = {"ready": drift.build_additions(real, date, "ready", READY_ITEMS)[0],
              "to_verify": drift.build_additions(real, date, "to_verify", TO_VERIFY)[0]}
     body = {"ready": "Ajouts prêts.\n\n- [ ] une case\n",
-            "to_verify": "À vérifier.\n\n- [ ] **Gratuité.** une case\n- [ ] **Catalogue.** une autre\n"
-                         "- [ ] **Garder** `gemini/gemini-9-pro` : une case\n- [ ] **Écarter** `gemini/gemini-9-pro` : une autre\n"}
+            "to_verify": "À vérifier.\n\n- [ ] **Gratuité.** une case\n- [ ] **Catalogue.** une autre\n"}
     out = []
     count = [0]
     empty_parts = {"ready": {"complete": True, "items": []}, "to_verify": {"complete": True, "items": []}}
@@ -1585,18 +1592,6 @@ def step_scenarios(real, drift, folder):
                  (all("draft" not in args for args in calls(r, "pulls.update")), "an update touched the draft")),
              refs=stale, pulls=[pull(7, branches["ready"], "an older body"),
                                 pull(8, branches["to_verify"], "Avant.\n\n- [x] **Gratuité.** une case\n", draft=True)])
-    ticked_decisions = body["to_verify"].replace("- [ ] **Garder**", "- [x] **Garder**").replace("- [ ] **Écarter**", "- [x] **Écarter**")
-    scenario("the boxes that decide a model are written unticked at every run, whoever ticked them, and the other ticked boxes stay",
-             lambda r: first(
-                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
-                 (any(args["pull_number"] == 8 and "- [x] **Gratuité.** une case" in args.get("body", "")
-                      and "- [ ] **Garder** `gemini/gemini-9-pro` : une case" in args.get("body", "")
-                      and "- [ ] **Écarter** `gemini/gemini-9-pro` : une autre" in args.get("body", "")
-                      and "[x] **Garder**" not in args.get("body", "") and "[x] **Écarter**" not in args.get("body", "")
-                      for args in calls(r, "pulls.update")),
-                  "a box that decides a model stayed ticked, or the other ticked box was lost")),
-             refs=refs, pulls=[pull(7, branches["ready"], body["ready"]),
-                               pull(8, branches["to_verify"], ticked_decisions.replace("- [ ] **Gratuité.**", "- [x] **Gratuité.**"), True)])
     # A model a person decided: the ready pull request is written with it only where the gate job attested it.
     kept_item = item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT)
     aside_item = item("groq", "vendor/fast-9", "fast-9-groq", dropped=SET_ASIDE)
@@ -1633,6 +1628,65 @@ def step_scenarios(real, drift, folder):
                  {"decisions": [dict(attested["decisions"][0], by="mallory"), attested["decisions"][1]], "notes": []}, False, "did not attest")
     decided_case("a decision of a provider that is no key of the table attests nothing",
                  {"decisions": [dict(attested["decisions"][0], provider="__proto__"), attested["decisions"][1]], "notes": []}, False, "did not attest")
+    # One comment per model of the pull request to verify, which the maintainer reacts to: written by the step, never by the other job.
+    comment_js = decision_comment_functions()
+
+    def wanted_comment(provider, identifier, active=True):
+        return comment_js(provider, identifier, active)
+
+    def posted(provider, identifier, active=True, login="github-actions[bot]", number=1, text=None):
+        return {"id": number, "user": {"login": login}, "body": wanted_comment(provider, identifier, active) if text is None else text}
+
+    all_comments = [posted(each["provider"], each["id"], number=100 + index) for index, each in enumerate(TO_VERIFY)]
+    scenario("a comment is posted for each model of the pull request to verify, and none for the ready ones",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (sorted(args["body"] for args in calls(r, "issues.createDecisionComment"))
+                  == sorted(wanted_comment(each["provider"], each["id"]) for each in TO_VERIFY), "the comments are not the ones written for the models"),
+                 (all(args["issue_number"] == 102 for args in calls(r, "issues.createDecisionComment")),
+                  "a comment was posted on another pull request than the one to verify"),
+                 (all(args["body"].endswith("\n<!--\n") and "supervised by @tigerblue77" in args["body"]
+                      for args in calls(r, "issues.createDecisionComment")), "a comment is not signed"),
+                 (not calls(r, "issues.updateComment"), "a comment was rewritten")))
+    refs_open = dict(ours(branches["ready"], built["ready"]), **ours(branches["to_verify"], built["to_verify"]))
+    scenario("a model that already has its comment gets none, and the comment is not rewritten when its text is the same",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (not calls(r, "issues.createDecisionComment") and not calls(r, "issues.updateComment"), "a comment was written again")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=all_comments)
+    scenario("the App's bot comments are found as the Actions bot's are, when the App's slug is given",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             (not calls(r, "issues.createDecisionComment"), "a comment was posted over the App's own")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=[dict(each, user={"login": "drift-app[bot]"}) for each in all_comments], env={"APP_SLUG": "drift-app"})
+    scenario("a comment whose text changed is rewritten, never posted again",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 ([args["comment_id"] for args in calls(r, "issues.updateComment")] == [100], "the comment was not rewritten alone"),
+                 (calls(r, "issues.updateComment")[0]["body"] == wanted_comment(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"]) if calls(r, "issues.updateComment") else False,
+                  "it was rewritten to another text"),
+                 (not calls(r, "issues.createDecisionComment"), "a second comment was posted")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=[posted(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"], number=100, text="<!-- LiteLLM-model-drift-decision: %s/%s -->\nold\n" % (
+                 TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"]))] + all_comments[1:])
+    scenario("the comment of somebody else is neither rewritten nor taken for the workflow's: the model gets its own",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (not calls(r, "issues.updateComment"), "somebody else's comment was rewritten"),
+                 ([args["body"] for args in calls(r, "issues.createDecisionComment")]
+                  == [wanted_comment(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"])], "the model did not get its own comment")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=[posted(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"], login="mallory", number=100)] + all_comments[1:])
+    scenario("the comment of a model that is no longer to verify says so, under a marker the gate does not read",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 ([(args["comment_id"], args["body"]) for args in calls(r, "issues.updateComment")]
+                  == [(300, wanted_comment("gemini", "gone-9", False))], "the comment was not closed, or another one was"),
+                 (not calls(r, "issues.createDecisionComment"), "a comment was posted")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=all_comments + [posted("gemini", "gone-9", number=300), posted("gemini", "older-9", active=False, number=301),
+                                      posted("gemini", "alien-9", login="mallory", number=302)])
     earlier = {kind: drift.build_additions(real, "2026-11-16", kind, items)[0]
                for kind, items in (("ready", READY_ITEMS), ("to_verify", TO_VERIFY))}
     scenario("a later run with the same proposals: the days the entries were proposed are kept, nothing is pushed",
@@ -2332,7 +2386,10 @@ ADDITION_MUTATIONS = [
      "if (!draft || error.status !== 422 || !/draft/i.test(error.message)) throw error;", "throw error;"),
     ("rewrite a body only when it changed", "if (existing.title !== title || !same(existing.body, body)) {", "if (true) {"),
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
-    ("write the boxes that decide a model unticked, whoever ticked them", r"&& !/^\s*- \[[xX]\] \*\*(?:Garder|Écarter)\*\* /.test(line)", ""),
+    ("post the comment of a model to verify", "await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
+    ("rewrite a comment of a model only when its text changed", "} else if (found.body !== text) {", "} else {"),
+    ("find the comments of the workflow's own bots only", "bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? '')", "DECISION_MARKER.test(comment.body ?? '')"),
+    ("close the comment of a model that is no longer to verify", "if (state === 'decision' && !wanted.has(", "if (false && !wanted.has("),
     ("refuse a decision of a person who may not decide", "DECIDERS.includes(verified.by) &&", ""),
     ("refuse a decision with a day that is no day", "&& isDay(verified.on);", ";"),
     ("refuse an item set aside that carries more than the mark", "Object.keys(item).length === 4 &&", ""),
@@ -2987,18 +3044,46 @@ def run_attempts_selftest():
 
 
 # ---------------------------------------------------------------------------------------------------
-# The decisions a person takes by ticking a box of the pull request to verify
+# The decisions a person takes by reacting to the comment of a model of the pull request to verify
 # ---------------------------------------------------------------------------------------------------
 
-DECISIONS_STEP = "Read the decisions a person took by ticking a box"
+DECISIONS_STEP = "Read the decisions a person took by reacting to a comment"
 DECISIONS_BEGIN, DECISIONS_END = "// BEGIN decisions", "// END decisions"
-EDITS_WORKFLOW = ROOT / ".github" / "workflows" / "LiteLLM_model_drift_body_edits.yml"
+COMMENTS_BEGIN, COMMENTS_END = "// BEGIN decision comments", "// END decision comments"
 MAIN_TEMPLATE = "model_list:\n  - model_name: old\n"
 BOX_PROVIDER, BOX_ID = "gemini", "gemini-9-pro"
 OTHER_ID = "gemini-9-flash"
 
-# Plays the step of the gate that reads the decisions against a made-up GitHub: the pull request to verify, the branch of
-# the ready one with its commits and its template, the runs of the workflow itself and the runs the edits of a body started.
+COMMENT_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const make = new Function('DECIDERS', 'github', 'owner', 'repo', 'process', input.block + '\nreturn decisionComment;');
+const decisionComment = make(['tigerblue77'], null, 'o', 'r', { env: {} });
+process.stdout.write(JSON.stringify(input.cases.map(([provider, id, active]) => decisionComment(provider, id, active))));
+"""
+
+
+@functools.lru_cache(maxsize=None)
+def decision_comment_block():
+    script = step_document()[1]["with"]["script"]
+    if script.count(COMMENTS_BEGIN) != 1 or script.count(COMMENTS_END) != 1:
+        raise SystemExit("the step's script must hold the markers %r and %r once each" % (COMMENTS_BEGIN, COMMENTS_END))
+    return script.split(COMMENTS_BEGIN, 1)[1].split(COMMENTS_END, 1)[0]
+
+
+def decision_comment_functions():
+    """A function (provider, id, active) -> the text of the comment the step posts, as the step's own code writes it."""
+    cache = {}
+
+    def comment(provider, identifier, active=True):
+        key = (provider, identifier, active)
+        if key not in cache:
+            cache[key] = node(COMMENT_HARNESS, {"block": decision_comment_block(), "cases": [list(key)]})[0]
+        return cache[key]
+    return comment
+
+
+# Plays the step of the gate that reads the decisions against a made-up GitHub: the pull request to verify with its comments
+# and their reactions, and the branch of the ready one with its commits and its template.
 DECISIONS_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -3010,13 +3095,25 @@ async function play(scenario) {
   const outputs = {};
   const record = (name, args) => calls.push({ name, args });
   const fail = (message, status) => Object.assign(new Error(message), { status });
-  const github = { rest: {
+  const github = { paginate: async (method, args) => (await method(args)).data, rest: {
     pulls: {
       list: async (args) => {
         record('pulls.list', args);
         if (scenario.broken === 'pulls') throw fail('made-up failure', 500);
         const branch = args.head.split(':')[1];
         return { data: (scenario.pulls ?? []).filter((pull) => pull.head === branch) };
+      },
+    },
+    issues: {
+      listComments: async (args) => {
+        record('issues.listComments', args);
+        return { data: (scenario.comments ?? []).map((comment) => Object.assign({ updated_at: '2026-11-29T03:19:00Z' }, comment)) };
+      },
+    },
+    reactions: {
+      listForIssueComment: async (args) => {
+        record('reactions.listForIssueComment', args);
+        return { data: (scenario.reactions ?? {})[String(args.comment_id)] ?? [] };
       },
     },
     git: {
@@ -3040,25 +3137,6 @@ async function play(scenario) {
         const text = args.ref === 'main' ? scenario.main : ref?.text;
         if (text === undefined) throw fail('no file at ' + args.ref, 404);
         return { data: { type: 'file', encoding: 'base64', content: Buffer.from(text).toString('base64') } };
-      },
-    },
-    actions: {
-      getWorkflowRun: async (args) => {
-        record('actions.getWorkflowRun', args);
-        return { data: scenario.runs.find((each) => each.id === args.run_id) };
-      },
-      listWorkflowRuns: async (args) => {
-        record('actions.listWorkflowRuns', args);
-        if (typeof args.workflow_id === 'string') {
-          if (scenario.noEditsWorkflow) throw fail('Not Found', 404);
-          if (args.event !== 'pull_request_target') return { data: { workflow_runs: [] } };
-          return { data: { workflow_runs: scenario.edits ?? [] } };
-        }
-        return { data: { workflow_runs: scenario.runs.filter((each) => each.workflow_id === args.workflow_id && each.status === 'completed') } };
-      },
-      listJobsForWorkflowRun: async (args) => {
-        record('actions.listJobsForWorkflowRun', args);
-        return { data: { jobs: (scenario.jobs ?? {})[String(args.run_id)] ?? [] } };
       },
     },
   } };
@@ -3096,44 +3174,33 @@ def decisions_script():
 
 def decisions_env():
     step, _ = decisions_script()
-    return {key: str(value) for key, value in step["env"].items()}
-
-
-def decision_box(action, provider=BOX_PROVIDER, identifier=BOX_ID, ticked=True):
-    """The line the drift script writes for one of the two boxes of a model, ticked or not."""
-    lines = drift_module().decision_boxes(provider, identifier)
-    line = lines[0] if action == "Garder" else lines[1]
-    return line.replace("- [ ]", "- [x]", 1) if ticked else line
+    return {key: str(value) for key, value in step["env"].items() if "${{" not in str(value)}
 
 
 def decisions_scenarios():
     """[(name, scenario, check)] for the decisions step."""
     env = decisions_env()
     verify_branch, ready_branch = env["ADDITIONS_TO_VERIFY_BRANCH"], env["ADDITIONS_BRANCH"]
-    publish_job, edits_file = env["PUBLISH_JOB"], env["EDITS_WORKFLOW"]
+    comment_text = decision_comment_functions()
     out = []
+    bot = "github-actions[bot]"
+    edited = "2026-11-29T03:19:00Z"
+    later, earlier = "2026-11-30T09:00:00Z", "2026-11-29T01:00:00Z"
 
-    def run(identifier, created, conclusion=None, completed=None, status="completed"):
-        return {"id": identifier, "workflow_id": 77, "created_at": created, "status": status}
+    def pull(number=8, branch=verify_branch):
+        return {"number": number, "head": branch}
 
-    runs = [run(4, "2026-11-30T03:17:00Z", status="in_progress"), run(3, "2026-11-29T07:17:00Z"), run(2, "2026-11-29T03:17:00Z"),
-            run(1, "2026-11-28T03:17:00Z")]
-    # The attempt of the day before wrote the pull requests until 03:19; run 3 was a retry that read nothing, whose gate ended
-    # at 07:17:20 and whose job that writes was skipped, and run 1 wrote them the day before that.
-    jobs = {"3": [{"name": "decide whether this attempt runs", "conclusion": "success", "completed_at": "2026-11-29T07:17:20Z"},
-                  {"name": publish_job, "conclusion": "skipped", "completed_at": "2026-11-29T07:17:30Z"}],
-            "2": [{"name": publish_job, "conclusion": "success", "completed_at": "2026-11-29T03:19:00Z"}],
-            "1": [{"name": publish_job, "conclusion": "failure", "completed_at": "2026-11-28T03:19:00Z"}]}
+    def comment(identifier, full, login=bot, text=None, active=True, updated=edited):
+        provider, model = full.split("/", 1)
+        return {"id": identifier, "user": {"login": login}, "updated_at": updated,
+                "body": comment_text(provider, model, active) if text is None else text}
 
-    def edit(login, when, number=8, title=None):
-        return {"display_title": title or "PR body edited: #%d" % number, "actor": {"login": login}, "created_at": when}
+    def react(login, content, when=later):
+        return {"user": {"login": login}, "content": content, "created_at": when}
 
-    def pull(body, number=8, branch=verify_branch):
-        return {"number": number, "head": branch, "body": body}
-
-    def case(name, check, body=None, edits=None, refs=None, main=MAIN_TEMPLATE, **extra):
-        scenario = {"env": env, "runs": runs, "jobs": jobs, "edits": edits or [], "refs": refs or {}, "main": main,
-                    "pulls": [pull(body)] if body is not None else []}
+    def case(name, check, comments=None, reactions=None, refs=None, main=MAIN_TEMPLATE, pulls=None, **extra):
+        scenario = {"env": dict(env), "refs": refs or {}, "main": main, "pulls": [pull()] if pulls is None else pulls,
+                    "comments": comments or [], "reactions": reactions or {}}
         scenario.update(extra)
         out.append((name, scenario, check))
 
@@ -3147,122 +3214,110 @@ def decisions_scenarios():
         data = decided(result)
         return data["decisions"] == [] and data["notes"] == []
 
-    maintainer = [edit("tigerblue77", "2026-11-29T18:00:00Z")]
-    keep, drop = decision_box("Garder"), decision_box("Écarter")
-    unticked = [decision_box("Garder", ticked=False), decision_box("Écarter", ticked=False)]
-    wanted = dict(provider=BOX_PROVIDER, id=BOX_ID, by="tigerblue77", on="2026-11-29")
+    full = "%s/%s" % (BOX_PROVIDER, BOX_ID)
+    mine = comment(10, full)
+    wanted = dict(provider=BOX_PROVIDER, id=BOX_ID, by="tigerblue77", on="2026-11-30")
     case("no pull request and no branch: nothing is decided",
-         lambda r: first((nothing(r), "something was decided: %s" % r["outputs"]), (not r["crashed"], r["crashed"])))
-    case("boxes nobody ticked decide nothing, and ask nothing of the edits",
-         lambda r: first((nothing(r), "something was decided"), (not any(call["name"] == "actions.listWorkflowRuns" for call in r["calls"]),
-                                                               "the runs were listed for no box")),
-         body="\n".join(unticked), edits=maintainer)
-    case("a box the maintainer ticked, in the only edit of the body since the last run that wrote the pull requests, keeps the model",
+         lambda r: first((nothing(r), "something was decided: %s" % r["outputs"]), (not r["crashed"], r["crashed"])), pulls=[])
+    case("a comment nobody reacted to decides nothing",
+         lambda r: first((nothing(r), "something was decided")), comments=[mine])
+    case("a thumbs up of the maintainer on the workflow's comment keeps the model, on the day of the reaction",
          lambda r: first((decided(r)["decisions"] == [dict(action="keep", **wanted)], "decided %s" % r["outputs"]),
                          (decided(r)["notes"] == [], "a note")),
-         body="\n".join([keep, unticked[1]]), edits=maintainer)
-    case("the box to set aside, ticked, sets the model aside",
+         comments=[mine], reactions={"10": [react("tigerblue77", "+1")]})
+    case("a thumbs down sets the model aside",
          lambda r: first((decided(r)["decisions"] == [dict(action="drop", **wanted)], "decided %s" % r["outputs"])),
-         body="\n".join([unticked[0], drop]), edits=maintainer)
-    case("both boxes of a model ticked decide nothing, and say so",
+         comments=[mine], reactions={"10": [react("tigerblue77", "-1")]})
+    case("both reactions of the maintainer decide nothing, and say so",
          lambda r: first((decided(r)["decisions"] == [], "decided"),
                          (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="both")], "notes %s" % r["outputs"])),
-         body="\n".join([keep, drop]), edits=maintainer)
-    case("the date and the author are those of the last edit, when the maintainer edited twice",
-         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **dict(wanted, on="2026-11-30"))], "decided %s" % r["outputs"])),
-         body=keep, edits=maintainer + [edit("tigerblue77", "2026-11-30T01:00:00Z")])
-    for label, edits in (("an edit by somebody else", [edit("mallory", "2026-11-29T18:00:00Z")]),
-                         ("an edit by somebody else after the maintainer's", maintainer + [edit("mallory", "2026-11-30T01:00:00Z")]),
-                         ("an edit by somebody else before the maintainer's", [edit("mallory", "2026-11-29T17:00:00Z")] + maintainer),
-                         ("an edit by the workflow's own bot after the last run's writing", [edit("drift-app[bot]", "2026-11-29T19:00:00Z")])):
-        case("a box ticked is not counted after %s since the last run that wrote" % label,
-             lambda r: first((decided(r)["decisions"] == [], "decided"),
-                             (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="edited")], "notes %s" % r["outputs"])),
-             body=keep, edits=edits)
-    case("a box ticked with no record of any edit is not counted",
-         lambda r: first((decided(r)["decisions"] == [], "decided"),
-                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="no-record")], "notes %s" % r["outputs"])),
-         body=keep, edits=[])
-    case("a box ticked is not counted when the edits' workflow does not exist",
-         lambda r: first((decided(r)["decisions"] == [], "decided"),
-                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="no-record")], "notes %s" % r["outputs"])),
-         body=keep, noEditsWorkflow=True)
-    case("an edit before the last run's writing is the bot's own, and the maintainer's older one counts for nothing",
-         lambda r: first((decided(r)["decisions"] == [], "decided"),
-                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="no-record")], "notes %s" % r["outputs"])),
-         body=keep, edits=[edit("mallory", "2026-11-29T03:18:00Z"), edit("tigerblue77", "2026-11-29T03:18:30Z")])
-    case("the edits of other pull requests, and of a title, say nothing of this body",
+         comments=[mine], reactions={"10": [react("tigerblue77", "+1"), react("tigerblue77", "-1", "2026-11-30T10:00:00Z")]})
+    case("the reactions of anybody else decide nothing, and are no reason to say anything",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[mine], reactions={"10": [react("mallory", "+1"), react("mallory", "-1"), react("tigerblue77-bis", "+1")]})
+    case("a reaction of somebody else beside the maintainer's is not counted against it",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **wanted)], "decided %s" % r["outputs"]),
+                         (decided(r)["notes"] == [], "a note")),
+         comments=[mine], reactions={"10": [react("mallory", "-1"), react("tigerblue77", "+1")]})
+    case("a reaction posted before the comment was last edited is not counted",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[mine], reactions={"10": [react("tigerblue77", "+1", earlier)]})
+    case("a reaction of another kind decides nothing",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[mine], reactions={"10": [react("tigerblue77", "heart"), react("tigerblue77", "eyes"), react("tigerblue77", "rocket")]})
+    case("a comment somebody else wrote is not read, whatever it says and whoever reacted, and its reactions are not even asked",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"]),
+                         (not any(call["name"] == "reactions.listForIssueComment" for call in r["calls"]), "the reactions of a stranger's comment were read")),
+         comments=[comment(10, full, login="mallory")], reactions={"10": [react("tigerblue77", "+1")]})
+    case("the App's bot is the workflow's when its slug is given, and a stranger's bot name is not",
          lambda r: first((decided(r)["decisions"] == [dict(action="keep", **wanted)], "decided %s" % r["outputs"])),
-         body=keep, edits=maintainer + [edit("mallory", "2026-11-29T19:00:00Z", number=9),
-                                        edit("mallory", "2026-11-29T20:00:00Z", title="PR edited, not its body"),
-                                        edit("mallory", "2026-11-29T21:00:00Z", title="PR body edited: #80"),
-                                        edit("mallory", "2026-11-29T21:30:00Z", title="PR body edited: #8 ")])
-    case("a run whose publish job was skipped, or that has no such job over a success, is not the last that wrote, the one before is",
-         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **dict(wanted, on="2026-11-29"))], "decided %s" % r["outputs"])),
-         body=keep, edits=[edit("tigerblue77", "2026-11-29T05:00:00Z")])
-    case("with no earlier run that wrote, every edit counts",
-         lambda r: first((decided(r)["decisions"] == [], "decided"),
-                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="edited")], "notes %s" % r["outputs"])),
-         body=keep, edits=maintainer + [edit("mallory", "2026-11-20T00:00:00Z")], jobs={})
-    shapes = [("a line that is not the one the script writes", "- [x] Garder `gemini/gemini-9-pro` : x"),
-              ("a box without a model", "- [x] **Garder** : x"),
-              ("a box of another word", "- [x] **Garder tout** `gemini/gemini-9-pro` : x"),
-              ("a model whose id is spelt with a newline-like", "- [x] **Garder** `gemini/a//b` : x"),
-              ("an indented box", "  - [x] **Garder** `gemini/gemini-9-pro` : x"),
-              ("a provider spelt in capitals", "- [x] **Garder** `Gemini/gemini-9-pro` : x"),
-              ("a box inside a sentence", "voir - [x] **Garder** `gemini/gemini-9-pro` : x"),
-              ("a box whose model is followed at once by other characters", "- [x] **Garder** `gemini/gemini-9-pro`x")]
-    for label, line in shapes:
-        case("%s is no box of the script's" % label, lambda r: first((nothing(r), "decided %s" % r["outputs"])), body=line, edits=maintainer)
-    case("a ticked box with the script's own end of line, or none, counts, and so does a capital X",
-         lambda r: first((sorted(entry["id"] for entry in decided(r)["decisions"]) == sorted([BOX_ID, OTHER_ID]), "decided %s" % r["outputs"])),
-         body="- [X] **Garder** `gemini/gemini-9-pro`\n- [x] **Écarter** `gemini/gemini-9-flash` : x", edits=maintainer)
-    case("the boxes are read from the pull request of the branch to verify and from no other",
+         comments=[comment(10, full, login="drift-app[bot]"), comment(11, "gemini/%s" % OTHER_ID, login="other-app[bot]")],
+         reactions={"10": [react("tigerblue77", "+1")], "11": [react("tigerblue77", "+1")]}, env=dict(env, APP_SLUG="drift-app"))
+    case("with no App slug, the App's bot is nobody's",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[comment(10, full, login="drift-app[bot]")], reactions={"10": [react("tigerblue77", "+1")]})
+    case("a comment that no longer asks, because the model is decided, is not read",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[comment(10, full, active=False)], reactions={"10": [react("tigerblue77", "+1")]})
+    for label, text in (("with the marker after another line", "hello\n" + comment_text(BOX_PROVIDER, BOX_ID, True)),
+                        ("with a marker of a model spelt oddly", "<!-- LiteLLM-model-drift-decision: gemini/a::b -->\nx\n"),
+                        ("with a marker of a provider in capitals", "<!-- LiteLLM-model-drift-decision: Gemini/x -->\nx\n"),
+                        ("with no marker", "👍 keep it\n"), ("with no body", None)):
+        case("a comment %s is no comment of the workflow's" % label, lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+             comments=[comment(10, full, text=text) if text is not None else {"id": 10, "user": {"login": bot}, "body": None, "updated_at": edited}],
+             reactions={"10": [react("tigerblue77", "+1")]})
+    case("two models are decided by their own comments",
+         lambda r: first((sorted(entry["id"] for entry in decided(r)["decisions"]) == sorted([BOX_ID, OTHER_ID]), "decided %s" % r["outputs"]),
+                         ({entry["id"]: entry["action"] for entry in decided(r)["decisions"]} == {BOX_ID: "keep", OTHER_ID: "drop"}, "the wrong choices")),
+         comments=[mine, comment(11, "gemini/%s" % OTHER_ID)], reactions={"10": [react("tigerblue77", "+1")], "11": [react("tigerblue77", "-1")]})
+    case("the comments are read from the pull request of the branch to verify and from no other",
          lambda r: first((nothing(r), "decided"), (all(call["args"]["head"].endswith(":" + verify_branch)
                                                        for call in r["calls"] if call["name"] == "pulls.list"), "another branch")),
-         pulls=[pull(keep, number=9, branch="claude/another")], edits=maintainer, body=None)
+         pulls=[pull(9, "claude/another")], comments=[mine], reactions={"10": [react("tigerblue77", "+1")]})
 
     # What the branch of the ready pull request already says is carried on, when the Actions bot wrote all of it.
     kept_line = "  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-pro."
     set_aside = "  # drift-ignore: groq/vendor/fast-9 -- set aside by a person on 2026-11-27"
     branch_text = MAIN_TEMPLATE + "\n" + kept_line + "\n  - model_name: x\n\n" + set_aside + "\n"
-    bot = [{"author": "github-actions[bot]", "parents": ["p"]}]
+    bots = [{"author": bot, "parents": ["p"]}]
 
-    def branch(text=branch_text, commits=bot, hidden=0):
+    def branch(text=branch_text, commits=bots, hidden=0):
         return {ready_branch: {"sha": "ready-sha", "text": text, "commits": commits, "hidden": hidden}}
 
     carried = [dict(action="keep", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-28"),
                dict(action="drop", provider="groq", id="vendor/fast-9", by="tigerblue77", on="2026-11-27")]
     case("a decision written on the branch of the ready pull request by the bot is carried on",
-         lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])), refs=branch())
+         lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])), refs=branch(), pulls=[])
     case("a merge commit of the branch is the bot's too",
          lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])),
-         refs=branch(commits=bot + [{"author": "somebody", "parents": ["a", "b"]}]))
+         refs=branch(commits=bots + [{"author": "somebody", "parents": ["a", "b"]}]), pulls=[])
     case("nothing is carried from a branch with a commit of a person",
-         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(commits=bot + [{"author": "somebody", "parents": ["p"]}]))
-    case("nothing is carried from a branch with more commits than the comparison lists",
-         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(hidden=1))
-    case("a line of the branch that main has too is no decision of this branch",
-         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), main=branch_text)
-    case("a note of somebody who may not decide, or an id that is no id, is not carried",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         refs=branch(commits=bots + [{"author": "somebody", "parents": ["p"]}]), pulls=[])
+    case("nothing is carried from a branch with more commits than the comparison lists",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(hidden=1), pulls=[])
+    case("a line of the branch that main has too is no decision of this branch",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), main=branch_text, pulls=[])
+    case("a note of somebody who may not decide, or an id that is no id, is not carried",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), pulls=[],
          refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by mallory on 2026-11-28: gemini/gemini-9-pro.\n"
-                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a//b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
-                     "  # drift-ignore: groq/a//b -- set aside by a person on 2026-11-27\n"
+                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a::b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
+                     "  # drift-ignore: groq/a::b -- set aside by a person on 2026-11-27\n"
                      "  # drift-ignore: groq/x -- not free\n  # Verified by tigerblue77 on 2026-11-28: gemini/y. \n"))
-    case("a box ticked overrides what the branch carried for the same model",
-         lambda r: first((decided(r)["decisions"][0] == dict(action="drop", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-29"),
+    case("a reaction overrides what the branch carried for the same model",
+         lambda r: first((decided(r)["decisions"][0] == dict(action="drop", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-30"),
                           "decided %s" % r["outputs"])),
-         refs=branch(), body=drop, edits=maintainer)
+         refs=branch(), comments=[mine], reactions={"10": [react("tigerblue77", "-1")]})
     case("a failing API decides nothing, and says so, without failing the gate",
          lambda r: first((nothing(r), "decided"), (any("could not be read" in warning for warning in r["warnings"]), "no warning"),
                          (not any(warning.startswith("FAILED") for warning in r["warnings"]), "the step failed")),
-         body=keep, edits=maintainer, broken="pulls")
+         comments=[mine], reactions={"10": [react("tigerblue77", "+1")]}, broken="pulls")
     case("a failing API decides nothing even of what the branch carried",
-         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), body=keep, edits=maintainer, broken="pulls")
-    many = "\n".join("- [x] **Garder** `gemini/m%d` : x" % number for number in range(80))
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), broken="pulls")
+    many = [comment(1000 + number, "gemini/m%d" % number) for number in range(80)]
     case("at most fifty decisions are handed over",
-         lambda r: first((len(decided(r)["decisions"]) == 50, "decided %d" % len(decided(r)["decisions"]))), body=many, edits=maintainer)
+         lambda r: first((len(decided(r)["decisions"]) == 50, "decided %d" % len(decided(r)["decisions"]))),
+         comments=many, reactions={str(1000 + number): [react("tigerblue77", "+1")] for number in range(80)})
     return out
 
 
@@ -3282,10 +3337,9 @@ def decisions_wrong(script=None):
 
 
 def decisions_wiring_problem():
-    """Why the decisions the gate reads would not reach, or not come from, where they should, or None: the step's
-    branches and names are the workflow's own, the edits' workflow is the file it reads the runs of and names its runs
-    as the step matches them, the boxes and notes the script writes are what the step reads, and the job that writes
-    and the script take what the gate hands over."""
+    """Why the decisions the gate reads would not reach, or not come from, where they should, or None: the step's branches
+    and the App's slug are the workflow's own, the gate holds only reads, the job that writes and the script take what the gate
+    hands over, and the list of those who may decide is the same on the three sides."""
     document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     step, script = decisions_script()
     env = {key: str(value) for key, value in step["env"].items()}
@@ -3294,38 +3348,25 @@ def decisions_wiring_problem():
     for key in ("ADDITIONS_BRANCH", "ADDITIONS_TO_VERIFY_BRANCH"):
         if env.get(key) != publish_env.get(key):
             return "the decisions step's %s (%r) is not the publish job's (%r)" % (key, env.get(key), publish_env.get(key))
-    if env["PUBLISH_JOB"] != document["jobs"]["publish"]["name"]:
-        return "the decisions step's PUBLISH_JOB (%r) is not the name of the publish job" % env["PUBLISH_JOB"]
-    if not (ROOT / ".github" / "workflows" / env["EDITS_WORKFLOW"]).is_file() or EDITS_WORKFLOW.name != env["EDITS_WORKFLOW"]:
-        return "the decisions step reads the runs of %r, which is not the workflow that records the edits" % env["EDITS_WORKFLOW"]
-    edits = yaml.safe_load(EDITS_WORKFLOW.read_text(encoding="utf-8"))
-    triggers = edits.get("on", edits.get(True))
-    if list(triggers) != ["pull_request_target"] or triggers["pull_request_target"] != {"types": ["edited"]}:
-        return "the edits' workflow is not started by the edit of a pull request, from the base branch, and by nothing else"
-    if edits.get("permissions") != {} or any("uses" in each or "with" in each for job in edits["jobs"].values() for each in job["steps"]):
-        return "the edits' workflow holds a token or runs an action: it must hold nothing and run nothing of a pull request"
-    if "PR body edited: #{0}" not in str(edits.get("run-name")) or "github.event.pull_request.number" not in str(edits.get("run-name")):
-        return "the edits' workflow does not name its runs 'PR body edited: #<number>', which the decisions step matches"
-    if "github.event.changes.body" not in str(edits.get("run-name")):
-        return "the edits' workflow names the run of an edit of a title as it names that of a body"
-    if any(verify_branch not in str(job.get("if")) for job in edits["jobs"].values() for verify_branch in [env["ADDITIONS_TO_VERIFY_BRANCH"]]):
-        return "the job of the edits' workflow does not run for the branch to verify only"
-    if document["jobs"]["publish"]["env"].get("ADDITIONS_TO_VERIFY_BRANCH") not in str(next(iter(edits["jobs"].values())).get("if")):
-        return "the edits' workflow names another branch than the one to verify"
+    if env.get("APP_SLUG") != "${{ vars.MODEL_DRIFT_APP_SLUG }}":
+        return "the decisions step does not read the App's slug, so it would not know the App's bot for the workflow's"
+    publish = named_step("publish", STEP)[1]
+    if publish["env"].get("APP_SLUG") != "${{ vars.MODEL_DRIFT_APP_SLUG }}":
+        return "the step that posts the comments does not know the App's slug, so it would not find the App's own"
+    if (ROOT / ".github" / "workflows" / "LiteLLM_model_drift_body_edits.yml").exists():
+        return "a workflow that records who edits a body is left, which nothing reads any more"
     for permission in ("actions", "contents", "pull-requests"):
         if gate["permissions"].get(permission) != "read":
             return "the gate holds no read of %s, which the decisions step needs" % permission
-    if any(str(value) not in ("read",) for value in gate["permissions"].values()):
+    if any(str(value) != "read" for value in gate["permissions"].values()):
         return "the gate holds more than a read"
     if gate["outputs"].get("decisions") != "${{ steps.decisions.outputs.decisions }}":
         return "the gate does not hand over what the decisions step wrote"
-    if document["jobs"]["publish"]["steps"][-1] is None or "${{ needs.gate.outputs.decisions }}" not in json.dumps(
-            named_step("publish", STEP)[1]["env"]):
+    if "${{ needs.gate.outputs.decisions }}" not in json.dumps(publish["env"]):
         return "the step that writes the pull requests does not read the decisions the gate attested"
     read_env = next(each for each in document["jobs"]["read"]["steps"] if each.get("id") == "drift")["env"]
     if read_env.get("DRIFT_DECISIONS") != "${{ needs.gate.outputs.decisions }}":
         return "the script is not handed what the gate attested"
-    # The same list of people on the three sides, and the script's boxes and notes as the step reads them.
     drift = drift_module()
     builder = load_builder()
     if list(drift.DECIDERS) != ["tigerblue77"] or "const DECIDERS = ['tigerblue77'];" not in script or \
@@ -3337,31 +3378,25 @@ def decisions_wiring_problem():
 
 
 DECISION_MUTATIONS = [
-    ("count a box only when it is ticked", "box[1] === ' ' ||", ""),
-    ("count only the boxes the script writes", "const BOX = /^- \\[([ xX])\\] \\*\\*(Garder|Écarter)\\*\\* `([a-z][a-z0-9]{0,30})\\/([^`\\s]+)`(?: |$)/;",
-     "const BOX = /^- \\[([ xX])\\] \\*\\*(Garder|Écarter)\\*\\* `([a-z][a-z0-9]{0,30})\\/([^`\\s]+)`/;"),
-    ("read a line from its start", "const BOX = /^- ", "const BOX = /- "),
-    ("refuse an id that is spelt oddly", "|| !ID.test(box[4])) continue;", ") continue;"),
-    ("count nothing when both boxes of a model are ticked", "if (box.keep && box.drop) notes.push", "if (false) notes.push"),
-    ("count only the edits of those who may decide", "edits.every((run) => DECIDERS.includes(run.actor?.login))", "true"),
-    ("count nothing without a record of an edit", "edits.length > 0 && edits.every", "edits.every"),
-    ("say that there is no record when there is none", "const code = edits.length === 0 ? 'no-record' : 'edited';", "const code = 'edited';"),
-    ("read the edits of this pull request only", "run.display_title === `PR body edited: #${pull.number}` &&", ""),
-    ("read the edits since the last run that wrote only", "&& run.created_at >= since)", ")"),
-    ("find the last run that wrote by its publish job", "job.name === process.env.PUBLISH_JOB && ", ""),
-    ("find the last run that wrote by what its publish job ended with", "['success', 'failure'].includes(job.conclusion)", "true"),
-    ("take the last run that wrote, and not an older one", "since = wrote.completed_at;", "since = wrote.completed_at; continue;"),
-    ("take the latest edit's author and day", "by: edits[0].actor.login, on: edits[0].created_at.slice(0, 10)", "by: DECIDERS[0], on: '2026-01-01'"),
-    ("take the latest edit and not the first", "by: edits[0].actor.login, on: edits[0].created_at.slice(0, 10)",
-     "by: edits[edits.length - 1].actor.login, on: edits[edits.length - 1].created_at.slice(0, 10)"),
-    ("read the pull request of the branch to verify", "head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`", "head: `${owner}:${process.env.ADDITIONS_BRANCH}`"),
+    ("read the comments of the workflow's own bots only", "bots.includes(comment.user?.login) ? MARKER", "true ? MARKER"),
+    ("know the App's bot", "[`${process.env.APP_SLUG}[bot]`] : []", "[] : []"),
+    ("read the marker at the start of a comment", "const MARKER = /^<!--", "const MARKER = /<!--"),
+    ("read a comment whose marker names a model spelt as one", "|| !ID.test(marker[2])) continue;", ") continue;"),
+    ("read only the comment that still asks", "LiteLLM-model-drift-decision: ([a-z]", "LiteLLM-model-drift-(?:decision|decided): ([a-z]"),
+    ("count only the reactions of those who may decide", "DECIDERS.includes(reaction.user?.login) &&", ""),
+    ("count only the reactions posted after the comment's last edit", "reaction.created_at >= comment.updated_at", "true"),
+    ("count nothing when both reactions are there", "if (up && down) notes.push", "if (false) notes.push"),
+    ("keep on a thumbs up and drop on a thumbs down", "action: up ? 'keep' : 'drop'", "action: 'keep'"),
+    ("take the author and the day of the reaction", "by: reaction.user.login, on: reaction.created_at.slice(0, 10)", "by: DECIDERS[0], on: '2026-01-01'"),
+    ("read a pull request of the branch to verify", "head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`", "head: `${owner}:${process.env.ADDITIONS_BRANCH}`"),
+    ("not ask the reactions of a comment it does not read", "const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;",
+     "const marker = MARKER.exec(comment.body ?? ''); if (marker && !bots.includes(comment.user?.login)) { await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id }); continue; }"),
     ("carry on only what the bot wrote", "comparison.commits.every((commit) => commit.commit.author?.name === 'github-actions[bot]' || commit.parents.length > 1)",
      "true"),
     ("carry on only a branch whose commits were all read", "comparison.total_commits === comparison.commits.length &&", ""),
     ("carry on only a line the branch adds", "if (old.has(line)) continue;", ""),
     ("carry on only a note of those who may decide", "if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {", "if (found && ID.test(found[4])) {"),
     ("carry on only an id that is spelt like one", "if (found && ID.test(found[2])) decisions.set", "if (found) decisions.set"),
-    ("let a box ticked override what the branch carried", "else decisions.set(full, { action: box.keep", "else if (!decisions.has(full)) decisions.set(full, { action: box.keep"),
     ("hand over at most fifty decisions", "decisions.values()].slice(0, LIMIT)", "decisions.values()]"),
     ("decide nothing when the reading fails", "decisions.clear();", ""),
 ]
@@ -3459,8 +3494,8 @@ def main(argv):
         if problem:
             print("  wiring: %s" % problem)
         return 1
-    print("Decisions: %d scenario(s) of the step that reads a person's boxes as expected, and its wiring to the edits' "
-          "workflow, the gate, the script and the job that writes." % played)
+    print("Decisions: %d scenario(s) of the step that reads a person's reactions as expected, and its wiring to the gate, "
+          "the script and the job that writes." % played)
     return 0
 
 
