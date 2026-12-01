@@ -3260,7 +3260,7 @@ def decisions_scenarios():
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          comments=[comment(10, full, active=False)], reactions={"10": [react("tigerblue77", "+1")]})
     for label, text in (("with the marker after another line", "hello\n" + comment_text(BOX_PROVIDER, BOX_ID, True)),
-                        ("with a marker of a model spelt oddly", "<!-- LiteLLM-model-drift-decision: gemini/a::b -->\nx\n"),
+                        ("with a marker of a model spelt oddly", "<!-- LiteLLM-model-drift-decision: gemini/a//b -->\nx\n"),
                         ("with a marker of a provider in capitals", "<!-- LiteLLM-model-drift-decision: Gemini/x -->\nx\n"),
                         ("with no marker", "👍 keep it\n"), ("with no body", None)):
         case("a comment %s is no comment of the workflow's" % label, lambda r: first((nothing(r), "decided %s" % r["outputs"])),
@@ -3301,8 +3301,8 @@ def decisions_scenarios():
     case("a note of somebody who may not decide, or an id that is no id, is not carried",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])), pulls=[],
          refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by mallory on 2026-11-28: gemini/gemini-9-pro.\n"
-                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a::b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
-                     "  # drift-ignore: groq/a::b -- set aside by a person on 2026-11-27\n"
+                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a//b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
+                     "  # drift-ignore: groq/a//b -- set aside by a person on 2026-11-27\n"
                      "  # drift-ignore: groq/x -- not free\n  # Verified by tigerblue77 on 2026-11-28: gemini/y. \n"))
     case("a reaction overrides what the branch carried for the same model",
          lambda r: first((decided(r)["decisions"][0] == dict(action="drop", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-30"),
