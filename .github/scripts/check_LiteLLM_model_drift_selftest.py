@@ -8458,10 +8458,12 @@ def run_cloudflare_cases():
     def first_wrong(*checks):
         return next((message for ok, message in checks if not ok), None)
 
-    def run(pages, environment=CLOUDFLARE_ENVIRONMENT):
+    def run(pages, environment=CLOUDFLARE_ENVIRONMENT, page=None):
         calls = []
-        result = run_online(CLOUDFLARE_TEMPLATE, environment,
-                            canned_opener(cloudflare_answers(pages), calls), "2026-01-01")
+        answers = cloudflare_answers(pages)
+        if page is not None:
+            answers["cloudflare_page"] = page
+        result = run_online(CLOUDFLARE_TEMPLATE, environment, canned_opener(answers, calls), "2026-01-01")
         return (result, [(url, headers) for url, headers in calls if "/ai/models/search?" in url],
                 render_text(result, "selftest"), render_summary(result, "selftest", link=None))
 
@@ -8511,7 +8513,7 @@ def run_cloudflare_cases():
     result, _, report, body = run(cloudflare_catalogue(
         cloudflare_model("@cf/vendor/new-text"), cloudflare_model("@cf/vendor/new-embed", task="Text Embeddings"),
         cloudflare_model("@cf/vendor/old-text", deprecated=True),
-        cloudflare_model("@cf/vendor/ending-text", planned="2026-12-01")))
+        cloudflare_model("@cf/vendor/ending-text", planned="2026-12-01")), page=http_error(500))
     examine = body.split("## Nouveaux modèles à examiner")[1].split("\n## ")[0] if "## Nouveaux modèles à examiner" in body else ""
     judged("a Text Generation model the file does not know is NEW, to examine against Cloudflare's pricing page, "
            "and never claimed free; one of another task is NEW with its usage, and one that is deprecated or "
@@ -8654,8 +8656,10 @@ def run_cloudflare_cases():
                        (undeleted_count(outputs[0]) == 2, "the findings are not left to a person")))
 
     # An addition: the entry is modelled on the file's own, "@cf/" and all, and is never ready.
-    result, proposals = proposal_run(CLOUDFLARE_TEMPLATE, cloudflare_answers(cloudflare_catalogue(
-        cloudflare_model("@cf/vendor/new-text"))), CLOUDFLARE_ENVIRONMENT)
+    # The pricing page is unread here: the free allowance is then not known and the model is to verify. Read, it makes a
+    # chat model free, and its answer length, which no catalogue gives, leaves its entry to be written by hand.
+    result, proposals = proposal_run(CLOUDFLARE_TEMPLATE, dict(cloudflare_answers(cloudflare_catalogue(
+        cloudflare_model("@cf/vendor/new-text"))), cloudflare_page=http_error(500)), CLOUDFLARE_ENVIRONMENT)
     part = proposals["to_verify"]
     judged("a NEW Cloudflare model is proposed in the pull request of the models to verify only, under the "
            "file's own naming, key and no base, and the file it builds reads back",

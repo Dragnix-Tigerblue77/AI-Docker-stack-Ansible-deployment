@@ -1300,8 +1300,15 @@ def builder_scenarios(real, drift):
     add("an id that is no text is refused", [{"provider": "openrouter", "id": 7, "name": "a-free"}], "an id is not")
     add("a ready model of a provider whose API does not state its free tier is refused",
         [item("gemini", "gemini-9", "gemini-9")], "free tier, and only")
-    add("a ready Cloudflare model is refused too: its free tier is prose on a pricing page",
-        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")], "free tier, and only")
+    # Cloudflare's pricing page states one allowance for the whole account, which the run reads: a model it does not
+    # name as needing a paid billing method is ready, and one it names is written commented out as paid. A page the run
+    # could not read puts the model in the pull request to verify, which the next case holds.
+    add("a ready Cloudflare model is accepted: its free tier is the whole account's allowance, read on the pricing page",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")])
+    add("a Cloudflare model its pricing note names is written commented out as paid",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare", paid=PAID)])
+    add("a Cloudflare model whose page was not read is built in the pull request to verify",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")], kind="to_verify")
     for identifier in ("@evil/model-9", "@cf/", "@cf/@cf/model-9", "vendor/@cf/model-9", "@cf/model-9@x"):
         add("a Cloudflare id spelt otherwise is refused: %r" % identifier,
             [item("cloudflare", identifier, "model-9-cloudflare")], "an id is not spelt like one", kind="to_verify")
