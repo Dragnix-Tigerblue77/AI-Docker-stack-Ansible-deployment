@@ -1068,7 +1068,6 @@ model_list:
       rpd: 1000
       tpd: 200000
 
-
   # Prompt-injection and jailbreak classifiers, in no cascade and behind no alias, each taken on the rule that every lasting free tier is
   # taken, whether or not a client uses its kind. "console.groq.com/docs/rate-limits" (read 2026-11-30) lists them in the table of the Free
   # plan, which is what the figures below are: 30 requests and 15,000 tokens a minute, 14,400 requests and 500,000 tokens a day for each of the
@@ -1415,7 +1414,6 @@ model_list:
     litellm_params:
       model: openrouter/recursive/flint-v1.0:free
       litellm_credential_name: "openrouter"
-
 
   # Served, but not routed to: LiteLLM cannot call it. "openrouter.ai/api/v1/models" (read 2026-11-29) lists
   # "nvidia/nemotron-3.5-rerank-8b:free" with a price of 0 for prompt and completion and no "expiration_date", and OpenRouter
@@ -3017,40 +3015,22 @@ model_list:
 
 {% if has.Cent_AI %}
   # ============================================================================
-  # Cent AI ("openai/" through its OpenAI-compatible endpoint, one free model)
+  # Cent AI ("openai/" through its OpenAI-compatible endpoint), no entry
   #
-  # Checked 2026-11-22. Cent AI is a reseller of models. LiteLLM has no provider of that name, so the entry is
-  # "openai/<id>" with an "api_base": LiteLLM cuts the prefix once and the id reaches Cent AI as written, the
-  # ":free" included. A real call to it answered that day, from the maintainer's own test; tool calls through it
-  # were not tried.
+  # Not routed to: Cent AI has no free tier any more. Its home page and "cent-ai.dev/pricing" (read 2026-12-02) bill
+  # every model from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is
+  # over, and the ":free" id of Hy4 Flash is gone from its catalogue. The one free model left is the "event" model
+  # of the day ("cent-ai.dev/event", read 2026-12-02), drawn anew every day with a pool shared by every user, which
+  # a day's traffic can exhaust within hours: its id changes every day, so it cannot be routed.
   #
-  # Its home page says "Free until Nov 30 · no daily limit" and says nothing of what follows. The catalogue lists
-  # the model at 0 $, and whether it is billed at its rate after that is UNVERIFIED. It is routed until then and
-  # looked at again on 2026-12-01. A key given a spending limit on Cent AI's key page keeps a billed call from
-  # costing anything: the call then fails and the cascade moves on, so such a limit is what to set on the key
-  # given here. The site also draws one free "event" model a day, whose id changes every day: it cannot be
-  # routed, and nothing here names it.
-  #
-  # The entry sets no level: no page of Cent AI read on 2026-11-24 says which "reasoning_effort" values the model
-  # takes.
+  # The key stays given with no entry, so that the drift run keeps reading Cent AI's catalogue and proposes a model
+  # the day one is free again. LiteLLM has no provider of that name: an entry is "openai/<id>" with an "api_base",
+  # and LiteLLM cuts the prefix once, so the id reaches Cent AI as written.
   #
   # The operator is an individual whose terms are a draft, and the requests are relayed to vendors it does not
-  # name: whoever gives the key lets a third party read the prompts. One account only.
+  # name: whoever gives the key lets a third party read the prompts, so its entries are "Public-Data-Only". One
+  # account only.
   # ============================================================================
-  # Tencent's Hy4 Flash, as far as its name says. No Artificial Analysis record carries that name (its one
-  # Tencent record, "Tencent Hy4", is the model Tencent lists beside this one, not this one), and neither the
-  # capabilities index nor a code benchmark of Epoch AI holds it (both read 2026-11-21), so no figure measures it:
-  # it is in "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite" and in no other router, its tool calls being untried. It REASONS before it answers, so no "max_tokens" is set on it
-  # and a caller must not cap it low: with 20 the answer was cut, with a finish reason of "length".
-  - model_name: hy4-flash-cent-ai
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-    litellm_params:
-      model: openai/hy4-flash:free
-      max_retries: 0
-      api_base: "https://api.cent-ai.dev/v1"
-      litellm_credential_name: "cent-ai"
 
 {% endif %}
 
@@ -3139,7 +3119,6 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
-
 
   # An embedding model, in no cascade and behind no alias, reached by its own name alone, for the reason given at
   # "gemini-embedding-2" above, and a reranker, a member of "Auto-Rerank" and still reached by its own name. Both are on AxForge's public catalogue ("api.axforge.ai/v1/public/models",
@@ -7241,9 +7220,6 @@ router_settings:
         - nemotron-reasoning-nvidia
 {% endif %}
         - nemotron-reasoning-kilo
-{% if has.Cent_AI %}
-        - hy4-flash-cent-ai
-{% endif %}
         - qwen3-5-397b-ovh
         - omniroute-free-reasoning
 {% endfilter %}
@@ -7397,9 +7373,6 @@ router_settings:
 {% endif %}
         - flint-kilo
         - glyph-cluster-kilo
-{% if has.Cent_AI %}
-        - hy4-flash-cent-ai
-{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - qwen3-coder-30b-a3b-vercel
         - qwen3-vl-instruct-vercel
@@ -7587,9 +7560,6 @@ router_settings:
         - olala-mini-ovh
 {% if has.Gemini %}
         - gemini-3-7-flash
-{% endif %}
-{% if has.Cent_AI %}
-        - hy4-flash-cent-ai
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel

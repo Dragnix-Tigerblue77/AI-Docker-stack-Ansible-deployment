@@ -5877,6 +5877,79 @@ def run_proposal_command_line_cases():
     return failures
 
 
+# A provider's block left with comments only, after the deletion of its last entry, stands between the last entry of
+# the block above and the next token: the entry above must still end where its own body does.
+COMMENT_ONLY_BLOCK = ("{% if has.Gemini %}\n  # A provider whose only entry was deleted.\n"
+                      "  # Not routed to: nothing of it is left.\n\n{% endif %}\n")
+
+
+def run_comment_only_block_cases():
+    """A block of a provider holding comments only does not make the entry above it reach through it: the
+    last entry of the block before goes without taking that block's "endif", and nothing else changes."""
+    failures = 0
+    anchor = "{% endif %}\n  - model_name: local\n"
+    text = SELFTEST_JINJA_TEMPLATE.replace(anchor, "{% endif %}\n" + COMMENT_ONLY_BLOCK + "  - model_name: local\n", 1)
+    entry = ('  - model_name: free-one\n    litellm_params:\n      model: openrouter/vendor/one:free\n'
+             '      api_key: "os.environ/OPENROUTER_API_KEY_SELFTEST"\n\n')
+    for purpose, wanted in (("the last entry of a block, before a block of comments only, goes alone",
+                             [("openrouter", "vendor/one:free", "retired")]),):
+        new_text, outcomes = apply_removals(text, wanted)
+        applied = [o["status"] for o in outcomes]
+        expected = (text.replace(entry, "", 1).replace("'fast' if has.Groq else 'free-one' if has.OpenRouter else",
+                                                       "'fast' if has.Groq else", 1)
+                    .replace("{% if has.OpenRouter %}\n        - free-one\n{% endif %}\n",
+                             "{% if has.OpenRouter %}\n{% endif %}\n", 1))
+        why = None
+        if applied != ["applied"]:
+            why = "the outcome is %r: %r" % (applied, [o["reason"] for o in outcomes])
+        elif new_text != expected:
+            why = "the result is not the expected text:\n%s" % "\n".join(difflib.unified_diff(
+                expected.splitlines(), new_text.splitlines(), "expected", "got", lineterm="", n=1))
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+    return failures
+
+
+def run_blank_line_cases():
+    """The offline run refuses a run of two or more blank lines, and only that: a literal template
+    with one blank between its blocks passes, the same with a doubled one, a tripled one or blanks
+    holding spaces is refused with the line it starts at."""
+    failures = 0
+    base = SELFTEST_TEMPLATE
+    cut = base.index("\n\n") + 1
+    for purpose, text, expected in (
+            ("one blank line between two blocks is let through", base, []),
+            ("two blank lines are refused, at the first of them", base[:cut] + "\n" + base[cut:],
+             [base[:cut].count("\n") + 1]),
+            ("three blank lines are one run", base[:cut] + "\n\n" + base[cut:],
+             [base[:cut].count("\n") + 1]),
+            ("blank lines holding spaces count", base[:cut] + "  \n" + base[cut:],
+             [base[:cut].count("\n") + 1])):
+        found = drift.repeated_blank_lines(text)
+        if found != expected:
+            failures += 1
+            print("selftest: FAILED (%s) -- got %r, expected %r" % (purpose, found, expected))
+    with tempfile.TemporaryDirectory() as directory:
+        config = os.path.join(directory, "config.yaml.j2")
+        for purpose, text, status in (("clean", base, 0), ("doubled", base[:cut] + "\n" + base[cut:], 1)):
+            Path(config).write_text(text, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                got = main(["--config", config])
+            if got != status:
+                failures += 1
+                print("selftest: FAILED (the offline run on a %s template) -- exit %r:\n%s" % (purpose, got, out.getvalue()))
+            if status == 1 and "blank lines" not in out.getvalue():
+                failures += 1
+                print("selftest: FAILED (the offline run on a doubled template) -- it does not name the blank lines:\n%s" % out.getvalue())
+    if not failures:
+        print("selftest: ok -- blank line cases")
+    return failures
+
+
 def run_command_line_cases():
     """The command line, end to end on a file in a temporary directory: it is written in place,
     writes the three texts, takes back the ones a run that deletes nothing would leave stale."""
@@ -9479,12 +9552,20 @@ def run_coverage_cases():
            "routes and the Auto router",
            first_wrong((problems == [], "the real file breaks a rule: %r" % problems[:1]),
                        (set(routed) - {None} <= set(PROVIDER_NAMES), "a provider is attributed that is not read"),
-                       (all(len(routed.get(name, ())) > 0 for name in ("nvidia", "ovhcloud", "requesty", "zai", "centai")),
-                        "an entry of the five is not attributed: %r" % {name: len(routed.get(name, ())) for name in routed}),
                        (all(OMNIROUTE_BASE.match(str(entry["api_base"]))
                             or entry["model"] == drift.COMPLEXITY_ROUTER_MODEL
                             for entry in template["active"] if attribute(entry["model"], entry["api_base"]) is None),
                         "an entry of no provider is neither OmniRoute's nor the Auto router")))
+    # The providers whose entries are attributed by their address or an unusual prefix, on literal entries that copy
+    # the shape of the real ones: which providers the real file holds at a given day is the drift run's to change.
+    shapes = (("nvidia", "nvidia_nim/vendor/model", None), ("zai", "zai/model", None),
+              ("ovhcloud", "openai/model", "http://ovhcloud_relay:8080/v1"),
+              ("requesty", "openai/vendor/model", "https://router.eu.requesty.ai/v1"),
+              ("centai", "openai/model", "https://api.cent-ai.dev/v1"))
+    judged("the providers with an attribution of their own are attributed on the shape of their entries",
+           first_wrong(*[(attribute(model, base) == (name, model.split("/", 1)[1]),
+                          "%s is not attributed: %r" % (name, attribute(model, base)))
+                         for name, model, base in shapes]))
     result, calls, report, body = run(answers_listing(real), COVERAGE_KEYS, real)
     judged("a catalogue that lists what the real file holds reports nothing, and reads every provider of the table",
            first_wrong((found(result) == [] and exit_status(result) == 0, "findings %r" % found(result)),
@@ -11839,6 +11920,8 @@ GROUPS_OF_THE_PARTS = (
     ),
     (
         run_apply_cases,
+        run_blank_line_cases,
+        run_comment_only_block_cases,
         run_free_page_cases,
         run_litellm_route_cases,
     ),

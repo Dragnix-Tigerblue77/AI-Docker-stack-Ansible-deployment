@@ -2557,7 +2557,12 @@ LITELLM_FREE_API_TIER = {
     "ZAI_API_KEY": (True, "free models, with limits shown in the account's console only", "docs.z.ai, 2026-11-22"),
     "REQUESTY_API_KEY": (True, "free models, 200 requests a day for a new organization", "Free models page of the Requesty docs, 2026-11-22"),
     "NVIDIA_NIM_API_KEY": (True, "the API trial, 40 requests a minute", "NVIDIA API Catalog account page, 2026-11-22"),
-    "CENT_AI_API_KEY": (True, "free for a stated period, with a spending limit that keeps a billed call from costing anything", "cent-ai.dev home page, 2026-11-22"),
+    "CENT_AI_API_KEY": (
+        False,
+        "every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until "
+        "Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes "
+        "every day and cannot be routed",
+        "cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02"),
     "AION_LABS_API_KEY": (True, "a free tier of 15 requests a minute and 20,000 tokens a day", "Rate Limits page of the Aion Labs documentation, 2026-11-23"),
     "VERCEL_AI_GATEWAY_API_KEY": (True, "a monthly included credit, 'not an expiring trial'", "vercel.com/docs/ai-gateway/pricing, 2026-11-24"),
     "ANTHROPIC_CONSOLE_API_KEY": (
