@@ -88,7 +88,6 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![Kilo][badge-Kilo] Kilo Gateway | modèles gratuits, sans clé | 200 requêtes par heure | adresse IP | — |
 | ![OVHcloud][badge-OVHcloud] OVHcloud AI Endpoints | modèles sans clé | 2 requêtes par minute, observées, écrites sur aucune page | adresse IP et modèle | — |
 | ![Zai][badge-Zai] Z AI | GLM-4.7-Flash | non publiées hors de la console du compte : inconnues | — | — |
-| ![Cent AI][badge-Cent_AI] Cent AI | `hy4-flash:free` | aucune annoncée ; gratuit jusqu'au 30 novembre, la suite est inconnue | — | — |
 | ![Aion Labs][badge-Aion_Labs] Aion Labs | six modèles de jeu de rôle, `Auto-Fiction` seul | 15 requêtes par minute, 20 000 jetons par minute et 20 000 jetons par jour, tous les modèles ensemble | compte | non relevé |
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | sous-ensemble de modèles, `Auto-Pro`, `Auto-Flash` et `Auto-Flash-Lite` seuls | crédit gratuit mensuel commun à toutes ses entrées, dont le montant n'est publié sur aucune page lue (une version plus ancienne des pages disait 5 $ tous les 30 jours, sans renouvellement observé) ; limites par modèle abaissées, non chiffrées ; 402 une fois le crédit épuisé | compte | non relevé |
 | ![Anthropic][badge-Anthropic] Anthropic | modèles Claude, `Auto-Paid` seul | aucune : payant, sur le solde de l'organisation de la clé, que le crédit mensuel d'un forfait Claude Max (100 $), Ultra (200 $) ou Team (jusqu'à 500 $) alimente ; ce crédit expire à la fin de chaque cycle de facturation et ne couvre pas Claude Code ; sans autre crédit, une demande est refusée une fois le crédit dépensé | organisation | chaque cycle de facturation du forfait |
@@ -158,7 +157,6 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. Raisonnement long, le temps n'est
 | 32 | `nemotron-reasoning-requesty` | ![Requesty][badge-Requesty] Requesty | à la requête, compteur commun | `max` | — | — | non mesuré : en queue des gratuits |
 | 33 | `nemotron-reasoning-nvidia` | ![NVIDIA][badge-NVIDIA] NVIDIA | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
 | 34 | `nemotron-reasoning-kilo` | ![Kilo][badge-Kilo] Kilo Gateway | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | — | — | non mesuré : en queue des gratuits |
-| 35 | `hy4-flash-cent-ai` | ![Cent AI][badge-Cent_AI] Cent AI | gratuit jusqu'au 30 novembre, la suite n'est pas annoncée | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 | 36 | `qwen3-5-397b-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 | 37 | `omniroute-free-reasoning` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
@@ -244,7 +242,6 @@ Tête : `gemini-4-hydrogen`, au niveau `high`, comme `Auto-Pro`. L'assistant de 
 | 69 | `flint-free` | ![OpenRouter][badge-OpenRouter] OpenRouter (:free) | à la requête, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
 | 70 | `flint-kilo` | ![Kilo][badge-Kilo] Kilo Gateway | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | — | — | non mesuré : en queue des gratuits |
 | 71 | `glyph-cluster-kilo` | ![Kilo][badge-Kilo] Kilo Gateway | à la requête, par adresse IP | non fixé : Kilo ne prend pas `reasoning_effort` pour ce modèle | — | — | non mesuré : en queue des gratuits |
-| 72 | `hy4-flash-cent-ai` | ![Cent AI][badge-Cent_AI] Cent AI | gratuit jusqu'au 30 novembre, la suite n'est pas annoncée | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 | 73 | `qwen3-coder-30b-a3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
 | 74 | `qwen3-vl-instruct-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
 | 75 | `qwen3-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
@@ -365,7 +362,6 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 | 69 | `qwen3-5-9b-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
 | 70 | `olala-mini-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
 | 71 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 72 | `hy4-flash-cent-ai` | ![Cent AI][badge-Cent_AI] Cent AI | gratuit jusqu'au 30 novembre, la suite n'est pas annoncée | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 | 73 | `inkling-2-mini-vercel` | Vercel AI Gateway | à compléter | non fixé : à compléter | — | — | non mesuré : en queue des gratuits |
 | 74 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] OmniRoute (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 

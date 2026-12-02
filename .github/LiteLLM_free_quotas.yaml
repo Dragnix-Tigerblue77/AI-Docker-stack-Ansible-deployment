@@ -161,13 +161,6 @@ providers:
     limits:
       - {unit: unknown}
     note: "trois modèles gratuits, aucune limite écrite sur la page"
-  Cent_AI:
-    scope: account
-    source: docs/PROVIDERS.md#cent-ai--un-modèle-gratuit-jusquau-30-novembre-et-ce-qui-suit-est-inconnu
-    read: "2026-11-22"
-    limits:
-      - {unit: none}
-    note: "gratuit jusqu'à la fin de novembre, la suite est inconnue"
   Voyage_AI:
     scope: model
     source: https://docs.voyageai.com/docs/pricing
@@ -192,4 +185,5 @@ providers:
 paid:
   Mistral: "the API is paid, on a prepaid balance"
   DeepSeek: "the API is paid, on a prepaid balance"
+  Cent_AI: "every model is billed from a prepaid balance or a one-time pack, and the daily event model cannot be routed"
   Anthropic: "the API is paid, on the credit of a Claude plan, which is not a free tier"

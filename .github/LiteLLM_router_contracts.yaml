@@ -1049,10 +1049,6 @@ models:
     level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
     tools: {support: "unknown", source: "no model card of Gemma 3 4B was found on the NVIDIA API Catalog (the address its pattern gives returned a page without one, read 2026-11-22), so nothing declares it"}
     epoch: unknown
-  hy4-flash-cent-ai:
-    no_record: "Artificial Analysis lists no Hy4 Flash on 2026-11-21: its one Tencent record, Tencent Hy4, is another model, and the capabilities index and the code benchmarks of Epoch AI hold none either"
-    tools: {support: "unknown", source: "nothing read declares it: the pages of Cent AI read on 2026-11-22 give no capability data for the model"}
-    epoch: unknown
   qwen3-8-27b-axforge:
     slug: qwen3-8-27b
     level: unknown
