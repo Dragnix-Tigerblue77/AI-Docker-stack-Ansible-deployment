@@ -9,8 +9,9 @@ WHY THIS CHECK EXISTS
 "docs/ROUTING.md" is kept by hand: it records which model sits where in each router, at which reasoning
 level and why. A document nobody holds to the template is true on the day it is written and false the
 day after, silently, and its readers are the people who decide what to change next. The two things in
-it that the template can contradict are the ones this check holds it to; the figures and the reasons
-are prose, and a person reads them.
+it that the template can contradict are the ones this check holds it to, and a row with no reason is refused. The
+order, the figures (index, code position, time) and the reason of every row are written by
+"generate_cascade_order.py" from the contracts, the placements and the figures file, and its "--check" holds them.
 
 WHAT IT CHECKS
 --------------
@@ -44,7 +45,7 @@ section headed "### `Auto-Pro`" (the router's published name) with a table whose
 
 WHAT IT DELIBERATELY DOES NOT CHECK
 -----------------------------------
-The ranks (a deletion leaves a gap; "generate_cascade_order.py", which also writes the order of the rows, holds them), the figures (index, time, quota), the provider and billing columns and the reasons: they come from
+The ranks, the figures (index, code position, time) and the reasons ("generate_cascade_order.py", which writes the rows, holds them: a deletion leaves a gap there), the quota, the provider and billing columns: they come from
 sources that revise themselves and from judgements, so a check would only make them stale on a schedule
 nobody chose. Nor the routers of speech ("stt", "tts"), which have no ranking to record. Nor whether the
 prose around the tables says what the contracts say.
@@ -117,6 +118,10 @@ def read_sections(text):
         if all(set(cell) <= set("-: ") for cell in cells) or len(cells) != len(header) or any(
                 name not in header for name in ("Rang", "Entrée", "Niveau")):
             continue
+        if "Raison" in header and not cells[header.index("Raison")].strip(" —-"):
+            problems.append('the row of "%s" in the table of "%s" has no reason: "generate_cascade_order.py" writes one for every '
+                            "member (what placed it), so an empty cell is a row it did not write" % (
+                                cells[header.index("Entrée")].strip("`"), title))
         sections[title].append((cells[header.index("Rang")], cells[header.index("Entrée")], cells[header.index("Niveau")]))
     return sections, problems
 
@@ -335,6 +340,7 @@ def selftest_cases():
     good = selftest_document()
     return [
         ("a document that says what the template says", SELFTEST_TEMPLATE, good, None),
+        ("a row with no reason", SELFTEST_TEMPLATE, good.replace("| une raison |", "|  |", 1), "has no reason"),
         ("a member out of place", SELFTEST_TEMPLATE,
          selftest_document(pro=(("bravo", "défaut du fournisseur"), ("alpha", "`high`"))), "another order"),
         ("a member of the cascade left out of its table", SELFTEST_TEMPLATE,

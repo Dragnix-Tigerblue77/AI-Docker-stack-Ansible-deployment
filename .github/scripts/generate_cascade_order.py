@@ -60,8 +60,11 @@ WHAT IT WRITES
 The lines of each cascade of the template, each member under the condition it had (neighbours under one condition share
 a "{% if %}"), the rows of the "head" table (the same function the drift run uses to write them again, so a row that
 a person tuned by hand is not touched and is refused by "--check" where it disagrees), and the rows of the tables of
-"docs/ROUTING.md", moved to their place with their rank rewritten. The prose of a row, which says why a model is where it is,
-stays a person's.
+"docs/ROUTING.md", moved to their place with their rank rewritten and, in each table that has the columns, the cells that
+say where a member stands: its intelligence index, code position and time to the first word, and its "Raison", which says
+what placed it (its figure and the source of the figure, "non mesuré : en queue des gratuits", "route virtuelle : dernier
+recours", or the reason of the placement the contracts hold for it). Nothing in those cells is written by hand, so none
+goes stale when a figure moves. The other columns (provider, billing, level) stay a person's.
 
     python3 .github/scripts/generate_cascade_order.py            # writes the three files
     python3 .github/scripts/generate_cascade_order.py --check    # exits 1 when they are not what the rules give
@@ -279,9 +282,40 @@ def place(base, placements, router):
 # The order of one router
 # ------------------------------------------------------------------------------------------------
 
+def fr(value):
+    """A figure as the document writes it: one decimal, a comma."""
+    return ("%.1f" % value).replace(".", ",")
+
+
+def explain_row(row, tag, floor, code, eci=None):
+    """What placed a member the ranking placed, in the document's words: its figure and where it comes from, or that no
+    figure places it, or that it is a last resort route. "tag" is how the order took the row: main, below, loose or tail."""
+    if tag == "tail":
+        return "route virtuelle : dernier recours"
+    if tag == "loose":
+        return "non mesuré : en queue des gratuits"
+    if code and row["code_position"] is not None:
+        figure = ("position de code estimée %d %% d'après l'indice %s" % (round(row["code_position"]), fr(row["intelligence"]))
+                  if row["code_estimated"] else "position de code Epoch %d %%" % round(row["code_position"]))
+    elif row["intelligence"] is not None:
+        figure = "indice AA %s" % fr(row["intelligence"]) if not row["estimated"] else ("indice estimé %s d'après l'ECI Epoch %s" % (fr(row["intelligence"]), fr(eci)) if eci is not None
+                                                      else "indice estimé %s (ECI Epoch)" % fr(row["intelligence"]))
+    else:
+        figure = "aucun indice"
+    if row["first_answer"] is not None:
+        figure += ", %s s avant le premier mot" % fr(row["first_answer"])
+    if tag == "below":
+        figure = "sous le plancher de %s : après ceux qui le respectent ; %s" % (fr(floor), figure) if floor is not None else figure
+    if row["shared_quota"]:
+        figure += " ; quota partagé avec un autre routeur : après les membres à quota propre"
+    return figure
+
+
 def ranked_order(router, members, contracts, entries, scores, lists, active):
     """The order of the members of a router that has a contract, before its placements: conforming, under the floor,
-    unmeasured, last resort. The ranking is "check_LiteLLM_model_drift.py"'s, fed with the figures file."""
+    unmeasured, last resort. The ranking is "check_LiteLLM_model_drift.py"'s, fed with the figures file. Also what says why
+    each member is where it is: {name: {"row": the ranking's row, "why": the sentence}} for every member, the placed ones included
+    (their row is the figures they would have, their sentence the caller's to write)."""
     mappings, by_slug, families = synthetic_ranking(contracts.get("models") or {}, entries)
     scale = drift.eci_scale({"status": "read", "eci": capabilities(contracts.get("models") or {}, entries)}, contracts)
     points = drift.code_points(contracts)
@@ -292,21 +326,29 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
         quality = {name: {"positions": {}, "position": entries.get(name, {}).get("epoch_code_position"), "why": None}
                    for name in members}
     shared = drift.shared_quota_names(members, ranking, lists, active)
-    rows = drift.router_rows(members, contract, mappings, by_slug, families, quality=quality, scale=scale,
-                             points=points, shared=shared)
+    all_rows = drift.router_rows(members, contract, mappings, by_slug, families, quality=quality, scale=scale,
+                                 points=points, shared=shared)
     placed = {item["entry"] for item in placements_of(contracts, router)}
-    rows = [row for row in rows if row["name"] not in placed]
+    rows = [row for row in all_rows if row["name"] not in placed]
     last_resort = contract["last_resort"]["members"]
     main = [row for row in rows if row["kind"] == "conforming" and not row["last_resort"]]
     below = [dict(row, kind="conforming") for row in rows if row["kind"] == "below_floor"]
     loose = [row["name"] for row in rows if row["kind"] not in ("conforming", "below_floor") and not row["last_resort"]]
     tail = [name for name in last_resort if name in {row["name"] for row in rows if row["last_resort"]}]
-    return (drift.contract_order(main, ranking) + drift.contract_order(below, ranking) + loose + tail)
+    order = drift.contract_order(main, ranking) + drift.contract_order(below, ranking) + loose + tail
+    floor = contract["intelligence_floor"].get("value")
+    tags = {row["name"]: "main" for row in main} | {row["name"]: "below" for row in below} \
+        | {name: "loose" for name in loose} | {name: "tail" for name in tail}
+    code = quality is not None
+    info = {row["name"]: {"row": row, "why": explain_row(row, tags[row["name"]], floor, code, entries.get(row["name"], {}).get("epoch_eci")) if row["name"] in tags else None}
+            for row in all_rows}
+    return order, info
 
 
-def cascade_orders(text, contracts, scores):
+def cascade_orders(text, contracts, scores, explain=None):
     """{router: [names]} for every cascade of the template, head first, in the order the rules give, or raises
-    OrderError. "text" is the template, "contracts" the parsed contracts file and "scores" the parsed figures file."""
+    OrderError. "text" is the template, "contracts" the parsed contracts file and "scores" the parsed figures file. A dict
+    given as "explain" is filled with {router: {name: {"row": the ranking's row or None, "why": what placed it}}}."""
     template, problems = drift.read_template(text)
     if template is None:
         raise OrderError("the template cannot be read: %s" % "; ".join(problems))
@@ -323,9 +365,9 @@ def cascade_orders(text, contracts, scores):
         placements = [item for item in placements_of(contracts, router) if item["entry"] in members]
         mapped = {item["entry"] for item in placements}
         if router in (contracts.get("routers") or {}):
-            base = ranked_order(router, members, contracts, entries, scores, lists, active)
+            base, info = ranked_order(router, members, contracts, entries, scores, lists, active)
         else:
-            base = []
+            base, info = [], {}
             loose = [name for name in members if name not in mapped]
             if loose:
                 raise OrderError('"%s" has no ranking and no placement for %s: a router with no contract is placed by '
@@ -334,6 +376,12 @@ def cascade_orders(text, contracts, scores):
         if sorted(order) != sorted(members):
             raise OrderError('the order of "%s" is not a permutation of its members' % router)
         orders[router] = order
+        if explain is not None:
+            hand = {item["entry"]: item for item in placements}
+            explain[router] = {name: {"row": (info.get(name) or {}).get("row"),
+                                      "why": ("placé à la main : %s" % hand[name]["reason"].strip().rstrip(".") if name in hand
+                                              else (info.get(name) or {}).get("why"))}
+                               for name in order}
     return orders
 
 
@@ -341,11 +389,11 @@ def cascade_orders(text, contracts, scores):
 # The files
 # ------------------------------------------------------------------------------------------------
 
-def ordered_template(text, contracts, scores):
+def ordered_template(text, contracts, scores, explain=None):
     """"text" with its cascades in the order of the rules and its "head" table written from them: (the text, the orders).
     A row of the table that is not what writing it from the cascades gives is left as it is, as the drift run leaves it,
     and "--check" says so."""
-    orders = cascade_orders(text, contracts, scores)
+    orders = cascade_orders(text, contracts, scores, explain)
     trusted = drift.trusted_heads(text)
     new_text = write_cascades(text, orders)
     new_text, _ = drift.rewrite_heads(new_text, trusted)
@@ -371,7 +419,24 @@ def table_rows(lines, router_public):
     return first, index
 
 
-def ordered_routing(text, orders, heads=None):
+def generated_cells(facts):
+    """[(column, text)] of the cells of a table row that the figures and the placements write: the intelligence index, the
+    code position, the time to the first word and the reason. A member with no row of the ranking (a router with no
+    contract) has no figure to write and keeps those cells."""
+    row, why = facts["row"], facts["why"]
+    cells = []
+    if row is not None:
+        index = "—" if row["intelligence"] is None else fr(row["intelligence"]) + (" (estimé)" if row["estimated"] else "")
+        place = row.get("code_position")
+        cells += [("Indice", index),
+                  ("Position de code", "—" if place is None else "%d %%%s" % (round(place), " (estimé)" if row["code_estimated"] else "")),
+                  ("Délai", "—" if row["first_answer"] is None else fr(row["first_answer"]) + " s")]
+    if why:
+        cells.append(("Raison", why.replace("|", "/")))
+    return cells
+
+
+def ordered_routing(text, orders, heads=None, explain=None):
     """"text" (docs/ROUTING.md) with the rows of each router's table in the order of "orders", ranks rewritten, the head's
     "tête" on the first row and no other, and the rows of entries the template no longer has left at the end. A table whose
     rows are not exactly the members is left to "check_routing_document.py", which says so."""
@@ -393,19 +458,26 @@ def ordered_routing(text, orders, heads=None):
                 extra.append(line)
         if set(rows) != set(orders[router]):
             continue
+        header = [cell.strip() for cell in lines[span[0] - 2].strip().strip("|").split("|")]
         written = []
         for number, name in enumerate(orders[router], 1):
-            line = rows[name]
-            rest = line.split("|", 2)[2]
-            written.append("| %s |%s" % ("1 (tête)" if number == 1 else number, rest))
+            cells = [cell.strip() for cell in rows[name].strip().strip("|").split("|")]
+            cells[0] = "1 (tête)" if number == 1 else str(number)
+            facts = (explain or {}).get(router, {}).get(name)
+            if facts and len(cells) == len(header):
+                for column, text_of in generated_cells(facts):
+                    if column in header:
+                        cells[header.index(column)] = text_of
+            written.append("| " + " | ".join(cells) + " |")
         lines[span[0]:span[1]] = written + extra
     return "\n".join(lines)
 
 
 def outputs(template_text, contracts, scores, routing_text):
     """(the template, the routing document) as the rules write them."""
-    new_template, orders = ordered_template(template_text, contracts, scores)
-    return new_template, ordered_routing(routing_text, orders)
+    explain = {}
+    new_template, orders = ordered_template(template_text, contracts, scores, explain)
+    return new_template, ordered_routing(routing_text, orders, explain=explain)
 
 
 def load(template_path, contracts_path, scores_path):
@@ -607,7 +679,26 @@ def selftest_cases():
     written, orders = ordered_template(shuffled, selftest_contracts(), SELFTEST_SCORES)
     document = ("# Routage\n\n### `Auto-Pro`\n\n| Rang | Entrée | Raison |\n| --- | --- | --- |\n"
                 "| 1 (tête) | `alpha` | a |\n| 2 | `gamma` | g |\n| 3 | `ghost` | retired |\n| 4 | `beta` | b |\n\nafter\n")
+    explain = {}
+    cascade_orders(SELFTEST_TEMPLATE, selftest_contracts(pro=[{"entry": "zeta", "rank": 2}]), SELFTEST_SCORES, explain)
+    wording = {name: facts["why"] for name, facts in explain["pro"].items()}
+    table = ("### `Auto-Pro`\n\n| Rang | Entrée | Fournisseur | Indice | Délai | Raison |\n| --- | --- | --- | --- | --- | --- |\n"
+             + "\n".join("| %d | `%s` | Acme | 0 | 0 | à la main |" % (number, name) for number, name in enumerate(
+                 ["alpha", "zeta", "beta", "gamma", "delta", "epsilon", "omni"], 1)) + "\n")
+    rewritten = ordered_routing(table, {"pro": ["alpha", "zeta", "beta", "gamma", "delta", "epsilon", "omni"]}, explain=explain)
     return [
+        ("a member's reason is its figure and where it comes from", wording["alpha"] == "indice AA 40,0, 10,0 s avant le premier mot"),
+        ("a member under the floor says so", wording["delta"].startswith("sous le plancher de 10,0 : après ceux qui le respectent")),
+        ("a member no figure places says it is unmeasured and at the tail of the free ones",
+         wording["epsilon"] == "non mesuré : en queue des gratuits"),
+        ("a last resort route says so", wording["omni"] == "route virtuelle : dernier recours"),
+        ("a placed member's reason is its placement's own", wording["zeta"] == "placé à la main : x"),
+        ("the index, the time and the reason of a row are written from the figures, the provider cell left alone",
+         "| 1 (tête) | `alpha` | Acme | 40,0 | 10,0 s | indice AA 40,0, 10,0 s avant le premier mot |" in rewritten.split("\n")
+         and "| 3 | `beta` | Acme | 30,0 | 5,0 s | indice AA 30,0, 5,0 s avant le premier mot |" in rewritten.split("\n")
+         and "| 6 | `epsilon` | Acme | — | — | non mesuré : en queue des gratuits |" in rewritten.split("\n")),
+        ("a row edited by hand is written back", ordered_routing(rewritten.replace("indice AA 30,0", "indice AA 99"), {
+            "pro": ["alpha", "zeta", "beta", "gamma", "delta", "epsilon", "omni"]}, explain=explain) == rewritten),
         ("the rules order a cascade: best first, the time deciding inside the margin, the floor, no figure, the last resort",
          selftest_orders()["pro"] == SELFTEST_PRO),
         ("a router with no contract is placed by its placements alone", selftest_orders()["stt"] == ["one", "two"]),

@@ -936,8 +936,16 @@ def order_scenarios():
          deletions=True, rebuilt=with_table(table[:3] + table[4:]), kind="routing")
     case("a row taken out where nothing may be deleted", with_table(renumbered(table[:3] + table[4:])), "loses a row",
          base=routing, kind="routing")
-    case("a row changed beside its rank", with_table(renumbered(table[:2] + [table[2].rstrip("|").rstrip() + " modifié |"] + table[3:])),
+    def cell_changed(row_, column, text):
+        parts = row_.split("|")
+        parts[column] += text
+        return "|".join(parts)
+
+    case("a row changed beside its rank", with_table(renumbered(table[:2] + [cell_changed(table[2], 3, "modifié ")] + table[3:])),
          "is not the base's but for its rank", base=routing, kind="routing")
+    case("a row whose figures and reason are written again", with_table(renumbered(
+        table[:2] + [cell_changed(cell_changed(cell_changed(table[2], 6, "0 "), 7, "1 "), 8, "autre raison ")] + table[3:])),
+         None, base=routing, rebuilt=routing, kind="routing")
     case("a row written twice", with_table(renumbered(table + [table[0]])), "twice", base=routing, kind="routing")
     case("a rank that is no rank", with_table([table[0].replace("| 1 (tête) |", "| premier |", 1)] + table[1:]), "is no rank",
          base=routing, kind="routing")
@@ -992,7 +1000,9 @@ ORDER_GUARD_MUTATIONS = [
     ("put the cascades back as the base writes them", "if (!member || seen.has(member[1])) rebuilt.push(line);", "rebuilt.push(line);"),
     ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return { problem: 'a template",
      "if (false) return { problem: 'a template"),
-    ("refuse a row changed beside its rank", "ORDER_ROW.exec(original)[2] !== row[2]", "false"),
+    ("refuse a row changed beside its rank", "orderFixed(original, base.header) !== orderFixed(line, head.header)", "false"),
+    ("refuse a row changed in a column the generator does not write", "const orderFixed = (line, header) => {",
+     "const orderFixed = (line, header) => { return '';"),
     ("refuse a row written twice", "if (seen.has(row[3])) return { problem: `the table", "if (false) return { problem: `the table"),
     ("refuse a rank that is no rank", "if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return"),
     ("refuse a table that loses a row where nothing may be deleted", "if (!deletions && seen.size !== rest.size) return",

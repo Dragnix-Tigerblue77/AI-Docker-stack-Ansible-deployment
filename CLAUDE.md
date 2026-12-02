@@ -567,12 +567,19 @@ deleted model is listed in that pull request for a person to read. A claim about
 keeps the date it was checked and is true of that day for good; a claim that is a count is true of no
 day after the next deletion.
 
+A comment about entries **states no place in a cascade** either: "first of", "ahead of", "right behind", "at the end of
+the free members" and "its slot" are made false by the next figure, since the order is computed from the contracts, the
+placements and the figures, and `generate_cascade_order.py --check` holds the files to it. The facts stay (the source, the
+date read, the limits, which cascades hold the entry), and a place a person wants is a placement of the contracts, with
+its reason and its source, which `docs/ROUTING.md` shows.
+
 **Where a model sits, and at which level, is recorded in `docs/ROUTING.md`**, in French and kept by hand: the rules
-in plain words, a table per router in cascade order, and the open points. The order of the rows and their rank are
-written by `generate_cascade_order.py` with the cascades themselves; a change to an entry's static
-`reasoning_effort` edits the document in the same pull request, and `check_routing_document.py` fails the pull request
-otherwise; its figures and reasons are prose that a person reads, and one that says where a member sits is
-revised by the person who changed its place. A static level is a
+in plain words, a table per router in cascade order, and the open points. The order of the rows, their rank, their
+index, code position and time and their "Raison" (what placed the member: its figure and source, "non mesuré", "route
+virtuelle", or the reason of its placement) are written by `generate_cascade_order.py` with the cascades themselves,
+and its `--check` refuses any other text, so none of it is edited by hand and none goes stale when a figure moves; a
+change to an entry's static `reasoning_effort` edits the document in the same pull request, and
+`check_routing_document.py` fails the pull request otherwise. A static level is a
 default that any effort a client sends replaces, so it steers the clients that send none and not the Claude
 Code agent. It is set only where the provider's honouring is verified and a higher level costs nothing more
 per request (the Gemini entries Artificial Analysis measures), and an entry per level a router keeps is named

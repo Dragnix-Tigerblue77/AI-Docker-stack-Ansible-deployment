@@ -504,9 +504,9 @@ def rewrite(lines, old, new):
 # and the cascade of one router, whose members stand under conditions.
 ORDER_HEAD = ["{% set has = {", "  'Gemini': 1,", "  'Groq': 2", "} %}", "{% set head = {",
               "  'pro': 'm0' if has.Gemini else 'm2'", "} %}"]
-ORDER_ROUTING = ["# Routage", "", "### `Auto-Pro`", "", "| Rang | Entrée | Niveau |", "| --- | --- | --- |",
-                 "| 1 (tête) | `m0` | défaut du fournisseur |", "| 2 | `m1` | défaut du fournisseur |",
-                 "| 3 | `m2` | défaut du fournisseur |", "| 4 | `m3` | défaut du fournisseur |", "",
+ORDER_ROUTING = ["# Routage", "", "### `Auto-Pro`", "", "| Rang | Entrée | Niveau | Indice | Raison |", "| --- | --- | --- | --- | --- |",
+                 "| 1 (tête) | `m0` | défaut du fournisseur | 10,0 | indice AA 10,0 |", "| 2 | `m1` | défaut du fournisseur | 10,0 | indice AA 10,0 |",
+                 "| 3 | `m2` | défaut du fournisseur | 10,0 | indice AA 10,0 |", "| 4 | `m3` | défaut du fournisseur | 10,0 | indice AA 10,0 |", "",
                  "Une ligne de prose.", ""]
 
 
@@ -540,7 +540,7 @@ def ordered_file(members, head="  'pro': 'm0' if has.Gemini else 'm2'", names=("
 
 def routing_in(order):
     """The routing document with its table in the order "order", ranked from 1, the first being the head."""
-    rows = ["| %s | `%s` | défaut du fournisseur |" % ("1 (tête)" if rank == 1 else rank, name)
+    rows = ["| %s | `%s` | défaut du fournisseur | 10,0 | indice AA 10,0 |" % ("1 (tête)" if rank == 1 else rank, name)
             for rank, name in enumerate(order, 1)]
     return ORDER_ROUTING[:6] + rows + ORDER_ROUTING[10:]
 
@@ -1433,6 +1433,10 @@ def scenarios():
     with_routing(routing_new, "order, rows: the rows of the routing document in the new order, the entry deleted gone", "merged")
     with_routing([line.replace("`m3` | défaut du fournisseur", "`m3` | autre texte") for line in routing_new],
                  "order, rows: a row changed beside its rank", "not merged", "is not the base's but for its rank")
+    with_routing([line.replace("| 10,0 | indice AA 10,0 |", "| 12,5 | indice AA 12,5, 3,0 s |") if line.startswith("| ") else line for line in routing_new],
+                 "order, rows: the figures and the reason of the rows rewritten by a refresh of the figures", "merged")
+    with_routing([line.replace("`m3` | défaut du fournisseur | 10,0", "`m3` | défaut du fournisseur | 12,5") for line in routing_new],
+                 "order, rows: the figure of one row rewritten", "merged")
     with_routing(routing_new + ["| 5 | `m9` | défaut du fournisseur |"][:0] + [], "order, rows: the table loses no row it should keep", "merged")
     with_routing([line for line in routing_new if "m3" not in line], "order, rows: a row of an entry that stays taken out",
                  "not merged", "more than the rows of the entries it deletes")
@@ -1712,7 +1716,11 @@ MUTATIONS = [
         ("if (term[2] !== undefined && !providers.has(term[2])) return", "if (false) return")]),
     ("the rows of the routing document are not asked", [
         ("const rows = routingOrderProblem(baseText, headText, removals);", "const rows = { rebuilt: headText };")]),
-    ("a row that changes beside its rank passes", [("ORDER_ROW.exec(original)[2] !== row[2]", "false")]),
+    ("a row that changes beside its rank passes", [("orderFixed(original, base.header) !== orderFixed(line, head.header)", "false")]),
+    ("a row changed in a column the generator does not write passes", [
+        ("const orderFixed = (line, header) => {", "const orderFixed = (line, header) => { return '';")]),
+    ("a row changed in the columns the generator writes is refused", [
+        ("(ORDER_GENERATED.has(names[at]) ? '' : cell)", "cell")]),
     ("a row written twice in a table passes", [("if (seen.has(row[3])) return", "if (false) return")]),
     ("a rank that is no rank passes", [("if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return")]),
     ("a table that loses a row where nothing may be deleted passes", [

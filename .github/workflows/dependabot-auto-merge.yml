@@ -618,6 +618,13 @@ jobs:
             const ORDER_TABLE = /^### `(Auto-[A-Za-z-]+)`\s*$/;
             const ORDER_ROW = /^(\|[^|\n]*)(\|[ \t]*`([^`\n]+)`[ \t]*\|.*)$/;
             const ORDER_RANK = /^\| (?:[0-9]+|[0-9]+ \(tête\)) $/;
+            // The columns the generator writes from the figures and the placements, which a refresh of the figures rewrites
+            // along with the order: the rank, the figures and the reason. Every other cell of a row is the base's.
+            const ORDER_GENERATED = new Set(['Rang', 'Indice', 'Position de code', 'Délai', 'Raison']);
+            const orderFixed = (line, header) => {
+              const names = header.split('|').map((name) => name.trim());
+              return line.split('|').map((cell, at) => (ORDER_GENERATED.has(names[at]) ? '' : cell)).join('|');
+            };
             const orderTables = (lines) => {
               const found = [];
               for (let index = 0; index < lines.length; index += 1) {
@@ -629,7 +636,7 @@ jobs:
                 const first = at + 2;
                 let last = first;
                 while (last < lines.length && lines[last].startsWith('|')) last += 1;
-                found.push({ router: heading[1], first, last });
+                found.push({ router: heading[1], first, last, header: lines[at] });
                 index = last - 1;
               }
               return found;
@@ -663,8 +670,8 @@ jobs:
                     if (seen.has(row[3])) return { problem: `the table of ${head.router} holds "${row[3]}" twice` };
                     seen.add(row[3]);
                     const original = rest.get(row[3]);
-                    if (original === undefined || ORDER_ROW.exec(original)[2] !== row[2]) {
-                      return { problem: `the row of "${row[3]}" in the table of ${head.router} is not the base's but for its rank` };
+                    if (original === undefined || head.header !== base.header || orderFixed(original, base.header) !== orderFixed(line, head.header)) {
+                      return { problem: `the row of "${row[3]}" in the table of ${head.router} is not the base's but for its rank and the cells the figures write` };
                     }
                   }
                   if (!deletions && seen.size !== rest.size) return { problem: `the table of ${head.router} loses a row` };
