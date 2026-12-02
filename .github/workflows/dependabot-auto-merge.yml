@@ -136,6 +136,16 @@ name: Dependabot auto-merge
 #     in for each, counted in the diff: a catalogue that turns wrong all at once (a renamed field,
 #     a unit changed) has one cause and many values, and a person looks first.
 #
+# What the daily relinking adds to the sheet corrections. The pull request may also carry the router contracts, with the links the
+# run found for the entries that had no figure: an "lmarena" or an "eci" line under the row of an entry, a new row for an entry
+# that had none, a line of "speech". The "links guard" below reads the two whole files, on main and on the head: every line of
+# main is in the head, in its order, and every line the head adds is of the shape the writer gives it, where it gives it, in
+# a row that does not say why no record can describe the entry, at most SHEETS_MAX_LINKS of them. The figures, the order
+# and the catalogue that follow are held by the check every pull request runs, which this step requires green. A pull request
+# that carries only links, and no change of the template (a link that moves nothing, where a record of Artificial Analysis already
+# ranks the entry), lists the contracts and the two generated files alone: this step then asks the template to be the same text on
+# main and on the head, both generated files to be rewritten, and the links guard of the contracts, under the same caps.
+#
 # What the additions add. This is a risk taken on purpose: a model is routed to with nobody having read it.
 # What bounds it is that the pull request can only put in what the job that writes it builds from nothing but
 # a provider, an id and a name, and that this step asks it again of the two whole template files, on main and
@@ -273,6 +283,10 @@ jobs:
           # that turns wrong at once (a renamed field, a unit changed) rewrites many values with one
           # cause, and that is a person's to read before it reaches the file the routers read.
           SHEETS_MAX_VALUES: '10'
+          # How many links the daily relinking may write into the router contracts in one pull request of the sheet corrections
+          # and still merge itself: a source whose names suddenly match a great many entries at once has one cause, and a person
+          # looks first.
+          SHEETS_MAX_LINKS: '80'
           # What a ready addition may write beside the template, and how many entries it may bring in. The routing
           # document is the one the deletions take rows out of too; the compose check holds the table of windows the
           # catalogue of a provider does not state.
@@ -1080,6 +1094,132 @@ jobs:
               return null;
             };
             // END additions guard
+            // BEGIN links guard
+            // What the pull request of the sheet corrections may do to the router contracts: write the links the daily relinking
+            // finds, and nothing else. Read in the whole files, base and head: every line of the base is in the head, in its
+            // order, and every line the head adds is one of three shapes the writer ("apply_links") gives it, where it gives it.
+            // An "lmarena" or an "eci" line, or a line that says a candidate is not the model ("not_<kind>_<the name squashed>", a person's
+            // thumbs down), right under the header of a row of "models" that the base has, once, and not in a row whose "no_record" says
+            // why no record can describe the entry (a router that picks a model per request, a route); the three lines of a record
+            // ("slug", "level" and the "level_source" that says where the level comes from) that take the place of a dated "no_record" line,
+            // which only said that no record described the entry; a new row, at the end of "models", of exactly four lines (its header, a
+            // "no_record" that says it was linked, one such link, the tools "unknown") or five (its header, the three lines of a record, the
+            // tools) for an entry the head's template has and "models" had no row for; and a line of "speech" at the end of its section,
+            // of an entry of the template, an id and a kind. A name or an id is plain words:
+            // no brace, no hash, no backslash, no quote, a bounded length. At most "cap" lines, at least one. Returns { problem }
+            // or { added }. The same block stands in the gate, which asks it of a pull request, and in LiteLLM_model_drift.yml, which
+            // asks it of what it was handed before it pushes: neither can load a file of the repository, so each holds its copy,
+            // and "check_drift_publish_guard.py" plays both on the same cases and refuses a pair that differs. Keep the markers.
+            const LINK_NAME = '[A-Za-z0-9][A-Za-z0-9 .,:+()/_-]{0,79}';
+            const LINK_KEY = new RegExp(`^    (lmarena|eci): "(${LINK_NAME})"$`);
+            const LINK_NOT = new RegExp(`^    not_(lmarena|eci|slug)_([a-z0-9]{1,80}): "(${LINK_NAME})"$`);
+            const LINK_SLUG = /^    slug: "([a-z0-9][a-z0-9._-]{0,98})"$/;
+            const LINK_LEVEL = /^    level: (non-reasoning|minimal|low|medium|reasoning|high|xhigh|max|n\/a)$/;
+            const linkSource = (level) => (level === 'n/a'
+              ? '    level_source: "the family has a single record with no level; the record was linked by the daily relinking"'
+              : `    level_source: "static reasoning_effort ${level} in the template; the record was linked by the daily relinking"`);
+            const LINK_ROW = /^  ([a-z0-9]+(?:-[a-z0-9]+)*):$/;
+            const LINK_NO_RECORD = /^    no_record: "Linked by the daily relinking on [0-9]{4}-[0-9]{2}-[0-9]{2}: no Artificial Analysis record is matched yet"$/;
+            const LINK_TOOLS = '    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}';
+            const LINK_SPEECH = new RegExp(`^  ([a-z0-9]+(?:-[a-z0-9]+)*): \\{id: "(${LINK_NAME})", kind: (stt|tts)\\}$`);
+            const LINK_LINKABLE = /^    no_record: "(?:Artificial Analysis lists no .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}|No Artificial Analysis record was matched to .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}|Linked by the daily relinking.*)"$/;
+            const linksProblem = (baseText, headText, names, cap) => {
+              const fail = (problem) => ({ problem });
+              if (typeof baseText !== 'string' || typeof headText !== 'string') return fail('a contracts file is no text');
+              if (baseText.includes('\r') || headText.includes('\r')) return fail('a contracts file holds a carriage return');
+              if (!(names instanceof Set) || !Number.isInteger(cap) || cap < 1) return fail('the entries or the cap are not given');
+              const before = baseText.split('\n');
+              const after = headText.split('\n');
+              const rowsOf = new Map();
+              const speechOf = new Set();
+              let section = null;
+              let current = null;
+              for (const line of before) {
+                const top = /^([a-z_]+):/.exec(line);
+                if (top) { section = top[1]; current = null; continue; }
+                const linked = section === 'speech' ? /^  ([a-z0-9]+(?:-[a-z0-9]+)*):/.exec(line) : null;
+                if (linked) speechOf.add(linked[1]);
+                const row = section === 'models' ? LINK_ROW.exec(line) : null;
+                if (row) { current = row[1]; rowsOf.set(current, []); continue; }
+                if (current !== null && line.startsWith('    ')) rowsOf.get(current).push(line);
+              }
+              let at = 0;
+              let index = 0;
+              let added = 0;
+              section = null;
+              let row = null;
+              let underHeader = false;
+              let rowKeys = new Set();
+              const restBlank = (from) => before.slice(from).every((line) => line.trim() === '');
+              // The three lines of a record, from "at" in the head, or null.
+              const recordAt = (from) => {
+                const slug = LINK_SLUG.exec(after[from] ?? '');
+                const level = LINK_LEVEL.exec(after[from + 1] ?? '');
+                return slug && level && after[from + 2] === linkSource(level[1]) ? 3 : 0;
+              };
+              // The key a line of link is, once, or null: a rejection names its candidate, squashed, as the writer squashes it.
+              const keyOf = (text) => {
+                const link = LINK_KEY.exec(text);
+                if (link) return link[1];
+                const not = LINK_NOT.exec(text);
+                return not && not[3].toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80) === not[2] ? `not_${not[1]}_${not[2]}` : null;
+              };
+              while (index < after.length) {
+                const line = after[index];
+                if (at < before.length && line === before[at]) {
+                  const top = /^([a-z_]+):/.exec(line);
+                  if (top) { section = top[1]; row = null; underHeader = false; }
+                  else if (section === 'models' && LINK_ROW.test(line)) { row = LINK_ROW.exec(line)[1]; underHeader = true; rowKeys = new Set(); }
+                  else underHeader = false;
+                  at += 1;
+                  index += 1;
+                  continue;
+                }
+                const key = keyOf(line);
+                if (key !== null && section === 'models' && row !== null && underHeader) {
+                  const own = rowsOf.get(row) ?? [];
+                  const no = own.find((each) => each.startsWith('    no_record:'));
+                  if (own.some((each) => each.startsWith(`    ${key}:`)) || rowKeys.has(key)) return fail(`the row of ${row} has a ${key} already`);
+                  rowKeys.add(key);
+                  if (no !== undefined && !LINK_LINKABLE.test(no)) return fail(`the row of ${row} says why no record describes it and is not linked`);
+                  added += 1;
+                  index += 1;
+                  continue;
+                }
+                if (at < before.length && section === 'models' && row !== null && LINK_LINKABLE.test(before[at]) && recordAt(index) === 3) {
+                  const own = rowsOf.get(row) ?? [];
+                  if (own.some((each) => each.startsWith('    slug:')) || rowKeys.has('slug')) return fail(`the row of ${row} has a slug already`);
+                  rowKeys.add('slug');
+                  at += 1;
+                  added += 1;
+                  index += 3;
+                  continue;
+                }
+                const speech = LINK_SPEECH.exec(line);
+                if (speech && section === 'speech' && names.has(speech[1]) && (at >= before.length || !before[at].startsWith('  ') || before[at].trim() === '')) {
+                  if (speechOf.has(speech[1])) return fail(`the speech link of ${speech[1]} is written twice`);
+                  speechOf.add(speech[1]);
+                  added += 1;
+                  index += 1;
+                  continue;
+                }
+                const header = LINK_ROW.exec(line);
+                if (header && section === 'models' && restBlank(at) && names.has(header[1]) && !rowsOf.has(header[1]) &&
+                    ((LINK_NO_RECORD.test(after[index + 1] ?? '') && keyOf(after[index + 2] ?? '') !== null && after[index + 3] === LINK_TOOLS) ||
+                     (recordAt(index + 1) === 3 && after[index + 4] === LINK_TOOLS))) {
+                  if (after.slice(0, index).some((each) => each === line)) return fail(`the row of ${header[1]} is written twice`);
+                  added += 1;
+                  index += recordAt(index + 1) === 3 ? 5 : 4;
+                  continue;
+                }
+                return fail(`line ${index + 1} is neither a line of the base nor a link the writer gives: ${line.slice(0, 120)}`);
+              }
+              if (at !== before.length) return fail('a line of the contracts is changed, moved or missing');
+              if (added === 0) return fail('it writes no link');
+              if (added > cap) return fail(`it writes more than ${cap} links`);
+              return { added };
+            };
+            // END links guard
 
 
             const defaultBranch = context.payload.repository.default_branch;
@@ -1203,12 +1343,19 @@ jobs:
               // too. The sheet corrections change nothing else. An addition puts lines into the routing document and into the
               // compose check, read in the whole files below as well.
               const companionPaths = removals ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE]
-                : adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE] : [process.env.DRIFT_ROUTING_FILE];
+                : adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE]
+                  : [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE];
               const companions = files.filter((each) => companionPaths.includes(each.filename));
               const others = files.filter((each) => !generatedNames.includes(each.filename) && !companionPaths.includes(each.filename));
               const file = others[0] ?? {};
-              if (others.length !== 1 || file.filename !== process.env.DRIFT_FILE ||
-                  file.status !== 'modified' || (adds && !(file.additions >= 1)) || !file.patch) {
+              // A pull request of the sheet corrections whose template is unchanged: the links the daily relinking found move nothing
+              // where a record of Artificial Analysis already ranks the entry, so the pull request holds the contracts with their new
+              // lines and the two generated files, and no change of the template. The template is then asked to be the same text on
+              // main and on the head, and everything else is asked as it is for any other: the links guard, the caps, the checks.
+              const contractsLinked = (each) => sheets && each.filename === process.env.DRIFT_CONTRACTS_FILE;
+              const linksOnly = sheets && !removals && !adds && others.length === 0 && companions.some(contractsLinked);
+              if (!linksOnly && (others.length !== 1 || file.filename !== process.env.DRIFT_FILE ||
+                  file.status !== 'modified' || (adds && !(file.additions >= 1)) || !file.patch)) {
                 core.notice(`${label} is not ${removals ? 'a deletion of lines from' : adds ? 'lines added to' : 'a rewrite of sheet values in'} ${process.env.DRIFT_FILE} alone, beside ${generatedNames.join(' and ')}. It is waiting for a human.`);
                 return;
               }
@@ -1220,10 +1367,13 @@ jobs:
                 return;
               }
               const reordered = (each) => each.filename === process.env.DRIFT_ROUTING_FILE;
+              // The router contracts: a deletion takes lines out of them, and the sheet corrections put links into them, lines
+              // gained and none lost, read in the whole files below.
               if ((!adds && companions.some((each) => !(each.status === 'modified' &&
-                    (reordered(each) ? each.changes >= 1 : each.additions === 0 && each.deletions >= 1)))) ||
+                    (reordered(each) ? each.changes >= 1
+                      : contractsLinked(each) ? each.additions >= 1 && each.deletions === 0 : each.additions === 0 && each.deletions >= 1)))) ||
                   new Set(companions.map((each) => each.filename)).size !== companions.length) {
-                core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of the contracts or writing the rows of the routing document in another order. It is waiting for a human.`);
+                core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of the contracts (a deletion), putting links into them (the sheet corrections) or writing the rows of the routing document in another order. It is waiting for a human.`);
                 return;
               }
               // What an addition writes beside the template is lines put in, never taken out, bar the rows of the routing document
@@ -1234,7 +1384,7 @@ jobs:
                 return;
               }
               const rewritten = generatedNames.map((name) => generated.filter((each) => each.filename === name));
-              if (rewritten.some((same) => same.length > 1 ||
+              if (rewritten.some((same) => same.length > 1 || (linksOnly && same.length !== 1) ||
                   same.some((each) => each.status !== 'modified' || !(each.changes >= 1) || !(each.changes <= maxGenerated)))) {
                 core.notice(`${label} does not rewrite ${generatedNames.join(' and ')} as files that exist, changed as text and under ${maxGenerated} changed lines each. It is waiting for a human.`);
                 return;
@@ -1313,13 +1463,24 @@ jobs:
                   core.setFailed(`SHEETS_MAX_VALUES ("${process.env.SHEETS_MAX_VALUES}") must be a positive whole number: no sheet pull request merges until it is.`);
                   return;
                 }
+                if (!Number.isInteger(Number(process.env.SHEETS_MAX_LINKS)) || Number(process.env.SHEETS_MAX_LINKS) < 1) {
+                  core.setFailed(`SHEETS_MAX_LINKS ("${process.env.SHEETS_MAX_LINKS}") must be a positive whole number: no sheet pull request merges until it is.`);
+                  return;
+                }
                 // One line taken out and one put in for each value, as GitHub counts them and as the
                 // patch holds them; that they stand at the same place, and are sheet lines, is asked
                 // of the two texts below. When the order of the cascades moved too, GitHub counts the lines moved with them,
                 // and the lines that differ are counted between the two whole files, put back in the base's order.
                 let taken;
                 let put;
-                if (ordered.moved) {
+                if (linksOnly) {
+                  if (baseTemplate !== headTemplate) {
+                    core.notice(`${label} lists no change of ${process.env.DRIFT_FILE} and holds another text of it than main's. It is waiting for a human.`);
+                    return;
+                  }
+                  taken = 0;
+                  put = 0;
+                } else if (ordered.moved) {
                   const before = baseTemplate.split('\n');
                   const after = ordered.rebuilt.split('\n');
                   taken = before.length === after.length ? before.filter((line, index) => line !== after[index]).length : -1;
@@ -1329,7 +1490,7 @@ jobs:
                   taken = patchRows.filter((line) => line.startsWith('-')).length;
                   put = patchRows.filter((line) => line.startsWith('+')).length;
                 }
-                if ((!ordered.moved && (taken !== file.deletions || put !== file.additions)) || taken !== put || taken <= 0 || !(taken <= maxValues)) {
+                if ((!linksOnly && !ordered.moved && (taken !== file.deletions || put !== file.additions)) || taken !== put || (taken <= 0 && !companions.some(contractsLinked)) || !(taken <= maxValues)) {
                   core.notice(`${label} takes out ${taken} line(s) and puts in ${put} (${file.deletions} and ${file.additions} counted by GitHub); only 1 to ${maxValues} sheet values merge themselves, each one line for one line. It is waiting for a human.`);
                   return;
                 }
@@ -1351,6 +1512,19 @@ jobs:
                     }
                     headText = rows.rebuilt;
                     if (headText === baseText) continue;
+                  }
+                  if (contractsLinked(each)) {
+                    // The links the daily relinking writes: lines gained and none lost, each of the shape its writer gives.
+                    if (each.additions - each.deletions !== headText.split('\n').length - baseText.split('\n').length) {
+                      core.notice(`${label} puts in ${each.additions} and takes out ${each.deletions} line(s) of ${each.filename} according to GitHub, which the two files do not bear out. It is waiting for a human.`);
+                      return;
+                    }
+                    const written = linksProblem(baseText, headText, companionNames(headTemplate), Number(process.env.SHEETS_MAX_LINKS));
+                    if (written.problem) {
+                      core.notice(`${label} puts into ${each.filename} more than the links of the entries it relinks: ${written.problem}. It is waiting for a human.`);
+                      return;
+                    }
+                    continue;
                   }
                   const problem = companionProblem(each.filename, baseText, headText, gone);
                   if (problem) {
