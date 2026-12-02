@@ -278,8 +278,8 @@ name: LiteLLM model drift
 # that a run that failed half way is repaired by the next. The list is the gate's own
 # "WORKFLOW_FILES", which "check_required_checks.py" holds equal. The pull request then waits for a
 # person's approval of its runs, and for a person's merge, which the ruleset allows only once
-# "sign-off", which nothing starts for it, has succeeded: the App is what lets the model-deletion
-# and the sheet-correction pull requests merge at all. With the App those dispatches are not made, since they would only
+# "sign-off", which nothing starts for it, has succeeded: the App is what lets the model-deletion, the
+# sheet-correction and the ready-addition pull requests merge at all. With the App those dispatches are not made, since they would only
 # double the native runs. A token that could not be minted leaves that
 # step red and the run in the fallback.
 #
@@ -313,8 +313,9 @@ name: LiteLLM model drift
 # like the others), and Live API sessions, called by name in the group of the text models).
 # A model that is no chat one has no ranking: it is ready when its API or page states its free tier and the file
 # already serves the usage through that provider. An active entry whose mode has a router is written with a slot at
-# the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade); the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges neither: it knows the branches of
-# the deletions and of the sheet corrections alone, and "check_auto_merge_gate.py" plays both branches against it. A person's
+# the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade); the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges the ready one, under the conditions of its header (an
+# "additions guard" over the whole files, "check_auto_merge_gate.py" playing them), and never the one to verify, a draft that waits
+# for a person to answer what is missing. A person's
 # commit on either means somebody is deciding, so the open pull request is left as it is, with no
 # failure; a person's commit on a branch whose pull request is no longer open fails the run until the
 # branch is deleted. A box ticked in a body stays ticked while its line does not change, and a
@@ -1116,7 +1117,7 @@ jobs:
       # ends. The pull requests' assignee is an issue's and is set by the step after, with
       # GITHUB_TOKEN, so the App is not asked for the Issues permission. The pull requests of
       # additions and the sheet corrections are written with it too, so that their checks start by
-      # themselves; the gate, which knows the branches of the deletions and of the sheet corrections alone, merges none of the additions.
+      # themselves; the gate merges the ready additions, never the ones to verify.
       - name: Mint an installation token, if a GitHub App is configured
         id: app-token
         if: ${{ vars.MODEL_DRIFT_APP_CLIENT_ID != '' }}
@@ -2146,8 +2147,8 @@ jobs:
                 { title, body, existing, draft: false });
             };
 
-            // The two pull requests that propose additions, which nothing but a person merges: the
-            // gate knows the branch of the deletions alone, and the one to verify is a draft.
+            // The two pull requests that propose additions: the gate merges the ready one under its additions guard,
+            // and the one to verify is a draft, which nothing but a person merges.
             const ADDITION_TITLES = {
               ready: 'Ajouter à la liste LiteLLM les nouveaux modèles prêts, dont le run connaît tout',
               to_verify: "Vérifier, puis ajouter à la liste LiteLLM, les nouveaux modèles auxquels il manque une information",
