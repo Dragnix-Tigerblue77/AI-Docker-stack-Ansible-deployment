@@ -1117,7 +1117,9 @@ the role.
    describes it, a record's three lines in place of a dated `no_record` line, a thumbs down's `not_<kind>_<name>` line, a four- or
    five-line row for an entry of the template, a line of `speech:`; at most `SHEETS_MAX_LINKS`). A pull request that carries
    only such links, the template unchanged, merges the same way: the gate reads the template on both sides as one text and
-   asks both generated files rewritten. The
+   asks both generated files rewritten. Like a figure, a link decides which record describes an entry, so one merged
+   unread may reorder a cascade, heads included, and never adds, removes or changes an entry: the maintainer accepted
+   that on 2026-12-02 too, with the risk of the figures. The
    sheet-correction pull request is merged under the same frame, with other
    lines to read: the two whole template files, on `main` and on its head, equal but for the value of at most
    ten sheet lines, each in the `model_info` of an entry, with the same key, indentation and comment
