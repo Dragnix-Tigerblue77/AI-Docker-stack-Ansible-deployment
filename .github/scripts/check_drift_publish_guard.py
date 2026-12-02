@@ -129,8 +129,14 @@ TEMPLATE = ROOT / "templates" / "LiteLLM_config.yaml.j2"
 STEP = "Open, update or close the drift pull requests"
 BEGIN, END = "// BEGIN template guard", "// END template guard"
 
+# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
+# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
+# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
+# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
+# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
+# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const templateProblem = new Function(input.guard + '\nreturn templateProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => templateProblem(c.base, c.new))));
 """
@@ -346,7 +352,7 @@ def run_selftest():
 SHEET_BEGIN, SHEET_END = "// BEGIN sheet guard", "// END sheet guard"
 
 SHEET_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const sheetProblem = new Function(input.guard + '\nreturn sheetProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => sheetProblem(c.base, c.new))));
 """
@@ -562,7 +568,7 @@ COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 ROUTING_PATH, CONTRACTS_PATH = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
 
 COMPANION_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const { companionProblem, companionNames } = new Function(input.guard + '\nreturn { companionProblem, companionNames };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const kept = companionNames(c.newTemplate);
@@ -784,7 +790,7 @@ BUILDER_BEGIN, BUILDER_END = "// BEGIN additions builder", "// END additions bui
 BASE_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 BUILDER_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const { additionsTemplate, additionCompanions } = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
@@ -797,7 +803,7 @@ process.stdout.write(JSON.stringify(input.cases.map((c) => {
 # Plays the whole step against a made-up GitHub, which keeps the branches and the pull requests a
 # scenario starts from and records every call: the same objects github-script hands a script.
 STEP_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const crypto = require('crypto');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const fail = (message, status) => Object.assign(new Error(message), { status });
@@ -992,9 +998,10 @@ def node(harness, payload):
     return json.loads(done.stdout)
 
 
-def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False, verified=None, dropped=None):
+def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False, uncallable=None, verified=None, dropped=None):
     return dict({"provider": provider, "id": identifier, "name": name}, **({"usage": usage} if usage else {}),
                 **({"paid": paid} if paid else {}), **({"limits": limits} if limits else {}),
+                **({"uncallable": uncallable} if uncallable else {}),
                 **({"unmeasured": True} if unmeasured else {}), **({"verified": verified} if verified is not None else {}),
                 **({"dropped": dropped} if dropped is not None else {}))
 
@@ -1005,6 +1012,8 @@ SET_ASIDE = {"on": "2026-11-30"}
 
 
 # What a row of LITELLM_FREE_API_TIER becomes in the comment above the entry of a model of a provider with no free tier.
+# What LiteLLM's dispatch refusing a kind of model under a provider's prefix becomes in the same comment.
+UNCALLABLE = "litellm.image_generation refuses the openrouter prefix (read 2026-11-23)"
 PAID = "no free access, a key needs billing activated; it answered 402 'Insufficient Balance' (the pricing page, 2026-11-29)"
 
 
@@ -1142,6 +1151,68 @@ def builder_scenarios(real, drift):
         [item("mistral", "magistral-9", "magistral-9", paid=PAID)], "ready pull request, and only there", kind="to_verify")
     add("real template: a paid model of a provider whose entries are active is refused",
         [item("gemini", "gemini-9-pro", "gemini-9-pro", paid=PAID)], "follows a commented-out entry")
+    add("real template: models LiteLLM's dispatch refuses are ready, written commented out in no cascade, whichever provider's "
+        "entries are active and whether or not the provider's API states its free tier",
+        [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE),
+         item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE),
+         item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", uncallable=UNCALLABLE),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
+    add("real template: a model LiteLLM refuses is refused in the pull request to verify",
+        [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE)],
+        "ready pull request, and only there", kind="to_verify")
+    for label, more in (("a sheet", {"sheet": {"max_input_tokens": 131072}}), ("limits", {"limits": {"rpm": 5}}),
+                        ("a paid reason", {"paid": PAID}), ("the mark of no ranking", {"unmeasured": True})):
+        add("real template: a model LiteLLM refuses with %s more than its usage is refused" % label,
+            [dict(item("openrouter", "vendor/paint-nine:free", "paint-nine-free", None if "sheet" in more else "image",
+                       uncallable=UNCALLABLE), **more)],
+            "no more than its usage")
+    for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
+        add("real template: an uncallable reason that is no plain line is refused: %r" % (reason,),
+            [dict(item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image"), uncallable=reason)],
+            "uncallable reason is not one plain line")
+    # Re-activation: the template a run wrote an uncallable entry in, and the same models re-asked and now supported.
+    written, problem = drift.build_additions(real, date, "ready", [
+        item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE),
+        item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", uncallable=UNCALLABLE),
+        item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE)])
+    if problem:
+        raise SystemExit("the template of the re-activation scenarios does not build: %s" % problem)
+
+    def again(provider, identifier, name, usage=None, **more):
+        return dict(item(provider, identifier, name, usage), reactivate=True, **more)
+
+    add("real template: entries this run wrote as uncallable and LiteLLM now supports are re-activated, written as an addition "
+        "is, with the slot an active entry of their kind has",
+        [again("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image"),
+         again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription")], base=written)
+    add("real template: a re-activated model beside a new one",
+        [again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription"),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free")], base=written)
+    add("real template: a commented-out entry this run did not write as uncallable is not re-activated",
+        [again("openrouter", "nvidia/nemotron-3.5-rerank-8b:free", "nemotron-3-5-rerank-8b-free", "rerank")],
+        "not one this run wrote as uncallable", base=written)
+    by_hand = written.replace(", LiteLLM cannot call it: litellm.image_generation", ", written by hand: litellm.image_generation")
+    add("real template: an entry written commented out by hand, with a blank line above its comment, is not re-activated",
+        [again("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image")], "not one this run wrote as uncallable",
+        base=by_hand)
+    add("real template: an entry the template does not hold is not re-activated",
+        [again("openrouter", "vendor/none-nine:free", "none-nine-free", "image")], "no commented-out entry of that name", base=written)
+    add("real template: a model is not re-activated under another model's name",
+        [again("openrouter", "vendor/other-nine:free", "paint-nine-free", "image")], "no commented-out entry of that name", base=written)
+    add("real template: an entry of a provider whose API does not state its free tier is not re-activated",
+        [again("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription")], "free tier, and only", base=written)
+    add("real template: a re-activation is refused in the pull request to verify",
+        [again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription")], "ready pull request, and only there",
+        base=written, kind="to_verify")
+    for label, more in (("a sheet", {"sheet": {"max_input_tokens": 131072}}), ("limits", {"limits": {"rpm": 5}}),
+                        ("the mark of no ranking", {"unmeasured": True}), ("a paid reason", {"paid": PAID}),
+                        ("a reason of its own", {"uncallable": UNCALLABLE})):
+        add("real template: a re-activation with %s more than its usage is refused" % label,
+            [dict(again("groq", "vendor/hear-nine", "hear-nine-groq", None if "sheet" in more else "transcription"), **more)],
+            "no more than its usage", base=written)
+    add("real template: a re-activation that is not true is refused",
+        [dict(again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription"), reactivate=1)],
+        "no more than its usage", base=written)
     add("real template: a model of a provider with no free tier, not marked paid, is refused when ready",
         [item("mistral", "magistral-9", "magistral-9")], "free tier, and only")
     for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
@@ -2248,8 +2319,25 @@ ADDITION_MUTATIONS = [
     ("refuse a provider this does not read", "!Object.hasOwn(ADDITION_PROVIDERS, provider)",
      "!(provider in ADDITION_PROVIDERS)"),
     ("keep a ready addition to a provider whose API states its free tier or whose row says it is paid",
-     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped'))", "if (false)"),
-    ("keep a ready addition active", "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid'))", "if (false)"),
+     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped'))",
+     "if (false)"),
+    ("keep a ready addition active",
+     "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable'))", "if (false)"),
+    ("keep an uncallable addition commented out", "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';",
+     "const lead = anchor.commented ? '  # ' : '  ';"),
+    ("keep an uncallable addition out of every cascade", "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {",
+     "if (!anchor.commented) {"),
+    ("keep an uncallable addition to the ready pull request", "(kind !== 'ready' || !Object.keys(item).every(", "(false || !Object.keys(item).every("),
+    ("keep an uncallable addition to its usage and its reason", "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key))", "false"),
+    ("refuse an uncallable reason that is no plain line", "!(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))", "false"),
+    ("refuse the re-activation of an entry this run did not write", "!ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])", "false"),
+    ("take the re-activated entry out of the file", "if (!deleted.has(index)) out.push(line);", "out.push(line);"),
+    ("keep a re-activated model to the ready pull request", "item.reactivate !== true || kind !== 'ready'", "item.reactivate !== true"),
+    ("keep a re-activated model to its usage",
+     "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key))", "false"),
+    ("keep a re-activation to the model of its entry", "entry.commented && entry.name === name && entry.fields.model === prefix + id",
+     "entry.commented && entry.name === name"),
+    ("write the reason of an uncallable model in the comment above its entry", "if (Object.hasOwn(item, 'uncallable')) note =", "if (false) note ="),
     ("keep a paid addition commented out", "if (Object.hasOwn(item, 'paid') && !anchor.commented)", "if (false)"),
     ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
     ("refuse a paid reason that is no plain line", "!(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))", "false"),
@@ -2294,8 +2382,9 @@ ADDITION_MUTATIONS = [
     ("refuse a cascade with an else branch", r"if (/^\{%-?\s*(else|elif)\b.*%\}$/.test(line)) return -1;", ""),
     ("give an embedding no slot", "chat: 'flash-lite', speech: 'tts'", "chat: 'flash-lite', embeddings: 'flash-lite', speech: 'tts'"),
     ("give Aion Labs' text models the slot of their own router", "if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;", ""),
-    ("write a slot only for an active entry", "if (!anchor.commented) {\n      const refusal", "if (true) {\n      const refusal"),
-    ("refuse an id already an entry", "if (known.has(prefix + id))", "if (false)"),
+    ("write a slot only for an active entry", "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {\n      const refusal",
+     "if (true) {\n      const refusal"),
+    ("refuse an id already an entry", "if (old === null && known.has(prefix + id))", "if (false)"),
     ("refuse an id set aside by drift-ignore", "if (ignored.has(`${provider}/${id}`))", "if (false)"),
     ("model an entry on a credential", "!ADDITION_CREDENTIAL.test(credential)", "false"),
     ("model a keyless gateway's entry on a plain marker", "!ADDITION_MARKER.test(key)", "false"),
@@ -2391,7 +2480,7 @@ ADDITION_MUTATIONS = [
     ("find the comments of the workflow's own bots only", "bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? '')", "DECISION_MARKER.test(comment.body ?? '')"),
     ("close the comment of a model that is no longer to verify", "if (state === 'decision' && !wanted.has(", "if (false && !wanted.has("),
     ("refuse a decision of a person who may not decide", "DECIDERS.includes(verified.by) &&", ""),
-    ("refuse a decision with a day that is no day", "&& isDay(verified.on);", ";"),
+    ("refuse a decision with a day that is no day", "&& isDay(verified.on) &&", "&&"),
     ("refuse an item set aside that carries more than the mark", "Object.keys(item).length === 4 &&", ""),
     ("refuse a model both kept and set aside", "if (Object.hasOwn(item, 'verified') && Object.hasOwn(item, 'dropped')) return false;", ""),
     ("keep a decided addition in the ready pull request", "(kind !== 'ready' || Object.hasOwn(item, 'paid'))", "false"),
@@ -2499,7 +2588,7 @@ SCHEDULES = ["17 3 * * *", "17 5 * * *", "17 7 * * *"]
 # filters nothing the real API would filter for the script ("event", "created"), so that the filters
 # the script applies itself are what is tested.
 ACTIONS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 async function play(scenario) {
