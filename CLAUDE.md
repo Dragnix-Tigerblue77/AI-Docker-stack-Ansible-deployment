@@ -1082,6 +1082,12 @@ the role.
    person's to merge. The gate carries its own tables of labels, cells and modes, which
    `check_drift_publish_guard.py` holds to the builder's.
 
+   A model of the pull request to verify is settled by a reaction to its comment, never by a session, and the same frame
+   holds it: the workflow posts one comment per model, the gate, which holds no key, reads a thumbs up or down of the
+   maintainer on a comment the workflow wrote (the REST API gives the author of a reaction, and not of an edit of a body,
+   which is why a box ticked in a body is no decision), and the job that writes accepts an item that says a person decided
+   it only where the gate attested it, so the job that holds the keys cannot make anyone decide. `docs/DRIFT.md` says the rest.
+
 10. **`postgres` starts through `sh -c`, and LiteLLM is not its superuser (#159).** The official image
     makes `POSTGRES_USER` the bootstrap superuser, which can never lose the attribute, so LiteLLM logs
     in as an ordinary role that owns its database and nothing else: as the superuser, an SQL injection

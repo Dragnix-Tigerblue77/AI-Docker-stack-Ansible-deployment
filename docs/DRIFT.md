@@ -21,6 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [Ce qui se décide à la main](#ce-qui-se-décide-à-la-main)
 - [Les retraits annoncés](#les-retraits-annoncés)
 - [Ce qui s'ajoute : deux pull requests](#ce-qui-sajoute--deux-pull-requests)
+- [Trancher un modèle par une réaction](#trancher-un-modèle-par-une-réaction)
 - [Les fiches qui diffèrent du catalogue](#les-fiches-qui-diffèrent-du-catalogue)
 - [Le classement des nouveaux modèles](#le-classement-des-nouveaux-modèles)
 - [La route d'un modèle hors chat](#la-route-dun-modèle-hors-chat)
@@ -358,9 +359,10 @@ son fournisseur (la voix chez Groq, par exemple, `Auto-TTS` n'étant servi que p
 une ligne du rapport, son entrée s'écrivant à la main avec la table `head`. Le corps donne ses chiffres
 et sa place suggérée dans chaque routeur (voir le classement ci-dessous), une suggestion calculée sur un
 classement lui-même en révision, et un modèle que le classement ne mesure pas n'est pas placé par un chiffre : il reste en
-queue de la cascade où l'entrée l'a mis, jamais écarté pour cela. Pour **garder** un modèle, on fusionne, après avoir
-déplacé son nom, dans un commit sur la branche, à la place voulue des cascades, la queue n'étant que la
-place sûre ; pour l'**écarter**, on remplace son entrée par sa ligne `drift-ignore` avant de fusionner.
+queue de la cascade où l'entrée l'a mis, jamais écarté pour cela. Pour **trancher** un modèle, on réagit à son commentaire, sans éditer la branche
+(voir [Trancher un modèle par une réaction](#trancher-un-modèle-par-une-réaction)) ; pour **placer** un
+modèle gardé ailleurs qu'en queue, on déplace son nom, dans un commit sur la branche, à la place voulue des
+cascades, la queue n'étant que la place sûre.
 Un modèle fusionné ou écarté ne revient plus ; fermer sans fusionner ne décide rien, la pull request
 revient le lendemain. Un commit d'une personne fige la branche : tant que sa pull request est ouverte,
 le workflow n'y touche plus, sans échouer ; une fois qu'elle est fermée sans être fusionnée, l'exécution
@@ -373,6 +375,32 @@ classement pour celle des modèles prêts) n'a pas pu être lue. Le job qui écr
 qu'un fournisseur, un identifiant, un nom et, hors chat, un usage, ou, pour un modèle de texte, la fiche que son
 catalogue donne, qu'il valide, et construit lui-même le fichier et les lignes écrites à côté ; il ne pousse que si c'est le texte que le script a construit et relu
 (`check_drift_publish_guard.py` tient les deux au même résultat).
+
+## Trancher un modèle par une réaction
+
+Sur la pull request des ajouts à vérifier, le workflow poste **un commentaire par modèle**, repéré par une première ligne cachée qui porte l'identifiant du modèle. 👍 sur ce commentaire **garde** le modèle, 👎 l'**écarte**. Il n'y a rien d'autre à faire, aucune session à ouvrir ni aucune branche à éditer : l'exécution suivante lit les réactions et écrit le choix.
+
+| Réaction de tigerblue77 | Ce que l'exécution écrit | Où |
+| --- | --- | --- |
+| 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by a person on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| Les deux, ou aucune | Rien : le modèle reste tel quel, et le corps le dit sous « Décisions lues » quand les deux sont là | |
+
+Le choix d'une réaction plutôt que d'une case à cocher tient à l'API : l'API REST de GitHub donne l'auteur d'une réaction (`user.login`), et ne donne pas l'auteur d'une modification du corps d'une pull request (ni la chronologie ni les événements d'une issue n'en portent, et le GraphQL n'est pas disponible depuis une session). Avec une case, il aurait fallu deviner qui l'avait cochée ; avec une réaction, GitHub le dit.
+
+Une réaction, un commentaire : tout ce qui n'est pas le fait de tigerblue77 sur un commentaire du workflow est ignoré.
+
+- Le commentaire doit être du workflow : son auteur est le bot des Actions, ou le bot de la GitHub App quand `MODEL_DRIFT_APP_SLUG` est donné, et sa première ligne est le marqueur. Le commentaire de quelqu'un d'autre qui porterait le même marqueur n'est pas lu, et ses réactions ne sont même pas demandées.
+- La réaction doit être de tigerblue77, de type 👍 ou 👎, et postée **après** la dernière modification du commentaire : une édition du texte par une autre personne, après coup, annule ce qui a été réagi avant.
+- Le workflow réécrit son commentaire plutôt que d'en poster un autre, et seulement quand son texte change ; il ne le réécrit pas à chaque exécution, ce qui ferait tomber les réactions.
+- Le jour d'une décision est celui de la réaction, lu dans les données de GitHub.
+- Ce que la réaction provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
+- La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot. Le commentaire du modèle, lui, est réécrit sous un autre marqueur, que le `gate` ne lit pas, quand le modèle n'est plus à vérifier.
+
+Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseur dont toutes les entrées sont commentées, une route que le fichier ne sert pas) reste à vérifier, et « Décisions lues » en donne la raison.
+
+> [!NOTE]
+> Pour changer qui peut trancher, la liste `DECIDERS` est écrite à trois endroits que `check_drift_publish_guard.py` tient égaux : le script de la veille, l'étape du `gate` et le constructeur du job qui écrit.
 
 ## Les fiches qui diffèrent du catalogue
 
@@ -649,7 +677,7 @@ alimente le classement ci-dessus, et il est tenu par `read` comme les autres, ja
 
 Le workflow tient les clés des fournisseurs et un jeton qui écrit, et aucun travail ne doit tenir
 ce jeton à côté de code que personne n'a relu (une mise à jour de PyYAML ou de Jinja2, que Dependabot
-fusionne seule, en est). Il se fait donc en **trois travaux** : `gate`, qui décide si la tentative tourne et ne tient ni clé ni jeton qui écrit, puis `read` (les clés, un
+fusionne seule, en est). Il se fait donc en **trois travaux** : `gate`, qui décide si la tentative tourne, lit les réactions d'une personne (voir plus haut) et ne tient ni clé ni jeton qui écrit, puis `read` (les clés, un
 jeton en lecture seule, le script) et `publish` (le jeton qui écrit, aucune clé de fournisseur, aucun
 script du dépôt), reliés par un artefact. Un quatrième, `routes`, installe LiteLLM sans clé ni jeton qui écrit et ne rend qu'un petit fichier que `read` prend pour une donnée (voir « La route d'un modèle hors chat »). Le découpage borne le jeton qui écrit : un `read` compromis peut au pire lui faire ouvrir une
 pull request qui supprime des lignes du fichier, et cette pull request peut se fusionner seule (voir

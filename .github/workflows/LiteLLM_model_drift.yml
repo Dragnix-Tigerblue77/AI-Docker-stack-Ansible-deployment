@@ -93,8 +93,9 @@ name: LiteLLM model drift
 # rule "dependabot-auto-merge.yml" is built on. A freshly bumped PyYAML or Jinja2 is such code:
 # Dependabot's updates merge themselves once CI is green, and the script imports both.
 #
-#   "gate"     holds a token that reads the Actions records and nothing else, and none of the keys.
-#              It checks nothing out, and decides whether this attempt runs (above).
+#   "gate"     holds a token that reads the Actions records, the branches and the pull requests, and nothing
+#              else, and none of the keys. It checks nothing out, decides whether this attempt runs (above),
+#              and reads the decisions a person took by reacting to a comment (below).
 #   "read"     holds the providers' keys and a READ-ONLY token. It checks main out, installs
 #              PyYAML and Jinja2, runs the script, and hands the texts, the edited template and the
 #              proposals to the next job as an artifact, each with the figures of its entries and the
@@ -323,6 +324,19 @@ name: LiteLLM model drift
 # with a comment, when nothing is left to propose -- unless a source it draws on (a catalogue, and the
 # ranking for the ready one) could not be read, or the report was not trusted.
 #
+# A model of the pull request to verify is decided by a reaction, so that no session is needed to settle it: the "publish" job
+# posts one comment per model on that pull request (and rewrites its own comment rather than posting another), a thumbs up
+# from one of DECIDERS writes the model as a final entry, active, in the ready pull request, under a comment that says who
+# verified it and when, and a thumbs down writes there the "drift-ignore" line that sets it aside. GitHub's REST API gives
+# the author of a reaction and does not give the author of an edit of a body, which is why a reaction decides and a box
+# ticked in a body does not. The "gate" reads them (its step "Read the decisions a person took by reacting to a comment"):
+# a reaction counts when it is on a comment the workflow itself wrote, from one of DECIDERS, posted after the comment's last
+# edit, and the only one of its two kinds; it hands the decisions to the "read" job as data and to "publish" as the only
+# source an item may say "verified" or "dropped" on: the "read" job, which holds the keys next to libraries nobody has
+# reviewed, cannot make a person decide. A decision already written on the branch of the ready pull request, whose commits
+# are the Actions bot's alone, is carried on until it is merged. The gate merges neither pull request: a kept entry and a
+# line set aside are lines added to a branch of additions, which it never merges.
+#
 # The pull request of the sheet corrections has a branch of its own (SHEETS_BRANCH, below), and is kept the
 # same way: main plus one commit of the Actions bot, rebuilt at every run that still finds a difference,
 # written with the App's token when there is one, ready for review, assigned to tigerblue77, its checks
@@ -375,9 +389,12 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The runs of this workflow and their artifacts' names, and nothing else: no key, no checkout.
+    # The runs of this workflow and their artifacts' names, the pull request to verify with its comments and their
+    # reactions, and the branch of the ready one, and nothing else: no key, no checkout, no write.
     permissions:
       actions: read
+      contents: read
+      pull-requests: read
     outputs:
       # "true" when this attempt reads the catalogues, "false" when it has nothing to do.
       run: ${{ steps.decide.outputs.run }}
@@ -387,6 +404,9 @@ jobs:
       last: ${{ steps.decide.outputs.last }}
       # When the earlier attempts of the day that could not read a catalogue started, in UTC.
       earlier: ${{ steps.decide.outputs.earlier }}
+      # What a person decided of the models to verify, by reacting to the comments of that pull request: {"decisions", "notes"}
+      # as JSON (see the step). The job that writes and the script hold it as data and check its shape.
+      decisions: ${{ steps.decisions.outputs.decisions }}
     steps:
       - name: Find what the earlier attempts of the day ended with
         id: decide
@@ -475,6 +495,107 @@ jobs:
             core.notice(`Attempt ${attempt}: the attempt before could not read a catalogue, so this one reads them again.`);
             decide(true, attempt, attempt === schedules.length, earlier);
             // END gate
+
+      # The decisions of a person on the models of the pull request to verify, which this workflow writes itself, so that
+      # no session is needed to settle a model. The "publish" job posts one comment per model on that pull request;
+      # a thumbs up from one of DECIDERS keeps the model and a thumbs down sets it aside. GitHub's REST API gives the author
+      # of a reaction, and not the author of an edit of a body, which is why a reaction decides and a box ticked does not.
+      # A reaction counts when it is on a comment the workflow itself wrote (its author is the Actions bot or the App's bot,
+      # and its first line is the marker), was posted after the comment's last edit, and is the only one of the two kinds of
+      # that person on it; both kinds, and the model stays as it is, which the body says. A decision already written on the
+      # branch of the ready pull request (its commit is the Actions bot's alone) is carried on, so that it survives the day
+      # after the one it was read on, until it is merged. Holds no key and runs no code from a pull request.
+      - name: Read the decisions a person took by reacting to a comment
+        id: decisions
+        uses: actions/github-script@v9
+        env:
+          ADDITIONS_BRANCH: claude/LiteLLM-model-additions
+          ADDITIONS_TO_VERIFY_BRANCH: claude/LiteLLM-model-additions-to-verify
+          # The App's slug, when one writes the pull requests: its bot is then the author of the comments.
+          APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
+        with:
+          script: |
+            // BEGIN decisions
+            // "check_drift_publish_guard.py" plays this code against made-up pull requests, branches and comments; keep the markers.
+            const { owner, repo } = context.repo;
+            const DECIDERS = ['tigerblue77'];
+            const template = 'templates/LiteLLM_config.yaml.j2';
+            const DAY = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
+            const ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
+            const MARKER = /^<!-- LiteLLM-model-drift-decision: ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
+            const VERIFIED = new RegExp(`^  # Verified by (\\S+) on (${DAY}): ([a-z][a-z0-9]{0,30})\\/(\\S+)\\.$`);
+            const DROPPED = new RegExp(`^  # drift-ignore: ([a-z][a-z0-9]{0,30})\\/(\\S+) -- set aside by a person on (${DAY})$`);
+            const LIMIT = 50;
+            const bots = ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
+            const decisions = new Map();
+            const notes = [];
+            const emit = () => core.setOutput('decisions', JSON.stringify({ decisions: [...decisions.values()].slice(0, LIMIT), notes: notes.slice(0, LIMIT) }));
+            const textAt = async (path, ref) => {
+              const { data } = await github.rest.repos.getContent({ owner, repo, path, ref });
+              return data.type === 'file' && data.encoding === 'base64' ? Buffer.from(data.content, 'base64').toString('utf8') : null;
+            };
+            try {
+              // What the ready pull request's branch already says: lines its commit adds to main's template, a branch that is
+              // the Actions bot's alone being the only one read.
+              const readyBranch = process.env.ADDITIONS_BRANCH;
+              let readyHead = null;
+              try {
+                readyHead = (await github.rest.git.getRef({ owner, repo, ref: `heads/${readyBranch}` })).data.object.sha;
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+              if (readyHead) {
+                const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `main...${readyHead}`, per_page: 100 });
+                const ours = comparison.total_commits === comparison.commits.length &&
+                  comparison.commits.every((commit) => commit.commit.author?.name === 'github-actions[bot]' || commit.parents.length > 1);
+                if (ours) {
+                  const [onMain, onBranch] = [await textAt(template, 'main'), await textAt(template, readyHead)];
+                  if (onMain !== null && onBranch !== null) {
+                    const old = new Set(onMain.split('\n'));
+                    for (const line of onBranch.split('\n')) {
+                      if (old.has(line)) continue;
+                      let found = VERIFIED.exec(line);
+                      if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {
+                        decisions.set(`${found[3]}/${found[4]}`, { action: 'keep', provider: found[3], id: found[4], by: found[1], on: found[2] });
+                        continue;
+                      }
+                      found = DROPPED.exec(line);
+                      // A line of a model set aside names no one: the persons who may decide are the one it was written for.
+                      if (found && ID.test(found[2])) decisions.set(`${found[1]}/${found[2]}`, { action: 'drop', provider: found[1], id: found[2], by: DECIDERS[0], on: found[3] });
+                    }
+                  }
+                }
+              }
+
+              // The reactions of a person to the comments of the pull request to verify.
+              const { data: pulls } = await github.rest.pulls.list({
+                owner, repo, state: 'open', head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`, base: 'main', per_page: 5,
+              });
+              const pull = pulls[0];
+              const comments = pull ? await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 }) : [];
+              for (const comment of comments) {
+                const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;
+                if (!marker || !ID.test(marker[2])) continue;
+                const reactions = await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id, per_page: 100 });
+                // A reaction counts from the person's own account, posted after the text it was given to was last written.
+                const counted = reactions.filter((reaction) => DECIDERS.includes(reaction.user?.login) && ['+1', '-1'].includes(reaction.content) &&
+                  reaction.created_at >= comment.updated_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+                const up = counted.find((reaction) => reaction.content === '+1');
+                const down = counted.find((reaction) => reaction.content === '-1');
+                if (up && down) notes.push({ provider: marker[1], id: marker[2], code: 'both' });
+                else if (up || down) {
+                  const reaction = up ?? down;
+                  decisions.set(`${marker[1]}/${marker[2]}`, { action: up ? 'keep' : 'drop', provider: marker[1], id: marker[2], by: reaction.user.login, on: reaction.created_at.slice(0, 10) });
+                }
+              }
+            } catch (error) {
+              // A reading that fails decides nothing: the models stay as the run finds them, and the next run reads again.
+              core.warning(`The decisions could not be read (${error.status ?? error.name}): none is applied in this run.`);
+              decisions.clear();
+              notes.length = 0;
+            }
+            emit();
+            // END decisions
 
   # LiteLLM is installed here and nowhere else, in a job that holds no key and a read-only token, and what it says
   # leaves as one small file that the "read" job takes for data. A release of a package that is installed unpinned
@@ -616,6 +737,8 @@ jobs:
         env:
           ATTEMPT: ${{ needs.gate.outputs.attempt }}
           EVENT: ${{ github.event_name }}
+          # What a person decided of the models to verify, read by the gate; the script takes it as data and checks its shape.
+          DRIFT_DECISIONS: ${{ needs.gate.outputs.decisions }}
           ROUTES_RECEIVED: ${{ steps.routes.outcome }}
           MODEL_DRIFT_GEMINI_API_KEY: ${{ secrets.MODEL_DRIFT_GEMINI_API_KEY }}
           MODEL_DRIFT_GROQ_API_KEY: ${{ secrets.MODEL_DRIFT_GROQ_API_KEY }}
@@ -1069,6 +1192,11 @@ jobs:
           # of: the very list "dependabot-auto-merge.yml" dispatches after a merge, each carrying the
           # "workflow_dispatch" trigger. "check_required_checks.py" fails CI when the two differ.
           WORKFLOW_FILES: ansible-ci.yml gitleaks.yml
+          # What the gate job attested of the decisions a person took by reacting to the comment of a model of the pull request to verify: the
+          # only source an item of the ready pull request may say "verified" or "dropped" on.
+          DECISIONS: ${{ needs.gate.outputs.decisions }}
+          # The App's slug, when one writes: its bot's comments are the ones the decisions are read from.
+          APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
         with:
           # The App's token when there is one, GITHUB_TOKEN otherwise: a pull request is then the
           # App bot's or the Actions bot's, and the gate accepts both for the deletions and the sheet corrections alone.
@@ -1414,6 +1542,7 @@ jobs:
               Délai: 'voir la pull request',
               Raison: 'proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer',
             };
+            const ADDITION_VERIFIED_BILLING = 'gratuit, vérifié par une personne : voir le commentaire de l\'entrée';
             const ADDITION_UNMEASURED_REASON = 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade';
             const ADDITION_SHEET_FIELDS = ['max_input_tokens', 'max_output_tokens', 'supports_vision'];
             // A sheet as a catalogue states it of a text model: one to three of its fields, the counts positive whole
@@ -1424,11 +1553,32 @@ jobs:
                   : Number.isInteger(sheet[field]) && sheet[field] >= 1 && sheet[field] <= 999999999999));
             // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
             // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
-            const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate'];
+            const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate', 'verified', 'dropped'];
+            // Who may decide a model of the pull request to verify by reacting to its comment: the maintainer. The gate job
+            // reads who reacted; the script holds the same list (DECIDERS).
+            const DECIDERS = ['tigerblue77'];
             const ADDITION_LIMIT_FIELDS = ['rpm', 'tpm', 'rpd', 'tpd', 'max_completion_tokens'];
             const limitsFit = (limits) => limits !== null && typeof limits === 'object' && !Array.isArray(limits) &&
               Object.keys(limits).length > 0 && Object.keys(limits).every((field) => ADDITION_LIMIT_FIELDS.includes(field) &&
                 Number.isInteger(limits[field]) && limits[field] >= 1 && limits[field] <= 999999999999);
+            // The "verified" of an item is { by, on }, by one of DECIDERS and on a day, and its "dropped" is { on }, which is all
+            // an item set aside carries beside its provider, its id and its name. The one excludes the other.
+            const isDay = (value) => typeof value === 'string' && ADDITION_DATE.test(value);
+            const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+            const decisionFits = (item) => {
+              if (Object.hasOwn(item, 'verified') && Object.hasOwn(item, 'dropped')) return false;
+              if (Object.hasOwn(item, 'verified')) {
+                const { verified } = item;
+                return isPlain(verified) && Object.keys(verified).length === 2 && DECIDERS.includes(verified.by) && isDay(verified.on) &&
+                  !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'reactivate');
+              }
+              if (Object.hasOwn(item, 'dropped')) {
+                const { dropped } = item;
+                return isPlain(dropped) && Object.keys(dropped).length === 1 && isDay(dropped.on) &&
+                  Object.keys(item).length === 4 && ['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key));
+              }
+              return true;
+            };
             const ADDITION_KINDS = ['ready', 'to_verify'];
             const ADDITION_LIMIT = 25;
             const ADDITION_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
@@ -1508,6 +1658,8 @@ jobs:
               const deleted = new Set();
               for (const item of items) {
                 if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key)) || !Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key)) || (Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))) return { problem: 'an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the limits of its free plan and the mark that no ranking measures it' };
+                if (!decisionFits(item)) return { problem: 'an item\'s decision is not one a person of DECIDERS made on a day, nor a dropped item\'s alone' };
+                if ((Object.hasOwn(item, 'verified') || Object.hasOwn(item, 'dropped')) && (kind !== 'ready' || Object.hasOwn(item, 'paid'))) return { problem: 'a decided addition goes in the ready pull request, and only there, and is not a paid one' };
                 if (Object.hasOwn(item, 'limits') && !limitsFit(item.limits)) return { problem: 'an item\'s limits are not the requests and tokens per minute and per day its provider\'s page states' };
                 if (Object.hasOwn(item, 'unmeasured') && (item.unmeasured !== true || kind !== 'ready')) return { problem: 'only an item of the ready pull request is marked as measured by no ranking, and by true' };
                 if (Object.hasOwn(item, 'paid') && !(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))) return { problem: 'an item\'s paid reason is not one plain line' };
@@ -1524,7 +1676,7 @@ jobs:
                 const usage = hasUsage ? ADDITION_USAGES[item.usage] : null;
                 const embedsThroughEnv = provider === 'cloudflare' && item.usage === 'embeddings';
                 const prefix = embedsThroughEnv ? 'openai/' : spec.prefix;
-                if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
+                if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
                 if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };
                 if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
                 if (typeof name !== 'string' || name.length > 80 || !ADDITION_NAME.test(name)) return { problem: 'a name is not spelt like the file\'s' };
@@ -1558,10 +1710,16 @@ jobs:
                   if (typeof key !== 'string' || !ADDITION_MARKER.test(key)) return { problem: `the key of the entry ${anchor.name} is not a plain marker, as a keyless gateway's is` };
                 } else if (typeof credential !== 'string' || !ADDITION_CREDENTIAL.test(credential)) return { problem: `the entry ${anchor.name} does not read its key through a credential` };
                 if (apiBase !== undefined && !ADDITION_BASE.test(apiBase)) return { problem: `the api_base of the entry ${anchor.name} is not a plain https address, nor the relay's` };
+                if (Object.hasOwn(item, 'dropped')) {
+                  // The model is set aside: the one line that says so, where its entry would have gone, and nothing else.
+                  after.set(anchor.last, (after.get(anchor.last) ?? []).concat([['', `  # drift-ignore: ${provider}/${id} -- set aside by a person on ${item.dropped.on}`]]));
+                  continue;
+                }
                 if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable')) return { problem: 'a ready addition follows an active entry' };
                 const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';
                 let note;
-                if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
+                if (Object.hasOwn(item, 'verified')) note = `Verified by ${item.verified.by} on ${item.verified.on}: ${provider}/${id}.`;
+                else if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
                 else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
                 else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
                 else if (spec.free !== undefined) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
@@ -1593,7 +1751,7 @@ jobs:
                   if (router !== null) {
                     slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
                     const windowless = ADDITION_TABLE_ROUTERS.includes(router) && !(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'));
-                    slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured') });
+                    slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured'), verified: Object.hasOwn(item, 'verified') });
                   }
                 }
               }
@@ -1648,10 +1806,11 @@ jobs:
                   rank = /^[0-9]{1,4}$/.test(last) ? Number(last) + 1 : null;
                 }
                 const written = [];
-                for (const { provider, name, unmeasured } of members) {
+                for (const { provider, name, unmeasured, verified } of members) {
                   const cells = { Rang: rank === null ? '—' : String(rank), Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].label, Niveau: ADDITION_LEVEL, Raison: ADDITION_REASON };
                   if (kind === 'ready') {
                     Object.assign(cells, ADDITION_READY_CELLS);
+                    if (verified) cells.Facturation = ADDITION_VERIFIED_BILLING;
                     if (unmeasured) Object.assign(cells, { Indice: ADDITION_UNMEASURED, Délai: ADDITION_UNMEASURED, Raison: ADDITION_UNMEASURED_REASON });
                   }
                   written.push(`| ${columns.map((column) => (Object.hasOwn(cells, column) ? cells[column] : ADDITION_NOT_KNOWN)).join(' | ')} |`);
@@ -1860,11 +2019,12 @@ jobs:
             // assigns it and asks for its checks.
             const publish = async (branch, head, files, message, request) => {
               const tip = await pushCommit(branch, head, files, message);
-              if (!tip) return;
+              if (!tip) return null;
               const pr = await openOrUpdate({ branch, ...request });
-              if (!pr) return;
+              if (!pr) return null;
               numbers.push(pr.number);
               await dispatchChecks(branch, tip, pr.number);
+              return pr;
             };
 
             // The pull request that deletes what the providers retired, which the gate may merge.
@@ -1993,6 +2153,24 @@ jobs:
               ready: 'Ajouter à la liste LiteLLM les nouveaux modèles prêts, dont le run connaît tout',
               to_verify: "Vérifier, puis ajouter à la liste LiteLLM, les nouveaux modèles auxquels il manque une information",
             };
+            // The decisions the gate job attested, by "provider/id": the ticks of a person it read in the body of the pull request
+            // to verify, and those it found already written on the branch of the ready one. Anything of another shape is none.
+            const attestedDecisions = () => {
+              let data = null;
+              try {
+                data = JSON.parse(process.env.DECISIONS ?? '');
+              } catch (error) {
+                return new Map();
+              }
+              const found = new Map();
+              if (!isPlain(data) || !Array.isArray(data.decisions)) return found;
+              for (const each of data.decisions) {
+                if (isPlain(each) && ['keep', 'drop'].includes(each.action) && typeof each.provider === 'string' &&
+                    Object.hasOwn(ADDITION_PROVIDERS, each.provider) && typeof each.id === 'string' && ADDITION_ID.test(each.id) &&
+                    DECIDERS.includes(each.by) && isDay(each.on)) found.set(`${each.provider}/${each.id}`, each);
+              }
+              return found;
+            };
             const additions = async (kind) => {
               const spec = kind === 'ready'
                 ? { branch: process.env.ADDITIONS_BRANCH, draft: false }
@@ -2013,6 +2191,20 @@ jobs:
               if (part.problem) {
                 core.setFailed(`The proposals are refused, and nothing is pushed for ${spec.branch}: ${part.problem}.`);
                 return;
+              }
+              // An item that says a person decided it is written only where the gate job said so, of that model, with that
+              // choice and on that day: the other job holds the providers' keys next to libraries nobody reviewed, and
+              // cannot make a person decide.
+              const attested = attestedDecisions();
+              for (const item of part.items) {
+                const choice = item !== null && typeof item === 'object' ? (Object.hasOwn(item, 'verified') ? 'keep' : Object.hasOwn(item, 'dropped') ? 'drop' : null) : null;
+                if (choice === null) continue;
+                const said = attested.get(`${item.provider}/${item.id}`);
+                const stated = choice === 'keep' ? item.verified : item.dropped;
+                if (!said || said.action !== choice || !isPlain(stated) || said.on !== stated.on || (choice === 'keep' && said.by !== stated.by)) {
+                  core.setFailed(`The proposals say a person decided ${item.provider}/${item.id}, which the gate job did not attest: nothing is pushed for ${spec.branch}.`);
+                  return;
+                }
               }
 
               const existing = await openPullRequest(spec.branch);
@@ -2042,7 +2234,7 @@ jobs:
                 }
                 await github.rest.issues.createComment({
                   owner, repo, issue_number: existing.number,
-                  body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main` ou écarté par une ligne `drift-ignore`, ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
+                  body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main`, écarté par une ligne `drift-ignore`, décidé par une case cochée (il est alors dans la pull request des modèles prêts), ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
                 });
                 await github.rest.pulls.update({ owner, repo, pull_number: existing.number, state: 'closed' });
                 core.notice(`Nothing left to propose: #${existing.number} closed.`);
@@ -2110,11 +2302,53 @@ jobs:
               const kept = head ? await templateAt(head) : null;
               const content = kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text;
 
-              await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
+              const pr = await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
                 [routingDocument, companions.routing], [composeCheck, companions.compose]], message, {
                 title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
               });
+              // One comment per model of the pull request to verify, which a person reacts to.
+              if (kind === 'to_verify' && pr) await syncDecisionComments(pr, part.items);
             };
+
+            // BEGIN decision comments
+            // The comment a model of the pull request to verify carries, which the maintainer reacts to: a thumbs up keeps the model,
+            // a thumbs down sets it aside. Built here from a provider and an id the item validation has passed, never from text the
+            // other job handed over. Its first line is the marker the gate finds it by, and it ends with the signature and the line
+            // that hides the platform's own footer. A model that is no longer to verify has its comment rewritten under another
+            // marker, which the gate does not read.
+            // "check_drift_publish_guard.py" plays this code and reads the gate's reading of what it writes; keep the markers.
+            const DECISION_SIGNATURE = '---\n\n_Generated by [Claude Code](https://claude.ai/code/session_01RFPPZ73Abj4AkXu1wRnrtu) and supervised by @tigerblue77._\n\n<!--\n';
+            const decisionComment = (provider, id, active) => active
+              ? `<!-- LiteLLM-model-drift-decision: ${provider}/${id} -->\n\n**\`${provider}/${id}\`** : à vérifier, voir le corps de cette pull request.\n\n` +
+                `👍 sur ce commentaire **garde** le modèle : l'entrée est écrite telle quelle, active, dans la pull request des modèles prêts, sous un commentaire qui dit qui l'a vérifiée et quand.\n\n` +
+                `👎 **l'écarte** : une ligne \`drift-ignore\` prend la place de l'entrée, dans la même pull request.\n\n` +
+                `Seule compte la réaction de ${DECIDERS.join(', ')}, posée après la dernière modification de ce commentaire. Les deux ensemble, ou aucune, ne changent rien.\n\n${DECISION_SIGNATURE}`
+              : `<!-- LiteLLM-model-drift-decided: ${provider}/${id} -->\n\n**\`${provider}/${id}\`** : ce modèle n'est plus à vérifier ici (fusionné, écarté, ou décidé et passé dans la pull request des modèles prêts). Les réactions à ce commentaire ne décident plus rien.\n\n${DECISION_SIGNATURE}`;
+            const DECISION_MARKER = /^<!-- LiteLLM-model-drift-(decision|decided): ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
+            // Who writes the pull requests: the Actions bot, or the App's bot when one is configured.
+            const botLogins = () => ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
+            const syncDecisionComments = async (pull, items) => {
+              const bots = botLogins();
+              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 });
+              const ours = comments.filter((comment) => bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? ''));
+              const wanted = new Map(items.map((item) => [`${item.provider}/${item.id}`, item]));
+              for (const [full, item] of wanted) {
+                const text = decisionComment(item.provider, item.id, true);
+                const found = ours.find((comment) => DECISION_MARKER.exec(comment.body)?.slice(2, 4).join('/') === full);
+                if (!found) {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });
+                } else if (found.body !== text) {
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: found.id, body: text });
+                }
+              }
+              for (const comment of ours) {
+                const [, state, provider, id] = DECISION_MARKER.exec(comment.body);
+                if (state === 'decision' && !wanted.has(`${provider}/${id}`)) {
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: comment.id, body: decisionComment(provider, id, false) });
+                }
+              }
+            };
+            // END decision comments
 
             // The pull request that corrects the sheets, which the gate merges when nothing but the value
             // of sheet lines changed. The template it carries is the one the other job wrote, pushed

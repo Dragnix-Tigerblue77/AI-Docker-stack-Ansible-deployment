@@ -1471,6 +1471,29 @@ def scenarios():
     add("additions: a slot at the tail of a cascade that a condition closes", "merged", addition(last))
     inside = with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Other", "        - g1")
     add("additions: a bare slot before the comment that ends a cascade's members", "merged", addition(inside))
+    # What the reactions to the pull request to verify make of a model, brought into this one: an entry under the note that
+    # says who kept it, or the one line that sets it aside where its entry would have gone.
+    kept_note = "  # Verified by tigerblue77 on 2026-11-30: gemini/g1."
+    aside = lambda n: ["", "  # drift-ignore: gemini/a%d -- set aside by a person on 2026-11-30" % n]
+    kept = with_slots(with_entries(a_base, ("g0", a_block(kept_note, ok_entry))), "Auto-Flash-Lite", *wrapped_slot("g1"))
+    add("additions: an entry a person kept, under the note that says so", "merged", addition(kept, a_rows, a_window))
+    add("additions: an entry beside a model a person set aside", "merged",
+        addition(with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry) + aside(1))), "Auto-Flash-Lite",
+                            *wrapped_slot("g1")), a_rows, a_window))
+    add("additions: models a person set aside, and no entry", "merged",
+        addition(with_entries(a_base, ("g0", aside(1) + aside(2))), generated=False))
+    add("additions: six models set aside", "not merged",
+        addition(with_entries(a_base, ("g0", sum((aside(n) for n in range(1, 7)), []))), generated=False),
+        needle="it sets more than 5 models aside")
+    add("additions: a line setting a model aside with a brace", "not merged",
+        addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/{{x}} -- set aside by a person on 2026-11-30"])),
+                 generated=False), needle="neither a line of the base")
+    add("additions: a line setting a model aside for another reason", "not merged",
+        addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/a1 -- not wanted"])), generated=False),
+        needle="neither a line of the base")
+    add("additions: a note of a kept entry with a brace", "not merged",
+        addition(with_slots(with_entries(a_base, ("g0", a_block("  # Verified by tigerblue77 on 2026-11-30: gemini/{{x}}.", ok_entry))),
+                            "Auto-Flash-Lite", *wrapped_slot("g1")), a_rows, a_window), needle="the comment above g1")
     commented_after = with_entries(a_base, ("p0", a_block(PAID_NOTE, paid)))
     add("additions: a paid entry alone, commented out, in no cascade", "merged", addition(commented_after))
     sixth = [a_entry("g%d" % n, "gemini/g%d" % n) for n in range(1, 7)]
@@ -1789,8 +1812,28 @@ def scenarios():
     added = list(base)
     added[base.index("router_settings:"):base.index("router_settings:")] = entry("fresh")
     adding = patch_between(base, added)
+    # What the boxes of the pull request to verify make of a model: an entry that says who verified it, or the one line that sets
+    # it aside, written where its entry would have gone. Neither is more than lines added, so neither merges by itself.
+    decided = list(base)
+    decided[base.index("router_settings:"):base.index("router_settings:")] = [
+        "  # Verified by tigerblue77 on 2026-11-30: gemini/fresh.", *entry("fresh")]
+    decided_aside = list(base)
+    decided_aside[base.index("router_settings:"):base.index("router_settings:")] = [
+        "  # drift-ignore: gemini/fresh -- set aside by a person on 2026-11-30"]
+    kept_patch = patch_between(base, decided)
+    aside_patch = patch_between(base, decided_aside)
     for branch in person_branches():
         tag = "additions on %s: " % branch
+        add(tag + "a model a person kept, as the workflow opens it", "not merged",
+            removals(kept_patch, branch=branch, files=[file_of(additions=counts(kept_patch)[0], deletions=0, patch=kept_patch)]),
+            needle=gone)
+        add(tag + "a model a person kept, opened by the App", "not merged",
+            by_app(branch=branch, files=[file_of(additions=counts(kept_patch)[0], deletions=0, patch=kept_patch)]), needle=gone)
+        add(tag + "a model a person set aside, as the workflow opens it", "not merged",
+            removals(aside_patch, branch=branch, files=[file_of(additions=counts(aside_patch)[0], deletions=0, patch=aside_patch)]),
+            needle=gone)
+        add(tag + "a model a person set aside, opened by the App", "not merged",
+            by_app(branch=branch, files=[file_of(additions=counts(aside_patch)[0], deletions=0, patch=aside_patch)]), needle=gone)
         add(tag + "a line rewritten", "not merged",
             removals(rewriting, branch=branch, files=[file_of(additions=1, deletions=1, patch=rewriting)]),
             needle=gone)
@@ -2093,7 +2136,8 @@ MUTATIONS = [
         ("if (!Number.isInteger(maxAdded) || maxAdded < 1) {", "if (false) {")]),
     ("the additions' guard lets a line of the base be missing at the end", [
         ("if (at !== before.length) return fail('a line of the base is changed, moved or missing');", "")]),
-    ("the additions' guard lets no entry be added", [("if (entries.length === 0) return fail('it adds no entry');", "")]),
+    ("the additions' guard lets no entry be added", [("if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');", "")]),
+    ("the additions' guard sets models aside without a cap", [("if (asides > cap) return fail(`it sets more than ${cap} models aside`);", "")]),
     ("the additions' guard lets a line of its own choice through", [
         ("return fail(`line ${index + 1} is neither a line of the base nor one the builder writes: ${line.slice(0, 120)}`);",
          "index += 1; continue;")]),
@@ -2105,7 +2149,11 @@ MUTATIONS = [
     ("an addition may be commented out after an active entry, or active after a commented-out one", [
         ("if (!commented && anchor.commented) return", "if (false) return")]),
     ("an addition may carry any comment", [
-        ("if (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note)) return", "if (false) return")]),
+        ("if (!ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return", "if (false) return")]),
+    ("an addition may carry any note that names a person", [
+        ("if (!ADD_NOTE_VERIFIED.test(note) && (", "if (!/^  # Verified by /.test(note) && (")]),
+    ("a model may be set aside by any comment", [
+        ("&& ADD_ASIDE.test(after[index + 1] ?? '') &&", "&& /^  # /.test(after[index + 1] ?? '') &&")]),
     ("an addition may carry a free note above a paid entry only", [
         ("commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note)", "!ADD_NOTE_FREE.test(note) && !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note)")]),
     ("an entry LiteLLM cannot call may not be written commented out", [

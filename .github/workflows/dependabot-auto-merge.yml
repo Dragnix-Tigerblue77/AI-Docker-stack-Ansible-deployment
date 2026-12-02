@@ -504,9 +504,14 @@ jobs:
             const ADD_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
             const ADD_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
             const ADD_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-            const ADD_NOTE_START = /^  # (?:Proposed|Not routed to: proposed) by the drift run on /;
+            const ADD_NOTE_START = /^  # (?:(?:Proposed|Not routed to: proposed) by the drift run on |Verified by )/;
             const ADD_NOTE_FREE = /^  # Proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}: listed free by "[A-Za-z0-9._\/?=-]+" that day\.$/;
             const ADD_NOTE_PAID = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, paid: (?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?\.$/;
+            // A model a person kept by reacting to its comment on the pull request to verify carries this note instead, active
+            // or commented out like any other; one a person set aside is the one line ADD_ASIDE, after a blank line, where its
+            // entry would have gone. Neither can carry a brace, which Jinja would read in a comment of the template.
+            const ADD_NOTE_VERIFIED = /^  # Verified by [!-~]{1,100} on [0-9]{4}-[0-9]{2}-[0-9]{2}: [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200}\.$/;
+            const ADD_ASIDE = /^  # drift-ignore: [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200} -- set aside by a person on [0-9]{4}-[0-9]{2}-[0-9]{2}$/;
             const ADD_NOTE_UNCALLABLE = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, LiteLLM cannot call it: (?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?\.$/;
             const ADD_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
             const ADD_MODES = {
@@ -522,6 +527,7 @@ jobs:
               'gratuit, lu par la veille sur la page ou dans l\'API de son fournisseur', 'non fixé : la veille ne règle aucun niveau', 'voir la pull request',
               'proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer',
               'non mesuré', 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade',
+              'gratuit, vérifié par une personne : voir le commentaire de l\'entrée',
             ];
             const ADD_MEMBER = /^ {8}- [^\s#]+$/;
             const ADD_IF = /^\{%-?\s*if\b.*%\}$/;
@@ -584,6 +590,7 @@ jobs:
               const gone = new Set();
               for (const old of claimed.values()) for (let index = old.first - 2; index <= old.last; index += 1) gone.add(index);
               const reactivated = new Set();
+              let asides = 0;
               const isNewName = (name) => ADD_NAME.test(name) && name.length <= 80 && (!words.has(name) || claimed.has(name));
 
               // One block, from its note: the lines of an entry exactly as the builder writes them, each checked against the
@@ -598,7 +605,7 @@ jobs:
                 if (old !== null && commented) return { problem: `${name} is the name of an entry this run wrote as uncallable, and is written again commented out` };
                 if (anchor.uncallable) return { problem: `${name} follows an entry this run wrote as uncallable` };
                 if (!commented && anchor.commented) return { problem: `${name} is active after an entry that is commented out` };
-                if (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note)) return { problem: `the comment above ${name} is not the one the builder writes for ${commented ? 'a paid model or one LiteLLM cannot call' : 'a free model'}` };
+                if (!ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return { problem: `the comment above ${name} is not the one the builder writes for ${commented ? 'a paid model or one LiteLLM cannot call' : 'a free model'}` };
                 const lead = commented ? '  # ' : '  ';
                 let cursor = at + 2;
                 const take = (pattern) => {
@@ -691,6 +698,12 @@ jobs:
                   index = parsed.next;
                   continue;
                 }
+                if (line === '' && ADD_ASIDE.test(after[index + 1] ?? '') && !before.includes(after[index + 1]) && endsAt.get(at - 1)) {
+                  asides += 1;
+                  if (asides > cap) return fail(`it sets more than ${cap} models aside`);
+                  index += 2;
+                  continue;
+                }
                 const slot = (position) => {
                   const found = /^ {8}- ([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(after[position] ?? '');
                   return found && (!words.has(found[1]) || claimed.has(found[1])) ? found[1] : null;
@@ -722,7 +735,7 @@ jobs:
               while (gone.has(at)) at += 1;
               if (at !== before.length) return fail('a line of the base is changed, moved or missing');
               if ([...claimed.keys()].some((name) => !reactivated.has(name))) return fail('a block this run wrote as uncallable is taken out and not written again as an active entry');
-              if (entries.length === 0) return fail('it adds no entry');
+              if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');
               const active = new Set(entries.filter((each) => !each.commented).map((each) => each.name));
               if (new Set(slots).size !== slots.length || slots.some((name) => !active.has(name))) return fail('a slot names an entry that is not a new active one, or names one twice');
               return { entries: entries.map(({ name, commented, windowless }) => ({ name, commented, windowless })), slots, removed: gone.size, delta: after.length - before.length };
