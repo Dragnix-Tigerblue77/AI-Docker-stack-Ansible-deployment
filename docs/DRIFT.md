@@ -189,14 +189,18 @@ deux fichiers que s'ils sont ceux de `main` moins ces lignes-là, et la fusion a
 « companion guard » que portent les deux workflows, que `check_drift_publish_guard.py` tient identiques).
 
 Aucun commentaire n'est réécrit, et la relecture du résultat porte sur la structure du fichier, pas
-sur sa prose : la pull request liste donc, sous « À relire », ce qu'une suppression a pu rendre faux
--- le commentaire au-dessus d'une entrée active supprimée, la raison gardée au-dessus des entrées
+sur sa prose. Un commentaire qui ne peut décrire que l'entrée supprimée part avec elle : le bloc collé juste au-dessus
+d'une entrée active (le bandeau de section reste), s'il ne contient aucune ligne `# drift-ignore:`, ne nomme aucun
+modèle qui reste, et si aucune entrée qui reste ne le partage (celle qui suit, au-delà des lignes vides et des
+instructions Jinja, a son propre commentaire, ou n'existe pas, ou part aussi). La pull request les liste sous
+« Commentaires supprimés avec elles ». Ce qui reste est listé sous « À relire », car une suppression a pu le rendre faux
+-- un commentaire d'entrée qu'il n'était pas sûr de retirer (il nomme un modèle qui reste, porte une ligne
+`# drift-ignore:`, ou précède une entrée qui reste sans commentaire à elle), la raison gardée au-dessus des entrées
 commentées qui restent d'un groupe dont certaines sont parties (elle peut les compter), l'en-tête
 d'une section restée sans entrée, toute ligne de commentaire qui cite un nom ou un identifiant
 supprimé, et toute ligne de `docs/ROUTING.md` ou des contrats qui nomme encore une entrée supprimée (la
 raison d'une autre ligne, un dernier recours). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
-personne de quoi relire, et la moitié environ des suppressions n'en laissent aucune. Elles partent,
-elles, sans que personne n'ait rien à faire.
+personne de quoi relire. Les autres partent, elles, sans que personne n'ait rien à faire.
 
 ## L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI
 

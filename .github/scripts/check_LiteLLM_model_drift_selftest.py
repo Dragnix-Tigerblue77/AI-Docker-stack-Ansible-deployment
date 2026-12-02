@@ -68,7 +68,7 @@ from check_LiteLLM_model_drift import (
     fallback_lists, fetch_json, floor_text, given_text, guarded, index_to_position, is_bare,
     is_comment, is_complete, is_zero, jinja_balance, jinja_refusal, keyed, keyset_documents, KEY_SET_STRENGTH_LIMIT,
     KeySetRefusal, covering_array, covering_key_sets, key_set_plan,
-    left_behind, left_outside_pull_requests, litellm_id, main, match_ranking, median_position, member_quality,
+    goes_with_the_entry, left_behind, left_outside_pull_requests, litellm_id, main, match_ranking, median_position, member_quality,
     offline_contract_notices, offline_contract_problems, place, plan_lines, pricing_page_problems,
     propose_additions, propose_name, proposed, ranking_families, read_catalogue, read_epoch, read_head,
     read_layout, read_ranking_models, read_template, refusal_text, render_commit_message,
@@ -1602,6 +1602,23 @@ def statement_over_first_then_run():
     which the rendering reads as one run under the reason above the statement."""
     return ((PAID_REASON + PAID_A + "  #\n", PAID_REASON + IF_GROQ + PAID_A + ENDIF + "  #\n"),)
 
+# Two entries of Groq that no cascade names, added before the OpenRouter banner of APPLY_TEMPLATE
+# under "prose", the comment written above the first.
+EXTRA_ONE = groq_entry("extra-one", "extra-one")
+EXTRA_TWO = groq_entry("extra-two", "extra-two")
+EXTRA_PROSE = "  # Prose about extra-one only.\n"
+EXTRA_HEADING = ("  # ============================================================================\n"
+                 "  # Extra section\n"
+                 "  # ============================================================================\n")
+
+
+def extras(prose, second=True, before=""):
+    """The change that adds the two entries (the second with no comment of its own, or not at all)
+    above the OpenRouter banner, with "prose" above the first and "before" above that."""
+    return ((OPENROUTER_BANNER, before + prose + EXTRA_ONE + ("\n" + EXTRA_TWO if second else "")
+             + "\n" + OPENROUTER_BANNER),)
+
+
 # (what the case proves, a change made to APPLY_TEMPLATE first as (old, new) pairs, the
 # (provider, id, kind) deletions asked for, the changes the result must show against the changed
 # template as (old, new) pairs, and the refusals expected as {(provider, id): code}). A refused
@@ -2007,6 +2024,53 @@ APPLY_CASES = (
      statement_over_first_then_run(),
      [("openrouter", "vendor/paid-%s" % letter, "gone") for letter in "abc"],
      [(PAID_REASON + IF_GROQ + PAID_A, IF_GROQ), ("  #\n" + PAID_B + "  #\n" + PAID_C, "")],
+     {}),
+    ("the comment stuck to a deleted active entry goes with it, and the blank line after it",
+     extras(EXTRA_PROSE, second=False), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
+     {}),
+    ("and stays when it names an entry that stays",
+     extras("  # Prose about extra-one, a cousin of alpha-groq.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and when it names one by its id",
+     extras("  # Prose about extra-one, which is not vendor/alpha.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and stays when an entry that stays follows with no comment of its own, which it may describe too",
+     extras(EXTRA_PROSE), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and goes when the entry that follows with no comment goes too",
+     extras(EXTRA_PROSE),
+     [("groq", "vendor/extra-one", "retired"), ("groq", "vendor/extra-two", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n" + EXTRA_TWO + "\n", "")],
+     {}),
+    ("and when a Jinja statement stands between them",
+     extras(EXTRA_PROSE) + (("\n" + EXTRA_TWO, IF_GROQ + EXTRA_TWO + ENDIF),),
+     [("groq", "vendor/extra-one", "retired"), ("groq", "vendor/extra-two", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE, ""), (EXTRA_TWO, "")],
+     {}),
+    ("and goes when the one that follows has a comment of its own",
+     extras(EXTRA_PROSE) + (("\n" + EXTRA_TWO, "\n  # Prose about extra-two.\n" + EXTRA_TWO),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
+     {}),
+    ("and stays when a commented-out entry that stays follows it with no comment of its own",
+     extras(EXTRA_PROSE, second=False) + ((OPENROUTER_BANNER, commented_entry(
+         "extra-three", "openrouter/vendor/extra-three", "OPENROUTER") + "\n" + OPENROUTER_BANNER),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and stays when it holds a drift-ignore line",
+     extras(EXTRA_PROSE + DRIFT_IGNORE_LINE, second=False), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and a section banner above it stays, whatever the comment under it does",
+     extras(EXTRA_PROSE, second=False, before=EXTRA_HEADING), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
      {}),
 )
 
@@ -2990,6 +3054,20 @@ REVIEW_CASES = (
     ("bare # lines above the statement are nobody's reason, and are not pointed at",
      ((PAID_REASON, "  #\n" + IF_GROQ), (PAID_C, PAID_C + ENDIF)),
      [("openrouter", "vendor/paid-%s" % letter, "gone") for letter in "abc"], []),
+    ("the comment stuck to a deleted active entry goes with it, and points nowhere",
+     extras(EXTRA_PROSE, second=False), [("groq", "vendor/extra-one", "retired")], []),
+    ("a comment above a deleted entry that names one which stays is left, and pointed at",
+     extras("  # Prose about extra-one, a cousin of alpha-groq.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [("left", "Prose about extra-one, a cousin of alpha-groq.", 1, None)]),
+    ("one that an entry which stays follows with no comment is left, and pointed at",
+     extras(EXTRA_PROSE), [("groq", "vendor/extra-one", "retired")],
+     [("left", "Prose about extra-one only.", 1, None)]),
+    ("a mention of the deleted entry elsewhere is still pointed at when its own comment went",
+     extras(EXTRA_PROSE, second=False) + (("  - model_name: gamma-groq", "  # extra-one is cheaper\n"
+                                           "  - model_name: gamma-groq"),),
+     [("groq", "vendor/extra-one", "retired")],
+     [("mention", "extra-one is cheaper", 1, "extra-one")]),
 )
 
 
@@ -3463,6 +3541,18 @@ def online_apply_cases():
             return "the prose left above a deleted entry is not listed under \"À relire\""
         return None
 
+    def comment_goes_with_fast(result, new_text, report, summary, pr, commit):
+        # The comment stuck to the deleted entry is deleted with it, listed as such, and asks nobody
+        # to read anything: the pull request can merge itself.
+        if "groq/vendor/fast" in new_text or "Prose about fast" in new_text:
+            return "the retired entry, or the comment stuck to it, is still in the file"
+        if pr is None or re.search(r"^## À relire\s*$", pr, re.MULTILINE):
+            return "the pull request asks a person to read something although the comment went"
+        if not re.search(r"^## Commentaires supprimés avec elles\s*$", pr, re.MULTILINE) \
+                or "Prose about fast, which is its own." not in pr:
+            return "the comment that went is not listed under \"Commentaires supprimés avec elles\""
+        return None
+
     def keeps_free_one(result, new_text, report, summary, pr, commit):
         if new_text != SELFTEST_TEMPLATE:
             return "the file changed although the only retired model is behind an alias"
@@ -3758,6 +3848,17 @@ def online_apply_cases():
              "  - model_name: fast\n", 1),
          changed(groq=groq_without_fast),
          something_to_read, 1),
+        ("the comment stuck to the deleted entry goes with it when the entry that follows has a comment "
+         "of its own, and is listed under \"Commentaires supprimés avec elles\", with no \"À relire\"",
+         SELFTEST_TEMPLATE.replace(
+             "  - model_name: fast\n",
+             "  # Prose about fast, which is its own.\n"
+             "  - model_name: fast\n", 1).replace(
+             "  - model_name: paid-direct\n",
+             "  # Prose about paid-direct.\n"
+             "  - model_name: paid-direct\n", 1),
+         changed(groq=groq_without_fast),
+         comment_goes_with_fast, 1),
         ("a retired model an alias points at is left alone, and the summary says why in French",
          SELFTEST_TEMPLATE, changed(openrouter=lacking("openrouter", "vendor/one:free")),
          keeps_free_one, 1),
@@ -6281,7 +6382,9 @@ def real_failure(text, keys, new_text, outcomes, layout, known):
     # An active entry takes the blank line after it unless prose above it stays; no more than one
     # blank line goes for each entry.
     trailing = sum(entry["state"] == "active" and entry["end"] < len(old) and not old[entry["end"]].strip()
-                   and not left_behind(layout, entry) for entry in gone)
+                   and not (left_behind(layout, entry)
+                            and not goes_with_the_entry(layout, applied, entry, left_behind(layout, entry)))
+                   for entry in gone)
     blanks = sum(not line.strip() for line in old) - sum(not line.strip() for line in new)
     if not trailing <= blanks <= len(gone) or (
             "\n\n\n" in new_text.replace("\r", "") and "\n\n\n" not in text.replace("\r", "")):
