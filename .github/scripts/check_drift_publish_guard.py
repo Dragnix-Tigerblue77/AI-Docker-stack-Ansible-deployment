@@ -84,6 +84,14 @@ real routing document, with the orders the generator writes, on what it must acc
 step is played with the ordered files the other job hands over beside the template of the additions, of the sheet corrections
 and of the deletions.
 
+The gate, "dependabot-auto-merge.yml", merges the pull request of the ready additions when its "additions guard",
+between the "BEGIN/END additions guard" markers, finds the head to be the template with lines put in, each of a shape
+the builder writes. It cannot load the builder, so it carries its own tables of provider labels, of the cells of a row of
+the routing document and of the modes, which this check compares with the builder's, and plays the guard on everything the
+builder writes for the ready models in the scenarios of the additions, which it must accept, template and files beside it,
+and on what it writes for the models to verify, which it must refuse. "--selftest" breaks the guard six ways and requires
+a scenario to notice each. "check_auto_merge_gate.py" plays the guard's refusals.
+
 The workflow keeps an issue for one thing, a catalogue still unreadable at the day's last attempt, and
 two more scripts decide it. The gate's, between "BEGIN/END gate", is played on made-up days: a run
 started by hand and the first attempt read without asking anything; a retry reads only when the latest
@@ -803,7 +811,8 @@ ORDER_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const { orderProblem, routingOrderProblem } = new Function(input.guard + '\nreturn { orderProblem, routingOrderProblem };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
-  const found = (c.kind === 'routing' ? routingOrderProblem : orderProblem)(c.base, c.new, c.deletions);
+  const found = c.kind === 'routing' ? routingOrderProblem(c.base, c.new, c.deletions, c.fresh ? new Set(c.fresh) : null)
+    : orderProblem(c.base, c.new, c.deletions, c.additions === true);
   return { problem: found.problem ?? null, rebuilt: found.rebuilt ?? null, moved: found.moved ?? null };
 })));
 """
@@ -842,8 +851,10 @@ def load_gate_order_guard():
     if script.count(ORDER_BEGIN) != 1 or script.count(ORDER_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ORDER_BEGIN, ORDER_END))
     for pattern, what in (
-            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals\);\s*if \(ordered\.problem\) \{",
-             "ask the order guard of the template, on the merge base and the head it read"),
+            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds\);\s*if \(ordered\.problem\) \{",
+             "ask the order guard of the template, on the merge base and the head it read, with what an addition is"),
+            (r"const rows = routingOrderProblem\(baseText, headText, false, new Set\(found\.slots\)\);\s*if \(rows\.problem\) \{",
+             "ask the order guard of the routing document of an addition, with the slots the additions guard found"),
             (r"const rows = routingOrderProblem\(baseText, headText, removals\);\s*if \(rows\.problem\) \{",
              "ask the order guard of the routing document, on the merge base and the head it read")):
         if not re.search(pattern, script):
@@ -876,8 +887,9 @@ def order_scenarios():
     first, last, members = blocks[router]
     out = []
 
-    def case(name, new, expected, base=real, deletions=False, rebuilt=None, kind="template"):
-        out.append((name, {"base": base, "new": new, "deletions": deletions, "kind": kind, "rebuilt": rebuilt}, expected))
+    def case(name, new, expected, base=real, deletions=False, rebuilt=None, kind="template", additions=False, fresh=None):
+        out.append((name, {"base": base, "new": new, "deletions": deletions, "kind": kind, "rebuilt": rebuilt, "additions": additions,
+                           "fresh": fresh}, expected))
 
     def with_members(changed):
         return "\n".join(lines[:first] + generator.cascade_lines(changed) + lines[last:])
@@ -895,6 +907,29 @@ def order_scenarios():
     case("a member under other conditions than the base's", with_members([(members[0][0], ("Zzz",))] + members[1:]),
          "does not hold under those conditions")
     case("a member written twice", with_members(members + [members[3]]), "twice")
+    # An addition: the new slot is where the rules put it, the head put back has the base's cascade and the slot at its tail.
+    tail = lambda written: "\n".join(lines[:last] + written + lines[last:])
+    case("an addition: a new slot written first, put back at the tail", with_members([("new-slot", ())] + members), None,
+         additions=True, rebuilt=tail(["        - new-slot"]))
+    case("an addition: a new slot written among the members, under a condition", with_members(
+        members[:3] + [("new-slot", ("Gemini",))] + members[3:]), None, additions=True,
+         rebuilt=tail(["{% if has.Gemini %}", "        - new-slot", "{% endif %}"]))
+    case("an addition: the members in another order beside the new slot", with_members(list(reversed(members)) + [("new-slot", ())]), None,
+         additions=True, rebuilt=tail(["        - new-slot"]))
+    case("an addition: two new slots under one condition are written one to a condition", with_members(
+        members + [("new-slot", ("Gemini",)), ("other-slot", ("Gemini",))]), None, additions=True,
+         rebuilt=tail(["{% if has.Gemini %}", "        - new-slot", "{% endif %}", "{% if has.Gemini %}", "        - other-slot", "{% endif %}"]))
+    case("an addition: a new slot under two conditions", with_members(members + [("new-slot", ("Gemini", "Groq"))]), "does not hold under those conditions",
+         additions=True)
+    case("an addition: a new slot spelt like no entry's name", with_members(members + [("New_Slot", ())]), "does not hold under those conditions",
+         additions=True)
+    case("an addition: a member of the base lost beside a new slot", with_members(members[:5] + members[6:] + [("new-slot", ())]),
+         "loses a member", additions=True)
+    case("an addition: a member of the base under other conditions beside a new slot", with_members(
+        [(members[0][0], ("Zzz",))] + members[1:] + [("new-slot", ())]), "does not hold under those conditions", additions=True)
+    case("an addition: a member written twice", with_members(members + [("new-slot", ()), ("new-slot", ())]), "twice", additions=True)
+    case("no addition asked: a new slot is a member the base does not hold", with_members(members + [("new-slot", ())]),
+         "does not hold under those conditions")
     case("a cascade not written the way the generator writes it", "\n".join(
         lines[:first] + ["{% if has.Groq %}", "{% endif %}"] + lines[first:]), "not written the way the generator writes it")
     case("a line in a cascade that is no member", "\n".join(lines[:first] + ["        # evil"] + lines[first:]),
@@ -947,6 +982,26 @@ def order_scenarios():
         table[:2] + [cell_changed(cell_changed(cell_changed(table[2], 6, "0 "), 7, "1 "), 8, "autre raison ")] + table[3:])),
          None, base=routing, rebuilt=routing, kind="routing")
     case("a row written twice", with_table(renumbered(table + [table[0]])), "twice", base=routing, kind="routing")
+    # An addition's rows: a new row for a slot may stand anywhere in its table, where the rules number it, and is put back at the end
+    # of the table with the cells the rules write blanked.
+    width = len(rows[start - 2].split("|"))
+    new_row = "| 9 | `new-slot` |" + " fournisseur |" * (width - 5) + " une raison |"
+    blank = new_row.split("|")
+    names_ = [cell.strip() for cell in rows[start - 2].split("|")]
+    blanked = "|".join(" — " if names_[at] == "Rang" else " à compléter " if names_[at] in ("Indice", "Position de code", "Délai", "Raison") else cell
+                       for at, cell in enumerate(blank))
+    case("an addition: a new row in the middle of a table, put back at its end", with_table(renumbered(table[:2] + [new_row] + table[2:])), None,
+         base=routing, kind="routing", fresh=["new-slot"], rebuilt=with_table(table + [blanked]))
+    case("an addition: a new row for what is no slot", with_table(renumbered(table[:2] + [new_row] + table[2:])), "is not the base's but for its rank",
+         base=routing, kind="routing", fresh=["other-slot"])
+    case("no addition asked: a new row", with_table(renumbered(table + [new_row])), "is not the base's but for its rank", base=routing, kind="routing")
+    case("an addition: a new row whose reason carries markup", with_table(renumbered(table + [new_row.replace("une raison", "{{ evil }}")])),
+         "is not plain text", base=routing, kind="routing", fresh=["new-slot"])
+    case("an addition: a row of the base taken out beside a new row", with_table(renumbered(table[:3] + table[4:] + [new_row])), "loses a row",
+         base=routing, kind="routing", fresh=["new-slot"])
+    case("an addition: a row of the base changed beside a new row", with_table(renumbered(
+        table[:2] + [cell_changed(table[2], 3, "modifié ")] + table[3:] + [new_row])), "is not the base's but for its rank",
+         base=routing, kind="routing", fresh=["new-slot"])
     case("a rank that is no rank", with_table([table[0].replace("| 1 (tête) |", "| premier |", 1)] + table[1:]), "is no rank",
          base=routing, kind="routing")
     case("a line in a table that is no row", with_table(table + ["| 9 | sans entrée |"]), "is no row of an entry", base=routing, kind="routing")
@@ -986,8 +1041,16 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a member under other conditions", "if (under.get(member.name) !== member.conditions.join(',')) {",
      "if (!under.has(member.name)) {"),
     ("refuse a member written twice", "if (seen.has(member.name)) return", "if (false) return"),
-    ("refuse a member lost where nothing may be deleted", "if (!deletions && head.members.length !== base.members.length) return",
+    ("refuse a member lost where nothing may be deleted", "if (!deletions && head.members.length - fresh.length !== base.members.length) return",
      "if (false) return"),
+    ("read a new slot only where an addition is asked", "if (additions && !under.has(member.name) && ORDER_SLOT.test", "if (!under.has(member.name) && ORDER_SLOT.test"),
+    ("refuse a new slot spelt like no entry's name", "&& ORDER_SLOT.test(member.name) && member.name.length <= 80", ""),
+    ("refuse a new slot under two conditions", "&& member.conditions.length <= 1) {", ") {"),
+    ("write the new slots at the tail of their cascade", "for (const member of fresh) rebuilt.push(...orderLines([member]));", ""),
+    ("read a new row only for a slot", "fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&"),
+    ("refuse a new row whose generated cell is not plain text", "!/^[^{}<>\\[\\]]{0,1500}$/.test(cell)", "false"),
+    ("blank the generated cells of a new row", "ORDER_GENERATED.has(names[at]) ? ' à compléter ' : cell", "cell"),
+    ("put a new row at the end of its table", "rebuilt.push(...added);", ""),
     ("refuse a cascade not written the way the generator writes it", "if (written.length !== canonical.length ||", "if (false &&"),
     ("refuse a line that is no member and no condition",
      "return `the cascade of ${router[1]} holds a line that is no member and no condition: ${line.slice(0, 120)}`;", "index += 0;"),
@@ -1005,7 +1068,7 @@ ORDER_GUARD_MUTATIONS = [
      "const orderFixed = (line, header) => { return '';"),
     ("refuse a row written twice", "if (seen.has(row[3])) return { problem: `the table", "if (false) return { problem: `the table"),
     ("refuse a rank that is no rank", "if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return"),
-    ("refuse a table that loses a row where nothing may be deleted", "if (!deletions && seen.size !== rest.size) return",
+    ("refuse a table that loses a row where nothing may be deleted", "if (!deletions && seen.size - added.length !== rest.size) return",
      "if (false) return"),
     ("refuse a line in a table that is no row", "if (!row) return { problem: `a line of the table", "if (!row) continue; if (false) return { problem: `a line of the table"),
     ("refuse a router that gains or loses its table",
@@ -3544,6 +3607,145 @@ def run_attempts_selftest():
 
 
 # ---------------------------------------------------------------------------------------------------
+# The gate's additions guard, held to the builder it reads back
+# ---------------------------------------------------------------------------------------------------
+# The pull request of the ready additions merges itself when the gate's "additions guard" finds that the head is main
+# with lines put in, each of a shape the builder writes. The gate cannot load the builder, so it carries its own tables
+# (the labels of the providers, the cells of a row, the modes) and its own reading of an entry. Two things keep them
+# true: the tables are compared with the builder's here, and the guard is played on what the builder writes, which it
+# must accept, and on what the builder writes for a model to verify, whose comment says "not verified", which it must
+# refuse. This is the one place the two are ever run against each other.
+
+ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END additions guard"
+ADDITIONS_GUARD_CAP = 5
+
+ADDITIONS_GUARD_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING };')();
+const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_ROW_CELLS, ADD_MODES };')();
+const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
+const tables = [];
+if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.label), guard.ADD_LABELS)) tables.push('the labels of the providers');
+const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDITION_REASON, ...Object.values(builder.ADDITION_READY_CELLS),
+  builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON, builder.ADDITION_VERIFIED_BILLING];
+if (!same(cells, guard.ADD_ROW_CELLS)) tables.push('the cells of a row of the routing document');
+const modes = Object.fromEntries(Object.values(builder.ADDITION_USAGES).map((each) => [each.mode, each.group]));
+if (JSON.stringify(Object.entries(modes).sort()) !== JSON.stringify(Object.entries(guard.ADD_MODES).sort())) tables.push('the modes and their groups');
+const out = input.cases.map((c) => {
+  const built = builder.additionsTemplate(c.base, c.date, c.kind, c.items);
+  if (built.problem) return { skipped: built.problem };
+  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind);
+  if (companions.problem) return { skipped: companions.problem };
+  const found = guard.additionsProblem(c.base, built.text, input.cap);
+  const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length };
+  if (!found.problem) {
+    if (companions.routing !== input.routing) result.routing = guard.additionsCompanionProblem('docs/ROUTING.md', input.routing, companions.routing, found);
+    if (companions.compose !== input.compose) result.compose = guard.additionsCompanionProblem('.github/scripts/check_compose_template.py', input.compose, companions.compose, found);
+  }
+  return result;
+});
+process.stdout.write(JSON.stringify({ tables, out }));
+"""
+
+
+def load_additions_guard():
+    """The gate's block, after checking that the gate asks it of the template on the merge base and the head and of each
+    file beside it, and refuses on a problem."""
+    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
+    if script.count(ADDITIONS_GUARD_BEGIN) != 1 or script.count(ADDITIONS_GUARD_END) != 1:
+        raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END))
+    for pattern, what in (
+            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds\);",
+             "put the head of the additions back in the base's order before it reads it"),
+            (r"const found = additionsProblem\(baseTemplate, ordered\.rebuilt, "
+             r"Number\(process\.env\.ADDITIONS_MAX_ENTRIES\)\);\s*if \(found\.problem\) \{",
+             "ask the additions guard of the template on the merge base and the head put back in its order, with the cap"),
+            (r"const problem = additionsCompanionProblem\(each\.filename, baseText, headText, found\);",
+             "ask the additions guard of each file beside the template, on the merge base and the head put back in its order")):
+        if not re.search(pattern, script):
+            raise SystemExit("the gate does not %s" % what)
+    return script.split(ADDITIONS_GUARD_BEGIN, 1)[1].split(ADDITIONS_GUARD_END, 1)[0]
+
+
+def additions_guard_wrong(guard=None, builder=None):
+    """([(scenario, what went wrong)], how many were played): the tables of the guard against the builder's, the guard
+    on the entries the builder writes for models that are ready (accepted, a template and each file beside it), and
+    on those it writes for models to verify (refused)."""
+    guard = load_additions_guard() if guard is None else guard
+    builder = load_builder() if builder is None else builder
+    real, _, cases = additions_cases()
+    miniature = drift_selftest_module().ADDITIONS_TEMPLATE
+    played = []
+    for name, base, date, kind, items, expected in cases:
+        # The miniature template has providers in no data group the real table gives them: only the real file, and the
+        # files a run wrote entries in, say what the guard must accept.
+        if expected is not None or base == miniature or name.startswith("miniature"):
+            continue
+        for start in range(0, len(items), ADDITIONS_GUARD_CAP):
+            played.append(("%s (items %d to %d)" % (name, start + 1, min(start + ADDITIONS_GUARD_CAP, len(items))),
+                           base, date, kind, items[start:start + ADDITIONS_GUARD_CAP]))
+    routing, compose = companion_bases()
+    answer = node(ADDITIONS_GUARD_HARNESS, {
+        "guard": guard, "builder": builder, "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
+        "cases": [{"base": base, "date": date, "kind": kind, "items": items} for _, base, date, kind, items in played]})
+    wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
+    ready = refused = 0
+    for (name, _base, _date, kind, _items), got in zip(played, answer["out"]):
+        if "skipped" in got:
+            continue
+        if kind == "ready":
+            ready += 1
+            for where in ("template", "routing", "compose"):
+                if got.get(where):
+                    wrong.append((name, "the gate refuses what the builder writes for a ready model (%s): %s" % (where, got[where])))
+        elif got["template"] is not None:
+            refused += 1
+    # A model to verify of a provider whose page states its free tier (Cloudflare's) is written under the same
+    # comment as a ready one, which no guard can tell apart: the branch does, and the gate takes only the ready one's.
+    if refused == 0:
+        wrong.append(("the models to verify", "the gate accepts everything the builder writes for models to verify, so it refuses nothing of their shape"))
+    if ready == 0:
+        wrong.append(("the ready models", "no scenario of ready models was played, so the guard is held to nothing"))
+    return wrong, len(played)
+
+
+# What breaks in the guard, one at a time: (what it stops doing, its text, its replacement).
+ADDITIONS_GUARD_BREAKS = (
+    ("hold its labels to the builder's", "'OVHcloud', 'Requesty',", "'Requesty',"),
+    ("hold its row cells to the builder's", "'non mesuré',", "'non mesuré!',"),
+    ("hold its modes to the builder's", "audio_speech: 'TTS',", "audio_speech: 'TTS2',"),
+    ("accept the comment of a free model", "const ADD_NOTE_FREE = /^  # Proposed by", "const ADD_NOTE_FREE = /^  # Proposd by"),
+    ("accept a slot at the tail of a cascade", "if (heading < 0 || !ADD_CASCADE.test(before[heading])) return 'a slot is written outside the members of a cascade';",
+     "return 'a slot is refused';"),
+    ("accept the entry a model of a keyless gateway is", "if (header ? anchor.fields.Authorization !== '' : anchor.fields.Authorization !== undefined) return",
+     "if (true) return"),
+)
+
+
+def run_additions_guard_selftest():
+    guard = load_additions_guard()
+    wrong, played = additions_guard_wrong(guard)
+    if wrong:
+        print("selftest: the additions guard fails its own scenarios before anything is broken:")
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        return 1
+    failures = 0
+    for label, old, new in ADDITIONS_GUARD_BREAKS:
+        if guard.count(old) != 1:
+            print("selftest: the text of the additions guard that should %s has moved: %r" % (label, old))
+            failures += 1
+            continue
+        broken, _ = additions_guard_wrong(guard.replace(old, new))
+        if broken:
+            print("selftest: ok -- some scenario notices an additions guard that stops to %s: %s" % (label, broken[0][0]))
+        else:
+            print("selftest: FAILED -- no scenario notices an additions guard that stops to %s" % label)
+            failures += 1
+    return 1 if failures else 0
+
+# ---------------------------------------------------------------------------------------------------
 # The decisions a person takes by reacting to the comment of a model of the pull request to verify
 # ---------------------------------------------------------------------------------------------------
 
@@ -3938,10 +4140,22 @@ def run_decisions_selftest():
     return 0
 
 
+def harness_reads():
+    """The harnesses that read their input the way the comment above HARNESS says aborts Node, which a new one
+    copied from an older example brought back more than once."""
+    return ["%s reads its input with readFileSync(0, 'utf8'): read the bytes and decode them, as the comment above "
+            "HARNESS says" % name for name, value in sorted(globals().items())
+            if name.endswith("HARNESS") and isinstance(value, str) and re.search(r"readFileSync\(0,\s*['\"]utf-?8['\"]\)", value)]
+
+
 def main(argv):
+    for problem in harness_reads():
+        print("check_drift_publish_guard: %s" % problem, file=sys.stderr)
+    if harness_reads():
+        return 1
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
-                or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
+                or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest]", file=sys.stderr)
         return 2
@@ -3977,6 +4191,14 @@ def main(argv):
                 print("  %s: %s" % (name, why))
             return 1
         print("Order guard of %s: %d scenario(s) judged as expected." % (where, played))
+    wrong, played = additions_guard_wrong()
+    if wrong:
+        print("%d scenario(s) of the additions guard of %s went the wrong way:\n" % (len(wrong), GATE_WORKFLOW.name))
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        return 1
+    print("Additions guard of %s: %d scenario(s) of what the builder writes judged as expected, its tables the builder's." % (
+        GATE_WORKFLOW.name, played))
     wrong, built = additions_wrong()
     if wrong:
         print("%d scenario(s) of the additions went the wrong way:\n" % len(wrong))

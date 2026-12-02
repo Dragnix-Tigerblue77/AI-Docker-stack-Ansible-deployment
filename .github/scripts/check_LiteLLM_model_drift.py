@@ -742,7 +742,8 @@ bounds for entries of the template, and nothing a reader of those sites could wr
 PROPOSING WHAT IS NEW
 --------------------
 "--proposals DIR" proposes the NEW models, whatever their kind, in two pull requests of their own, which the
-workflow keeps and which only a person merges. They are split by how much the run knows of each model,
+workflow keeps: the ready one merges itself under the "additions guard" of "dependabot-auto-merge.yml", and only a
+person merges the one to verify. They are split by how much the run knows of each model,
 never by its provider. A model of a usage other than chat is written with its "model_info.mode" and the
 access group of that mode, after the provider's last entry of the same mode (its last entry of no mode when
 it has none).
@@ -8331,7 +8332,7 @@ def render_commit_message(result):
 
 
 # ------------------------------------------------------------------------------------------------
-# Proposing the NEW models: two pull requests, which only a person merges
+# Proposing the NEW models: two pull requests, the ready one merging itself under the gate's guard
 # ------------------------------------------------------------------------------------------------
 # "--proposals DIR" writes what the drift workflow needs to keep two pull requests of additions,
 # split by how much the run knows of each model, never by provider: "ready" for a model of which it
@@ -9901,12 +9902,26 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 "branche. Un modèle gardé est une entrée définitive, dont le commentaire dit qui l'a vérifiée et quand ; "
                 "un modèle écarté n'est plus qu'une ligne `drift-ignore`, avec le jour." % (
                     "Un" if len(decided_here) == 1 else "%d" % len(decided_here))]
-    out += ["",
-            "**Rien ne la fusionne seule** : `.github/workflows/dependabot-auto-merge.yml` ne reconnaît que la "
-            "branche des suppressions, et celle-ci%s attend tigerblue77." % (
-                ", %s," % code_span(branch) if branch else ""),
-            "",
-            "## Décider",
+    if ready:
+        out += ["",
+                "**Elle se fusionne seule** quand `.github/workflows/dependabot-auto-merge.yml` ne trouve dans le modèle que "
+                "des entrées entières, au plus cinq, calquées sur une entrée du même fournisseur que le fichier a déjà (sa "
+                "clé, son adresse, ses en-têtes et son groupe de données sont les siens), leurs places en queue d'une "
+                "cascade, et à côté, dans `docs/ROUTING.md` et `check_compose_template.py`, les lignes que ces places "
+                "demandent, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
+                "contient tout `main` et que les contrôles qu'il attend sont verts. Sinon elle attend tigerblue77. Une "
+                "entrée payante n'est qu'un commentaire et ne route rien ; une entrée active met un modèle que personne "
+                "n'a lu en queue de cascade : c'est le risque de la fusion automatique, que ces conditions bornent aux "
+                "fournisseurs que le fichier connaît, en queue ou par son nom." % (
+                    " (%s)" % code_span(branch) if branch else ""),
+                "",]
+    else:
+        out += ["",
+                "**Rien ne la fusionne seule** : `.github/workflows/dependabot-auto-merge.yml` ne reconnaît que les "
+                "branches des suppressions, des fiches et des ajouts prêts, et celle-ci%s attend tigerblue77." % (
+                    ", %s," % code_span(branch) if branch else ""),
+                "",]
+    out += ["## Décider",
             ""]
     if not ready and chosen:
         out += ["- **Réagir au commentaire du modèle**, plutôt que d'éditer la branche : le workflow poste, sur cette pull "
@@ -10112,6 +10127,16 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     return "\n".join(out)
 
 
+# What the commit says of who merges the pull request it opens: the gate merges the ready one under conditions of its
+# own, and nothing but a person merges the other.
+ADDITIONS_MERGE_NOTE = {
+    "ready": "It merges itself only if the gate finds nothing in it but whole entries copied from entries of providers "
+             "the file already has, their slots at the tail of a cascade and the rows they call for; otherwise a person "
+             "merges it.",
+    "to_verify": "Nothing merges it but a person.",
+}
+
+
 def render_additions_commit(result, kind, chosen):
     """The commit that carries the proposed entries, in English like every commit here."""
     paid = [each for each in chosen if each[1].get("paid") or each[1].get("uncallable")]
@@ -10128,7 +10153,7 @@ def render_additions_commit(result, kind, chosen):
                      result["date"], count_phrase(len(paid), "model", "models"),
                      ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
                                for report, finding, _ in paid)))
-        return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped("Nothing merges it but a person.") + "\n"
+        return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped(ADDITIONS_MERGE_NOTE[kind]) + "\n"
     if kind == "ready":
         subject = "Propose the new LiteLLM models the drift check knows everything of (#346)"
         found = ("The drift check found on %s %s the model list does not know and of which it holds "
@@ -10161,7 +10186,7 @@ def render_additions_commit(result, kind, chosen):
                  "the file serves through the provider): %s. Each is added after the last "
                  "entry of its provider of the same usage, modelled on it, at the tail of its router's cascade, and the draft pull request says what "
                  "is missing for each and how to get it." % (result["date"], count, identifiers))
-    return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped("Nothing merges it but a person.") + "\n"
+    return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped(ADDITIONS_MERGE_NOTE[kind]) + "\n"
 
 
 # ------------------------------------------------------------------------------------------------

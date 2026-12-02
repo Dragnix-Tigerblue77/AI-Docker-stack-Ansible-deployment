@@ -51,13 +51,14 @@ flowchart TD
     P --> C["pull request des ajouts à vérifier"]
     P --> D["pull request des fiches"]
     A -. "conditions remplies" .-> M["dependabot-auto-merge.yml fusionne"]
+    B -. "conditions remplies" .-> M
     D -. "conditions remplies" .-> M
 ```
 
 | Ce que le workflow produit | Branche | Qui fusionne |
 | --- | --- | --- |
 | Les suppressions : modèles que leur fournisseur ne liste plus | `claude/LiteLLM-model-drift-removals` | Le workflow de fusion, sous conditions ; sinon une personne |
-| Les ajouts prêts : toutes les informations d'une entrée sont connues | `claude/LiteLLM-model-additions` | Une personne |
+| Les ajouts prêts : toutes les informations d'une entrée sont connues | `claude/LiteLLM-model-additions` | Le workflow de fusion, sous conditions ; sinon une personne |
 | Les ajouts à vérifier : il manque au moins une information | `claude/LiteLLM-model-additions-to-verify` | Une personne, après avoir comblé ce qui manque |
 | Les fiches qui diffèrent du catalogue du fournisseur | `claude/LiteLLM-model-drift-sheets` | Le workflow de fusion, sous conditions ; sinon une personne |
 | Un catalogue illisible après trois tentatives | une issue | Elle se ferme à la première lecture réussie |
@@ -253,14 +254,14 @@ le groupe d'accès qui va avec (voir [« Les groupes d'accès »](GATEWAY.md#les
 pas dire le type (un usage qu'elle ne classe pas, une tâche Cloudflare qu'elle ne connaît pas), ou dont le type n'a
 pas de `mode` (un agent, un modèle de musique), reste une ligne du rapport, son entrée s'écrivant alors à la main.
 
-**Les ajouts arrivent en deux pull requests, qu'aucune fusion automatique ne prend.** Le workflow les
+**Les ajouts arrivent en deux pull requests : celle des modèles prêts se fusionne seule, à des conditions strictes, celle des modèles à vérifier reste à une personne.** Le workflow les
 tient à jour comme celle des suppressions (`main` plus un commit du bot Actions, refaite à chaque
 exécution, écrite avec le jeton de l'App quand il y en a une, assignée à tigerblue77), chacune sur sa
-branche, et `dependabot-auto-merge.yml`, qui ne reconnaît que les branches des suppressions et des fiches,
-ne fusionne ni l'une ni l'autre (`check_auto_merge_gate.py` joue les deux branches contre lui). Elles se partagent
+branche, et `dependabot-auto-merge.yml` ne reconnaît que la branche des prêts, la sienne, parmi les deux
+(`check_auto_merge_gate.py` joue les deux branches contre lui). Elles se partagent
 les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur :
 
-- **`claude/LiteLLM-model-additions`, les modèles prêts** : ceux dont l'exécution tient ce qu'un ajout
+- **`claude/LiteLLM-model-additions`, les modèles prêts, qui se fusionnent seuls sous les conditions de l'encadré ci-dessous** : ceux dont l'exécution tient ce qu'un ajout
   demande, et rien de plus -- une gratuité que le fournisseur dit lui-même, dans son API ou sur sa page
   (les modèles `:free` d'OpenRouter à 0 $, les modèles `isFree` de Kilo Gateway, les modèles
   `availableToFreeTier` de la page des modèles de Vercel AI Gateway, les modèles du tableau du plan gratuit
@@ -307,6 +308,42 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   écrire au-dessus de l'entrée, et la ligne `drift-ignore` toute prête si la réponse est non. Là où
   GitHub refuse un brouillon, comme sur un dépôt privé de son plan gratuit, elle est ouverte prête à
   relire, et son corps seul dit d'attendre.
+
+> [!WARNING]
+> **Ce que la fusion automatique des ajouts prêts risque, et ce qui le borne.** Une pull request de modèles prêts qui
+> se fusionne sans que personne la lise branche la passerelle sur un modèle de plus que personne n'a regardé :
+> l'entrée est servie, et, si elle a une place dans une cascade, des requêtes y passent. Ce qui le borne tient à ce que
+> `.github/workflows/dependabot-auto-merge.yml` lit, dans les deux fichiers entiers du modèle de configuration (sur
+> `main` et sur la tête) et jamais dans le corps que le workflow a écrit :
+>
+> - **elle ne fait qu'ajouter** : chaque ligne de `main` est là, dans le même ordre, et rien d'autre que des lignes
+>   d'une forme que le constructeur écrit n'y est ajouté ; une ligne changée ou déplacée la laisse à une personne, et une
+>   ligne retirée aussi, sauf une **réactivation** : le bloc d'une entrée que la veille a elle-même écrite comme « LiteLLM ne
+>   sait pas l'appeler » (sa ligne vide, son commentaire et l'entrée commentée, rien d'autre) s'en va quand la tête écrit à
+>   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; elle compte parmi les cinq, et les
+>   comptes de lignes de GitHub doivent s'accorder avec les deux fichiers entiers ;
+> - **au plus cinq entrées** (`ADDITIONS_MAX_ENTRIES`, les entrées commentées comptent), **toutes d'un fournisseur que le
+>   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
+>   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
+>   caractère (aucun nouveau fournisseur, aucun nouveau crédit, aucune nouvelle adresse) ; son groupe de type est celui
+>   que son `mode` donne, jamais `Claude-Code` ni un autre ; son nom n'est aucun mot du fichier ;
+> - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant ou que
+>   LiteLLM ne sait pas appeler**, et elle peut suivre une entrée active ou commentée du même fournisseur (jamais une
+>   entrée écrite comme inappelable) : elle n'est donc qu'un commentaire, dans aucune cascade, qui ne route rien ;
+> - **ses places de cascade sont en queue, et seulement pour ces entrées** : une place nomme une des nouvelles entrées
+>   actives, une fois, au bout d'une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà ; une place
+>   au milieu d'une cascade, sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
+> - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
+>   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
+>   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
+>   ces deux fichiers ne perdent aucune ligne ;
+> - **son corps n'a pas de section « À relire »**, sa tête contient tout `main`, elle porte un seul commit du bot Actions, et chaque
+>   contrôle du jeu de règles est vert sur le dernier commit, `sign-off` compris ; le catalogue et les scores sont réécrits à
+>   côté comme pour les autres pull requests.
+>
+> Les cellules « à compléter » de `docs/ROUTING.md` et les lignes de `LITELLM_WINDOW_UNPUBLISHED` restent donc à une personne,
+> après la fusion : l'ajout est sûr, il n'est pas fini. La pull request des ajouts à vérifier n'est jamais fusionnée seule : elle est
+> en brouillon, et ses commentaires disent « pas encore vérifié ».
 
 Le commit ajoute chaque entrée après la dernière entrée de son fournisseur et du même usage (la dernière
 active, sinon la dernière commentée ; à défaut d'entrée du même `mode`, la dernière entrée de texte),
@@ -662,8 +699,8 @@ ouvrir, pour les fiches, une pull request qui se fusionne seule sous un plafond 
 modèle, que la valeur de lignes de fiche existantes (le catalogue et les scores réécrits à côté, comme pour les
 suppressions), ou les deux pull requests d'ajout, avec des entrées d'une forme fixe,
 calquées sur celles du fichier (une clé et une adresse qu'il a déjà, un identifiant et un nom d'une orthographe
-étroite, des valeurs de fiche qui sont des nombres ou un drapeau) et des lignes d'une forme fixe qui les nomment,
-qu'une personne seule fusionne. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md` et des
+étroite, des valeurs de fiche qui sont des nombres ou un drapeau) et des lignes d'une forme fixe qui les nomment ;
+celle des modèles à vérifier, une personne seule la fusionne, celle des modèles prêts se fusionne seule sous les conditions de l'encadré des ajouts. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md` et des
 contrats les lignes des entrées supprimées, et rien d'autre. Il ne garde pas les clés de PyYAML et de Jinja2, avec qui elles
 partagent `read` : c'est pourquoi elles doivent être dédiées et révocables, comme dit plus haut. L'en-tête du workflow développe le pourquoi. Il ne
 s'exécute que sur `main`, jamais sur une pull request : cela protège d'un lancement fait par erreur
