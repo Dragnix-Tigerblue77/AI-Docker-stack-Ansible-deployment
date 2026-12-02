@@ -153,8 +153,9 @@ name: Dependabot auto-merge
 #     group is the one its mode gives. An active entry carries the comment of a model listed free, a
 #     commented-out one, after an active entry or a commented-out one, the comment of a model that is paid or
 #     that LiteLLM cannot call, which routes nothing;
-#   * its cascade slots stand at the tail of a cascade, alone or under a condition the template already uses,
-#     and name one of those new active entries, once. A model called by name has none;
+#   * its cascade slots stand alone or under a condition the template already uses, and name one of those new
+#     active entries, once, at the rank the figures give, the head of a cascade included (the guard reads them
+#     at the tail, once the head is put back in main's order). A model called by name has none;
 #   * the rows of the routing document and of the compose check's table of unpublished windows are one for a
 #     slot each, in a shape the builder writes, at the end of a table, in a table closing line;
 #   * a body with no "À relire" section, and all that the other two share. The pull request of additions to

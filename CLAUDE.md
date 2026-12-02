@@ -963,7 +963,7 @@ takes nothing out of `docs/ROUTING.md` and the router contracts but the rows of 
 and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
 diff that only puts lines into the template, at most five whole entries each copied from an entry of the same
-provider that the file already holds, their cascade slots at the tail of a cascade, and the matching rows of
+provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
 `docs/ROUTING.md` and of the compose check, and leaves nothing for a person to read, each beside
 the catalogue and the figures file rewritten by any lines (the workflow's header lists the conditions),
 `sign-off` among the checks. The pull request of the additions to verify is a draft and stays a person's. Those pull requests are opened with a GitHub App's
@@ -1103,7 +1103,9 @@ the role.
    repository, and `check_drift_publish_guard.py` refuses two copies that differ. `check_auto_merge_gate.py`
    plays the step against made-up pull requests and breaks its script a guard at a time, so a guard
    that stops guarding fails CI instead of going unseen. The ready additions merge themselves too, and that
-   is a risk taken knowingly: an addition routes traffic to one more model nobody has read. What bounds it is
+   is a risk taken knowingly: an addition routes traffic to one more model nobody has read. Its figures may rank
+   it at the head of a router, the former head becoming the second and nothing removed: the maintainer accepted
+   that on 2026-12-02 rather than read every new head. What bounds it is
    the "additions guard" of the gate, read in the two whole template files and never in the body the workflow
    wrote: the head, put back in main's order with each new slot at the tail of its cascade and each new row at the end
    of its table (the order guard does that first, since the rules write the order and the number of a row of an addition
