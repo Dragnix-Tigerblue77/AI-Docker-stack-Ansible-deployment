@@ -5164,17 +5164,19 @@ def run_usage_cases():
                 "has none for"),
                ({drift.USAGE_MODES[usage] for usage in drift.USAGE_MODES if usage not in drift.SERVED_USAGES}
                 == compose.LITELLM_UNROUTED_MODES, "the kinds with no router are not LITELLM_UNROUTED_MODES"),
-               ({router: {provider.lower().replace("_", "") for provider in providers}
+               ({router: {provider.lower().replace("_", "").replace("aigateway", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_MEDIA_ROUTERS.items()}
-                == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
-                    if router not in compose.LITELLM_KEPT_APART_ROUTERS},
+                == {router: providers - ({"ovhcloud", "kilo", "omniroute"} if router in drift.ROUTER_KEYLESS_MEMBERS else set())
+                    for router, providers in drift.ROUTER_PROVIDERS.items()
+                    if router not in compose.LITELLM_KEPT_APART_ROUTERS}
+                and set(compose.LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS) == set(drift.ROUTER_KEYLESS_MEMBERS),
                 "ROUTER_PROVIDERS is not LITELLM_MEDIA_ROUTERS"),
                ({router: {provider.lower().replace("_", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_KEPT_APART_ROUTERS.items()}
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router in compose.LITELLM_KEPT_APART_ROUTERS},
                 "ROUTER_PROVIDERS is not LITELLM_KEPT_APART_ROUTERS"),
-               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank")}
+               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank", "image")}
                 == {router: mode for router, (_, mode) in compose.LITELLM_MEDIA_ROUTERS.items()},
                 "ROUTER_OF_USAGE does not send each mode to its router")))
 

@@ -375,7 +375,7 @@ routers:
 #   last: true       the member closes the cascade, behind the last resort tier, in the order the items list them.
 # A placed member is left out of the ranking: its figures are not read, so a placement is how a member no source ranks
 # gets its place (a virtual route, a model of a router with no leaderboard), and how the maintainer puts any member where
-# he wants it. A router with no contract above (transcription, speech, decision, extraction, reranking) is placed by
+# he wants it. A router with no contract above (transcription, speech, decision, extraction, reranking, image generation) is placed by
 # placements alone, and every member of it has one. A placement that cannot hold (a rank another placement takes, an
 # "after" that a rank separates, an entry that is not in the cascade, a cycle) is a refusal that names it, and the
 # script never moves a placement to make room. A member that no figure places and that has no placement goes to the
@@ -486,6 +486,555 @@ placements:
       rank: 3
       reason: "AxForge's open model, whose 4,096 tokens of context are the shortest but which cannot be billed, so it comes after Voyage's two."
       source: "The comment above the cascade of Auto-Rerank in the template, 2026-12-01"
+  image:
+    - entry: mai-image-2-7-vercel
+      rank: 1
+      reason: "Artificial Analysis, the first source, gives the record \"MAI-Image-2.7\" an Elo of 1215 (rank 4 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: mai-image-2-6-vercel
+      rank: 2
+      reason: "Artificial Analysis, the first source, gives the record \"MAI-Image-2.6\" an Elo of 1167 (rank 10 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: mai-image-2-7-flash-vercel
+      rank: 3
+      reason: "Artificial Analysis, the first source, gives the record \"MAI-Image-2.7-Flash\" an Elo of 1161 (rank 11 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: mai-image-2-6-flash-vercel
+      rank: 4
+      reason: "Artificial Analysis, the first source, gives the record \"MAI-Image-2.6-Flash\" an Elo of 1123 (rank 17 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: seedream-5-0-pro-vercel
+      rank: 5
+      reason: "Artificial Analysis, the first source, gives the record \"Seedream 5.0 Pro\" an Elo of 1103 (rank 23 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: seedream-4-5-vercel
+      rank: 6
+      reason: "Artificial Analysis, the first source, gives the record \"Seedream 4.5\" an Elo of 1031 (rank 37 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-2-flex-vercel
+      rank: 7
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX.2 [flex]\" an Elo of 1026 (rank 38 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: recraft-v4-1-utility-vercel
+      rank: 8
+      reason: "Artificial Analysis, the first source, gives the record \"Recraft V4.1 Utility\" an Elo of 1025 (rank 41 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: grok-imagine-image-vercel
+      rank: 9
+      reason: "Artificial Analysis, the first source, gives the record \"grok-imagine-image\" an Elo of 1023 (rank 44 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-2-max-vercel
+      rank: 10
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX.2 [max]\" an Elo of 1021 (rank 45 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: omniroute-aihorde-krea2-turbo-fp8
+      rank: 11
+      reason: "Artificial Analysis, the first source, gives the record \"Krea 2 Medium Turbo\" an Elo of 1018 (rank 48 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. The match between the entry's weights and the record is by name and unverified, and the figure is the model's where the entry is a quantised build."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: seedream-5-0-lite-vercel
+      rank: 12
+      reason: "Artificial Analysis, the first source, gives the record \"Seedream 5.0 Lite\" an Elo of 1017 (rank 50 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-2-pro-vercel
+      rank: 13
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX.2 [pro]\" an Elo of 1003 (rank 54 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: recraft-v4-1-flash-vercel
+      rank: 14
+      reason: "Artificial Analysis, the first source, gives the record \"Recraft V4.1 Flash\" an Elo of 947 (rank 81 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: omniroute-aihorde-z-image-turbo
+      rank: 15
+      reason: "Artificial Analysis, the first source, gives the record \"Z-Image Turbo\" an Elo of 936 (rank 83 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. The match between the entry's weights and the record is by name and unverified, and the figure is the model's where the entry is a quantised build."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-2-klein-9b-vercel
+      rank: 16
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX.2 [klein] 9B\" an Elo of 931 (rank 85 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-kontext-max-vercel
+      rank: 17
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX.1 Kontext [max]\" an Elo of 931 (rank 86 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-kontext-pro-vercel
+      rank: 18
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX.1 Kontext [pro]\" an Elo of 927 (rank 88 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-pro-1-1-vercel
+      rank: 19
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX1.1 [pro]\" an Elo of 871 (rank 101 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-pro-1-1-ultra-vercel
+      rank: 20
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX1.1 [pro] Ultra\" an Elo of 855 (rank 105 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: flux-2-klein-4b-vercel
+      rank: 21
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX.2 [klein] 4B\" an Elo of 838 (rank 107 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. Matched to the Vercel model by name."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: omniroute-aihorde-flux-1-schnell-fp8-compact
+      rank: 22
+      reason: "Artificial Analysis, the first source, gives the record \"FLUX.1 [schnell]\" an Elo of 741 (rank 116 of its overall leaderboard); members it measures stand ahead of every member only LMArena measures, since the two Elo scales are different and are never averaged. The match between the entry's weights and the record is by name and unverified, and the figure is the model's where the entry is a quantised build."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key)"
+    - entry: recraft-v4-vercel
+      rank: 23
+      reason: "Artificial Analysis lists no record for it; LMArena, the second source, gives \"Recraft V4\" an Elo of 1116.6 (rank 52 of its overall leaderboard). It stands behind every member Artificial Analysis measures, since the two Elo scales are different and are never averaged, and ahead of the members no source measures. Matched by name and unverified."
+      source: "LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02); Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key) for the absence"
+    - entry: seedream-4-0-vercel
+      rank: 24
+      reason: "Artificial Analysis lists no record for it; LMArena, the second source, gives \"Seedream 4.0 (fal)\" an Elo of 1115.7 (rank 53 of its overall leaderboard). It stands behind every member Artificial Analysis measures, since the two Elo scales are different and are never averaged, and ahead of the members no source measures. Matched by name and unverified."
+      source: "LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02); Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key) for the absence"
+    - entry: recraft-v4-1-flash-v2-vercel
+      rank: 25
+      reason: "Artificial Analysis lists no record for it; LMArena, the second source, gives \"Recraft V4.1 Flash V2\" an Elo of 1098.7 (rank 63 of its overall leaderboard). It stands behind every member Artificial Analysis measures, since the two Elo scales are different and are never averaged, and ahead of the members no source measures. Matched by name and unverified."
+      source: "LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02); Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key) for the absence"
+    - entry: recraft-v3-vercel
+      rank: 26
+      reason: "Artificial Analysis lists no record for it; LMArena, the second source, gives \"Recraft V3\" an Elo of 1021.9 (rank 78 of its overall leaderboard). It stands behind every member Artificial Analysis measures, since the two Elo scales are different and are never averaged, and ahead of the members no source measures. Matched by name and unverified."
+      source: "LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02); Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key) for the absence"
+    - entry: stable-diffusion-xl-base-ovh
+      rank: 27
+      reason: "Stable Diffusion XL base 1.0 on OVHcloud AI Endpoints. Neither arena lists it, so no figure places it; first of the members no source measures, in the order the template has them (OVHcloud's section comes before Vercel's and OmniRoute's), and the one Horde-free member that has answered a real call (200 with a base64 picture, 2026-12-02)."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02); the call of 2026-12-02 and the comment of its entry in the template"
+    - entry: recraft-v2-vercel
+      rank: 28
+      reason: "Neither arena lists a record that matches it (Artificial Analysis's overall leaderboard and LMArena's, read 2026-12-02), so no figure places it: among the members no source measures, in the order the template has them."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: recraft-v4-1-vercel
+      rank: 29
+      reason: "Neither arena lists a record that matches it (Artificial Analysis's overall leaderboard and LMArena's, read 2026-12-02), so no figure places it: among the members no source measures, in the order the template has them."
+      source: "Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-albedobase-xl-sdxl
+      rank: 30
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-albedobase-xl-3-1
+      rank: 31
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-analog-diffusion
+      rank: 32
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-deliberate
+      rank: 33
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-deliberate-3-0
+      rank: 34
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-dreamlike-diffusion
+      rank: 35
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-epic-diffusion
+      rank: 36
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-experience
+      rank: 37
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-faetastic
+      rank: 38
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-sd-silicon
+      rank: 39
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-sci-fi-diffusion
+      rank: 40
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-stable-diffusion
+      rank: 41
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style generalist: first of the unmeasured Horde models, in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-anima-turbo-v1-1
+      rank: 42
+      reason: "No source measures it (neither arena lists it, read 2026-12-02) and the AI Horde model reference holds no card for it, so its style is unknown: behind the models whose card says generalist, ahead of the styled fine-tunes."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-moss-image-sft
+      rank: 43
+      reason: "No source measures it (neither arena lists it, read 2026-12-02) and the AI Horde model reference holds no card for it, so its style is unknown: behind the models whose card says generalist, ahead of the styled fine-tunes."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-moss-image-base
+      rank: 44
+      reason: "No source measures it (neither arena lists it, read 2026-12-02) and the AI Horde model reference holds no card for it, so its style is unknown: behind the models whose card says generalist, ahead of the styled fine-tunes."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-absolutereality
+      rank: 45
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-analog-madness
+      rank: 46
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-cheese-daddys-landscape-mix
+      rank: 47
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-edge-of-realism
+      rank: 48
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-hrl
+      rank: 49
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-icbinp-i-can-t-believe-it-s-not-photography
+      rank: 50
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-juggernaut-xl
+      rank: 51
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-liberty
+      rank: 52
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-movie-diffusion
+      rank: 53
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-neurogen
+      rank: 54
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-ppp
+      rank: 55
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-photon
+      rank: 56
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-real-dos-mix
+      rank: 57
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-realbiter
+      rank: 58
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-realistic-vision
+      rank: 59
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-reliberate
+      rank: 60
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-urpm
+      rank: 61
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-woop-woop-photo
+      rank: 62
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-zeipher-female-model
+      rank: 63
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-majicmix-realistic
+      rank: 64
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style realistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-babes
+      rank: 65
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-bweshmix
+      rank: 66
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-comic-diffusion
+      rank: 67
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-dan-mumford-style
+      rank: 68
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-double-exposure-diffusion
+      rank: 69
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-dreamlikesamkuvshinov
+      rank: 70
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-dreamshaper
+      rank: 71
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-dungeons-and-diffusion
+      rank: 72
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-dungeons-n-waifus
+      rank: 73
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-ether-real-mix
+      rank: 74
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-expmix-line
+      rank: 75
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-gta5-artwork-diffusion
+      rank: 76
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-inkpunk-diffusion
+      rank: 77
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-jim-eidomode
+      rank: 78
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-lyriel
+      rank: 79
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-meinamix
+      rank: 80
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-midjourney-paintart
+      rank: 81
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-modernart-diffusion
+      rank: 82
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-neverending-dream
+      rank: 83
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-nova-flat-xl
+      rank: 84
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-pretty-2-5d
+      rank: 85
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-project-unreal-engine-5
+      rank: 86
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-rpg
+      rank: 87
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-unstable-ink-dream
+      rank: 88
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-western-animation-diffusion
+      rank: 89
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-icomix
+      rank: 90
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style artistic, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-aio-pixel-art
+      rank: 91
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style other, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-app-icon-diffusion
+      rank: 92
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style other, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-art-of-mtg
+      rank: 93
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style other, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-fantasy-card-diffusion
+      rank: 94
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style other, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-moonmix-fantasy
+      rank: 95
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style other, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-526mix-animated
+      rank: 96
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-acertainthing
+      rank: 97
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-abyss-orangemix
+      rank: 98
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-abyssorangemix-afterdark
+      rank: 99
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-anime-pencil-diffusion
+      rank: 100
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-anylora
+      rank: 101
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-anything-diffusion
+      rank: 102
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-anything-v3
+      rank: 103
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-anything-v5
+      rank: 104
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-aurora
+      rank: 105
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-camelliamix-2-5d
+      rank: 106
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-cetus-mix
+      rank: 107
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-counterfeit
+      rank: 108
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-cyriousmix
+      rank: 109
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-duchaiten
+      rank: 110
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-duchaiten-classic-anime
+      rank: 111
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-eimis-anime-diffusion
+      rank: 112
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-elysium-anime
+      rank: 113
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-flat-2d-animerge
+      rank: 114
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-galena-redux
+      rank: 115
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-ghibli-diffusion
+      rank: 116
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-ghostmix
+      rank: 117
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-grapefruit-hentai
+      rank: 118
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-healy-s-anime-blend
+      rank: 119
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-hentai-diffusion
+      rank: 120
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-nova-anime-xl
+      rank: 121
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-pastel-mix
+      rank: 122
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-perfect-world
+      rank: 123
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-rag-illustrious-mix
+      rank: 124
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-rev-animated
+      rank: 125
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-something
+      rank: 126
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-toonyou
+      rank: 127
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-uhmami
+      rank: 128
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-wai-ani-nsfw-ponyxl
+      rank: 129
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-wai-cute-pony
+      rank: 130
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-wai-nsfw-illustrious-sdxl
+      rank: 131
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-waifu-diffusion
+      rank: 132
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style anime, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-bb95-furry-mix
+      rank: 133
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style furry, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-bb95-furry-mix-v14
+      rank: 134
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style furry, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-lawlas-s-yiff-mix
+      rank: 135
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style furry, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-pony-diffusion-xl
+      rank: 136
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style furry, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
+    - entry: omniroute-aihorde-yiffy
+      rank: 137
+      reason: "No source measures it (neither arena lists it, read 2026-12-02). Its AI Horde model card says style furry, so it stands behind the generalist models and the styles listed before it (realistic, artistic, other, anime, furry), in the order the template has them."
+      source: "the AI Horde image model reference (github.com/Haidra-Org/AI-Horde-image-model-reference, stable_diffusion.json), read 2026-12-02; Artificial Analysis's text-to-image arena (artificialanalysis.ai/image/leaderboard/text-to-image, the page behind its endpoint /api/v2/media/text-to-image/models/free, overall leaderboard, read 2026-12-02 without a key); LMArena's text-to-image leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, config text_to_image, category overall, read 2026-12-02)"
 
 # One row per entry of the template's model_list. "tools" says whether the entry takes tool calls
 # as its provider or LiteLLM declares it ("yes", "no", or "unknown" where nothing is declared, never

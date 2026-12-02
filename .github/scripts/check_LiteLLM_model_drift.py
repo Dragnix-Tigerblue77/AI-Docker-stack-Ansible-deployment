@@ -1308,7 +1308,7 @@ def litellm_source(lookup, usage):
 # The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
 # open, which no cascade can replay, and the template's Live API entries are called by their name. Any other typed
 # usage is one it has none for: its entry says so in the pull request, and nothing routes to it.
-SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime", "rerank"}
+SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime", "rerank", "image"}
 # A model that takes or gives audio beside text through the chat route (Voxtral, an OpenRouter model whose outputs
 # are text and audio): written like a chat entry, in the group of the text models, and said in the pull request to
 # be of a kind the gateway has no client for.
@@ -1599,7 +1599,8 @@ NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openro
 # its catalogue is read at the endpoint's own address, below.
 OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
                 "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
-                "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai"}
+                "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai",
+                "vercel": "ai-gateway.vercel.sh"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
 # machine itself holds, so its virtual "auto/..." routes are listed nowhere upstream and no reader could cover them.
 # An "api_base" read whole from the environment, because the address holds the account's identifier: LiteLLM's
@@ -1665,6 +1666,7 @@ ROUTER_PUBLIC_NAMES = {
     "fiction": "Auto-Fiction",
     "paid": "Auto-Paid",
     "rerank": "Auto-Rerank",
+    "image": "Auto-Image",
 }
 ROUTER_OF_PUBLIC_NAME = {public: router for router, public in ROUTER_PUBLIC_NAMES.items()}
 
@@ -8709,19 +8711,22 @@ def addition_block(kind, date, item, anchor):
 # router of their own; a typed one to the router of its mode. Embeddings and the kinds the gateway has no router for are
 # reached by their own name and get no slot.
 ROUTER_OF_USAGE = {CHAT: "flash-lite", "speech": "tts", "transcription": "stt", "decision": "decision",
-                   "extraction": "extraction", "rerank": "rerank"}
+                   "extraction": "extraction", "rerank": "rerank", "image": "image"}
 ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
 ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
                     "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
-                    "paid": {"anthropic"}}
+                    "paid": {"anthropic"}, "image": {"vercel", "ovhcloud", "omniroute"}}
+# The routers that also hold members needing no key, which stay served whatever the keys: a member of a keyed provider
+# is written under its key's condition even where that provider is the only keyed one the router lists.
+ROUTER_KEYLESS_MEMBERS = {"image"}
 # The condition each provider's members are written under in a cascade, None where the provider needs no key.
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
                    "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge",
-                   "voyageai": "has.Voyage_AI", "kilo": None, "ovhcloud": None}
+                   "voyageai": "has.Voyage_AI", "kilo": None, "ovhcloud": None, "omniroute": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
 JINJA_IF_LINE = re.compile(r"\{%-?\s*if\b.*%\}")
@@ -8753,7 +8758,7 @@ def slot_lines(provider, router, name):
     """The lines that put "name" at the tail of a cascade: under its provider's key, unless the router has
     that provider alone, in which case the template writes its members bare."""
     condition = SLOT_CONDITIONS[provider]
-    if condition is None or ROUTER_PROVIDERS.get(router) == {provider}:
+    if condition is None or (ROUTER_PROVIDERS.get(router) == {provider} and router not in ROUTER_KEYLESS_MEMBERS):
         return [SLOT_INDENT + name]
     return ["{%% if %s %%}" % condition, SLOT_INDENT + name, "{% endif %}"]
 
@@ -9760,7 +9765,7 @@ def ranked_row(result, provider, identifier):
 
 # The router each usage other than embeddings is served through, by the name a client types.
 USAGE_ROUTERS = {"speech": "tts", "transcription": "stt", "decision": "decision", "extraction": "extraction",
-                 "rerank": "rerank"}
+                 "rerank": "rerank", "image": "image"}
 
 
 def usage_lines(usage):
@@ -9799,7 +9804,7 @@ def slot_sentence(provider, usage, name, commented):
     condition = SLOT_CONDITIONS[provider]
     return ("Cascade : en **queue** de `%s`%s, la place sûre, à déplacer à la relecture." % (
         ROUTER_NAMES[router], " sous `{%% if %s %%}`" % condition
-        if condition and ROUTER_PROVIDERS.get(router) != {provider} else ""))
+        if condition and (ROUTER_PROVIDERS.get(router) != {provider} or router in ROUTER_KEYLESS_MEMBERS) else ""))
 
 
 def placing_lines(result, provider, identifier, usage=CHAT):

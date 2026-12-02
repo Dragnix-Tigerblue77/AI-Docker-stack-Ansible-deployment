@@ -58,7 +58,8 @@
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
   'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
-  'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else false
+  'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else false,
+  'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8'
 } %}
 # The provider keys are named credentials, declared by "credential_list" below, and an entry says
 # "litellm_credential_name" where it used to say "api_key". LiteLLM resolves the name when it sends the
@@ -175,7 +176,7 @@ credential_list:
   #   credential_values:
   #     api_key: "os.environ/SAMBANOVA_API_KEY"
 # A router is published under one name only, the one a client types: "Auto-Pro", "Auto-Flash", "Auto-Flash-Lite",
-# "Auto-Code", "Auto-Claude-Code", "Auto-STT", "Auto-TTS", "Auto-Decision", "Auto-Extraction", "Auto-Fiction", "Auto-Paid" and "Auto-Rerank". It has, under that name, the router's cascade:
+# "Auto-Code", "Auto-Claude-Code", "Auto-STT", "Auto-TTS", "Auto-Decision", "Auto-Extraction", "Auto-Fiction", "Auto-Paid", "Auto-Rerank" and "Auto-Image". It has, under that name, the router's cascade:
 # LiteLLM looks for fallbacks under the name that was ASKED for, so a name that is an alias and has no cascade
 # of its own would not fall back at all. The name of this file's own variable ("head") is the
 # short one the checks and the routing document use, and the checks translate between the two. There is no
@@ -2207,8 +2208,8 @@ model_list:
   # translate models, the vision models and the guard models answer a chat call, and the three embedding models answer
   # "/embeddings" (calls made without a key on 2026-11-24). The transcription and speech models have an entry too, by
   # name: each call made on the same day from the address that wrote this was refused with the "API rate limit
-  # exceeded" of the endpoint, which says nothing of the model, so those entries are untried. The image model has none,
-  # the gateway having no group for images, and "clef-flash" and "solaria-3", which the list holds, answered
+  # exceeded" of the endpoint, which says nothing of the model, so those entries are untried. The image model has an
+  # entry at the end of the section, in "Auto-Image"; "clef-flash" and "solaria-3", which the list holds, answered
   # "model_not_found" on the chat and transcription routes the entries here would call.
   # ============================================================================
   - model_name: deepseek-v4-1-flash-ovh
@@ -2570,6 +2571,23 @@ model_list:
     model_info:
       mode: audio_speech
       access_groups: ["TTS", "Private-Data"]
+
+  # Image generation, added 2026-12-02: Stable Diffusion XL base 1.0, the one image model the endpoint lists (its
+  # "/v1/models" gives it a price of 0 on every line, read that day) and the catalogue page
+  # "www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/stable-diffusion-xl/" says "Pricing Free". An anonymous
+  # "POST /v1/images/generations" naming it answered 200 with a "b64_json" picture the same day, from the address that
+  # wrote this, which is the call LiteLLM's "openai/" provider makes for an image. The limit is 2 requests a minute, as
+  # for every model of the section. Neither Artificial Analysis's text-to-image arena nor LMArena's lists it (both read
+  # 2026-12-02), so no figure places it in "Auto-Image": it stands behind the models they measure.
+  - model_name: stable-diffusion-xl-base-ovh
+    litellm_params:
+      model: openai/stable-diffusion-xl-base-v10
+      max_retries: 0
+      api_base: "http://ovhcloud_relay:8080/v1"
+      api_key: "ovh-no-key-needed"
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Private-Data"]
 
 {% if has.Requesty %}
   # ============================================================================
@@ -5041,6 +5059,272 @@ model_list:
       model: vercel_ai_gateway/voyage/voyage-law-2
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Image models of the free tier, added 2026-12-02. The models page filtered to it ("vercel.com/ai-gateway/models?freeTier=true",
+  # read that day) flags 26 image models "availableToFreeTier", which spend the same monthly credit as the text models
+  # above: every picture is a price per image (0.007 to 0.09 USD, "ai-gateway.vercel.sh/v1/models", read that day) taken
+  # from it, so a spent credit makes the text cascades fall to their next provider and this router to its keyless members.
+  # LiteLLM has no image configuration for "vercel_ai_gateway", but its "openai/" provider calls
+  # "<api_base>/images/generations", which Vercel documents for image-only models with a "b64_json" answer
+  # ("vercel.com/docs/ai-gateway/modalities/image-generation/openai", read that day), so each entry is "openai/<id>" on
+  # Vercel's base with the credential above. None was called for real, the session that wrote this holding no key. The
+  # catalogue gives the data terms per model, and the provider's group stays "Public-Data-Only" whatever they say: "no_training"
+  # and "zdr" were read that day as all for the Microsoft, ByteDance (no training only) and xAI models, some for
+  # FLUX.1 Kontext [pro] (no training), and none for the other BFL and the Recraft models.
+  # "bfl/flux-pro-1.0-fill" is the 26th and is left out: the catalogue describes "an inpainting model ... given a text
+  # description and a binary mask", which a generation request cannot carry. The Kontext models also edit, and draw from a
+  # text prompt alone, which is the call made here. Their places in "Auto-Image" come from the figures, as the contracts say.
+  # drift-ignore: vercel/bfl/flux-pro-1.0-fill -- an inpainting model that needs a source image and a mask, which a generation request has no field for ("vercel.com/ai-gateway/models", read 2026-12-02)
+
+  - model_name: flux-2-flex-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-2-flex
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-2-klein-4b-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-2-klein-4b
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-2-klein-9b-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-2-klein-9b
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-2-max-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-2-max
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-2-pro-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-2-pro
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-kontext-max-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-kontext-max
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-kontext-pro-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-kontext-pro
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-pro-1-1-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-pro-1.1
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-pro-1-1-ultra-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-pro-1.1-ultra
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: seedream-4-0-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bytedance/seedream-4.0
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: seedream-4-5-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bytedance/seedream-4.5
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: seedream-5-0-lite-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bytedance/seedream-5.0-lite
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: seedream-5-0-pro-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bytedance/seedream-5.0-pro
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: mai-image-2-6-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/microsoft/mai-image-2.6
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: mai-image-2-6-flash-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/microsoft/mai-image-2.6-flash
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: mai-image-2-7-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/microsoft/mai-image-2.7
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: mai-image-2-7-flash-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/microsoft/mai-image-2.7-flash
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: recraft-v2-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/recraft/recraft-v2
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: recraft-v3-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/recraft/recraft-v3
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: recraft-v4-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/recraft/recraft-v4
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: recraft-v4-1-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/recraft/recraft-v4.1
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: recraft-v4-1-flash-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/recraft/recraft-v4.1-flash
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: recraft-v4-1-flash-v2-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/recraft/recraft-v4.1-flash-v2
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: recraft-v4-1-utility-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/recraft/recraft-v4.1-utility
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: grok-imagine-image-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/spacexai/grok-imagine-image
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
 {% endif %}
 {% if has.Anthropic %}
   # ============================================================================
@@ -5825,16 +6109,18 @@ model_list:
   #     api_base: "http://omniroute:20128/v1"
   #     api_key: "omniroute-no-key-needed"
 
-  # AI Horde image models ("aihorde/"), called by name alone: no router takes images, and each model is its own.
-  # OmniRoute lists them under that prefix (read 2026-11-24) and its registry documents the anonymous key
+  # AI Horde image models ("aihorde/"), members of "Auto-Image" with the OVHcloud one above, except the models that edit
+  # a source image, which are called by name. OmniRoute lists them under that prefix (read 2026-11-24) and its registry
+  # documents the anonymous key
   # "0000000000", which is why it needs no account. AI Horde is a pool of volunteers' graphics cards: an anonymous
   # request queues behind registered ones and can wait for minutes, which the gateway's own limit of 120 seconds may
   # not allow, and prompts and pictures pass through machines nobody here chose, hence "Public-Data-Only". The terms
   # of "aihorde.net/api/v2/documents/terms" (last updated 07 January, 2023, read 2026-11-24) count the REST API as
   # part of the Service and forbid sexual depictions of minors, fascist ideology, uses that benefit police forces or
   # the prison-industrial complex, hate speech and cryptocurrency uses; several models are tuned for adult content, as
-  # their names say. The names ending in "Inpainting" edit a source image under a mask, which the images route carries
-  # no field for: they may answer an error. None was called for real from here.
+  # their names say. The seven entries named "... Inpainting" edit a source image under a mask, which a generation
+  # request has no field for, so none can stand in for a model that draws from a prompt: they are called by name
+  # and in no cascade, which "check_compose_template.py" holds. None was called for real from here.
 
   - model_name: omniroute-aihorde-526mix-animated
     model_info:
@@ -7810,6 +8096,165 @@ router_settings:
 {% endfilter %}
 {% endif %}
 
+    # 13. IMAGE -- image generation, for "/v1/images/generations". Ranked by the published figures of the text-to-image
+    # arenas where a member has one, and every member that no arena measures stands behind them: the contracts' placements
+    # say where each is and why, and "generate_cascade_order.py" writes this order. No member needs a key (OmniRoute and
+    # OVHcloud AI Endpoints are keyless), so the router is served whatever the keys. LiteLLM's own source falls back for an
+    # image call ("aimage_generation"), and a call is answered whole by one model, so a fallback is a different picture of the
+    # same prompt, which is all a caller asks. The entries that edit a source image are not members: see their section.
+{% if head['image'] %}
+{% filter replace('    - Auto-Image:\n        - ' ~ head['image'] ~ '\n', '    - Auto-Image: []\n') | replace(': []\n        - ', ':\n        - ') %}
+    - Auto-Image:
+{% if has.Vercel_AI_Gateway %}
+        - mai-image-2-7-vercel
+        - mai-image-2-6-vercel
+        - mai-image-2-7-flash-vercel
+        - mai-image-2-6-flash-vercel
+        - seedream-5-0-pro-vercel
+        - seedream-4-5-vercel
+        - flux-2-flex-vercel
+        - recraft-v4-1-utility-vercel
+        - grok-imagine-image-vercel
+        - flux-2-max-vercel
+{% endif %}
+        - omniroute-aihorde-krea2-turbo-fp8
+{% if has.Vercel_AI_Gateway %}
+        - seedream-5-0-lite-vercel
+        - flux-2-pro-vercel
+        - recraft-v4-1-flash-vercel
+{% endif %}
+        - omniroute-aihorde-z-image-turbo
+{% if has.Vercel_AI_Gateway %}
+        - flux-2-klein-9b-vercel
+        - flux-kontext-max-vercel
+        - flux-kontext-pro-vercel
+        - flux-pro-1-1-vercel
+        - flux-pro-1-1-ultra-vercel
+        - flux-2-klein-4b-vercel
+{% endif %}
+        - omniroute-aihorde-flux-1-schnell-fp8-compact
+{% if has.Vercel_AI_Gateway %}
+        - recraft-v4-vercel
+        - seedream-4-0-vercel
+        - recraft-v4-1-flash-v2-vercel
+        - recraft-v3-vercel
+{% endif %}
+        - stable-diffusion-xl-base-ovh
+{% if has.Vercel_AI_Gateway %}
+        - recraft-v2-vercel
+        - recraft-v4-1-vercel
+{% endif %}
+        - omniroute-aihorde-albedobase-xl-sdxl
+        - omniroute-aihorde-albedobase-xl-3-1
+        - omniroute-aihorde-analog-diffusion
+        - omniroute-aihorde-deliberate
+        - omniroute-aihorde-deliberate-3-0
+        - omniroute-aihorde-dreamlike-diffusion
+        - omniroute-aihorde-epic-diffusion
+        - omniroute-aihorde-experience
+        - omniroute-aihorde-faetastic
+        - omniroute-aihorde-sd-silicon
+        - omniroute-aihorde-sci-fi-diffusion
+        - omniroute-aihorde-stable-diffusion
+        - omniroute-aihorde-anima-turbo-v1-1
+        - omniroute-aihorde-moss-image-sft
+        - omniroute-aihorde-moss-image-base
+        - omniroute-aihorde-absolutereality
+        - omniroute-aihorde-analog-madness
+        - omniroute-aihorde-cheese-daddys-landscape-mix
+        - omniroute-aihorde-edge-of-realism
+        - omniroute-aihorde-hrl
+        - omniroute-aihorde-icbinp-i-can-t-believe-it-s-not-photography
+        - omniroute-aihorde-juggernaut-xl
+        - omniroute-aihorde-liberty
+        - omniroute-aihorde-movie-diffusion
+        - omniroute-aihorde-neurogen
+        - omniroute-aihorde-ppp
+        - omniroute-aihorde-photon
+        - omniroute-aihorde-real-dos-mix
+        - omniroute-aihorde-realbiter
+        - omniroute-aihorde-realistic-vision
+        - omniroute-aihorde-reliberate
+        - omniroute-aihorde-urpm
+        - omniroute-aihorde-woop-woop-photo
+        - omniroute-aihorde-zeipher-female-model
+        - omniroute-aihorde-majicmix-realistic
+        - omniroute-aihorde-babes
+        - omniroute-aihorde-bweshmix
+        - omniroute-aihorde-comic-diffusion
+        - omniroute-aihorde-dan-mumford-style
+        - omniroute-aihorde-double-exposure-diffusion
+        - omniroute-aihorde-dreamlikesamkuvshinov
+        - omniroute-aihorde-dreamshaper
+        - omniroute-aihorde-dungeons-and-diffusion
+        - omniroute-aihorde-dungeons-n-waifus
+        - omniroute-aihorde-ether-real-mix
+        - omniroute-aihorde-expmix-line
+        - omniroute-aihorde-gta5-artwork-diffusion
+        - omniroute-aihorde-inkpunk-diffusion
+        - omniroute-aihorde-jim-eidomode
+        - omniroute-aihorde-lyriel
+        - omniroute-aihorde-meinamix
+        - omniroute-aihorde-midjourney-paintart
+        - omniroute-aihorde-modernart-diffusion
+        - omniroute-aihorde-neverending-dream
+        - omniroute-aihorde-nova-flat-xl
+        - omniroute-aihorde-pretty-2-5d
+        - omniroute-aihorde-project-unreal-engine-5
+        - omniroute-aihorde-rpg
+        - omniroute-aihorde-unstable-ink-dream
+        - omniroute-aihorde-western-animation-diffusion
+        - omniroute-aihorde-icomix
+        - omniroute-aihorde-aio-pixel-art
+        - omniroute-aihorde-app-icon-diffusion
+        - omniroute-aihorde-art-of-mtg
+        - omniroute-aihorde-fantasy-card-diffusion
+        - omniroute-aihorde-moonmix-fantasy
+        - omniroute-aihorde-526mix-animated
+        - omniroute-aihorde-acertainthing
+        - omniroute-aihorde-abyss-orangemix
+        - omniroute-aihorde-abyssorangemix-afterdark
+        - omniroute-aihorde-anime-pencil-diffusion
+        - omniroute-aihorde-anylora
+        - omniroute-aihorde-anything-diffusion
+        - omniroute-aihorde-anything-v3
+        - omniroute-aihorde-anything-v5
+        - omniroute-aihorde-aurora
+        - omniroute-aihorde-camelliamix-2-5d
+        - omniroute-aihorde-cetus-mix
+        - omniroute-aihorde-counterfeit
+        - omniroute-aihorde-cyriousmix
+        - omniroute-aihorde-duchaiten
+        - omniroute-aihorde-duchaiten-classic-anime
+        - omniroute-aihorde-eimis-anime-diffusion
+        - omniroute-aihorde-elysium-anime
+        - omniroute-aihorde-flat-2d-animerge
+        - omniroute-aihorde-galena-redux
+        - omniroute-aihorde-ghibli-diffusion
+        - omniroute-aihorde-ghostmix
+        - omniroute-aihorde-grapefruit-hentai
+        - omniroute-aihorde-healy-s-anime-blend
+        - omniroute-aihorde-hentai-diffusion
+        - omniroute-aihorde-nova-anime-xl
+        - omniroute-aihorde-pastel-mix
+        - omniroute-aihorde-perfect-world
+        - omniroute-aihorde-rag-illustrious-mix
+        - omniroute-aihorde-rev-animated
+        - omniroute-aihorde-something
+        - omniroute-aihorde-toonyou
+        - omniroute-aihorde-uhmami
+        - omniroute-aihorde-wai-ani-nsfw-ponyxl
+        - omniroute-aihorde-wai-cute-pony
+        - omniroute-aihorde-wai-nsfw-illustrious-sdxl
+        - omniroute-aihorde-waifu-diffusion
+        - omniroute-aihorde-bb95-furry-mix
+        - omniroute-aihorde-bb95-furry-mix-v14
+        - omniroute-aihorde-lawlas-s-yiff-mix
+        - omniroute-aihorde-pony-diffusion-xl
+        - omniroute-aihorde-yiffy
+{% endfilter %}
+{% endif %}
+
   # Transparent alias mappings.
   model_group_alias:
     # The routers are written out one by one and not in a loop: "check_LiteLLM_account_isolation.py"
@@ -7849,6 +8294,9 @@ router_settings:
 {% endif %}
 {% if head['rerank'] %}
     "Auto-Rerank": "{{ head['rerank'] }}"
+{% endif %}
+{% if head['image'] %}
+    "Auto-Image": "{{ head['image'] }}"
 {% endif %}
 
 general_settings:
