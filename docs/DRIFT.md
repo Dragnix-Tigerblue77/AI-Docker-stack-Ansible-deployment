@@ -632,25 +632,25 @@ d'autres routeurs, en sont exemptés.
 
 | Fournisseur | Catalogue lu | Secret | Ce que l'API dit de la gratuité |
 | --- | --- | --- | --- |
-| ![OpenRouter][badge-OpenRouter] OpenRouter | `openrouter.ai/api/v1/models` | aucun | `:free` et un prix de 0 |
+| ![OpenRouter][badge-OpenRouter] | `openrouter.ai/api/v1/models` | aucun | `:free` et un prix de 0 |
 | Cerebras | `api.cerebras.ai/public/v1/models` | aucun | rien |
 | SambaNova | `api.sambanova.ai/v1/models` | aucun | rien |
-| ![Gemini][badge-Gemini] Gemini | `generativelanguage.googleapis.com/v1beta/models` | `MODEL_DRIFT_GEMINI_API_KEY` | rien |
-| ![Groq][badge-Groq] Groq | `api.groq.com/openai/v1/models`, puis la page des limites `console.groq.com/docs/rate-limits` | `MODEL_DRIFT_GROQ_API_KEY` | rien dans l'API ; la page donne le tableau du plan gratuit (`freeRows`, une ligne `[modèle, rpm, rpd, tpm, tpd, ash, asd]`) : un modèle qui y figure est gratuit, avec ses limites. Le HTML de la page porte son contenu dans les morceaux que Next.js envoie au navigateur, et seul le tableau `freeRows` est lu, jamais le texte autour ni le tableau `devRows` du plan Developer |
-| ![Mistral][badge-Mistral] Mistral | `api.mistral.ai/v1/models` | `MODEL_DRIFT_MISTRAL_API_KEY` | rien |
-| ![DeepSeek][badge-DeepSeek] DeepSeek | `api.deepseek.com/models` | `MODEL_DRIFT_DEEPSEEK_API_KEY` | rien |
-| ![Cloudflare][badge-Cloudflare] Cloudflare Workers AI | `api.cloudflare.com/client/v4/accounts/<compte>/ai/models/search` | `MODEL_DRIFT_CLOUDFLARE_API_KEY` et `MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID` | rien |
-| ![Kilo][badge-Kilo] Kilo Gateway | `ai-gateway.kilo.ai/api/v1/models` | aucun | le drapeau `isFree` |
-| ![NVIDIA][badge-NVIDIA] NVIDIA | `integrate.api.nvidia.com/v1/models` | aucun | rien |
-| ![OVHcloud][badge-OVHcloud] OVHcloud | `oai.endpoints.kepler.ai.cloud.ovh.net/v1/models` | aucun | un prix par jeton, qui ne dit rien de l'accès sans clé des entrées : rien |
-| ![Requesty][badge-Requesty] Requesty | `router.eu.requesty.ai/v1/models` | aucun | `input_price` et `output_price` à 0 |
-| ![Zai][badge-Zai] Z AI | `api.z.ai/api/paas/v4/models`, puis la page des prix `docs.z.ai/guides/overview/pricing.md` | `MODEL_DRIFT_ZAI_API_KEY` | rien dans l'API ; la page dit « Free » en entrée et en sortie pour un modèle gratuit, et ce modèle est alors gratuit |
-| ![Cent AI][badge-Cent_AI] Cent AI | `api.cent-ai.dev/v1/models` | `MODEL_DRIFT_CENT_AI_API_KEY` | rien |
-| ![Aion Labs][badge-Aion_Labs] Aion Labs | `api.aionlabs.ai/v1/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue donne un prix à chaque modèle |
-| ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | `ai-gateway.vercel.sh/v1/models`, puis la page des modèles `vercel.com/ai-gateway/models?freeTier=true` | aucun | `availableToFreeTier` sur la page, jamais dans l'API : le HTML de la page porte le catalogue dans le tableau `models` des morceaux que Next.js envoie au navigateur, un objet par modèle (`copyString`, `type`, `availableToFreeTier`), et seuls les objets de ce tableau comptent. Un modèle que la page ne marque plus gratuit est signalé, jamais supprimé ; un identifiant que la page porte et que l'API ne liste pas (une seconde écriture d'un modèle que l'API liste sous un autre nom, un outil de recherche) n'est pas proposé ; une page qui n'a plus cette forme est une erreur du fournisseur |
-| ![Anthropic][badge-Anthropic] Anthropic | `api.anthropic.com/v1/models` | `MODEL_DRIFT_ANTHROPIC_API_KEY` | rien : aucun modèle n'est gratuit ; la liste ne nomme que les modèles que l'organisation de la clé peut appeler, avec leur cycle de vie et leur date de retrait |
-| ![Voyage AI][badge-Voyage_AI] Voyage AI | `docs.voyageai.com/docs/choose-a-model.md` et `/docs/embeddings.md`, deux pages de documentation en Markdown : Voyage AI ne publie aucune liste de ses modèles | aucun | rien : le quota gratuit est écrit dans des phrases de la page des tarifs, qui se contredit sur quelques modèles |
-| ![AxForge][badge-AxForge] AxForge | `api.axforge.ai/v1/public/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue ne donne ni prix ni gratuité ; il donne le type de chaque modèle |
+| ![Google Gemini][badge-Gemini] | `generativelanguage.googleapis.com/v1beta/models` | `MODEL_DRIFT_GEMINI_API_KEY` | rien |
+| ![Groq][badge-Groq] | `api.groq.com/openai/v1/models`, puis la page des limites `console.groq.com/docs/rate-limits` | `MODEL_DRIFT_GROQ_API_KEY` | rien dans l'API ; la page donne le tableau du plan gratuit (`freeRows`, une ligne `[modèle, rpm, rpd, tpm, tpd, ash, asd]`) : un modèle qui y figure est gratuit, avec ses limites. Le HTML de la page porte son contenu dans les morceaux que Next.js envoie au navigateur, et seul le tableau `freeRows` est lu, jamais le texte autour ni le tableau `devRows` du plan Developer |
+| ![Mistral][badge-Mistral] | `api.mistral.ai/v1/models` | `MODEL_DRIFT_MISTRAL_API_KEY` | rien |
+| ![DeepSeek][badge-DeepSeek] | `api.deepseek.com/models` | `MODEL_DRIFT_DEEPSEEK_API_KEY` | rien |
+| ![Cloudflare Workers AI][badge-Cloudflare] | `api.cloudflare.com/client/v4/accounts/<compte>/ai/models/search` | `MODEL_DRIFT_CLOUDFLARE_API_KEY` et `MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID` | rien |
+| ![Kilo Gateway][badge-Kilo] | `ai-gateway.kilo.ai/api/v1/models` | aucun | le drapeau `isFree` |
+| ![NVIDIA][badge-NVIDIA] | `integrate.api.nvidia.com/v1/models` | aucun | rien |
+| ![OVHcloud AI Endpoints][badge-OVHcloud] | `oai.endpoints.kepler.ai.cloud.ovh.net/v1/models` | aucun | un prix par jeton, qui ne dit rien de l'accès sans clé des entrées : rien |
+| ![Requesty][badge-Requesty] | `router.eu.requesty.ai/v1/models` | aucun | `input_price` et `output_price` à 0 |
+| ![Z AI][badge-Zai] | `api.z.ai/api/paas/v4/models`, puis la page des prix `docs.z.ai/guides/overview/pricing.md` | `MODEL_DRIFT_ZAI_API_KEY` | rien dans l'API ; la page dit « Free » en entrée et en sortie pour un modèle gratuit, et ce modèle est alors gratuit |
+| ![Cent AI][badge-Cent_AI] | `api.cent-ai.dev/v1/models` | `MODEL_DRIFT_CENT_AI_API_KEY` | rien |
+| ![Aion Labs][badge-Aion_Labs] | `api.aionlabs.ai/v1/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue donne un prix à chaque modèle |
+| ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | `ai-gateway.vercel.sh/v1/models`, puis la page des modèles `vercel.com/ai-gateway/models?freeTier=true` | aucun | `availableToFreeTier` sur la page, jamais dans l'API : le HTML de la page porte le catalogue dans le tableau `models` des morceaux que Next.js envoie au navigateur, un objet par modèle (`copyString`, `type`, `availableToFreeTier`), et seuls les objets de ce tableau comptent. Un modèle que la page ne marque plus gratuit est signalé, jamais supprimé ; un identifiant que la page porte et que l'API ne liste pas (une seconde écriture d'un modèle que l'API liste sous un autre nom, un outil de recherche) n'est pas proposé ; une page qui n'a plus cette forme est une erreur du fournisseur |
+| ![Anthropic][badge-Anthropic] | `api.anthropic.com/v1/models` | `MODEL_DRIFT_ANTHROPIC_API_KEY` | rien : aucun modèle n'est gratuit ; la liste ne nomme que les modèles que l'organisation de la clé peut appeler, avec leur cycle de vie et leur date de retrait |
+| ![Voyage AI][badge-Voyage_AI] | `docs.voyageai.com/docs/choose-a-model.md` et `/docs/embeddings.md`, deux pages de documentation en Markdown : Voyage AI ne publie aucune liste de ses modèles | aucun | rien : le quota gratuit est écrit dans des phrases de la page des tarifs, qui se contredit sur quelques modèles |
+| ![AxForge][badge-AxForge] | `api.axforge.ai/v1/public/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue ne donne ni prix ni gratuité ; il donne le type de chaque modèle |
 
 </details>
 
@@ -669,7 +669,7 @@ d'OmniRoute sont listées dans le résumé comme « d'aucun catalogue lu ici ».
 
 ## Z AI, Cent AI et Cloudflare : ce que leurs catalogues disent mal
 
-![Zai][badge-Zai] ![Cent AI][badge-Cent_AI] ![Cloudflare][badge-Cloudflare]
+![Z AI][badge-Zai] ![Cent AI][badge-Cent_AI] ![Cloudflare Workers AI][badge-Cloudflare]
 
 <details>
 <summary>Z AI, Cent AI, Cloudflare : le détail</summary>
@@ -744,19 +744,19 @@ plus protégée qu'une autre branche.
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
 [badge-AxForge]: https://img.shields.io/badge/AxForge-808080
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
-[badge-Cloudflare]: https://img.shields.io/badge/Cloudflare-F48220
+[badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE
-[badge-Gemini]: https://img.shields.io/badge/Gemini-3186FF
+[badge-Gemini]: https://img.shields.io/badge/Google%20Gemini-3186FF
 [badge-Groq]: https://img.shields.io/badge/Groq-F43E01
-[badge-Kilo]: https://img.shields.io/badge/Kilo-FFDD00
+[badge-Kilo]: https://img.shields.io/badge/Kilo%20Gateway-FFDD00
 [badge-Mistral]: https://img.shields.io/badge/Mistral-FA500F
 [badge-NVIDIA]: https://img.shields.io/badge/NVIDIA-76B900
-[badge-OVHcloud]: https://img.shields.io/badge/OVHcloud-000E9C
+[badge-OVHcloud]: https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C
 [badge-OpenRouter]: https://img.shields.io/badge/OpenRouter-7624F4
 [badge-Requesty]: https://img.shields.io/badge/Requesty-1677FF
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
 [badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
-[badge-Zai]: https://img.shields.io/badge/Zai-808080
+[badge-Zai]: https://img.shields.io/badge/Z%20AI-808080
 
 ## La route d'un modèle hors chat
 
