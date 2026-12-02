@@ -4930,7 +4930,7 @@ def run_usage_cases():
                ("groq/whisper-large-v10: to examine, its free tier is not machine-readable -- usage: transcription, "
                 "its entry is proposed, with model_info.mode audio_transcription" in report,
                 "the plain line of the Groq model: %s" % report),
-               ("cloudflare/@cf/vendor/say-10: to examine, its free tier is not machine-readable -- usage: speech, "
+               ("cloudflare/@cf/vendor/say-10: free -- usage: speech, "
                 "its entry is written by hand, with model_info.mode audio_speech, and a slot its router does not "
                 "route to" in report, "the Cloudflare speech line"),
                ("gemini/text-embedding-10: to examine, its free tier is not machine-readable -- usage: embeddings, "
