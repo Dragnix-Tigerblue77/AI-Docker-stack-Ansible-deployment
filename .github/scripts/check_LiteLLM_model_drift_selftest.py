@@ -50,6 +50,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import check_LiteLLM_model_drift as drift  # noqa: E402
 from check_LiteLLM_model_drift import (
+    ARENA_MIN_PAIRS, LMARENA_DATASET, RELINK_TOOLS, UniqueKeyLoader, apply_links, arena_estimates, arena_rating, match_arena,
+    monotone_points, ranked_by_problems, read_arena, read_arena_rows, read_speech, read_speech_models, relink_plan, speech_problems,
+    speech_value, router_rows, RANKING_KEY, mapping_problems,
     ADDITION_ID, DEFAULT_BASES, FREE_READINGS, FREE_SUFFIX, KEYLESS_GATEWAYS, OPENAI_COMPATIBLE,
     PROVIDER_LABELS, addition_anchor, addition_entries, provider_basis, snippet, ADDITION_NAME,
     ADDITION_NAME_LIMIT, CLOUDFLARE_PER_PAGE, NAME_SUFFIXES, SAFE_MODEL_ID, BANNER_RULE, CONFIG,
@@ -883,6 +886,17 @@ def canned_opener(answers, calls):
                 if number > len(answer):
                     raise AssertionError("Cloudflare was asked for page %d of %d" % (number, len(answer)))
                 answer = answer[number - 1]
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
+        if url.startswith(drift.LMARENA_URL):
+            # The leaderboard of LMArena: an empty one unless a scenario gives its own (an error of "no usable row", which no case reads).
+            answer = answers.get("lmarena", {"rows": [], "num_rows_total": 0})
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
+        if url.startswith(tuple(drift.SPEECH_URLS.values())):
+            answer = answers.get("speech", {"data": []})
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
@@ -5837,12 +5851,278 @@ SCORES_CONTRACTS = {"models": {
     "large": {"slug": "large", "level": "unknown"},
     "free-one": {"slug": "flash-high", "level": "unknown", "eci": "Flash X", "epoch": {"deepswe_external": ["f"]}},
     "gone": {"slug": "flash-high", "level": "high"}}}
-SCORES_FOUND = {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-24", "entries": {
+SCORES_FOUND = {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-24", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
     "flash": {"aa_index": 50.12, "aa_first_answer_seconds": 12.35, "epoch_eci": 150.46, "epoch_code_position": 29.17},
     "free-one": {"epoch_eci": 150.46}, "large": {"aa_index": 20.0}}}
-SCORES_BEFORE = {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-17", "entries": {
+SCORES_BEFORE = {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-17", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
     "flash": {"aa_index": 10.0, "epoch_eci": 100.0}, "gone": {"aa_index": 9.0}, "fast": {"aa_index": 8.0},
     "large": {"aa_index": 999999.0}}}
+
+
+def run_relink_cases():
+    """The leaderboard of LMArena and the speech endpoints of Artificial Analysis as the run reads them, the match of a name to an entry
+    at its level, the calibration of a rating on the index, and the daily relinking that writes the certain links into the contracts."""
+    failures = 0
+
+    def judged(purpose, why=None):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def row(name, rating, organization="Acme"):
+        return {"row_idx": 0, "row": {"model_name": name, "organization": organization, "rating": rating, "vote_count": 10}}
+
+    page = {"rows": [row("Gemini 3.7 Flash (High)", 1450.5), row("gpt-oss-20b", 1287.57), row("Qwen3-VL (thinking)", 1300.0),
+                     {"row": {"model_name": "No rating"}}, {"row": {"rating": 1.0}}, "junk", row("Bad", float("nan"))],
+            "num_rows_total": 3}
+    models, total = read_arena_rows(page)
+    judged("a page of the leaderboard gives the models that have a name and a rating, and its total",
+           None if total == 3 and [model["name"] for model in models] == ["Gemini 3.7 Flash (High)", "gpt-oss-20b", "Qwen3-VL (thinking)"]
+           else "%r %r" % (total, models))
+    judged("a level in a display name is the level, any other parenthesis is part of the name",
+           None if [(model["base"], model["level"]) for model in models] == [("Gemini 3.7 Flash", "high"), ("gpt-oss-20b", None),
+                                                                              ("Qwen3-VL (thinking)", None)]
+           else "%r" % [(model["base"], model["level"]) for model in models])
+    refused = []
+    for shape in ({}, {"rows": "x", "num_rows_total": 1}, {"rows": [], "num_rows_total": True}, {"rows": [], "num_rows_total": -1}, []):
+        try:
+            read_arena_rows(shape)
+        except FetchError:
+            continue
+        refused.append(shape)
+    judged("a page of another shape is refused", None if not refused else "%r" % refused)
+
+    calls = []
+
+    def serving(total_rows, fail_at=None, body=None):
+        def opener(url, headers, *limit):
+            calls.append((url, headers))
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+            offset = int(query["offset"][0])
+            if fail_at is not None and offset >= fail_at:
+                raise urllib.error.HTTPError(url, 500, "no", None, io.BytesIO(b""))
+            if body is not None:
+                return body
+            count = max(0, min(100, total_rows - offset))
+            return json.dumps({"rows": [row("Model %d" % (offset + number), 1000 + number) for number in range(count)],
+                               "num_rows_total": total_rows}).encode()
+        return opener
+
+    state = read_arena(serving(250), "2026-12-02")
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(calls[0][0]).query)
+    judged("the leaderboard is read a hundred rows at a time until its total, with no key, for the category overall",
+           None if state["status"] == "read" and len(state["models"]) == 250 and len(calls) == 3
+           and query["where"] == ["\"category\"='overall'"] and query["config"] == ["text"] and query["split"] == ["latest"]
+           and query["dataset"] == [LMARENA_DATASET] and all("x-api-key" not in headers for _, headers in calls)
+           else "%r %d %r" % (state["status"], len(calls), query))
+    for purpose, opener in (("a server that fails half way", serving(250, fail_at=100)), ("an answer that is no JSON", serving(1, body=b"<html>")),
+                            ("a leaderboard with no usable row", serving(0)),
+                            ("a leaderboard that never ends", serving(10 ** 7))):
+        state = read_arena(opener, "2026-12-02")
+        judged("%s is an error that keeps nothing it read" % purpose,
+               None if state["status"] == "error" and state["models"] == [] and "Traceback" not in state.get("error", "") else "%r" % state)
+    judged("a leaderboard that crashes the reader is an error of its kind and nothing more",
+           None if read_arena(lambda *_: (_ for _ in ()).throw(RuntimeError("SECRET")), "2026-12-02") == {
+               "status": "error", "date": "2026-12-02", "models": [], "error": "failed: RuntimeError"} else "it leaked or crashed")
+
+    arena = {"status": "read", "date": "2026-12-02", "models": read_arena_rows({"rows": [
+        row("Alpha 2", 1400), row("Alpha 2 (High)", 1450), row("Alpha 2 (Low)", 1380), row("Beta Mini", 1200), row("Beta", 1250),
+        row("Gamma 3 Flash Lite Preview", 1100), row("Delta Model", 1333), row("Delta Model (thinking)", 1500)], "num_rows_total": 8})[0]}
+    models = arena["models"]
+    certain = lambda identifier, level: (match_arena(identifier, level, models)["certain"] or {}).get("name")
+    judged("a name that spells like the id is the match, at the level of the entry, and a name with no level is the default level",
+           None if certain("vendor/alpha-2", None) == "Alpha 2" and certain("alpha-2", "high") == "Alpha 2 (High)"
+           and certain("alpha-2:free", "low") == "Alpha 2 (Low)" else "%r" % [certain("vendor/alpha-2", None), certain("alpha-2", "high")])
+    judged("a name at another level, or a name with no level for an entry that sets one, is never certain",
+           None if certain("alpha-2", "medium") is None and match_arena("alpha-2", "medium", models)["doubtful"]
+           and [model["name"] for model in match_arena("alpha-2", "medium", models)["doubtful"]] == ["Alpha 2"] else "%r" % match_arena("alpha-2", "medium", models))
+    judged("a name that only starts like the id, or is started by it, is doubtful, and so is an id too short to say anything",
+           None if certain("gamma-3-flash-lite", None) is None and [model["name"] for model in match_arena(
+               "gamma-3-flash-lite", None, models)["doubtful"]] == ["Gamma 3 Flash Lite Preview"]
+           and match_arena("ab", None, models) == {"certain": None, "doubtful": []} else "%r" % match_arena("gamma-3-flash-lite", None, models))
+    judged("a model that has a variant named by a parenthesis that is no level is doubtful, the variant and the plain one both offered",
+           None if certain("delta-model", None) is None and sorted(model["name"] for model in match_arena("delta-model", None, models)["doubtful"])
+           == ["Delta Model", "Delta Model (thinking)"] else "%r" % match_arena("delta-model", None, models))
+    judged("a name two models spell alike is no answer", None if match_arena("beta", None, models + [dict(models[4], rating=1)])["certain"] is None
+           else "taken")
+    judged("the rating of a display name is the one model's, level included, and no model's when two spell alike",
+           None if arena_rating(arena, "Alpha 2 (High)") == 1450 and arena_rating(arena, "alpha 2 high") == 1450
+           and arena_rating(arena, "Nowhere") is None and arena_rating({"status": "error"}, "Alpha 2") is None
+           and arena_rating({"status": "read", "models": models + [dict(models[0])]}, "Alpha 2") is None else "wrong rating")
+
+    pairs = [(1000 + 10 * number, 5 + 4 * number) for number in range(8)] + [(1030, 3)]
+    points = monotone_points(pairs)
+    judged("the calibration of a rating on the index never goes down as the rating goes up, and needs enough models that have both",
+           None if points and all(low[0] < high[0] and low[1] <= high[1] for low, high in zip(points, points[1:]))
+           and monotone_points(pairs[:ARENA_MIN_PAIRS - 1]) is None and monotone_points([(1, 1)] * 10) is None else "%r" % points)
+    estimated, line = arena_estimates({"a": {"aa_index": 10.0, "lmarena_rating": 1010.0}, "b": {"aa_index": 30.0, "lmarena_rating": 1050.0},
+                                       "c": {"aa_index": 20.0, "lmarena_rating": 1030.0}, "d": {"aa_index": 40.0, "lmarena_rating": 1070.0},
+                                       "e": {"aa_index": 50.0, "lmarena_rating": 1090.0}, "f": {"aa_index": 60.0, "lmarena_rating": 1110.0},
+                                       "g": {"lmarena_rating": 1040.0}, "h": {"aa_index": 5.0}, "i": {"aa_index": 5.0, "lmarena_rating": 900.0}},
+                                      ["g", "h", "i", "missing"])
+    judged("a rating is turned into an estimated index only for an entry that has no index of its own, on the line of the entries that have both",
+           None if line is not None and set(estimated) == {"g"} and 20 < estimated["g"] < 30 else "%r %r" % (estimated, line))
+
+    template, _ = read_template("""model_list:
+  - model_name: alpha
+    litellm_params: {model: gemini/gpt-oss-20b, api_key: k}
+  - model_name: beta
+    litellm_params: {model: gemini/alpha-2, api_key: k, reasoning_effort: high}
+  - model_name: gamma
+    litellm_params: {model: gemini/gamma-3-flash-lite, api_key: k}
+  - model_name: delta
+    litellm_params: {model: gemini/delta-model, api_key: k}
+  - model_name: kept
+    litellm_params: {model: gemini/alpha-2, api_key: k}
+  - model_name: whisper
+    litellm_params: {model: groq/whisper-large-v3, api_key: k}
+  - model_name: voice
+    litellm_params: {model: groq/some-voice, api_key: k}
+router_settings:
+  fallbacks:
+    - Auto-Pro:
+        - alpha
+        - beta
+        - gamma
+        - delta
+        - kept
+        - hidden
+    - Auto-STT:
+        - whisper
+    - Auto-TTS:
+        - voice
+""")
+    contracts = {"models": {"alpha": {"no_record": "Artificial Analysis lists no gpt-oss-20b on 2026-11-21", "tools": {"support": "yes", "source": "x"}},
+                            "delta": {"no_record": "A router that picks a model per request: no record describes it",
+                                      "tools": {"support": "yes", "source": "x"}},
+                            "kept": {"slug": "kept", "level": "high", "lmarena": "Alpha 2 (High)", "level_source": "x",
+                                     "tools": {"support": "yes", "source": "x"}}}}
+    speech = {"status": "read", "stt": [{"slug": "whisper-large-v3", "name": "Whisper Large v3", "value": 4.5}],
+              "tts": [{"slug": "", "name": "A", "value": 1.0}, {"slug": "", "name": "a", "value": 2.0}]}
+    plan = relink_plan(template, contracts, {"entries": {}}, None, arena, speech)
+    found = {(link["entry"], link["key"]): link for link in plan["certain"]}
+    judged("the relinking links an entry with no link to the one model that spells like it, at its level, and a speech entry to its model",
+           None if found.get(("alpha", "lmarena"), {}).get("value") is None and found.get(("beta", "lmarena"), {}).get("value") == "Alpha 2 (High)"
+           and found.get(("whisper", "speech"), {}).get("value") == "whisper-large-v3" and found[("whisper", "speech")]["kind"] == "stt"
+           else "%r" % sorted(found))
+    judged("it leaves alone an entry that has a link, one whose no_record says why no record describes it, and a speech model two spell alike",
+           None if not any(link["entry"] in ("kept", "delta", "voice") for link in plan["certain"] + plan["doubtful"]) else "%r" % plan)
+    judged("a name that is not certain is reported, never written",
+           None if [item["entry"] for item in plan["doubtful"]] == ["gamma"] and plan["doubtful"][0]["candidates"] == ["Gamma 3 Flash Lite Preview"]
+           else "%r" % plan["doubtful"])
+    judged("an entry the index or the capabilities index already places is not asked for another capabilities link",
+           None if not any(link["key"] == "eci" for link in relink_plan(template, contracts, {"entries": {"beta": {"aa_index": 5.0}}},
+                                                                       {"status": "read", "eci": {"alpha-2": 150.0}}, None, None)["certain"]
+                           if link["entry"] == "beta") else "it was linked")
+
+    text = "# top\nspeech:\n  # none yet\n\nplacements:\n  pro: []\nmodels:\n  beta:\n    slug: beta\n    level: high\n  alpha:\n    no_record: " \
+           '"Artificial Analysis lists no gpt-oss-20b on 2026-11-21"\n\n'
+    links = [{"entry": "beta", "key": "lmarena", "value": "Alpha 2 (High)"}, {"entry": "beta", "key": "eci", "value": "Alpha 2"},
+             {"entry": "gamma", "key": "lmarena", "value": "Gamma 3"}, {"entry": "whisper", "key": "speech", "kind": "stt", "value": "whisper-large-v3"}]
+    written_text, written = apply_links(text, links, "2026-12-02")
+    judged("the links are written under the header of their row, a new row at the end of the models, a speech link at the end of its section, "
+           "and nothing else of the file changes",
+           None if len(written) == 4 and written_text.split("\n")[:2] == ["# top", "speech:"]
+           and "  beta:\n    eci: \"Alpha 2\"\n    lmarena: \"Alpha 2 (High)\"\n    slug: beta" in written_text
+           and '  whisper: {id: "whisper-large-v3", kind: stt}\n\nplacements:' in written_text
+           and written_text.rstrip("\n").split("\n")[-4:-2] == ["  gamma:", '    no_record: "Linked by the daily relinking on 2026-12-02: no Artificial Analysis record is matched yet"']
+           and [line for line in written_text.split("\n") if line not in text.split("\n")] == [
+               '  whisper: {id: "whisper-large-v3", kind: stt}', '    eci: "Alpha 2"', '    lmarena: "Alpha 2 (High)"', "  gamma:",
+               '    no_record: "Linked by the daily relinking on 2026-12-02: no Artificial Analysis record is matched yet"',
+               '    lmarena: "Gamma 3"', '    tools: ' + RELINK_TOOLS]
+           else "%s" % written_text)
+    again, second = apply_links(written_text, links, "2026-12-03")
+    judged("writing the same links again writes nothing", None if again == written_text and not second else "%r" % second)
+    reloaded = yaml.load(written_text, Loader=UniqueKeyLoader)
+    judged("what is written is a document the contracts' own shape reads",
+           None if reloaded["models"]["gamma"]["lmarena"] == "Gamma 3" and reloaded["speech"]["whisper"] == {"id": "whisper-large-v3", "kind": "stt"}
+           else "%r" % reloaded)
+
+    stt = [{"name": "Whisper A", "slug": "whisper-a", "value": 4.0}]
+    judged("a speech figure is the one model's, found by its slug or its name, and none for a kind that is none, an unread state or two models",
+           None if speech_value({"status": "read", "stt": stt}, "stt", "whisper-a") == 4.0 and speech_value({"status": "read", "stt": stt}, "stt", "Whisper A") == 4.0
+           and speech_value({"status": "read", "stt": stt}, "other", "whisper-a") is None and speech_value({"status": "no key"}, "stt", "whisper-a") is None
+           and speech_value(speech, "tts", "a") is None else "wrong speech figure")
+    judged("a page of a speech endpoint gives the models that have the figure of the kind, at the top or among the evaluations",
+           None if read_speech_models({"data": [{"name": "A", "slug": "a-1", "aa_wer_index": 3.2}, {"name": "B", "slug": "b", "evaluations": {"aa_wer_index": 5.0}},
+                                                {"name": "C"}, {"slug": "d", "aa_wer_index": 1}, "x"]}, "stt")
+           == [{"slug": "a-1", "name": "A", "value": 3.2}, {"slug": "b", "name": "B", "value": 5.0}]
+           and read_speech_models({"data": [{"name": "T", "slug": "t", "elo": 1100, "ci_95": 9}]}, "tts") == [{"slug": "t", "name": "T", "value": 1100.0}]
+           else "wrong page")
+    served = []
+
+    def speech_opener(url, headers, *limit):
+        served.append((url, headers))
+        kind = "stt" if "speech-to-text" in url else "tts"
+        return json.dumps({"data": [{"name": kind.upper(), "slug": kind, "aa_wer_index" if kind == "stt" else "elo": 3.0}]}).encode()
+
+    state = read_speech(speech_opener, {RANKING_KEY: "k"}, "2026-12-02")
+    judged("the speech endpoints are read with the key of the ranking, one request a kind, and none is made without the key",
+           None if state["status"] == "read" and len(state["stt"]) == 1 and len(state["tts"]) == 1 and len(served) == 2
+           and all(headers.get("x-api-key") == "k" for _, headers in served) and read_speech(speech_opener, {}, "2026-12-02")["status"] == "no key"
+           and len(served) == 2 else "%r" % state)
+    judged("an endpoint that fails is an error that names no more than its kind and keeps nothing",
+           None if read_speech(lambda *args: (_ for _ in ()).throw(urllib.error.HTTPError("u", 403, "no", None, io.BytesIO(b""))), {RANKING_KEY: "SECRETKEY"},
+                               "2026-12-02") == {"status": "error", "date": "2026-12-02", "stt": [], "tts": [], "error": "HTTP 403"} else "wrong error")
+
+    contracts_ok = {"models": {"beta": {"slug": "beta", "level": "high", "level_source": "x", "tools": {"support": "yes", "source": "x"},
+                                        "lmarena": "Alpha 2 (High)"}},
+                    "speech": {"whisper": {"id": "whisper-large-v3", "kind": "stt"}},
+                    "ranked_by": {"pro": {"figure": "intelligence", "sources": ["artificial_analysis", "lmarena"], "reason": "x"},
+                                  "stt": {"figure": "aa_wer_index", "sources": ["artificial_analysis_speech"], "reason": "x"},
+                                  "tts": {"figure": "none", "sources": [], "reason": "x"}}}
+    lists = {(CONTRACT_FALLBACKS, "pro"): ["alpha"], (CONTRACT_FALLBACKS, "stt"): ["whisper"], (CONTRACT_FALLBACKS, "tts"): ["voice"]}
+
+    def shape(**changes):
+        problems = []
+        document = dict(contracts_ok, **changes)
+        ranked_by_problems(document["ranked_by"], {}, lists, problems)
+        speech_problems(document.get("speech"), document["models"], lists, problems)
+        mapping_problems("beta", document["models"]["beta"], problems)
+        return problems
+
+    judged("the figure of each router, its sources by priority, the speech links and the link of a mapping are well formed as written",
+           None if shape() == [] else "%r" % shape())
+    for purpose, changes, needle in (
+            ("a router with a cascade and no figure", {"ranked_by": {"pro": contracts_ok["ranked_by"]["pro"]}}, "says nothing of the router"),
+            ("a figure that is none of them", {"ranked_by": dict(contracts_ok["ranked_by"], pro={"figure": "vibes", "sources": [], "reason": "x"})},
+             'a "figure" that is none of'),
+            ("a source of another figure", {"ranked_by": dict(contracts_ok["ranked_by"], pro={"figure": "intelligence", "sources": ["epoch_code"],
+                                                                                              "reason": "x"})}, "not, by priority"),
+            ("a source twice", {"ranked_by": dict(contracts_ok["ranked_by"], pro={"figure": "intelligence", "sources": ["lmarena", "lmarena"],
+                                                                                   "reason": "x"})}, "not, by priority"),
+            ("a source for a router no source ranks", {"ranked_by": dict(contracts_ok["ranked_by"], tts={"figure": "none", "sources": ["lmarena"],
+                                                                                                       "reason": "x"})}, "not, by priority"),
+            ("a figure with no reason", {"ranked_by": dict(contracts_ok["ranked_by"], pro={"figure": "intelligence", "sources": [], "reason": " "})},
+             "no \"reason\""),
+            ("a speech link of another kind", {"speech": {"whisper": {"id": "x", "kind": "music"}}}, 'an "id" and a "kind"'),
+            ("a speech link with an id that is no text", {"speech": {"whisper": {"id": 3, "kind": "stt"}}}, 'an "id" and a "kind"'),
+            ("a link of LMArena that is no name", {"models": {"beta": dict(contracts_ok["models"]["beta"], lmarena=["x"])}}, 'an "lmarena"')):
+        problems = shape(**changes)
+        judged("the shape check refuses %s" % purpose, None if any(needle in problem for problem in problems) else "%r" % problems)
+
+    figures = catalog_scores(SELFTEST_TEMPLATE, {"models": {"flash": {"slug": "flash-high", "level": "high", "lmarena": "Alpha 2 (High)"},
+                                                            "fast": {"slug": "fast", "level": "high", "lmarena": "Nowhere"}},
+                                                  "speech": {"fast": {"id": "whisper-large-v3", "kind": "stt"}}},
+                             None, None, None, "2026-12-02", arena, {"status": "read", "stt": [{"slug": "whisper-large-v3", "name": "W", "value": 4.5}],
+                                                                       "tts": []})
+    judged("the figures file holds the rating of the model a mapping names, and the speech figure of the model a link names, with their days, and nothing of a name no model has",
+           None if figures["lmarena_read"] == "2026-12-02" and figures["artificial_analysis_speech_read"] == "2026-12-02"
+           and figures["entries"].get("flash", {}).get("lmarena_rating") == 1450.0 and figures["entries"].get("fast") == {"aa_wer_index": 4.5}
+           else "%r" % figures)
+    kept = catalog_scores(SELFTEST_TEMPLATE, {"models": {}}, None, None, figures, "2026-12-03", {"status": "error"}, {"status": "no key"})
+    judged("a source that was not read keeps what the file held of it, with its day",
+           None if kept["lmarena_read"] == "2026-12-02" and kept["entries"] == figures["entries"] else "%r" % kept)
+    estimate_rows = router_rows(["a", "b"], {"level_gain": {"min_points_per_second": 0}, "intelligence_floor": {"none": True, "value": None},
+                                             "ranking": {"criterion": "intelligence"}, "last_resort": {"members": []}},
+                                {}, {}, {}, arena={"a": 22.0})
+    judged("a member no source measures is placed on the index its rating gives, flagged estimated, and on none when the rating has no line",
+           None if estimate_rows[0]["intelligence"] == 22.0 and estimate_rows[0]["estimated"] and estimate_rows[1]["intelligence"] is None
+           else "%r" % estimate_rows)
+    return failures
 
 
 def run_cascade_order_cases():
@@ -5992,7 +6272,7 @@ def run_catalog_scores_cases():
                        ("gone" not in found()["entries"], "a deleted entry has figures")))
     judged("a source that was not read is carried from the file with its day, the other one is read",
            same(found(ranking=None, previous=SCORES_BEFORE),
-                {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-24", "entries": {
+                {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-24", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
                     "flash": {"aa_index": 10.0, "epoch_eci": 150.46, "epoch_code_position": 29.17},
                     "free-one": {"epoch_eci": 150.46}, "fast": {"aa_index": 8.0}}}))
     judged("a figure of a source that was read and no longer gives it is dropped, not carried",
@@ -6000,10 +6280,10 @@ def run_catalog_scores_cases():
                 SCORES_FOUND))
     judged("neither source read: no day and no figure with nothing before, and with a file before it, what it held of the "
            "template's entries only",
-           first_wrong((found(ranking=None, epoch=None) == {"artificial_analysis_read": None, "epoch_read": None,
+           first_wrong((found(ranking=None, epoch=None) == {"artificial_analysis_read": None, "epoch_read": None, "lmarena_read": None, "artificial_analysis_speech_read": None,
                                                           "entries": {}}, "%r" % found(ranking=None, epoch=None)),
                        (found(ranking={"status": "error"}, epoch={"status": "error"}, previous=SCORES_BEFORE)
-                        == {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-17", "entries": {
+                        == {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-17", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
                             "flash": {"aa_index": 10.0, "epoch_eci": 100.0}, "fast": {"aa_index": 8.0}}},
                         "%r" % found(ranking={"status": "error"}, epoch={"status": "error"}, previous=SCORES_BEFORE))))
     judged("a figure the file held that is out of its bounds is not carried",
@@ -6012,7 +6292,7 @@ def run_catalog_scores_cases():
     judged("a source that cannot be turned into figures counts as not read, and what the file held of it stays",
            same(found(contracts={"models": {"flash": {"slug": "flash-high", "level": "high", "eci": ["not", "hashable"]}}},
                       previous=SCORES_BEFORE),
-                {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-17", "entries": {
+                {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-17", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
                     "flash": {"aa_index": 50.12, "aa_first_answer_seconds": 12.35, "epoch_eci": 100.0}}}))
     text = scores_text(SELFTEST_TEMPLATE, SCORES_CONTRACTS, SCORES_RANKING, SCORES_EPOCH, None, "2026-11-24")
     judged("the text of the file is the canonical one, which the shape check accepts, and a template that cannot be "
@@ -10294,7 +10574,7 @@ def run_sheet_rewrite_cases():
                first_wrong((status == 0, "the status is %r" % status),
                            (files() == ["sheets.json", "sheets_body.md", "sheets_commit.txt", "sheets_template.j2"],
                             "files %r" % files()),
-                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0},
+                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0, "links": 0},
                             "sheets.json %r" % data),
                            (Path(folder, "sheets_template.j2").read_text(encoding="utf-8") == expected, "the file differs"),
                            (Path(config).read_text(encoding="utf-8") == SHEET_TEMPLATE, "the file read was changed")))
@@ -11680,6 +11960,7 @@ GROUPS_OF_THE_PARTS = (
         run_head_cases,
         run_catalog_scores_cases,
         run_cascade_order_cases,
+        run_relink_cases,
     ),
 )
 

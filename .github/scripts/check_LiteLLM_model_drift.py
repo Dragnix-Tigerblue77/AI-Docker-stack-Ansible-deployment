@@ -4175,6 +4175,388 @@ def read_epoch(opener, today):
         return {"status": "error", "date": today, "error": "failed: %s" % error.__class__.__name__}
     return {"status": "read", "date": today, "files": files, "skipped": skipped, "eci": eci}
 
+# ------------------------------------------------------------------------------------------------
+# LMArena's text leaderboard and Artificial Analysis's speech figures, read like the other sources: untrusted data
+# ------------------------------------------------------------------------------------------------
+
+LMARENA_URL = "https://datasets-server.huggingface.co/filter"
+LMARENA_DATASET = "lmarena-ai/leaderboard-dataset"
+LMARENA_SITE = "https://lmarena.ai/"
+LMARENA_ATTRIBUTION = "LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0"
+LMARENA_LENGTH = 100
+LMARENA_MAX_PAGES = 20
+LMARENA_MAX_NAME = 80
+SPEECH_URLS = {"stt": "https://artificialanalysis.ai/api/v2/media/speech-to-text/models/free",
+               "tts": "https://artificialanalysis.ai/api/v2/media/text-to-speech/models/free"}
+# The figure each speech kind is ranked on, the key of the answer that holds it and the key of the figures file.
+SPEECH_FIGURES = {"stt": ("aa_wer_index", "aa_wer_index"), "tts": ("elo", "aa_elo")}
+SPEECH_KINDS = tuple(SPEECH_FIGURES)
+
+
+def arena_level(name):
+    """(the name without its level, the level or None): "Gemini 3.7 Flash (High)" carries "high", and a name whose
+    parenthesis is anything but a level Artificial Analysis names (a variant, a date) keeps it and has none, which is
+    the provider's default level."""
+    found = LEVEL_SUFFIX.match(name)
+    if found and found.group("level").strip().lower() in LEVEL_ORDER:
+        return found.group("base").strip(), found.group("level").strip().lower()
+    return name.strip(), None
+
+
+def read_arena_rows(payload):
+    """([models], the total the answer says it holds) of one page of the dataset server: "rows" of {"row": {...}} and
+    "num_rows_total". Anything of another shape is refused, a row without a name or a rating is left out, and what is shown
+    of a name is cut to plain words, since the answer is untrusted text."""
+    rows = payload.get("rows") if isinstance(payload, dict) else None
+    total = payload.get("num_rows_total") if isinstance(payload, dict) else None
+    if not isinstance(rows, list) or isinstance(total, bool) or not isinstance(total, int) or total < 0:
+        raise FetchError('the answer holds no "rows" list and no "num_rows_total"')
+    models = []
+    for item in rows:
+        row = item.get("row") if isinstance(item, dict) else None
+        if not isinstance(row, dict) or not isinstance(row.get("model_name"), str):
+            continue
+        rating = figure(row.get("rating"))
+        if rating is None:
+            continue
+        name = safe_text(row["model_name"], LMARENA_MAX_NAME)
+        base, level = arena_level(name)
+        key = squash(base)
+        models.append({"name": name, "base": base, "level": level, "rating": round(rating, 2),
+                       "keys": {key} if len(key) >= RANKING_MIN_KEY else set(),
+                       "organization": safe_text(row.get("organization") or "", 40)})
+    return models, total
+
+
+def read_arena(opener, today):
+    """The state of LMArena's text leaderboard, category "overall": {"status": "read" | "error", "date", "models"}. It needs
+    no key and reads no page: the dataset server's JSON, a hundred rows at a time until the total it announces. It raises
+    nothing, keeps nothing of a read that failed, and never says more of a failure than its kind."""
+    state = {"status": "read", "date": today, "models": []}
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+    try:
+        offset, total = 0, None
+        for _ in range(LMARENA_MAX_PAGES):
+            query = urllib.parse.urlencode({"dataset": LMARENA_DATASET, "config": "text", "split": "latest",
+                                            "where": "\"category\"='overall'", "offset": offset, "length": LMARENA_LENGTH})
+            models, total = read_arena_rows(fetch_json(opener, "%s?%s" % (LMARENA_URL, query), headers))
+            state["models"] += models
+            offset += LMARENA_LENGTH
+            if offset >= total:
+                break
+        else:
+            raise FetchError("the leaderboard still has rows after %d pages" % LMARENA_MAX_PAGES)
+        if not state["models"]:
+            raise FetchError("the leaderboard holds no usable row")
+    except FetchError as error:
+        return {"status": "error", "date": today, "models": [], "error": safe_text(error, 120)}
+    except Exception as error:
+        return {"status": "error", "date": today, "models": [], "error": "failed: %s" % error.__class__.__name__}
+    return state
+
+
+def read_speech_models(payload, kind):
+    """{"id", "name", "value"} for each model of one page of a speech endpoint with the figure that ranks the kind, at the
+    top of the object or among its "evaluations"; a model with no such figure is left out."""
+    items = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        raise FetchError('the answer holds no "data" list')
+    answer_key, _ = SPEECH_FIGURES[kind]
+    models = []
+    for item in items:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            continue
+        evaluations = item.get("evaluations") if isinstance(item.get("evaluations"), dict) else {}
+        value = figure(item.get(answer_key) if item.get(answer_key) is not None else evaluations.get(answer_key))
+        slug = item.get("slug") if isinstance(item.get("slug"), str) else ""
+        if value is not None:
+            models.append({"slug": slug.lower() if SAFE_ID.fullmatch(slug) else "", "name": safe_text(item["name"], 80), "value": value})
+    return models
+
+
+def read_speech(opener, environment, today):
+    """The state of Artificial Analysis's speech figures, one free endpoint a kind, read with the key of the ranking:
+    {"status": "no key" | "read" | "error", "date", "stt": [...], "tts": [...]}."""
+    state = {"status": "read", "date": today, "stt": [], "tts": []}
+    key = (environment.get(RANKING_KEY) or "").strip()
+    if not key:
+        state["status"] = "no key"
+        return state
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json", "x-api-key": key}
+    try:
+        for kind, url in SPEECH_URLS.items():
+            for number in range(1, MAX_PAGES + 1):
+                payload = fetch_json(opener, "%s?page=%d" % (url, number), headers)
+                state[kind] += read_speech_models(payload, kind)
+                if not has_more_pages(payload):
+                    break
+            else:
+                raise FetchError("a speech source still has pages after %d" % MAX_PAGES)
+    except FetchError as error:
+        return {"status": "error", "date": today, "stt": [], "tts": [], "error": shown_error(error, environment)}
+    return state
+
+
+def arena_rating(arena, display):
+    """The rating of the one model of the leaderboard that is named "display" (squashed, level included), or None: no
+    model of that name, or two that spell alike, is no figure."""
+    if not isinstance(arena, dict) or arena.get("status") != "read" or not isinstance(display, str):
+        return None
+    key = squash(display)
+    found = [model for model in arena["models"] if squash(model["name"]) == key]
+    return found[0]["rating"] if len(found) == 1 else None
+
+
+def speech_value(speech, kind, identifier):
+    """The figure of the one model of the speech endpoint of "kind" whose slug is "identifier", or whose name squashed is
+    the identifier squashed; None for none or for two."""
+    if not isinstance(speech, dict) or speech.get("status") != "read" or kind not in SPEECH_KINDS or not isinstance(identifier, str):
+        return None
+    key = squash(identifier)
+    found = [model for model in speech.get(kind) or [] if model["slug"] == identifier.lower() or squash(model["name"]) == key]
+    return found[0]["value"] if len(found) == 1 else None
+
+
+ARENA_NEAR_MIN = 8
+
+
+def match_arena(identifier, level, models):
+    """({"certain": the model or None, "doubtful": [models]}) for an entry whose id's last segment, less ":free", is "identifier"
+    and whose static level is "level" (None where the template sets none, which is the provider's default). A name that, level
+    left out, spells like the id is the match; the level in a display name must be the entry's, and a name with none is the
+    provider's default level, so it is certain only for an entry that sets none. Two names that fit, a name that only starts
+    like the id or is started by it, or a name with no level for an entry that sets one, are doubtful and never taken
+    silently."""
+    key = squash(re.sub(r":free$", "", str(identifier).rsplit("/", 1)[-1]))
+    if len(key) < RANKING_MIN_KEY:
+        return {"certain": None, "doubtful": []}
+    exact, near = [], []
+    for model in models:
+        keys = model["keys"]
+        if key in keys:
+            exact.append(model)
+        elif any(len(other) >= ARENA_NEAR_MIN and len(key) >= ARENA_NEAR_MIN and (key.startswith(other) or other.startswith(key))
+                 for other in keys):
+            near.append(model)
+    fits = [model for model in exact if model["level"] == level]
+    other_levels = [model for model in exact if model["level"] != level and model["level"] is not None]
+    if len(fits) == 1 and not near:
+        return {"certain": fits[0], "doubtful": []}
+    nameless = [model for model in exact if model["level"] is None and model not in fits]
+    return {"certain": None, "doubtful": [model for model in fits + nameless + near if model not in other_levels]}
+
+
+# What a "no_record" says when a source could simply not name the model that day, as opposed to saying why no record can
+# describe the entry (a router that picks a model per request, a virtual route): only the first kind is looked at again.
+LINKABLE_NO_RECORD = re.compile(
+    r"^(?:Artificial Analysis lists no .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}|No Artificial Analysis record was matched to .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}"
+    r"|Linked by the daily relinking.*)$")
+RELINK_CHAT_ROUTERS = ("pro", "flash", "flash-lite", "code", "claude-code", "fiction", "paid")
+RELINK_TOOLS = '{support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}'
+
+
+def relink_plan(template, contracts, figures, epoch, arena, speech):
+    """What the daily relinking finds for the entries that have no figure, in every router: {"certain": [...], "doubtful": [...]}.
+    A link is {"entry", "key" ("lmarena", "eci" or "speech"), "value" (the display name or id), "kind" for speech, "note"}; a doubtful
+    one carries its "candidates" (display names) instead. The entries it looks at: those of a router's cascade whose mapping has
+    no such link yet (a capabilities index link only for one that no index of "figures", the figures file, places), never an
+    entry whose "no_record" says why no record can describe it. The matches are the ones that exist ("match_arena" for LMArena, "epoch_figure" for the capabilities
+    index, one name for a speech model); a match that is not certain is never taken silently."""
+    plan = {"certain": [], "doubtful": []}
+    if not isinstance(contracts, dict) or template is None:
+        return plan
+    mappings = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
+    held = figures.get("entries") if isinstance(figures, dict) and isinstance(figures.get("entries"), dict) else {}
+    speech_links = contracts.get("speech") if isinstance(contracts.get("speech"), dict) else {}
+    lists = router_orders(template["document"])
+    entries = {entry["name"]: entry for entry in template["active"] if isinstance(entry["name"], str)}
+    chat = {name for router in RELINK_CHAT_ROUTERS for name in lists.get((CONTRACT_FALLBACKS, router), ())}
+    voices = {kind: set(lists.get((CONTRACT_FALLBACKS, kind), ())) for kind in SPEECH_KINDS}
+    for name in sorted(entries):
+        entry = entries[name]
+        attributed = attribute(entry["model"], entry["api_base"])
+        identifier = attributed[1] if attributed else None
+        mapping = mappings.get(name) if isinstance(mappings.get(name), dict) else None
+        if identifier is None:
+            continue
+        for kind, members in voices.items():
+            if name in members and name not in speech_links and isinstance(speech, dict) and speech.get("status") == "read":
+                tail = re.sub(r":free$", "", identifier.rsplit("/", 1)[-1])
+                found = [model for model in speech.get(kind) or [] if squash(model["name"]) == squash(tail)
+                         or (model["slug"] and model["slug"] == tail.lower())]
+                if len(found) == 1:
+                    plan["certain"].append({"entry": name, "key": "speech", "kind": kind, "value": found[0]["slug"] or found[0]["name"],
+                                            "note": found[0]["name"]})
+        if name not in chat:
+            continue
+        if mapping is not None and "no_record" in mapping and not LINKABLE_NO_RECORD.match(str(mapping["no_record"])):
+            continue
+        figures_of_entry = held.get(name) if isinstance(held.get(name), dict) else {}
+        # An entry the index measures is linked to LMArena all the same: its rating, with its index, is what the line that
+        # converts a rating of an entry with no index is fitted on.
+        if "aa_index" not in figures_of_entry and (mapping is None or "eci" not in mapping) and "epoch_eci" not in figures_of_entry:
+            found = epoch_figure(epoch, identifier)
+            if found is not None:
+                plan["certain"].append({"entry": name, "key": "eci", "value": found["name"], "note": "capabilities index %s" % found["eci"]})
+        if (mapping is None or "lmarena" not in mapping) and "lmarena_rating" not in figures_of_entry and isinstance(arena, dict) \
+                and arena.get("status") == "read":
+            level = (entry["item"].get("litellm_params") or {}).get("reasoning_effort") if isinstance(entry["item"], dict) else None
+            level = level if level in LEVEL_ORDER else None
+            match = match_arena(identifier, level, arena["models"])
+            if match["certain"] is not None:
+                plan["certain"].append({"entry": name, "key": "lmarena", "value": match["certain"]["name"],
+                                        "note": "rating %s" % match["certain"]["rating"]})
+            elif match["doubtful"]:
+                plan["doubtful"].append({"entry": name, "key": "lmarena", "candidates": [model["name"] for model in match["doubtful"]][:6]})
+    return plan
+
+
+def link_line(key, value):
+    """The line of a link in a row of "models": a double-quoted string, which is all a display name may be."""
+    return '    %s: %s' % (key, json.dumps(value))
+
+
+def apply_links(text, links, day):
+    """The text of the contracts with "links" written in: an "lmarena" or "eci" line under the header of the row of its entry, or a
+    new row at the end of "models" for an entry that has none (its "no_record" says it was linked, the tools "unknown"), and a
+    line of "speech" for a speech link. Nothing else of the file changes, comments and order included. A link the file already
+    holds, or that does not fit the file, is left out, and what is written is returned with what was."""
+    lines = text.split("\n")
+    written = []
+    for link in links:
+        if link["key"] == "speech":
+            start = next((index for index, line in enumerate(lines) if line == "speech:"), None)
+            if start is None:
+                continue
+            end = start + 1
+            while end < len(lines) and (lines[end].startswith("  ") or not lines[end].strip()):
+                end += 1
+            while lines[end - 1].strip() == "":
+                end -= 1
+            if any(line.startswith("  %s:" % link["entry"]) for line in lines[start + 1:end]):
+                continue
+            lines.insert(end, "  %s: {id: %s, kind: %s}" % (link["entry"], json.dumps(link["value"]), link["kind"]))
+            written.append(link)
+            continue
+        models = next((index for index, line in enumerate(lines) if line == "models:"), None)
+        if models is None:
+            continue
+        header = "  %s:" % link["entry"]
+        row = next((index for index in range(models + 1, len(lines)) if lines[index] == header), None)
+        if row is None:
+            if link["key"] != "lmarena" and link["key"] != "eci":
+                continue
+            block = [header, '    no_record: "Linked by the daily relinking on %s: no Artificial Analysis record is matched yet"' % day,
+                     link_line(link["key"], link["value"]), "    tools: " + RELINK_TOOLS]
+            end = len(lines)
+            while end > models and lines[end - 1].strip() == "":
+                end -= 1
+            lines[end:end] = block
+            written.append(link)
+            continue
+        end = row + 1
+        while end < len(lines) and lines[end].startswith("    "):
+            end += 1
+        if any(line.startswith("    %s:" % link["key"]) for line in lines[row + 1:end]):
+            continue
+        lines.insert(row + 1, link_line(link["key"], link["value"]))
+        written.append(link)
+    return "\n".join(lines), written
+
+
+def relink_run(text, contracts_file, arguments, result):
+    """The daily relinking of this run, or None where it has nothing to read: {"plan", "links", "text", "contracts"}. "text" is
+    the router contracts of main with the certain links written in (see apply_links) and "contracts" what it parses to, so that
+    the figures, the order and the catalogue of the pull request that carries it are computed from the links it writes; "links" is
+    what was written, and "plan" also holds the doubtful matches, which are only reported. A result that would not be a well-formed
+    contracts file is dropped whole, and so is a run that read neither LMArena nor the capabilities index nor the speech endpoints."""
+    if contracts_file is None or result["unreadable"]:
+        return None
+    contracts, problems = load_contracts(contracts_file)
+    template, _ = read_template(text)
+    if problems or not isinstance(contracts, dict) or template is None:
+        return None
+    previous = previous_scores(arguments.scores) if arguments.scores else None
+    plan = relink_plan(template, contracts, previous, result.get("epoch"), result.get("arena"), result.get("speech"))
+    original = Path(contracts_file).read_bytes().decode("utf-8")
+    new_text, written = apply_links(original, plan["certain"], result["date"])
+    outcome = {"plan": plan, "links": [], "text": original, "contracts": None}
+    if written:
+        try:
+            reloaded = yaml.load(new_text, Loader=UniqueKeyLoader)
+        except yaml.YAMLError:
+            return outcome
+        if isinstance(reloaded, dict) and not contracts_problems(reloaded, template):
+            outcome.update(links=written, text=new_text, contracts=reloaded)
+    result["relink"] = {"links": len(outcome["links"]), "doubtful": len(plan["doubtful"])}
+    return outcome
+
+
+def links_lines(relink):
+    """The lines, in French, that say what the relinking wrote and what it leaves to a person: a table of the links, each with
+    the model it names and what was read of it, and the doubtful matches with the names they could be."""
+    out = []
+    if relink["links"]:
+        out += ["| Entrée | Lien | Nom | Lu |", "| --- | --- | --- | --- |"]
+        for link in relink["links"]:
+            key = {"lmarena": "classement de LMArena", "eci": "indice de capacités d'Epoch AI",
+                   "speech": "modèle de voix d'Artificial Analysis (%s)" % link.get("kind", "")}[link["key"]]
+            out.append("| `%s` | %s | %s | %s |" % (link["entry"], key, code_span(safe_text(link["value"], 80)), safe_text(link["note"], 60)))
+    if relink["plan"]["doubtful"]:
+        out += ["", "Rapprochements douteux, qui ne sont pas écrits : un nom qui ne tombe pas sur une seule entrée, ou à un autre niveau "
+                "que celui où l'entrée est appelée.", ""]
+        for item in relink["plan"]["doubtful"][:40]:
+            out.append("- `%s` : %s" % (item["entry"], ", ".join(code_span(safe_text(name, 80)) for name in item["candidates"])))
+    return out
+
+
+ARENA_MIN_PAIRS = 6
+ARENA_MAX_POINTS = 8
+
+
+def monotone_points(pairs, limit=ARENA_MAX_POINTS):
+    """[(source figure, index)] for a calibration from the pairs of models measured by both: the index never going down as
+    the source figure goes up (pool adjacent violators, the fit the code position uses), the blocks thinned to "limit" points. None
+    when the pairs are too few or too alike for a line."""
+    data = sorted((float(x), float(y)) for x, y in pairs)
+    if len(data) < ARENA_MIN_PAIRS:
+        return None
+    blocks = []
+    for x, y in data:
+        blocks.append([x, y, 1])
+        while len(blocks) > 1 and blocks[-2][1] / blocks[-2][2] > blocks[-1][1] / blocks[-1][2]:
+            last = blocks.pop()
+            blocks[-1][0] += last[0]
+            blocks[-1][1] += last[1]
+            blocks[-1][2] += last[2]
+    points = []
+    for total_x, total_y, count in blocks:
+        point = (total_x / count, total_y / count)
+        if not points or point[0] > points[-1][0]:
+            points.append(point)
+    if len(points) > limit:
+        step = (len(points) - 1) / (limit - 1)
+        points = [points[round(index * step)] for index in range(limit)]
+    return points if len(points) >= 2 else None
+
+
+def arena_estimates(entries, names):
+    """({name: estimated intelligence index}, points) for the entries "names" that have an LMArena rating in the figures
+    "entries" and no index of Artificial Analysis: the rating converted by the monotone line fitted on the entries that
+    have both. ({}, None) when too few entries have both."""
+    pairs = [(figures["lmarena_rating"], figures["aa_index"]) for figures in entries.values()
+             if isinstance(figures, dict) and figure(figures.get("lmarena_rating")) is not None and figure(figures.get("aa_index")) is not None]
+    points = monotone_points(pairs)
+    if points is None:
+        return {}, None
+    found = {}
+    for name in names:
+        figures = entries.get(name) if isinstance(entries.get(name), dict) else {}
+        if figure(figures.get("lmarena_rating")) is not None and figure(figures.get("aa_index")) is None:
+            found[name] = eci_to_index(figures["lmarena_rating"], points)
+    return found, points
+
+
 
 # ------------------------------------------------------------------------------------------------
 # Router contracts: what each router is held to, reported and never enforced
@@ -4613,7 +4995,7 @@ def floor_text(block):
 
 
 def router_rows(members, contract, mappings, by_slug, families, floor=None, quality=None, scale=None, points=None,
-                shared=frozenset()):
+                shared=frozenset(), arena=None):
     """One row per member of a cascade against its router's contract, at the floor given or the
     contract's own. "quality" is the code quality of the members (see router_quality), or None: the
     members are then judged and ordered on the intelligence index, and otherwise on their code position,
@@ -4622,7 +5004,8 @@ def router_rows(members, contract, mappings, by_slug, families, floor=None, qual
     ranking has no index for at the level it is called at is then placed on the estimate its entry's
     "eci" gives, which a router that values time never uses, since its time comes from the ranking.
     "shared" is the names of the members whose quota is shared with a member of the routers the contract
-    names (see shared_quota_names)."""
+    names (see shared_quota_names). "arena" is {name: estimated index}, what a member that neither the ranking nor the
+    capabilities index measures is placed on when LMArena rates it (see arena_estimates), the third source in order."""
     rate = contract["level_gain"]["min_points_per_second"]
     block = contract["intelligence_floor"]
     floor = block["value"] if floor is None else floor
@@ -4637,6 +5020,8 @@ def router_rows(members, contract, mappings, by_slug, families, floor=None, qual
         tools = mapping["tools"]["support"] if mapping else "unknown"
         eci = scale["eci"].get(mapping.get("eci")) if scale and mapping and not needs_time else None
         estimate = eci_to_index(eci, scale["points"]) if eci is not None else None
+        if estimate is None and arena and not needs_time:
+            estimate = arena.get(name)
         value, estimated = effective_intelligence(found, estimate)
         place, place_estimated = code_figure(quality[name], value, points) if code else (None, False)
         kind, text = entry_verdict(found, place if code else value, place_estimated if code else estimated,
@@ -4676,14 +5061,14 @@ def shared_quota_names(members, ranking, lists, entries):
 
 
 def floor_effects(members, contract, mappings, by_slug, families, quality=None, scale=None, points=None,
-                  shared=frozenset()):
+                  shared=frozenset(), arena=None):
     """What each floor the contract proposes to compare does to a cascade: who stays in front and who
     goes to the last resort tier. Who is not placed at all does not depend on the floor."""
     effects = []
     block = contract["intelligence_floor"]
     compared = list(zip(block.get("candidates") or [], block.get("candidate_texts") or []))
     for floor, anchor_name in compared or ([(block["value"], block["text"])] if block["value"] is not None else []):
-        rows = router_rows(members, contract, mappings, by_slug, families, floor, quality, scale, points, shared)
+        rows = router_rows(members, contract, mappings, by_slug, families, floor, quality, scale, points, shared, arena)
         placed = contract_order(rows, contract["ranking"])
         tail = [row["name"] for row in rows if row["last_resort"] or row["kind"] == "below_floor"]
         effects.append({"floor": floor, "text": anchor_name, "main": [name for name in placed if name not in tail], "last": tail})
@@ -4840,6 +5225,8 @@ def contracts_problems(contracts, template):
     for name, mapping in mappings.items():
         mapping_problems(name, mapping, problems)
     placement_problems(contracts.get("placements"), routers, lists, problems)
+    ranked_by_problems(contracts.get("ranked_by"), routers, lists, problems)
+    speech_problems(contracts.get("speech"), mappings, lists, problems)
     for where, anchor in contract_anchors(routers):
         anchor_problems(anchor, where, problems)
         if isinstance(anchor, dict) and isinstance(anchor.get("entry"), str) and anchor["entry"] not in mappings:
@@ -4856,6 +5243,70 @@ def contracts_problems(contracts, template):
         problems.append('the capabilities index is used ("eci" in a mapping, or an "epoch" anchor) and the file '
                         'declares no "fallback_index" calibration to convert it by')
     return problems
+
+
+# The figure each router is ranked on and the sources that give it, by priority: the first source that measures a member at the
+# level it is called at gives its figure as it is, and the next one is converted to the first one's scale and said estimated.
+RANKED_SOURCES_OF = {
+    "intelligence": ("artificial_analysis", "epoch_eci", "lmarena"),
+    "code_position": ("epoch_code", "estimated_from_index"),
+    "aa_wer_index": ("artificial_analysis_speech",),
+    "aa_elo": ("artificial_analysis_speech",),
+    "none": (),
+}
+RANKED_BETTER = {"intelligence": "higher", "code_position": "lower", "aa_wer_index": "lower", "aa_elo": "higher"}
+RANKED_CRITERIA = {"intelligence": "intelligence", "intelligence_for_time": "intelligence", "code_quality": "code_position"}
+
+
+def ranked_by_problems(ranked_by, routers, lists, problems):
+    """The shape of "ranked_by": for every router that has a cascade, the figure that ranks it ("intelligence", "code_position",
+    "aa_wer_index", "aa_elo" or "none") and the sources that give it, by priority, each one of those of that figure, none twice, and
+    none at all for "none", with a "reason" in words. A router the contracts rank on a criterion is ranked on the figure that criterion
+    reads. Absent altogether, the file states no figure and nothing is judged: the generator refuses it."""
+    if ranked_by is None:
+        return
+    if not isinstance(ranked_by, dict):
+        problems.append('"ranked_by" is not a mapping')
+        return
+    for router in ROUTER_PUBLIC_NAMES:
+        if (CONTRACT_FALLBACKS, router) in lists and router not in ranked_by:
+            problems.append('"ranked_by" says nothing of the router "%s", which has a cascade' % router)
+    for router, block in ranked_by.items():
+        where = '"ranked_by" of "%s"' % safe_text(router, 40)
+        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+            problems.append("%s is that of no router: the template has no cascade of that name" % where)
+        elif not isinstance(block, dict) or set(block) - {"figure", "sources", "reason"}:
+            problems.append('%s is not a mapping of a "figure", its "sources" and a "reason"' % where)
+        elif block.get("figure") not in RANKED_SOURCES_OF:
+            problems.append('%s has a "figure" that is none of: %s' % (where, ", ".join(RANKED_SOURCES_OF)))
+        else:
+            sources = block.get("sources")
+            allowed = RANKED_SOURCES_OF[block["figure"]]
+            if (not isinstance(sources, list) or len(set(map(str, sources))) != len(sources)
+                    or any(source not in allowed for source in sources) or (bool(sources) != bool(allowed))):
+                problems.append('%s has "sources" that are not, by priority, some of: %s (none for "none")'
+                                % (where, ", ".join(allowed) or "no source"))
+            if not isinstance(block.get("reason"), str) or not block["reason"].strip():
+                problems.append('%s has no "reason", in words' % where)
+            criterion = (routers.get(router) or {}).get("ranking", {}).get("criterion") if isinstance(routers.get(router), dict) else None
+            if criterion in RANKED_CRITERIA and RANKED_CRITERIA[criterion] != block["figure"]:
+                problems.append('%s is ranked on "%s" and its contract ranks on "%s", which reads "%s"' % (
+                    where, block["figure"], criterion, RANKED_CRITERIA[criterion]))
+
+
+def speech_problems(speech, mappings, lists, problems):
+    """The shape of "speech", which links an entry of a speech router to the model of Artificial Analysis's speech endpoint it is:
+    an "id" (the slug or the name the endpoint gives) and its "kind", "stt" or "tts"."""
+    if speech is None:
+        return
+    if not isinstance(speech, dict):
+        problems.append('"speech" is not a mapping')
+        return
+    for name, link in speech.items():
+        where = 'the speech link of "%s"' % safe_text(name, 60)
+        if not isinstance(link, dict) or set(link) != {"id", "kind"} or link["kind"] not in SPEECH_KINDS or not isinstance(
+                link["id"], str) or not link["id"].strip() or len(link["id"]) > 120:
+            problems.append('%s is not a mapping of an "id" and a "kind" among: %s' % (where, ", ".join(SPEECH_KINDS)))
 
 
 PLACEMENT_KEYS = ("entry", "rank", "after", "last", "reason", "source")
@@ -5065,6 +5516,9 @@ def mapping_problems(name, mapping, problems):
     if "eci" in mapping and (not isinstance(mapping["eci"], str) or not mapping["eci"].strip()):
         problems.append('%s has an "eci" that is no model name of the capabilities index: a display name, spelt as '
                         "the index has it" % where)
+    if "lmarena" in mapping and (not isinstance(mapping["lmarena"], str) or not mapping["lmarena"].strip()
+                                 or len(mapping["lmarena"]) > LMARENA_MAX_NAME):
+        problems.append('%s has an "lmarena" that is no model name of the leaderboard: its display name, level included' % where)
     if "no_record" in mapping:
         if "slug" in mapping or not isinstance(mapping["no_record"], str) or not mapping["no_record"].strip():
             problems.append('%s has "no_record" and so says why in it, in words, and names no "slug"' % where)
@@ -5182,11 +5636,13 @@ SCORES = ROOT / "docs" / "catalog_scores.json"
 SCORE_SOURCES = (
     ("artificial_analysis_read", ("aa_index", "aa_first_answer_seconds")),
     ("epoch_read", ("epoch_eci", "epoch_code_position")),
+    ("lmarena_read", ("lmarena_rating",)),
+    ("artificial_analysis_speech_read", ("aa_wer_index", "aa_elo")),
 )
 SCORE_KEYS = tuple(key for _, keys in SCORE_SOURCES for key in keys)
 # The widest range each figure can take, a bound and not a judgement: a figure outside it is no figure of its kind.
 SCORE_BOUNDS = {"aa_index": (0, 200), "aa_first_answer_seconds": (0, 3600), "epoch_eci": (0, 1000),
-                "epoch_code_position": (0, 100)}
+                "epoch_code_position": (0, 100), "lmarena_rating": (0, 3000), "aa_wer_index": (0, 100), "aa_elo": (0, 3000)}
 SCORE_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 SCORE_TOP = tuple(read for read, _ in SCORE_SOURCES) + ("entries",)
 # The one optional key: the figure of each router's floor, by router, as the sources gave it that day. It is what the
@@ -5313,12 +5769,14 @@ def code_position_of(mapping, archive):
     return member_quality(mapping, archive)["position"]
 
 
-def catalog_scores(text, contracts, ranking, epoch, previous, today):
+def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None, speech=None):
     """The document of the figures for the template "text": what this run read of each source for each entry the
     contracts map, and, for a source this run did not read (no key, an error, none asked), what the file already
     held of it, with its day. An entry that is no entry of the template is left out whichever source says
-    something of it, which is how a deletion takes its figures with it. Never raises: a source that cannot be
-    turned into figures counts as not read."""
+    something of it, which is how a deletion takes its figures with it. "arena" is the state of LMArena's leaderboard
+    and "speech" that of Artificial Analysis's speech endpoints: an entry's rating is the one of the model its mapping's
+    "lmarena" names, and its speech figure that of the model the "speech" table of the contracts maps it to. Never raises: a
+    source that cannot be turned into figures counts as not read."""
     template, _ = read_template(text)
     names = [entry["name"] for entry in template["active"] if isinstance(entry["name"], str)]
     held = previous.get("entries") if isinstance(previous, dict) and isinstance(previous.get("entries"), dict) else {}
@@ -5340,6 +5798,26 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today):
                                            ("aa_first_answer_seconds", record["first_answer"])):
                             if score_figure(value, key) is not None:
                                 fresh[name][key] = score_figure(value, key)
+                read[source] = today
+                continue
+            if source == "lmarena_read" and (arena or {}).get("status") == "read":
+                for name in names:
+                    mapping = mappings.get(name)
+                    rating = arena_rating(arena, mapping.get("lmarena")) if isinstance(mapping, dict) else None
+                    if score_figure(rating, "lmarena_rating") is not None:
+                        fresh[name]["lmarena_rating"] = score_figure(rating, "lmarena_rating")
+                read[source] = today
+                continue
+            if source == "artificial_analysis_speech_read" and (speech or {}).get("status") == "read":
+                table = contracts.get("speech") if isinstance(contracts, dict) and isinstance(contracts.get("speech"), dict) else {}
+                for name in names:
+                    link = table.get(name)
+                    kind = link.get("kind") if isinstance(link, dict) else None
+                    if kind in SPEECH_KINDS:
+                        value = speech_value(speech, kind, link.get("id"))
+                        key = SPEECH_FIGURES[kind][1]
+                        if score_figure(value, key) is not None:
+                            fresh[name][key] = score_figure(value, key)
                 read[source] = today
                 continue
             if source == "epoch_read" and (epoch or {}).get("status") == "read":
@@ -5402,13 +5880,13 @@ def score_floors(contracts, ranking, epoch, previous):
     return found
 
 
-def scores_text(text, contracts, ranking, epoch, previous, today):
+def scores_text(text, contracts, ranking, epoch, previous, today, arena=None, speech=None):
     """The text of the figures file for the template "text", as it is written, or None when the template cannot be
     read."""
     template, _ = read_template(text)
     if template is None:
         return None
-    return render_scores(catalog_scores(text, contracts, ranking, epoch, previous, today))
+    return render_scores(catalog_scores(text, contracts, ranking, epoch, previous, today, arena, speech))
 
 
 def previous_scores(path):
@@ -7403,6 +7881,19 @@ def render_text(result, config_name):
                      "Analysis, %s" % (len(ranking["models"]), sum(1 for row in rows if row["model"]),
                                        len(rows), RANKING_SITE))
         out.append("%-11s %s" % ("rankings", state))
+    arena = result.get("arena")
+    if arena:
+        out.append("%-11s %s" % ("lmarena", "read, %d model(s); source: LMArena, %s (%s)" % (len(arena["models"]), LMARENA_SITE, "CC BY 4.0")
+                                 if arena["status"] == "read" else "ERROR, not read: %s" % arena.get("error", "")))
+    speech = result.get("speech")
+    if speech:
+        out.append("%-11s %s" % ("speech", "read, %d transcription and %d speech model(s); source: Artificial Analysis"
+                                 % (len(speech["stt"]), len(speech["tts"])) if speech["status"] == "read"
+                                 else "not covered (no key): %s is unset" % RANKING_KEY if speech["status"] == "no key"
+                                 else "ERROR, not read: %s" % speech.get("error", "")))
+    relink = result.get("relink")
+    if relink:
+        out.append("%-11s %d link(s) written, %d doubtful match(es) left to a person" % ("relinking", relink["links"], relink["doubtful"]))
     litellm = result.get("litellm")
     if litellm:
         if litellm["status"] == "error":
@@ -10303,6 +10794,17 @@ def render_sheets_body(result, applied, left, link=None, urls=True):
     return "\n".join(out)
 
 
+def render_links_commit(result, links, title=False):
+    """The commit text for the links written in the router contracts, in English like every commit here."""
+    kinds = ", ".join(sorted({link["key"] for link in links}))
+    head = "Link the entries that have no figure to the models the sources rank\n\n" if title else ""
+    return head + wrapped(
+        "The drift check read the leaderboards on %s and found, for %s that had no link, a model whose name matches only one entry "
+        "and level (%s). Each link is written under the entry in the router contracts and nothing else of the file changes; the "
+        "figures, the order of the cascades and the catalogue follow it, as in every pull request of the drift workflow."
+        % (result["date"], count_phrase(len(links), "entry", "entries"), kinds)) + "\n"
+
+
 def render_sheets_commit(result, applied):
     """The commit that carries the corrected sheets, in English like every commit here."""
     counts = collections.Counter(PROVIDER_LABELS[outcome["provider"]] for outcome in applied)
@@ -10336,16 +10838,18 @@ def sheet_providers(template):
     return sorted(found)
 
 
-def propose_sheets(text, result, link=None):
+def propose_sheets(text, result, link=None, relink=None):
     """{"complete", "changes", "left", "text", "body", "commit"} for the pull request of the sheet corrections.
     "changes" is how many differences the file is rewritten for (SHEETS_LIMIT at most), "left" how many are
     not, each of them marked with its "rewrite" outcome for the summary. "complete" says whether the catalogue of
     every provider whose entries declare a sheet was read: the pull request is closed over "no difference left"
     only then, since a catalogue not read says nothing. Without a readable file, nothing is proposed and nothing
     is complete."""
-    proposal = {"complete": False, "changes": 0, "left": 0}
+    proposal = {"complete": False, "changes": 0, "left": 0, "links": 0}
     if result["unreadable"]:
         return proposal
+    links = relink["links"] if relink else []
+    proposal["links"] = len(links)
     read = {report["name"]: report["status"] == "read" for report in result["providers"]}
     proposal["complete"] = all(read.get(name) for name in result.get("sheet_providers", ()))
     differences = result.get("sheets") or []
@@ -10361,12 +10865,31 @@ def propose_sheets(text, result, link=None):
         body = render_sheets_body(result, applied, left, link)
         if len(body) > BODY_LIMIT:
             body = render_sheets_body(result, applied, left, link, urls=False)
-        proposal.update(text=new_text, body=body, commit=render_sheets_commit(result, applied))
-    result["sheet_proposal"] = {"changes": proposal["changes"], "left": proposal["left"]}
+        commit = render_sheets_commit(result, applied)
+        proposal.update(text=new_text, body=body, commit=commit)
+    if links:
+        section = ["## Rapprochements", "",
+                   "Les entrées ci-dessous n'avaient aucun chiffre ou aucun lien : la veille les a rapprochées d'un modèle qu'une source "
+                   "classe, par un nom qui ne tombe que sur lui (au niveau où l'entrée est appelée), et écrit le lien dans "
+                   ".github/LiteLLM_router_contracts.yaml, sans toucher à rien d'autre de ce fichier. Les figures, l'ordre des "
+                   "cascades et le catalogue qui en découlent sont dans la même pull request. Le classement de LMArena est sous "
+                   "licence CC BY 4.0 (attribution : LMArena).", ""] + links_lines(relink) + [""]
+        if applied:
+            proposal["body"] = proposal["body"].replace("## Vérification", "\n".join(section) + "\n## Vérification", 1)
+            proposal["commit"] = proposal["commit"] + "\n" + render_links_commit(result, links)
+        else:
+            proposal.update(text=new_text, body="\n".join(
+                ["Rapprochements proposés **sans IA** par `.github/workflows/LiteLLM_model_drift.yml`, à l'exécution du %s." % result["date"],
+                 ""] + section + ["## Vérification", "",
+                                  "Le résultat est relu avant d'être poussé : le fichier des contrats doit être celui de `main` à ces lignes "
+                                  "de lien près, et rien d'autre. Une pull request ouverte avec le jeton du workflow ne lance aucun "
+                                  "contrôle : le workflow relance `ansible-ci.yml` et `gitleaks.yml` sur la branche.", "", SHEETS_SIGNATURE]),
+                commit=render_links_commit(result, links, title=True))
+    result["sheet_proposal"] = {"changes": proposal["changes"], "left": proposal["left"], "links": proposal["links"]}
     return proposal
 
 
-def write_sheets(directory, proposal, date, scores=None, ordering=None, routing_text=None):
+def write_sheets(directory, proposal, date, scores=None, ordering=None, routing_text=None, relink=None):
     """"sheets.json" (the date, whether the run is complete, how many values the file is rewritten for and how
     many differences are left), and, when there is something to rewrite, the body, the commit message and the
     file, which the job that writes checks and pushes, and, when "scores" is given (a function of the text of a
@@ -10374,19 +10897,24 @@ def write_sheets(directory, proposal, date, scores=None, ordering=None, routing_
     "write_proposals" writes them for each pull request of additions. A file of an earlier run is removed first."""
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
+    proposed = bool(proposal["changes"] or proposal.get("links"))
     for suffix, key in (("body.md", "body"), ("commit.txt", "commit"), ("template.j2", "text")):
         path = folder / ("sheets_%s" % suffix)
         path.unlink(missing_ok=True)
-        if proposal["changes"]:
+        if proposed:
             path.write_bytes(proposal[key].encode("utf-8"))
+    path = folder / "sheets_contracts.yaml"
+    path.unlink(missing_ok=True)
+    if proposal.get("links") and relink:
+        path.write_bytes(relink["text"].encode("utf-8"))
     path = folder / "sheets_scores.json"
     path.unlink(missing_ok=True)
-    written = scores(proposal["text"]) if scores and proposal["changes"] else None
+    written = scores(proposal["text"]) if scores and proposed else None
     if written is not None:
         path.write_bytes(written.encode("utf-8"))
-    write_ordered(folder, "sheets", ordering, proposal["text"] if proposal["changes"] else None, routing_text, written)
+    write_ordered(folder, "sheets", ordering, proposal["text"] if proposed else None, routing_text, written)
     data = {"date": date, "complete": proposal["complete"], "changes": proposal["changes"],
-            "left": proposal["left"]}
+            "left": proposal["left"], "links": proposal.get("links", 0)}
     (folder / "sheets.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
@@ -10528,9 +11056,19 @@ def main(argv=None, opener=urllib_opener, environment=None):
     # a run that has no section of contracts has no use for it.
     if contracts_file is not None:
         result["epoch"] = read_epoch(opener, today)
+        result["arena"] = read_arena(opener, today)
+        result["speech"] = read_speech(opener, environment, today)
     result["contracts"] = router_contracts(text, result, contracts_file)
     scores = scores_writer(arguments, contracts_file, result, today)
     ordering = order_writer(arguments, contracts_file)
+    # What the relinking would write is worked out on main's files before the deletion rewrites them, and only the pull request of
+    # the sheets carries it: the figures, the order and the catalogue of that pull request are computed from the contracts with it.
+    relink = relink_run(text, contracts_file, arguments, result)
+    if relink and relink["links"]:
+        sheet_scores = scores_writer(arguments, contracts_file, result, today, relink["contracts"])
+        sheet_ordering = order_writer(arguments, contracts_file, relink["contracts"])
+    else:
+        sheet_scores, sheet_ordering = scores, ordering
     if arguments.apply and not result["unreadable"]:
         new_text = apply_to_result(text, result)
         if new_text != text:
@@ -10566,8 +11104,8 @@ def main(argv=None, opener=urllib_opener, environment=None):
     if arguments.sheets:
         # Made on the file as main has it too: a pull request of its own, which only changes values of lines,
         # and which carries the figures of its entries beside its template as the additions do.
-        write_sheets(arguments.sheets, propose_sheets(text, result, run_link()), today, scores, ordering,
-                     ROUTING.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None)
+        write_sheets(arguments.sheets, propose_sheets(text, result, run_link(), relink), today, sheet_scores, sheet_ordering,
+                     ROUTING.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None, relink)
     sys.stdout.write(render_text(result, shown))
     if arguments.coverage:
         Path(arguments.coverage).write_text(
@@ -10601,21 +11139,24 @@ def main(argv=None, opener=urllib_opener, environment=None):
     return exit_status(result)
 
 
-def scores_writer(arguments, contracts_file, result, today):
+def scores_writer(arguments, contracts_file, result, today, contracts=None):
     """A function of the text of a template that returns the figures file for it, or None where there is nothing to
     write them from: no "--scores", no contracts, a model list that could not be read or contracts that are not
     well formed. What the file held before the run is read once, here, since the deletion rewrites it before the
     proposals are made."""
     if not arguments.scores or contracts_file is None or result["unreadable"]:
         return None
-    contracts, problems = load_contracts(contracts_file)
+    problems = []
+    if contracts is None:
+        contracts, problems = load_contracts(contracts_file)
     if problems or not isinstance(contracts, dict):
         return None
     previous = previous_scores(arguments.scores)
-    return lambda body: scores_text(body, contracts, result.get("rankings"), result.get("epoch"), previous, today)
+    return lambda body: scores_text(body, contracts, result.get("rankings"), result.get("epoch"), previous, today,
+                                    result.get("arena"), result.get("speech"))
 
 
-def order_writer(arguments, contracts_file):
+def order_writer(arguments, contracts_file, contracts=None):
     """A function of (the text of a template, the text of docs/ROUTING.md or None, the text of the figures file) that returns
     the first two in the order the rules give ("generate_cascade_order.py": the cascades and the "head" table of the template,
     the rows of the routing document), or None when they cannot be computed: no contracts, or a refusal of the generator
@@ -10630,11 +11171,11 @@ def order_writer(arguments, contracts_file):
         # Imported here: the generator imports this module.
         import generate_cascade_order as generator
         try:
-            contracts, problems = load_contracts(contracts_file)
+            held, problems = (contracts, []) if contracts is not None else load_contracts(contracts_file)
             scores, bad = parse_scores(scores_text)
-            if problems or bad or not isinstance(contracts, dict) or not isinstance(scores, dict):
+            if problems or bad or not isinstance(held, dict) or not isinstance(scores, dict):
                 raise generator.OrderError("the contracts or the figures cannot be read")
-            return generator.outputs(template_text, contracts, scores, routing_text if routing_text is not None else "")
+            return generator.outputs(template_text, held, scores, routing_text if routing_text is not None else "")
         except (generator.OrderError, KeyError, TypeError, ValueError, AttributeError) as error:
             sys.stderr.write("check_LiteLLM_model_drift: the cascades are not put in order: %s\n"
                              % (error if isinstance(error, generator.OrderError) else error.__class__.__name__))

@@ -1120,6 +1120,224 @@ def run_order_guard_selftest():
     return 0
 
 
+
+# ---------------------------------------------------------------------------------------------------
+# The links the daily relinking writes into the router contracts: what a pull request of the sheets may do to them, in both workflows
+# ---------------------------------------------------------------------------------------------------
+
+LINKS_BEGIN, LINKS_END = "// BEGIN links guard", "// END links guard"
+LINKS_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const { linksProblem } = new Function(input.guard + '\nreturn { linksProblem };')();
+process.stdout.write(JSON.stringify(input.cases.map((c) => {
+  const found = linksProblem(c.base, c.head, new Set(c.names), c.cap);
+  return { problem: found.problem ?? null, added: found.added ?? null };
+})));
+"""
+
+
+def load_links_guard():
+    """The block of the step that pushes, after checking that the step asks it of the contracts the other job hands over, on the
+    contracts of main, with the entries of the template it pushes and the cap."""
+    _, step = step_document()
+    script = step["with"]["script"]
+    if script.count(LINKS_BEGIN) != 1 or script.count(LINKS_END) != 1:
+        raise SystemExit("the step's script must hold the markers %r and %r once each" % (LINKS_BEGIN, LINKS_END))
+    if not re.search(r"linksProblem\(contractsBase, sheetContracts, companionNames\(content\), SHEETS_MAX_LINKS\);", script):
+        raise SystemExit("the step does not ask the links guard of the contracts it hands over, on the contracts of main, with the entries of "
+                         "the template and the cap")
+    return script.split(LINKS_BEGIN, 1)[1].split(LINKS_END, 1)[0]
+
+
+def load_gate_links_guard():
+    """The same block, as the gate holds it, after checking that the gate asks it of the contracts of a pull request of the sheets."""
+    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
+    if script.count(LINKS_BEGIN) != 1 or script.count(LINKS_END) != 1:
+        raise SystemExit("the gate's script must hold the markers %r and %r once each" % (LINKS_BEGIN, LINKS_END))
+    if not re.search(r"linksProblem\(baseText, headText, companionNames\(headTemplate\), Number\(process\.env\.SHEETS_MAX_LINKS\)\);", script):
+        raise SystemExit("the gate does not ask the links guard of the contracts of a pull request of the sheets, with the entries of its "
+                         "template and the cap")
+    return script.split(LINKS_BEGIN, 1)[1].split(LINKS_END, 1)[0]
+
+
+def links_guards(publish=None, gate=None):
+    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    publish = load_links_guard() if publish is None else publish
+    gate = load_gate_links_guard() if gate is None else gate
+    if publish != gate:
+        mine, theirs = publish.split("\n"), gate.split("\n")
+        at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
+        raise SystemExit("the links guard of %s is not the one of %s, character for character (the first difference is on its line %d): "
+                         "change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
+    return [("the job that writes", publish), ("the gate", gate)]
+
+
+def links_scenarios():
+    """[(name, case, expected)] on the real contracts: the writer's own output is what the guard must accept, and each refusal is one
+    thing wrong with it."""
+    drift = load_module("check_LiteLLM_model_drift", DRIFT_SCRIPT)
+    base = CONTRACTS_FILE.read_text(encoding="utf-8")
+    real = TEMPLATE.read_text(encoding="utf-8")
+    names = sorted(set(re.findall(r"^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$", real, re.M)))
+    row = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", base, re.M)
+               if "\n    lmarena:" not in match.group(0) and "\n    eci:" not in match.group(0) and "no_record" not in match.group(0)
+               and match.group(1) in names)
+    fixed = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", base, re.M)
+                 if 'no_record: "A router that picks' in match.group(0) and match.group(1) in names)
+    fresh = "a-new-entry"
+    other = next(name for name in names if re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) and name != row)
+    out = []
+
+    def case(name, head, expected, cap=80, known=names, base_text=base):
+        out.append((name, {"base": base_text, "head": head, "names": list(known) + [fresh], "cap": cap}, expected))
+
+    def written(*links):
+        return drift.apply_links(base, list(links), "2026-12-02")[0]
+
+    def last(text, old, new):
+        at = text.rindex(old)
+        return text[:at] + new + text[at + len(old):]
+
+    lm = {"entry": row, "key": "lmarena", "value": "Some Model (High)"}
+    case("a link of LMArena under an existing row", written(lm), None)
+    case("two links under the same row", written(lm, {"entry": row, "key": "eci", "value": "Some Model"}), None)
+    case("a new row at the end of the models", written({"entry": fresh, "key": "lmarena", "value": "Some Model"}), None)
+    case("a link of speech at the end of its section", written({"entry": row, "key": "speech", "kind": "stt", "value": "whisper-large-v3"}), None)
+    case("several links of every kind together", written(lm, {"entry": fresh, "key": "eci", "value": "Other"},
+                                                       {"entry": other, "key": "speech", "kind": "tts", "value": "x"}), None)
+    case("nothing written", base, "writes no link")
+    case("more links than the cap", written(lm, {"entry": other, "key": "speech", "kind": "tts", "value": "x"}), "more than 1 links", cap=1)
+    case("a line of the contracts changed beside a link", written(lm).replace("index_version: 5", "index_version: 6", 1), "neither a line of the base")
+    case("a line of the contracts removed beside a link", written(lm).replace("status: validated\n", "", 1), "neither a line of the base")
+    case("a link twice in a row", written(lm).replace("    lmarena: \"Some Model (High)\"\n", "    lmarena: \"Some Model (High)\"\n    lmarena: \"Other\"\n", 1),
+         "has a lmarena already")
+    linked_once = written(lm)
+    case("a link in a row that has one already", linked_once.replace("\n  %s:\n" % row, "\n  %s:\n    lmarena: \"Other\"\n" % row, 1),
+         "has a lmarena already", base_text=linked_once)
+    case("a link in a row that says why no record describes it", written(lm).replace("    lmarena: \"Some Model (High)\"\n", "", 1).replace(
+        "\n  %s:\n" % fixed, "\n  %s:\n    lmarena: \"Some Model\"\n" % fixed, 1), "says why no record describes it")
+    case("a link with a brace in its name", written(lm).replace("Some Model (High)", "Some {{ Model", 1), "neither a line of the base")
+    case("a link with a quote in its name", written(lm).replace("Some Model (High)", 'Some " Model', 1), "neither a line of the base")
+    case("a link with a name that is too long", written({"entry": row, "key": "lmarena", "value": "x" * 90}), "neither a line of the base")
+    case("a link that is no kind of link", written(lm).replace("    lmarena:", "    slug:", 1), "neither a line of the base")
+    case("a link not under the header of its row", base.replace("    level_source:", "    lmarena: \"Some Model\"\n    level_source:", 1),
+         "neither a line of the base")
+    case("a new row for an entry the template has not", written({"entry": fresh, "key": "lmarena", "value": "Some Model"}).replace(fresh, "x-ghost"),
+         "neither a line of the base")
+    added_row = written({"entry": fresh, "key": "lmarena", "value": "Some Model"})
+    case("a new row with a tools line that is not the writer's", last(added_row, '{support: "unknown"', '{support: "yes"'),
+         "neither a line of the base")
+    case("a new row whose no_record does not say it was linked", last(added_row, "Linked by the daily relinking on", "Anything on"),
+         "neither a line of the base")
+    case("a new row for an entry that has one already", written({"entry": row, "key": "lmarena", "value": "Some Model"}).replace(
+        "\n  %s:\n    lmarena" % row, "\n  %s:\n    x" % row, 1) if False else last(
+            added_row, "  %s:\n" % fresh, "  %s:\n" % row), "neither a line of the base")
+    case("the end of the contracts cut short", "\n".join(written(lm).split("\n")[:-4]), "of the contracts is changed, moved or missing")
+    case("a speech link of an entry the template has not", written({"entry": "x-ghost", "key": "speech", "kind": "stt", "value": "x"}),
+         "neither a line of the base")
+    case("a speech link at the end of the placements", base.replace("\nmodels:\n", "\n  %s: {id: \"x\", kind: stt}\nmodels:\n" % row, 1),
+         "neither a line of the base")
+    case("a new row in the middle of the models", base.replace("\n  %s:\n" % row, "\n  %s:\n    no_record: \"Linked by the daily relinking on 2026-12-02: no Artificial "
+                                                            "Analysis record is matched yet\"\n    lmarena: \"Some Model\"\n    tools: %s\n  %s:\n" % (
+                                                                fresh, drift.RELINK_TOOLS, row), 1), "neither a line of the base")
+    case("a speech link outside the speech section", base.replace("\nplacements:\n", "\nplacements:\n  %s: {id: \"x\", kind: stt}\n" % row, 1),
+         "neither a line of the base")
+    case("a speech link for an entry twice", written({"entry": row, "key": "speech", "kind": "stt", "value": "x"}).replace(
+        "  %s: {id: \"x\", kind: stt}\n" % row, "  %s: {id: \"x\", kind: stt}\n  %s: {id: \"y\", kind: stt}\n" % (row, row), 1), "written twice")
+    case("a speech link of a kind that is none", written({"entry": row, "key": "speech", "kind": "stt", "value": "x"}).replace(
+        "kind: stt", "kind: evil", 1), "neither a line of the base")
+    case("a carriage return", written(lm).replace("\n", "\r\n", 1), "carriage return")
+    return out
+
+
+def play_links_guard(guard, cases):
+    results = node(LINKS_HARNESS, {"guard": guard, "cases": [case for _, case, _ in cases]})
+    if len(results) != len(cases):
+        raise SystemExit("node answered %d links scenario(s) out of %d." % (len(results), len(cases)))
+    return results
+
+
+def links_guard_wrong(guard=None):
+    guard = load_links_guard() if guard is None else guard
+    cases = links_scenarios()
+    wrong = []
+    for (name, _, expected), got in zip(cases, play_links_guard(guard, cases)):
+        if expected is None and got["problem"] is not None:
+            wrong.append((name, "refused: %s" % got["problem"]))
+        elif expected is not None and (got["problem"] is None or expected not in got["problem"]):
+            wrong.append((name, "accepted" if got["problem"] is None else "refused for another reason: %s" % got["problem"]))
+    return wrong, len(cases)
+
+
+# What breaks in the links guard, one at a time: (what it stops doing, the text of the function, its replacement).
+LINKS_GUARD_MUTATIONS = [
+    ("refuse a line of the base that is changed or missing", "if (at !== before.length) return fail('a line of the contracts is changed, moved or missing');",
+     ""),
+    ("refuse a line that is no link", "return fail(`line ${index + 1} is neither a line of the base nor a link the writer gives: ${line.slice(0, 120)}`);",
+     "index += 1; continue;"),
+    ("refuse a link twice in a row", "if (own.some((each) => each.startsWith(`    ${key[1]}:`)) || rowKeys.has(key[1])) return fail(`the row of ${row} has a ${key[1]} already`);",
+     ""),
+    ("refuse a link in a row that says why no record describes it",
+     "if (no !== undefined && !LINK_LINKABLE.test(no)) return fail(`the row of ${row} says why no record describes it and is not linked`);", ""),
+    ("ask that a link stand right under its row", "if (key && section === 'models' && row !== null && underHeader) {", "if (key && section === 'models' && row !== null) {"),
+    ("ask that a new row stand at the end of the models", "restBlank(at) && names.has(header[1])", "names.has(header[1])"),
+    ("ask that a new row be of an entry of the template", "restBlank(at) && names.has(header[1])", "restBlank(at)"),
+    ("ask that a new row be an entry that has none", "!rowsOf.has(header[1]) &&", ""),
+    ("ask that a new row be the writer's four lines", "after[index + 3] === LINK_TOOLS", "true"),
+    ("ask that the no_record of a new row say it was linked", "LINK_NO_RECORD.test(after[index + 1] ?? '')", "true"),
+    ("ask that a speech link stand in the speech section", "if (speech && section === 'speech' && names.has(speech[1])", "if (speech && names.has(speech[1])"),
+    ("ask that a speech link be of an entry of the template", "section === 'speech' && names.has(speech[1])", "section === 'speech'"),
+    ("refuse a speech link twice", "if (speechOf.has(speech[1])) return fail(`the speech link of ${speech[1]} is written twice`);", ""),
+    ("refuse a name with a brace", "const LINK_NAME = '[A-Za-z0-9][A-Za-z0-9 .,:+()/_-]{0,79}';",
+     "const LINK_NAME = '[A-Za-z0-9][A-Za-z0-9 .,:+(){}/_-]{0,79}';"),
+    ("bound the links", "if (added > cap) return fail(`it writes more than ${cap} links`);", ""),
+    ("refuse a pull request with no link", "if (added === 0) return fail('it writes no link');", ""),
+    ("refuse a carriage return", "if (baseText.includes('\\r') || headText.includes('\\r')) return fail('a contracts file holds a carriage return');", ""),
+]
+
+
+def run_links_guard_selftest():
+    guards = links_guards()
+    for where, guard in guards:
+        wrong, _ = links_guard_wrong(guard)
+        if wrong:
+            print("the links guard of %s fails its own scenarios before anything is broken:" % where)
+            for name, why in wrong:
+                print("  %s: %s" % (name, why))
+            return 1
+    failures = 0
+    for where, guard in guards:
+        for label, old, new in LINKS_GUARD_MUTATIONS:
+            if guard.count(old) != 1:
+                failures += 1
+                print("selftest: the text of the links guard of %s that should %s has moved: %r" % (where, label, old))
+                continue
+            try:
+                noticed = bool(links_guard_wrong(guard.replace(old, new, 1))[0])
+            except SystemExit as error:
+                failures += 1
+                print("selftest: breaking the links guard of %s that should %s left a script that does not run: %s" % (where, label, str(error)[:200]))
+                continue
+            if noticed:
+                print("selftest: ok -- some scenario notices a links guard that stops, in %s: %s" % (where, label))
+            else:
+                failures += 1
+                print("selftest: FAILED -- no scenario notices a links guard that stops, in %s: %s" % (where, label))
+    for where, guard in guards:
+        try:
+            links_guards(guard + " ", guard)
+        except SystemExit:
+            print("selftest: ok -- a pair of links guards that differs is refused (%s changed)" % where)
+        else:
+            failures += 1
+            print("selftest: FAILED -- a pair of links guards that differs is accepted")
+    if failures:
+        return 1
+    print("check_drift_publish_guard selftest: the links guard, in both workflows, as expected, %d broken guard(s) noticed in each."
+          % len(LINKS_GUARD_MUTATIONS))
+    return 0
+
 # ---------------------------------------------------------------------------------------------------
 # The additions: the builder of the template, and the step's handling of the two pull requests
 # ---------------------------------------------------------------------------------------------------
@@ -1884,7 +2102,7 @@ def step_scenarios(real, drift, folder):
         # catalogue read. "sheets" False hands over no file at all, a dict is the file's content.
         (where / "sheets").mkdir()
         if sheets is not False:
-            state = {"date": date, "complete": True, "changes": 0, "left": 0}
+            state = {"date": date, "complete": True, "changes": 0, "left": 0, "links": 0}
             state.update(sheets or {})
             (where / "sheets" / "sheets.json").write_text(json.dumps(state), encoding="utf-8")
         for name_of, text in (sheet_files or {}).items():
@@ -2442,7 +2660,7 @@ def step_scenarios(real, drift, folder):
     corrected = real.replace(window, "      max_input_tokens: 262144\n", 1)
     older = real.replace(window, "      max_input_tokens: 524288\n", 1)
     sheet_body = "Corrections.\n\n| Entrée | Champ |\n"
-    one_change = {"complete": True, "changes": 1, "left": 0}
+    one_change = {"complete": True, "changes": 1, "left": 0, "links": 0}
     sheet_files = {"sheets_template.j2": corrected, "sheets_catalog.md": sheet_catalog, "sheets_scores.json": sheet_figures,
                    "sheets_body.md": sheet_body, "sheets_commit.txt": "Correct\n"}
 
@@ -2620,8 +2838,47 @@ def step_scenarios(real, drift, folder):
                  (not calls(r, "git.createCommit") and not pushed(r, sheet_branch), "the person's branch was overwritten"),
                  (any("delete the branch" in failure for failure in r["failures"]), "it did not fail to say so")),
              parts=empty_parts, sheets=one_change, sheet_files=sheet_files, refs=sheet_refs(older, "Somebody"))
+    # The links the daily relinking writes into the router contracts ride in this pull request: the contracts the other job hands over
+    # are pushed only when they are main's with nothing but links written in.
+    contracts_now = CONTRACTS_FILE.read_text(encoding="utf-8")
+    linkable = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", contracts_now, re.M)
+                    if "\n    lmarena:" not in match.group(0) and "no_record" not in match.group(0)
+                    and "- model_name: %s\n" % match.group(1) in real)
+    linked = contracts_now.replace("\n  %s:\n" % linkable, '\n  %s:\n    lmarena: "Some Model"\n' % linkable, 1)
+    link_state = {"complete": True, "changes": 0, "left": 0, "links": 1}
+    link_files = dict(sheet_files, **{"sheets_template.j2": real, "sheets_contracts.yaml": linked})
+    scenario("the sheet corrections: links alone, in the contracts, are pushed with the template, its catalogue and its figures",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [real, sheet_catalog, sheet_figures, linked], "it pushed another text than the four files"),
+                 ([[entry["path"] for entry in args["tree"]] for args in calls(r, "git.createTree")] == [files_of_a_commit + [CONTRACTS_PATH]],
+                  "the commit does not hold the contracts beside the other three"),
+                 ([args["draft"] for args in created(r, sheet_branch)] == [False], "it was not opened ready for review")),
+             parts=empty_parts, sheets=link_state, sheet_files=link_files)
+    for why, text, needle in (
+            ("a line of the contracts changed", linked.replace("index_version: 5", "index_version: 6", 1), "is neither a line of the base"),
+            ("the last line of the contracts removed", "\n".join(linked.rstrip("\n").split("\n")[:-1]) + "\n", "is neither a line of the base"),
+            ("the end of the contracts cut short", linked.rstrip("\n").rsplit("\n", 1)[0], "of the contracts is changed, moved or missing"),
+            ("a line of the contracts removed", linked.replace("status: validated\n", "", 1), "is neither a line of the base"),
+            ("a link with a brace in its name", linked.replace('"Some Model"', '"Some {{ Model"', 1), "is neither a line of the base"),
+            ("a link in a row that says why no record describes it",
+             contracts_now.replace('\n  openrouter-auto-free:\n', '\n  openrouter-auto-free:\n    lmarena: "Some Model"\n', 1),
+             "says why no record describes it"),
+            ("nothing but the contracts of main", contracts_now, "writes no link")):
+        scenario("the sheet corrections: contracts with %s are not pushed" % why,
+                 lambda r, needle=needle: first(
+                     (not calls(r, "git.createCommit") and not created(r, sheet_branch), "it was pushed"),
+                     (any("nothing is pushed" in failure and needle in failure for failure in r["failures"]),
+                      "it did not fail for the right reason: %s" % r["failures"][:1])),
+                 parts=empty_parts, sheets=link_state, sheet_files=dict(link_files, **{"sheets_contracts.yaml": text}))
+    scenario("the sheet corrections: links announced and no contracts handed over: nothing is pushed",
+             lambda r: first((not calls(r, "git.createCommit"), "something was pushed"),
+                             (any("without the files that go with them" in failure for failure in r["failures"]), "it did not fail")),
+             parts=empty_parts, sheets=link_state, sheet_files={name: text for name, text in link_files.items()
+                                                                if name != "sheets_contracts.yaml"})
     for shape, state in (("a coverage that is no boolean", {"complete": "yes"}),
                          ("a count that is negative", {"changes": -1}),
+                         ("a count of links that is negative", {"links": -1}),
                          ("a count that is no number", {"left": "2"}),
                          ("a date that is no date", {"date": "yesterday"}),
                          ("a status of nothing at all", None)):
@@ -4155,7 +4412,7 @@ def main(argv):
         return 1
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
-                or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
+                or run_links_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest]", file=sys.stderr)
         return 2
@@ -4191,6 +4448,14 @@ def main(argv):
                 print("  %s: %s" % (name, why))
             return 1
         print("Order guard of %s: %d scenario(s) judged as expected." % (where, played))
+    for where, guard in links_guards():
+        wrong, played = links_guard_wrong(guard)
+        if wrong:
+            print("%d of %d scenario(s) of the links guard of %s went the wrong way:\n" % (len(wrong), played, where))
+            for name, why in wrong:
+                print("  %s: %s" % (name, why))
+            return 1
+        print("Links guard of %s: %d scenario(s) judged as expected." % (where, played))
     wrong, played = additions_guard_wrong()
     if wrong:
         print("%d scenario(s) of the additions guard of %s went the wrong way:\n" % (len(wrong), GATE_WORKFLOW.name))

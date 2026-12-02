@@ -112,6 +112,8 @@ ALLOWED_HOSTS = {
     "tbench.ai": "an independent coding-agent leaderboard, cited in a comment",
     "artificialanalysis.ai": "Artificial Analysis's free ranking API, read by check_LiteLLM_model_drift.py when its key is set, and the source its terms ask the report to cite",
     "epoch.ai": "Epoch AI's benchmark data, the source of code quality in the router contracts, read by check_LiteLLM_model_drift.py (CC BY 4.0, to be cited)",
+    "datasets-server.huggingface.co": "Hugging Face's JSON API for datasets, through which check_LiteLLM_model_drift.py reads LMArena's text leaderboard, with no key and no page read",
+    "lmarena.ai": "LMArena's site, cited as the source of the leaderboard check_LiteLLM_model_drift.py reads (CC BY 4.0, to be cited)",
     "developers.cloudflare.com": "Cloudflare's own Workers AI pricing, limits, data usage and model pages, cited in the providers registry (docs/PROVIDERS.md) and in the comments of the model list",
     "www.cloudflare.com": "Cloudflare's own terms of service page, cited in the providers registry (docs/PROVIDERS.md) and in the comments of the role's variables and of the model list",
     "docs.z.ai": "Z AI's own pricing, model, introduction and terms of use pages, cited in the providers registry (docs/PROVIDERS.md) and in the comments of the role's variables and of the model list",

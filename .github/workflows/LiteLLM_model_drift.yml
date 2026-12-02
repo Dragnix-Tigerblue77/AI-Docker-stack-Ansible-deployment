@@ -19,8 +19,16 @@ name: LiteLLM model drift
 # create and approve pull requests" included: while it is off, and no GitHub App writes the pull
 # requests (below), the step that opens them fails and names it.
 #
+# The sources of the figures are read by the "read" job alone and treated as untrusted data: Artificial Analysis (the ranking and its
+# speech endpoints, with the key), Epoch AI's archive, and LMArena's text leaderboard (Hugging Face's JSON API, no key, CC BY 4.0, with
+# the attribution the files that show a figure give). Each router is ranked on one figure, its sources taken by priority and never
+# averaged (the "ranked_by" of the router contracts). The same job also looks again, every day, for a link for each entry that has
+# none: a name that matches only one model at the level of the entry is written into the router contracts in the pull request of the
+# sheet corrections, beside the figures, the order and the catalogue that follow it, and the gate merges it under its "links guard",
+# held equal to the copy of this workflow by "check_drift_publish_guard.py". A match that is not certain is only reported.
+#
 # Every pull request carries, in the same commit as its template, the catalogue of what the gateway
-# serves, "docs/CATALOG.md", and the file of the Artificial Analysis and Epoch AI figures it shows,
+# serves, "docs/CATALOG.md", and the file of the Artificial Analysis, Epoch AI and LMArena figures it shows,
 # "docs/catalog_scores.json". The catalogue is generated from the template, the router contracts and
 # those figures, and a copy that is not what they produce is refused by the check every pull request
 # runs, so a template changed alone would be red. The figures are the one thing the CI cannot read:
@@ -873,9 +881,15 @@ jobs:
               if [ -f "$1/$2_template_ordered.j2" ]; then
                 template="$1/$2_template_ordered.j2"
               fi
+              # With the contracts the pull request hands over, where it hands some over: the links it writes show in the catalogue.
+              contracts=.github/LiteLLM_router_contracts.yaml
+              if [ -f "$1/$2_contracts.yaml" ]; then
+                contracts="$1/$2_contracts.yaml"
+              fi
               python3 .github/scripts/generate_catalog.py \
                 --template "$template" \
                 --scores "$1/$2_scores.json" \
+                --contracts "$contracts" \
                 --output "$1/$2_catalog.md" || rm -f "$1/$2_catalog.md"
             fi
           }
@@ -1638,6 +1652,100 @@ jobs:
               return { rebuilt: text, moved: text !== newText };
             };
             // END order guard
+            // BEGIN links guard
+            // What the pull request of the sheet corrections may do to the router contracts: write the links the daily relinking
+            // finds, and nothing else. Read in the whole files, base and head: every line of the base is in the head, in its
+            // order, and every line the head adds is one of three shapes the writer ("apply_links") gives it, where it gives it.
+            // An "lmarena" or an "eci" line right under the header of a row of "models" that the base has, once, and not in a row
+            // whose "no_record" says why no record can describe the entry (a router that picks a model per request, a route); a
+            // new row, at the end of "models", of exactly four lines (its header, a "no_record" that says it was linked, one such
+            // link, the tools "unknown") for an entry the head's template has and "models" had no row for; and a line of
+            // "speech" at the end of its section, of an entry of the template, an id and a kind. A name or an id is plain words:
+            // no brace, no hash, no backslash, no quote, a bounded length. At most "cap" lines, at least one. Returns { problem }
+            // or { added }. The same block stands in the gate, which asks it of a pull request, and in LiteLLM_model_drift.yml, which
+            // asks it of what it was handed before it pushes: neither can load a file of the repository, so each holds its copy,
+            // and "check_drift_publish_guard.py" plays both on the same cases and refuses a pair that differs. Keep the markers.
+            const LINK_NAME = '[A-Za-z0-9][A-Za-z0-9 .,:+()/_-]{0,79}';
+            const LINK_KEY = new RegExp(`^    (lmarena|eci): "(${LINK_NAME})"$`);
+            const LINK_ROW = /^  ([a-z0-9]+(?:-[a-z0-9]+)*):$/;
+            const LINK_NO_RECORD = /^    no_record: "Linked by the daily relinking on [0-9]{4}-[0-9]{2}-[0-9]{2}: no Artificial Analysis record is matched yet"$/;
+            const LINK_TOOLS = '    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}';
+            const LINK_SPEECH = new RegExp(`^  ([a-z0-9]+(?:-[a-z0-9]+)*): \\{id: "(${LINK_NAME})", kind: (stt|tts)\\}$`);
+            const LINK_LINKABLE = /^    no_record: "(?:Artificial Analysis lists no .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}|No Artificial Analysis record was matched to .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}|Linked by the daily relinking.*)"$/;
+            const linksProblem = (baseText, headText, names, cap) => {
+              const fail = (problem) => ({ problem });
+              if (typeof baseText !== 'string' || typeof headText !== 'string') return fail('a contracts file is no text');
+              if (baseText.includes('\r') || headText.includes('\r')) return fail('a contracts file holds a carriage return');
+              if (!(names instanceof Set) || !Number.isInteger(cap) || cap < 1) return fail('the entries or the cap are not given');
+              const before = baseText.split('\n');
+              const after = headText.split('\n');
+              const rowsOf = new Map();
+              const speechOf = new Set();
+              let section = null;
+              let current = null;
+              for (const line of before) {
+                const top = /^([a-z_]+):/.exec(line);
+                if (top) { section = top[1]; current = null; continue; }
+                const linked = section === 'speech' ? /^  ([a-z0-9]+(?:-[a-z0-9]+)*):/.exec(line) : null;
+                if (linked) speechOf.add(linked[1]);
+                const row = section === 'models' ? LINK_ROW.exec(line) : null;
+                if (row) { current = row[1]; rowsOf.set(current, []); continue; }
+                if (current !== null && line.startsWith('    ')) rowsOf.get(current).push(line);
+              }
+              let at = 0;
+              let index = 0;
+              let added = 0;
+              section = null;
+              let row = null;
+              let underHeader = false;
+              let rowKeys = new Set();
+              const restBlank = (from) => before.slice(from).every((line) => line.trim() === '');
+              while (index < after.length) {
+                const line = after[index];
+                if (at < before.length && line === before[at]) {
+                  const top = /^([a-z_]+):/.exec(line);
+                  if (top) { section = top[1]; row = null; underHeader = false; }
+                  else if (section === 'models' && LINK_ROW.test(line)) { row = LINK_ROW.exec(line)[1]; underHeader = true; rowKeys = new Set(); }
+                  else underHeader = false;
+                  at += 1;
+                  index += 1;
+                  continue;
+                }
+                const key = LINK_KEY.exec(line);
+                if (key && section === 'models' && row !== null && underHeader) {
+                  const own = rowsOf.get(row) ?? [];
+                  const no = own.find((each) => each.startsWith('    no_record:'));
+                  if (own.some((each) => each.startsWith(`    ${key[1]}:`)) || rowKeys.has(key[1])) return fail(`the row of ${row} has a ${key[1]} already`);
+                  rowKeys.add(key[1]);
+                  if (no !== undefined && !LINK_LINKABLE.test(no)) return fail(`the row of ${row} says why no record describes it and is not linked`);
+                  added += 1;
+                  index += 1;
+                  continue;
+                }
+                const speech = LINK_SPEECH.exec(line);
+                if (speech && section === 'speech' && names.has(speech[1]) && (at >= before.length || !before[at].startsWith('  ') || before[at].trim() === '')) {
+                  if (speechOf.has(speech[1])) return fail(`the speech link of ${speech[1]} is written twice`);
+                  speechOf.add(speech[1]);
+                  added += 1;
+                  index += 1;
+                  continue;
+                }
+                const header = LINK_ROW.exec(line);
+                if (header && section === 'models' && restBlank(at) && names.has(header[1]) && !rowsOf.has(header[1]) &&
+                    LINK_NO_RECORD.test(after[index + 1] ?? '') && LINK_KEY.test(after[index + 2] ?? '') && after[index + 3] === LINK_TOOLS) {
+                  if (after.slice(0, index).some((each) => each === line)) return fail(`the row of ${header[1]} is written twice`);
+                  added += 1;
+                  index += 4;
+                  continue;
+                }
+                return fail(`line ${index + 1} is neither a line of the base nor a link the writer gives: ${line.slice(0, 120)}`);
+              }
+              if (at !== before.length) return fail('a line of the contracts is changed, moved or missing');
+              if (added === 0) return fail('it writes no link');
+              if (added > cap) return fail(`it writes more than ${cap} links`);
+              return { added };
+            };
+            // END links guard
 
             // Why the catalogue the other job generated may not be pushed, or null. What it says is the
             // generator's, and the check that runs on the pull request holds it to what the template, the
@@ -2652,6 +2760,8 @@ jobs:
             // of sheet lines changed. The template it carries is the one the other job wrote, pushed
             // only when it is main's with the value of sheet lines written again.
             const SHEETS_TITLE = 'Corriger dans la liste LiteLLM les fiches des modèles qui diffèrent du catalogue de leur fournisseur';
+            // The most links one pull request carries and still merges itself, as the gate holds it.
+            const SHEETS_MAX_LINKS = 80;
             const sheetCorrections = async () => {
               const sheetBranch = process.env.SHEETS_BRANCH;
               const folder = process.env.SHEETS;
@@ -2669,14 +2779,16 @@ jobs:
               }
               const whole = (value) => Number.isInteger(value) && value >= 0 && value <= 100000;
               if (sheets === null || typeof sheets !== 'object' || Array.isArray(sheets) || typeof sheets.date !== 'string' ||
-                  !ADDITION_DATE.test(sheets.date) || typeof sheets.complete !== 'boolean' || !whole(sheets.changes) || !whole(sheets.left)) {
+                  !ADDITION_DATE.test(sheets.date) || typeof sheets.complete !== 'boolean' || !whole(sheets.changes) || !whole(sheets.left) ||
+                  !whole(sheets.links)) {
                 core.setFailed(`The sheet corrections are refused, and nothing is pushed for ${sheetBranch}: they are not of the expected shape.`);
                 return;
               }
 
               const existing = await openPullRequest(sheetBranch);
-              if (sheets.changes === 0 && !existing) {
-                core.notice(`No sheet to correct, and no pull request open on ${sheetBranch}.`);
+              const nothing = sheets.changes === 0 && sheets.links === 0;
+              if (nothing && !existing) {
+                core.notice(`No sheet to correct and no entry to link, and no pull request open on ${sheetBranch}.`);
                 return;
               }
               // A person's commit means somebody is deciding, as on the additions' branches.
@@ -2690,7 +2802,7 @@ jobs:
                 return;
               }
 
-              if (sheets.changes === 0) {
+              if (nothing) {
                 // A catalogue not read says nothing of its sheets, a difference left to a person is still
                 // there, and a report whose issue step failed is one nobody trusted.
                 if (status === '2' || !sheets.complete || sheets.left !== 0 || process.env.ISSUE_OUTCOME !== 'success') {
@@ -2719,9 +2831,11 @@ jobs:
               let content;
               let sheetCatalog;
               let sheetScores;
+              let sheetContracts = null;
               let body;
               let message;
               try {
+                if (sheets.links > 0) sheetContracts = fs.readFileSync(`${folder}/sheets_contracts.yaml`, 'utf8');
                 content = fs.readFileSync(`${folder}/sheets_template.j2`, 'utf8');
                 sheetCatalog = fs.readFileSync(`${folder}/sheets_catalog.md`, 'utf8');
                 sheetScores = fs.readFileSync(`${folder}/sheets_scores.json`, 'utf8');
@@ -2756,6 +2870,18 @@ jobs:
               // template with nothing moved but the order of the cascades (see "orderProblem" above), and the routing
               // document with it when it is the one on main with nothing moved but its rows.
               const pushed = [[template, content], [catalog, sheetCatalog], [scores, sheetScores]];
+              // The links the relinking found go into the router contracts, which the job that made them handed over whole: pushed
+              // only when it is main's file with nothing but links written in (see "linksProblem" above).
+              if (sheetContracts !== null) {
+                const contractsBase = await templateAt(base, contracts);
+                const written = contractsBase === null ? { problem: 'the contracts on main cannot be read' }
+                  : linksProblem(contractsBase, sheetContracts, companionNames(content), SHEETS_MAX_LINKS);
+                if (written.problem) {
+                  core.setFailed(`The router contracts handed over for ${sheetBranch} are not main's with nothing but links written in, and nothing is pushed: ${written.problem}.`);
+                  return;
+                }
+                pushed.push([contracts, sheetContracts]);
+              }
               if (fs.existsSync(`${folder}/sheets_template_ordered.j2`)) {
                 const text = fs.readFileSync(`${folder}/sheets_template_ordered.j2`, 'utf8');
                 const moved = orderProblem(baseText, text, false);
