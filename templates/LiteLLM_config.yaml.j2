@@ -1068,7 +1068,6 @@ model_list:
       rpd: 1000
       tpd: 200000
 
-
   # Prompt-injection and jailbreak classifiers, in no cascade and behind no alias, each taken on the rule that every lasting free tier is
   # taken, whether or not a client uses its kind. "console.groq.com/docs/rate-limits" (read 2026-11-30) lists them in the table of the Free
   # plan, which is what the figures below are: 30 requests and 15,000 tokens a minute, 14,400 requests and 500,000 tokens a day for each of the
@@ -1415,7 +1414,6 @@ model_list:
     litellm_params:
       model: openrouter/recursive/flint-v1.0:free
       litellm_credential_name: "openrouter"
-
 
   # Served, but not routed to: LiteLLM cannot call it. "openrouter.ai/api/v1/models" (read 2026-11-29) lists
   # "nvidia/nemotron-3.5-rerank-8b:free" with a price of 0 for prompt and completion and no "expiration_date", and OpenRouter
@@ -3139,7 +3137,6 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
-
 
   # An embedding model, in no cascade and behind no alias, reached by its own name alone, for the reason given at
   # "gemini-embedding-2" above, and a reranker, a member of "Auto-Rerank" and still reached by its own name. Both are on AxForge's public catalogue ("api.axforge.ai/v1/public/models",

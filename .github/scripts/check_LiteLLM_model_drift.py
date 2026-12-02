@@ -5126,6 +5126,19 @@ def absent_names(contracts, template):
     return found
 
 
+def repeated_blank_lines(text):
+    """The line numbers where a run of two or more blank lines starts. The template reads
+    nothing from them, and a deletion or an addition that has to leave one blank line between two
+    blocks cannot tell a wanted gap from a doubled one, so CI refuses them rather than a person
+    correcting each in review."""
+    found, run = [], 0
+    for number, line in enumerate(text.splitlines(), 1):
+        run = run + 1 if not line.strip() else 0
+        if run == 2:
+            found.append(number - 1)
+    return found
+
+
 def offline_contract_notices(text, path):
     """One line per stale name of the contracts file at "path" against the template in "text", for
     the plain run to print: an information, never a failure. None while the file has a problem."""
@@ -6111,10 +6124,19 @@ def read_layout(text, template, for_deletion=True):
             return any(number in block and (min(block) < start or max(block) >= end)
                        for block in structure[0])
 
+        def of_a_block_with_no_entry(number):
+            """A statement of a block that lies within the span but writes no entry: a provider's block
+            left with comments only, which the YAML node does not stop at since no token follows it, so
+            that the entry above it would otherwise reach through it and take the "endif" of its own block."""
+            return any(number in block and all(
+                not lines[each].strip() or JINJA_COMMENT_LINE.match(lines[each]) or is_statement(lines[each])
+                or (is_comment(lines[each]) and indentation(lines[each]) <= dash)
+                for each in range(min(block), max(block) + 1)) for block in structure[0])
+
         while end > start + 1 and (
                 not lines[end - 1].strip() or JINJA_COMMENT_LINE.match(lines[end - 1])
                 or (is_comment(lines[end - 1]) and indentation(lines[end - 1]) <= dash)
-                or of_a_block_beyond(end - 1)):
+                or of_a_block_beyond(end - 1) or of_a_block_with_no_entry(end - 1)):
             end -= 1
         entries.append(dict(entry, state="active", start=start, end=end))
     # The commented-out entries, where the file as written has them: the rendering numbers its own
@@ -10497,6 +10519,13 @@ def main(argv=None, opener=urllib_opener, environment=None):
             print("LiteLLM model list: %d problem(s) in %s.\n" % (len(problems), shown))
             for problem in problems:
                 print(problem + "\n")
+            return 1
+        doubled = repeated_blank_lines(text)
+        if doubled:
+            print("%s: %d run(s) of two or more blank lines, starting at line(s) %s.\n"
+                  "    Keep one blank line between two blocks: a second one means nothing here and the "
+                  "drift run's\n    deletions and additions cannot tell it from the gap they must keep."
+                  % (shown, len(doubled), ", ".join(map(str, doubled[:10]))))
             return 1
         print("LiteLLM model list: %s, rendered with every provider key given, holds %d active and "
               "%d commented-out entries, every cascade and alias names an active one, no name "
