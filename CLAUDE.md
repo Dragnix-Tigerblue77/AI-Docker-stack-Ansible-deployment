@@ -1067,11 +1067,14 @@ the role.
    that stops guarding fails CI instead of going unseen. The ready additions merge themselves too, and that
    is a risk taken knowingly: an addition routes traffic to one more model nobody has read. What bounds it is
    the "additions guard" of the gate, read in the two whole template files and never in the body the workflow
-   wrote: the head is main with lines put in and none changed, moved or removed; at most five entries, each a
+   wrote: the head is main with lines put in and none changed or moved, and none removed but the block of an
+   entry the run itself wrote as uncallable, when the head writes the active entry of the same name and model in
+   its place (a re-activation, counted as an entry, whose line counts GitHub's must bear out); at most five entries, each a
    block the builder writes line for line, copied from the entry it follows (its prefix, `api_base`, key or
    credential, headers and data group are that entry's, so no new provider, address or credential can come in,
    and its type group is the one its mode gives), an active one under the free-tier comment and a
-   commented-out one under the paid comment; its slots at the tail of a cascade, alone or under a condition the
+   commented-out one, after an active or a commented-out entry, under the comment of a paid model or of one
+   LiteLLM cannot call; its slots at the tail of a cascade, alone or under a condition the
    template already uses, naming one of the new active entries once; and the rows of the routing document and of
    the compose check's table of unpublished windows, each naming such a slot and saying only what the builder
    says. A model that costs money is a commented-out entry in no cascade, so it routes nothing. A model of a

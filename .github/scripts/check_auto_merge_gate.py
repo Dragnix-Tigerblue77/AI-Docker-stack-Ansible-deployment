@@ -362,6 +362,7 @@ def shifted_deletion(names, base):
 
 FREE_NOTE = '  # Proposed by the drift run on 2026-11-30: listed free by "openrouter.ai/api/v1/models" that day.'
 PAID_NOTE = "  # Not routed to: proposed by the drift run on 2026-11-30, paid: its pricing page gives no free tokens."
+UNCALLABLE_NOTE = "  # Not routed to: proposed by the drift run on 2026-11-30, LiteLLM cannot call it: its route is not supported yet."
 ROUTING = "docs/ROUTING.md"
 COMPOSE = ".github/scripts/check_compose_template.py"
 
@@ -1543,8 +1544,8 @@ def scenarios():
     refused("a third group, the agent's", one(a_entry("m1", "gemini/m1", groups='"LLM", "Private-Data", "Claude-Code"')),
             "no access_groups of exactly a type group and a data group")
     refused("a mode the template does not know", one(a_entry("m1", "gemini/m1", mode="chat")), "a mode the template does not know")
-    refused("an entry commented out after an active one", one(a_entry("m1", "gemini/m1", commented=True)),
-            "is commented out after an entry that is active")
+    refused("an entry commented out after an active one, under the comment of a free model", one(a_entry("m1", "gemini/m1", commented=True)),
+            "is not the one the builder writes for a paid model or one LiteLLM cannot call")
     refused("an active entry after a commented-out one", with_entries(a_base, ("p0", a_block(FREE_NOTE, a_entry("p2", "mistral/p2", credential="mistral")))),
             "is active after an entry that is commented out")
     refused("a free-tier note above a paid entry", with_entries(a_base, ("p0", a_block(FREE_NOTE, paid))),
@@ -1596,13 +1597,90 @@ def scenarios():
     refused("a slot under a cascade heading the template does not have", with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))) + [
         "    - Auto-Evil:", "        - g1"], "neither a line of the base")
 
+
+    # The entries a run writes commented out after an active entry of its provider, and the re-activation of one it wrote as
+    # uncallable: the block it took out, and the active entry that takes its place.
+    unc_entry = a_entry("u1", "gemini/u1", commented=True, credential="gemini")
+    u_base = with_entries(a_base, ("g0", a_block(UNCALLABLE_NOTE, unc_entry)))
+    u_wide = with_entries(a_base, ("o0", a_block(UNCALLABLE_NOTE, unc_entry)))
+
+    def reactivated(base, entry, anchor="g0", note=FREE_NOTE):
+        """"base" with the commented-out block of the entry named like "entry" taken out and "entry" written after "anchor"."""
+        name = entry[0].split(": ")[1]
+        start = base.index("  # - model_name: " + name)
+        end = entry_end(base, name)
+        return with_entries(base[:start - 2] + base[end + 1:], (anchor, a_block(note, entry)))
+
+    live = a_entry("u1", "gemini/u1", credential="gemini")
+    re_new = with_slots(reactivated(u_base, live), "Auto-Flash-Lite", *wrapped_slot("u1"))
+    re_rows = with_rows(ROUTING_BASE, [routing_row(3, "u1")], 7)
+    re_window = with_rows(COMPOSE_BASE, [window_row("u1")], 3)
+    paid_after_active = a_entry("p3", "gemini/p3", commented=True)
+    add("additions: a paid entry commented out after an active entry of its provider", "merged",
+        addition(with_entries(a_base, ("g0", a_block(PAID_NOTE, paid_after_active)))))
+    add("additions: an entry LiteLLM cannot call, commented out after an active entry", "merged",
+        addition(u_base))
+    add("additions: both beside an active entry", "merged",
+        addition(with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry) + a_block(PAID_NOTE, paid_after_active)
+                                                   + a_block(UNCALLABLE_NOTE, unc_entry))), "Auto-Flash-Lite", *wrapped_slot("g1"))))
+    add("additions: an entry with the longest answer its catalogue states", "merged", addition(with_slots(with_entries(
+        a_base, ("g0", a_block(FREE_NOTE, a_entry("g1", "gemini/g1", limits=["rpm: 30", "max_completion_tokens: 8192"])))),
+        "Auto-Flash-Lite", *wrapped_slot("g1"))))
+    add("additions: an entry the run wrote as uncallable is re-activated, its block taken out, its slot and rows written", "merged",
+        addition(re_new, re_rows, re_window, base=u_base))
+    add("additions: the same, the block being away from the entry it follows", "merged",
+        addition(with_slots(reactivated(u_wide, live), "Auto-Flash-Lite", *wrapped_slot("u1")), base=u_wide))
+    add("additions: the same, the re-activated entry being called by name", "merged",
+        addition(reactivated(u_base, live), base=u_base))
+    add("additions: the same, with another entry added beside it", "merged",
+        addition(with_slots(with_entries(reactivated(u_base, live), ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Flash-Lite",
+                            *(wrapped_slot("u1") + wrapped_slot("g1"))), base=u_base))
+    five_and_one = with_entries(reactivated(u_base, live), *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]])
+    add("additions: five entries and a re-activation", "not merged", addition(five_and_one, base=u_base),
+        needle="it adds more than 5 entries")
+    add("additions: four entries and a re-activation", "merged", addition(with_entries(
+        reactivated(u_base, live), *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:4]]), base=u_base))
+    gone_for_good = list(u_base)
+    first_line = gone_for_good.index("  # - model_name: u1")
+    last_line = entry_end(gone_for_good, "u1")
+    del gone_for_good[first_line - 2:last_line + 1]
+    refused("an uncallable block taken out and a new entry added, the block not written again", with_entries(
+        gone_for_good, ("g0", a_block(FREE_NOTE, ok_entry))), "neither a line of the base", base=u_base)
+    refused("the block taken out, nothing written", gone_for_good, "is not lines added to", base=u_base)
+    q_base = with_entries(a_base, ("g0", a_block(PAID_NOTE, a_entry("q1", "gemini/q1", commented=True))))
+    refused("a paid entry commented out is taken out for an active one", reactivated(q_base, a_entry("q1", "gemini/q1")),
+            "neither a line of the base", base=q_base)
+    other_model = a_entry("u1", "gemini/u1-other", credential="gemini")
+    refused("a re-activation with another model", reactivated(u_base, other_model), "not the one of the entry it re-activates", base=u_base)
+    refused("a re-activation written commented out again", with_entries(gone_for_good, ("g0", a_block(UNCALLABLE_NOTE, unc_entry))),
+            "is not lines added to", base=u_base)
+    refused("a re-activation under the comment of a paid model", reactivated(u_base, live, note=PAID_NOTE),
+            "is not the one the builder writes for a free model", base=u_base)
+    refused("a re-activation with a credential another than the entry it follows", reactivated(
+        u_base, a_entry("u1", "gemini/u1", credential="other")), "reads no credential, or another one", base=u_base)
+    refused("a new entry after an entry the run wrote as uncallable", with_entries(u_base, ("u1", a_block(FREE_NOTE, ok_entry))),
+            "follows an entry this run wrote as uncallable", base=u_base)
+    refused("an active entry under the comment of an uncallable one", with_entries(
+        a_base, ("g0", a_block(UNCALLABLE_NOTE, a_entry("m1", "gemini/m1")))), "is not the one the builder writes for a free model")
+    refused("an uncallable comment with braces in its reason", with_entries(a_base, ("g0", a_block(
+        UNCALLABLE_NOTE.replace("its route is not supported yet", "{{ evil }}"), a_entry("m1", "gemini/m1", commented=True)))),
+        "is not the one the builder writes for a paid model or one LiteLLM cannot call")
+    add("additions: GitHub counts the lines of a re-activation as the two files do not bear out", "not merged",
+        addition(re_new, re_rows, re_window, base=u_base, files=[dict(file_between(DRIFT_FILE, u_base, re_new), additions=1, deletions=0, changes=1)]
+                 + addition(re_new, re_rows, re_window, base=u_base)["files"][:2] + [file_between(ROUTING, ROUTING_BASE, re_rows), file_between(COMPOSE, COMPOSE_BASE, re_window)]),
+        needle="do not bear out")
+
     # What the pull request lists and reads beside the template.
     template_file = file_between(DRIFT_FILE, a_base, a_new)
     refused("an extra file", a_new, "is not lines added to", files=[template_file, file_between("docs/PROVIDERS.md", ["a"], ["a", "b"])])
     refused("the router contracts, which a deletion may change and an addition may not", a_new, "is not lines added to",
             files=[template_file, file_between(".github/LiteLLM_router_contracts.yaml", ["a"], ["a", "b"])])
-    refused("a line taken out of the template, as GitHub counts them", a_new, "is not lines added to",
+    refused("a line taken out of the template, as GitHub counts them, that the whole files do not show", a_new, "do not bear out",
             files=[dict(template_file, deletions=1, changes=template_file["changes"] + 1)])
+    refused("one line more put in and one more taken out than the whole files show", a_new, "do not bear out",
+            files=[dict(template_file, additions=template_file["additions"] + 1, deletions=1, changes=template_file["changes"] + 2)])
+    refused("no line put in, as GitHub counts them", a_new, "is not lines added to",
+            files=[dict(template_file, additions=0, deletions=0, changes=0)])
     refused("the template listed twice", a_new, "is not lines added to", files=[template_file, template_file])
     refused("the template renamed", a_new, "is not lines added to", files=[dict(template_file, status="renamed")])
     refused("the catalogue added rather than modified", a_new, "does not rewrite",
@@ -1693,7 +1771,7 @@ def scenarios():
     add("additions: a deletion on the ready branch", "not merged",
         removals(patch, branch=additions_branch()), needle="is not lines added to")
     add("additions: a rewritten sheet value on the ready branch", "not merged",
-        sheets(sheet_base, rewritten_values(1), branch=additions_branch()), needle="is not lines added to")
+        sheets(sheet_base, rewritten_values(1), branch=additions_branch()), needle="new entries written in")
     add("additions: entries added on the branch of the deletions", "not merged",
         addition(a_new, a_rows, a_window, branch="claude/LiteLLM-model-drift-removals"), needle="is not a deletion of lines from")
     add("additions: entries added on the branch of the sheet corrections", "not merged",
@@ -1990,7 +2068,7 @@ MUTATIONS = [
     ("the two files beside the additions are not read", [
         ("const problem = additionsCompanionProblem(each.filename,", "const problem = null && additionsCompanionProblem(each.filename,")]),
     ("a line taken out of the template passes beside additions", [
-        ("(adds && (file.deletions !== 0 || !(file.additions >= 1))) ||", "")]),
+        ("(adds && !(file.additions >= 1)) ||", "")]),
     ("a file that an addition may change beside the template is not told from another", [
         (": adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE] : [];", ": adds ? [] : [];")]),
     ("an addition may take lines out of the two files beside the template", [
@@ -2025,17 +2103,34 @@ MUTATIONS = [
     ("an addition may bring in a name the file has", [
         ("if (!isNewName(name) || entries.some((each) => each.name === name)) return", "if (false) return")]),
     ("an addition may be commented out after an active entry, or active after a commented-out one", [
-        ("if (anchor.commented !== commented) return", "if (false) return")]),
+        ("if (!commented && anchor.commented) return", "if (false) return")]),
     ("an addition may carry any comment", [
-        ("if (commented ? !ADD_NOTE_PAID.test(note) : !ADD_NOTE_FREE.test(note)) return", "if (false) return")]),
+        ("if (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note)) return", "if (false) return")]),
     ("an addition may carry a free note above a paid entry only", [
-        ("commented ? !ADD_NOTE_PAID.test(note) : !ADD_NOTE_FREE.test(note)", "!ADD_NOTE_FREE.test(note) && !ADD_NOTE_PAID.test(note)")]),
+        ("commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note)", "!ADD_NOTE_FREE.test(note) && !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note)")]),
+    ("an entry LiteLLM cannot call may not be written commented out", [
+        ("!ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) :", "!ADD_NOTE_PAID.test(note) :")]),
+    ("an entry may follow one the run wrote as uncallable", [("if (anchor.uncallable) return", "if (false) return")]),
+    ("an entry may be re-activated with another model", [
+        ("if (old !== null && model[1] !== old.fields.model) return", "if (false) return")]),
+    ("a re-activation does not take the old block out", [
+        ("while (gone.has(at)) at += 1;\n    if (at < before.length && line === before[at]) {",
+         "if (at < before.length && line === before[at]) {")]),
+    ("a re-activated name is not told from a name the file has", [("|| claimed.has(name));", ");")]),
+    ("a re-activated entry has no slot", [("(!words.has(found[1]) || claimed.has(found[1]))", "!words.has(found[1])")]),
+    ("only the blocks the run wrote as uncallable may be taken out", [
+        ("if (old.uncallable && after.includes(", "if (after.includes(")]),
+    ("an entry may carry the longest answer its catalogue states", [
+        ("'rpd', 'tpd', 'max_completion_tokens']", "'rpd', 'tpd']")]),
+    ("the lines GitHub counts are not held to the two whole files", [
+        ("file.additions - file.deletions !== found.delta ||", "")]),
+    ("GitHub may count more lines taken out than the guard saw", [("|| file.deletions > found.removed", "")]),
     ("an addition may be of another prefix than the entry it follows", [
         ("if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return", "if (!prefix || !ADD_ID.test(id)) return")]),
     ("an addition may have an id of any spelling", [
         ("if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return", "if (!prefix || prefix !== anchorPrefix) return")]),
     ("an addition may have a model that is already an entry", [
-        ("if (baseModels.has(model[1]) || entries.some((each) => each.model === model[1])) return", "if (false) return")]),
+        ("if ((old === null && baseModels.has(model[1])) || entries.some((each) => each.model === model[1])) return", "if (false) return")]),
     ("an addition may carry retry settings of its own", [
         ("if (Boolean(retries) !== ['openai/', 'nvidia_nim/', 'zai/'].includes(prefix) || Boolean(allowed) !== ['nvidia_nim/', 'zai/'].includes(prefix)) {", "if (false) {")]),
     ("an addition may have another address than the entry it follows", [

@@ -307,14 +307,19 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 > `main` et sur la tête) et jamais dans le corps que le workflow a écrit :
 >
 > - **elle ne fait qu'ajouter** : chaque ligne de `main` est là, dans le même ordre, et rien d'autre que des lignes
->   d'une forme que le constructeur écrit n'y est ajouté ; une ligne changée, déplacée ou retirée la laisse à une personne ;
+>   d'une forme que le constructeur écrit n'y est ajouté ; une ligne changée ou déplacée la laisse à une personne, et une
+>   ligne retirée aussi, sauf une **réactivation** : le bloc d'une entrée que la veille a elle-même écrite comme « LiteLLM ne
+>   sait pas l'appeler » (sa ligne vide, son commentaire et l'entrée commentée, rien d'autre) s'en va quand la tête écrit à
+>   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; elle compte parmi les cinq, et les
+>   comptes de lignes de GitHub doivent s'accorder avec les deux fichiers entiers ;
 > - **au plus cinq entrées** (`ADDITIONS_MAX_ENTRIES`, les entrées commentées comptent), **toutes d'un fournisseur que le
 >   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
 >   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
 >   caractère (aucun nouveau fournisseur, aucun nouveau crédit, aucune nouvelle adresse) ; son groupe de type est celui
 >   que son `mode` donne, jamais `Claude-Code` ni un autre ; son nom n'est aucun mot du fichier ;
-> - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant** :
->   un modèle payant n'est donc qu'une entrée commentée, dans aucune cascade, qui ne route rien ;
+> - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant ou que
+>   LiteLLM ne sait pas appeler**, et elle peut suivre une entrée active ou commentée du même fournisseur (jamais une
+>   entrée écrite comme inappelable) : elle n'est donc qu'un commentaire, dans aucune cascade, qui ne route rien ;
 > - **ses places de cascade sont en queue, et seulement pour ces entrées** : une place nomme une des nouvelles entrées
 >   actives, une fois, au bout d'une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà ; une place
 >   au milieu d'une cascade, sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
