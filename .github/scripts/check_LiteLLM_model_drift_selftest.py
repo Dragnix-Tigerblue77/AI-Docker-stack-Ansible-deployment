@@ -10232,7 +10232,9 @@ def run_sheet_rewrite_cases():
         judged("--sheets with --scores writes the figures of the entries of the corrected file beside it, and leaves the "
                "file of the figures as it was",
                first_wrong((files() == ["sheets.json", "sheets_body.md", "sheets_commit.txt", "sheets_scores.json",
-                                        "sheets_template.j2"], "files %r" % files()),
+                                        "sheets_template.j2", "sheets_template_ordered.j2"], "files %r" % files()),
+                           (Path(folder, "sheets_template_ordered.j2").read_text(encoding="utf-8") == expected,
+                            "the template in the rules' order is not the file with the values rewritten, which has no cascade"),
                            (figures_file.is_file() and scores_file_problems(
                                figures_file.read_text(encoding="utf-8"),
                                [entry["name"] for entry in read_template(expected)[0]["active"]])[1] == [],

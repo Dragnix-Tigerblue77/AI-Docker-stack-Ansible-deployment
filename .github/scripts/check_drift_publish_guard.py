@@ -74,6 +74,16 @@ template, a row of the table of each text router a slot is given in and, for a m
 window, a row of LITELLM_WINDOW_UNPUBLISHED: the builder's "additionCompanions" is held to the script's
 addition_companions() on every scenario, and the step's commit to holding the five files.
 
+The order of the cascades is written by "generate_cascade_order.py", and the pull requests of the drift run carry it: the
+function between the "BEGIN/END order guard" markers, held equal in this workflow and in the gate, reads the template and the
+routing document of the base and of the head and accepts a head in which nothing but the order moved (the same members under the
+same conditions, less those a deletion takes out; each cascade written the way the generator writes it; the rows of the "head"
+table written again in the one form; the rows of a table the base's, whole, but for their rank) and answers, with it, the
+head put back in the base's order, which the guards that already stood are asked of. It is played on the real template and the
+real routing document, with the orders the generator writes, on what it must accept and on each thing it must refuse, and the
+step is played with the ordered files the other job hands over beside the template of the additions, of the sheet corrections
+and of the deletions.
+
 The workflow keeps an issue for one thing, a catalogue still unreadable at the day's last attempt, and
 two more scripts decide it. The gate's, between "BEGIN/END gate", is played on made-up days: a run
 started by hand and the first attempt read without asking anything; a retry reads only when the latest
@@ -2060,6 +2070,22 @@ def step_scenarios(real, drift, folder):
                  lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
                                  (any("nothing is pushed" in failure for failure in r["failures"]), "it did not fail")),
                  parts=empty_parts, files=files, env_files=companion_env)
+    # The additions with the routing document in the order of the cascades too.
+    ready_turned = turned_text(built["ready"])
+    ready_rows = turned_rows(companions["ready"]["routing"])
+    scenario("additions: the routing document in the rules' order is pushed in place of the one built here",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (ready_rows in blob_texts(r) and companions["ready"]["routing"] not in blob_texts(r),
+                  "it did not push the routing document in the rules' order in place of the one it built")),
+             files={"ready_template_ordered.j2": ready_turned, "ready_routing_ordered.md": ready_rows})
+    scenario("additions: an ordered routing document that holds another row is not pushed",
+             lambda r: first(
+                 (not pushed(r, branches["ready"]) and not created(r, branches["ready"]), "it was pushed"),
+                 (any("nothing moved but its rows" in failure for failure in r["failures"]),
+                  "it did not fail for the right reason: %s" % r["failures"][:1])),
+             files={"ready_template_ordered.j2": ready_turned,
+                    "ready_routing_ordered.md": ready_rows.replace("défaut du fournisseur", "défaut modifié", 1)})
     kept_row = next(line for line in routing_base.split("\n") if "`gemma-4-31b-gemini`" in line)
     for what, files in (
             ("a routing document that loses the row of an entry that stays",
@@ -2632,7 +2658,7 @@ ADDITION_MUTATIONS = [
      "[[template, content], [catalog, handedCatalog], [scores, handedScores],",
      "[[template, content], [catalog, handedCatalog],"),
     ("commit the rows an addition's slots call for with its template",
-     "[routingDocument, companions.routing], [composeCheck, companions.compose]]", "]"),
+     "[routingDocument, orderedRouting], [composeCheck, companions.compose]]", "]"),
     ("commit the catalogue and the figures of the deletions with their template",
      "[[template, content], [catalog, catalogText], [scores, scoresText],", "[[template, content],"),
     ("commit the figures of the deletions with their template",
@@ -2641,7 +2667,8 @@ ADDITION_MUTATIONS = [
     ("commit the rows the deletions took out of the two files", "[scores, scoresText], ...companionFiles]",
      "[scores, scoresText]]"),
     ("refuse a file of rows that is not the base's with rows of deleted entries taken out",
-     "const flaw = companionProblem(path, await templateAt(base, path), handedText, gone);", "const flaw = null;"),
+     "const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone);",
+     "const flaw = null;"),
     ("read the figures each proposal is handed with", "fs.readFileSync(`${folder}/${kind}_scores.json`, 'utf8')", "''"),
     ("refuse figures that are not JSON", "JSON.parse(text);", "{};"),
     ("refuse figures that are not an object", "parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)",
@@ -2678,7 +2705,7 @@ ADDITION_MUTATIONS = [
     ("refuse proposals of another shape", "typeof part.complete !== 'boolean' ||", ""),
     ("open the deletions ready for review", "{ title, body, existing, draft: false }", "{ title, body, existing, draft: true }"),
     ("push the deletions only when the template is the base with lines deleted",
-     "const problem = templateProblem(Buffer.from(original.content, 'base64').toString('utf8'), content.toString('utf8'));",
+     "const problem = ordered.problem || templateProblem(baseTemplate, ordered.rebuilt);",
      "const problem = null;"),
     ("leave the deletions of a person's branch alone", "core.setFailed(`${branch} holds ${foreign}, so neither",
      "if (false) core.setFailed(`${branch} holds ${foreign}, so neither"),
@@ -2710,8 +2737,20 @@ ADDITION_MUTATIONS = [
     ("keep the title of the sheet pull request", "{ title: SHEETS_TITLE,", "{ title: 'x',"),
     ("refuse a body GitHub would refuse for the sheet pull request", "if (body.length > 65000) {\n    core.setFailed(`The body proposed for ${sheetBranch}",
      "if (false) {\n    core.setFailed(`The body proposed for ${sheetBranch}"),
-    ("keep a branch whose days alone differ", "kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text",
-     "built.text"),
+    ("keep a branch whose days alone differ",
+     "kept !== null && onlyDaysDiffer(kept, { text: orderedText, notes: built.notes }) ? kept : orderedText", "orderedText"),
+    ("push the template in the rules' order in place of the one built here",
+     "const content = kept !== null && onlyDaysDiffer(kept, { text: orderedText, notes: built.notes }) ? kept : orderedText;",
+     "const content = kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text;"),
+    ("refuse an ordered template of the additions that holds another line",
+     "if (moved.problem || moved.rebuilt !== built.text) {", "if (false) {"),
+    ("refuse an ordered template of the sheet corrections that holds another line",
+     "if (moved.problem || moved.rebuilt !== content) {", "if (false) {"),
+    ("refuse an ordered routing document of the additions that holds another row",
+     "if (movedRows.problem || movedRows.rebuilt !== companions.routing) {", "if (false) {"),
+    ("push the order of the deletions only when nothing but the order moved",
+     "const ordered = orderProblem(baseTemplate, content.toString('utf8'), true);",
+     "const ordered = { rebuilt: content.toString('utf8') };"),
     ("keep only where the days alone differ", "keptLines.length === builtLines.length && keptLines.every(", "true || ("),
     ("tell a proposal's day from a line of the base", "(notes.has(index) &&", "(true &&"),
 ]

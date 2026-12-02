@@ -44,7 +44,7 @@ section headed "### `Auto-Pro`" (the router's published name) with a table whose
 
 WHAT IT DELIBERATELY DOES NOT CHECK
 -----------------------------------
-The ranks (a deletion leaves a gap), the figures (index, time, quota), the provider and billing columns and the reasons: they come from
+The ranks (a deletion leaves a gap; "generate_cascade_order.py", which also writes the order of the rows, holds them), the figures (index, time, quota), the provider and billing columns and the reasons: they come from
 sources that revise themselves and from judgements, so a check would only make them stale on a schedule
 nobody chose. Nor the routers of speech ("stt", "tts"), which have no ranking to record. Nor whether the
 prose around the tables says what the contracts say.
