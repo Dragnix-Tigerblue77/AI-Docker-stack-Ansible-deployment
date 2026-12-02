@@ -1359,16 +1359,6 @@ model_list:
   # other was refused with a 429 by the shared upstream), the first answer token came in about 0.5 s, and
   # the tool call was well formed. The probes were easy and rank nothing.
   # At "xhigh" from its default "high": no figure times either level, so it keeps the router's timeouts.
-  - model_name: particle-1-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 943718
-      supports_vision: true
-    litellm_params:
-      model: openrouter/particle-ai/particle-1:free
-      litellm_credential_name: "openrouter"
-      reasoning_effort: xhigh
 
   # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 1,024,000-token context, "tools" and "tool_choice" among its supported parameters and no
@@ -2077,20 +2067,6 @@ model_list:
 
   # At "max", which LiteLLM sends unchanged to this gateway where it turns it into "xhigh" for OpenRouter: no
   # figure times either level, so it keeps the router's timeouts.
-  - model_name: particle-1-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 943718
-      supports_vision: true
-    litellm_params:
-      model: openai/particle-ai/particle-1:free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      reasoning_effort: max
-      extra_headers:
-        Authorization: ""
 
   - model_name: ernie-5-5-flash-kilo
     model_info:
@@ -7438,10 +7414,6 @@ router_settings:
         - mistral-nemo-vercel
 {% endif %}
 {% if has.OpenRouter %}
-        - particle-1-free
-{% endif %}
-        - particle-1-kilo
-{% if has.OpenRouter %}
         - ernie-5-5-flash-free
 {% endif %}
         - ernie-5-5-flash-kilo
@@ -7506,12 +7478,14 @@ router_settings:
     - Auto-Flash-Lite:
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
-        - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
         - lfm-3-1-7b-free
 {% endif %}
         - lfm-3-1-7b-kilo
+{% if has.Gemini %}
+        - gemini-3-1-flash-lite
+{% endif %}
 {% if has.OpenRouter %}
         - nemotron-lightning-free
 {% endif %}
@@ -7525,6 +7499,10 @@ router_settings:
         - nemotron-lightning-vercel
 {% endif %}
         - nemotron-lightning-kilo
+{% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-nano-vercel
+        - qwen3-next-80b-a3b-instruct-vercel
+{% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
 {% endif %}
@@ -7533,10 +7511,8 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-nano-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
-        - nova-micro-vercel
         - llama-4-maverick-vercel
+        - nova-micro-vercel
         - qwen3-coder-next-vercel
 {% endif %}
 {% if has.NVIDIA %}
@@ -7544,15 +7520,6 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - nova-lite-vercel
-        - gpt-4o-fast-vercel
-        - gpt-4o-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-12b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -7562,21 +7529,30 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
-        - mistral-large-3-vercel
-        - nova-pro-vercel
+        - gpt-4o-fast-vercel
+        - gpt-4o-vercel
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-12b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
+        - mistral-large-3-vercel
+        - nova-pro-vercel
         - gpt-4-1-fast-vercel
         - gpt-4-1-vercel
         - command-a-vercel
         - ling-3-0-flash-vercel
         - deepseek-r1-vercel
-        - minimax-m2-5-vercel
-        - gpt-5-1-codex-mini-vercel
         - gpt-5-1-codex-vercel
-        - minimax-m2-7-vercel
-        - step-3-7-flash-vercel
+        - gpt-5-1-codex-mini-vercel
+        - minimax-m2-5-vercel
         - glm-4-5-air-vercel
+        - step-3-7-flash-vercel
+        - minimax-m2-7-vercel
         - hy3-vercel
 {% endif %}
 {% if has.Gemini %}
