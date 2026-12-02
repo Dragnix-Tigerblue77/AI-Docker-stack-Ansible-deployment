@@ -5257,6 +5257,67 @@ def run_free_page_cases():
                          if finding["id"] == "vendor/epoch-only:free" for what, _ in finding["missing"]] == ["ranking"],
                         "what is missing")))
 
+    # A person decides a model to verify by ticking a box of the body: the run writes the choice itself.
+    keep_id, drop_id = "openrouter/vendor/epoch-only:free", "openrouter/vendor/none-at-all:free"
+    day = {"by": "tigerblue77", "on": "2026-02-02"}
+    result, undecided = chat_run(None, SELFTEST_KEYS)
+    verify_body = undecided["to_verify"]["body"]
+    judged("the body of the pull request to verify says that a reaction to a model's comment decides it, and carries no box",
+           first_wrong(("👍" in verify_body and "👎" in verify_body and "Réagir au commentaire du modèle" in verify_body,
+                        "the body does not say how to decide"),
+                       ("**Garder**" not in verify_body and "**Écarter**" not in verify_body, "a box is left in the body"),
+                       ("Décisions lues" not in verify_body, "a decision is read where nobody decided")))
+    result, _ = chat_run(None, SELFTEST_KEYS)
+    both = drift.load_decisions(json.dumps({"decisions": [dict(action="keep", provider="openrouter", id="vendor/epoch-only:free", **day),
+                                                         dict(action="drop", provider="openrouter", id="vendor/none-at-all:free", **day)],
+                                            "notes": []}))
+    decided = propose_additions(SELFTEST_TEMPLATE, result, decisions=both)
+    kept = {item["id"]: item for item in decided["ready"]["items"]}
+    text = decided["ready"]["text"]
+    judged("a model kept goes to the ready pull request, written active and verified by the person on the day, and a model set "
+           "aside is one drift-ignore line there and no entry; neither stays to verify",
+           first_wrong((decided["to_verify"]["items"] == [], "to verify %r" % decided["to_verify"]["items"]),
+                       (kept.get("vendor/epoch-only:free", {}).get("verified") == day, "kept %r" % kept),
+                       (kept.get("vendor/none-at-all:free", {}) == {"provider": "openrouter", "id": "vendor/none-at-all:free",
+                                                                    "name": kept.get("vendor/none-at-all:free", {}).get("name"),
+                                                                    "dropped": {"on": "2026-02-02"}}, "set aside %r" % kept),
+                       ("  # Verified by tigerblue77 on 2026-02-02: %s." % keep_id in text, "the note of the entry kept"),
+                       ("  # drift-ignore: %s -- set aside by a person on 2026-02-02" % drop_id in text, "the line of the model set aside"),
+                       ("model: openrouter/vendor/none-at-all:free" not in text, "an entry is written for the model set aside"),
+                       ("Gardé par tigerblue77 le 2026-02-02" in decided["ready"]["body"]
+                        and "écarté" in decided["ready"]["body"], "the body of the ready pull request says nothing of the decisions")))
+    result, _ = chat_run(None, SELFTEST_KEYS)
+    one = propose_additions(SELFTEST_TEMPLATE, result, decisions=(
+        {keep_id: dict(action="keep", **day)}, [(drop_id, "both"), ("openrouter/vendor/unknown:free", "both")]))
+    judged("a decision on one model leaves the other to verify, and the body says what the run read and could not use",
+           first_wrong((ids(one["to_verify"]) == [("openrouter", "vendor/none-at-all:free")], "to verify %r" % ids(one["to_verify"])),
+                       (ids(one["ready"]) == [("openrouter", "vendor/epoch-only:free")], "ready %r" % ids(one["ready"])),
+                       ("## Décisions lues" in one["to_verify"]["body"]
+                        and "`%s` : gardé par tigerblue77 le 2026-02-02" % keep_id in one["to_verify"]["body"]
+                        and drift.DECISION_NOTES["both"] in one["to_verify"]["body"], "the body does not say it")))
+    shaped = [("nothing", None), ("another shape", "[]"), ("not JSON", "{"),
+              ("an author who may not decide", json.dumps({"decisions": [dict(action="keep", provider="openrouter",
+                                                                              id="vendor/epoch-only:free", by="mallory", on="2026-02-02")],
+                                                           "notes": []})),
+              ("a day that is none", json.dumps({"decisions": [dict(action="keep", provider="openrouter", id="vendor/epoch-only:free",
+                                                                    by="tigerblue77", on="today")], "notes": []})),
+              ("a provider that is none", json.dumps({"decisions": [dict(action="keep", provider="__proto__", id="vendor/epoch-only:free",
+                                                                         **day)], "notes": []})),
+              ("an action that is none", json.dumps({"decisions": [dict(action="merge", provider="openrouter", id="vendor/epoch-only:free",
+                                                                        **day)], "notes": []})),
+              ("a field more", json.dumps({"decisions": [dict(action="keep", provider="openrouter", id="vendor/epoch-only:free", why="x",
+                                                              **day)], "notes": []})),
+              ("a note that is no code", json.dumps({"decisions": [], "notes": [dict(provider="openrouter", id="vendor/a:free",
+                                                                                      code="<img src=x>")]}))]
+    judged("what the workflow hands over of the decisions is read only in its exact shape, and anything else decides nothing",
+           first_wrong(*[(drift.load_decisions(raw) == ({}, []), "%s is read as %r" % (label, drift.load_decisions(raw)))
+                         for label, raw in shaped]))
+    result, _ = chat_run(None, SELFTEST_KEYS)
+    refused = propose_additions(SELFTEST_TEMPLATE, result, decisions=({"mistral/never-proposed": dict(action="keep", **day)}, []))
+    judged("a decision on a model the run does not propose to verify changes nothing",
+           first_wrong((ids(refused["to_verify"]) == ids(undecided["to_verify"]) and ids(refused["ready"]) == ids(undecided["ready"]),
+                        "the proposals moved")))
+
     # The row of a ready model in docs/ROUTING.md says what is known, and "not measured" where no figure is.
     cascaded = ADDITIONS_TEMPLATE.replace("    - flash:\n", "    - Auto-Flash-Lite:\n")
     chosen = [{"provider": "openrouter", "id": "vendor/tail:free", "name": "tail-free", "unmeasured": True},

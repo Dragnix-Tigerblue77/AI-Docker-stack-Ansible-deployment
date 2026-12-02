@@ -1069,8 +1069,10 @@ the role.
    template lost, which the "companion guard" both workflows copy asks), each of those generated ones only rewritten (modified, never added, removed or renamed, at
    least one line and at most the cap changed, whatever lines it gains or loses) and never without the
    template. That is the one thing the gate opens beyond what it reads in the template, and it is opened on
-   purpose: a compromised `read` job could publish wrong figures in a pull request that merges unseen,
-   figures that steer no routing, and nothing in those two files reaches a cascade, an entry or a head. The
+   purpose: a compromised `read` job could publish wrong figures in a pull request that merges unseen, and since
+   `generate_cascade_order.py` computes the order of the cascades from them, they can reorder the members of a
+   cascade, heads included; nothing in those two files adds, removes or changes an entry. The maintainer accepted
+   that risk on 2026-12-02 rather than read every reordering. The
    counts and the lines below are the template's alone. For a deletion: no line added to the template, five
    entries and two hundred lines at most, every deleted line a
    whole entry, a cascade slot of one deleted in the same diff, a comment or a blank line, a head
@@ -1084,6 +1086,12 @@ the role.
    repository, and `check_drift_publish_guard.py` refuses two copies that differ. `check_auto_merge_gate.py`
    plays the step against made-up pull requests and breaks its script a guard at a time, so a guard
    that stops guarding fails CI instead of going unseen.
+
+   A model of the pull request to verify is settled by a reaction to its comment, never by a session, and the same frame
+   holds it: the workflow posts one comment per model, the gate, which holds no key, reads a thumbs up or down of the
+   maintainer on a comment the workflow wrote (the REST API gives the author of a reaction, and not of an edit of a body,
+   which is why a box ticked in a body is no decision), and the job that writes accepts an item that says a person decided
+   it only where the gate attested it, so the job that holds the keys cannot make anyone decide. `docs/DRIFT.md` says the rest.
 
 10. **`postgres` starts through `sh -c`, and LiteLLM is not its superuser (#159).** The official image
     makes `POSTGRES_USER` the bootstrap superuser, which can never lose the attribute, so LiteLLM logs

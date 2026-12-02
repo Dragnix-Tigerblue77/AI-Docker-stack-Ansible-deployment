@@ -48,7 +48,8 @@ regenerates the catalogue in every pull request it opens. This script reads the 
 shape ("check_LiteLLM_model_drift.py", "scores_problems"): nothing but numbers, each within the bounds no real
 figure leaves, for the entries that are in the template, with days that are days, written the one way the drift run
 writes it. A figure outside that is a refusal, not a rendering: what a reader of those sites could be made to put in
-the file steers no routing and says nothing.
+the file is a wrong figure and nothing else, which can reorder the members of a cascade ("generate_cascade_order.py"
+computes the order from it) and never adds, removes or changes an entry.
 
 THE FREE CAPACITY
 -----------------

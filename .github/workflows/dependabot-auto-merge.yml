@@ -68,9 +68,10 @@ name: Dependabot auto-merge
 #     bounds, for entries of the template, and a catalogue that is not what the template, the contracts
 #     and those figures produce. This is what the gate opens, and it is said here so that nobody reads
 #     it as less: a compromised job that reads the two sites could publish wrong figures, in the
-#     figures file and the catalogue, in a pull request that merges unseen. They steer no routing -- no
-#     cascade, entry or head reads them -- and a person who reads the catalogue reads them as the
-#     figures of the last run. The counts below are of the template's patch alone;
+#     figures file and the catalogue, in a pull request that merges unseen. The order of the cascades is
+#     computed from them, so they can reorder the members of a cascade, heads included, never add,
+#     remove or change one: a risk the maintainer accepted on 2026-12-02 rather than read every
+#     reordering. A person who reads the catalogue reads them as the figures of the last run. The counts below are of the template's patch alone;
 #   * its body has no "À relire" section. The script lists there what a person has to read (for
 #     the deletions a comment that names a model that is gone, the reason of a group that lost a
 #     member; for the sheets a correction it could not write, and the entries
@@ -798,7 +799,8 @@ jobs:
               // step has just required green: it refuses a figures file that is not numbers for entries of
               // the template, and a catalogue that is not what the template, the contracts and those
               // figures produce. So what a compromised reader could still do through them is put wrong
-              // figures in the catalogue, which steer no routing. Every count and rule below is of the
+              // figures, which reorder the members of the cascades and move nothing else (the order guard holds
+              // that), a risk accepted on purpose. Every count and rule below is of the
               // template's patch alone.
               const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE];
               const generated = files.filter((each) => generatedNames.includes(each.filename));
