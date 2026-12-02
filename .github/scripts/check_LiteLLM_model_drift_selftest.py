@@ -72,7 +72,7 @@ from check_LiteLLM_model_drift import (
     fallback_lists, fetch_json, floor_text, given_text, guarded, index_to_position, is_bare,
     is_comment, is_complete, is_zero, jinja_balance, jinja_refusal, keyed, keyset_documents, KEY_SET_STRENGTH_LIMIT,
     KeySetRefusal, covering_array, covering_key_sets, key_set_plan,
-    left_behind, left_outside_pull_requests, litellm_id, main, match_ranking, median_position, member_quality,
+    goes_with_the_entry, left_behind, left_outside_pull_requests, litellm_id, main, match_ranking, median_position, member_quality,
     offline_contract_notices, offline_contract_problems, place, plan_lines, pricing_page_problems,
     propose_additions, propose_name, proposed, ranking_families, read_catalogue, read_epoch, read_head,
     read_layout, read_ranking_models, read_template, refusal_text, render_commit_message,
@@ -1617,6 +1617,23 @@ def statement_over_first_then_run():
     which the rendering reads as one run under the reason above the statement."""
     return ((PAID_REASON + PAID_A + "  #\n", PAID_REASON + IF_GROQ + PAID_A + ENDIF + "  #\n"),)
 
+# Two entries of Groq that no cascade names, added before the OpenRouter banner of APPLY_TEMPLATE
+# under "prose", the comment written above the first.
+EXTRA_ONE = groq_entry("extra-one", "extra-one")
+EXTRA_TWO = groq_entry("extra-two", "extra-two")
+EXTRA_PROSE = "  # Prose about extra-one only.\n"
+EXTRA_HEADING = ("  # ============================================================================\n"
+                 "  # Extra section\n"
+                 "  # ============================================================================\n")
+
+
+def extras(prose, second=True, before=""):
+    """The change that adds the two entries (the second with no comment of its own, or not at all)
+    above the OpenRouter banner, with "prose" above the first and "before" above that."""
+    return ((OPENROUTER_BANNER, before + prose + EXTRA_ONE + ("\n" + EXTRA_TWO if second else "")
+             + "\n" + OPENROUTER_BANNER),)
+
+
 # (what the case proves, a change made to APPLY_TEMPLATE first as (old, new) pairs, the
 # (provider, id, kind) deletions asked for, the changes the result must show against the changed
 # template as (old, new) pairs, and the refusals expected as {(provider, id): code}). A refused
@@ -2023,6 +2040,58 @@ APPLY_CASES = (
      [("openrouter", "vendor/paid-%s" % letter, "gone") for letter in "abc"],
      [(PAID_REASON + IF_GROQ + PAID_A, IF_GROQ), ("  #\n" + PAID_B + "  #\n" + PAID_C, "")],
      {}),
+    ("the comment stuck to a deleted active entry goes with it, and the blank line after it",
+     extras(EXTRA_PROSE, second=False), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
+     {}),
+    ("and a blank line before the comment, with two after the entry, leaves one between what stays, not two",
+     extras(EXTRA_PROSE, second=False) + ((EXTRA_ONE + "\n", EXTRA_ONE + "\n\n"),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n\n", "")],
+     {}),
+    ("and stays when it names an entry that stays",
+     extras("  # Prose about extra-one, a cousin of alpha-groq.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and when it names one by its id",
+     extras("  # Prose about extra-one, which is not vendor/alpha.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and stays when an entry that stays follows with no comment of its own, which it may describe too",
+     extras(EXTRA_PROSE), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and goes when the entry that follows with no comment goes too",
+     extras(EXTRA_PROSE),
+     [("groq", "vendor/extra-one", "retired"), ("groq", "vendor/extra-two", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n" + EXTRA_TWO + "\n", "")],
+     {}),
+    ("and when a Jinja statement stands between them",
+     extras(EXTRA_PROSE) + (("\n" + EXTRA_TWO, IF_GROQ + EXTRA_TWO + ENDIF),),
+     [("groq", "vendor/extra-one", "retired"), ("groq", "vendor/extra-two", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE, ""), (EXTRA_TWO, "")],
+     {}),
+    ("and goes when the one that follows has a comment of its own",
+     extras(EXTRA_PROSE) + (("\n" + EXTRA_TWO, "\n  # Prose about extra-two.\n" + EXTRA_TWO),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
+     {}),
+    ("and stays when a commented-out entry that stays follows it with no comment of its own",
+     extras(EXTRA_PROSE, second=False) + ((OPENROUTER_BANNER, commented_entry(
+         "extra-three", "openrouter/vendor/extra-three", "OPENROUTER") + "\n" + OPENROUTER_BANNER),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and stays when it holds a drift-ignore line",
+     extras(EXTRA_PROSE + DRIFT_IGNORE_LINE, second=False), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and a section banner above it stays, whatever the comment under it does",
+     extras(EXTRA_PROSE, second=False, before=EXTRA_HEADING), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
+     {}),
 )
 
 
@@ -2076,6 +2145,48 @@ def run_apply_cases():
         else:
             failures += 1
             print("selftest: FAILED (%s) -- %s" % (purpose, why))
+    return failures + blank_line_oracle_cases()
+
+
+def blank_line_oracle_cases():
+    """real_failure bounds the blank lines a deletion takes at one for each entry, and at two only where the
+    deleted range lies between two blank lines of the file: a mutated result that lost one blank line more
+    is refused in both shapes, and the genuine result passes."""
+    # The miniature file has aliases of its own that "dangling" does not read, and what it finds is not
+    # what these cases are about.
+    real_dangling = globals()["dangling"]
+    globals()["dangling"] = lambda text: set()
+    try:
+        return blank_line_oracle_shapes()
+    finally:
+        globals()["dangling"] = real_dangling
+
+
+def blank_line_oracle_shapes():
+    failures = 0
+    shapes = (("plain", extras(EXTRA_PROSE, second=False)),
+              ("with a double blank line after the entry",
+               extras(EXTRA_PROSE, second=False) + ((EXTRA_ONE + "\n", EXTRA_ONE + "\n\n"),)))
+    for name, setup in shapes:
+        text = edited(APPLY_TEMPLATE, setup, name)
+        template, _ = read_template(text) if text is not None else (None, None)
+        layout = read_layout(text, template)[0] if template else None
+        if layout is None:
+            print("selftest: FAILED (blank line oracle, %s) -- the case cannot be built" % name)
+            failures += 1
+            continue
+        keys = {("groq", "vendor/extra-one")}
+        new_text, outcomes = apply_removals(text, [("groq", "vendor/extra-one", "retired")])
+        known = set()
+        genuine = real_failure(text, keys, new_text, outcomes, layout, known)
+        spots = [match.start() for match in re.finditer(r"\n\n(?=  - model_name: gamma-groq)", new_text)]
+        mutated = new_text[:spots[0]] + new_text[spots[0] + 1:] if spots else None
+        refused = mutated is not None and real_failure(text, keys, mutated, outcomes, layout, known)
+        if genuine is None and refused and "blank lines went" in refused:
+            print("selftest: ok -- the blank line oracle takes the genuine deletion and refuses one more blank line, %s" % name)
+        else:
+            failures += 1
+            print("selftest: FAILED (blank line oracle, %s) -- genuine %r, mutated %r" % (name, genuine, refused))
     return failures
 
 
@@ -3005,6 +3116,20 @@ REVIEW_CASES = (
     ("bare # lines above the statement are nobody's reason, and are not pointed at",
      ((PAID_REASON, "  #\n" + IF_GROQ), (PAID_C, PAID_C + ENDIF)),
      [("openrouter", "vendor/paid-%s" % letter, "gone") for letter in "abc"], []),
+    ("the comment stuck to a deleted active entry goes with it, and points nowhere",
+     extras(EXTRA_PROSE, second=False), [("groq", "vendor/extra-one", "retired")], []),
+    ("a comment above a deleted entry that names one which stays is left, and pointed at",
+     extras("  # Prose about extra-one, a cousin of alpha-groq.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [("left", "Prose about extra-one, a cousin of alpha-groq.", 1, None)]),
+    ("one that an entry which stays follows with no comment is left, and pointed at",
+     extras(EXTRA_PROSE), [("groq", "vendor/extra-one", "retired")],
+     [("left", "Prose about extra-one only.", 1, None)]),
+    ("a mention of the deleted entry elsewhere is still pointed at when its own comment went",
+     extras(EXTRA_PROSE, second=False) + (("  - model_name: gamma-groq", "  # extra-one is cheaper\n"
+                                           "  - model_name: gamma-groq"),),
+     [("groq", "vendor/extra-one", "retired")],
+     [("mention", "extra-one is cheaper", 1, "extra-one")]),
 )
 
 
@@ -3478,6 +3603,18 @@ def online_apply_cases():
             return "the prose left above a deleted entry is not listed under \"À relire\""
         return None
 
+    def comment_goes_with_fast(result, new_text, report, summary, pr, commit):
+        # The comment stuck to the deleted entry is deleted with it, listed as such, and asks nobody
+        # to read anything: the pull request can merge itself.
+        if "groq/vendor/fast" in new_text or "Prose about fast" in new_text:
+            return "the retired entry, or the comment stuck to it, is still in the file"
+        if pr is None or re.search(r"^## À relire\s*$", pr, re.MULTILINE):
+            return "the pull request asks a person to read something although the comment went"
+        if not re.search(r"^## Commentaires supprimés avec elles\s*$", pr, re.MULTILINE) \
+                or "Prose about fast, which is its own." not in pr:
+            return "the comment that went is not listed under \"Commentaires supprimés avec elles\""
+        return None
+
     def keeps_free_one(result, new_text, report, summary, pr, commit):
         if new_text != SELFTEST_TEMPLATE:
             return "the file changed although the only retired model is behind an alias"
@@ -3773,6 +3910,17 @@ def online_apply_cases():
              "  - model_name: fast\n", 1),
          changed(groq=groq_without_fast),
          something_to_read, 1),
+        ("the comment stuck to the deleted entry goes with it when the entry that follows has a comment "
+         "of its own, and is listed under \"Commentaires supprimés avec elles\", with no \"À relire\"",
+         SELFTEST_TEMPLATE.replace(
+             "  - model_name: fast\n",
+             "  # Prose about fast, which is its own.\n"
+             "  - model_name: fast\n", 1).replace(
+             "  - model_name: paid-direct\n",
+             "  # Prose about paid-direct.\n"
+             "  - model_name: paid-direct\n", 1),
+         changed(groq=groq_without_fast),
+         comment_goes_with_fast, 1),
         ("a retired model an alias points at is left alone, and the summary says why in French",
          SELFTEST_TEMPLATE, changed(openrouter=lacking("openrouter", "vendor/one:free")),
          keeps_free_one, 1),
@@ -5744,6 +5892,79 @@ def run_proposal_command_line_cases():
     return failures
 
 
+# A provider's block left with comments only, after the deletion of its last entry, stands between the last entry of
+# the block above and the next token: the entry above must still end where its own body does.
+COMMENT_ONLY_BLOCK = ("{% if has.Gemini %}\n  # A provider whose only entry was deleted.\n"
+                      "  # Not routed to: nothing of it is left.\n\n{% endif %}\n")
+
+
+def run_comment_only_block_cases():
+    """A block of a provider holding comments only does not make the entry above it reach through it: the
+    last entry of the block before goes without taking that block's "endif", and nothing else changes."""
+    failures = 0
+    anchor = "{% endif %}\n  - model_name: local\n"
+    text = SELFTEST_JINJA_TEMPLATE.replace(anchor, "{% endif %}\n" + COMMENT_ONLY_BLOCK + "  - model_name: local\n", 1)
+    entry = ('  - model_name: free-one\n    litellm_params:\n      model: openrouter/vendor/one:free\n'
+             '      api_key: "os.environ/OPENROUTER_API_KEY_SELFTEST"\n\n')
+    for purpose, wanted in (("the last entry of a block, before a block of comments only, goes alone",
+                             [("openrouter", "vendor/one:free", "retired")]),):
+        new_text, outcomes = apply_removals(text, wanted)
+        applied = [o["status"] for o in outcomes]
+        expected = (text.replace(entry, "", 1).replace("'fast' if has.Groq else 'free-one' if has.OpenRouter else",
+                                                       "'fast' if has.Groq else", 1)
+                    .replace("{% if has.OpenRouter %}\n        - free-one\n{% endif %}\n",
+                             "{% if has.OpenRouter %}\n{% endif %}\n", 1))
+        why = None
+        if applied != ["applied"]:
+            why = "the outcome is %r: %r" % (applied, [o["reason"] for o in outcomes])
+        elif new_text != expected:
+            why = "the result is not the expected text:\n%s" % "\n".join(difflib.unified_diff(
+                expected.splitlines(), new_text.splitlines(), "expected", "got", lineterm="", n=1))
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+    return failures
+
+
+def run_blank_line_cases():
+    """The offline run refuses a run of two or more blank lines, and only that: a literal template
+    with one blank between its blocks passes, the same with a doubled one, a tripled one or blanks
+    holding spaces is refused with the line it starts at."""
+    failures = 0
+    base = SELFTEST_TEMPLATE
+    cut = base.index("\n\n") + 1
+    for purpose, text, expected in (
+            ("one blank line between two blocks is let through", base, []),
+            ("two blank lines are refused, at the first of them", base[:cut] + "\n" + base[cut:],
+             [base[:cut].count("\n") + 1]),
+            ("three blank lines are one run", base[:cut] + "\n\n" + base[cut:],
+             [base[:cut].count("\n") + 1]),
+            ("blank lines holding spaces count", base[:cut] + "  \n" + base[cut:],
+             [base[:cut].count("\n") + 1])):
+        found = drift.repeated_blank_lines(text)
+        if found != expected:
+            failures += 1
+            print("selftest: FAILED (%s) -- got %r, expected %r" % (purpose, found, expected))
+    with tempfile.TemporaryDirectory() as directory:
+        config = os.path.join(directory, "config.yaml.j2")
+        for purpose, text, status in (("clean", base, 0), ("doubled", base[:cut] + "\n" + base[cut:], 1)):
+            Path(config).write_text(text, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                got = main(["--config", config])
+            if got != status:
+                failures += 1
+                print("selftest: FAILED (the offline run on a %s template) -- exit %r:\n%s" % (purpose, got, out.getvalue()))
+            if status == 1 and "blank lines" not in out.getvalue():
+                failures += 1
+                print("selftest: FAILED (the offline run on a doubled template) -- it does not name the blank lines:\n%s" % out.getvalue())
+    if not failures:
+        print("selftest: ok -- blank line cases")
+    return failures
+
+
 def run_command_line_cases():
     """The command line, end to end on a file in a temporary directory: it is written in place,
     writes the three texts, takes back the ones a run that deletes nothing would leave stale."""
@@ -6702,11 +6923,25 @@ def real_failure(text, keys, new_text, outcomes, layout, known):
     # An active entry takes the blank line after it unless prose above it stays; no more than one
     # blank line goes for each entry.
     trailing = sum(entry["state"] == "active" and entry["end"] < len(old) and not old[entry["end"]].strip()
-                   and not left_behind(layout, entry) for entry in gone)
+                   and not (left_behind(layout, entry)
+                            and not goes_with_the_entry(layout, applied, entry, left_behind(layout, entry)))
+                   for entry in gone)
+    # One blank line goes for each entry, and a second only where the deleted range (its comment, its entry and
+    # the blank line after it) lies between a blank line and a blank line of the file: assemble drops the one that
+    # would otherwise make a double blank line.
+    def doubled(entry):
+        block = left_behind(layout, entry)
+        taken = not block or goes_with_the_entry(layout, applied, entry, block)
+        first = block[0] if block and taken else entry["start"]
+        last = entry["end"] + (1 if taken and entry["end"] < len(old) and not old[entry["end"]].strip() else 0)
+        return (first > 0 and not old[first - 1].strip() and last < len(old) and not old[last].strip()
+                and last > entry["end"])
+    actives = [entry for entry in gone if entry["state"] == "active"]
+    ceiling = len(gone) + sum(doubled(entry) for entry in actives)
     blanks = sum(not line.strip() for line in old) - sum(not line.strip() for line in new)
-    if not trailing <= blanks <= len(gone) or (
+    if not trailing <= blanks <= ceiling or (
             "\n\n\n" in new_text.replace("\r", "") and "\n\n\n" not in text.replace("\r", "")):
-        return "%d blank lines went, and %d to %d were the deletion's" % (blanks, trailing, len(gone))
+        return "%d blank lines went, and %d to %d were the deletion's" % (blanks, trailing, ceiling)
     if ("\r\n" in text and new_text.count("\n") != new_text.count("\r\n")) or (
             new_text.endswith("\n") != text.endswith("\n")):
         return "the result does not keep the line endings of the file"
@@ -9714,12 +9949,20 @@ def run_coverage_cases():
            "routes and the Auto router",
            first_wrong((problems == [], "the real file breaks a rule: %r" % problems[:1]),
                        (set(routed) - {None} <= set(PROVIDER_NAMES), "a provider is attributed that is not read"),
-                       (all(len(routed.get(name, ())) > 0 for name in ("nvidia", "ovhcloud", "requesty", "zai", "centai")),
-                        "an entry of the five is not attributed: %r" % {name: len(routed.get(name, ())) for name in routed}),
                        (all(OMNIROUTE_BASE.match(str(entry["api_base"]))
                             or entry["model"] == drift.COMPLEXITY_ROUTER_MODEL
                             for entry in template["active"] if attribute(entry["model"], entry["api_base"]) is None),
                         "an entry of no provider is neither OmniRoute's nor the Auto router")))
+    # The providers whose entries are attributed by their address or an unusual prefix, on literal entries that copy
+    # the shape of the real ones: which providers the real file holds at a given day is the drift run's to change.
+    shapes = (("nvidia", "nvidia_nim/vendor/model", None), ("zai", "zai/model", None),
+              ("ovhcloud", "openai/model", "http://ovhcloud_relay:8080/v1"),
+              ("requesty", "openai/vendor/model", "https://router.eu.requesty.ai/v1"),
+              ("centai", "openai/model", "https://api.cent-ai.dev/v1"))
+    judged("the providers with an attribution of their own are attributed on the shape of their entries",
+           first_wrong(*[(attribute(model, base) == (name, model.split("/", 1)[1]),
+                          "%s is not attributed: %r" % (name, attribute(model, base)))
+                         for name, model, base in shapes]))
     result, calls, report, body = run(answers_listing(real), COVERAGE_KEYS, real)
     judged("a catalogue that lists what the real file holds reports nothing, and reads every provider of the table",
            first_wrong((found(result) == [] and exit_status(result) == 0, "findings %r" % found(result)),
@@ -12074,6 +12317,8 @@ GROUPS_OF_THE_PARTS = (
     ),
     (
         run_apply_cases,
+        run_blank_line_cases,
+        run_comment_only_block_cases,
         run_free_page_cases,
         run_litellm_route_cases,
     ),

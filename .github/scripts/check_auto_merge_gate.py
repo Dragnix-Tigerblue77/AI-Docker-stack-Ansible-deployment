@@ -21,8 +21,9 @@ WHAT IT RUNS
 * which pull request the step takes for the commit that was checked: one that is in a fork, against
   another branch, closed, no longer at that commit, or one of two at the same commit is not taken;
 * the shape of the ruleset it reads (no rule of required checks, two, none required);
-* the model deletions: the ones that must merge (one entry, five, a commented-out entry, a
-  diff that placed the deletion a few identical lines away from where an entry starts, the entry
+* the model deletions: the ones that must merge (one entry, five, a commented-out entry, an entry with
+  the comment above it, a diff that placed the deletion a few identical lines away from where an
+  entry starts, the entry
   together with the cascade slots that named it) and every shape that must not (a setting, even one
   with a comment after it, or an address deleted, an entry cut short, a slot of an entry that stays,
   a line added, six entries, a body that asks for a reading, a head behind the default branch, caps
@@ -841,6 +842,9 @@ def scenarios():
     start = base.index(COMMENTED[0])
     add("deletion: an entry that is commented out", "merged",
         removals(deletion(base, set(range(start, start + len(COMMENTED) + 1)))[0]))
+
+    add("deletion: an entry and the comment written right above it", "merged",
+        removals(deletion(base, {1} | set(block_of(base, "m0")))[0]))
 
     # --- the deletions that must not --------------------------------------------------------
     # Most carry a whole entry, so that "one model at least" does not refuse them and only the look
