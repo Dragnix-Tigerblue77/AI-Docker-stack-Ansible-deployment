@@ -2029,6 +2029,11 @@ APPLY_CASES = (
      extras(EXTRA_PROSE, second=False), [("groq", "vendor/extra-one", "retired")],
      [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
      {}),
+    ("and a blank line before the comment, with two after the entry, leaves one between what stays, not two",
+     extras(EXTRA_PROSE, second=False) + ((EXTRA_ONE + "\n", EXTRA_ONE + "\n\n"),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n\n", "")],
+     {}),
     ("and stays when it names an entry that stays",
      extras("  # Prose about extra-one, a cousin of alpha-groq.\n", second=False),
      [("groq", "vendor/extra-one", "retired")],
@@ -6386,9 +6391,11 @@ def real_failure(text, keys, new_text, outcomes, layout, known):
                             and not goes_with_the_entry(layout, applied, entry, left_behind(layout, entry)))
                    for entry in gone)
     blanks = sum(not line.strip() for line in old) - sum(not line.strip() for line in new)
-    if not trailing <= blanks <= len(gone) or (
+    # A deletion that leaves the blank line before it next to a blank line that stayed after it takes one of
+    # the two as well (assemble), as a file that already holds a double blank line shows: two at most per entry.
+    if not trailing <= blanks <= 2 * len(gone) or (
             "\n\n\n" in new_text.replace("\r", "") and "\n\n\n" not in text.replace("\r", "")):
-        return "%d blank lines went, and %d to %d were the deletion's" % (blanks, trailing, len(gone))
+        return "%d blank lines went, and %d to %d were the deletion's" % (blanks, trailing, 2 * len(gone))
     if ("\r\n" in text and new_text.count("\n") != new_text.count("\r\n")) or (
             new_text.endswith("\n") != text.endswith("\n")):
         return "the result does not keep the line endings of the file"
