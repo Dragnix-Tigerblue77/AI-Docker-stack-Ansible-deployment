@@ -1254,8 +1254,28 @@ def scenarios():
     added = list(base)
     added[base.index("router_settings:"):base.index("router_settings:")] = entry("fresh")
     adding = patch_between(base, added)
+    # What the boxes of the pull request to verify make of a model: an entry that says who verified it, or the one line that sets
+    # it aside, written where its entry would have gone. Neither is more than lines added, so neither merges by itself.
+    decided = list(base)
+    decided[base.index("router_settings:"):base.index("router_settings:")] = [
+        "  # Verified by tigerblue77 on 2026-11-30: gemini/fresh.", *entry("fresh")]
+    decided_aside = list(base)
+    decided_aside[base.index("router_settings:"):base.index("router_settings:")] = [
+        "  # drift-ignore: gemini/fresh -- set aside by a person on 2026-11-30"]
+    kept_patch = patch_between(base, decided)
+    aside_patch = patch_between(base, decided_aside)
     for branch in person_branches():
         tag = "additions on %s: " % branch
+        add(tag + "a model a person kept, as the workflow opens it", "not merged",
+            removals(kept_patch, branch=branch, files=[file_of(additions=counts(kept_patch)[0], deletions=0, patch=kept_patch)]),
+            needle=gone)
+        add(tag + "a model a person kept, opened by the App", "not merged",
+            by_app(branch=branch, files=[file_of(additions=counts(kept_patch)[0], deletions=0, patch=kept_patch)]), needle=gone)
+        add(tag + "a model a person set aside, as the workflow opens it", "not merged",
+            removals(aside_patch, branch=branch, files=[file_of(additions=counts(aside_patch)[0], deletions=0, patch=aside_patch)]),
+            needle=gone)
+        add(tag + "a model a person set aside, opened by the App", "not merged",
+            by_app(branch=branch, files=[file_of(additions=counts(aside_patch)[0], deletions=0, patch=aside_patch)]), needle=gone)
         add(tag + "a line rewritten", "not merged",
             removals(rewriting, branch=branch, files=[file_of(additions=1, deletions=1, patch=rewriting)]),
             needle=gone)
