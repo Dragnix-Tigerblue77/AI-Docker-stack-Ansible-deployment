@@ -203,7 +203,7 @@ elles, sans que personne n'ait rien à faire.
 Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver des règles, les placements faits à la main restant), l'ordre de chaque cascade et les lignes de la table `head` sont **calculés** par `.github/scripts/generate_cascade_order.py` à partir des contrats par routeur, de leurs `placements` et des chiffres de `docs/catalog_scores.json`, qui porte aussi le chiffre de chaque plancher (`floors`). La CI en refuse tout autre ordre, avec la commande à lancer.
 
 - **Ce que la veille écrit.** Quand une exécution rafraîchit les chiffres dans une pull request (suppressions, ajouts, fiches), elle y écrit aussi l'ordre qu'ils donnent : cascades, table `head` et lignes de `docs/ROUTING.md`, le catalogue étant généré depuis ce gabarit rangé. Si l'ordre ne peut pas être calculé (un placement qui ne tient plus, un membre d'un routeur sans contrat qui n'a pas de placement), l'exécution le dit sur la sortie d'erreur et pousse le gabarit tel quel, que la CI refuse.
-- **Ce que la fusion automatique accepte.** Les pull requests de suppressions et de fiches peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules) sont lus sur le fichier remis dans l'ordre de `main`.
+- **Ce que la fusion automatique accepte.** Les pull requests de suppressions, de fiches et d'ajouts prêts peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire, plus ceux qu'un ajout apporte), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules ; pour un ajout, cinq entrées actives, les commentées n'étant pas comptées) sont lus sur le fichier remis dans l'ordre de `main`. Un ajout prêt peut donc arriver en tête d'un routeur si ses chiffres l'y mettent : l'ancienne tête devient la deuxième, et rien n'est retiré. Le mainteneur l'a accepté le 2026-12-02 plutôt que de relire chaque nouvelle tête.
 - **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive.
 
 ## Les sources de chaque routeur, et le rapprochement quotidien
@@ -338,9 +338,9 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   d'une forme que le constructeur écrit n'y est ajouté ; une ligne changée ou déplacée la laisse à une personne, et une
 >   ligne retirée aussi, sauf une **réactivation** : le bloc d'une entrée que la veille a elle-même écrite comme « LiteLLM ne
 >   sait pas l'appeler » (sa ligne vide, son commentaire et l'entrée commentée, rien d'autre) s'en va quand la tête écrit à
->   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; elle compte parmi les cinq, et les
+>   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; elle compte parmi les cinq actives, et les
 >   comptes de lignes de GitHub doivent s'accorder avec les deux fichiers entiers ;
-> - **au plus cinq entrées** (`ADDITIONS_MAX_ENTRIES`, les entrées commentées comptent), **toutes d'un fournisseur que le
+> - **au plus cinq entrées actives** (`ADDITIONS_MAX_ENTRIES` ; les entrées commentées, qui n'acheminent rien, ne comptent pas, par décision du 2026-12-02), **toutes d'un fournisseur que le
 >   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
 >   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
 >   caractère (aucun nouveau fournisseur, aucun nouveau crédit, aucune nouvelle adresse) ; son groupe de type est celui
@@ -348,9 +348,10 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 > - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant ou que
 >   LiteLLM ne sait pas appeler**, et elle peut suivre une entrée active ou commentée du même fournisseur (jamais une
 >   entrée écrite comme inappelable) : elle n'est donc qu'un commentaire, dans aucune cascade, qui ne route rien ;
-> - **ses places de cascade sont en queue, et seulement pour ces entrées** : une place nomme une des nouvelles entrées
->   actives, une fois, au bout d'une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà ; une place
->   au milieu d'une cascade, sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
+> - **ses places de cascade sont seulement pour ces entrées** : une place nomme une des nouvelles entrées actives, une
+>   fois, dans une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà, au rang où ses chiffres la
+>   mettent, la tête comprise (le garde la lit en queue, sur la pull request remise dans l'ordre de `main`) ; une place
+>   sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
 >   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
 >   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;

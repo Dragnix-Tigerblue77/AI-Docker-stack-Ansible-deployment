@@ -550,6 +550,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_required_checks.py
 
+      # A job starts on the standard library alone: a script that imports PyYAML as it loads stops at
+      # once in a job that did not install it, which nothing else sees before a scheduled run meets it.
+      - name: "Workflow installs: check the check itself"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check_workflow_installs.py --selftest
+
+      - name: "Workflow installs: every job installs what the scripts it runs import"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check_workflow_installs.py
+
       # The merge step is JavaScript in a YAML string, with a write token: nothing else here ever
       # runs it, so a guard that stopped guarding would be found on the day it should have refused.
       - name: "Dependabot merge step: check the check itself"

@@ -57,6 +57,8 @@ run_check "no inventory data"                        python3 .github/scripts/che
 run_check "sign-off (selftest)"                      python3 .github/scripts/check_sign_off.py --selftest
 run_check "required checks (selftest)"               python3 .github/scripts/check_required_checks.py --selftest
 run_check "required checks"                          python3 .github/scripts/check_required_checks.py
+run_check "workflow installs (selftest)"             python3 .github/scripts/check_workflow_installs.py --selftest
+run_check "workflow installs"                        python3 .github/scripts/check_workflow_installs.py
 run_check "gitleaks"                                 gitleaks dir . --no-banner --redact
 
 if [ ${#failures[@]} -gt 0 ]; then

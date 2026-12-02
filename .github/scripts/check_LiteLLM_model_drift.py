@@ -10517,7 +10517,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     if ready:
         out += ["",
                 "**Elle se fusionne seule** quand `.github/workflows/dependabot-auto-merge.yml` ne trouve dans le modèle que "
-                "des entrées entières, au plus cinq, calquées sur une entrée du même fournisseur que le fichier a déjà (sa "
+                "des entrées entières, au plus cinq actives (les entrées commentées, qui n'acheminent rien, ne comptent pas), calquées sur une entrée du même fournisseur que le fichier a déjà (sa "
                 "clé, son adresse, ses en-têtes et son groupe de données sont les siens), leurs places en queue d'une "
                 "cascade, et à côté, dans `docs/ROUTING.md` et `check_compose_template.py`, les lignes que ces places "
                 "demandent, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
@@ -11185,14 +11185,20 @@ def main(argv=None, opener=urllib_opener, environment=None):
     result["contracts"] = router_contracts(text, result, contracts_file)
     scores = scores_writer(arguments, contracts_file, result, today)
     ordering = order_writer(arguments, contracts_file)
+    # The additions and the sheet corrections are built on the files as main has them, and the deletions below rewrite
+    # the routing document and the contracts in place: what main holds is read first, for what is built on main.
+    main_companions = companions_for(arguments)
+    main_routing = ROUTING.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None
+    main_ordering = order_writer(arguments, contracts_file,
+                                 contracts_file.read_bytes().decode("utf-8") if contracts_file is not None else None)
     # What the relinking would write is worked out on main's files before the deletion rewrites them, and only the pull request of
     # the sheets carries it: the figures, the order and the catalogue of that pull request are computed from the contracts with it.
     relink = relink_run(text, contracts_file, arguments, result, load_decisions(os.environ.get("DRIFT_DECISIONS"))[0])
     if relink and relink["links"]:
         sheet_scores = scores_writer(arguments, contracts_file, result, today, relink["contracts"])
-        sheet_ordering = order_writer(arguments, contracts_file, relink["contracts"])
+        sheet_ordering = order_writer(arguments, contracts_file, contracts=relink["contracts"])
     else:
-        sheet_scores, sheet_ordering = scores, ordering
+        sheet_scores, sheet_ordering = scores, main_ordering
     if arguments.apply and not result["unreadable"]:
         new_text = apply_to_result(text, result)
         if new_text != text:
@@ -11222,14 +11228,13 @@ def main(argv=None, opener=urllib_opener, environment=None):
         # Made on the file as main has it, whatever was deleted: the additions are pull requests of
         # their own, built on main.
         write_proposals(arguments.proposals,
-                        propose_additions(text, result, run_link(), companions_for(arguments),
+                        propose_additions(text, result, run_link(), main_companions,
                                           decisions=load_decisions(os.environ.get("DRIFT_DECISIONS"))),
-                        today, scores, ordering)
+                        today, scores, main_ordering)
     if arguments.sheets:
         # Made on the file as main has it too: a pull request of its own, which only changes values of lines,
         # and which carries the figures of its entries beside its template as the additions do.
-        write_sheets(arguments.sheets, propose_sheets(text, result, run_link(), relink), today, sheet_scores, sheet_ordering,
-                     ROUTING.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None, relink)
+        write_sheets(arguments.sheets, propose_sheets(text, result, run_link(), relink), today, sheet_scores, sheet_ordering, main_routing, relink)
     sys.stdout.write(render_text(result, shown))
     if arguments.coverage:
         Path(arguments.coverage).write_text(
@@ -11280,14 +11285,15 @@ def scores_writer(arguments, contracts_file, result, today, contracts=None):
                                     result.get("arena"), result.get("speech"))
 
 
-def order_writer(arguments, contracts_file, contracts=None):
+def order_writer(arguments, contracts_file, contracts_text=None, contracts=None):
     """A function of (the text of a template, the text of docs/ROUTING.md or None, the text of the figures file) that returns
     the first two in the order the rules give ("generate_cascade_order.py": the cascades and the "head" table of the template,
     the rows of the routing document), or None when they cannot be computed: no contracts, or a refusal of the generator
     (a placement that cannot hold, a member of a router with no contract that has none), which it says on the error stream
     and which the check every pull request runs says again, so that a pull request is never pushed with a quiet half of
     the work. None as well where nothing is written ("--scores" not given), since the order is computed from the figures
-    that go with the template."""
+    that go with the template. With "contracts_text", the order reads that text rather than the file as it is when the order
+    is asked for, which the deletions rewrite in place."""
     if not arguments.scores or contracts_file is None:
         return None
 
@@ -11295,7 +11301,15 @@ def order_writer(arguments, contracts_file, contracts=None):
         # Imported here: the generator imports this module.
         import generate_cascade_order as generator
         try:
-            held, problems = (contracts, []) if contracts is not None else load_contracts(contracts_file)
+            if contracts is not None:
+                held, problems = contracts, []
+            elif contracts_text is None:
+                held, problems = load_contracts(contracts_file)
+            else:
+                try:
+                    held, problems = yaml.load(contracts_text, Loader=UniqueKeyLoader), []
+                except yaml.YAMLError:
+                    held, problems = None, ["the router contracts cannot be read"]
             scores, bad = parse_scores(scores_text)
             if problems or bad or not isinstance(held, dict) or not isinstance(scores, dict):
                 raise generator.OrderError("the contracts or the figures cannot be read")
