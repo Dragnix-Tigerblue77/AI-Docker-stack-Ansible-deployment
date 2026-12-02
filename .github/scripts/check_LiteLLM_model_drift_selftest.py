@@ -2130,6 +2130,48 @@ def run_apply_cases():
         else:
             failures += 1
             print("selftest: FAILED (%s) -- %s" % (purpose, why))
+    return failures + blank_line_oracle_cases()
+
+
+def blank_line_oracle_cases():
+    """real_failure bounds the blank lines a deletion takes at one for each entry, and at two only where the
+    deleted range lies between two blank lines of the file: a mutated result that lost one blank line more
+    is refused in both shapes, and the genuine result passes."""
+    # The miniature file has aliases of its own that "dangling" does not read, and what it finds is not
+    # what these cases are about.
+    real_dangling = globals()["dangling"]
+    globals()["dangling"] = lambda text: set()
+    try:
+        return blank_line_oracle_shapes()
+    finally:
+        globals()["dangling"] = real_dangling
+
+
+def blank_line_oracle_shapes():
+    failures = 0
+    shapes = (("plain", extras(EXTRA_PROSE, second=False)),
+              ("with a double blank line after the entry",
+               extras(EXTRA_PROSE, second=False) + ((EXTRA_ONE + "\n", EXTRA_ONE + "\n\n"),)))
+    for name, setup in shapes:
+        text = edited(APPLY_TEMPLATE, setup, name)
+        template, _ = read_template(text) if text is not None else (None, None)
+        layout = read_layout(text, template)[0] if template else None
+        if layout is None:
+            print("selftest: FAILED (blank line oracle, %s) -- the case cannot be built" % name)
+            failures += 1
+            continue
+        keys = {("groq", "vendor/extra-one")}
+        new_text, outcomes = apply_removals(text, [("groq", "vendor/extra-one", "retired")])
+        known = set()
+        genuine = real_failure(text, keys, new_text, outcomes, layout, known)
+        spots = [match.start() for match in re.finditer(r"\n\n(?=  - model_name: gamma-groq)", new_text)]
+        mutated = new_text[:spots[0]] + new_text[spots[0] + 1:] if spots else None
+        refused = mutated is not None and real_failure(text, keys, mutated, outcomes, layout, known)
+        if genuine is None and refused and "blank lines went" in refused:
+            print("selftest: ok -- the blank line oracle takes the genuine deletion and refuses one more blank line, %s" % name)
+        else:
+            failures += 1
+            print("selftest: FAILED (blank line oracle, %s) -- genuine %r, mutated %r" % (name, genuine, refused))
     return failures
 
 
@@ -6390,12 +6432,22 @@ def real_failure(text, keys, new_text, outcomes, layout, known):
                    and not (left_behind(layout, entry)
                             and not goes_with_the_entry(layout, applied, entry, left_behind(layout, entry)))
                    for entry in gone)
+    # One blank line goes for each entry, and a second only where the deleted range (its comment, its entry and
+    # the blank line after it) lies between a blank line and a blank line of the file: assemble drops the one that
+    # would otherwise make a double blank line.
+    def doubled(entry):
+        block = left_behind(layout, entry)
+        taken = not block or goes_with_the_entry(layout, applied, entry, block)
+        first = block[0] if block and taken else entry["start"]
+        last = entry["end"] + (1 if taken and entry["end"] < len(old) and not old[entry["end"]].strip() else 0)
+        return (first > 0 and not old[first - 1].strip() and last < len(old) and not old[last].strip()
+                and last > entry["end"])
+    actives = [entry for entry in gone if entry["state"] == "active"]
+    ceiling = len(gone) + sum(doubled(entry) for entry in actives)
     blanks = sum(not line.strip() for line in old) - sum(not line.strip() for line in new)
-    # A deletion that leaves the blank line before it next to a blank line that stayed after it takes one of
-    # the two as well (assemble), as a file that already holds a double blank line shows: two at most per entry.
-    if not trailing <= blanks <= 2 * len(gone) or (
+    if not trailing <= blanks <= ceiling or (
             "\n\n\n" in new_text.replace("\r", "") and "\n\n\n" not in text.replace("\r", "")):
-        return "%d blank lines went, and %d to %d were the deletion's" % (blanks, trailing, 2 * len(gone))
+        return "%d blank lines went, and %d to %d were the deletion's" % (blanks, trailing, ceiling)
     if ("\r\n" in text and new_text.count("\n") != new_text.count("\r\n")) or (
             new_text.endswith("\n") != text.endswith("\n")):
         return "the result does not keep the line endings of the file"
