@@ -2936,12 +2936,12 @@ def step_scenarios(real, drift, folder):
                      ("a kind that is none", dict(doubt, key="evil", id="gemma-4-26b-vercel~evil~gemma426ba4b")),
                      ("more than forty of them", [dict(doubt, name="Model %d" % number, id="gemma-4-26b-vercel~lmarena~model%d" % number)
                                                    for number in range(41)]),
-                     ("something that is no list", "x"), ("an entry that is no name", dict(doubt, entry="Gemma 4")),
+                     ("something that is no list", 5), ("an entry that is no name", dict(doubt, entry="Gemma 4")),
                      ("a field more", dict(doubt, extra="x"))):
         scenario("the sheet corrections: a doubtful link with %s is refused whole" % why,
                  lambda r: first((not calls(r, "git.createCommit") and not calls(r, "issues.createDecisionComment"), "something was written"),
                                  (any("not of the expected shape" in failure for failure in r["failures"]), "it did not fail for the right reason")),
-                 parts=empty_parts, sheets=dict(link_state, decisions=bad if isinstance(bad, (list, str)) else [bad]), sheet_files=link_files)
+                 parts=empty_parts, sheets=dict(link_state, decisions=[bad] if isinstance(bad, dict) else bad), sheet_files=link_files)
     scenario("the sheet corrections: links announced and no contracts handed over: nothing is pushed",
              lambda r: first((not calls(r, "git.createCommit"), "something was pushed"),
                              (any("without the files that go with them" in failure for failure in r["failures"]), "it did not fail")),
