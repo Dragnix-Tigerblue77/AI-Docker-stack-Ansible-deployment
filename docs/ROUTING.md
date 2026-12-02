@@ -225,8 +225,6 @@ Tête : `gemini-4-hydrogen`, au niveau `high`, comme `Auto-Pro`. L'assistant de 
 | 50 | `gemini-2-5-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 4,9 (estimé) | 11,2 s | indice 4,9 (estimé) en 11,2 s |
 | 51 | `mistral-medium-3-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 4,6 | 26,8 s | indice 4,6 en 26,8 s |
 | 52 | `gpt-5-nano-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 2,9 (estimé) | 55,1 s | indice 2,9 (estimé) en 55,1 s |
-| 53 | `particle-1-free` | ![OpenRouter][badge-OpenRouter] OpenRouter (:free) | à la requête, compteur commun | `xhigh` | — | — | aucun chiffre publié : garde sa place historique |
-| 54 | `particle-1-kilo` | ![Kilo][badge-Kilo] Kilo Gateway | à la requête, par adresse IP | `max` | — | — | aucun chiffre publié : garde sa place historique |
 | 55 | `ernie-5-5-flash-free` | ![OpenRouter][badge-OpenRouter] OpenRouter (:free) | à la requête, compteur commun | `high` | — | — | aucun chiffre publié : garde sa place historique |
 | 56 | `ernie-5-5-flash-kilo` | ![Kilo][badge-Kilo] Kilo Gateway | à la requête, par adresse IP | `high` | — | — | aucun chiffre publié : garde sa place historique |
 | 57 | `beam-kilo` | ![Kilo][badge-Kilo] Kilo Gateway | à la requête, par adresse IP | non fixé : Kilo ne prend pas `reasoning_effort` pour ce modèle | 17,7 | 10,8 s | indice 17,7 en 10,8 s |

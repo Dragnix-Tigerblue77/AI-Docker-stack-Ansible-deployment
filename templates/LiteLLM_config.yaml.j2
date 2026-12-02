@@ -1371,16 +1371,6 @@ model_list:
   # other was refused with a 429 by the shared upstream), the first answer token came in about 0.5 s, and
   # the tool call was well formed. The probes were easy and rank nothing.
   # At "xhigh" from its default "high": no figure times either level, so it keeps the router's timeouts.
-  - model_name: particle-1-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 943718
-      supports_vision: true
-    litellm_params:
-      model: openrouter/particle-ai/particle-1:free
-      litellm_credential_name: "openrouter"
-      reasoning_effort: xhigh
 
   # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 1,024,000-token context, "tools" and "tool_choice" among its supported parameters and no
@@ -2089,20 +2079,6 @@ model_list:
 
   # At "max", which LiteLLM sends unchanged to this gateway where it turns it into "xhigh" for OpenRouter: no
   # figure times either level, so it keeps the router's timeouts.
-  - model_name: particle-1-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 943718
-      supports_vision: true
-    litellm_params:
-      model: openai/particle-ai/particle-1:free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      reasoning_effort: max
-      extra_headers:
-        Authorization: ""
 
   - model_name: ernie-5-5-flash-kilo
     model_info:
@@ -7443,9 +7419,7 @@ router_settings:
         - gpt-5-nano-vercel
 {% endif %}
 {% if has.OpenRouter %}
-        - particle-1-free
 {% endif %}
-        - particle-1-kilo
 {% if has.OpenRouter %}
         - ernie-5-5-flash-free
 {% endif %}
