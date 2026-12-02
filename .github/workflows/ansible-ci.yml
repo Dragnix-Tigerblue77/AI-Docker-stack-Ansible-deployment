@@ -335,6 +335,8 @@ jobs:
             '^\.github/scripts/check_LiteLLM_model_drift_selftest\.py$'
             # Loaded by a case, to hold the script's tables to the ones the template is checked against.
             '^\.github/scripts/check_compose_template\.py$'
+            # Loaded by a case, to hold what the run writes of the order of the cascades to what the generator writes.
+            '^\.github/scripts/generate_cascade_order\.py$'
             # The model list: the cases delete every scenario of the real one, and read it rendered.
             '^templates/LiteLLM_config\.yaml\.j2$'
             # The contracts the real model list is read against.
@@ -506,6 +508,20 @@ jobs:
       - name: "Catalogue: hold docs/CATALOG.md to its sources"
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/generate_catalog.py --check
+
+      # The order of every router's cascade and the rows of the "head" table are COMPUTED from the router contracts, their
+      # placements and the figures file, and "docs/ROUTING.md" follows: a template or a routing document that is in
+      # another order is refused, and the message says what to run. That is also what lets the gate of the drift
+      # pull requests merge a reordered template without reading its order: it reads that the same members stand under the
+      # same conditions, and this step, which it requires green, proves the order is the rules'. It renders the template as
+      # the checks above do and needs PyYAML and Jinja2 and nothing else.
+      - name: "Cascade order: check the check itself"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/generate_cascade_order.py --selftest
+
+      - name: "Cascade order: hold the cascades and the routing document to the rules"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/generate_cascade_order.py --check
 
       - name: "Hard-coded inventory data: check the check itself"
         if: ${{ !cancelled() }}

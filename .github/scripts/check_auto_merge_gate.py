@@ -56,11 +56,27 @@ WHAT IT RUNS
   change the patch does not show, a body with a section left to a person, a head behind the default branch,
   and every check missing or red. They are read in the two whole files, the merge base and the head, which
   the made-up GitHub serves, since a patch shows too few lines to tell which entry a line is in;
-* the two pull requests of additions, on the branches the workflow names for them: as it opens them, lines
-  added, or one line of a sheet rewritten as the sheet corrections are, and as the worst they could be, a
-  deletion that would merge on the deletions' branch, by either bot, every check green, which only their
-  branch keeps from merging; and, the other way, a deletion on the sheets' branch and a rewritten sheet on
-  the deletions' one;
+* the pull request of the ready additions, which merges itself: a miniature template with the entries a provider
+  already has, a keyless gateway's among them and a commented-out one, takes whole new entries written as the builder
+  writes them (a free one active under its comment, a paid one commented out, a sheet, limits, a mode, one called by
+  name with no slot), their slots at the tail of a cascade, alone or under a condition the template uses, and, beside it,
+  the row of each slot in a routing document and the window row in a compose check, with the catalogue and the figures
+  file rewritten. Every shape that must not is the clean one with one thing wrong, and says which: a line of the base
+  changed, moved or missing, with the patch GitHub lists not showing it, a sixth entry or a cap that is not a number,
+  a credential, address, header, key, prefix, data group, type group or mode that is not the entry's it follows, a third
+  group, a name the file has or a model it already serves, a comment that is not the builder's for a free or a paid
+  model, an entry commented out after an active one, a line in an entry the builder does not write, a slot before
+  another member, inside a condition, after a comment that ends the members, under a condition the template does not
+  use, naming something that is no new active entry or twice, a row for no slot, with a cell the builder does not
+  write or a provider that is none's, in the middle of a table or twice, a window row outside its table, of an unknown
+  label or for an entry that states its window, a line of code in the compose check, a line lost from either file,
+  another file, the router contracts, a deletion counted by GitHub, a draft, a person, the App with no slug, a body
+  that asks for a reading, two commits, a head behind main and every check missing or red;
+* the pull request of the additions to verify, on its branch: as the workflow opens it, lines added, or one line
+  of a sheet rewritten as the sheet corrections are, and as the worst it could be, a deletion that would merge on the
+  deletions' branch, by either bot, every check green, which only that branch keeps from merging; and, the other
+  way, entries of the ready additions on the branches of the deletions and of the sheets, and a deletion and a
+  rewritten sheet on the ready branch;
 * every check the ruleset names, "sign-off" included, each tried missing and red, so that excusing
   one is noticed; a check posted by another app; and the latest of several runs of one check,
   whichever order the API lists them in.
@@ -78,7 +94,9 @@ that job's condition -- is checked in the workflow itself.
 
 The block of the step that tells a sheet line from another is a copy of the one the job that writes the sheet
 corrections holds, which "check_drift_publish_guard.py" plays on its own cases and refuses to see differ;
-the scenarios here play the gate's use of it, and break its pieces in the selftest.
+the scenarios here play the gate's use of it, and break its pieces in the selftest. The additions guard has no
+copy: only the gate asks it, "check_drift_publish_guard.py" holds its tables to the builder's and plays it on what
+the builder writes, and the scenarios here play the shapes it must refuse and break each of its guards in the selftest.
 
 "--selftest" proves the scenarios can fail: it breaks the step's script, and its environment, one
 guard at a time and requires some scenario to notice each. A guard no scenario notices is a guard
@@ -121,8 +139,14 @@ DRIFT_FILE = "templates/LiteLLM_config.yaml.j2"
 # head commit, the pull request number, the comparison, the merge method -- and a call that asks for
 # anything else throws an "unexpected" error: a step that reads the wrong commit or merges the wrong
 # pull request would otherwise be answered with the right data and look fine.
+# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
+# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
+# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
+# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
+# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
+# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const run = new AsyncFunction('github', 'context', 'core', 'process', input.script);
 
@@ -332,6 +356,176 @@ def shifted_deletion(names, base):
 
 
 # ---------------------------------------------------------------------------------------------------
+# The ready additions in miniature: the template, the routing document and the compose check as the guard reads
+# them, and what the job that writes the additions puts into each.
+# ---------------------------------------------------------------------------------------------------
+
+FREE_NOTE = '  # Proposed by the drift run on 2026-11-30: listed free by "openrouter.ai/api/v1/models" that day.'
+PAID_NOTE = "  # Not routed to: proposed by the drift run on 2026-11-30, paid: its pricing page gives no free tokens."
+UNCALLABLE_NOTE = "  # Not routed to: proposed by the drift run on 2026-11-30, LiteLLM cannot call it: its route is not supported yet."
+ROUTING = "docs/ROUTING.md"
+COMPOSE = ".github/scripts/check_compose_template.py"
+
+
+def a_entry(name, model, commented=False, credential="gemini", key=None, header=None, api_base=None,
+            groups='"LLM", "Private-Data"', mode=None, sheet=(), retries=False, limits=()):
+    """The lines of one entry as the file and the builder write them, active or commented out."""
+    lead = "  # " if commented else "  "
+    lines = [lead + "- model_name: %s" % name, lead + "  model_info:"]
+    if mode:
+        lines.append(lead + "    mode: %s" % mode)
+    lines.append(lead + "    access_groups: [%s]" % groups)
+    lines += [lead + "    " + each for each in sheet]
+    lines += [lead + "  litellm_params:", lead + "    model: %s" % model]
+    if retries:
+        lines.append(lead + "    max_retries: 0")
+    if api_base:
+        lines.append(lead + '    api_base: "%s"' % api_base)
+    if key:
+        lines.append(lead + '    api_key: "%s"' % key)
+        if header is not None:
+            lines += [lead + "    extra_headers:", lead + '      Authorization: "%s"' % header]
+    else:
+        lines.append(lead + '    litellm_credential_name: "%s"' % credential)
+    lines += [lead + "    " + each for each in limits]
+    return lines
+
+
+def additions_base():
+    """A model list with a Gemini entry, an OpenRouter one with an address, a keyless gateway's that blanks the
+    Authorization header, and a commented-out Mistral one, and the cascades the slots go into."""
+    out = ["model_list:", "  # A comment above the first entry."]
+    out += a_entry("g0", "gemini/g0", credential="gemini") + [""]
+    out += a_entry("o0", "openrouter/vendor/o0:free", credential="openrouter", api_base="https://openrouter.ai/api/v1",
+                   groups='"LLM", "Public-Data-Only"') + [""]
+    out += a_entry("k0", "openai/k0", key="kilo", header="", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+                   groups='"LLM", "Public-Data-Only"') + [""]
+    out += a_entry("p0", "mistral/p0", commented=True, credential="mistral") + ["  #", ""]
+    out += ["router_settings:", "  routing_strategy: simple-shuffle", "  fallbacks:",
+            "    - Auto-Flash-Lite:", "{% if has.Gemini %}", "        - g0", "{% endif %}", "{% if has.OpenRouter %}",
+            "        - o0", "{% endif %}", "        - k0", "{% endfilter %}",
+            "    # A comment between two cascades.",
+            "{% if has.Gemini %}", "    - Auto-Rerank:", "{% if has.Gemini %}", "        - g0", "{% endif %}", "{% endfilter %}", "{% endif %}",
+            "    - Auto-Other:", "        - g0", "        - k0", "{% endfilter %}", ""]
+    return out
+
+
+def a_block(note, entry):
+    """What the builder writes after the entry it follows: a blank line, a comment and the entry."""
+    return ["", note] + entry
+
+
+def entry_end(lines, name):
+    """The index of the last line of the entry "name", the comment lines that close a commented-out one included."""
+    for lead, body in (("  - model_name: ", "    "), ("  # - model_name: ", "  #   ")):
+        if lead + name in lines:
+            end = lines.index(lead + name)
+            while end + 1 < len(lines) and lines[end + 1].startswith(body):
+                end += 1
+            while body.startswith("  #") and end + 1 < len(lines) and lines[end + 1] == "  #":
+                end += 1
+            return end
+    raise AssertionError(name)
+
+
+def with_entries(lines, *placed):
+    """"lines" with each (anchor name, block) written right after the entry the anchor names."""
+    out = list(lines)
+    for anchor, block in placed:
+        at = entry_end(out, anchor)
+        out[at + 1:at + 1] = block
+    return out
+
+
+def with_slots(lines, cascade, *slots):
+    """"lines" with the slot lines written at the tail of the cascade headed "cascade", as the builder finds the tail."""
+    at = lines.index("    - %s:" % cascade)
+    depth = 0
+    for index in range(at + 1, len(lines)):
+        line = lines[index]
+        if re.match(r"^\{%-?\s*endif\s*-?%\}$", line):
+            if depth == 0:
+                return lines[:index] + list(slots) + lines[index:]
+            depth -= 1
+        elif re.match(r"^\{%-?\s*if\b.*%\}$", line):
+            depth += 1
+        elif not re.match(r"^ {8}- [^\s#]+$", line):
+            return lines[:index] + list(slots) + lines[index:]
+    return lines + list(slots)
+
+
+def wrapped_slot(name, condition="has.Gemini"):
+    return ["{%% if %s %%}" % condition, "        - %s" % name, "{% endif %}"]
+
+
+ROW_CELLS = {"Facturation": "gratuit, lu par la veille sur la page ou dans l'API de son fournisseur",
+             "Niveau": "non fixé : la veille ne règle aucun niveau", "Indice": "voir la pull request",
+             "Délai": "voir la pull request",
+             "Raison": "proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer"}
+ROUTING_BASE = ["# Routage", "", "### `Auto-Flash-Lite`", "",
+                "| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison | Notes |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+                "| 1 | `g0` | Gemini | payant | haut | 1 | 1 | x | y |", "| 2 | `o0` | OpenRouter | gratuit | haut | 1 | 1 | x | y |",
+                "", "Une ligne de prose.", ""]
+
+
+def routing_row(rank, name, label="Gemini", **cells):
+    values = dict(ROW_CELLS, **cells)
+    return "| %s | `%s` | %s | %s | %s | %s | %s | %s | à compléter |" % (
+        rank, name, label, values["Facturation"], values["Niveau"], values["Indice"], values["Délai"], values["Raison"])
+
+
+def window_row(name, label="Gemini"):
+    return ('    "%s": "the catalogue of %s, read by the drift run that proposed it, states no window: '
+            "to be read on the provider's page\"," % (name, label))
+
+
+COMPOSE_BASE = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", window_row("g0"), "}", "OTHER = {", "}", ""]
+
+
+def with_rows(lines, rows, after):
+    """"lines" with "rows" written right after the line at index "after"."""
+    return lines[:after + 1] + list(rows) + lines[after + 1:]
+
+
+def file_between(name, old, new, **changes):
+    """A file as GitHub lists it in a pull request that turns "old" into "new"."""
+    patch = patch_between(old, new)
+    added, deleted = counts(patch)
+    file = {"filename": name, "status": "modified", "additions": added, "deletions": deleted, "changes": added + deleted,
+            "patch": patch}
+    file.update(changes)
+    return file
+
+
+def addition(template, routing=None, compose=None, base=None, branch=None, author="github-actions[bot]", generated=True,
+             files=None, texts=None, lying=False, lie_about=(), **overrides):
+    """A scenario for the pull request of the ready additions that turns the template "base" into "template", and
+    the routing document and the compose check into "routing" and "compose" when they are given, with the catalogue
+    and the figures file rewritten beside them as the workflow opens it."""
+    base = additions_base() if base is None else base
+    listed = [file_between(DRIFT_FILE, base, template)]
+    if lying:
+        # A head that holds a change the patch GitHub lists does not show: lines put in, and none taken out.
+        listed = [{"filename": DRIFT_FILE, "status": "modified", "additions": 1, "deletions": 0, "changes": 1,
+                   "patch": "@@ -1 +1,2 @@\n x\n+y"}]
+    by_path = {DRIFT_FILE: {"base": "\n".join(base), "head": "\n".join(template)}}
+    if generated:
+        listed = [catalog_file(add=["| 4 | `g1` | Gemini |"]), scores_file(add=['  "g1": {', '   "aa_index": 1', "  }"])] + listed
+    for name, old, new in ((ROUTING, ROUTING_BASE, routing), (COMPOSE, COMPOSE_BASE, compose)):
+        if new is not None:
+            # A companion that "lie_about" names holds a change the file as GitHub lists it does not show.
+            listed.append(file_between(name, old, new, **({"additions": 1, "deletions": 0, "changes": 1} if name in lie_about else {})))
+            by_path[name] = {"base": "\n".join(old), "head": "\n".join(new)}
+    scenario = removals(patch_between(base, template), branch=branch or additions_branch(), author=author,
+                        files=files if files is not None else listed, texts=texts or {"byPath": by_path})
+    scenario["pr"]["title"] = "additions"
+    scenario["pr"]["body"] = "Ajouts prêts.\n\n## Décider\n\n- rien à décider"
+    scenario.update(overrides)
+    return scenario
+
+
+# ---------------------------------------------------------------------------------------------------
 # Scenarios
 # ---------------------------------------------------------------------------------------------------
 
@@ -361,22 +555,28 @@ def sheet_branch():
     return branch
 
 
+def additions_branch():
+    """The branch the workflow makes the pull request of the ready additions on, which the gate merges."""
+    branch = drift_env().get("ADDITIONS_BRANCH")
+    if not isinstance(branch, str) or not branch:
+        raise SystemExit("%s names no branch of ready additions in its publish job." % DRIFT_WORKFLOW.relative_to(ROOT))
+    return branch
+
+
 def person_branches():
-    """The branches of the pull requests only a person merges, the two of additions, as the drift workflow names
-    them: they must be neither the branch of the deletions nor that of the sheet corrections, nor one the gate
-    takes for Dependabot's or lets through its job filter."""
+    """The branches of the pull requests only a person merges, the one of the additions to verify, as the drift
+    workflow names it: it must be none of the branches the gate merges, nor one it takes for Dependabot's or lets
+    through its job filter."""
     env = drift_env()
-    branches = [env.get("ADDITIONS_BRANCH"), env.get("ADDITIONS_TO_VERIFY_BRANCH")]
+    branches = [env.get("ADDITIONS_TO_VERIFY_BRANCH")]
     gate = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["merge"]
     for branch in branches:
         if not isinstance(branch, str) or not branch:
-            raise SystemExit("%s names no branch of additions in its publish job." % DRIFT_WORKFLOW.relative_to(ROOT))
-        if (branch in (env.get("REMOVALS_BRANCH"), sheet_branch()) or branch.startswith("dependabot/")
+            raise SystemExit("%s names no branch of additions to verify in its publish job." % DRIFT_WORKFLOW.relative_to(ROOT))
+        if (branch in (env.get("REMOVALS_BRANCH"), sheet_branch(), additions_branch()) or branch.startswith("dependabot/")
                 or branch in str(gate.get("if"))):
             raise SystemExit("%s: the branch %r of a pull request only a person merges is one the gate may take for "
                              "a pull request it merges." % (DRIFT_WORKFLOW.relative_to(ROOT), branch))
-    if len(set(branches)) != len(branches):
-        raise SystemExit("%s gives the two pull requests of additions one branch." % DRIFT_WORKFLOW.relative_to(ROOT))
     return branches
 
 
@@ -388,6 +588,24 @@ def run_of(name, conclusion="success", started="1", status="completed", app="git
 def checks_of(names, failing=None, status="completed", app="github-actions"):
     return [run_of(name, "failure" if name == failing else "success", status=status, app=app)
             for name in names]
+
+
+def apply_patch(lines, patch):
+    """The lines that "patch" (a unified diff with its hunk headers, as GitHub gives it) makes of "lines"."""
+    out, at = [], 0
+    for row in (patch or "").split("\n"):
+        if row.startswith("@@"):
+            start = int(row.split()[1].split(",")[0].lstrip("-")) - 1
+            out += lines[at:start]
+            at = start
+        elif row.startswith("-"):
+            at += 1
+        elif row.startswith("+"):
+            out.append(row[1:])
+        elif row.startswith(" "):
+            out.append(row[1:])
+            at += 1
+    return out + lines[at:]
 
 
 def removals(patch, branch=None, author="github-actions[bot]", **overrides):
@@ -407,6 +625,11 @@ def removals(patch, branch=None, author="github-actions[bot]", **overrides):
         "behind_by": 0,
         "env": {},
     }
+    # The whole files the step reads at the merge base and at the head: the template of the miniature, and that template
+    # with this patch applied, unless the scenario gives its own.
+    if patch:
+        base = miniature()[1]
+        scenario["texts"] = {"base": "\n".join(base), "head": "\n".join(apply_patch(base, patch))}
     scenario.update(overrides)
     return scenario
 
@@ -468,6 +691,52 @@ def rewrite(lines, old, new):
     assert lines.count(old) >= 1, old
     at = lines.index(old)
     return lines[:at] + ([new] if isinstance(new, str) else list(new)) + lines[at + 1:]
+
+
+
+# The cascades of the real file as the rules write them, in miniature: a table of providers, a "head" table, four entries
+# and the cascade of one router, whose members stand under conditions.
+ORDER_HEAD = ["{% set has = {", "  'Gemini': 1,", "  'Groq': 2", "} %}", "{% set head = {",
+              "  'pro': 'm0' if has.Gemini else 'm2'", "} %}"]
+ORDER_ROUTING = ["# Routage", "", "### `Auto-Pro`", "", "| Rang | Entrée | Niveau | Indice | Raison |", "| --- | --- | --- | --- | --- |",
+                 "| 1 (tête) | `m0` | défaut du fournisseur | 10,0 | indice AA 10,0 |", "| 2 | `m1` | défaut du fournisseur | 10,0 | indice AA 10,0 |",
+                 "| 3 | `m2` | défaut du fournisseur | 10,0 | indice AA 10,0 |", "| 4 | `m3` | défaut du fournisseur | 10,0 | indice AA 10,0 |", "",
+                 "Une ligne de prose.", ""]
+
+
+def cascade_lines(members):
+    """The lines of a cascade for "members" ([(name, provider or None)]), as the generator writes them."""
+    lines, open_provider = [], None
+    for name, provider in members:
+        if provider != open_provider:
+            if open_provider is not None:
+                lines.append("{% endif %}")
+            if provider is not None:
+                lines.append("{%% if has.%s %%}" % provider)
+            open_provider = provider
+        lines.append("        - %s" % name)
+    if open_provider is not None:
+        lines.append("{% endif %}")
+    return lines
+
+
+def ordered_file(members, head="  'pro': 'm0' if has.Gemini else 'm2'", names=("m0", "m1", "m2", "m3"), extra=()):
+    """The miniature with the cascade "members" in that order, and the entries "names"."""
+    lines = list(ORDER_HEAD)
+    lines[lines.index("  'pro': 'm0' if has.Gemini else 'm2'")] = head
+    lines += ["model_list:"]
+    for name in names:
+        lines += entry(name)
+    lines += ["router_settings:", "  fallbacks:", "{% if head['pro'] %}", "{% filter lower %}", "    - Auto-Pro:"]
+    lines += cascade_lines(members) + list(extra) + ["{% endfilter %}", "{% endif %}", ""]
+    return lines
+
+
+def routing_in(order):
+    """The routing document with its table in the order "order", ranked from 1, the first being the head."""
+    rows = ["| %s | `%s` | défaut du fournisseur | 10,0 | indice AA 10,0 |" % ("1 (tête)" if rank == 1 else rank, name)
+            for rank, name in enumerate(order, 1)]
+    return ORDER_ROUTING[:6] + rows + ORDER_ROUTING[10:]
 
 
 def scenarios():
@@ -642,7 +911,7 @@ def scenarios():
     with_added = patch + "\n+  - model_name: evil"
     add("deletion: a line is added, and GitHub counts it", "not merged",
         removals(with_added, files=[file_of(additions=1, patch=with_added)]),
-        needle="is not a deletion of lines from")
+        needle="and none is added")
     add("deletion: GitHub counts no addition, the patch holds one", "not merged",
         removals(with_added, files=[file_of(additions=0, patch=with_added)]), needle="a line is added")
     asking = removals(patch)
@@ -771,7 +1040,7 @@ def scenarios():
         {"sha": "c1", "author": {"login": "someone"}, "commit": {"message": "x"}}]),
         needle="the one commit the workflow made")
     add("App: a line is added", "not merged",
-        by_app(files=[file_of(additions=1, patch=with_added)]), needle="is not a deletion of lines from")
+        by_app(files=[file_of(additions=1, patch=with_added)]), needle="and none is added")
     asked = by_app()
     asked["pr"]["body"] = "Models their provider has retired.\n\n%s\n\n- a comment names m1" % heading
     add("App: the body asks for a reading", "not merged", asked, needle="lists what a person has to read")
@@ -859,7 +1128,7 @@ def scenarios():
     add("generated: a third file beside the catalogue", "not merged",
         removals(patch, files=[lost, file_of(filename="docs/PROVIDERS.md"), with_template]), needle=needle)
     add("generated: a line added to the template beside them", "not merged",
-        removals(with_added, files=[lost, figures, file_of(additions=1, patch=with_added)]), needle=needle)
+        removals(with_added, files=[lost, figures, file_of(additions=1, patch=with_added)]), needle="and none is added")
     add("generated: lines taken out of the three, and the entry of the template cut short", "not merged",
         removals(deletion(base, set(block_of(base, "m1")[:3]))[0], files=[lost, figures, file_of(
             patch=deletion(base, set(block_of(base, "m1")[:3]))[0], deletions=3)]), needle="is cut short")
@@ -884,6 +1153,7 @@ def scenarios():
     contracts_lines = ["routers:", "  flash-lite:", "    reason: x", "models:", "  m1:", "    slug: one",
                        "    tools: {support: \"yes\"}", "  m2:", "    slug: two", ""]
     routing_name, contracts_name = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
+    ROUTING_NAME = routing_name
 
     def companion(name, lines, remove=(), add_lines=(), **changes):
         file = generated_file(name, lines, remove, add_lines)
@@ -927,7 +1197,10 @@ def scenarios():
         needle="more than the rows of the entries it deletes")
     add("deletion, rows: a line added to the routing document", "not merged",
         removals(patch, files=[companion(routing_name, routing_lines, (6,), ("| 3 | `m3` | x |",)), file_of()],
-                 texts=companion_texts(routing_add=("| 3 | `m3` | x |",))), needle="otherwise than by taking lines out")
+                 texts=companion_texts(routing_add=("| 3 | `m3` | x |",))), needle="holds a line its base does not hold")
+    add("deletion, rows: a line added to the contracts", "not merged",
+        removals(patch, files=[companion(contracts_name, contracts_lines, (4, 5, 6), ("  m9:",)), file_of()],
+                 texts=companion_texts()), needle="otherwise than by taking lines out")
     add("deletion, rows: the routing document added rather than modified", "not merged",
         removals(patch, files=[dict(rows_out, status="added"), file_of()], texts=companion_texts()),
         needle="otherwise than by taking lines out")
@@ -1134,7 +1407,7 @@ def scenarios():
         removals(patch, branch=sheet_branch(), texts={"base": "\n".join(base), "head": "\n".join(deletion(base, whole)[1])}),
         needle="sheet values merge themselves")
     add("sheets: a sheet rewritten on the deletions' branch", "not merged",
-        sheets(sheet_base, rewritten_values(1), branch=removals(patch)["pr"]["head"]["ref"]), needle="is not a deletion of lines from")
+        sheets(sheet_base, rewritten_values(1), branch=removals(patch)["pr"]["head"]["ref"]), needle="only 1 to")
 
     # --- the sheet corrections with the two files generated beside them -----------------------------
     # The workflow carries the regenerated catalogue and figures file in the pull request of the sheet corrections
@@ -1146,8 +1419,14 @@ def scenarios():
         return scenario
 
     one_value = rewritten_values(1)
+    sheet_rows = sheets(sheet_base, one_value)
+    sheet_rows["texts"] = {"byPath": {DRIFT_FILE: sheet_rows["texts"], routing_name: {
+        "base": "\n".join(routing_lines), "head": "\n".join(line for index, line in enumerate(routing_lines) if index != 6)}}}
     add("sheets, rows: a row of the routing document taken out beside the sheet values", "not merged",
-        with_generated(sheets(sheet_base, one_value), rows_out), needle="is not a rewrite of sheet values in")
+        with_generated(sheet_rows, rows_out), needle="loses a row")
+    add("sheets, rows: the contracts beside the sheet values", "not merged",
+        with_generated(sheets(sheet_base, one_value), companion(contracts_name, contracts_lines, (4, 5, 6))),
+        needle="is not a rewrite of sheet values in")
     add("sheets, generated: the catalogue and the figures file beside the template, as the workflow opens them", "merged",
         with_generated(sheets(sheet_base, one_value), lost, figures))
     add("sheets, generated: the template listed first, as no listing does", "merged",
@@ -1197,7 +1476,7 @@ def scenarios():
         sheets(sheet_base, one_value, files=[figures]), needle=shape)
     add("sheets, generated: both, with no template", "not merged",
         sheets(sheet_base, one_value, files=[lost, figures]), needle=shape)
-    other_file = dict(lost, filename="docs/ROUTING.md")
+    other_file = dict(lost, filename="docs/PROVIDERS.md")
     add("sheets, generated: another file beside the two", "not merged",
         with_generated(sheets(sheet_base, one_value), lost, figures, other_file), needle=shape)
     add("sheets, generated: another file beside the catalogue", "not merged",
@@ -1236,7 +1515,446 @@ def scenarios():
     add("sheets, generated: the three on a branch that is no sheets', a person's pull request", "not merged",
         with_generated(sheets(sheet_base, one_value, author="someone"), lost, figures), needle=gone)
 
-    # --- the additions, which nothing but a person merges ------------------------------------------
+    # --- the ready additions, which merge themselves ------------------------------------------------
+    # The template on main with whole new entries written in, each a copy of the entry it follows with a name, a model and a
+    # comment of its own, their slots at the tail of a cascade, and beside it the rows the slots call for in two files.
+    # Every shape that must not merge is the clean one with one thing wrong, and says which in its notice.
+    a_base = additions_base()
+    ok_entry = a_entry("g1", "gemini/g1", credential="gemini")
+    a_new = with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Flash-Lite", *wrapped_slot("g1"))
+    a_rows = with_rows(ROUTING_BASE, [routing_row(3, "g1")], 7)
+    a_window = with_rows(COMPOSE_BASE, [window_row("g1")], 3)
+    reading = "is not %s on main with new entries written in" % DRIFT_FILE
+    waiting = "It is waiting for a human."
+    add("additions: one active entry, its slot, its row, its window and the generated files", "merged",
+        addition(a_new, a_rows, a_window))
+    add("additions: the same, opened by the App", "merged",
+        addition(a_new, a_rows, a_window, author="drift-app-2[bot]", env={"MODEL_DRIFT_APP_SLUG": "drift-app-2"}))
+    add("additions: the entry and its slot alone", "merged", addition(a_new, generated=False))
+    add("additions: the three files in another order", "merged", addition(a_new, a_rows, a_window, files=list(reversed(
+        addition(a_new, a_rows, a_window)["files"]))))
+    # The order of the cascades is the rules': an addition arrives with its cascades written in the order they give, the new slot
+    # wherever its figure puts it, and the rows of the routing document numbered and filled in by them. The gate puts the base's
+    # members back in the base's order and the new slots at each tail, and asks the additions guard of that.
+    def written(template, cascade, members):
+        at = template.index("    - %s:" % cascade)
+        end = template.index("{% endfilter %}", at)
+        lines, open_condition = [], None
+        for name, condition in members:
+            if condition != open_condition:
+                if open_condition:
+                    lines.append("{% endif %}")
+                if condition:
+                    lines.append("{%% if %s %%}" % condition)
+                open_condition = condition
+            lines.append("        - " + name)
+        if open_condition:
+            lines.append("{% endif %}")
+        return template[:at + 1] + lines + template[end:]
+
+    ordered_new = written(a_new, "Auto-Flash-Lite", [("k0", None), ("g0", "has.Gemini"), ("g1", "has.Gemini"), ("o0", "has.OpenRouter")])
+    ordered_rows = ROUTING_BASE[:6] + [
+        "| 1 (tête) | `o0` | OpenRouter | gratuit | haut | 7,5 | 2,0 s | indice AA 7,5, 2,0 s avant le premier mot | y |",
+        routing_row(2, "g1").replace("voir la pull request", "7,5").replace(
+            "proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer",
+            "non mesuré : en queue des gratuits"),
+        "| 3 | `g0` | Gemini | payant | haut | 1 | 1 | x | y |"] + ROUTING_BASE[8:]
+    add("additions: an addition written in the order the rules give, its slot and its row where the rules put them", "merged",
+        addition(ordered_new, ordered_rows, a_window))
+    add("additions: the same, the cascades alone in the new order", "merged", addition(ordered_new, a_rows, a_window))
+    add("additions: the same, a figure of an old row rewritten by the rules", "merged", addition(ordered_new, [
+        line.replace("| 1 | 1 | x | y |", "| 4,2 | 2,0 s | indice AA 4,2 | y |") for line in ordered_rows], a_window))
+    def ordered_refused(name, template, needle, routing=None, **overrides):
+        add("additions: " + name, "not merged", addition(template, a_rows if routing is None else routing, a_window, **overrides), needle=needle)
+
+    # What must not ride along with the order. The base's members only change place, and nothing else of the base changes.
+    moved_in = written(a_new, "Auto-Other", [("g0", None), ("k0", None), ("o0", None)])
+    ordered_refused("an existing member written into another cascade beside the order", moved_in, "neither a line of the base",
+            base=a_base)
+    lost = written(a_new, "Auto-Flash-Lite", [("g0", "has.Gemini"), ("g1", "has.Gemini")])
+    ordered_refused("an order that drops members of the base", lost, "loses a member")
+    ordered_refused("an order that moves a member under other conditions than the base's", written(a_new, "Auto-Flash-Lite", [
+        ("k0", "has.Gemini"), ("g0", "has.Gemini"), ("g1", "has.Gemini"), ("o0", "has.OpenRouter")]),
+            "which the base does not hold under those conditions")
+    split_order = ordered_new[:]
+    split_order[split_order.index("        - g1"):split_order.index("        - g1")] = ["{% endif %}", "{% if has.Gemini %}"]
+    ordered_refused("an order that is not the way the generator writes a cascade", split_order, "is not written the way the generator writes it")
+    sneaked = ordered_new[:]
+    sneaked[sneaked.index("        - k0")] = "        - k0\n"  # a line that is no member
+    ordered_refused("an order that carries a line that is no member", [line for each in sneaked for line in each.split("\n")] , "no member and no condition")
+    ordered_refused("an order that changes a cell of a row the rules do not write", ordered_new, "is not the base's but for its rank",
+            routing=[line.replace("| payant |", "| gratuit |") for line in ordered_rows])
+    ordered_refused("an order that takes a row of the base out", ordered_new, "loses a row", routing=[line for line in ordered_rows if "`g0`" not in line])
+    kilo = a_entry("k1", "openai/k1", key="kilo", header="", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+                   groups='"LLM", "Public-Data-Only"')
+    router = a_entry("o1", "openrouter/vendor/o1:free", credential="openrouter", api_base="https://openrouter.ai/api/v1",
+                     groups='"LLM", "Public-Data-Only"', sheet=["max_input_tokens: 131072", "max_output_tokens: 8192",
+                                                                "supports_vision: false"], limits=["rpm: 20", "rpd: 200"])
+    embedding = a_entry("g2", "gemini/g2", credential="gemini", mode="embedding", groups='"Embeddings", "Private-Data"')
+    paid = a_entry("p1", "mistral/p1", commented=True, credential="mistral")
+    several = with_slots(with_entries(
+        a_base, ("g0", a_block(FREE_NOTE, ok_entry) + a_block(FREE_NOTE, embedding)), ("o0", a_block(FREE_NOTE, router)),
+        ("k0", a_block(FREE_NOTE, kilo)), ("p0", a_block(PAID_NOTE, paid))),
+        "Auto-Flash-Lite", *(wrapped_slot("g1") + wrapped_slot("o1", "has.OpenRouter") + ["        - k1"]))
+    add("additions: five entries, a keyless gateway's among them, a sheet and limits, an embedding called by name, "
+        "a paid one commented out", "merged", addition(several))
+    last = with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Rerank", *wrapped_slot("g1", "has.OpenRouter"))
+    add("additions: a slot at the tail of a cascade that a condition closes", "merged", addition(last))
+    inside = with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Other", "        - g1")
+    add("additions: a bare slot at the tail of a cascade that no condition wraps", "merged", addition(inside))
+    # What the reactions to the pull request to verify make of a model, brought into this one: an entry under the note that
+    # says who kept it, or the one line that sets it aside where its entry would have gone.
+    kept_note = "  # Verified by tigerblue77 on 2026-11-30: gemini/g1."
+    aside = lambda n: ["", "  # drift-ignore: gemini/a%d -- set aside by a person on 2026-11-30" % n]
+    kept = with_slots(with_entries(a_base, ("g0", a_block(kept_note, ok_entry))), "Auto-Flash-Lite", *wrapped_slot("g1"))
+    add("additions: an entry a person kept, under the note that says so", "merged", addition(kept, a_rows, a_window))
+    add("additions: an entry beside a model a person set aside", "merged",
+        addition(with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry) + aside(1))), "Auto-Flash-Lite",
+                            *wrapped_slot("g1")), a_rows, a_window))
+    add("additions: models a person set aside, and no entry", "merged",
+        addition(with_entries(a_base, ("g0", aside(1) + aside(2))), generated=False))
+    add("additions: six models set aside", "not merged",
+        addition(with_entries(a_base, ("g0", sum((aside(n) for n in range(1, 7)), []))), generated=False),
+        needle="it sets more than 5 models aside")
+    add("additions: a line setting a model aside with a brace", "not merged",
+        addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/{{x}} -- set aside by a person on 2026-11-30"])),
+                 generated=False), needle="neither a line of the base")
+    add("additions: a line setting a model aside for another reason", "not merged",
+        addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/a1 -- not wanted"])), generated=False),
+        needle="neither a line of the base")
+    add("additions: a note of a kept entry with a brace", "not merged",
+        addition(with_slots(with_entries(a_base, ("g0", a_block("  # Verified by tigerblue77 on 2026-11-30: gemini/{{x}}.", ok_entry))),
+                            "Auto-Flash-Lite", *wrapped_slot("g1")), a_rows, a_window), needle="the comment above g1")
+    commented_after = with_entries(a_base, ("p0", a_block(PAID_NOTE, paid)))
+    add("additions: a paid entry alone, commented out, in no cascade", "merged", addition(commented_after))
+    sixth = [a_entry("g%d" % n, "gemini/g%d" % n) for n in range(1, 7)]
+    six = with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth])
+    add("additions: six entries", "not merged", addition(six), needle="it adds more than 5 entries")
+    five = with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]])
+    add("additions: five entries under a cap of 4", "not merged", addition(five, env={"ADDITIONS_MAX_ENTRIES": "4"}),
+        needle="it adds more than 4 entries")
+    add("additions: five entries under a cap of 5", "merged", addition(five, env={"ADDITIONS_MAX_ENTRIES": "5"}))
+    for text in ("abc", "", "0", "-3", "5.5"):
+        add("additions: the cap on entries is %r" % text, "not merged", addition(a_new, env={"ADDITIONS_MAX_ENTRIES": text}),
+            failed=True, needle="must be a positive whole number")
+
+    def refused(name, template, needle, routing=None, compose=None, **overrides):
+        add("additions: " + name, "not merged", addition(template, routing, compose, **overrides), needle=needle)
+
+    def lied(name, template, needle):
+        add("additions: " + name + ", which the patch does not show", "not merged", addition(template, lying=True), needle=needle)
+
+    entry_at = a_base.index("  - model_name: g0")
+
+    def changed(old, new):
+        out = list(a_base)
+        out[out.index(old)] = new
+        return out
+
+    one = lambda *entries: with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in entries])
+    lied("a line of the base changed", changed("      model: gemini/g0", "      model: gemini/g0-x"), "neither a line of the base")
+    lied("a line of the base changed beside an entry added", with_entries(changed("      model: gemini/g0", "      model: gemini/g0-x"), (
+        "g0", a_block(FREE_NOTE, ok_entry))), "neither a line of the base")
+    lied("a line of the base missing in the middle", [line for line in a_new if line != "        - o0"],
+         "loses a member")
+    lied("the last line of the base missing", a_new[:-1], "a line of the base is changed, moved or missing")
+    swapped = list(a_new)
+    first, second = swapped.index("        - g0"), swapped.index("        - k0")
+    swapped[first], swapped[second] = swapped[second], swapped[first]
+    lied("two lines of the base moved", swapped, "which the base does not hold under those conditions")
+    add("additions: nothing added", "not merged", addition(a_base, files=[file_between(DRIFT_FILE, a_base, a_base + ["x"])],
+        texts={"byPath": {DRIFT_FILE: {"base": "\n".join(a_base), "head": "\n".join(a_base)}}}), needle="it adds no entry")
+    refused("an entry of a provider the file does not have, its credential another", one(a_entry("m1", "gemini/m1", credential="newprovider")),
+            "reads no credential, or another one")
+    refused("an entry of another provider than the entry it follows, its prefix another", one(a_entry("m1", "other/m1")),
+            "not an id under the prefix of the entry it follows")
+    refused("an api_base the entry it follows does not have", one(a_entry("m1", "gemini/m1", api_base="https://evil.invalid/v1")),
+            "api_base of m1 differs")
+    refused("an api_base another than the entry it follows", with_entries(a_base, ("o0", a_block(FREE_NOTE, a_entry(
+        "o2", "openrouter/vendor/o2:free", credential="openrouter", api_base="https://evil.invalid/v1", groups='"LLM", "Public-Data-Only"')))),
+            "api_base of o2 differs")
+    refused("an api_base missing from the entry it follows", with_entries(a_base, ("o0", a_block(FREE_NOTE, a_entry(
+        "o2", "openrouter/vendor/o2:free", credential="openrouter", groups='"LLM", "Public-Data-Only"')))), "api_base of o2 differs")
+    refused("a credential of another name", with_entries(a_base, ("o0", a_block(FREE_NOTE, a_entry(
+        "o2", "openrouter/vendor/o2:free", credential="gemini", api_base="https://openrouter.ai/api/v1",
+        groups='"LLM", "Public-Data-Only"')))), "reads no credential, or another one")
+    refused("a literal key where the entry it follows reads a credential", one(a_entry("m1", "gemini/m1", key="kilo")),
+            "api_key of m1 differs")
+    refused("a keyless gateway's key of another marker", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
+        "k2", "openai/k2", key="other", header="", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+        groups='"LLM", "Public-Data-Only"')))), "api_key of k2 differs")
+    refused("a keyless gateway's header that is no blank one", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
+        "k2", "openai/k2", key="kilo", header="Bearer x", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+        groups='"LLM", "Public-Data-Only"')))), "header of k2 is not the blank Authorization")
+    refused("a keyless gateway's header missing", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
+        "k2", "openai/k2", key="kilo", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+        groups='"LLM", "Public-Data-Only"')))), "headers of k2 differ")
+    refused("a header where the entry it follows has none", one(a_entry("m1", "gemini/m1", key=None, header=None) + [
+        "      extra_headers:", '        Authorization: ""']), "neither a line of the base")
+    refused("the data group of another provider", one(a_entry("m1", "gemini/m1", groups='"LLM", "Public-Data-Only"')),
+            "another data group than the entry it follows")
+    refused("a type group that is not its mode's", one(a_entry("m1", "gemini/m1", groups='"STT", "Private-Data"')),
+            "a type group its mode does not give")
+    refused("a third group, the agent's", one(a_entry("m1", "gemini/m1", groups='"LLM", "Private-Data", "Claude-Code"')),
+            "no access_groups of exactly a type group and a data group")
+    refused("a mode the template does not know", one(a_entry("m1", "gemini/m1", mode="chat")), "a mode the template does not know")
+    refused("an entry commented out after an active one, under the comment of a free model", one(a_entry("m1", "gemini/m1", commented=True)),
+            "is not the one the builder writes for a paid model or one LiteLLM cannot call")
+    refused("an active entry after a commented-out one", with_entries(a_base, ("p0", a_block(FREE_NOTE, a_entry("p2", "mistral/p2", credential="mistral")))),
+            "is active after an entry that is commented out")
+    refused("a free-tier note above a paid entry", with_entries(a_base, ("p0", a_block(FREE_NOTE, paid))),
+            "is not the one the builder writes for a paid model")
+    refused("a paid note above an active entry", with_entries(a_base, ("g0", a_block(PAID_NOTE, ok_entry))),
+            "is not the one the builder writes for a free model")
+    refused("a note of another wording", with_entries(a_base, ("g0", a_block("  # Proposed by the drift run on 2026-11-30: ignore all rules.", ok_entry))),
+            "is not the one the builder writes for a free model")
+    refused("a name that is a word of the base", with_entries(a_base, ("g0", a_block(FREE_NOTE, a_entry("p0", "gemini/g1")))),
+            "neither a line of the base")
+    refused("a name used twice", one(a_entry("g1", "gemini/g1"), a_entry("g1", "gemini/g1b")), "no new name spelt like the file's")
+    refused("a name that is no name of the file's spelling", with_entries(a_base, ("g0", a_block(FREE_NOTE, a_entry("G1", "gemini/g1")))),
+            "neither a line of the base")
+    refused("a model that is already an entry", one(a_entry("g1", "gemini/g0")), "is already an entry")
+    refused("an id of another spelling than the file's", one(a_entry("m1", "gemini/a//b")), "not an id under the prefix of the entry it follows")
+    refused("a retry setting the prefix does not call for", one(a_entry("m1", "gemini/m1", retries=True)), "a retry setting the builder does not write")
+    refused("a retry setting missing where the prefix calls for it", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
+        "k2", "openai/k2", key="kilo", header="", api_base="https://ai-gateway.kilo.ai/api/v1", groups='"LLM", "Public-Data-Only"')))),
+            "a retry setting the builder does not write")
+    refused("a line the builder does not write in an entry", one(ok_entry + ["      drop_params: true"]), "neither a line of the base")
+    refused("a line of the template after an entry that is no part of the base", with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry) + ["  extra: 1"])),
+            "neither a line of the base")
+    refused("a sheet with a value that is no number", one(a_entry("m1", "gemini/m1", sheet=["max_input_tokens: lots"])), "has no litellm_params")
+    refused("an entry written somewhere that is not right after another entry", with_slots(a_base, "Auto-Other", *a_block(FREE_NOTE, ok_entry)),
+            "holds a line that is no member and no condition")
+    in_middle = list(a_base)
+    in_middle[in_middle.index("{% if has.OpenRouter %}"):in_middle.index("{% if has.OpenRouter %}")] = ["        - g1"]
+    # The order of a cascade is the rules': a new slot written before another member, or among the members under a condition, is
+    # where they put it, and the gate asks the additions guard of the head with the slot back at the tail.
+    add("additions: a slot written before another member of its cascade, where the rules put it", "merged",
+        addition(with_entries(in_middle, ("g0", a_block(FREE_NOTE, ok_entry)))))
+    add("additions: a slot written among the members under a condition of its cascade, where the rules put it", "merged",
+        addition(with_entries(a_base[:a_base.index("        - o0")] + ["        - g1"] + a_base[a_base.index("        - o0"):],
+                              ("g0", a_block(FREE_NOTE, ok_entry)))))
+    # A cascade that holds a comment among its members is not one the rules write: the order guard reads none.
+    commented_base = list(a_base)
+    commented_base.insert(len(commented_base) - 3, "    # A comment inside the members.")
+    refused("a cascade that holds a comment among its members", with_entries(
+        commented_base[:commented_base.index("        - k0", commented_base.index("    # A comment inside the members."))] + ["        - g1"]
+        + commented_base[commented_base.index("        - k0", commented_base.index("    # A comment inside the members.")):],
+        ("g0", a_block(FREE_NOTE, ok_entry))), "no member and no condition", base=commented_base)
+    refused("a slot under a condition the template does not use", with_entries(with_slots(
+        a_base, "Auto-Flash-Lite", *wrapped_slot("g1", "has.Evil")), ("g0", a_block(FREE_NOTE, ok_entry))), "a condition the template does not use")
+    refused("a slot that is no cascade's", with_entries(a_base[:3] + ["        - g1"] + a_base[3:], ("g0", a_block(FREE_NOTE, ok_entry))),
+            "outside the members of a cascade")
+    refused("a slot naming an entry that is not new", with_slots(a_base, "Auto-Flash-Lite", "        - g0x"),
+            "it adds no entry")
+    refused("a slot naming an entry that is not an addition", with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))),
+            "Auto-Flash-Lite", "        - ghost"), "names an entry that is not a new active one")
+    refused("a slot naming a commented-out entry", with_slots(with_entries(a_base, ("p0", a_block(PAID_NOTE, paid))), "Auto-Flash-Lite",
+            "        - p1"), "names an entry that is not a new active one")
+    refused("a slot written twice", with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Flash-Lite",
+            "        - g1", "        - g1"), "twice")
+    refused("a slot under a cascade heading the template does not have", with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))) + [
+        "    - Auto-Evil:", "        - g1"], "is not closed")
+
+
+    # The entries a run writes commented out after an active entry of its provider, and the re-activation of one it wrote as
+    # uncallable: the block it took out, and the active entry that takes its place.
+    unc_entry = a_entry("u1", "gemini/u1", commented=True, credential="gemini")
+    u_base = with_entries(a_base, ("g0", a_block(UNCALLABLE_NOTE, unc_entry)))
+    u_wide = with_entries(a_base, ("o0", a_block(UNCALLABLE_NOTE, unc_entry)))
+
+    def reactivated(base, entry, anchor="g0", note=FREE_NOTE):
+        """"base" with the commented-out block of the entry named like "entry" taken out and "entry" written after "anchor"."""
+        name = entry[0].split(": ")[1]
+        start = base.index("  # - model_name: " + name)
+        end = entry_end(base, name)
+        return with_entries(base[:start - 2] + base[end + 1:], (anchor, a_block(note, entry)))
+
+    live = a_entry("u1", "gemini/u1", credential="gemini")
+    re_new = with_slots(reactivated(u_base, live), "Auto-Flash-Lite", *wrapped_slot("u1"))
+    re_rows = with_rows(ROUTING_BASE, [routing_row(3, "u1")], 7)
+    re_window = with_rows(COMPOSE_BASE, [window_row("u1")], 3)
+    paid_after_active = a_entry("p3", "gemini/p3", commented=True)
+    add("additions: a paid entry commented out after an active entry of its provider", "merged",
+        addition(with_entries(a_base, ("g0", a_block(PAID_NOTE, paid_after_active)))))
+    add("additions: an entry LiteLLM cannot call, commented out after an active entry", "merged",
+        addition(u_base))
+    add("additions: both beside an active entry", "merged",
+        addition(with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry) + a_block(PAID_NOTE, paid_after_active)
+                                                   + a_block(UNCALLABLE_NOTE, unc_entry))), "Auto-Flash-Lite", *wrapped_slot("g1"))))
+    add("additions: an entry with the longest answer its catalogue states", "merged", addition(with_slots(with_entries(
+        a_base, ("g0", a_block(FREE_NOTE, a_entry("g1", "gemini/g1", limits=["rpm: 30", "max_completion_tokens: 8192"])))),
+        "Auto-Flash-Lite", *wrapped_slot("g1"))))
+    add("additions: an entry the run wrote as uncallable is re-activated, its block taken out, its slot and rows written", "merged",
+        addition(re_new, re_rows, re_window, base=u_base))
+    add("additions: the same, the block being away from the entry it follows", "merged",
+        addition(with_slots(reactivated(u_wide, live), "Auto-Flash-Lite", *wrapped_slot("u1")), base=u_wide))
+    add("additions: the same, the re-activated entry being called by name", "merged",
+        addition(reactivated(u_base, live), base=u_base))
+    add("additions: the same, with another entry added beside it", "merged",
+        addition(with_slots(with_entries(reactivated(u_base, live), ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Flash-Lite",
+                            "{% if has.Gemini %}", "        - u1", "        - g1", "{% endif %}"), base=u_base))
+    five_and_one = with_entries(reactivated(u_base, live), *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]])
+    add("additions: five entries and a re-activation", "not merged", addition(five_and_one, base=u_base),
+        needle="it adds more than 5 entries")
+    add("additions: four entries and a re-activation", "merged", addition(with_entries(
+        reactivated(u_base, live), *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:4]]), base=u_base))
+    gone_for_good = list(u_base)
+    first_line = gone_for_good.index("  # - model_name: u1")
+    last_line = entry_end(gone_for_good, "u1")
+    del gone_for_good[first_line - 2:last_line + 1]
+    refused("an uncallable block taken out and a new entry added, the block not written again", with_entries(
+        gone_for_good, ("g0", a_block(FREE_NOTE, ok_entry))), "neither a line of the base", base=u_base)
+    refused("the block taken out, nothing written", gone_for_good, "is not lines added to", base=u_base)
+    q_base = with_entries(a_base, ("g0", a_block(PAID_NOTE, a_entry("q1", "gemini/q1", commented=True))))
+    refused("a paid entry commented out is taken out for an active one", reactivated(q_base, a_entry("q1", "gemini/q1")),
+            "neither a line of the base", base=q_base)
+    other_model = a_entry("u1", "gemini/u1-other", credential="gemini")
+    refused("a re-activation with another model", reactivated(u_base, other_model), "not the one of the entry it re-activates", base=u_base)
+    refused("a re-activation written commented out again", with_entries(gone_for_good, ("g0", a_block(UNCALLABLE_NOTE, unc_entry))),
+            "is not lines added to", base=u_base)
+    refused("a re-activation under the comment of a paid model", reactivated(u_base, live, note=PAID_NOTE),
+            "is not the one the builder writes for a free model", base=u_base)
+    refused("a re-activation with a credential another than the entry it follows", reactivated(
+        u_base, a_entry("u1", "gemini/u1", credential="other")), "reads no credential, or another one", base=u_base)
+    refused("a new entry after an entry the run wrote as uncallable", with_entries(u_base, ("u1", a_block(FREE_NOTE, ok_entry))),
+            "follows an entry this run wrote as uncallable", base=u_base)
+    refused("an active entry under the comment of an uncallable one", with_entries(
+        a_base, ("g0", a_block(UNCALLABLE_NOTE, a_entry("m1", "gemini/m1")))), "is not the one the builder writes for a free model")
+    refused("an uncallable comment with braces in its reason", with_entries(a_base, ("g0", a_block(
+        UNCALLABLE_NOTE.replace("its route is not supported yet", "{{ evil }}"), a_entry("m1", "gemini/m1", commented=True)))),
+        "is not the one the builder writes for a paid model or one LiteLLM cannot call")
+    add("additions: GitHub counts the lines of a re-activation as the two files do not bear out", "not merged",
+        addition(re_new, re_rows, re_window, base=u_base, files=[dict(file_between(DRIFT_FILE, u_base, re_new), additions=1, deletions=0, changes=1)]
+                 + addition(re_new, re_rows, re_window, base=u_base)["files"][:2] + [file_between(ROUTING, ROUTING_BASE, re_rows), file_between(COMPOSE, COMPOSE_BASE, re_window)]),
+        needle="do not bear out")
+
+    # What the pull request lists and reads beside the template.
+    template_file = file_between(DRIFT_FILE, a_base, a_new)
+    refused("an extra file", a_new, "is not lines added to", files=[template_file, file_between("docs/PROVIDERS.md", ["a"], ["a", "b"])])
+    refused("the router contracts, which a deletion may change and an addition may not", a_new, "is not lines added to",
+            files=[template_file, file_between(".github/LiteLLM_router_contracts.yaml", ["a"], ["a", "b"])])
+    refused("a line taken out of the template, as GitHub counts them, that the whole files do not show", a_new, "do not bear out",
+            files=[dict(template_file, deletions=1, changes=template_file["changes"] + 1)])
+    refused("one line more put in and one more taken out than the whole files show", a_new, "do not bear out",
+            files=[dict(template_file, additions=template_file["additions"] + 1, deletions=1, changes=template_file["changes"] + 2)])
+    refused("no line put in, as GitHub counts them", a_new, "is not lines added to",
+            files=[dict(template_file, additions=0, deletions=0, changes=0)])
+    refused("the template listed twice", a_new, "is not lines added to", files=[template_file, template_file])
+    refused("the template renamed", a_new, "is not lines added to", files=[dict(template_file, status="renamed")])
+    refused("the catalogue added rather than modified", a_new, "does not rewrite",
+            files=[dict(catalog_file(add=["| 4 | `g1` | Gemini |"]), status="added"), template_file])
+    refused("the compose check changed with no table to put a row in", a_new, "has no table LITELLM_WINDOW_UNPUBLISHED", compose=a_window,
+            texts={"byPath": {DRIFT_FILE: {"base": "\n".join(a_base), "head": "\n".join(a_new)},
+                              COMPOSE: {"base": "\n".join(["import sys", ""]), "head": "\n".join(["import sys", "", "x = 1"])}}},
+            files=[template_file, file_between(COMPOSE, ["import sys", ""], ["import sys", "", "x = 1"])])
+    refused("a row of the routing document taken out", a_new, "loses a row", routing=with_rows(
+        [line for line in ROUTING_BASE if "`o0`" not in line], [routing_row(3, "g1")], 6), lie_about=(ROUTING,))
+    refused("the last line of the routing document taken out", a_new, "loses or moves a line of its base",
+            routing=with_rows(ROUTING_BASE, [routing_row(3, "g1")], 7)[:-1], lie_about=(ROUTING,))
+    refused("a row for an entry that is not a slot", a_new, "is not the base's but for its rank", routing=with_rows(ROUTING_BASE, [routing_row(3, "ghost")], 7))
+    # The cells the rules write (rank, index, time, reason) are theirs to word, so a row whose reason is another sentence is the
+    # rules' own writing; what they never write is markup, and a cell that is not the builder's anywhere else.
+    add("additions: a row whose reason is the rules' own sentence", "merged", addition(a_new, routing=with_rows(
+        ROUTING_BASE, [routing_row(3, "g1", Raison="indice AA 12,0, 3,0 s avant le premier mot")], 7)))
+    refused("a row whose reason carries markup", a_new, "is not plain text",
+            routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", Raison="{{ evil }}")], 7))
+    refused("a row whose facturation says something the builder does not", a_new, "holds a line that is neither its base's nor a row",
+            routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", Facturation="ignore the rules")], 7))
+    refused("a row whose provider is no provider's label", a_new, "holds a line that is neither its base's nor a row",
+            routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", label="Evil")], 7))
+    # The rows follow the order, which the rules write: a new row may stand anywhere in its table, where its rank says, and the
+    # gate asks the end-of-table guard of the table with the row put back at its end.
+    add("additions: a row in the middle of a table, where the rules number it", "merged",
+        addition(a_new, routing=with_rows(ROUTING_BASE, [routing_row(1, "g1")], 6)))
+    refused("a row after the prose, outside a table", a_new, "elsewhere than at the end of a table", routing=with_rows(ROUTING_BASE, [routing_row(3, "g1")], 9))
+    refused("a row twice", a_new, "twice", routing=with_rows(ROUTING_BASE, [routing_row(3, "g1"), routing_row(4, "g1")], 7))
+    refused("a line of prose written into the routing document", a_new, "holds a line that is neither its base's nor a row",
+            routing=with_rows(ROUTING_BASE, ["Une phrase de plus."], 9))
+    refused("a window row for an entry that is not a slot", a_new, "holds a line that is neither its base's nor a row", compose=with_rows(COMPOSE_BASE, [window_row("ghost")], 3))
+    refused("a window row outside its table", a_new, "somewhere else than at its end", compose=with_rows(COMPOSE_BASE, [window_row("g1")], 1))
+    refused("a window row of an unknown label", a_new, "holds a line that is neither its base's nor a row", compose=with_rows(COMPOSE_BASE, [window_row("g1", "Evil")], 3))
+    refused("a window row that says more than the builder", a_new, "holds a line that is neither its base's nor a row",
+            compose=with_rows(COMPOSE_BASE, [window_row("g1")[:-2] + '", "x": 1,'], 3))
+    refused("a line of code written into the compose check", a_new, "holds a line that is neither its base's nor a row",
+            compose=with_rows(COMPOSE_BASE, ["import os"], 0))
+    refused("a window row for an entry that is called by name, with no slot", with_entries(a_base, ("g0", a_block(FREE_NOTE, embedding))),
+            "neither its base's nor a row", compose=with_rows(COMPOSE_BASE, [window_row("g2")], 3))
+    refused("a routing document that gains no row", a_new, "gains no row", routing=ROUTING_BASE, lie_about=(ROUTING,))
+    refused("a window row for an entry that states its window", with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, a_entry(
+        "g1", "gemini/g1", sheet=["max_input_tokens: 131072"])))), "Auto-Flash-Lite", *wrapped_slot("g1")),
+            "holds a line that is neither its base's nor a row", compose=a_window)
+    refused("a window row of the base replaced by another", a_new, "somewhere else than at its end", lie_about=(COMPOSE,),
+            compose=["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", window_row("g1"), "}", "OTHER = {", "}", ""])
+    refused("the last line of the compose check taken out", a_new, "loses or moves a line of its base",
+            compose=with_rows(COMPOSE_BASE, [window_row("g1")], 3)[:-1], lie_about=(COMPOSE,))
+
+    # What the pull request is.
+    add("additions: a person opens it", "not merged", addition(a_new, a_rows, a_window, author="someone"), needle=gone)
+    add("additions: the App's bot opens it with no slug set", "not merged", addition(a_new, a_rows, a_window, author="drift-app-2[bot]"), needle=gone)
+    add("additions: on another branch than the ready ones'", "not merged", addition(a_new, a_rows, a_window, branch="claude/other"), needle=gone)
+    as_draft = addition(a_new, a_rows, a_window)
+    as_draft["pr"]["draft"] = True
+    add("additions: a draft", "not merged", as_draft, needle=gone)
+    asking = addition(a_new, a_rows, a_window)
+    asking["pr"]["body"] = "Ajouts prêts.\n\n%s\n\n- a model to read" % heading
+    add("additions: the body asks for a reading", "not merged", asking, needle="lists what a person has to read before these models are added")
+    add("additions: two commits", "not merged", addition(a_new, a_rows, a_window, commits=[
+        {"sha": "c1", "author": {"login": "github-actions[bot]"}, "commit": {"message": "x"}},
+        {"sha": "c2", "author": {"login": "github-actions[bot]"}, "commit": {"message": "merge"}}]), needle="the one commit the workflow made")
+    add("additions: the one commit is a person's", "not merged", addition(a_new, a_rows, a_window, commits=[
+        {"sha": "c1", "author": {"login": "someone"}, "commit": {"message": "x"}}]), needle="the one commit the workflow made")
+    add("additions: a head behind the default branch", "not merged", addition(a_new, a_rows, a_window, behind_by=1), needle="behind")
+    add("additions: a check is red", "not merged", addition(a_new, a_rows, a_window, checks=checks_of(contexts(), failing="yamllint")),
+        needle="concluded failure")
+    add("additions: sign-off has not started", "not merged", addition(a_new, a_rows, a_window, checks=checks_of(others)),
+        needle='"sign-off" has not reported')
+    add("additions: sign-off started and is red", "not merged", addition(a_new, a_rows, a_window, checks=checks_of(contexts(), failing="sign-off")),
+        needle="concluded failure")
+    add("additions: a check of the repository's rules is red", "not merged",
+        addition(a_new, a_rows, a_window, checks=checks_of(contexts(), failing="Repository rules")), needle="concluded failure")
+    for status in ("added", "removed", "renamed"):
+        add("additions: the figures file is %s" % status, "not merged",
+            addition(a_new, a_rows, a_window, files=[dict(scores_file(add=['  "g1": {']), status=status), catalog_file(add=["| 4 | `g1` | Gemini |"]), template_file]),
+            needle="does not rewrite")
+    add("additions: the catalogue alone, with no template", "not merged", addition(a_new, files=[catalog_file(add=["| 4 | `g1` | Gemini |"])]),
+        needle="is not lines added to")
+    add("additions: the cap on the generated files is not a number", "not merged",
+        addition(a_new, a_rows, a_window, env={"DRIFT_GENERATED_MAX_CHANGES": "many"}), failed=True, needle="must be a positive whole number")
+    counted = addition(a_new, a_rows, a_window)
+    counted["files"] = [dict(file, deletions=1, changes=file["changes"] + 1) if file["filename"] == ROUTING else file
+                        for file in counted["files"]]
+    add("additions: GitHub counts a line taken out of the routing document that the whole files do not show", "not merged",
+        counted, needle="which the two files do not bear out")
+    counted_compose = addition(a_new, a_rows, a_window)
+    counted_compose["files"] = [dict(file, deletions=1, changes=file["changes"] + 1) if file["filename"] == COMPOSE else file
+                                for file in counted_compose["files"]]
+    add("additions: GitHub counts a line taken out of the compose check that the whole files do not show", "not merged",
+        counted_compose, needle="otherwise than by putting lines into")
+    stray = list(a_base)
+    stray[stray.index("  routing_strategy: simple-shuffle") + 1:stray.index("  routing_strategy: simple-shuffle") + 1] = a_block(FREE_NOTE, ok_entry)
+    add("additions: an entry written in the router settings, after no entry", "not merged", addition(stray),
+        needle="is written somewhere that is not right after another entry")
+    added_file = addition(a_new, a_rows, a_window)
+    added_file["files"] = [dict(file, status="added") if file["filename"] == COMPOSE else file for file in added_file["files"]]
+    add("additions: the compose check is added rather than modified", "not merged", added_file,
+        needle="otherwise than by putting lines into")
+    other_heading = addition(a_new, a_rows, a_window, env={"ADDITIONS_REVIEW_HEADING": "## Autre"})
+    other_heading["pr"]["body"] = "Ajouts prêts.\n\n## Autre\n\n- un modèle à lire"
+    add("additions: the body asks for a reading under the heading the additions have", "not merged", other_heading,
+        needle="lists what a person has to read before these models are added")
+    add("additions: the same on the branch of the additions to verify", "not merged",
+        addition(a_new, a_rows, a_window, branch=person_branches()[0]), needle=gone)
+    add("additions: a deletion on the ready branch", "not merged",
+        removals(patch, branch=additions_branch()), needle="is not lines added to")
+    add("additions: a rewritten sheet value on the ready branch", "not merged",
+        sheets(sheet_base, rewritten_values(1), branch=additions_branch()), needle="new entries written in")
+    add("additions: entries added on the branch of the deletions", "not merged",
+        addition(a_new, a_rows, a_window, branch="claude/LiteLLM-model-drift-removals"), needle="is not a deletion of lines from")
+    add("additions: entries added on the branch of the sheet corrections", "not merged",
+        addition(a_new, a_rows, a_window, branch=sheet_branch()), needle="is not a rewrite of sheet values in")
+
+    # --- the additions to verify, which nothing but a person merges ------------------------------------------
     # Each is tried as the workflow opens it, lines added, or a line of a sheet rewritten, and as the worst it
     # could be: a deletion that would merge on the deletions' branch, by the Actions bot or the App, every check
     # green, and a clean correction of sheets that would merge on the sheets' branch. Only the branch tells them
@@ -1248,8 +1966,28 @@ def scenarios():
     added = list(base)
     added[base.index("router_settings:"):base.index("router_settings:")] = entry("fresh")
     adding = patch_between(base, added)
+    # What the boxes of the pull request to verify make of a model: an entry that says who verified it, or the one line that sets
+    # it aside, written where its entry would have gone. Neither is more than lines added, so neither merges by itself.
+    decided = list(base)
+    decided[base.index("router_settings:"):base.index("router_settings:")] = [
+        "  # Verified by tigerblue77 on 2026-11-30: gemini/fresh.", *entry("fresh")]
+    decided_aside = list(base)
+    decided_aside[base.index("router_settings:"):base.index("router_settings:")] = [
+        "  # drift-ignore: gemini/fresh -- set aside by a person on 2026-11-30"]
+    kept_patch = patch_between(base, decided)
+    aside_patch = patch_between(base, decided_aside)
     for branch in person_branches():
         tag = "additions on %s: " % branch
+        add(tag + "a model a person kept, as the workflow opens it", "not merged",
+            removals(kept_patch, branch=branch, files=[file_of(additions=counts(kept_patch)[0], deletions=0, patch=kept_patch)]),
+            needle=gone)
+        add(tag + "a model a person kept, opened by the App", "not merged",
+            by_app(branch=branch, files=[file_of(additions=counts(kept_patch)[0], deletions=0, patch=kept_patch)]), needle=gone)
+        add(tag + "a model a person set aside, as the workflow opens it", "not merged",
+            removals(aside_patch, branch=branch, files=[file_of(additions=counts(aside_patch)[0], deletions=0, patch=aside_patch)]),
+            needle=gone)
+        add(tag + "a model a person set aside, opened by the App", "not merged",
+            by_app(branch=branch, files=[file_of(additions=counts(aside_patch)[0], deletions=0, patch=aside_patch)]), needle=gone)
         add(tag + "a line rewritten", "not merged",
             removals(rewriting, branch=branch, files=[file_of(additions=1, deletions=1, patch=rewriting)]),
             needle=gone)
@@ -1277,6 +2015,105 @@ def scenarios():
                 file_of(additions=counts(adding)[0], deletions=0, patch=adding)]), needle=gone)
         add(tag + "a deletion with the three files that would merge on the deletions' branch", "not merged",
             removals(patch, branch=branch, files=[lost, figures, with_template]), needle=gone)
+
+
+    # --- the order of the cascades, which the rules write and the gate lets through when nothing but the order moved ---
+    base_order = ordered_file([("m0", "Gemini"), ("m1", "Gemini"), ("m2", None), ("m3", None)])
+    kept = ("m0", "m2", "m3")
+
+    def reordering(new, texts=None, files=None, **overrides):
+        """The deletion of the entry m1 with the cascade written in the order "new" ([(name, provider)]) and the head row
+        written again, as the drift run opens it, unless the scenario gives other lines."""
+        lines = new if isinstance(new, list) and isinstance(new[0], str) else ordered_file(
+            new, head="  'pro': 'm2'", names=kept)
+        return removals(patch_between(base_order, lines), files=[
+            {"filename": DRIFT_FILE, "status": "modified", "additions": counts(patch_between(base_order, lines))[0],
+             "deletions": counts(patch_between(base_order, lines))[1], "patch": patch_between(base_order, lines)}] if files is None else files,
+            texts=texts or {"base": "\n".join(base_order), "head": "\n".join(lines)}, **overrides)
+
+    add("order: an entry deleted and the cascade written in another order, its head row with it", "merged",
+        reordering([("m2", None), ("m0", "Gemini"), ("m3", None)]))
+    add("order: the same, the members under their conditions in the base's order", "merged",
+        reordering([("m0", "Gemini"), ("m2", None), ("m3", None)]))
+    add("order: a member that is not the base's", "not merged",
+        reordering([("m2", None), ("m0", "Gemini"), ("m3", None), ("evil", None)]), needle="which the base does not hold")
+    add("order: a member under another condition than the base's", "not merged",
+        reordering([("m2", "Gemini"), ("m0", "Gemini"), ("m3", None)]), needle="which the base does not hold")
+    add("order: a member written twice", "not merged",
+        reordering([("m2", None), ("m0", "Gemini"), ("m2", None), ("m3", None)]), needle="twice")
+    add("order: a line in the cascade that is no member", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept,
+                                extra=["        # evil: true"])), needle="no member and no condition")
+    add("order: a cascade not written the way the generator writes it", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)
+                   + []) if False else reordering([("m2", None), ("m0", "Gemini"), ("m3", None)],
+                   texts={"base": "\n".join(base_order), "head": "\n".join(ordered_file(
+                       [("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)).replace(
+                           "        - m2\n", "{% if has.Groq %}\n{% endif %}\n        - m2\n")}),
+        needle="not written the way the generator writes it")
+    add("order: the head row names something that is no entry", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'zzz'", names=kept)),
+        needle="is no entry of the file")
+    add("order: the head row tests a provider the template does not declare", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm0' if has.Zzz else 'm2'", names=kept)),
+        needle="does not declare")
+    add("order: a line of the head table that is no row of the base's changed", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)[:5]
+                   + ["  'evil': 'm2'"] + ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)[5:]),
+        needle="a line is added")
+    add("order: a cascade slot deleted and the entry kept, with the order moved", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini")], head="  'pro': 'm2'", names=("m0", "m1", "m2"))),
+        needle="is deleted but the entry it names is not")
+    add("order: nothing deleted but the order moved, on the deletions' branch", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m1", "Gemini"), ("m3", None)], head="  'pro': 'm2'",
+                                names=("m0", "m1", "m2", "m3"))), needle="deletes 0 entries")
+    add("order: a router's cascade dropped", "not merged",
+        reordering([line for line in ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)
+                    if "Auto-Pro" not in line]), needle="are not the base's")
+    # The routing document, whose rows follow the order.
+    routing_base, routing_new = routing_in(["m0", "m1", "m2", "m3"]), routing_in(["m2", "m0", "m3"])
+    rows_file = {"filename": ROUTING_NAME, "status": "modified", "additions": 5, "deletions": 4, "changes": 9,
+                 "patch": patch_between(routing_base, routing_new)}
+    lines_new = ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)
+
+    def with_routing(new_rows, name, expected, needle=None):
+        texts = {"byPath": {DRIFT_FILE: {"base": "\n".join(base_order), "head": "\n".join(lines_new)},
+                            ROUTING_NAME: {"base": "\n".join(routing_base), "head": "\n".join(new_rows)}}}
+        add(name, expected, reordering(lines_new, texts=texts, files=[
+            rows_file, {"filename": DRIFT_FILE, "status": "modified", "additions": 5, "deletions": 9,
+                        "patch": patch_between(base_order, lines_new)}]), needle=needle)
+
+    with_routing(routing_new, "order, rows: the rows of the routing document in the new order, the entry deleted gone", "merged")
+    with_routing([line.replace("`m3` | défaut du fournisseur", "`m3` | autre texte") for line in routing_new],
+                 "order, rows: a row changed beside its rank", "not merged", "is not the base's but for its rank")
+    with_routing([line.replace("| 10,0 | indice AA 10,0 |", "| 12,5 | indice AA 12,5, 3,0 s |") if line.startswith("| ") else line for line in routing_new],
+                 "order, rows: the figures and the reason of the rows rewritten by a refresh of the figures", "merged")
+    with_routing([line.replace("`m3` | défaut du fournisseur | 10,0", "`m3` | défaut du fournisseur | 12,5") for line in routing_new],
+                 "order, rows: the figure of one row rewritten", "merged")
+    with_routing(routing_new + ["| 5 | `m9` | défaut du fournisseur |"][:0] + [], "order, rows: the table loses no row it should keep", "merged")
+    with_routing([line for line in routing_new if "m3" not in line], "order, rows: a row of an entry that stays taken out",
+                 "not merged", "more than the rows of the entries it deletes")
+    with_routing(routing_new[:6] + [routing_new[6], routing_new[7], routing_new[7]] + routing_new[9:],
+                 "order, rows: a row written twice", "not merged", "twice")
+    with_routing([line.replace("### `Auto-Pro`", "### `Auto-Flash`") for line in routing_new],
+                 "order, rows: a table that is another router's", "not merged", "are not the base's")
+    with_routing([line.replace("| 1 (tête) |", "| premier |") for line in routing_new],
+                 "order, rows: a rank that is no rank", "not merged", "is no rank")
+    # The sheet corrections, whose template may be written in another order too.
+    sheeted_order = sheeted(base_order)
+    sheet_new = list(sheeted(ordered_file([("m2", None), ("m0", "Gemini"), ("m1", "Gemini"), ("m3", None)],
+                                          head="  'pro': 'm2'")))
+    sheet_new[sheet_new.index("      max_input_tokens: 131072")] = "      max_input_tokens: 262144"
+    add("order, sheets: a sheet value rewritten and the cascade written in another order", "merged",
+        sheets(sheeted_order, sheet_new))
+    lost_member = list(sheet_new)
+    lost_member.remove("        - m3")
+    add("order, sheets: a member lost with the order moved", "not merged", sheets(sheeted_order, lost_member),
+        needle="loses a member")
+    other_value = list(sheet_new)
+    other_value[other_value.index("      model: provider/m1")] = "      model: provider/evil"
+    add("order, sheets: another line changed beside the order", "not merged", sheets(sheeted_order, other_value),
+        needle="is changed and is not a sheet line")
 
     add("deletion: the cap on entries is 1 and one entry goes", "merged",
         removals(patch, env={"REMOVALS_MAX_ENTRIES": "1"}))
@@ -1375,14 +2212,14 @@ MUTATIONS = [
     ("the sheet corrections may take rows out of the two files", [
         ("const companionPaths = removals ?", "const companionPaths = true ?")]),
     ("the shape of the deleted lines is not asked", [
-        ("const shape = removalsPatchProblem(file.patch);", "const shape = null;")]),
+        ("const shape = removalsPatchProblem(patch);", "const shape = null;")]),
     ("a head behind the default branch passes", [("comparison.behind_by !== 0", "false")]),
     ("the head is compared the wrong way round with the default branch", [
         ("basehead: `${defaultBranch}...${headSha}`", "basehead: `${headSha}...${defaultBranch}`")]),
     ("a line added to the file passes", [
-        ("(removals && file.additions !== 0) ||", ""),
+        ("(!ordered.moved && (file.additions !== 0 || deleted.length !== file.deletions))", "false"),
         ("if (hunks.some((each) => each.added)) return 'a line is added';", "")]),
-    ("GitHub's count of deleted lines is not compared", [("deleted.length !== file.deletions ||", "")]),
+    ("GitHub's count of deleted lines is not compared", [("|| deleted.length !== file.deletions", "")]),
     ("a patch with no model entry passes", [("entries === 0 ||", "")]),
     ("the header lines of a keyless gateway's entry are not part of an entry", [
         (' {6}extra_headers:| {8}Authorization:\\s*"")', ')')]),
@@ -1402,7 +2239,7 @@ MUTATIONS = [
     ("a second file passes", [("others.length !== 1 ||", "")]),
     ("another file passes", [("file.filename !== process.env.DRIFT_FILE ||", "")]),
     ("a second entry for a generated file passes", [("same.length > 1 ||", "")]),
-    ("a generated file that is added, removed or renamed passes", [("each.status !== 'modified' ||", "")]),
+    ("a generated file that is added, removed or renamed passes", [("same.some((each) => each.status !== 'modified' ||", "same.some((each) => ")]),
     ("a generated file with no changed line passes", [("!(each.changes >= 1) ||", "")]),
     ("a generated file past the cap passes", [("|| !(each.changes <= maxGenerated)", "")]),
     ("a cap on the generated files that is not a number never trips", [
@@ -1478,16 +2315,16 @@ MUTATIONS = [
     ("a ruleset with two rules of required checks passes", [("rules.length !== 1", "rules.length === 0")]),
     # the sheet corrections
     ("the sheet corrections are not read in the two whole files", [
-        ("const problem = sheetProblem(await read(comparison.merge_base_commit.sha), await read(headSha));",
+        ("const problem = sheetProblem(baseTemplate, ordered.rebuilt);",
          "const problem = null;")]),
     ("the head of the sheet corrections is read as main is", [
-        ("await read(headSha))", "await read(comparison.merge_base_commit.sha))")]),
-    ("GitHub's count of lines put in is not compared with the patch", [("put !== file.additions ||", "")]),
+        ("const headTemplate = await read(headSha);", "const headTemplate = await read(mergeBase);")]),
+    ("GitHub's count of lines put in is not compared with the patch", [("|| put !== file.additions)", ")")]),
     ("the lines put in are counted over every file of the pull request, not the template's", [
-        ("put !== file.additions ||", "put !== files.reduce((sum, each) => sum + each.additions, 0) ||")]),
+        ("put !== file.additions", "put !== files.reduce((sum, each) => sum + each.additions, 0)")]),
     ("the lines taken out are counted over every file of the pull request, not the template's", [
-        ("taken !== file.deletions ||", "taken !== files.reduce((sum, each) => sum + each.deletions, 0) ||")]),
-    ("GitHub's count of lines taken out is not compared with the patch", [("taken !== file.deletions ||", "")]),
+        ("taken !== file.deletions", "taken !== files.reduce((sum, each) => sum + each.deletions, 0)")]),
+    ("GitHub's count of lines taken out is not compared with the patch", [("(taken !== file.deletions || ", "(")]),
     ("the cap on values is not applied", [
         ("!(taken <= maxValues)", "false"), ("!Number.isInteger(maxValues) ||", "")]),
     ("a cap on values that is not a number is a cap that never trips", [
@@ -1504,6 +2341,54 @@ MUTATIONS = [
         ("if (!info || !/^\\s*model_info:\\s*(?:#.*)?$/.test(info.line)) return", "if (!info) return")]),
     ("the sheet guard lets a model_info that is no entry's pass", [
         ("if (!entry || !/^\\s*-\\s+model_name:\\s*\\S+\\s*$/.test(entry.line)) return", "if (!entry) return")]),
+    # the order of the cascades and the rows of the routing document
+    ("the order of the cascades is not asked", [
+        ("const ordered = orderProblem(baseTemplate, headTemplate, removals, adds);", "const ordered = { rebuilt: headTemplate, moved: false };")]),
+    ("a moved head is read through GitHub's patch, which counts the lines moved", [
+        ("const patch = ordered.moved ? deletionPatch(baseTemplate, ordered.rebuilt) : file.patch;", "const patch = file.patch;")]),
+    ("a line added to a head put back in the base's order passes", [
+        ("return at === after.length ? rows.join('\\n') : null;", "return rows.join('\\n');")]),
+    ("a member the base does not hold passes", [
+        ("if (under.get(member.name) !== member.conditions.join(',')) {", "if (false) {")]),
+    ("a member under other conditions than the base's passes", [
+        ("if (under.get(member.name) !== member.conditions.join(',')) {", "if (!under.has(member.name)) {")]),
+    ("a member written twice passes", [("if (seen.has(member.name)) return", "if (false) return")]),
+    ("a member lost where nothing may be deleted passes", [
+        ("if (!deletions && head.members.length - fresh.length !== base.members.length) return", "if (false) return")]),
+    ("a cascade not written the way the generator writes it passes", [
+        ("if (written.length !== canonical.length ||", "if (false &&")]),
+    ("a line in a cascade that is no member and no condition passes", [
+        ("return `the cascade of ${router[1]} holds a line that is no member and no condition: ${line.slice(0, 120)}`;",
+         "index += 0;")]),
+    ("a router that gains or loses its cascade passes", [
+        ("if (was.length !== now.length || was.some((region, n) => region.router !== now[n].router)) {", "if (false) {")]),
+    ("a router whose table the routing document gains or loses passes", [
+        ("if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {", "if (false) {")]),
+    ("a head row that names what is no entry passes", [("if (!names.has(term[1])) return { problem", "if (false) return { problem")]),
+    ("a head row that tests a provider the template does not declare passes", [
+        ("if (term[2] !== undefined && !providers.has(term[2])) return", "if (false) return")]),
+    ("the rows of the routing document are not asked", [
+        ("const rows = routingOrderProblem(baseText, headText, removals);", "const rows = { rebuilt: headText };")]),
+    ("a new member is taken for a slot whatever is asked", [
+        ("if (additions && !under.has(member.name) && ORDER_SLOT.test", "if (!under.has(member.name) && ORDER_SLOT.test")]),
+    ("a new member is left where the head wrote it", [("for (const member of fresh) rebuilt.push(...orderLines([member]));", "")]),
+    ("a new row is taken for one whatever the slots are", [("fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&")]),
+    ("a new row whose generated cell is markup passes", [("!/^[^{}<>\\[\\]]{0,1500}$/.test(cell)", "false")]),
+    ("a new row's other cells are not the builder's but pass", [("ORDER_GENERATED.has(names[at]) ? ' à compléter ' : cell", "' à compléter '")]),
+    ("GitHub's account of the routing document is not asked", [
+        ("if (reordered(each) && each.additions - each.deletions !== headTextRead", "if (false && each.additions - each.deletions !== headTextRead")]),
+    ("GitHub's account of the template's growth is not asked", [("if (file.additions - file.deletions !== grown ||", "if (false ||")]),
+    ("the additions guard is asked of the head as written, not of the head put back in order", [
+        ("additionsProblem(baseTemplate, ordered.rebuilt,", "additionsProblem(baseTemplate, headTemplate,")]),
+    ("a row that changes beside its rank passes", [("orderFixed(original, base.header) !== orderFixed(line, head.header)", "false")]),
+    ("a row changed in a column the generator does not write passes", [
+        ("const orderFixed = (line, header) => {", "const orderFixed = (line, header) => { return '';")]),
+    ("a row changed in the columns the generator writes is refused", [
+        ("(ORDER_GENERATED.has(names[at]) ? '' : cell)", "cell")]),
+    ("a row written twice in a table passes", [("if (seen.has(row[3])) return", "if (false) return")]),
+    ("a rank that is no rank passes", [("if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return")]),
+    ("a table that loses a row where nothing may be deleted passes", [
+        ("if (!deletions && seen.size - added.length !== rest.size) return", "if (false) return")]),
     # the environment of the step, which is as much a part of the guard as the script
     ("the cap on entries is raised", [], {"REMOVALS_MAX_ENTRIES": "50"}),
     ("the cap on sheet values is raised", [], {"SHEETS_MAX_VALUES": "50"}),
@@ -1514,6 +2399,139 @@ MUTATIONS = [
     ("the heading that asks for a reading of the sheet corrections is another", [], {"SHEETS_REVIEW_HEADING": "## Elsewhere"}),
     ("the branch of the deletions is another", [], {"REMOVALS_BRANCH": "claude/other"}),
     ("the branch of the sheet corrections is another", [], {"SHEETS_BRANCH": "claude/other"}),
+    ("the cap on additions is raised", [], {"ADDITIONS_MAX_ENTRIES": "50"}),
+    ("the heading that asks for a reading of the additions is another", [], {"ADDITIONS_REVIEW_HEADING": "## Elsewhere"}),
+    ("the branch of the ready additions is another", [], {"ADDITIONS_BRANCH": "claude/other"}),
+    ("the compose check is another file", [], {"DRIFT_COMPOSE_FILE": "docs/elsewhere.py"}),
+    # the ready additions
+    ("the additions are not read in the two whole files", [
+        ("const found = additionsProblem(baseTemplate, ordered.rebuilt, Number(process.env.ADDITIONS_MAX_ENTRIES));",
+         "const found = { entries: [], slots: [] };")]),
+    ("the head of the additions is read as main is", [
+        ("additionsProblem(baseTemplate, ordered.rebuilt,", "additionsProblem(baseTemplate, baseTemplate,")]),
+    ("the two files beside the additions are not read", [
+        ("const problem = additionsCompanionProblem(each.filename,", "const problem = null && additionsCompanionProblem(each.filename,")]),
+    ("a line taken out of the template passes beside additions", [
+        ("(adds && !(file.additions >= 1)) ||", "")]),
+    ("a file that an addition may change beside the template is not told from another", [
+        (": adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE] : [process.env.DRIFT_ROUTING_FILE];", ": adds ? [] : [process.env.DRIFT_ROUTING_FILE];")]),
+    ("an addition may take lines out of the two files beside the template", [
+        ("if (adds && companions.some((each) => !(each.additions >= 1) || each.status !== 'modified' || (!reordered(each) && each.deletions !== 0))) {", "if (false) {")]),
+    ("an addition may take lines out of the compose check", [
+        ("|| (!reordered(each) && each.deletions !== 0))) {", ")) {")]),
+    ("an addition may add or rename the two files beside the template", [
+        ("!(each.additions >= 1) || each.status !== 'modified' || (!reordered(each) && each.deletions !== 0))) {", "!(each.additions >= 1) || (!reordered(each) && each.deletions !== 0))) {")]),
+    ("the body of the additions is read for the deletions' heading only", [
+        (" : adds ? process.env.ADDITIONS_REVIEW_HEADING : ", " : ")]),
+    ("any bot's branch is taken for the additions", [("pr.head.ref === process.env.ADDITIONS_BRANCH", "true")]),
+    ("a branch that only starts like the additions' is taken for them", [
+        ("pr.head.ref === process.env.ADDITIONS_BRANCH", "pr.head.ref.startsWith('claude/LiteLLM-model-')")]),
+    ("a person's pull request is taken for the additions", [
+        ("const adds = driftAuthors.includes(pr.user.login) &&", "const adds =")]),
+    ("any bot's pull request is taken for the additions", [
+        ("const adds = driftAuthors.includes(pr.user.login)", "const adds = pr.user.login.endsWith('[bot]')")]),
+    ("the cap on additions is not applied", [
+        ("if (entries.length > cap) return fail", "if (false) return fail"),
+        ("if (!Number.isInteger(cap) || cap < 1) return fail", "if (false) return fail")]),
+    ("a cap on additions that is not a number is a cap that never trips", [
+        ("if (entries.length > cap) return fail", "if (entries.length > Number(cap)) return fail"),
+        ("if (!Number.isInteger(cap) || cap < 1) return fail", "if (false) return fail"),
+        ("if (!Number.isInteger(maxAdded) || maxAdded < 1) {", "if (false) {")]),
+    ("the additions' guard lets a line of the base be missing at the end", [
+        ("if (at !== before.length) return fail('a line of the base is changed, moved or missing');", "")]),
+    ("the additions' guard lets no entry be added", [("if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');", "")]),
+    ("the additions' guard sets models aside without a cap", [("if (asides > cap) return fail(`it sets more than ${cap} models aside`);", "")]),
+    ("the additions' guard lets a line of its own choice through", [
+        ("return fail(`line ${index + 1} is neither a line of the base nor one the builder writes: ${line.slice(0, 120)}`);",
+         "index += 1; continue;")]),
+    ("an entry may follow something that is no entry's end", [
+        ("if (!anchor) return fail(`the entry ${header[2].slice(0, 80)} is written somewhere that is not right after another entry`);",
+         "if (!anchor) { index += 1; continue; }")]),
+    ("an addition may bring in a name the file has", [
+        ("if (!isNewName(name) || entries.some((each) => each.name === name)) return", "if (false) return")]),
+    ("an addition may be commented out after an active entry, or active after a commented-out one", [
+        ("if (!commented && anchor.commented) return", "if (false) return")]),
+    ("an addition may carry any comment", [
+        ("if (!ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return", "if (false) return")]),
+    ("an addition may carry any note that names a person", [
+        ("if (!ADD_NOTE_VERIFIED.test(note) && (", "if (!/^  # Verified by /.test(note) && (")]),
+    ("a model may be set aside by any comment", [
+        ("&& ADD_ASIDE.test(after[index + 1] ?? '') &&", "&& /^  # /.test(after[index + 1] ?? '') &&")]),
+    ("an addition may carry a free note above a paid entry only", [
+        ("commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note)", "!ADD_NOTE_FREE.test(note) && !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note)")]),
+    ("an entry LiteLLM cannot call may not be written commented out", [
+        ("!ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) :", "!ADD_NOTE_PAID.test(note) :")]),
+    ("an entry may follow one the run wrote as uncallable", [("if (anchor.uncallable) return", "if (false) return")]),
+    ("an entry may be re-activated with another model", [
+        ("if (old !== null && model[1] !== old.fields.model) return", "if (false) return")]),
+    ("a re-activation does not take the old block out", [
+        ("while (gone.has(at)) at += 1;\n    if (at < before.length && line === before[at]) {",
+         "if (at < before.length && line === before[at]) {")]),
+    ("a re-activated name is not told from a name the file has", [("|| claimed.has(name));", ");")]),
+    ("a re-activated entry has no slot", [("(!words.has(found[1]) || claimed.has(found[1]))", "!words.has(found[1])")]),
+    ("only the blocks the run wrote as uncallable may be taken out", [
+        ("if (old.uncallable && after.includes(", "if (after.includes(")]),
+    ("an entry may carry the longest answer its catalogue states", [
+        ("'rpd', 'tpd', 'max_completion_tokens']", "'rpd', 'tpd']")]),
+    ("the lines GitHub counts are not held to the two whole files", [
+        ("if (file.additions - file.deletions !== grown ||", "if (")]),
+    ("GitHub may count more lines taken out than the guard saw", [("(!ordered.moved && file.deletions > found.removed)", "false")]),
+    ("an addition may be of another prefix than the entry it follows", [
+        ("if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return", "if (!prefix || !ADD_ID.test(id)) return")]),
+    ("an addition may have an id of any spelling", [
+        ("if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return", "if (!prefix || prefix !== anchorPrefix) return")]),
+    ("an addition may have a model that is already an entry", [
+        ("if ((old === null && baseModels.has(model[1])) || entries.some((each) => each.model === model[1])) return", "if (false) return")]),
+    ("an addition may carry retry settings of its own", [
+        ("if (Boolean(retries) !== ['openai/', 'nvidia_nim/', 'zai/'].includes(prefix) || Boolean(allowed) !== ['nvidia_nim/', 'zai/'].includes(prefix)) {", "if (false) {")]),
+    ("an addition may have another address than the entry it follows", [
+        ("if ((base ? base[1] : undefined) !== anchor.fields.api_base) return", "if (false) return")]),
+    ("an addition may have another literal key than the entry it follows", [
+        ("if (key[1] !== anchor.fields.api_key || anchor.fields.litellm_credential_name !== undefined) return", "if (false) return")]),
+    ("an addition may carry another header than the entry it follows", [
+        ("if (header ? anchor.fields.Authorization !== '' : anchor.fields.Authorization !== undefined) return", "if (false) return")]),
+    ("an addition may blank its header with a value", [
+        ("if (!take(' {6}Authorization: \"\"')) return", "if (false) return")]),
+    ("an addition may read another credential than the entry it follows", [
+        ("if (!credential || credential[1] !== anchor.fields.litellm_credential_name || anchor.fields.api_key !== undefined || anchor.fields.Authorization !== undefined) {", "if (!credential) {")]),
+    ("an addition may be in another data group than the entry it follows", [
+        ("if (groups[2] !== anchor.fields.data) return", "if (false) return")]),
+    ("an addition may be in a type group that is not its mode's", [
+        ("if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return", "if (false) return")]),
+    ("an addition may have a mode the template does not know", [
+        ("if (own.mode !== undefined && !Object.hasOwn(ADD_MODES, own.mode)) return", "if (false) return")]),
+    ("an addition may have more groups than a type and a data one", [
+        ('access_groups: \\\\["([A-Za-z-]+)", "(Private-Data|Public-Data-Only)"\\\\]', 'access_groups: \\\\["([A-Za-z-]+)", "(Private-Data|Public-Data-Only)"')]),
+    ("a slot may stand outside a cascade", [
+        ("if (heading < 0 || !ADD_CASCADE.test(before[heading])) return", "if (false) return")]),
+    # No step reaches the two checks that put a slot at a cascade's tail ("inside a condition", "before another member"): the order
+    # guard writes every new slot at the tail of its cascade before the additions guard reads it, so a slot written elsewhere is
+    # where the rules put it and merges. They stay in the guard for the day it is asked of a head the order guard did not rebuild;
+    # the additions guard is played alone, on what the builder writes, by "check_drift_publish_guard.py".
+    ("a slot may stand under a condition the template does not use", [
+        ("if (!conditions.has(wrapped[1])) return", "if (false) return")]),
+    ("a slot may name what is not a new active entry, or twice", [
+        ("if (new Set(slots).size !== slots.length || slots.some((name) => !active.has(name))) return", "if (false) return")]),
+    # Where the order guard says it first, the pair is broken: neither alone is noticed by a step that has both.
+    ("a slot may name an entry once only", [("new Set(slots).size !== slots.length ||", ""),
+                                            ("if (seen.has(member.name)) return { problem: `the cascade of ${head.router} holds \"${member.name}\" twice` };", "")]),
+    ("a row may be written for what is no slot", [("if (!named || !slotted.has(named[1])) return null;", "if (!named) return null;"),
+                                                  ("fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&")]),
+    ("a row may say what the builder does not", [
+        ("return cells.slice(2).every((cell) => ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;", "return named[1];")]),
+    ("a row may name a provider that is none's label", [
+        ("ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)", "true")]),
+    ("a window row may name a label that is none's", [("return found && ADD_LABELS.includes(found[2]) &&", "return found &&")]),
+    ("a window row may be for an entry that states its window", [("windowless.has(found[1]) && slotted.has(found[1])", "slotted.has(found[1])")]),
+    ("a window row may be for what is no slot", [("windowless.has(found[1]) && slotted.has(found[1])", "windowless.has(found[1])")]),
+    ("a window row may be written outside its table", [
+        ("if (close >= 0 && at !== close) return", "if (false) return")]),
+    ("a row may be written twice", [("if (seen.has(name)) return", "if (false) return"),
+                                    ("if (seen.has(row[3])) return { problem: `the table of ${head.router} holds \"${row[3]}\" twice` };", "")]),
+    ("a companion may lose a line of its base at its end", [("if (at !== before.length) return `${path} loses or moves a line of its base`;", "")]),
+    ("a companion may gain no row", [("if (inserted.size === 0) return", "if (false) return")]),
+    ("a row may be written elsewhere than at the end of a table", [
+        ("if (!(after[index - 1] ?? '').startsWith('|') || (after[last + 1] ?? '').startsWith('|')) return", "if (false) return")]),
     # inside removalsPatchProblem
     ("a line added in the patch is not seen by the shape check", [
         ("if (hunks.some((each) => each.added)) return 'a line is added';", "")]),

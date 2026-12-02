@@ -48,7 +48,8 @@ regenerates the catalogue in every pull request it opens. This script reads the 
 shape ("check_LiteLLM_model_drift.py", "scores_problems"): nothing but numbers, each within the bounds no real
 figure leaves, for the entries that are in the template, with days that are days, written the one way the drift run
 writes it. A figure outside that is a refusal, not a rendering: what a reader of those sites could be made to put in
-the file steers no routing and says nothing.
+the file is a wrong figure and nothing else, which can reorder the members of a cascade ("generate_cascade_order.py"
+computes the order from it) and never adds, removes or changes an entry.
 
 THE FREE CAPACITY
 -----------------
@@ -129,6 +130,8 @@ NAVIGATION = ("[README](../README.md) · [Services](SERVICES.md) · [Variables](
               "[LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)")
 SECTION_GROUPS = "Les groupes d'accès et les types de LiteLLM"
 SECTION_ROUTERS = "Les routeurs"
+SECTION_UNFIGURED = "Niveaux fixés sans délai mesuré"
+UNFIGURED_LINK = "CATALOG.md#%s" % "niveaux-fixés-sans-délai-mesuré"
 SECTION_PROVIDERS = "Les fournisseurs"
 SECTION_MODELS = "Les modèles"
 NAMED_FALLBACKS = "Les entrées qui ont un repli"
@@ -575,6 +578,32 @@ def quota(entry, key):
     return number(parameters.get(key))
 
 
+def unfigured_levels(entries, scores):
+    """[(entry name, static level)] of the entries whose template fixes a "reasoning_effort" and for which no source gives a
+    first-answer delay: nothing says how long the level takes, so it keeps the router's patience and a level too slow is
+    given up on and the next member is tried. The figures file is what the drift run reads, so the list follows it."""
+    figures = scores["entries"]
+    found = []
+    for entry in entries:
+        parameters = entry.get("litellm_params") if isinstance(entry.get("litellm_params"), dict) else {}
+        level = parameters.get("reasoning_effort")
+        name = entry.get("model_name")
+        if isinstance(level, str) and isinstance(name, str) and "aa_first_answer_seconds" not in figures.get(name, {}):
+            found.append((name, level))
+    return found
+
+
+def unfigured_levels_section(entries, scores):
+    """The section that lists them, for the point of docs/ROUTING.md that links to it and names none of them."""
+    found = unfigured_levels(entries, scores)
+    intro = ("Une entrée dont le modèle de configuration fixe un `reasoning_effort` et dont aucune source ne donne le "
+             "délai avant la première réponse : on ne sait pas combien de temps ce niveau prend, l'entrée garde donc "
+             "l'attente du routeur, et un niveau trop lent serait abandonné au profit du membre suivant.")
+    if not found:
+        return intro + "\n\nAucune entrée n'est dans ce cas."
+    return intro + "\n\n" + table(("Entrée", "Niveau fixé"), [("`%s`" % name, "`%s`" % level) for name, level in found])
+
+
 def scores_section(entries, contracts, scores):
     """The figures of Artificial Analysis and of Epoch AI of each entry the contracts map or the file holds, with the
     record and the model the contracts say they are those of. A dash says that no source gives the figure."""
@@ -698,6 +727,7 @@ def build(template_text, contracts, scores, quotas):
         (CAPACITY_TITLE, capacity_section(capacity(quotas, entries)), []),
         (SECTION_GROUPS, groups_section(entries), []),
         (SECTION_ROUTERS, routers_body, router_headings),
+        (SECTION_UNFIGURED, unfigured_levels_section(entries, scores), []),
         (SECTION_PROVIDERS, providers_body, provider_headings),
         (SECTION_MODELS, models_section(document, entries, contracts, scores), [SCORES_TITLE]),
     ]
@@ -1161,6 +1191,14 @@ def capacity_link_problems(texts):
 # The check
 # ------------------------------------------------------------------------------------------------
 
+def levels_link_problem(text):
+    """Why the document of the routes no longer points at the section of the catalogue that lists the levels with no
+    measured delay, or None."""
+    if text is None or UNFIGURED_LINK not in text:
+        return "%s has no link to %s, where the levels fixed with no measured delay are listed" % (LIMITS_FILE, UNFIGURED_LINK)
+    return None
+
+
 def routage_problem(text):
     """Why the document that holds the free limits of the providers no longer has the heading the catalogue links to,
     or None."""
@@ -1341,7 +1379,17 @@ def selftest_cases():
         document["alpha"][key] = value
         return dict(SELFTEST_SCORES, entries=document)
 
+    def without_delay():
+        no_delay = {name: {key: value for key, value in figures.items() if key != "aa_first_answer_seconds"}
+                    for name, figures in SELFTEST_SCORES["entries"].items()}
+        return build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, dict(SELFTEST_SCORES, entries=no_delay), SELFTEST_QUOTAS)
+
     return [
+        ("an entry with a static level and a measured delay is not listed as one without, and one without a delay is",
+         lambda: expect(good, "## " + SECTION_UNFIGURED, "Aucune entrée n'est dans ce cas.")
+         or expect(without_delay(), "| `alpha` | `high` |")),
+        ("the document of the routes must link to the section that lists the levels with no measured delay",
+         lambda: None if levels_link_problem("see (%s)" % UNFIGURED_LINK) is None and levels_link_problem("x") else "not held"),
         ("the same sources give the same bytes", lambda: None if build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS,
                                                                        SELFTEST_SCORES, SELFTEST_QUOTAS) == good
          and good.endswith("\n") and "\r" not in good else "the output differs between two runs"),
@@ -1352,7 +1400,7 @@ def selftest_cases():
          lambda: expect(good, "- [Les routeurs](#les-routeurs)", "  - [`Auto-Pro`](#auto-pro)",
                         "  - [Les scores d'Artificial Analysis et d'Epoch AI](#les-scores-dartificial-analysis-et-depoch-ai)",
                         "[↑ Retour en haut](#catalogue-de-la-passerelle-litellm)")
-         if good.count("[↑ Retour en haut]") == 5 else "not one way back to the top per section"),
+         if good.count("[↑ Retour en haut]") == 6 else "not one way back to the top per section"),
         ("the groups come from the code that maps a mode to its group, the kept apart one included",
          lambda: expect(good, "| `LLM` | chat (aucun `mode`) |", "| `STT` | `audio_transcription` |",
                         "| `Decisions` | `evaluation` |", "| `Fiction` | chat (aucun `mode`) |", "clé de Aion Labs")),
@@ -1721,8 +1769,8 @@ def main(argv=None):
         except (OSError, UnicodeDecodeError) as error:
             print("docs/CATALOG.md or %s is unreadable (%s)." % (LIMITS_FILE, error.__class__.__name__))
             return 2
-        if routage_problem(routage):
-            print(routage_problem(routage))
+        if routage_problem(routage) or levels_link_problem(routage):
+            print(routage_problem(routage) or levels_link_problem(routage))
             return 1
         status, message = check(template_text, contracts, scores, committed, quotas)
         if status:

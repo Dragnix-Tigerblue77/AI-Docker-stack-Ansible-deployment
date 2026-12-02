@@ -32,6 +32,14 @@ name: LiteLLM model drift
 # pull request of additions and of the sheet corrections, with that file, and hands the three over;
 # "publish" commits the three together.
 #
+# The order of the cascades is computed, not written: "generate_cascade_order.py" writes it from the router contracts, their
+# placements and the figures file, and the check of every pull request refuses any other. So the "read" job also writes, in
+# each pull request it prepares, the order the figures it just read give, in the same commit: the cascades, the "head" table and
+# the rows of the routing document in the template it edited, and beside the template of each pull request of additions and of
+# the sheet corrections, as "<kind>_template_ordered.j2" and "<kind>_routing_ordered.md", from which the catalogue is generated.
+# "publish" pushes them only when each is the file it was handed or built with nothing moved but the order, the members
+# standing under the same conditions (the "order guard" below, held equal to the gate's copy by "check_drift_publish_guard.py").
+#
 # What a person has to read rides on the pull request it concerns, which notifies them: an announced
 # retirement in the body of the deletion pull request, a model free again in the body of the pull
 # request of ready additions (of the one to verify when the ready one is not opened), a NEW model
@@ -41,6 +49,12 @@ name: LiteLLM model drift
 # included, and is the only place of what has no pull request that day to ride on. It notifies
 # nobody, and that is the point: the issue is kept for the one finding no pull request can carry, a
 # catalogue that could not be read (below).
+#
+# A NEW model of a provider whose API has no free tier (its row of LITELLM_FREE_API_TIER in
+# check_compose_template.py, which the script imports when it needs it) is not asked about: it goes in the
+# ready additions pull request, written commented out with that row as its "not routed" reason. Its item
+# carries the reason as one line of plain text, which the job that writes bounds and writes in a comment, so
+# that the only thing such an item can do is add a commented-out entry.
 #
 # Every day, because a model a provider releases or retires then waits at most a day before a pull
 # request proposes or deletes it. A retirement is announced weeks ahead (Groq gave four weeks for
@@ -87,8 +101,9 @@ name: LiteLLM model drift
 # rule "dependabot-auto-merge.yml" is built on. A freshly bumped PyYAML or Jinja2 is such code:
 # Dependabot's updates merge themselves once CI is green, and the script imports both.
 #
-#   "gate"     holds a token that reads the Actions records and nothing else, and none of the keys.
-#              It checks nothing out, and decides whether this attempt runs (above).
+#   "gate"     holds a token that reads the Actions records, the branches and the pull requests, and nothing
+#              else, and none of the keys. It checks nothing out, decides whether this attempt runs (above),
+#              and reads the decisions a person took by reacting to a comment (below).
 #   "read"     holds the providers' keys and a READ-ONLY token. It checks main out, installs
 #              PyYAML and Jinja2, runs the script, and hands the texts, the edited template and the
 #              proposals to the next job as an artifact, each with the figures of its entries and the
@@ -134,8 +149,10 @@ name: LiteLLM model drift
 # providers of its table -- not push to main, which "contents: write" next to such code would otherwise
 # allow. What that leaves a compromised "read" is worth saying, since the gate of the deletions and of the
 # sheet corrections now lets the two files through whatever lines they gain ("dependabot-auto-merge.yml"
-# says how): it can publish wrong figures, in a pull request that merges unseen. They steer no routing,
-# since no cascade, entry or head reads them, and the catalogue says on which day each source was read.
+# says how): it can publish wrong figures, in a pull request that merges unseen. The order of the cascades
+# is computed from them, so they can reorder the members of a cascade, heads included, though never add,
+# remove or change an entry: a risk the maintainer accepted on 2026-12-02 rather than read every
+# reordering. The catalogue says on which day each source was read.
 # The ruleset that
 # requires the checks already refuses a push of a commit no check has seen, which is one more
 # reason, not the only one, for that split. Whether that pull request then merges by itself is
@@ -157,6 +174,13 @@ name: LiteLLM model drift
 # from text it was handed. No key reaches the output either: a failed read is reported
 # with its HTTP status and nothing else, a key found in an error is replaced, and a redirect is not
 # followed, since the keys travel in the headers.
+#
+# LiteLLM is asked, in a job of its own ("routes") with no key and a read-only token, which kinds of model its
+# dispatch routes under each provider's prefix, and the answers reach "read" as one small file it validates and
+# takes for data: no job that holds a key installs or runs LiteLLM, whose releases are installed unpinned. A new
+# model of a kind LiteLLM refuses is written commented out and not routed, in the ready pull request, by an item
+# of its own ("uncallable") that "publish" bounds like a paid one, and the day LiteLLM supports it, the same
+# run re-activates it with an item of its own ("reactivate") under the guards of an addition.
 #
 # Every provider the model list routes to has its catalogue read here, one that needs a key included, and
 # the offline run fails on an active entry of a provider no reader covers (OmniRoute's virtual routes and the
@@ -264,8 +288,8 @@ name: LiteLLM model drift
 # that a run that failed half way is repaired by the next. The list is the gate's own
 # "WORKFLOW_FILES", which "check_required_checks.py" holds equal. The pull request then waits for a
 # person's approval of its runs, and for a person's merge, which the ruleset allows only once
-# "sign-off", which nothing starts for it, has succeeded: the App is what lets the model-deletion
-# and the sheet-correction pull requests merge at all. With the App those dispatches are not made, since they would only
+# "sign-off", which nothing starts for it, has succeeded: the App is what lets the model-deletion, the
+# sheet-correction and the ready-addition pull requests merge at all. With the App those dispatches are not made, since they would only
 # double the native runs. A token that could not be minted leaves that
 # step red and the run in the fallback.
 #
@@ -283,22 +307,25 @@ name: LiteLLM model drift
 # window, a row of LITELLM_WINDOW_UNPUBLISHED in "check_compose_template.py": "publish" builds both from
 # the slots of the template it builds, on main's files, so that every check of the pull request passes.
 # The first, ready for review, holds the models of which it knows every
-# fact an addition needs: a free tier its provider's API or models page states (OpenRouter's ":free" at a price
-# of 0, Kilo Gateway's "isFree", Requesty's prices of 0 in and out, Vercel AI Gateway's "availableToFreeTier") and a figure of the ranking matched for certain: the end of the id, less ":free", spelt like
-# the slug or name of one entry of the ranking and no other once case and punctuation are dropped,
-# with no variant marker such as "(Reasoning)" on that entry. The second, opened as a draft, holds any
+# fact an addition needs: a free tier its provider's API or page states (OpenRouter's ":free" at a price
+# of 0, Kilo Gateway's "isFree", Requesty's prices of 0 in and out, Vercel AI Gateway's "availableToFreeTier", the
+# Free plan's table of Groq's rate-limits page, whose row gives the limits the entry carries, and the "Free" of
+# Z AI's pricing page), and, for a model that is no chat one, a route the file serves already. A chat model needs no
+# figure: one of Artificial Analysis or of Epoch AI places it, and with neither it is written "not measured", at the tail
+# of the free members of its router, which its item says (its row of docs/ROUTING.md too). The second, opened as a draft, holds any
 # model one of those facts is missing for, whatever its provider, with which one and how to get it --
 # where GitHub refuses a draft, as it does on a private repository of its free plan, it is opened
 # ready for review
 # and its body alone says to wait. Every kind of model is written, not chat alone: an item that is no chat
 # model carries its usage, and its entry its "model_info.mode" and the access group of that mode (embeddings,
 # speech, transcription, decisions, extraction, and the kinds the gateway has no router or client for yet --
-# images, videos, rerank, moderation, OCR -- which only the "to verify" one carries, with a line saying so,
-# and Live API sessions, called by name in the group of the text models).
-# A model that is no chat one has no ranking: it is ready when its API states its free tier and the file
+# images, videos, rerank, moderation, OCR -- which are written in no cascade, called by name, and are ready
+# like the others), and Live API sessions, called by name in the group of the text models).
+# A model that is no chat one has no ranking: it is ready when its API or page states its free tier and the file
 # already serves the usage through that provider. An active entry whose mode has a router is written with a slot at
-# the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade); the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges neither: it knows the branches of
-# the deletions and of the sheet corrections alone, and "check_auto_merge_gate.py" plays both branches against it. A person's
+# the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade); the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges the ready one, under the conditions of its header (an
+# "additions guard" over the whole files, "check_auto_merge_gate.py" playing them), and never the one to verify, a draft that waits
+# for a person to answer what is missing. A person's
 # commit on either means somebody is deciding, so the open pull request is left as it is, with no
 # failure; a person's commit on a branch whose pull request is no longer open fails the run until the
 # branch is deleted. A box ticked in a body stays ticked while its line does not change, and a
@@ -306,6 +333,19 @@ name: LiteLLM model drift
 # that a run with nothing new pushes nothing and starts no check. Each closes,
 # with a comment, when nothing is left to propose -- unless a source it draws on (a catalogue, and the
 # ranking for the ready one) could not be read, or the report was not trusted.
+#
+# A model of the pull request to verify is decided by a reaction, so that no session is needed to settle it: the "publish" job
+# posts one comment per model on that pull request (and rewrites its own comment rather than posting another), a thumbs up
+# from one of DECIDERS writes the model as a final entry, active, in the ready pull request, under a comment that says who
+# verified it and when, and a thumbs down writes there the "drift-ignore" line that sets it aside. GitHub's REST API gives
+# the author of a reaction and does not give the author of an edit of a body, which is why a reaction decides and a box
+# ticked in a body does not. The "gate" reads them (its step "Read the decisions a person took by reacting to a comment"):
+# a reaction counts when it is on a comment the workflow itself wrote, from one of DECIDERS, posted after the comment's last
+# edit, and the only one of its two kinds; it hands the decisions to the "read" job as data and to "publish" as the only
+# source an item may say "verified" or "dropped" on: the "read" job, which holds the keys next to libraries nobody has
+# reviewed, cannot make a person decide. A decision already written on the branch of the ready pull request, whose commits
+# are the Actions bot's alone, is carried on until it is merged. The gate merges neither pull request: a kept entry and a
+# line set aside are lines added to a branch of additions, which it never merges.
 #
 # The pull request of the sheet corrections has a branch of its own (SHEETS_BRANCH, below), and is kept the
 # same way: main plus one commit of the Actions bot, rebuilt at every run that still finds a difference,
@@ -359,9 +399,12 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The runs of this workflow and their artifacts' names, and nothing else: no key, no checkout.
+    # The runs of this workflow and their artifacts' names, the pull request to verify with its comments and their
+    # reactions, and the branch of the ready one, and nothing else: no key, no checkout, no write.
     permissions:
       actions: read
+      contents: read
+      pull-requests: read
     outputs:
       # "true" when this attempt reads the catalogues, "false" when it has nothing to do.
       run: ${{ steps.decide.outputs.run }}
@@ -371,6 +414,9 @@ jobs:
       last: ${{ steps.decide.outputs.last }}
       # When the earlier attempts of the day that could not read a catalogue started, in UTC.
       earlier: ${{ steps.decide.outputs.earlier }}
+      # What a person decided of the models to verify, by reacting to the comments of that pull request: {"decisions", "notes"}
+      # as JSON (see the step). The job that writes and the script hold it as data and check its shape.
+      decisions: ${{ steps.decisions.outputs.decisions }}
     steps:
       - name: Find what the earlier attempts of the day ended with
         id: decide
@@ -460,10 +506,163 @@ jobs:
             decide(true, attempt, attempt === schedules.length, earlier);
             // END gate
 
-  read:
-    name: read the providers' catalogues
+      # The decisions of a person on the models of the pull request to verify, which this workflow writes itself, so that
+      # no session is needed to settle a model. The "publish" job posts one comment per model on that pull request;
+      # a thumbs up from one of DECIDERS keeps the model and a thumbs down sets it aside. GitHub's REST API gives the author
+      # of a reaction, and not the author of an edit of a body, which is why a reaction decides and a box ticked does not.
+      # A reaction counts when it is on a comment the workflow itself wrote (its author is the Actions bot or the App's bot,
+      # and its first line is the marker), was posted after the comment's last edit, and is the only one of the two kinds of
+      # that person on it; both kinds, and the model stays as it is, which the body says. A decision already written on the
+      # branch of the ready pull request (its commit is the Actions bot's alone) is carried on, so that it survives the day
+      # after the one it was read on, until it is merged. Holds no key and runs no code from a pull request.
+      - name: Read the decisions a person took by reacting to a comment
+        id: decisions
+        uses: actions/github-script@v9
+        env:
+          ADDITIONS_BRANCH: claude/LiteLLM-model-additions
+          ADDITIONS_TO_VERIFY_BRANCH: claude/LiteLLM-model-additions-to-verify
+          # The App's slug, when one writes the pull requests: its bot is then the author of the comments.
+          APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
+        with:
+          script: |
+            // BEGIN decisions
+            // "check_drift_publish_guard.py" plays this code against made-up pull requests, branches and comments; keep the markers.
+            const { owner, repo } = context.repo;
+            const DECIDERS = ['tigerblue77'];
+            const template = 'templates/LiteLLM_config.yaml.j2';
+            const DAY = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
+            const ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
+            const MARKER = /^<!-- LiteLLM-model-drift-decision: ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
+            const VERIFIED = new RegExp(`^  # Verified by (\\S+) on (${DAY}): ([a-z][a-z0-9]{0,30})\\/(\\S+)\\.$`);
+            const DROPPED = new RegExp(`^  # drift-ignore: ([a-z][a-z0-9]{0,30})\\/(\\S+) -- set aside by a person on (${DAY})$`);
+            const LIMIT = 50;
+            const bots = ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
+            const decisions = new Map();
+            const notes = [];
+            const emit = () => core.setOutput('decisions', JSON.stringify({ decisions: [...decisions.values()].slice(0, LIMIT), notes: notes.slice(0, LIMIT) }));
+            const textAt = async (path, ref) => {
+              const { data } = await github.rest.repos.getContent({ owner, repo, path, ref });
+              return data.type === 'file' && data.encoding === 'base64' ? Buffer.from(data.content, 'base64').toString('utf8') : null;
+            };
+            try {
+              // What the ready pull request's branch already says: lines its commit adds to main's template, a branch that is
+              // the Actions bot's alone being the only one read.
+              const readyBranch = process.env.ADDITIONS_BRANCH;
+              let readyHead = null;
+              try {
+                readyHead = (await github.rest.git.getRef({ owner, repo, ref: `heads/${readyBranch}` })).data.object.sha;
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+              if (readyHead) {
+                const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `main...${readyHead}`, per_page: 100 });
+                const ours = comparison.total_commits === comparison.commits.length &&
+                  comparison.commits.every((commit) => commit.commit.author?.name === 'github-actions[bot]' || commit.parents.length > 1);
+                if (ours) {
+                  const [onMain, onBranch] = [await textAt(template, 'main'), await textAt(template, readyHead)];
+                  if (onMain !== null && onBranch !== null) {
+                    const old = new Set(onMain.split('\n'));
+                    for (const line of onBranch.split('\n')) {
+                      if (old.has(line)) continue;
+                      let found = VERIFIED.exec(line);
+                      if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {
+                        decisions.set(`${found[3]}/${found[4]}`, { action: 'keep', provider: found[3], id: found[4], by: found[1], on: found[2] });
+                        continue;
+                      }
+                      found = DROPPED.exec(line);
+                      // A line of a model set aside names no one: the persons who may decide are the one it was written for.
+                      if (found && ID.test(found[2])) decisions.set(`${found[1]}/${found[2]}`, { action: 'drop', provider: found[1], id: found[2], by: DECIDERS[0], on: found[3] });
+                    }
+                  }
+                }
+              }
+
+              // The reactions of a person to the comments of the pull request to verify.
+              const { data: pulls } = await github.rest.pulls.list({
+                owner, repo, state: 'open', head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`, base: 'main', per_page: 5,
+              });
+              const pull = pulls[0];
+              const comments = pull ? await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 }) : [];
+              for (const comment of comments) {
+                const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;
+                if (!marker || !ID.test(marker[2])) continue;
+                const reactions = await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id, per_page: 100 });
+                // A reaction counts from the person's own account, posted after the text it was given to was last written.
+                const counted = reactions.filter((reaction) => DECIDERS.includes(reaction.user?.login) && ['+1', '-1'].includes(reaction.content) &&
+                  reaction.created_at >= comment.updated_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+                const up = counted.find((reaction) => reaction.content === '+1');
+                const down = counted.find((reaction) => reaction.content === '-1');
+                if (up && down) notes.push({ provider: marker[1], id: marker[2], code: 'both' });
+                else if (up || down) {
+                  const reaction = up ?? down;
+                  decisions.set(`${marker[1]}/${marker[2]}`, { action: up ? 'keep' : 'drop', provider: marker[1], id: marker[2], by: reaction.user.login, on: reaction.created_at.slice(0, 10) });
+                }
+              }
+            } catch (error) {
+              // A reading that fails decides nothing: the models stay as the run finds them, and the next run reads again.
+              core.warning(`The decisions could not be read (${error.status ?? error.name}): none is applied in this run.`);
+              decisions.clear();
+              notes.length = 0;
+            }
+            emit();
+            // END decisions
+
+  # LiteLLM is installed here and nowhere else, in a job that holds no key and a read-only token, and what it says
+  # leaves as one small file that the "read" job takes for data. A release of a package that is installed unpinned
+  # can be hostile (a ".pth" file runs at every start of the interpreter, as the same user, before anything of the
+  # probe's own), so it never shares a job, a runner or an interpreter with a key, and the job that holds the keys
+  # runs none of it. It checks out main for the script that lists the pairs to ask and the probe, which are read as
+  # text of the repository and run by the system interpreter, then by the venv's.
+  routes:
+    name: ask LiteLLM which kinds of model it routes
     needs: gate
     if: ${{ github.ref == 'refs/heads/main' && needs.gate.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    # The download of LiteLLM and its packages is the one thing here that can wait for ever, and the probe drives
+    # clients whose connections it has shut: a guard against a hung job, not a budget.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check main out
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: ".python-version"
+
+      # The latest release PyPI gives, pre-releases left out, since the gateway's image is pulled with no tag and
+      # runs the same: the file names the version it read. The pairs to ask come from the repository's script, run
+      # by the system interpreter before LiteLLM is installed.
+      - name: Install LiteLLM and ask which kinds of model it routes
+        run: |
+          started=$SECONDS
+          mkdir "$RUNNER_TEMP/routes"
+          python3 .github/scripts/check_LiteLLM_model_drift.py --litellm-pairs > "$RUNNER_TEMP/pairs.json"
+          python3 -m venv "$RUNNER_TEMP/litellm"
+          "$RUNNER_TEMP/litellm/bin/pip" install --quiet --disable-pip-version-check litellm
+          echo "Installed in $((SECONDS - started)) s, $(du -sm "$RUNNER_TEMP/litellm" | cut -f1) MB."
+          LITELLM_LOCAL_MODEL_COST_MAP=True "$RUNNER_TEMP/litellm/bin/python" -I \
+            .github/scripts/LiteLLM_dispatch_probe.py < "$RUNNER_TEMP/pairs.json" > "$RUNNER_TEMP/routes/routes.json"
+          echo "Asked in $((SECONDS - started)) s in all."
+
+      - name: Hand the answers to the job that reads
+        uses: actions/upload-artifact@v7
+        with:
+          name: LiteLLM-dispatch-routes
+          path: ${{ runner.temp }}/routes/routes.json
+          if-no-files-found: error
+          retention-days: 1
+
+  read:
+    name: read the providers' catalogues
+    needs: [gate, routes]
+    # Whatever "routes" ended with: the run goes on without its answers when it failed.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.gate.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     # A guard against a hung run, not a budget: the script reads every provider's catalogue and the
     # ranking sites one after another and has been seen to run past ten minutes, which cancelled the
@@ -513,6 +712,20 @@ jobs:
       - name: Install PyYAML and Jinja2
         run: pip install "$(grep -E '^PyYAML==' requirements.txt)" "$(grep -E '^Jinja2==' requirements.txt)"
 
+      # What the "routes" job found out of LiteLLM's dispatch, taken as data: the file is validated by the script
+      # (a size, a version, only the pairs it asked and one of three verdicts each, the two canaries as they must be)
+      # and ignored whole if it is anything else. Nothing of LiteLLM is installed or run in this job, which holds the keys.
+      # No artifact, or one that does not download, costs the answers and not the run: the routes of the new models
+      # then stay to be verified, as they were, and the report says so.
+      - name: Receive what LiteLLM's dispatch says of each kind of model
+        id: routes
+        if: ${{ needs.routes.result == 'success' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: LiteLLM-dispatch-routes
+          path: ${{ runner.temp }}/routes
+
       # 0 no drift, 1 drift, 2 a provider could not be read: the next job handles all three, so
       # none of them fails this step. Anything else is a crash, and this step fails on it: the
       # script gives a crash a status of its own (70) because an uncaught exception would exit 1,
@@ -527,12 +740,16 @@ jobs:
       # of, built on it too,
       # "--summary" the whole report, which goes to the run's summary, and "--unreadable" the
       # catalogues it could not read, or no file when the model list itself could not be read. All
-      # of it goes to one directory, which is what the next job receives.
+      # of it goes to one directory, which is what the next job receives. "--litellm-routes" is the file of
+      # the "routes" job, given only when it was received.
       - name: Compare the model list with every provider's catalogue, and delete what they retired
         id: drift
         env:
           ATTEMPT: ${{ needs.gate.outputs.attempt }}
           EVENT: ${{ github.event_name }}
+          # What a person decided of the models to verify, read by the gate; the script takes it as data and checks its shape.
+          DRIFT_DECISIONS: ${{ needs.gate.outputs.decisions }}
+          ROUTES_RECEIVED: ${{ steps.routes.outcome }}
           MODEL_DRIFT_GEMINI_API_KEY: ${{ secrets.MODEL_DRIFT_GEMINI_API_KEY }}
           MODEL_DRIFT_GROQ_API_KEY: ${{ secrets.MODEL_DRIFT_GROQ_API_KEY }}
           MODEL_DRIFT_MISTRAL_API_KEY: ${{ secrets.MODEL_DRIFT_MISTRAL_API_KEY }}
@@ -548,7 +765,11 @@ jobs:
           mkdir -p "$out"
           status=0
           started=$SECONDS
-          python3 .github/scripts/check_LiteLLM_model_drift.py --online --apply \
+          litellm=()
+          if [ "$ROUTES_RECEIVED" = success ] && [ -f "$RUNNER_TEMP/routes/routes.json" ]; then
+            litellm=(--litellm-routes "$RUNNER_TEMP/routes/routes.json")
+          fi
+          python3 .github/scripts/check_LiteLLM_model_drift.py --online --apply "${litellm[@]}" \
             --summary "$out/summary.md" \
             --unreadable "$out/unreadable.txt" \
             --pr-body "$out/pull_request.md" \
@@ -647,8 +868,13 @@ jobs:
           beside() {
             if [ -f "$1/$2_template.j2" ]; then
               rm -f "$1/$2_catalog.md"
+              # In the order the rules give, where the script could write it: the catalogue lists each router in its order.
+              template="$1/$2_template.j2"
+              if [ -f "$1/$2_template_ordered.j2" ]; then
+                template="$1/$2_template_ordered.j2"
+              fi
               python3 .github/scripts/generate_catalog.py \
-                --template "$1/$2_template.j2" \
+                --template "$template" \
                 --scores "$1/$2_scores.json" \
                 --output "$1/$2_catalog.md" || rm -f "$1/$2_catalog.md"
             fi
@@ -906,7 +1132,7 @@ jobs:
       # ends. The pull requests' assignee is an issue's and is set by the step after, with
       # GITHUB_TOKEN, so the App is not asked for the Issues permission. The pull requests of
       # additions and the sheet corrections are written with it too, so that their checks start by
-      # themselves; the gate, which knows the branches of the deletions and of the sheet corrections alone, merges none of the additions.
+      # themselves; the gate merges the ready additions, never the ones to verify.
       - name: Mint an installation token, if a GitHub App is configured
         id: app-token
         if: ${{ vars.MODEL_DRIFT_APP_CLIENT_ID != '' }}
@@ -981,6 +1207,11 @@ jobs:
           # of: the very list "dependabot-auto-merge.yml" dispatches after a merge, each carrying the
           # "workflow_dispatch" trigger. "check_required_checks.py" fails CI when the two differ.
           WORKFLOW_FILES: ansible-ci.yml gitleaks.yml
+          # What the gate job attested of the decisions a person took by reacting to the comment of a model of the pull request to verify: the
+          # only source an item of the ready pull request may say "verified" or "dropped" on.
+          DECISIONS: ${{ needs.gate.outputs.decisions }}
+          # The App's slug, when one writes: its bot's comments are the ones the decisions are read from.
+          APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
         with:
           # The App's token when there is one, GITHUB_TOKEN otherwise: a pull request is then the
           # App bot's or the Actions bot's, and the gate accepts both for the deletions and the sheet corrections alone.
@@ -1164,6 +1395,250 @@ jobs:
             };
             // END companion guard
 
+            // BEGIN order guard
+            // What a pull request of the drift run may do to the ORDER of the cascades: the rules write it ("generate_cascade_order.py"),
+            // the check every pull request runs holds the files to what they write, and this block asks the one thing that check
+            // cannot, that nothing but the order moved. "orderProblem" reads the template on the merge base and on the head,
+            // each cascade as a list of members under their conditions (the "if has.Provider" lines around them), and
+            // answers { problem } or { rebuilt, moved }: "rebuilt" is the head with every cascade written as the base writes it
+            // less the slots of the members the head lost (those of "deletions" only) and every row of its "head" table
+            // that was written again, in the one form that names only entries of the file and providers the template declares,
+            // put back as the base has it, so that the guards that follow (lines taken out, the value of sheet lines) are
+            // asked of a file that holds the same lines in the same places. Refused: a member the base does not hold, or under
+            // other conditions, or twice; a member lost where nothing may be deleted; a cascade, or a router, that the head
+            // adds or drops; a line in a cascade that is no member and no condition; a cascade not written the way the generator
+            // writes it. "routingOrderProblem" does the same for the tables of "docs/ROUTING.md": each router's rows are the
+            // base's rows, whole but for the cells the rules write (the rank, the index, the code position, the time and the
+            // reason), in any order. Where "additions" is asked of "orderProblem", and a set of slots of "routingOrderProblem", an
+            // addition's new slots are taken out of the order and written at the tail of their cascade, one to a condition, and
+            // its new rows at the end of their table with the cells the rules write blanked: what the additions guard reads is then
+            // the base with the new entries written in, as the builder writes it, and whether they are new active entries is that
+            // guard's to say. The same block stands in
+            // dependabot-auto-merge.yml, where the gate asks it of a pull request, and in LiteLLM_model_drift.yml, where the
+            // job that writes asks it of what it was handed: neither can load a file of the repository, so each holds its
+            // copy, and "check_drift_publish_guard.py" plays both on the same cases and refuses a pair that differs.
+            // Keep the markers.
+            const ORDER_ROUTER = /^ {4}- (Auto-[A-Za-z-]+):$/;
+            const ORDER_END = /^\{%-?\s*endfilter\s*-?%\}$/;
+            const ORDER_IF = /^\{%-?\s*if\s+has\.(\w+)\s*-?%\}$/;
+            const ORDER_ENDIF = /^\{%-?\s*endif\s*-?%\}$/;
+            const ORDER_MEMBER = /^ {8}- ([^\s#]+)$/;
+            const ORDER_HEAD_BLOCK = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
+            const ORDER_HAS_BLOCK = /\{%-?\s*set\s+has\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
+            const ORDER_HEAD_ROW = /^([ \t]*)'([^']+)'[ \t]*:[ \t]*((?:'[^']+'[ \t]+if[ \t]+has\.\w+[ \t]+else[ \t]+)*(?:'[^']+'|false))(,?)[ \t]*$/;
+            const orderCascades = (lines) => {
+              const found = [];
+              let index = 0;
+              while (index < lines.length) {
+                const router = ORDER_ROUTER.exec(lines[index]);
+                if (!router) { index += 1; continue; }
+                const first = index + 1;
+                const members = [];
+                const open = [];
+                index = first;
+                while (index < lines.length && !ORDER_END.test(lines[index])) {
+                  const line = lines[index];
+                  const condition = ORDER_IF.exec(line);
+                  const member = ORDER_MEMBER.exec(line);
+                  if (condition) {
+                    open.push(condition[1]);
+                  } else if (ORDER_ENDIF.test(line)) {
+                    if (open.length === 0) return `the cascade of ${router[1]} closes a condition it did not open`;
+                    open.pop();
+                  } else if (member) {
+                    members.push({ name: member[1], conditions: open.slice() });
+                  } else {
+                    return `the cascade of ${router[1]} holds a line that is no member and no condition: ${line.slice(0, 120)}`;
+                  }
+                  index += 1;
+                }
+                if (index >= lines.length || open.length > 0) return `the cascade of ${router[1]} is not closed`;
+                found.push({ router: router[1], first, last: index, members });
+              }
+              return found;
+            };
+            const orderLines = (members) => {
+              const lines = [];
+              let open = [];
+              for (const member of members) {
+                let common = 0;
+                while (common < Math.min(open.length, member.conditions.length) && open[common] === member.conditions[common]) common += 1;
+                for (let n = open.length; n > common; n -= 1) lines.push('{% endif %}');
+                for (const provider of member.conditions.slice(common)) lines.push(`{% if has.${provider} %}`);
+                open = member.conditions;
+                lines.push(`        - ${member.name}`);
+              }
+              for (let n = open.length; n > 0; n -= 1) lines.push('{% endif %}');
+              return lines;
+            };
+            const ORDER_SLOT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+            const orderProblem = (baseText, newText, deletions, additions = false) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return { problem: 'a template is no text' };
+              if (baseText.includes('\r') || newText.includes('\r')) return { problem: 'a template holds a carriage return' };
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const was = orderCascades(before);
+              const now = orderCascades(after);
+              if (typeof was === 'string') return { problem: `the base: ${was}` };
+              if (typeof now === 'string') return { problem: now };
+              if (was.length !== now.length || was.some((region, n) => region.router !== now[n].router)) {
+                return { problem: 'the routers that have a cascade are not the base\'s, or are not in its order' };
+              }
+              const headBlock = ORDER_HEAD_BLOCK.exec(baseText);
+              const rows = new Map();
+              for (const line of headBlock ? headBlock[1].split('\n') : []) {
+                const row = ORDER_HEAD_ROW.exec(line);
+                if (row) rows.set(row[2], line);
+              }
+              const hasBlock = ORDER_HAS_BLOCK.exec(baseText);
+              const providers = new Set(hasBlock ? [...hasBlock[1].matchAll(/^[ \t]*'(\w+)'[ \t]*:/gm)].map((m) => m[1]) : []);
+              const names = new Set([...newText.matchAll(/^[ \t]*-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
+              const rebuilt = [];
+              let region = 0;
+              for (let index = 0; index < after.length; index += 1) {
+                if (region < now.length && index === now[region].first) {
+                  const base = was[region];
+                  const head = now[region];
+                  const under = new Map(base.members.map((member) => [member.name, member.conditions.join(',')]));
+                  const seen = new Set();
+                  // Where "additions" is asked, a member the base does not hold in this cascade, spelt like an entry's name and under at
+                  // most one condition, is a new slot: it is taken out of the order and written again at the cascade's tail, one
+                  // slot to a condition, which is where the additions guard reads it. That it names a new active entry, and
+                  // nothing else, is that guard's to say, asked of the text rebuilt here.
+                  const fresh = [];
+                  for (const member of head.members) {
+                    if (seen.has(member.name)) return { problem: `the cascade of ${head.router} holds "${member.name}" twice` };
+                    seen.add(member.name);
+                    if (additions && !under.has(member.name) && ORDER_SLOT.test(member.name) && member.name.length <= 80 && member.conditions.length <= 1) {
+                      fresh.push(member);
+                      continue;
+                    }
+                    if (under.get(member.name) !== member.conditions.join(',')) {
+                      return { problem: `the cascade of ${head.router} holds "${member.name}", which the base does not hold under those conditions` };
+                    }
+                  }
+                  if (!deletions && head.members.length - fresh.length !== base.members.length) return { problem: `the cascade of ${head.router} loses a member` };
+                  const written = after.slice(head.first, head.last);
+                  const canonical = orderLines(head.members);
+                  if (written.length !== canonical.length || written.some((line, n) => line !== canonical[n])) {
+                    return { problem: `the cascade of ${head.router} is not written the way the generator writes it` };
+                  }
+                  for (const line of before.slice(base.first, base.last)) {
+                    const member = ORDER_MEMBER.exec(line);
+                    if (!member || seen.has(member[1])) rebuilt.push(line);
+                  }
+                  for (const member of fresh) rebuilt.push(...orderLines([member]));
+                  index = head.last - 1;
+                  region += 1;
+                  continue;
+                }
+                const line = after[index];
+                const row = ORDER_HEAD_ROW.exec(line);
+                const original = row ? rows.get(row[2]) : undefined;
+                if (original !== undefined && original !== line) {
+                  for (const term of row[3].matchAll(/'([^']+)'(?:[ \t]+if[ \t]+has\.(\w+))?/g)) {
+                    if (!names.has(term[1])) return { problem: `the row of "${row[2]}" names "${term[1]}", which is no entry of the file` };
+                    if (term[2] !== undefined && !providers.has(term[2])) return { problem: `the row of "${row[2]}" tests the provider "${term[2]}", which the template does not declare` };
+                  }
+                  rebuilt.push(original);
+                } else {
+                  rebuilt.push(line);
+                }
+              }
+              const text = rebuilt.join('\n');
+              return { rebuilt: text, moved: text !== newText };
+            };
+            const ORDER_TABLE = /^### `(Auto-[A-Za-z-]+)`\s*$/;
+            const ORDER_ROW = /^(\|[^|\n]*)(\|[ \t]*`([^`\n]+)`[ \t]*\|.*)$/;
+            const ORDER_RANK = /^\| (?:[0-9]+|[0-9]+ \(tête\)) $/;
+            // The columns the generator writes from the figures and the placements, which a refresh of the figures rewrites
+            // along with the order: the rank, the figures and the reason. Every other cell of a row is the base's.
+            const ORDER_GENERATED = new Set(['Rang', 'Indice', 'Position de code', 'Délai', 'Raison']);
+            const orderFixed = (line, header) => {
+              const names = header.split('|').map((name) => name.trim());
+              return line.split('|').map((cell, at) => (ORDER_GENERATED.has(names[at]) ? '' : cell)).join('|');
+            };
+            const orderTables = (lines) => {
+              const found = [];
+              for (let index = 0; index < lines.length; index += 1) {
+                const heading = ORDER_TABLE.exec(lines[index]);
+                if (!heading) continue;
+                let at = index + 1;
+                while (at < lines.length && !lines[at].startsWith('|') && !lines[at].startsWith('#')) at += 1;
+                if (at >= lines.length || !lines[at].startsWith('|')) continue;
+                const first = at + 2;
+                let last = first;
+                while (last < lines.length && lines[last].startsWith('|')) last += 1;
+                found.push({ router: heading[1], first, last, header: lines[at] });
+                index = last - 1;
+              }
+              return found;
+            };
+            const routingOrderProblem = (baseText, newText, deletions, fresh = null) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return { problem: 'a document is no text' };
+              if (baseText.includes('\r') || newText.includes('\r')) return { problem: 'a document holds a carriage return' };
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const was = orderTables(before);
+              const now = orderTables(after);
+              if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {
+                return { problem: 'the tables of the routers are not the base\'s, or are not in its order' };
+              }
+              const rebuilt = [];
+              let table = 0;
+              for (let index = 0; index < after.length; index += 1) {
+                if (table < now.length && index === now[table].first) {
+                  const base = was[table];
+                  const head = now[table];
+                  const rest = new Map();
+                  for (const line of before.slice(base.first, base.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (row) rest.set(row[3], line);
+                  }
+                  const seen = new Set();
+                  const added = [];
+                  for (const line of after.slice(head.first, head.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (!row) return { problem: `a line of the table of ${head.router} is no row of an entry: ${line.slice(0, 120)}` };
+                    if (!ORDER_RANK.test(`${row[1]}`)) return { problem: `the rank of "${row[3]}" in the table of ${head.router} is no rank: ${row[1].slice(0, 40)}` };
+                    if (seen.has(row[3])) return { problem: `the table of ${head.router} holds "${row[3]}" twice` };
+                    seen.add(row[3]);
+                    const original = rest.get(row[3]);
+                    // Where "fresh" is given (the slots an addition writes), a row of one of them that the base has no row for is
+                    // new: written again with the cells the rules write blanked as the builder leaves them, at the end of the table.
+                    if (original === undefined && fresh !== null && fresh.has(row[3]) && head.header === base.header) {
+                      const names = head.header.split('|').map((name) => name.trim());
+                      const cells = line.split('|');
+                      if (cells.length !== names.length) return { problem: `the new row of "${row[3]}" in the table of ${head.router} does not have the columns of its table` };
+                      // What the rules write in the cells they write is prose, never markup that would reach a reader as more: no brace,
+                      // no angle bracket, no bracket, and not an unbounded length.
+                      if (cells.some((cell, at) => ORDER_GENERATED.has(names[at]) && !/^[^{}<>\[\]]{0,1500}$/.test(cell))) {
+                        return { problem: `the new row of "${row[3]}" in the table of ${head.router} writes a generated cell that is not plain text` };
+                      }
+                      added.push(cells.map((cell, at) => (names[at] === 'Rang' ? ' — ' : ORDER_GENERATED.has(names[at]) ? ' à compléter ' : cell)).join('|'));
+                      continue;
+                    }
+                    if (original === undefined || head.header !== base.header || orderFixed(original, base.header) !== orderFixed(line, head.header)) {
+                      return { problem: `the row of "${row[3]}" in the table of ${head.router} is not the base's but for its rank and the cells the figures write` };
+                    }
+                  }
+                  if (!deletions && seen.size - added.length !== rest.size) return { problem: `the table of ${head.router} loses a row` };
+                  for (const line of before.slice(base.first, base.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (!row || seen.has(row[3])) rebuilt.push(line);
+                  }
+                  rebuilt.push(...added);
+                  index = head.last - 1;
+                  table += 1;
+                  continue;
+                }
+                rebuilt.push(after[index]);
+              }
+              const text = rebuilt.join('\n');
+              return { rebuilt: text, moved: text !== newText };
+            };
+            // END order guard
+
             // Why the catalogue the other job generated may not be pushed, or null. What it says is the
             // generator's, and the check that runs on the pull request holds it to what the template, the
             // contracts and the figures produce, so this bounds the file and no more: a text of a size a
@@ -1212,15 +1687,15 @@ jobs:
               cerebras: { prefix: 'cerebras/', label: 'Cerebras', data: 'Public-Data-Only' },
               sambanova: { prefix: 'openai/', label: 'SambaNova', data: 'Public-Data-Only' },
               gemini: { prefix: 'gemini/', label: 'Gemini', data: 'Private-Data' },
-              groq: { prefix: 'groq/', label: 'Groq', data: 'Public-Data-Only' },
+              groq: { prefix: 'groq/', label: 'Groq', free: 'console.groq.com/docs/rate-limits', data: 'Public-Data-Only' },
               mistral: { prefix: 'mistral/', label: 'Mistral', data: 'Private-Data' },
               deepseek: { prefix: 'deepseek/', label: 'DeepSeek', data: 'Public-Data-Only' },
-              cloudflare: { prefix: 'cloudflare/', label: 'Cloudflare', data: 'Private-Data' },
+              cloudflare: { prefix: 'cloudflare/', label: 'Cloudflare', free: 'developers.cloudflare.com/workers-ai/platform/pricing/', data: 'Private-Data' },
               kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only' },
               nvidia: { prefix: 'nvidia_nim/', label: 'NVIDIA', data: 'Public-Data-Only' },
               ovhcloud: { prefix: 'openai/', label: 'OVHcloud', keyless: true, data: 'Private-Data' },
               requesty: { prefix: 'openai/', label: 'Requesty', free: 'router.eu.requesty.ai/v1/models', data: 'Public-Data-Only' },
-              zai: { prefix: 'zai/', label: 'Z AI', data: 'Public-Data-Only' },
+              zai: { prefix: 'zai/', label: 'Z AI', free: 'docs.z.ai/guides/overview/pricing.md', data: 'Public-Data-Only' },
               centai: { prefix: 'openai/', label: 'Cent AI', data: 'Public-Data-Only' },
               aionlabs: { prefix: 'openai/', label: 'Aion Labs', group: 'Fiction', data: 'Private-Data' },
               vercel: { prefix: 'vercel_ai_gateway/', label: 'Vercel AI Gateway', free: 'vercel.com/ai-gateway/models?freeTier=true', data: 'Public-Data-Only' },
@@ -1262,14 +1737,15 @@ jobs:
               tts: { name: 'Auto-TTS', providers: ['gemini'] },
               decision: { name: 'Auto-Decision', providers: ['cloudflare'] },
               extraction: { name: 'Auto-Extraction', providers: ['cloudflare'] },
+              rerank: { name: 'Auto-Rerank', providers: ['voyageai', 'axforge'] },
               fiction: { name: 'Auto-Fiction', providers: ['aionlabs'] },
               paid: { name: 'Auto-Paid', providers: ['anthropic'] },
             };
-            const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcription: 'stt', decision: 'decision', extraction: 'extraction' };
+            const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcription: 'stt', decision: 'decision', extraction: 'extraction', rerank: 'rerank' };
             const ADDITION_SLOT_CONDITIONS = {
               gemini: 'has.Gemini', mistral: 'has.Mistral', groq: 'has.Groq', openrouter: 'has.OpenRouter', deepseek: 'has.DeepSeek',
               cloudflare: 'has.Cloudflare', zai: 'has.Zai', requesty: 'has.Requesty', nvidia: 'has.NVIDIA', centai: 'has.Cent_AI',
-              aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', kilo: null, ovhcloud: null,
+              aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null,
             };
             const slotRouter = (provider, usage) => {
               if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;
@@ -1315,6 +1791,18 @@ jobs:
             const ADDITION_NOT_KNOWN = 'à compléter';
             const ADDITION_LEVEL = 'non fixé : à compléter';
             const ADDITION_REASON = 'proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne';
+            // What the row of a ready model says, which the run knows more of than of a model to verify, and what the row of
+            // one that no ranking measures for certain says where its figures would be.
+            const ADDITION_UNMEASURED = 'non mesuré';
+            const ADDITION_READY_CELLS = {
+              Facturation: 'gratuit, lu par la veille sur la page ou dans l\'API de son fournisseur',
+              Niveau: 'non fixé : la veille ne règle aucun niveau',
+              Indice: 'voir la pull request',
+              Délai: 'voir la pull request',
+              Raison: 'proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer',
+            };
+            const ADDITION_VERIFIED_BILLING = 'gratuit, vérifié par une personne : voir le commentaire de l\'entrée';
+            const ADDITION_UNMEASURED_REASON = 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade';
             const ADDITION_SHEET_FIELDS = ['max_input_tokens', 'max_output_tokens', 'supports_vision'];
             // A sheet as a catalogue states it of a text model: one to three of its fields, the counts positive whole
             // numbers of at most twelve digits and the image flag a boolean.
@@ -1322,6 +1810,34 @@ jobs:
               Object.keys(sheet).length > 0 && Object.keys(sheet).every((field) => ADDITION_SHEET_FIELDS.includes(field) &&
                 (field === 'supports_vision' ? typeof sheet[field] === 'boolean'
                   : Number.isInteger(sheet[field]) && sheet[field] >= 1 && sheet[field] <= 999999999999));
+            // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
+            // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
+            const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate', 'verified', 'dropped'];
+            // Who may decide a model of the pull request to verify by reacting to its comment: the maintainer. The gate job
+            // reads who reacted; the script holds the same list (DECIDERS).
+            const DECIDERS = ['tigerblue77'];
+            const ADDITION_LIMIT_FIELDS = ['rpm', 'tpm', 'rpd', 'tpd', 'max_completion_tokens'];
+            const limitsFit = (limits) => limits !== null && typeof limits === 'object' && !Array.isArray(limits) &&
+              Object.keys(limits).length > 0 && Object.keys(limits).every((field) => ADDITION_LIMIT_FIELDS.includes(field) &&
+                Number.isInteger(limits[field]) && limits[field] >= 1 && limits[field] <= 999999999999);
+            // The "verified" of an item is { by, on }, by one of DECIDERS and on a day, and its "dropped" is { on }, which is all
+            // an item set aside carries beside its provider, its id and its name. The one excludes the other.
+            const isDay = (value) => typeof value === 'string' && ADDITION_DATE.test(value);
+            const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+            const decisionFits = (item) => {
+              if (Object.hasOwn(item, 'verified') && Object.hasOwn(item, 'dropped')) return false;
+              if (Object.hasOwn(item, 'verified')) {
+                const { verified } = item;
+                return isPlain(verified) && Object.keys(verified).length === 2 && DECIDERS.includes(verified.by) && isDay(verified.on) &&
+                  !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'reactivate');
+              }
+              if (Object.hasOwn(item, 'dropped')) {
+                const { dropped } = item;
+                return isPlain(dropped) && Object.keys(dropped).length === 1 && isDay(dropped.on) &&
+                  Object.keys(item).length === 4 && ['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key));
+              }
+              return true;
+            };
             const ADDITION_KINDS = ['ready', 'to_verify'];
             const ADDITION_LIMIT = 25;
             const ADDITION_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
@@ -1330,6 +1846,11 @@ jobs:
             const ADDITION_MARKER = /^[a-z][a-z0-9-]{0,63}$/;
             const ADDITION_BASE = /^(?:https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?|http:\/\/ovhcloud_relay:8080)(?:\/[A-Za-z0-9._-]+)*\/?$/;
             const ADDITION_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+            // The reason an item of a provider recorded as paid carries, written in a comment: one line of printable ASCII
+            // with no brace, since the template is Jinja and a comment of it is read as such.
+            const ADDITION_PAID = /^(?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?$/;
+            // The comment this run writes above an entry it wrote as uncallable, and the only one whose entry it re-activates.
+            const ADDITION_UNCALLABLE_NOTE = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, LiteLLM cannot call it: [!-~](?:[ -~]*[!-~])?\.$/;
             const ADDITION_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
             const ADDITION_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
             const providerOf = (model, apiBase) => {
@@ -1359,7 +1880,7 @@ jobs:
                 const head = ADDITION_ENTRY.exec(lines[index]);
                 if (!head) continue;
                 const commented = head[1] !== undefined;
-                const entry = { name: head[2], commented, fields: {}, last: index };
+                const entry = { name: head[2], commented, fields: {}, last: index, start: index };
                 const body = commented ? /^  # {2,}\S/ : /^ {4,}\S/;
                 let at = index + 1;
                 while (at < end && body.test(lines[at])) {
@@ -1368,6 +1889,8 @@ jobs:
                   entry.last = at;
                   at += 1;
                 }
+                entry.end = entry.last;
+                entry.uncallable = commented && index >= 2 && lines[index - 2] === '' && ADDITION_UNCALLABLE_NOTE.test(lines[index - 1]);
                 while (commented && at < end && /^  #( |$)/.test(lines[at])) {
                   entry.last = at;
                   at += 1;
@@ -1391,8 +1914,18 @@ jobs:
               const after = new Map();
               const slots = new Map();
               const slotted = [];
+              const deleted = new Set();
               for (const item of items) {
-                if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet'].includes(Object.keys(item).sort().join(','))) return { problem: 'an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, sheet}' };
+                if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key)) || !Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key)) || (Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))) return { problem: 'an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the limits of its free plan and the mark that no ranking measures it' };
+                if (!decisionFits(item)) return { problem: 'an item\'s decision is not one a person of DECIDERS made on a day, nor a dropped item\'s alone' };
+                if ((Object.hasOwn(item, 'verified') || Object.hasOwn(item, 'dropped')) && (kind !== 'ready' || Object.hasOwn(item, 'paid'))) return { problem: 'a decided addition goes in the ready pull request, and only there, and is not a paid one' };
+                if (Object.hasOwn(item, 'limits') && !limitsFit(item.limits)) return { problem: 'an item\'s limits are not the requests and tokens per minute and per day its provider\'s page states' };
+                if (Object.hasOwn(item, 'unmeasured') && (item.unmeasured !== true || kind !== 'ready')) return { problem: 'only an item of the ready pull request is marked as measured by no ranking, and by true' };
+                if (Object.hasOwn(item, 'paid') && !(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))) return { problem: 'an item\'s paid reason is not one plain line' };
+                if (Object.hasOwn(item, 'paid') && kind !== 'ready') return { problem: 'a paid addition goes in the ready pull request, and only there' };
+                if (Object.hasOwn(item, 'uncallable') && !(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))) return { problem: 'an item\'s uncallable reason is not one plain line' };
+                if (Object.hasOwn(item, 'uncallable') && (kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key)))) return { problem: 'an uncallable addition goes in the ready pull request, and only there, with no more than its usage' };
+                if (Object.hasOwn(item, 'reactivate') && (item.reactivate !== true || kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key)))) return { problem: 'a reactivated model goes in the ready pull request, and only there, with no more than its usage' };
                 if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return { problem: 'an item\'s sheet is not a context window, a longest answer or an image flag its catalogue states' };
                 const { provider, id, name } = item;
                 if (typeof provider !== 'string' || !Object.hasOwn(ADDITION_PROVIDERS, provider)) return { problem: 'an item names no provider this reads' };
@@ -1402,15 +1935,22 @@ jobs:
                 const usage = hasUsage ? ADDITION_USAGES[item.usage] : null;
                 const embedsThroughEnv = provider === 'cloudflare' && item.usage === 'embeddings';
                 const prefix = embedsThroughEnv ? 'openai/' : spec.prefix;
-                if (kind === 'ready' && spec.free === undefined) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
+                if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
                 if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };
                 if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
                 if (typeof name !== 'string' || name.length > 80 || !ADDITION_NAME.test(name)) return { problem: 'a name is not spelt like the file\'s' };
-                if (words.has(name) || names.has(name)) return { problem: `the name ${name} is already a word of the template or another item's` };
+                let old = null;
+                if (Object.hasOwn(item, 'reactivate')) {
+                  old = entries.find((entry) => entry.commented && entry.name === name && entry.fields.model === prefix + id) ?? null;
+                  if (old === null) return { problem: 'the template holds no commented-out entry of that name and model to re-activate' };
+                  if (old.start < 2 || lines[old.start - 2] !== '' || !ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])) return { problem: `the entry ${name} is not one this run wrote as uncallable` };
+                  if (names.has(name)) return { problem: `the name ${name} is already another item's` };
+                  for (let at = old.start - 2; at <= old.end; at++) deleted.add(at);
+                } else if (words.has(name) || names.has(name)) return { problem: `the name ${name} is already a word of the template or another item's` };
                 names.add(name);
-                if (known.has(prefix + id)) return { problem: `${provider}/${id} is already an entry` };
+                if (old === null && known.has(prefix + id)) return { problem: `${provider}/${id} is already an entry` };
                 if (ignored.has(`${provider}/${id}`)) return { problem: `${provider}/${id} is set aside by a drift-ignore line` };
-                const own = entries.filter((entry) => providerOf(entry.fields.model, entry.fields.api_base) === provider);
+                const own = entries.filter((entry) => entry !== old && !entry.uncallable).filter((entry) => providerOf(entry.fields.model, entry.fields.api_base) === provider);
                 const lastOf = (pool) => [...pool].reverse().find((entry) => !entry.commented) ?? pool[pool.length - 1];
                 const usable = own.filter((entry) => !Object.hasOwn(ADDITION_ENV_BASES, entry.fields.api_base));
                 const same = usage ? own.filter((entry) => entry.fields.mode === usage.mode) : [];
@@ -1429,10 +1969,18 @@ jobs:
                   if (typeof key !== 'string' || !ADDITION_MARKER.test(key)) return { problem: `the key of the entry ${anchor.name} is not a plain marker, as a keyless gateway's is` };
                 } else if (typeof credential !== 'string' || !ADDITION_CREDENTIAL.test(credential)) return { problem: `the entry ${anchor.name} does not read its key through a credential` };
                 if (apiBase !== undefined && !ADDITION_BASE.test(apiBase)) return { problem: `the api_base of the entry ${anchor.name} is not a plain https address, nor the relay's` };
-                if (kind === 'ready' && anchor.commented) return { problem: 'a ready addition follows an active entry' };
-                const lead = anchor.commented ? '  # ' : '  ';
+                if (Object.hasOwn(item, 'dropped')) {
+                  // The model is set aside: the one line that says so, where its entry would have gone, and nothing else.
+                  after.set(anchor.last, (after.get(anchor.last) ?? []).concat([['', `  # drift-ignore: ${provider}/${id} -- set aside by a person on ${item.dropped.on}`]]));
+                  continue;
+                }
+                if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable')) return { problem: 'a ready addition follows an active entry' };
+                const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';
                 let note;
-                if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
+                if (Object.hasOwn(item, 'verified')) note = `Verified by ${item.verified.by} on ${item.verified.on}: ${provider}/${id}.`;
+                else if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
+                else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
+                else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
                 else if (spec.free !== undefined) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
                 else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
                 const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
@@ -1451,15 +1999,18 @@ jobs:
                   block.push(`${lead}    api_key: "${key}"`);
                   if (spec.blanksAuthorization) block.push(`${lead}    extra_headers:`, `${lead}      Authorization: ""`);
                 } else block.push(`${lead}    litellm_credential_name: "${credential}"`);
+                for (const field of ADDITION_LIMIT_FIELDS) {
+                  if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push(`${lead}    ${field}: ${item.limits[field]}`);
+                }
                 after.set(anchor.last, (after.get(anchor.last) ?? []).concat([block]));
-                if (!anchor.commented) {
+                if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {
                   const refusal = slotRefusal(provider, hasUsage ? item.usage : 'chat');
                   if (refusal !== null) return { problem: refusal };
                   const router = slotRouter(provider, hasUsage ? item.usage : 'chat');
                   if (router !== null) {
                     slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
                     const windowless = ADDITION_TABLE_ROUTERS.includes(router) && !(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'));
-                    slotted.push({ provider, router, name, windowless });
+                    slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured'), verified: Object.hasOwn(item, 'verified') });
                   }
                 }
               }
@@ -1475,7 +2026,7 @@ jobs:
               const notes = [];
               lines.forEach((line, index) => {
                 if (index > 0) out.push(...(slotsBefore.get(index) ?? []));
-                out.push(line);
+                if (!deleted.has(index)) out.push(line);
                 for (const block of after.get(index) ?? []) {
                   notes.push(out.length + 1);
                   out.push(...block);
@@ -1489,7 +2040,7 @@ jobs:
             // check_compose_template.py for a member of a text cascade whose catalogue states no window. No date, so that
             // a branch kept for its template's days is kept whole. Returns { routing, compose } or { problem }.
             const tableCells = (line) => line.trim().replace(/^\|+|\|+$/g, '').split('|').map((cell) => cell.trim());
-            const additionCompanions = (routingText, composeText, slotted) => {
+            const additionCompanions = (routingText, composeText, slotted, kind) => {
               if (typeof routingText !== 'string' || typeof composeText !== 'string') return { problem: 'docs/ROUTING.md or check_compose_template.py is no text' };
               const lines = routingText.split('\n');
               const rowsAfter = new Map();
@@ -1514,8 +2065,13 @@ jobs:
                   rank = /^[0-9]{1,4}$/.test(last) ? Number(last) + 1 : null;
                 }
                 const written = [];
-                for (const { provider, name } of members) {
+                for (const { provider, name, unmeasured, verified } of members) {
                   const cells = { Rang: rank === null ? '—' : String(rank), Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].label, Niveau: ADDITION_LEVEL, Raison: ADDITION_REASON };
+                  if (kind === 'ready') {
+                    Object.assign(cells, ADDITION_READY_CELLS);
+                    if (verified) cells.Facturation = ADDITION_VERIFIED_BILLING;
+                    if (unmeasured) Object.assign(cells, { Indice: ADDITION_UNMEASURED, Délai: ADDITION_UNMEASURED, Raison: ADDITION_UNMEASURED_REASON });
+                  }
                   written.push(`| ${columns.map((column) => (Object.hasOwn(cells, column) ? cells[column] : ADDITION_NOT_KNOWN)).join(' | ')} |`);
                   rank = rank === null ? null : rank + 1;
                 }
@@ -1722,11 +2278,12 @@ jobs:
             // assigns it and asks for its checks.
             const publish = async (branch, head, files, message, request) => {
               const tip = await pushCommit(branch, head, files, message);
-              if (!tip) return;
+              if (!tip) return null;
               const pr = await openOrUpdate({ branch, ...request });
-              if (!pr) return;
+              if (!pr) return null;
               numbers.push(pr.number);
               await dispatchChecks(branch, tip, pr.number);
+              return pr;
             };
 
             // The pull request that deletes what the providers retired, which the gate may merge.
@@ -1807,9 +2364,15 @@ jobs:
                 core.setFailed(`${template} on ${base} is not a file this step can read.`);
                 return;
               }
-              const problem = templateProblem(Buffer.from(original.content, 'base64').toString('utf8'), content.toString('utf8'));
+              // The order of the cascades is the rules', written by "generate_cascade_order.py" in the job that made the
+              // template, and what is asked here is that nothing but the order moved (see "orderProblem" above): the template
+              // is then read, as the rules of the deletion read it, with the cascades and the rows of the "head" table
+              // put back as the base writes them.
+              const baseTemplate = Buffer.from(original.content, 'base64').toString('utf8');
+              const ordered = orderProblem(baseTemplate, content.toString('utf8'), true);
+              const problem = ordered.problem || templateProblem(baseTemplate, ordered.rebuilt);
               if (problem) {
-                core.setFailed(`The template the other job handed over is not ${template} on ${base} with lines deleted and the rows of its "head" table written again, and nothing is pushed: ${problem}.`);
+                core.setFailed(`The template the other job handed over is not ${template} on ${base} with lines deleted, the cascades written in another order and the rows of its "head" table written again, and nothing is pushed: ${problem}.`);
                 return;
               }
 
@@ -1830,14 +2393,24 @@ jobs:
               // The rows and the mappings of the entries deleted, which the other job took out of the two files that
               // name entries besides the template: pushed only when they are the files on that commit with those taken
               // out and nothing else (see "companionProblem" above).
-              const baseTemplate = Buffer.from(original.content, 'base64').toString('utf8');
               const kept = companionNames(content.toString('utf8'));
               const gone = new Set([...companionNames(baseTemplate)].filter((name) => !kept.has(name)));
               const companionFiles = [];
               for (const [path, file] of [[routingDocument, process.env.ROUTING_FILE], [contracts, process.env.CONTRACTS_FILE]]) {
                 if (!fs.existsSync(file)) continue;
                 const handedText = fs.readFileSync(file, 'utf8');
-                const flaw = companionProblem(path, await templateAt(base, path), handedText, gone);
+                const baseText = await templateAt(base, path);
+                // The routing document may also have its rows in the order of the cascades, and numbered by it.
+                let asked = handedText;
+                if (path === routingDocument) {
+                  const rows = routingOrderProblem(baseText, handedText, true);
+                  if (rows.problem) {
+                    core.setFailed(`The ${path} the other job handed over is not the one on ${base} with its rows in another order and without those of the entries deleted, and nothing is pushed: ${rows.problem}.`);
+                    return;
+                  }
+                  asked = rows.rebuilt;
+                }
+                const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone);
                 if (flaw) {
                   core.setFailed(`The ${path} the other job handed over is not the one on ${base} without the rows of the entries deleted, and nothing is pushed: ${flaw}.`);
                   return;
@@ -1849,11 +2422,29 @@ jobs:
                 { title, body, existing, draft: false });
             };
 
-            // The two pull requests that propose additions, which nothing but a person merges: the
-            // gate knows the branch of the deletions alone, and the one to verify is a draft.
+            // The two pull requests that propose additions: the gate merges the ready one under its additions guard,
+            // and the one to verify is a draft, which nothing but a person merges.
             const ADDITION_TITLES = {
               ready: 'Ajouter à la liste LiteLLM les nouveaux modèles prêts, dont le run connaît tout',
               to_verify: "Vérifier, puis ajouter à la liste LiteLLM, les nouveaux modèles auxquels il manque une information",
+            };
+            // The decisions the gate job attested, by "provider/id": the ticks of a person it read in the body of the pull request
+            // to verify, and those it found already written on the branch of the ready one. Anything of another shape is none.
+            const attestedDecisions = () => {
+              let data = null;
+              try {
+                data = JSON.parse(process.env.DECISIONS ?? '');
+              } catch (error) {
+                return new Map();
+              }
+              const found = new Map();
+              if (!isPlain(data) || !Array.isArray(data.decisions)) return found;
+              for (const each of data.decisions) {
+                if (isPlain(each) && ['keep', 'drop'].includes(each.action) && typeof each.provider === 'string' &&
+                    Object.hasOwn(ADDITION_PROVIDERS, each.provider) && typeof each.id === 'string' && ADDITION_ID.test(each.id) &&
+                    DECIDERS.includes(each.by) && isDay(each.on)) found.set(`${each.provider}/${each.id}`, each);
+              }
+              return found;
             };
             const additions = async (kind) => {
               const spec = kind === 'ready'
@@ -1875,6 +2466,20 @@ jobs:
               if (part.problem) {
                 core.setFailed(`The proposals are refused, and nothing is pushed for ${spec.branch}: ${part.problem}.`);
                 return;
+              }
+              // An item that says a person decided it is written only where the gate job said so, of that model, with that
+              // choice and on that day: the other job holds the providers' keys next to libraries nobody reviewed, and
+              // cannot make a person decide.
+              const attested = attestedDecisions();
+              for (const item of part.items) {
+                const choice = item !== null && typeof item === 'object' ? (Object.hasOwn(item, 'verified') ? 'keep' : Object.hasOwn(item, 'dropped') ? 'drop' : null) : null;
+                if (choice === null) continue;
+                const said = attested.get(`${item.provider}/${item.id}`);
+                const stated = choice === 'keep' ? item.verified : item.dropped;
+                if (!said || said.action !== choice || !isPlain(stated) || said.on !== stated.on || (choice === 'keep' && said.by !== stated.by)) {
+                  core.setFailed(`The proposals say a person decided ${item.provider}/${item.id}, which the gate job did not attest: nothing is pushed for ${spec.branch}.`);
+                  return;
+                }
               }
 
               const existing = await openPullRequest(spec.branch);
@@ -1904,7 +2509,7 @@ jobs:
                 }
                 await github.rest.issues.createComment({
                   owner, repo, issue_number: existing.number,
-                  body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main` ou écarté par une ligne `drift-ignore`, ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
+                  body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main`, écarté par une ligne `drift-ignore`, décidé par une case cochée (il est alors dans la pull request des modèles prêts), ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
                 });
                 await github.rest.pulls.update({ owner, repo, pull_number: existing.number, state: 'closed' });
                 core.notice(`Nothing left to propose: #${existing.number} closed.`);
@@ -1948,7 +2553,7 @@ jobs:
                 return;
               }
               // The rows the slots call for, built here too, on the files of the commit the template is built on.
-              const companions = additionCompanions(await templateAt(base, routingDocument), await templateAt(base, composeCheck), built.slotted);
+              const companions = additionCompanions(await templateAt(base, routingDocument), await templateAt(base, composeCheck), built.slotted, kind);
               if (companions.problem) {
                 core.setFailed(`The rows the additions of ${spec.branch} call for cannot be written, and nothing is pushed: ${companions.problem}.`);
                 return;
@@ -1967,16 +2572,81 @@ jobs:
                 core.setFailed(`The figures file handed over for ${spec.branch} is refused, and nothing is pushed: ${scoresFlaw}.`);
                 return;
               }
+              // The rules write the order of the cascades and the rows that follow it ("generate_cascade_order.py"), and the job
+              // that built the template wrote them beside it, the catalogue being generated from that order: pushed only when
+              // each is the file built here with nothing moved but the order (see "orderProblem" above).
+              let orderedText = built.text;
+              let orderedRouting = companions.routing;
+              if (fs.existsSync(`${folder}/${kind}_template_ordered.j2`)) {
+                const text = fs.readFileSync(`${folder}/${kind}_template_ordered.j2`, 'utf8');
+                const moved = orderProblem(built.text, text, false);
+                if (moved.problem || moved.rebuilt !== built.text) {
+                  core.setFailed(`The template ordered for ${spec.branch} is not the one built here with nothing moved but the order of its cascades, and nothing is pushed: ${moved.problem ?? 'it holds another line'}.`);
+                  return;
+                }
+                orderedText = text;
+                if (fs.existsSync(`${folder}/${kind}_routing_ordered.md`)) {
+                  const rows = fs.readFileSync(`${folder}/${kind}_routing_ordered.md`, 'utf8');
+                  const movedRows = routingOrderProblem(companions.routing, rows, false);
+                  if (movedRows.problem || movedRows.rebuilt !== companions.routing) {
+                    core.setFailed(`The routing document ordered for ${spec.branch} is not the one built here with nothing moved but its rows, and nothing is pushed: ${movedRows.problem ?? 'it holds another line'}.`);
+                    return;
+                  }
+                  orderedRouting = rows;
+                }
+              }
               // Signed as the deletions are: the commit is a proposal a person reads before merging.
               message = message.trimEnd() + `\n\nSigned-off-by: ${bot.name} <${bot.email}>\n`;
               const kept = head ? await templateAt(head) : null;
-              const content = kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text;
+              const content = kept !== null && onlyDaysDiffer(kept, { text: orderedText, notes: built.notes }) ? kept : orderedText;
 
-              await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
-                [routingDocument, companions.routing], [composeCheck, companions.compose]], message, {
+              const pr = await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
+                [routingDocument, orderedRouting], [composeCheck, companions.compose]], message, {
                 title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
               });
+              // One comment per model of the pull request to verify, which a person reacts to.
+              if (kind === 'to_verify' && pr) await syncDecisionComments(pr, part.items);
             };
+
+            // BEGIN decision comments
+            // The comment a model of the pull request to verify carries, which the maintainer reacts to: a thumbs up keeps the model,
+            // a thumbs down sets it aside. Built here from a provider and an id the item validation has passed, never from text the
+            // other job handed over. Its first line is the marker the gate finds it by, and it ends with the signature and the line
+            // that hides the platform's own footer. A model that is no longer to verify has its comment rewritten under another
+            // marker, which the gate does not read.
+            // "check_drift_publish_guard.py" plays this code and reads the gate's reading of what it writes; keep the markers.
+            const DECISION_SIGNATURE = '---\n\n_Generated by [Claude Code](https://claude.ai/code/session_01RFPPZ73Abj4AkXu1wRnrtu) and supervised by @tigerblue77._\n\n<!--\n';
+            const decisionComment = (provider, id, active) => active
+              ? `<!-- LiteLLM-model-drift-decision: ${provider}/${id} -->\n\n**\`${provider}/${id}\`** : à vérifier, voir le corps de cette pull request.\n\n` +
+                `👍 sur ce commentaire **garde** le modèle : l'entrée est écrite telle quelle, active, dans la pull request des modèles prêts, sous un commentaire qui dit qui l'a vérifiée et quand.\n\n` +
+                `👎 **l'écarte** : une ligne \`drift-ignore\` prend la place de l'entrée, dans la même pull request.\n\n` +
+                `Seule compte la réaction de ${DECIDERS.join(', ')}, posée après la dernière modification de ce commentaire. Les deux ensemble, ou aucune, ne changent rien.\n\n${DECISION_SIGNATURE}`
+              : `<!-- LiteLLM-model-drift-decided: ${provider}/${id} -->\n\n**\`${provider}/${id}\`** : ce modèle n'est plus à vérifier ici (fusionné, écarté, ou décidé et passé dans la pull request des modèles prêts). Les réactions à ce commentaire ne décident plus rien.\n\n${DECISION_SIGNATURE}`;
+            const DECISION_MARKER = /^<!-- LiteLLM-model-drift-(decision|decided): ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
+            // Who writes the pull requests: the Actions bot, or the App's bot when one is configured.
+            const botLogins = () => ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
+            const syncDecisionComments = async (pull, items) => {
+              const bots = botLogins();
+              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 });
+              const ours = comments.filter((comment) => bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? ''));
+              const wanted = new Map(items.map((item) => [`${item.provider}/${item.id}`, item]));
+              for (const [full, item] of wanted) {
+                const text = decisionComment(item.provider, item.id, true);
+                const found = ours.find((comment) => DECISION_MARKER.exec(comment.body)?.slice(2, 4).join('/') === full);
+                if (!found) {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });
+                } else if (found.body !== text) {
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: found.id, body: text });
+                }
+              }
+              for (const comment of ours) {
+                const [, state, provider, id] = DECISION_MARKER.exec(comment.body);
+                if (state === 'decision' && !wanted.has(`${provider}/${id}`)) {
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: comment.id, body: decisionComment(provider, id, false) });
+                }
+              }
+            };
+            // END decision comments
 
             // The pull request that corrects the sheets, which the gate merges when nothing but the value
             // of sheet lines changed. The template it carries is the one the other job wrote, pushed
@@ -2082,9 +2752,32 @@ jobs:
                 core.setFailed(`The figures file handed over for ${sheetBranch} is refused, and nothing is pushed: ${sheetScoresFlaw}.`);
                 return;
               }
+              // The rules' order, written beside the template by the job that made it, is pushed in its place when it is that
+              // template with nothing moved but the order of the cascades (see "orderProblem" above), and the routing
+              // document with it when it is the one on main with nothing moved but its rows.
+              const pushed = [[template, content], [catalog, sheetCatalog], [scores, sheetScores]];
+              if (fs.existsSync(`${folder}/sheets_template_ordered.j2`)) {
+                const text = fs.readFileSync(`${folder}/sheets_template_ordered.j2`, 'utf8');
+                const moved = orderProblem(baseText, text, false);
+                if (moved.problem || moved.rebuilt !== content) {
+                  core.setFailed(`The template ordered for ${sheetBranch} is not the sheet corrections with nothing moved but the order of its cascades, and nothing is pushed: ${moved.problem ?? 'it holds another line'}.`);
+                  return;
+                }
+                pushed[0] = [template, text];
+                if (fs.existsSync(`${folder}/sheets_routing_ordered.md`)) {
+                  const rows = fs.readFileSync(`${folder}/sheets_routing_ordered.md`, 'utf8');
+                  const routingBase = await templateAt(base, routingDocument);
+                  const movedRows = routingOrderProblem(routingBase, rows, false);
+                  if (movedRows.problem || movedRows.rebuilt !== routingBase) {
+                    core.setFailed(`The routing document ordered for ${sheetBranch} is not the one on ${base} with nothing moved but its rows, and nothing is pushed: ${movedRows.problem ?? 'it holds another line'}.`);
+                    return;
+                  }
+                  if (rows !== routingBase) pushed.push([routingDocument, rows]);
+                }
+              }
               // Signed as the other commits are: it is a proposal a person reads before merging.
               message = message.trimEnd() + `\n\nSigned-off-by: ${bot.name} <${bot.email}>\n`;
-              await publish(sheetBranch, head, [[template, content], [catalog, sheetCatalog], [scores, sheetScores]], message,
+              await publish(sheetBranch, head, pushed, message,
                 { title: SHEETS_TITLE, existing, draft: false, body });
             };
 

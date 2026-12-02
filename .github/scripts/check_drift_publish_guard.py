@@ -74,6 +74,24 @@ template, a row of the table of each text router a slot is given in and, for a m
 window, a row of LITELLM_WINDOW_UNPUBLISHED: the builder's "additionCompanions" is held to the script's
 addition_companions() on every scenario, and the step's commit to holding the five files.
 
+The order of the cascades is written by "generate_cascade_order.py", and the pull requests of the drift run carry it: the
+function between the "BEGIN/END order guard" markers, held equal in this workflow and in the gate, reads the template and the
+routing document of the base and of the head and accepts a head in which nothing but the order moved (the same members under the
+same conditions, less those a deletion takes out; each cascade written the way the generator writes it; the rows of the "head"
+table written again in the one form; the rows of a table the base's, whole, but for their rank) and answers, with it, the
+head put back in the base's order, which the guards that already stood are asked of. It is played on the real template and the
+real routing document, with the orders the generator writes, on what it must accept and on each thing it must refuse, and the
+step is played with the ordered files the other job hands over beside the template of the additions, of the sheet corrections
+and of the deletions.
+
+The gate, "dependabot-auto-merge.yml", merges the pull request of the ready additions when its "additions guard",
+between the "BEGIN/END additions guard" markers, finds the head to be the template with lines put in, each of a shape
+the builder writes. It cannot load the builder, so it carries its own tables of provider labels, of the cells of a row of
+the routing document and of the modes, which this check compares with the builder's, and plays the guard on everything the
+builder writes for the ready models in the scenarios of the additions, which it must accept, template and files beside it,
+and on what it writes for the models to verify, which it must refuse. "--selftest" breaks the guard six ways and requires
+a scenario to notice each. "check_auto_merge_gate.py" plays the guard's refusals.
+
 The workflow keeps an issue for one thing, a catalogue still unreadable at the day's last attempt, and
 two more scripts decide it. The gate's, between "BEGIN/END gate", is played on made-up days: a run
 started by hand and the first attempt read without asking anything; a retry reads only when the latest
@@ -129,8 +147,14 @@ TEMPLATE = ROOT / "templates" / "LiteLLM_config.yaml.j2"
 STEP = "Open, update or close the drift pull requests"
 BEGIN, END = "// BEGIN template guard", "// END template guard"
 
+# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
+# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
+# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
+# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
+# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
+# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const templateProblem = new Function(input.guard + '\nreturn templateProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => templateProblem(c.base, c.new))));
 """
@@ -256,8 +280,11 @@ def load_guard():
         raise SystemExit("the step's script must hold the markers %r and %r once each" % (BEGIN, END))
     guard = script.split(BEGIN, 1)[1].split(END, 1)[0]
     # The wiring: the step calls the function on what it reads, and a problem stops the push.
-    if not re.search(r"const problem = templateProblem\(\s*Buffer\.from\(original\.content", script):
-        raise SystemExit("the step does not call templateProblem on the base it read from GitHub")
+    if not re.search(r"const baseTemplate = Buffer\.from\(original\.content, 'base64'\)\.toString\('utf8'\);\s*"
+                     r"const ordered = orderProblem\(baseTemplate, content\.toString\('utf8'\), true\);\s*"
+                     r"const problem = ordered\.problem \|\| templateProblem\(baseTemplate, ordered\.rebuilt\);", script):
+        raise SystemExit("the step does not call templateProblem on the base it read from GitHub, the head put back in the "
+                         "base's order")
     if not re.search(r"if \(problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}", script):
         raise SystemExit("the step does not stop when templateProblem finds a problem")
     return guard
@@ -346,7 +373,7 @@ def run_selftest():
 SHEET_BEGIN, SHEET_END = "// BEGIN sheet guard", "// END sheet guard"
 
 SHEET_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const sheetProblem = new Function(input.guard + '\nreturn sheetProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => sheetProblem(c.base, c.new))));
 """
@@ -376,8 +403,8 @@ def load_gate_sheet_guard():
     script = steps[0]["with"]["script"]
     if script.count(SHEET_BEGIN) != 1 or script.count(SHEET_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (SHEET_BEGIN, SHEET_END))
-    if not re.search(r"sheetProblem\(await read\(comparison\.merge_base_commit\.sha\), await read\(headSha\)\)", script):
-        raise SystemExit("the gate does not call sheetProblem on the merge base and the head it read")
+    if not re.search(r"sheetProblem\(baseTemplate, ordered\.rebuilt\)", script):
+        raise SystemExit("the gate does not call sheetProblem on the merge base and the head it read, put back in the base's order")
     return script.split(SHEET_BEGIN, 1)[1].split(SHEET_END, 1)[0]
 
 
@@ -562,7 +589,7 @@ COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 ROUTING_PATH, CONTRACTS_PATH = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
 
 COMPANION_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const { companionProblem, companionNames } = new Function(input.guard + '\nreturn { companionProblem, companionNames };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const kept = companionNames(c.newTemplate);
@@ -580,7 +607,7 @@ def load_companion_guard():
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the step's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
     for pattern, what in (
-            (r"const flaw = companionProblem\(path, await templateAt\(base, path\), handedText, gone\);\s*"
+            (r"const flaw = asked === baseText && path === routingDocument \? null : companionProblem\(path, baseText, asked, gone\);\s*"
              r"if \(flaw\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}\s*companionFiles\.push\(\[path, handedText\]\);",
              "ask the companion guard of each file it was handed, and stop at a problem"),
             (r"\[scores, scoresText\], \.\.\.companionFiles\], message,", "push the files the guard passed")):
@@ -596,8 +623,8 @@ def load_gate_companion_guard():
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
-    if not re.search(r"const problem = companionProblem\(each\.filename, await read\(comparison\.merge_base_commit\.sha, "
-                     r"each\.filename\),\s*await read\(headSha, each\.filename\), gone\);", script):
+    if not re.search(r"const baseText = await read\(mergeBase, each\.filename\);\s*let headText = await read\(headSha, each\.filename\);"
+                     r"[\s\S]*?const problem = companionProblem\(each\.filename, baseText, headText, gone\);", script):
         raise SystemExit("the gate does not ask the companion guard of each file, on the merge base and the head")
     return script.split(COMPANION_BEGIN, 1)[1].split(COMPANION_END, 1)[0]
 
@@ -775,6 +802,325 @@ def run_companion_guard_selftest():
 
 
 # ---------------------------------------------------------------------------------------------------
+# The order of the cascades: what a pull request may do to it, in both workflows
+# ---------------------------------------------------------------------------------------------------
+
+ORDER_BEGIN, ORDER_END = "// BEGIN order guard", "// END order guard"
+ORDER_GENERATOR = ROOT / ".github" / "scripts" / "generate_cascade_order.py"
+ORDER_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const { orderProblem, routingOrderProblem } = new Function(input.guard + '\nreturn { orderProblem, routingOrderProblem };')();
+process.stdout.write(JSON.stringify(input.cases.map((c) => {
+  const found = c.kind === 'routing' ? routingOrderProblem(c.base, c.new, c.deletions, c.fresh ? new Set(c.fresh) : null)
+    : orderProblem(c.base, c.new, c.deletions, c.additions === true);
+  return { problem: found.problem ?? null, rebuilt: found.rebuilt ?? null, moved: found.moved ?? null };
+})));
+"""
+
+
+def load_order_guard():
+    """The block of the step, after checking that the step asks it of the template and of the routing document the other job
+    handed over, and stops at a problem."""
+    _, step = step_document()
+    script = step["with"]["script"]
+    if script.count(ORDER_BEGIN) != 1 or script.count(ORDER_END) != 1:
+        raise SystemExit("the step's script must hold the markers %r and %r once each" % (ORDER_BEGIN, ORDER_END))
+    for pattern, what in (
+            (r"const ordered = orderProblem\(baseTemplate, content\.toString\('utf8'\), true\);",
+             "ask the order guard of the template the deletion hands over"),
+            (r"const rows = routingOrderProblem\(baseText, handedText, true\);\s*if \(rows\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
+             "ask the order guard of the routing document the deletion hands over, and stop at a problem"),
+            (r"const moved = orderProblem\(built\.text, text, false\);\s*if \(moved\.problem \|\| moved\.rebuilt !== built\.text\) \{\s*core\.setFailed",
+             "ask that the ordered template of the additions be the one it built, with nothing moved but the order"),
+            (r"const movedRows = routingOrderProblem\(companions\.routing, rows, false\);\s*if \(movedRows\.problem \|\| movedRows\.rebuilt !== companions\.routing\)",
+             "ask that the ordered routing document of the additions be the one it built, with nothing moved but its rows"),
+            (r"const moved = orderProblem\(baseText, text, false\);\s*if \(moved\.problem \|\| moved\.rebuilt !== content\) \{\s*core\.setFailed",
+             "ask that the ordered template of the sheet corrections be theirs, with nothing moved but the order"),
+            (r"const movedRows = routingOrderProblem\(routingBase, rows, false\);\s*if \(movedRows\.problem \|\| movedRows\.rebuilt !== routingBase\)",
+             "ask that the ordered routing document of the sheet corrections be main's, with nothing moved but its rows")):
+        if not re.search(pattern, script):
+            raise SystemExit("the step does not %s" % what)
+    return script.split(ORDER_BEGIN, 1)[1].split(ORDER_END, 1)[0]
+
+
+def load_gate_order_guard():
+    """The same block, as the gate holds it, after checking that the gate asks it of the template and of the routing
+    document, on the merge base and the head it read."""
+    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
+    if script.count(ORDER_BEGIN) != 1 or script.count(ORDER_END) != 1:
+        raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ORDER_BEGIN, ORDER_END))
+    for pattern, what in (
+            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds\);\s*if \(ordered\.problem\) \{",
+             "ask the order guard of the template, on the merge base and the head it read, with what an addition is"),
+            (r"const rows = routingOrderProblem\(baseText, headText, false, new Set\(found\.slots\)\);\s*if \(rows\.problem\) \{",
+             "ask the order guard of the routing document of an addition, with the slots the additions guard found"),
+            (r"const rows = routingOrderProblem\(baseText, headText, removals\);\s*if \(rows\.problem\) \{",
+             "ask the order guard of the routing document, on the merge base and the head it read")):
+        if not re.search(pattern, script):
+            raise SystemExit("the gate does not %s" % what)
+    return script.split(ORDER_BEGIN, 1)[1].split(ORDER_END, 1)[0]
+
+
+def order_guards(publish=None, gate=None):
+    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    publish = load_order_guard() if publish is None else publish
+    gate = load_gate_order_guard() if gate is None else gate
+    if publish != gate:
+        mine, theirs = publish.split("\n"), gate.split("\n")
+        at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
+        raise SystemExit("the order guard of %s is not the one of %s, character for character (the first difference is "
+                         "on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
+    return [("the job that writes", publish), ("the gate", gate)]
+
+
+def order_scenarios():
+    """[(name, case, expected)], a case being the base and new text, whether a deletion is allowed, and for an accepted one the
+    text the guard must put the new one back to ("rebuilt"). The files are the repository's own, and the orders the
+    generator's, so that the guard is held to what the generator writes."""
+    generator = load_module("generate_cascade_order", ORDER_GENERATOR)
+    real = TEMPLATE.read_text(encoding="utf-8")
+    routing = ROUTING_DOCUMENT.read_text(encoding="utf-8")
+    lines = real.split("\n")
+    blocks = generator.cascade_blocks(lines)
+    router = "flash"
+    first, last, members = blocks[router]
+    out = []
+
+    def case(name, new, expected, base=real, deletions=False, rebuilt=None, kind="template", additions=False, fresh=None):
+        out.append((name, {"base": base, "new": new, "deletions": deletions, "kind": kind, "rebuilt": rebuilt, "additions": additions,
+                           "fresh": fresh}, expected))
+
+    def with_members(changed):
+        return "\n".join(lines[:first] + generator.cascade_lines(changed) + lines[last:])
+
+    turned = list(reversed(members))
+    case("a cascade written in another order", with_members(turned), None, rebuilt=real)
+    case("the same, the head row written again as it is", with_members(turned).replace(
+        "  'flash': 'gemini-4-hydrogen' if has.Gemini", "  'flash': 'gemini-4-hydrogen' if has.Gemini", 1), None, rebuilt=real)
+    case("a member deleted, where deletions are allowed", with_members(members[:5] + members[6:]), None, deletions=True,
+         rebuilt="\n".join(lines[:first] + [line for line in lines[first:last] if line != "        - %s" % members[5][0]] + lines[last:]))
+    case("a member deleted where nothing may be", with_members(members[:5] + members[6:]), "loses a member")
+    case("a member and a reordering together", with_members(list(reversed(members[:5] + members[6:]))), None, deletions=True,
+         rebuilt="\n".join(lines[:first] + [line for line in lines[first:last] if line != "        - %s" % members[5][0]] + lines[last:]))
+    case("a member the base does not hold", with_members(members + [("evil-model", ())]), "does not hold under those conditions")
+    case("a member under other conditions than the base's", with_members([(members[0][0], ("Zzz",))] + members[1:]),
+         "does not hold under those conditions")
+    case("a member written twice", with_members(members + [members[3]]), "twice")
+    # An addition: the new slot is where the rules put it, the head put back has the base's cascade and the slot at its tail.
+    tail = lambda written: "\n".join(lines[:last] + written + lines[last:])
+    case("an addition: a new slot written first, put back at the tail", with_members([("new-slot", ())] + members), None,
+         additions=True, rebuilt=tail(["        - new-slot"]))
+    case("an addition: a new slot written among the members, under a condition", with_members(
+        members[:3] + [("new-slot", ("Gemini",))] + members[3:]), None, additions=True,
+         rebuilt=tail(["{% if has.Gemini %}", "        - new-slot", "{% endif %}"]))
+    case("an addition: the members in another order beside the new slot", with_members(list(reversed(members)) + [("new-slot", ())]), None,
+         additions=True, rebuilt=tail(["        - new-slot"]))
+    case("an addition: two new slots under one condition are written one to a condition", with_members(
+        members + [("new-slot", ("Gemini",)), ("other-slot", ("Gemini",))]), None, additions=True,
+         rebuilt=tail(["{% if has.Gemini %}", "        - new-slot", "{% endif %}", "{% if has.Gemini %}", "        - other-slot", "{% endif %}"]))
+    case("an addition: a new slot under two conditions", with_members(members + [("new-slot", ("Gemini", "Groq"))]), "does not hold under those conditions",
+         additions=True)
+    case("an addition: a new slot spelt like no entry's name", with_members(members + [("New_Slot", ())]), "does not hold under those conditions",
+         additions=True)
+    case("an addition: a member of the base lost beside a new slot", with_members(members[:5] + members[6:] + [("new-slot", ())]),
+         "loses a member", additions=True)
+    case("an addition: a member of the base under other conditions beside a new slot", with_members(
+        [(members[0][0], ("Zzz",))] + members[1:] + [("new-slot", ())]), "does not hold under those conditions", additions=True)
+    case("an addition: a member written twice", with_members(members + [("new-slot", ()), ("new-slot", ())]), "twice", additions=True)
+    case("no addition asked: a new slot is a member the base does not hold", with_members(members + [("new-slot", ())]),
+         "does not hold under those conditions")
+    case("a cascade not written the way the generator writes it", "\n".join(
+        lines[:first] + ["{% if has.Groq %}", "{% endif %}"] + lines[first:]), "not written the way the generator writes it")
+    case("a line in a cascade that is no member", "\n".join(lines[:first] + ["        # evil"] + lines[first:]),
+         "no member and no condition")
+    case("a cascade that is not closed", real.replace("{% endfilter %}", "", 1), "")  # judged below
+    case("a router's cascade dropped", real.replace("\n    - Auto-Pro:\n", "\n    # Auto-Pro:\n", 1), "are not the base's")
+    case("a carriage return", real.replace("\n", "\r\n", 1), "carriage return")
+    text = real
+    row = next(line for line in lines if line.startswith("  'pro':"))
+    case("a head row written again with the same models", text.replace(row, row.replace("'inkling-2-small-vercel'", "'deepseek-v4-1-flash-ovh'"), 1),
+         None, rebuilt=real)
+    case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
+    case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': 'gemini-4-hydrogen' if has.Zzz else 'beam-kilo',", 1),
+         "does not declare")
+    case("a line added outside the cascades is left for the guard that follows", text + "\nevil: 1\n", None,
+         rebuilt=text + "\nevil: 1\n")
+    # The routing document: the rows of a table in another order, ranked again.
+    rows = routing.split("\n")
+    heading = rows.index("### `Auto-Flash`")
+    start = next(index for index in range(heading, len(rows)) if rows[index].startswith("| ---")) + 1
+    end = start
+    while rows[end].startswith("|"):
+        end += 1
+    table = rows[start:end]
+
+    def renumbered(order):
+        out_rows = []
+        for rank, row_ in enumerate(order, 1):
+            cells = row_.split("|", 2)
+            out_rows.append("| %s |%s" % ("1 (tête)" if rank == 1 else rank, cells[2]))
+        return out_rows
+
+    def with_table(new_rows):
+        return "\n".join(rows[:start] + new_rows + rows[end:])
+
+    case("the rows of a table in another order, ranked again", with_table(renumbered(list(reversed(table)))), None,
+         base=routing, rebuilt=routing, kind="routing")
+    case("a row taken out where deletions are allowed", with_table(renumbered(table[:3] + table[4:])), None, base=routing,
+         deletions=True, rebuilt=with_table(table[:3] + table[4:]), kind="routing")
+    case("a row taken out where nothing may be deleted", with_table(renumbered(table[:3] + table[4:])), "loses a row",
+         base=routing, kind="routing")
+    def cell_changed(row_, column, text):
+        parts = row_.split("|")
+        parts[column] += text
+        return "|".join(parts)
+
+    case("a row changed beside its rank", with_table(renumbered(table[:2] + [cell_changed(table[2], 3, "modifié ")] + table[3:])),
+         "is not the base's but for its rank", base=routing, kind="routing")
+    case("a row whose figures and reason are written again", with_table(renumbered(
+        table[:2] + [cell_changed(cell_changed(cell_changed(table[2], 6, "0 "), 7, "1 "), 8, "autre raison ")] + table[3:])),
+         None, base=routing, rebuilt=routing, kind="routing")
+    case("a row written twice", with_table(renumbered(table + [table[0]])), "twice", base=routing, kind="routing")
+    # An addition's rows: a new row for a slot may stand anywhere in its table, where the rules number it, and is put back at the end
+    # of the table with the cells the rules write blanked.
+    width = len(rows[start - 2].split("|"))
+    new_row = "| 9 | `new-slot` |" + " fournisseur |" * (width - 5) + " une raison |"
+    blank = new_row.split("|")
+    names_ = [cell.strip() for cell in rows[start - 2].split("|")]
+    blanked = "|".join(" — " if names_[at] == "Rang" else " à compléter " if names_[at] in ("Indice", "Position de code", "Délai", "Raison") else cell
+                       for at, cell in enumerate(blank))
+    case("an addition: a new row in the middle of a table, put back at its end", with_table(renumbered(table[:2] + [new_row] + table[2:])), None,
+         base=routing, kind="routing", fresh=["new-slot"], rebuilt=with_table(table + [blanked]))
+    case("an addition: a new row for what is no slot", with_table(renumbered(table[:2] + [new_row] + table[2:])), "is not the base's but for its rank",
+         base=routing, kind="routing", fresh=["other-slot"])
+    case("no addition asked: a new row", with_table(renumbered(table + [new_row])), "is not the base's but for its rank", base=routing, kind="routing")
+    case("an addition: a new row whose reason carries markup", with_table(renumbered(table + [new_row.replace("une raison", "{{ evil }}")])),
+         "is not plain text", base=routing, kind="routing", fresh=["new-slot"])
+    case("an addition: a row of the base taken out beside a new row", with_table(renumbered(table[:3] + table[4:] + [new_row])), "loses a row",
+         base=routing, kind="routing", fresh=["new-slot"])
+    case("an addition: a row of the base changed beside a new row", with_table(renumbered(
+        table[:2] + [cell_changed(table[2], 3, "modifié ")] + table[3:] + [new_row])), "is not the base's but for its rank",
+         base=routing, kind="routing", fresh=["new-slot"])
+    case("a rank that is no rank", with_table([table[0].replace("| 1 (tête) |", "| premier |", 1)] + table[1:]), "is no rank",
+         base=routing, kind="routing")
+    case("a line in a table that is no row", with_table(table + ["| 9 | sans entrée |"]), "is no row of an entry", base=routing, kind="routing")
+    case("a table dropped", routing.replace("### `Auto-Flash`", "### Auto-Flash", 1), "are not the base's", base=routing,
+         kind="routing")
+    case("a carriage return in the routing document", routing.replace("\n", "\r\n", 1), "carriage return", base=routing,
+         kind="routing")
+    return out
+
+
+def play_order_guard(guard, cases):
+    payload = {"guard": guard, "cases": [case for _, case, _ in cases]}
+    results = node(ORDER_HARNESS, payload)
+    if len(results) != len(cases):
+        raise SystemExit("node answered %d order scenario(s) out of %d." % (len(results), len(cases)))
+    return results
+
+
+def order_guard_wrong(guard=None):
+    guard = load_order_guard() if guard is None else guard
+    cases = order_scenarios()
+    results = play_order_guard(guard, cases)
+    wrong = []
+    for (name, case, expected), got in zip(cases, results):
+        if expected is None and got["problem"] is not None:
+            wrong.append((name, "refused: %s" % got["problem"]))
+        elif expected is None and case["rebuilt"] is not None and got["rebuilt"] != case["rebuilt"]:
+            wrong.append((name, "accepted, but not put back to the text the base is read as"))
+        elif expected is not None and (got["problem"] is None or expected not in got["problem"]):
+            wrong.append((name, "accepted" if got["problem"] is None else "refused for another reason: %s" % got["problem"]))
+    return wrong, len(cases)
+
+
+# What breaks in the order guard, one at a time: (what it stops doing, the text of the function, its replacement).
+ORDER_GUARD_MUTATIONS = [
+    ("refuse a member the base does not hold", "if (under.get(member.name) !== member.conditions.join(',')) {", "if (false) {"),
+    ("refuse a member under other conditions", "if (under.get(member.name) !== member.conditions.join(',')) {",
+     "if (!under.has(member.name)) {"),
+    ("refuse a member written twice", "if (seen.has(member.name)) return", "if (false) return"),
+    ("refuse a member lost where nothing may be deleted", "if (!deletions && head.members.length - fresh.length !== base.members.length) return",
+     "if (false) return"),
+    ("read a new slot only where an addition is asked", "if (additions && !under.has(member.name) && ORDER_SLOT.test", "if (!under.has(member.name) && ORDER_SLOT.test"),
+    ("refuse a new slot spelt like no entry's name", "&& ORDER_SLOT.test(member.name) && member.name.length <= 80", ""),
+    ("refuse a new slot under two conditions", "&& member.conditions.length <= 1) {", ") {"),
+    ("write the new slots at the tail of their cascade", "for (const member of fresh) rebuilt.push(...orderLines([member]));", ""),
+    ("read a new row only for a slot", "fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&"),
+    ("refuse a new row whose generated cell is not plain text", "!/^[^{}<>\\[\\]]{0,1500}$/.test(cell)", "false"),
+    ("blank the generated cells of a new row", "ORDER_GENERATED.has(names[at]) ? ' à compléter ' : cell", "cell"),
+    ("put a new row at the end of its table", "rebuilt.push(...added);", ""),
+    ("refuse a cascade not written the way the generator writes it", "if (written.length !== canonical.length ||", "if (false &&"),
+    ("refuse a line that is no member and no condition",
+     "return `the cascade of ${router[1]} holds a line that is no member and no condition: ${line.slice(0, 120)}`;", "index += 0;"),
+    ("refuse a router that gains or loses its cascade",
+     "if (was.length !== now.length || was.some((region, n) => region.router !== now[n].router)) {", "if (false) {"),
+    ("refuse a head row that names what is no entry", "if (!names.has(term[1])) return { problem", "if (false) return { problem"),
+    ("refuse a head row that tests a provider the template does not declare",
+     "if (term[2] !== undefined && !providers.has(term[2])) return", "if (false) return"),
+    ("put the head rows back as the base has them", "rebuilt.push(original);", "rebuilt.push(line);"),
+    ("put the cascades back as the base writes them", "if (!member || seen.has(member[1])) rebuilt.push(line);", "rebuilt.push(line);"),
+    ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return { problem: 'a template",
+     "if (false) return { problem: 'a template"),
+    ("refuse a row changed beside its rank", "orderFixed(original, base.header) !== orderFixed(line, head.header)", "false"),
+    ("refuse a row changed in a column the generator does not write", "const orderFixed = (line, header) => {",
+     "const orderFixed = (line, header) => { return '';"),
+    ("refuse a row written twice", "if (seen.has(row[3])) return { problem: `the table", "if (false) return { problem: `the table"),
+    ("refuse a rank that is no rank", "if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return"),
+    ("refuse a table that loses a row where nothing may be deleted", "if (!deletions && seen.size - added.length !== rest.size) return",
+     "if (false) return"),
+    ("refuse a line in a table that is no row", "if (!row) return { problem: `a line of the table", "if (!row) continue; if (false) return { problem: `a line of the table"),
+    ("refuse a router that gains or loses its table",
+     "if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {", "if (false) {"),
+    ("put the rows back as the base has them", "if (!row || seen.has(row[3])) rebuilt.push(line);", "rebuilt.push(line);"),
+]
+
+
+def run_order_guard_selftest():
+    guards = order_guards()
+    for where, guard in guards:
+        wrong, _ = order_guard_wrong(guard)
+        if wrong:
+            print("the order guard of %s fails its own scenarios before anything is broken:" % where)
+            for name, why in wrong:
+                print("  %s: %s" % (name, why))
+            return 1
+    failures = 0
+    for where, guard in guards:
+        for label, old, new in ORDER_GUARD_MUTATIONS:
+            if guard.count(old) != 1:
+                failures += 1
+                print("selftest: the text of the order guard of %s that should %s has moved: %r" % (where, label, old))
+                continue
+            try:
+                noticed = bool(order_guard_wrong(guard.replace(old, new, 1))[0])
+            except SystemExit as error:
+                failures += 1
+                print("selftest: breaking the order guard of %s that should %s left a script that does not run: %s"
+                      % (where, label, str(error)[:200]))
+                continue
+            if noticed:
+                print("selftest: ok -- some scenario notices an order guard that stops, in %s: %s" % (where, label))
+            else:
+                failures += 1
+                print("selftest: FAILED -- no scenario notices an order guard that stops, in %s: %s" % (where, label))
+    for where, guard in guards:
+        try:
+            order_guards(guard + " ", guard)
+        except SystemExit:
+            print("selftest: ok -- a pair of order guards that differs is refused (%s changed)" % where)
+        else:
+            failures += 1
+            print("selftest: FAILED -- a pair of order guards that differs is accepted")
+    if failures:
+        return 1
+    print("check_drift_publish_guard selftest: the order guard, in both workflows, as expected, %d broken guard(s) "
+          "noticed in each." % len(ORDER_GUARD_MUTATIONS))
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------------
 # The additions: the builder of the template, and the step's handling of the two pull requests
 # ---------------------------------------------------------------------------------------------------
 
@@ -784,12 +1130,12 @@ BUILDER_BEGIN, BUILDER_END = "// BEGIN additions builder", "// END additions bui
 BASE_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 BUILDER_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const { additionsTemplate, additionCompanions } = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem !== undefined) return { problem: String(built.problem) };
-  const companions = additionCompanions(input.routing, input.compose, built.slotted);
+  const companions = additionCompanions(input.routing, input.compose, built.slotted, c.kind);
   return { text: built.text, companions: companions.problem !== undefined ? { problem: String(companions.problem) } : companions };
 })));
 """
@@ -797,7 +1143,7 @@ process.stdout.write(JSON.stringify(input.cases.map((c) => {
 # Plays the whole step against a made-up GitHub, which keeps the branches and the pull requests a
 # scenario starts from and records every call: the same objects github-script hands a script.
 STEP_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const crypto = require('crypto');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const fail = (message, status) => Object.assign(new Error(message), { status });
@@ -817,7 +1163,7 @@ async function play(scenario) {
   const tree = (base64) => 'tree-' + crypto.createHash('sha1').update(base64).digest('hex');
   // The modes of the base's paths: an executable script, and a plain file, among those a pull request writes.
   const BASE_MODES = [['.github/scripts/check_compose_template.py', '100755'], ['templates/LiteLLM_config.yaml.j2', '100644']];
-  const github = { rest: {
+  const github = { paginate: async (method, args) => (await method(args)).data, rest: {
     pulls: {
       list: async (args) => {
         record('pulls.list', args);
@@ -839,7 +1185,15 @@ async function play(scenario) {
         return { data: pull };
       },
     },
-    issues: { createComment: async (args) => { record('issues.createComment', args); return { data: {} }; } },
+    issues: {
+      // The comment a model of the pull request to verify carries is told from the one that says why a pull request is closed.
+      createComment: async (args) => {
+        record(/^<!-- LiteLLM-model-drift-decision: /.test(args.body) ? 'issues.createDecisionComment' : 'issues.createComment', args);
+        return { data: {} };
+      },
+      listComments: async (args) => { record('issues.listComments', args); return { data: JSON.parse(JSON.stringify(scenario.comments ?? [])) }; },
+      updateComment: async (args) => { record('issues.updateComment', args); return { data: {} }; },
+    },
     git: {
       getRef: async (args) => {
         record('git.getRef', args);
@@ -961,13 +1315,13 @@ def load_builder():
              "build the template from the validated items"),
             (r"if \(handed !== built\.text\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
              "stop when the script's build is another text"),
-            (r"const content = kept !== null && onlyDaysDiffer\(kept, built\) \? kept : built\.text;",
-             "push the text it built, or the branch's own where only the days differ"),
+            (r"const content = kept !== null && onlyDaysDiffer\(kept, \{ text: orderedText, notes: built\.notes \}\) \? kept : orderedText;",
+             "push the text it built, in the rules' order, or the branch's own where only the days differ"),
             (r"const companions = additionCompanions\(await templateAt\(base, routingDocument\), await templateAt\(base, composeCheck\), "
-             r"built\.slotted\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
+             r"built\.slotted, kind\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
              "build the rows the slots call for on the files of the commit it builds on, and stop when it cannot"),
             (r"publish\(spec\.branch, head, \[\[template, content\], \[catalog, handedCatalog\], \[scores, handedScores\],\s*"
-             r"\[routingDocument, companions\.routing\], \[composeCheck, companions\.compose\]\], message,",
+             r"\[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
              "push that text, the catalogue generated from it, the figures it shows and the rows its slots call for")):
         if not re.search(pattern, script):
             raise SystemExit("the step does not %s" % what)
@@ -984,8 +1338,23 @@ def node(harness, payload):
     return json.loads(done.stdout)
 
 
-def item(provider, identifier, name, usage=None):
-    return dict({"provider": provider, "id": identifier, "name": name}, **({"usage": usage} if usage else {}))
+def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False, uncallable=None, verified=None, dropped=None):
+    return dict({"provider": provider, "id": identifier, "name": name}, **({"usage": usage} if usage else {}),
+                **({"paid": paid} if paid else {}), **({"limits": limits} if limits else {}),
+                **({"uncallable": uncallable} if uncallable else {}),
+                **({"unmeasured": True} if unmeasured else {}), **({"verified": verified} if verified is not None else {}),
+                **({"dropped": dropped} if dropped is not None else {}))
+
+
+# What a person's decision on a model to verify makes of its item: kept, by the maintainer on a day, or set aside on a day.
+KEPT = {"by": "tigerblue77", "on": "2026-11-30"}
+SET_ASIDE = {"on": "2026-11-30"}
+
+
+# What a row of LITELLM_FREE_API_TIER becomes in the comment above the entry of a model of a provider with no free tier.
+# What LiteLLM's dispatch refusing a kind of model under a provider's prefix becomes in the same comment.
+UNCALLABLE = "litellm.image_generation refuses the openrouter prefix (read 2026-11-23)"
+PAID = "no free access, a key needs billing activated; it answered 402 'Insufficient Balance' (the pricing page, 2026-11-29)"
 
 
 # Kilo's free ids are flagged by its catalogue, and some are spelt without ":free": both are written. Vercel's free
@@ -1049,6 +1418,146 @@ def builder_scenarios(real, drift):
     add("real template: one model of every other provider", TO_VERIFY, kind="to_verify")
     add("real template: a model of every usage other than chat, each after the last entry of its mode",
         USAGE_ITEMS, kind="to_verify")
+    add("real template: the models of providers with no free tier are ready, written commented out and paid",
+        [item("mistral", "magistral-9", "magistral-9", paid=PAID), item("deepseek", "deepseek-v9", "deepseek-v9-direct", paid=PAID),
+         item("mistral", "voxtral-9-transcribe", "voxtral-9-transcribe", "transcription", paid=PAID),
+         item("mistral", "mistral-embed-9", "mistral-embed-9", "embeddings", paid=PAID)])
+    limits = {"rpm": 30, "tpm": 15000, "rpd": 14400, "tpd": 500000}
+    add("real template: models whose free tier a page states are ready, one with the limits of its row, one of a kind with "
+        "no router in no cascade, and a chat model no ranking measures is marked and its row says so",
+        [item("groq", "vendor/guard-nine", "guard-nine-groq", "moderation", limits=limits),
+         item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", limits={"rpm": 20, "rpd": 2000}),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free", unmeasured=True),
+         item("kilo", "vendor/fresh-four", "fresh-four-kilo")])
+    add("real template: a model of Z AI that its pricing page tables free is ready",
+        [item("zai", "glm-9-flash", "glm-9-flash-zai", unmeasured=True)])
+    for label, bad in (("empty", {}), ("with a field no page states", {"rpm": 5, "ash": 7}), ("a count of zero", {"rpm": 0}),
+                       ("a count of thirteen digits", {"tpd": 1000000000000}), ("a count that is a text", {"rpm": "5"}),
+                       ("a count that is a flag", {"rpd": True}), ("a count that is a fraction", {"tpm": 1.5}),
+                       ("a list", [5]), ("no object", "5")):
+        add("limits %s are refused" % label, [dict(item("groq", "vendor/guard-nine", "guard-nine-groq", "moderation"), limits=bad)],
+            "limits are not")
+    for label, bad in (("false", False), ("a text", "true"), ("a count", 1)):
+        add("the mark of a model no ranking measures is refused when it is %s" % label,
+            [dict(item("openrouter", "vendor/fresh-one:free", "fresh-one-free"), unmeasured=bad)], "marked as measured by no ranking")
+    add("the mark of a model no ranking measures is refused in the pull request to verify",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", unmeasured=True)], "marked as measured by no ranking", kind="to_verify")
+    add("real template: a paid model beside free ones, and one with its sheet",
+        [item("openrouter", "vendor/fresh-one:free", "fresh-one-free"),
+         dict(item("mistral", "magistral-9", "magistral-9", paid=PAID), sheet={"max_input_tokens": 131072})])
+    add("real template: models a person kept are ready, written active under the note that says who verified them and when, "
+        "in the cascade their kind has, with no free tier to read",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT), item("groq", "vendor/fast-9", "fast-9-groq", verified=KEPT),
+         item("gemini", "gemini-9-flash", "gemini-9-flash", unmeasured=True, verified=KEPT),
+         item("nvidia", "vendor/embed-nine", "embed-nine-nvidia", "embeddings", verified=KEPT),
+         dict(item("groq", "vendor/fast-8", "fast-8-groq", verified=KEPT), sheet={"max_input_tokens": 131072}),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
+    add("real template: models a person set aside are one line each, where their entry would have gone, and add no entry",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=SET_ASIDE), item("mistral", "magistral-9", "magistral-9", dropped=SET_ASIDE),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free", dropped=SET_ASIDE),
+         item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare", dropped=SET_ASIDE),
+         item("kilo", "vendor/fresh-four", "fresh-four-kilo")])
+    add("miniature: a model a person kept and one a person set aside, beside a ready one",
+        [item("gemini", "gem-kept", "gem-kept", verified=KEPT), item("gemini", "gem-aside", "gem-aside", dropped=SET_ASIDE),
+         item("openrouter", "vendor/or-ready:free", "or-ready-free")], base=miniature)
+    add("a model a person kept follows an active entry: a provider with commented-out entries only is refused",
+        [item("mistral", "magistral-9", "magistral-9", verified=KEPT)], "follows an active entry")
+    add("a model a person kept is refused in the pull request to verify",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT)], "ready pull request, and only there", kind="to_verify")
+    add("a model a person set aside is refused in the pull request to verify",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=SET_ASIDE)], "ready pull request, and only there", kind="to_verify")
+    add("a decided model is refused when it is a paid one",
+        [item("mistral", "magistral-9", "magistral-9", paid=PAID, verified=KEPT)], "ready pull request, and only there")
+    for label, bad in (("somebody else", {"by": "mallory", "on": "2026-11-30"}), ("no day", {"by": "tigerblue77", "on": "today"}),
+                       ("a day with a newline", {"by": "tigerblue77", "on": "2026-11-30\n"}), ("no author", {"on": "2026-11-30"}),
+                       ("a field more", {"by": "tigerblue77", "on": "2026-11-30", "why": "x"}), ("a text", "tigerblue77"),
+                       ("a list", [KEPT])):
+        add("a model kept is refused with a decision of %s" % label, [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=bad)],
+            "decision is not one a person of DECIDERS")
+    for label, bad in (("a day that is no day", {"on": "30/11/2026"}), ("the author, which a line of a model set aside does not name",
+                                                                       {"by": "tigerblue77", "on": "2026-11-30"}), ("nothing", {}),
+                       ("a text", "2026-11-30")):
+        add("a model set aside is refused with a decision of %s" % label, [item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=bad)],
+            "decision is not one a person of DECIDERS")
+    add("a model both kept and set aside is refused",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT, dropped=SET_ASIDE)], "decision is not one a person of DECIDERS")
+    for label, extra in (("a sheet", {"sheet": {"max_input_tokens": 1000}}), ("a usage", {"usage": "embeddings"}),
+                         ("limits", {"limits": {"rpm": 5}}), ("the mark of a model no ranking measures", {"unmeasured": True})):
+        add("a model set aside is refused when it carries %s" % label,
+            [dict(item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=SET_ASIDE), **extra)], "decision is not one a person of DECIDERS")
+    add("a model a person set aside, whose id a drift-ignore line already sets aside, is refused",
+        [item("gemini", "gemini-pro-latest", "gemini-pro-latest-new", dropped=SET_ASIDE)], "set aside by a drift-ignore line")
+    add("real template: a paid model is refused in the pull request to verify",
+        [item("mistral", "magistral-9", "magistral-9", paid=PAID)], "ready pull request, and only there", kind="to_verify")
+    add("real template: a paid model of a provider whose entries are active is written commented out, in no cascade",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", paid=PAID)])
+    add("real template: models LiteLLM's dispatch refuses are ready, written commented out in no cascade, whichever provider's "
+        "entries are active and whether or not the provider's API states its free tier",
+        [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE),
+         item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE),
+         item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", uncallable=UNCALLABLE),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
+    add("real template: a model LiteLLM refuses is refused in the pull request to verify",
+        [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE)],
+        "ready pull request, and only there", kind="to_verify")
+    for label, more in (("a sheet", {"sheet": {"max_input_tokens": 131072}}), ("limits", {"limits": {"rpm": 5}}),
+                        ("a paid reason", {"paid": PAID}), ("the mark of no ranking", {"unmeasured": True})):
+        add("real template: a model LiteLLM refuses with %s more than its usage is refused" % label,
+            [dict(item("openrouter", "vendor/paint-nine:free", "paint-nine-free", None if "sheet" in more else "image",
+                       uncallable=UNCALLABLE), **more)],
+            "no more than its usage")
+    for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
+        add("real template: an uncallable reason that is no plain line is refused: %r" % (reason,),
+            [dict(item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image"), uncallable=reason)],
+            "uncallable reason is not one plain line")
+    # Re-activation: the template a run wrote an uncallable entry in, and the same models re-asked and now supported.
+    written, problem = drift.build_additions(real, date, "ready", [
+        item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE),
+        item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", uncallable=UNCALLABLE),
+        item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE)])
+    if problem:
+        raise SystemExit("the template of the re-activation scenarios does not build: %s" % problem)
+
+    def again(provider, identifier, name, usage=None, **more):
+        return dict(item(provider, identifier, name, usage), reactivate=True, **more)
+
+    add("real template: entries this run wrote as uncallable and LiteLLM now supports are re-activated, written as an addition "
+        "is, with the slot an active entry of their kind has",
+        [again("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image"),
+         again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription")], base=written)
+    add("real template: a re-activated model beside a new one",
+        [again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription"),
+         item("openrouter", "vendor/fresh-one:free", "fresh-one-free")], base=written)
+    add("real template: a commented-out entry this run did not write as uncallable is not re-activated",
+        [again("openrouter", "nvidia/nemotron-3.5-rerank-8b:free", "nemotron-3-5-rerank-8b-free", "rerank")],
+        "not one this run wrote as uncallable", base=written)
+    by_hand = written.replace(", LiteLLM cannot call it: litellm.image_generation", ", written by hand: litellm.image_generation")
+    add("real template: an entry written commented out by hand, with a blank line above its comment, is not re-activated",
+        [again("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image")], "not one this run wrote as uncallable",
+        base=by_hand)
+    add("real template: an entry the template does not hold is not re-activated",
+        [again("openrouter", "vendor/none-nine:free", "none-nine-free", "image")], "no commented-out entry of that name", base=written)
+    add("real template: a model is not re-activated under another model's name",
+        [again("openrouter", "vendor/other-nine:free", "paint-nine-free", "image")], "no commented-out entry of that name", base=written)
+    add("real template: an entry of a provider whose API does not state its free tier is not re-activated",
+        [again("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription")], "free tier, and only", base=written)
+    add("real template: a re-activation is refused in the pull request to verify",
+        [again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription")], "ready pull request, and only there",
+        base=written, kind="to_verify")
+    for label, more in (("a sheet", {"sheet": {"max_input_tokens": 131072}}), ("limits", {"limits": {"rpm": 5}}),
+                        ("the mark of no ranking", {"unmeasured": True}), ("a paid reason", {"paid": PAID}),
+                        ("a reason of its own", {"uncallable": UNCALLABLE})):
+        add("real template: a re-activation with %s more than its usage is refused" % label,
+            [dict(again("groq", "vendor/hear-nine", "hear-nine-groq", None if "sheet" in more else "transcription"), **more)],
+            "no more than its usage", base=written)
+    add("real template: a re-activation that is not true is refused",
+        [dict(again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription"), reactivate=1)],
+        "no more than its usage", base=written)
+    add("real template: a model of a provider with no free tier, not marked paid, is refused when ready",
+        [item("mistral", "magistral-9", "magistral-9")], "free tier, and only")
+    for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
+        add("real template: a paid reason that is no plain line is refused: %r" % (reason,),
+            [dict(item("mistral", "magistral-9", "magistral-9"), paid=reason)], "paid reason is not one plain line")
     add("real template: an embedding model free on OpenRouter is ready, with the mode and the group of its usage",
         [item("openrouter", "vendor/embed-one:free", "embed-one-free", "embeddings")])
     add("real template: Cloudflare's embedding goes through the OpenAI-compatible endpoint, its base read from the "
@@ -1187,8 +1696,15 @@ def builder_scenarios(real, drift):
     add("an id that is no text is refused", [{"provider": "openrouter", "id": 7, "name": "a-free"}], "an id is not")
     add("a ready model of a provider whose API does not state its free tier is refused",
         [item("gemini", "gemini-9", "gemini-9")], "free tier, and only")
-    add("a ready Cloudflare model is refused too: its free tier is prose on a pricing page",
-        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")], "free tier, and only")
+    # Cloudflare's pricing page states one allowance for the whole account, which the run reads: a model it does not
+    # name as needing a paid billing method is ready, and one it names is written commented out as paid. A page the run
+    # could not read puts the model in the pull request to verify, which the next case holds.
+    add("a ready Cloudflare model is accepted: its free tier is the whole account's allowance, read on the pricing page",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")])
+    add("a Cloudflare model its pricing note names is written commented out as paid",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare", paid=PAID)])
+    add("a Cloudflare model whose page was not read is built in the pull request to verify",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")], kind="to_verify")
     for identifier in ("@evil/model-9", "@cf/", "@cf/@cf/model-9", "vendor/@cf/model-9", "@cf/model-9@x"):
         add("a Cloudflare id spelt otherwise is refused: %r" % identifier,
             [item("cloudflare", identifier, "model-9-cloudflare")], "an id is not spelt like one", kind="to_verify")
@@ -1276,10 +1792,12 @@ def script_verdict(drift, base, date, kind, items):
     if key not in SCRIPT_VERDICTS:
         text, problem = drift.build_additions(base, date, kind, items)
         companions = None
+        # An item a person set aside writes one line and no entry, so the checks of the entries leave it out, as the script does.
+        entries = None if problem is not None else [each for each in items if "dropped" not in each]
         if problem is None:
-            made, why = drift.addition_companions(*companion_bases(), base, items)
+            made, why = drift.addition_companions(*companion_bases(), base, entries, kind)
             companions = {"problem": why} if why else made
-        SCRIPT_VERDICTS[key] = (text, problem, None if problem is not None else drift.addition_problem(base, text, items),
+        SCRIPT_VERDICTS[key] = (text, problem, None if problem is not None else drift.addition_problem(base, text, entries),
                                 companions)
     return SCRIPT_VERDICTS[key]
 
@@ -1348,7 +1866,7 @@ def step_scenarios(real, drift, folder):
     files_of_a_commit = ["templates/LiteLLM_config.yaml.j2", "docs/CATALOG.md", "docs/catalog_scores.json"]
     # A pull request of additions also carries the rows its slots call for, which the step builds on the base's files.
     files_of_an_addition = files_of_a_commit + [ROUTING_PATH, ".github/scripts/check_compose_template.py"]
-    companions = {kind: drift.addition_companions(*companion_bases(), real, items)[0]
+    companions = {kind: drift.addition_companions(*companion_bases(), real, items, kind)[0]
                   for kind, items in (("ready", READY_ITEMS), ("to_verify", TO_VERIFY))}
 
     def addition_texts(kind, text=None, catalog=None, scores=None):
@@ -1492,6 +2010,101 @@ def step_scenarios(real, drift, folder):
                  (all("draft" not in args for args in calls(r, "pulls.update")), "an update touched the draft")),
              refs=stale, pulls=[pull(7, branches["ready"], "an older body"),
                                 pull(8, branches["to_verify"], "Avant.\n\n- [x] **Gratuité.** une case\n", draft=True)])
+    # A model a person decided: the ready pull request is written with it only where the gate job attested it.
+    kept_item = item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT)
+    aside_item = item("groq", "vendor/fast-9", "fast-9-groq", dropped=SET_ASIDE)
+    decided_items = [kept_item, aside_item]
+    decided_text = drift.build_additions(real, date, "ready", decided_items)[0]
+    decided_companions = drift.addition_companions(*companion_bases(), real, [kept_item], "ready")[0]
+    decided_parts = {"ready": {"complete": True, "items": decided_items}, "to_verify": {"complete": True, "items": []}}
+    attested = {"decisions": [dict(action="keep", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-30"),
+                              dict(action="drop", provider="groq", id="vendor/fast-9", by="tigerblue77", on="2026-11-30")], "notes": []}
+
+    def decided_case(name, attestation, ok, why):
+        scenario(name,
+                 lambda r: first(*(
+                     [(not r["failures"], "it failed: %s" % r["failures"][:1]),
+                      (blob_texts(r) == [decided_text, catalogs["ready"], figures["ready"], decided_companions["routing"],
+                                         decided_companions["compose"]], "it pushed another text than the one built"),
+                      (len(created(r, branches["ready"])) == 1, "the ready pull request was not opened")] if ok else
+                     [(any(why in failure for failure in r["failures"]), "it did not fail on %r: %s" % (why, r["failures"][:1])),
+                      (not calls(r, "git.createCommit") and not calls(r, "pulls.create") and not calls(r, "git.createRef"),
+                       "it wrote something over a decision nobody attested")])),
+                 parts=decided_parts, env={"DECISIONS": attestation if isinstance(attestation, str) else json.dumps(attestation)},
+                 files={"ready_template.j2": decided_text})
+
+    decided_case("a model kept and a model set aside are written when the gate job attested both", attested, True, "")
+    decided_case("an item that says a person decided is refused when the gate attested nothing", "", False, "did not attest")
+    decided_case("an item that says a person decided is refused when the gate's answer is not JSON", "{", False, "did not attest")
+    decided_case("a model kept is refused when the gate attested the other choice",
+                 {"decisions": [dict(attested["decisions"][0], action="drop"), attested["decisions"][1]], "notes": []}, False, "did not attest")
+    decided_case("a model kept is refused when the gate attested another day",
+                 {"decisions": [dict(attested["decisions"][0], on="2026-11-29"), attested["decisions"][1]], "notes": []}, False, "did not attest")
+    decided_case("a model set aside is refused when the gate attested only the other",
+                 {"decisions": [attested["decisions"][0]], "notes": []}, False, "did not attest")
+    decided_case("a decision of somebody who may not decide attests nothing",
+                 {"decisions": [dict(attested["decisions"][0], by="mallory"), attested["decisions"][1]], "notes": []}, False, "did not attest")
+    decided_case("a decision of a provider that is no key of the table attests nothing",
+                 {"decisions": [dict(attested["decisions"][0], provider="__proto__"), attested["decisions"][1]], "notes": []}, False, "did not attest")
+    # One comment per model of the pull request to verify, which the maintainer reacts to: written by the step, never by the other job.
+    comment_js = decision_comment_functions()
+
+    def wanted_comment(provider, identifier, active=True):
+        return comment_js(provider, identifier, active)
+
+    def posted(provider, identifier, active=True, login="github-actions[bot]", number=1, text=None):
+        return {"id": number, "user": {"login": login}, "body": wanted_comment(provider, identifier, active) if text is None else text}
+
+    all_comments = [posted(each["provider"], each["id"], number=100 + index) for index, each in enumerate(TO_VERIFY)]
+    scenario("a comment is posted for each model of the pull request to verify, and none for the ready ones",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (sorted(args["body"] for args in calls(r, "issues.createDecisionComment"))
+                  == sorted(wanted_comment(each["provider"], each["id"]) for each in TO_VERIFY), "the comments are not the ones written for the models"),
+                 (all(args["issue_number"] == 102 for args in calls(r, "issues.createDecisionComment")),
+                  "a comment was posted on another pull request than the one to verify"),
+                 (all(args["body"].endswith("\n<!--\n") and "supervised by @tigerblue77" in args["body"]
+                      for args in calls(r, "issues.createDecisionComment")), "a comment is not signed"),
+                 (not calls(r, "issues.updateComment"), "a comment was rewritten")))
+    refs_open = dict(ours(branches["ready"], built["ready"]), **ours(branches["to_verify"], built["to_verify"]))
+    scenario("a model that already has its comment gets none, and the comment is not rewritten when its text is the same",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (not calls(r, "issues.createDecisionComment") and not calls(r, "issues.updateComment"), "a comment was written again")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=all_comments)
+    scenario("the App's bot comments are found as the Actions bot's are, when the App's slug is given",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             (not calls(r, "issues.createDecisionComment"), "a comment was posted over the App's own")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=[dict(each, user={"login": "drift-app[bot]"}) for each in all_comments], env={"APP_SLUG": "drift-app"})
+    scenario("a comment whose text changed is rewritten, never posted again",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 ([args["comment_id"] for args in calls(r, "issues.updateComment")] == [100], "the comment was not rewritten alone"),
+                 (calls(r, "issues.updateComment")[0]["body"] == wanted_comment(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"]) if calls(r, "issues.updateComment") else False,
+                  "it was rewritten to another text"),
+                 (not calls(r, "issues.createDecisionComment"), "a second comment was posted")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=[posted(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"], number=100, text="<!-- LiteLLM-model-drift-decision: %s/%s -->\nold\n" % (
+                 TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"]))] + all_comments[1:])
+    scenario("the comment of somebody else is neither rewritten nor taken for the workflow's: the model gets its own",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (not calls(r, "issues.updateComment"), "somebody else's comment was rewritten"),
+                 ([args["body"] for args in calls(r, "issues.createDecisionComment")]
+                  == [wanted_comment(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"])], "the model did not get its own comment")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=[posted(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"], login="mallory", number=100)] + all_comments[1:])
+    scenario("the comment of a model that is no longer to verify says so, under a marker the gate does not read",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 ([(args["comment_id"], args["body"]) for args in calls(r, "issues.updateComment")]
+                  == [(300, wanted_comment("gemini", "gone-9", False))], "the comment was not closed, or another one was"),
+                 (not calls(r, "issues.createDecisionComment"), "a comment was posted")),
+             refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
+             comments=all_comments + [posted("gemini", "gone-9", number=300), posted("gemini", "older-9", active=False, number=301),
+                                      posted("gemini", "alien-9", login="mallory", number=302)])
     earlier = {kind: drift.build_additions(real, "2026-11-16", kind, items)[0]
                for kind, items in (("ready", READY_ITEMS), ("to_verify", TO_VERIFY))}
     scenario("a later run with the same proposals: the days the entries were proposed are kept, nothing is pushed",
@@ -1613,6 +2226,28 @@ def step_scenarios(real, drift, folder):
     removal_files = {"removed.j2": deleted, "removal_body.md": "Suppressions.\n", "removal_commit.txt": "Delete\n",
                      "removed_catalog.md": removal_catalog, "removed_scores.json": removal_figures}
 
+
+    def turned_text(text):
+        """"text" with its biggest cascade written in the reverse order, the other cascades as they are."""
+        generator = load_module("generate_cascade_order", ORDER_GENERATOR)
+        blocks = generator.cascade_blocks(text.split("\n"))
+        router = max(blocks, key=lambda name: len(blocks[name][2]))
+        orders = {name: [member for member, _ in blocks[name][2]] for name in blocks}
+        orders[router] = list(reversed(orders[router]))
+        return generator.write_cascades(text, orders)
+
+    def turned_rows(routing):
+        """The routing document with the rows of one router's table in the reverse order, ranked again."""
+        rows = routing.split("\n")
+        heading = rows.index("### `Auto-Flash`")
+        start = next(index for index in range(heading, len(rows)) if rows[index].startswith("| ---")) + 1
+        end = start
+        while rows[end].startswith("|"):
+            end += 1
+        table = list(reversed(rows[start:end]))
+        return "\n".join(rows[:start] + ["| %s |%s" % ("1 (tête)" if rank == 1 else rank, row.split("|", 2)[2])
+                                         for rank, row in enumerate(table, 1)] + rows[end:])
+
     def removal_env(where_files):
         return {"CHANGED": "true", "TEMPLATE_FILE": where_files + "/removed.j2",
                 "CATALOG_FILE": where_files + "/removed_catalog.md", "SCORES_FILE": where_files + "/removed_scores.json",
@@ -1648,6 +2283,42 @@ def step_scenarios(real, drift, folder):
                  ([[entry["path"] for entry in args["tree"]] for args in calls(r, "git.createTree")]
                   == [files_of_a_commit + [ROUTING_PATH, CONTRACTS_PATH]], "the commit does not hold the five files")),
              parts=empty_parts, files=with_companions, env_files=companion_env)
+    # The deletion with the cascades written in another order, the rows of the routing document following: pushed as it
+    # is when nothing but the order moved, refused when a member or a row is not the base's.
+    turned_deleted = turned_text(deleted)
+    turned_routing = turned_rows(taken["routing"])
+    reordered = dict(with_companions, **{"removed.j2": turned_deleted, "ROUTING.md": turned_routing})
+    scenario("the deletions: the cascades written in another order and the rows of the routing document with them are pushed",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [turned_deleted, removal_catalog, removal_figures, turned_routing, taken["contracts"]],
+                  "it pushed another text than the template in the new order, its catalogue, its figures and the two files")),
+             parts=empty_parts, files=reordered, env_files=companion_env)
+    for what, files in (
+            ("a template whose cascade holds a member the base does not", dict(reordered, **{"removed.j2": turned_deleted.replace(
+                "{% endfilter %}", "        - evil-model\n{% endfilter %}", 1)})),
+            ("a routing document with a row changed beside its rank", dict(reordered, **{"ROUTING.md": turned_routing.replace(
+                "défaut du fournisseur", "défaut modifié", 1)}))):
+        scenario("the deletions: %s is not pushed, nor anything else" % what,
+                 lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
+                                 (any("nothing is pushed" in failure for failure in r["failures"]), "it did not fail")),
+                 parts=empty_parts, files=files, env_files=companion_env)
+    # The additions with the routing document in the order of the cascades too.
+    ready_turned = turned_text(built["ready"])
+    ready_rows = turned_rows(companions["ready"]["routing"])
+    scenario("additions: the routing document in the rules' order is pushed in place of the one built here",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (ready_rows in blob_texts(r) and companions["ready"]["routing"] not in blob_texts(r),
+                  "it did not push the routing document in the rules' order in place of the one it built")),
+             files={"ready_template_ordered.j2": ready_turned, "ready_routing_ordered.md": ready_rows})
+    scenario("additions: an ordered routing document that holds another row is not pushed",
+             lambda r: first(
+                 (not pushed(r, branches["ready"]) and not created(r, branches["ready"]), "it was pushed"),
+                 (any("nothing moved but its rows" in failure for failure in r["failures"]),
+                  "it did not fail for the right reason: %s" % r["failures"][:1])),
+             files={"ready_template_ordered.j2": ready_turned,
+                    "ready_routing_ordered.md": ready_rows.replace("défaut du fournisseur", "défaut modifié", 1)})
     kept_row = next(line for line in routing_base.split("\n") if "`gemma-4-31b-gemini`" in line)
     for what, files in (
             ("a routing document that loses the row of an entry that stays",
@@ -1819,6 +2490,54 @@ def step_scenarios(real, drift, folder):
                      (any("nothing is pushed" in failure and needle in failure for failure in r["failures"]),
                       "it did not fail for the right reason: %s" % r["failures"][:1])),
                  parts=empty_parts, sheets=one_change, sheet_files=dict(sheet_files, **{"sheets_template.j2": text}))
+    # The order of the cascades, written by the rules in the job that made the template and handed over beside it.
+    generator = load_module("generate_cascade_order", ORDER_GENERATOR)
+
+    def turned(text):
+        """"text" with its biggest cascade written in the reverse order, the way the generator would write a new order."""
+        blocks = generator.cascade_blocks(text.split("\n"))
+        router = max(blocks, key=lambda name: len(blocks[name][2]))
+        orders = {name: [member for member, _ in blocks[name][2]] for name in blocks}
+        orders[router] = list(reversed(orders[router]))
+        return generator.write_cascades(text, orders)
+
+    ordered_sheet = turned(corrected)
+    scenario("the sheet corrections: the template written in the rules' order is pushed in place of the other",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [ordered_sheet, sheet_catalog, sheet_figures],
+                  "it did not push the template in the rules' order, the catalogue and the figures")),
+             parts=empty_parts, sheets=one_change, sheet_files=dict(sheet_files, **{"sheets_template_ordered.j2": ordered_sheet}))
+    scenario("the sheet corrections: an ordered template that holds another line is not pushed",
+             lambda r: first(
+                 (not calls(r, "git.createCommit") and not created(r, sheet_branch), "it was pushed"),
+                 (any("nothing is pushed" in failure and "nothing moved but the order" in failure for failure in r["failures"]),
+                  "it did not fail for the right reason: %s" % r["failures"][:1])),
+             parts=empty_parts, sheets=one_change,
+             sheet_files=dict(sheet_files, **{"sheets_template_ordered.j2": ordered_sheet + "  # added\n"}))
+    scenario("the sheet corrections: an ordered template that loses a member is not pushed",
+             lambda r: first(
+                 (not calls(r, "git.createCommit") and not created(r, sheet_branch), "it was pushed"),
+                 (any("loses a member" in failure for failure in r["failures"]), "it did not fail for the right reason: %s" % r["failures"][:1])),
+             parts=empty_parts, sheets=one_change,
+             sheet_files=dict(sheet_files, **{"sheets_template_ordered.j2": ordered_sheet.replace(
+                 "        - %s\n" % generator.cascade_blocks(ordered_sheet.split("\n"))[
+                     max(generator.cascade_blocks(ordered_sheet.split("\n")), key=lambda name: len(
+                         generator.cascade_blocks(ordered_sheet.split("\n"))[name][2]))][2][0][0], "", 1)}))
+    ordered_ready = turned(built["ready"])
+    scenario("additions: the template written in the rules' order is pushed in place of the one built here",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (ordered_ready in blob_texts(r) and built["ready"] not in blob_texts(r),
+                  "it did not push the template in the rules' order in place of the one it built")),
+             files={"ready_template_ordered.j2": ordered_ready})
+    scenario("additions: an ordered template that holds another line is not pushed",
+             lambda r: first(
+                 (not pushed(r, branches["ready"]) and not created(r, branches["ready"]), "it was pushed"),
+                 (any("nothing moved but the order" in failure for failure in r["failures"]),
+                  "it did not fail for the right reason: %s" % r["failures"][:1]),
+                 (len(created(r, branches["to_verify"])) == 1, "the other one was not opened")),
+             files={"ready_template_ordered.j2": ordered_ready + "  # added\n"})
     scenario("the sheet corrections: a catalogue that is empty is not pushed, and nothing is opened",
              lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
                              (not calls(r, "pulls.create"), "a pull request was opened"),
@@ -2031,7 +2750,7 @@ ADDITION_MUTATIONS = [
     ("refuse an image flag that is no flag", "typeof sheet[field] === 'boolean'", "true"),
     ("refuse a field no sheet has", "ADDITION_SHEET_FIELDS.includes(field) &&", ""),
     ("refuse an empty sheet", "Object.keys(sheet).length > 0 &&", ""),
-    ("refuse a sheet on a typed item", "'id,name,provider,sheet'", "'id,name,provider,sheet', 'id,name,provider,sheet,usage'"),
+    ("refuse a sheet on a typed item", "(Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))", "false"),
     ("write the sheet a catalogue states", "if (Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, field)) block.push",
      "if (false) block.push"),
     ("write a Live API model in the mode of a session", "realtime: { mode: 'realtime', group: 'LLM' },", ""),
@@ -2052,12 +2771,55 @@ ADDITION_MUTATIONS = [
     ("refuse two items of one name", "|| names.has(name)", ""),
     ("refuse a provider this does not read", "!Object.hasOwn(ADDITION_PROVIDERS, provider)",
      "!(provider in ADDITION_PROVIDERS)"),
-    ("keep a ready addition to a provider whose API states its free tier", "if (kind === 'ready' && spec.free === undefined)",
+    ("keep a ready addition to a provider whose API states its free tier or whose row says it is paid",
+     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped'))",
      "if (false)"),
-    ("keep a ready addition active", "if (kind === 'ready' && anchor.commented)", "if (false)"),
+    ("keep a ready addition active",
+     "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable'))", "if (false)"),
+    ("keep an uncallable addition commented out",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';",
+     "const lead = anchor.commented || Object.hasOwn(item, 'paid') ? '  # ' : '  ';"),
+    ("keep a paid addition commented out",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';"),
+    ("keep an uncallable addition out of every cascade",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {",
+     "if (!anchor.commented && !Object.hasOwn(item, 'paid')) {"),
+    ("keep a paid addition out of every cascade",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {"),
+    ("keep an uncallable addition to the ready pull request", "(kind !== 'ready' || !Object.keys(item).every(", "(false || !Object.keys(item).every("),
+    ("keep an uncallable addition to its usage and its reason", "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key))", "false"),
+    ("refuse an uncallable reason that is no plain line", "!(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))", "false"),
+    ("refuse the re-activation of an entry this run did not write", "!ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])", "false"),
+    ("take the re-activated entry out of the file", "if (!deleted.has(index)) out.push(line);", "out.push(line);"),
+    ("keep a re-activated model to the ready pull request", "item.reactivate !== true || kind !== 'ready'", "item.reactivate !== true"),
+    ("keep a re-activated model to its usage",
+     "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key))", "false"),
+    ("keep a re-activation to the model of its entry", "entry.commented && entry.name === name && entry.fields.model === prefix + id",
+     "entry.commented && entry.name === name"),
+    ("write the reason of an uncallable model in the comment above its entry", "if (Object.hasOwn(item, 'uncallable')) note =", "if (false) note ="),
+    ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
+    ("refuse a paid reason that is no plain line", "!(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))", "false"),
+    ("refuse a paid reason with a brace in it", "(?!.*[{}])", ""),
+    ("refuse a paid reason of over a thousand characters", "{0,998}", "{0,99998}"),
+    ("write the reason of a paid model in the comment above its entry", "if (Object.hasOwn(item, 'paid')) note =", "if (false) note ="),
     ("ask an id of such a provider for its suffix, where it has one", "spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)", "false"),
-    ("refuse an item of another shape",
-     "!['id,name,provider', 'id,name,provider,usage', 'id,name,provider,sheet'].includes(Object.keys(item).sort().join(','))", "false"),
+    ("refuse an item with a key more", "!Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key))", "false"),
+    ("refuse an item with a key less", "!['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key))", "false"),
+    ("refuse limits that are no limits", "if (Object.hasOwn(item, 'limits') && !limitsFit(item.limits)) return", "if (false) return"),
+    ("refuse a limit of thirteen digits", "limits[field] <= 999999999999", "true"),
+    ("refuse a limit of zero", "limits[field] >= 1 &&", ""),
+    ("refuse a limit that is no whole number", "Number.isInteger(limits[field]) &&", ""),
+    ("refuse a field no page states", "ADDITION_LIMIT_FIELDS.includes(field) &&", ""),
+    ("refuse empty limits", "Object.keys(limits).length > 0 &&", ""),
+    ("write the limits a page states", "if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push", "if (false) block.push"),
+    ("keep the mark of a model no ranking measures to the ready pull request", "(item.unmeasured !== true || kind !== 'ready')",
+     "(item.unmeasured !== true)"),
+    ("refuse a mark that is not true", "(item.unmeasured !== true || kind !== 'ready')", "(kind !== 'ready')"),
+    ("say a ready model's row is read, with no level set", "Object.assign(cells, ADDITION_READY_CELLS);", ""),
+    ("say a model no ranking measures is not measured",
+     "if (unmeasured) Object.assign(cells, { Indice: ADDITION_UNMEASURED, Délai: ADDITION_UNMEASURED, Raison: ADDITION_UNMEASURED_REASON });", ""),
     ("refuse a usage the template has no mode for", "!Object.hasOwn(ADDITION_USAGES, item.usage)", "false"),
     ("write the mode of a typed entry", "if (usage) block.push(`${lead}    mode: ${usage.mode}`);", ""),
     ("write a typed entry in the group of its usage", "spec.group ?? (usage ? usage.group : 'LLM')", "spec.group ?? 'LLM'"),
@@ -2080,8 +2842,10 @@ ADDITION_MUTATIONS = [
     ("refuse a cascade with an else branch", r"if (/^\{%-?\s*(else|elif)\b.*%\}$/.test(line)) return -1;", ""),
     ("give an embedding no slot", "chat: 'flash-lite', speech: 'tts'", "chat: 'flash-lite', embeddings: 'flash-lite', speech: 'tts'"),
     ("give Aion Labs' text models the slot of their own router", "if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;", ""),
-    ("write a slot only for an active entry", "if (!anchor.commented) {\n      const refusal", "if (true) {\n      const refusal"),
-    ("refuse an id already an entry", "if (known.has(prefix + id))", "if (false)"),
+    ("write a slot only for an active entry",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {\n      const refusal",
+     "if (true) {\n      const refusal"),
+    ("refuse an id already an entry", "if (old === null && known.has(prefix + id))", "if (false)"),
     ("refuse an id set aside by drift-ignore", "if (ignored.has(`${provider}/${id}`))", "if (false)"),
     ("model an entry on a credential", "!ADDITION_CREDENTIAL.test(credential)", "false"),
     ("model a keyless gateway's entry on a plain marker", "!ADDITION_MARKER.test(key)", "false"),
@@ -2135,7 +2899,7 @@ ADDITION_MUTATIONS = [
      "[[template, content], [catalog, handedCatalog], [scores, handedScores],",
      "[[template, content], [catalog, handedCatalog],"),
     ("commit the rows an addition's slots call for with its template",
-     "[routingDocument, companions.routing], [composeCheck, companions.compose]]", "]"),
+     "[routingDocument, orderedRouting], [composeCheck, companions.compose]]", "]"),
     ("commit the catalogue and the figures of the deletions with their template",
      "[[template, content], [catalog, catalogText], [scores, scoresText],", "[[template, content],"),
     ("commit the figures of the deletions with their template",
@@ -2144,7 +2908,8 @@ ADDITION_MUTATIONS = [
     ("commit the rows the deletions took out of the two files", "[scores, scoresText], ...companionFiles]",
      "[scores, scoresText]]"),
     ("refuse a file of rows that is not the base's with rows of deleted entries taken out",
-     "const flaw = companionProblem(path, await templateAt(base, path), handedText, gone);", "const flaw = null;"),
+     "const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone);",
+     "const flaw = null;"),
     ("read the figures each proposal is handed with", "fs.readFileSync(`${folder}/${kind}_scores.json`, 'utf8')", "''"),
     ("refuse figures that are not JSON", "JSON.parse(text);", "{};"),
     ("refuse figures that are not an object", "parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)",
@@ -2172,6 +2937,21 @@ ADDITION_MUTATIONS = [
      "if (!draft || error.status !== 422 || !/draft/i.test(error.message)) throw error;", "throw error;"),
     ("rewrite a body only when it changed", "if (existing.title !== title || !same(existing.body, body)) {", "if (true) {"),
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
+    ("post the comment of a model to verify", "await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
+    ("rewrite a comment of a model only when its text changed", "} else if (found.body !== text) {", "} else {"),
+    ("find the comments of the workflow's own bots only", "bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? '')", "DECISION_MARKER.test(comment.body ?? '')"),
+    ("close the comment of a model that is no longer to verify", "if (state === 'decision' && !wanted.has(", "if (false && !wanted.has("),
+    ("refuse a decision of a person who may not decide", "DECIDERS.includes(verified.by) &&", ""),
+    ("refuse a decision with a day that is no day", "&& isDay(verified.on) &&", "&&"),
+    ("refuse an item set aside that carries more than the mark", "Object.keys(item).length === 4 &&", ""),
+    ("refuse a model both kept and set aside", "if (Object.hasOwn(item, 'verified') && Object.hasOwn(item, 'dropped')) return false;", ""),
+    ("keep a decided addition in the ready pull request", "(kind !== 'ready' || Object.hasOwn(item, 'paid'))", "false"),
+    ("write the note that says who verified a model", "if (Object.hasOwn(item, 'verified')) note =", "if (false) note ="),
+    ("write the line that sets a model aside as the script does", "-- set aside by a person on ${item.dropped.on}", "-- set aside on ${item.dropped.on}"),
+    ("need no free tier to write a model a person decided", " && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return", ") return"),
+    ("refuse a decided item the gate did not attest", "if (!said || said.action !== choice", "if (said.action !== choice"),
+    ("refuse a decision attested for the other choice", "said.action !== choice ||", ""),
+    ("refuse a decision attested on another day", "said.on !== stated.on ||", ""),
     ("leave a pull request a person is working on", "if (foreign && existing)", "if (false)"),
     ("close only when every catalogue the kind draws on was read", "|| !part.complete ||", "||"),
     ("close only on a trusted report", "!part.complete || process.env.ISSUE_OUTCOME !== 'success'", "!part.complete"),
@@ -2181,7 +2961,7 @@ ADDITION_MUTATIONS = [
     ("refuse proposals of another shape", "typeof part.complete !== 'boolean' ||", ""),
     ("open the deletions ready for review", "{ title, body, existing, draft: false }", "{ title, body, existing, draft: true }"),
     ("push the deletions only when the template is the base with lines deleted",
-     "const problem = templateProblem(Buffer.from(original.content, 'base64').toString('utf8'), content.toString('utf8'));",
+     "const problem = ordered.problem || templateProblem(baseTemplate, ordered.rebuilt);",
      "const problem = null;"),
     ("leave the deletions of a person's branch alone", "core.setFailed(`${branch} holds ${foreign}, so neither",
      "if (false) core.setFailed(`${branch} holds ${foreign}, so neither"),
@@ -2213,8 +2993,20 @@ ADDITION_MUTATIONS = [
     ("keep the title of the sheet pull request", "{ title: SHEETS_TITLE,", "{ title: 'x',"),
     ("refuse a body GitHub would refuse for the sheet pull request", "if (body.length > 65000) {\n    core.setFailed(`The body proposed for ${sheetBranch}",
      "if (false) {\n    core.setFailed(`The body proposed for ${sheetBranch}"),
-    ("keep a branch whose days alone differ", "kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text",
-     "built.text"),
+    ("keep a branch whose days alone differ",
+     "kept !== null && onlyDaysDiffer(kept, { text: orderedText, notes: built.notes }) ? kept : orderedText", "orderedText"),
+    ("push the template in the rules' order in place of the one built here",
+     "const content = kept !== null && onlyDaysDiffer(kept, { text: orderedText, notes: built.notes }) ? kept : orderedText;",
+     "const content = kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text;"),
+    ("refuse an ordered template of the additions that holds another line",
+     "if (moved.problem || moved.rebuilt !== built.text) {", "if (false) {"),
+    ("refuse an ordered template of the sheet corrections that holds another line",
+     "if (moved.problem || moved.rebuilt !== content) {", "if (false) {"),
+    ("refuse an ordered routing document of the additions that holds another row",
+     "if (movedRows.problem || movedRows.rebuilt !== companions.routing) {", "if (false) {"),
+    ("push the order of the deletions only when nothing but the order moved",
+     "const ordered = orderProblem(baseTemplate, content.toString('utf8'), true);",
+     "const ordered = { rebuilt: content.toString('utf8') };"),
     ("keep only where the days alone differ", "keptLines.length === builtLines.length && keptLines.every(", "true || ("),
     ("tell a proposal's day from a line of the base", "(notes.has(index) &&", "(true &&"),
 ]
@@ -2270,7 +3062,7 @@ SCHEDULES = ["17 3 * * *", "17 5 * * *", "17 7 * * *"]
 # filters nothing the real API would filter for the script ("event", "created"), so that the filters
 # the script applies itself are what is tested.
 ACTIONS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 async function play(scenario) {
@@ -2814,10 +3606,556 @@ def run_attempts_selftest():
     return 0
 
 
+# ---------------------------------------------------------------------------------------------------
+# The gate's additions guard, held to the builder it reads back
+# ---------------------------------------------------------------------------------------------------
+# The pull request of the ready additions merges itself when the gate's "additions guard" finds that the head is main
+# with lines put in, each of a shape the builder writes. The gate cannot load the builder, so it carries its own tables
+# (the labels of the providers, the cells of a row, the modes) and its own reading of an entry. Two things keep them
+# true: the tables are compared with the builder's here, and the guard is played on what the builder writes, which it
+# must accept, and on what the builder writes for a model to verify, whose comment says "not verified", which it must
+# refuse. This is the one place the two are ever run against each other.
+
+ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END additions guard"
+ADDITIONS_GUARD_CAP = 5
+
+ADDITIONS_GUARD_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING };')();
+const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_ROW_CELLS, ADD_MODES };')();
+const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
+const tables = [];
+if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.label), guard.ADD_LABELS)) tables.push('the labels of the providers');
+const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDITION_REASON, ...Object.values(builder.ADDITION_READY_CELLS),
+  builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON, builder.ADDITION_VERIFIED_BILLING];
+if (!same(cells, guard.ADD_ROW_CELLS)) tables.push('the cells of a row of the routing document');
+const modes = Object.fromEntries(Object.values(builder.ADDITION_USAGES).map((each) => [each.mode, each.group]));
+if (JSON.stringify(Object.entries(modes).sort()) !== JSON.stringify(Object.entries(guard.ADD_MODES).sort())) tables.push('the modes and their groups');
+const out = input.cases.map((c) => {
+  const built = builder.additionsTemplate(c.base, c.date, c.kind, c.items);
+  if (built.problem) return { skipped: built.problem };
+  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind);
+  if (companions.problem) return { skipped: companions.problem };
+  const found = guard.additionsProblem(c.base, built.text, input.cap);
+  const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length };
+  if (!found.problem) {
+    if (companions.routing !== input.routing) result.routing = guard.additionsCompanionProblem('docs/ROUTING.md', input.routing, companions.routing, found);
+    if (companions.compose !== input.compose) result.compose = guard.additionsCompanionProblem('.github/scripts/check_compose_template.py', input.compose, companions.compose, found);
+  }
+  return result;
+});
+process.stdout.write(JSON.stringify({ tables, out }));
+"""
+
+
+def load_additions_guard():
+    """The gate's block, after checking that the gate asks it of the template on the merge base and the head and of each
+    file beside it, and refuses on a problem."""
+    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
+    if script.count(ADDITIONS_GUARD_BEGIN) != 1 or script.count(ADDITIONS_GUARD_END) != 1:
+        raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END))
+    for pattern, what in (
+            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds\);",
+             "put the head of the additions back in the base's order before it reads it"),
+            (r"const found = additionsProblem\(baseTemplate, ordered\.rebuilt, "
+             r"Number\(process\.env\.ADDITIONS_MAX_ENTRIES\)\);\s*if \(found\.problem\) \{",
+             "ask the additions guard of the template on the merge base and the head put back in its order, with the cap"),
+            (r"const problem = additionsCompanionProblem\(each\.filename, baseText, headText, found\);",
+             "ask the additions guard of each file beside the template, on the merge base and the head put back in its order")):
+        if not re.search(pattern, script):
+            raise SystemExit("the gate does not %s" % what)
+    return script.split(ADDITIONS_GUARD_BEGIN, 1)[1].split(ADDITIONS_GUARD_END, 1)[0]
+
+
+def additions_guard_wrong(guard=None, builder=None):
+    """([(scenario, what went wrong)], how many were played): the tables of the guard against the builder's, the guard
+    on the entries the builder writes for models that are ready (accepted, a template and each file beside it), and
+    on those it writes for models to verify (refused)."""
+    guard = load_additions_guard() if guard is None else guard
+    builder = load_builder() if builder is None else builder
+    real, _, cases = additions_cases()
+    miniature = drift_selftest_module().ADDITIONS_TEMPLATE
+    played = []
+    for name, base, date, kind, items, expected in cases:
+        # The miniature template has providers in no data group the real table gives them: only the real file, and the
+        # files a run wrote entries in, say what the guard must accept.
+        if expected is not None or base == miniature or name.startswith("miniature"):
+            continue
+        for start in range(0, len(items), ADDITIONS_GUARD_CAP):
+            played.append(("%s (items %d to %d)" % (name, start + 1, min(start + ADDITIONS_GUARD_CAP, len(items))),
+                           base, date, kind, items[start:start + ADDITIONS_GUARD_CAP]))
+    routing, compose = companion_bases()
+    answer = node(ADDITIONS_GUARD_HARNESS, {
+        "guard": guard, "builder": builder, "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
+        "cases": [{"base": base, "date": date, "kind": kind, "items": items} for _, base, date, kind, items in played]})
+    wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
+    ready = refused = 0
+    for (name, _base, _date, kind, _items), got in zip(played, answer["out"]):
+        if "skipped" in got:
+            continue
+        if kind == "ready":
+            ready += 1
+            for where in ("template", "routing", "compose"):
+                if got.get(where):
+                    wrong.append((name, "the gate refuses what the builder writes for a ready model (%s): %s" % (where, got[where])))
+        elif got["template"] is not None:
+            refused += 1
+    # A model to verify of a provider whose page states its free tier (Cloudflare's) is written under the same
+    # comment as a ready one, which no guard can tell apart: the branch does, and the gate takes only the ready one's.
+    if refused == 0:
+        wrong.append(("the models to verify", "the gate accepts everything the builder writes for models to verify, so it refuses nothing of their shape"))
+    if ready == 0:
+        wrong.append(("the ready models", "no scenario of ready models was played, so the guard is held to nothing"))
+    return wrong, len(played)
+
+
+# What breaks in the guard, one at a time: (what it stops doing, its text, its replacement).
+ADDITIONS_GUARD_BREAKS = (
+    ("hold its labels to the builder's", "'OVHcloud', 'Requesty',", "'Requesty',"),
+    ("hold its row cells to the builder's", "'non mesuré',", "'non mesuré!',"),
+    ("hold its modes to the builder's", "audio_speech: 'TTS',", "audio_speech: 'TTS2',"),
+    ("accept the comment of a free model", "const ADD_NOTE_FREE = /^  # Proposed by", "const ADD_NOTE_FREE = /^  # Proposd by"),
+    ("accept a slot at the tail of a cascade", "if (heading < 0 || !ADD_CASCADE.test(before[heading])) return 'a slot is written outside the members of a cascade';",
+     "return 'a slot is refused';"),
+    ("accept the entry a model of a keyless gateway is", "if (header ? anchor.fields.Authorization !== '' : anchor.fields.Authorization !== undefined) return",
+     "if (true) return"),
+)
+
+
+def run_additions_guard_selftest():
+    guard = load_additions_guard()
+    wrong, played = additions_guard_wrong(guard)
+    if wrong:
+        print("selftest: the additions guard fails its own scenarios before anything is broken:")
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        return 1
+    failures = 0
+    for label, old, new in ADDITIONS_GUARD_BREAKS:
+        if guard.count(old) != 1:
+            print("selftest: the text of the additions guard that should %s has moved: %r" % (label, old))
+            failures += 1
+            continue
+        broken, _ = additions_guard_wrong(guard.replace(old, new))
+        if broken:
+            print("selftest: ok -- some scenario notices an additions guard that stops to %s: %s" % (label, broken[0][0]))
+        else:
+            print("selftest: FAILED -- no scenario notices an additions guard that stops to %s" % label)
+            failures += 1
+    return 1 if failures else 0
+
+# ---------------------------------------------------------------------------------------------------
+# The decisions a person takes by reacting to the comment of a model of the pull request to verify
+# ---------------------------------------------------------------------------------------------------
+
+DECISIONS_STEP = "Read the decisions a person took by reacting to a comment"
+DECISIONS_BEGIN, DECISIONS_END = "// BEGIN decisions", "// END decisions"
+COMMENTS_BEGIN, COMMENTS_END = "// BEGIN decision comments", "// END decision comments"
+MAIN_TEMPLATE = "model_list:\n  - model_name: old\n"
+BOX_PROVIDER, BOX_ID = "gemini", "gemini-9-pro"
+OTHER_ID = "gemini-9-flash"
+
+COMMENT_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const make = new Function('DECIDERS', 'github', 'owner', 'repo', 'process', input.block + '\nreturn decisionComment;');
+const decisionComment = make(['tigerblue77'], null, 'o', 'r', { env: {} });
+process.stdout.write(JSON.stringify(input.cases.map(([provider, id, active]) => decisionComment(provider, id, active))));
+"""
+
+
+@functools.lru_cache(maxsize=None)
+def decision_comment_block():
+    script = step_document()[1]["with"]["script"]
+    if script.count(COMMENTS_BEGIN) != 1 or script.count(COMMENTS_END) != 1:
+        raise SystemExit("the step's script must hold the markers %r and %r once each" % (COMMENTS_BEGIN, COMMENTS_END))
+    return script.split(COMMENTS_BEGIN, 1)[1].split(COMMENTS_END, 1)[0]
+
+
+def decision_comment_functions():
+    """A function (provider, id, active) -> the text of the comment the step posts, as the step's own code writes it."""
+    cache = {}
+
+    def comment(provider, identifier, active=True):
+        key = (provider, identifier, active)
+        if key not in cache:
+            cache[key] = node(COMMENT_HARNESS, {"block": decision_comment_block(), "cases": [list(key)]})[0]
+        return cache[key]
+    return comment
+
+
+# Plays the step of the gate that reads the decisions against a made-up GitHub: the pull request to verify with its comments
+# and their reactions, and the branch of the ready one with its commits and its template.
+DECISIONS_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+async function play(scenario) {
+  const run = new AsyncFunction('github', 'context', 'core', 'process', 'require', input.script);
+  const calls = [];
+  const warnings = [];
+  const outputs = {};
+  const record = (name, args) => calls.push({ name, args });
+  const fail = (message, status) => Object.assign(new Error(message), { status });
+  const github = { paginate: async (method, args) => (await method(args)).data, rest: {
+    pulls: {
+      list: async (args) => {
+        record('pulls.list', args);
+        if (scenario.broken === 'pulls') throw fail('made-up failure', 500);
+        const branch = args.head.split(':')[1];
+        return { data: (scenario.pulls ?? []).filter((pull) => pull.head === branch) };
+      },
+    },
+    issues: {
+      listComments: async (args) => {
+        record('issues.listComments', args);
+        return { data: (scenario.comments ?? []).map((comment) => Object.assign({ updated_at: '2026-11-29T03:19:00Z' }, comment)) };
+      },
+    },
+    reactions: {
+      listForIssueComment: async (args) => {
+        record('reactions.listForIssueComment', args);
+        return { data: (scenario.reactions ?? {})[String(args.comment_id)] ?? [] };
+      },
+    },
+    git: {
+      getRef: async (args) => {
+        record('git.getRef', args);
+        const ref = (scenario.refs ?? {})[args.ref.replace(/^heads\//, '')];
+        if (!ref) throw fail('Not Found', 404);
+        return { data: { object: { sha: ref.sha } } };
+      },
+    },
+    repos: {
+      compareCommitsWithBasehead: async (args) => {
+        record('repos.compare', args);
+        const ref = Object.values(scenario.refs ?? {}).find((each) => each.sha === args.basehead.split('...')[1]);
+        const commits = (ref?.commits ?? []).map((each) => ({ commit: { author: { name: each.author } }, parents: each.parents }));
+        return { data: { commits, total_commits: commits.length + (ref?.hidden ?? 0) } };
+      },
+      getContent: async (args) => {
+        record('repos.getContent', args);
+        const ref = Object.values(scenario.refs ?? {}).find((each) => each.sha === args.ref);
+        const text = args.ref === 'main' ? scenario.main : ref?.text;
+        if (text === undefined) throw fail('no file at ' + args.ref, 404);
+        return { data: { type: 'file', encoding: 'base64', content: Buffer.from(text).toString('base64') } };
+      },
+    },
+  } };
+  const core = {
+    notice: () => {},
+    warning: (message) => warnings.push(String(message)),
+    setFailed: (message) => warnings.push('FAILED ' + String(message)),
+    setOutput: (name, value) => { outputs[name] = value; },
+  };
+  const context = { repo: { owner: 'o', repo: 'r' }, runId: 4 };
+  let crashed = null;
+  try {
+    await run(github, context, core, { env: scenario.env }, require);
+  } catch (error) {
+    crashed = String(error && error.stack || error);
+  }
+  return { calls, warnings, outputs, crashed };
+}
+
+(async () => {
+  const out = [];
+  for (const scenario of input.scenarios) out.push(await play(scenario));
+  process.stdout.write(JSON.stringify(out));
+})();
+"""
+
+
+def decisions_script():
+    step = named_step("gate", DECISIONS_STEP)[1]
+    script = step["with"]["script"]
+    if script.count(DECISIONS_BEGIN) != 1 or script.count(DECISIONS_END) != 1:
+        raise SystemExit("the step %r must hold the markers %r and %r once each" % (DECISIONS_STEP, DECISIONS_BEGIN, DECISIONS_END))
+    return step, script
+
+
+def decisions_env():
+    step, _ = decisions_script()
+    return {key: str(value) for key, value in step["env"].items() if "${{" not in str(value)}
+
+
+def decisions_scenarios():
+    """[(name, scenario, check)] for the decisions step."""
+    env = decisions_env()
+    verify_branch, ready_branch = env["ADDITIONS_TO_VERIFY_BRANCH"], env["ADDITIONS_BRANCH"]
+    comment_text = decision_comment_functions()
+    out = []
+    bot = "github-actions[bot]"
+    edited = "2026-11-29T03:19:00Z"
+    later, earlier = "2026-11-30T09:00:00Z", "2026-11-29T01:00:00Z"
+
+    def pull(number=8, branch=verify_branch):
+        return {"number": number, "head": branch}
+
+    def comment(identifier, full, login=bot, text=None, active=True, updated=edited):
+        provider, model = full.split("/", 1)
+        return {"id": identifier, "user": {"login": login}, "updated_at": updated,
+                "body": comment_text(provider, model, active) if text is None else text}
+
+    def react(login, content, when=later):
+        return {"user": {"login": login}, "content": content, "created_at": when}
+
+    def case(name, check, comments=None, reactions=None, refs=None, main=MAIN_TEMPLATE, pulls=None, **extra):
+        scenario = {"env": dict(env), "refs": refs or {}, "main": main, "pulls": [pull()] if pulls is None else pulls,
+                    "comments": comments or [], "reactions": reactions or {}}
+        scenario.update(extra)
+        out.append((name, scenario, check))
+
+    def decided(result):
+        return json.loads(result["outputs"]["decisions"])
+
+    def first(*checks):
+        return next((why for ok, why in checks if not ok), None)
+
+    def nothing(result):
+        data = decided(result)
+        return data["decisions"] == [] and data["notes"] == []
+
+    full = "%s/%s" % (BOX_PROVIDER, BOX_ID)
+    mine = comment(10, full)
+    wanted = dict(provider=BOX_PROVIDER, id=BOX_ID, by="tigerblue77", on="2026-11-30")
+    case("no pull request and no branch: nothing is decided",
+         lambda r: first((nothing(r), "something was decided: %s" % r["outputs"]), (not r["crashed"], r["crashed"])), pulls=[])
+    case("a comment nobody reacted to decides nothing",
+         lambda r: first((nothing(r), "something was decided")), comments=[mine])
+    case("a thumbs up of the maintainer on the workflow's comment keeps the model, on the day of the reaction",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **wanted)], "decided %s" % r["outputs"]),
+                         (decided(r)["notes"] == [], "a note")),
+         comments=[mine], reactions={"10": [react("tigerblue77", "+1")]})
+    case("a thumbs down sets the model aside",
+         lambda r: first((decided(r)["decisions"] == [dict(action="drop", **wanted)], "decided %s" % r["outputs"])),
+         comments=[mine], reactions={"10": [react("tigerblue77", "-1")]})
+    case("both reactions of the maintainer decide nothing, and say so",
+         lambda r: first((decided(r)["decisions"] == [], "decided"),
+                         (decided(r)["notes"] == [dict(provider=BOX_PROVIDER, id=BOX_ID, code="both")], "notes %s" % r["outputs"])),
+         comments=[mine], reactions={"10": [react("tigerblue77", "+1"), react("tigerblue77", "-1", "2026-11-30T10:00:00Z")]})
+    case("the reactions of anybody else decide nothing, and are no reason to say anything",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[mine], reactions={"10": [react("mallory", "+1"), react("mallory", "-1"), react("tigerblue77-bis", "+1")]})
+    case("a reaction of somebody else beside the maintainer's is not counted against it",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **wanted)], "decided %s" % r["outputs"]),
+                         (decided(r)["notes"] == [], "a note")),
+         comments=[mine], reactions={"10": [react("mallory", "-1"), react("tigerblue77", "+1")]})
+    case("a reaction posted before the comment was last edited is not counted",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[mine], reactions={"10": [react("tigerblue77", "+1", earlier)]})
+    case("a reaction of another kind decides nothing",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[mine], reactions={"10": [react("tigerblue77", "heart"), react("tigerblue77", "eyes"), react("tigerblue77", "rocket")]})
+    case("a comment somebody else wrote is not read, whatever it says and whoever reacted, and its reactions are not even asked",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"]),
+                         (not any(call["name"] == "reactions.listForIssueComment" for call in r["calls"]), "the reactions of a stranger's comment were read")),
+         comments=[comment(10, full, login="mallory")], reactions={"10": [react("tigerblue77", "+1")]})
+    case("the App's bot is the workflow's when its slug is given, and a stranger's bot name is not",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **wanted)], "decided %s" % r["outputs"])),
+         comments=[comment(10, full, login="drift-app[bot]"), comment(11, "gemini/%s" % OTHER_ID, login="other-app[bot]")],
+         reactions={"10": [react("tigerblue77", "+1")], "11": [react("tigerblue77", "+1")]}, env=dict(env, APP_SLUG="drift-app"))
+    case("with no App slug, the App's bot is nobody's",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[comment(10, full, login="drift-app[bot]")], reactions={"10": [react("tigerblue77", "+1")]})
+    case("a comment that no longer asks, because the model is decided, is not read",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         comments=[comment(10, full, active=False)], reactions={"10": [react("tigerblue77", "+1")]})
+    for label, text in (("with the marker after another line", "hello\n" + comment_text(BOX_PROVIDER, BOX_ID, True)),
+                        ("with a marker of a model spelt oddly", "<!-- LiteLLM-model-drift-decision: gemini/a//b -->\nx\n"),
+                        ("with a marker of a provider in capitals", "<!-- LiteLLM-model-drift-decision: Gemini/x -->\nx\n"),
+                        ("with no marker", "👍 keep it\n"), ("with no body", None)):
+        case("a comment %s is no comment of the workflow's" % label, lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+             comments=[comment(10, full, text=text) if text is not None else {"id": 10, "user": {"login": bot}, "body": None, "updated_at": edited}],
+             reactions={"10": [react("tigerblue77", "+1")]})
+    case("two models are decided by their own comments",
+         lambda r: first((sorted(entry["id"] for entry in decided(r)["decisions"]) == sorted([BOX_ID, OTHER_ID]), "decided %s" % r["outputs"]),
+                         ({entry["id"]: entry["action"] for entry in decided(r)["decisions"]} == {BOX_ID: "keep", OTHER_ID: "drop"}, "the wrong choices")),
+         comments=[mine, comment(11, "gemini/%s" % OTHER_ID)], reactions={"10": [react("tigerblue77", "+1")], "11": [react("tigerblue77", "-1")]})
+    case("the comments are read from the pull request of the branch to verify and from no other",
+         lambda r: first((nothing(r), "decided"), (all(call["args"]["head"].endswith(":" + verify_branch)
+                                                       for call in r["calls"] if call["name"] == "pulls.list"), "another branch")),
+         pulls=[pull(9, "claude/another")], comments=[mine], reactions={"10": [react("tigerblue77", "+1")]})
+
+    # What the branch of the ready pull request already says is carried on, when the Actions bot wrote all of it.
+    kept_line = "  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-pro."
+    set_aside = "  # drift-ignore: groq/vendor/fast-9 -- set aside by a person on 2026-11-27"
+    branch_text = MAIN_TEMPLATE + "\n" + kept_line + "\n  - model_name: x\n\n" + set_aside + "\n"
+    bots = [{"author": bot, "parents": ["p"]}]
+
+    def branch(text=branch_text, commits=bots, hidden=0):
+        return {ready_branch: {"sha": "ready-sha", "text": text, "commits": commits, "hidden": hidden}}
+
+    carried = [dict(action="keep", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-28"),
+               dict(action="drop", provider="groq", id="vendor/fast-9", by="tigerblue77", on="2026-11-27")]
+    case("a decision written on the branch of the ready pull request by the bot is carried on",
+         lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])), refs=branch(), pulls=[])
+    case("a merge commit of the branch is the bot's too",
+         lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])),
+         refs=branch(commits=bots + [{"author": "somebody", "parents": ["a", "b"]}]), pulls=[])
+    case("nothing is carried from a branch with a commit of a person",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         refs=branch(commits=bots + [{"author": "somebody", "parents": ["p"]}]), pulls=[])
+    case("nothing is carried from a branch with more commits than the comparison lists",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(hidden=1), pulls=[])
+    case("a line of the branch that main has too is no decision of this branch",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), main=branch_text, pulls=[])
+    case("a note of somebody who may not decide, or an id that is no id, is not carried",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), pulls=[],
+         refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by mallory on 2026-11-28: gemini/gemini-9-pro.\n"
+                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a//b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
+                     "  # drift-ignore: groq/a//b -- set aside by a person on 2026-11-27\n"
+                     "  # drift-ignore: groq/x -- not free\n  # Verified by tigerblue77 on 2026-11-28: gemini/y. \n"))
+    case("a reaction overrides what the branch carried for the same model",
+         lambda r: first((decided(r)["decisions"][0] == dict(action="drop", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-30"),
+                          "decided %s" % r["outputs"])),
+         refs=branch(), comments=[mine], reactions={"10": [react("tigerblue77", "-1")]})
+    case("a failing API decides nothing, and says so, without failing the gate",
+         lambda r: first((nothing(r), "decided"), (any("could not be read" in warning for warning in r["warnings"]), "no warning"),
+                         (not any(warning.startswith("FAILED") for warning in r["warnings"]), "the step failed")),
+         comments=[mine], reactions={"10": [react("tigerblue77", "+1")]}, broken="pulls")
+    case("a failing API decides nothing even of what the branch carried",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), broken="pulls")
+    many = [comment(1000 + number, "gemini/m%d" % number) for number in range(80)]
+    case("at most fifty decisions are handed over",
+         lambda r: first((len(decided(r)["decisions"]) == 50, "decided %d" % len(decided(r)["decisions"]))),
+         comments=many, reactions={str(1000 + number): [react("tigerblue77", "+1")] for number in range(80)})
+    return out
+
+
+def play_decisions(script, cases):
+    return node(DECISIONS_HARNESS, {"script": script, "scenarios": [scenario for _, scenario, _ in cases]})
+
+
+def decisions_wrong(script=None):
+    cases = decisions_scenarios()
+    script = decisions_script()[1].split(DECISIONS_BEGIN, 1)[1].split(DECISIONS_END, 1)[0] if script is None else script
+    wrong = []
+    for (name, _, check), result in zip(cases, play_decisions(script, cases)):
+        why = check(result)
+        if why:
+            wrong.append((name, why))
+    return wrong, len(cases)
+
+
+def decisions_wiring_problem():
+    """Why the decisions the gate reads would not reach, or not come from, where they should, or None: the step's branches
+    and the App's slug are the workflow's own, the gate holds only reads, the job that writes and the script take what the gate
+    hands over, and the list of those who may decide is the same on the three sides."""
+    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    step, script = decisions_script()
+    env = {key: str(value) for key, value in step["env"].items()}
+    publish_env = document["jobs"]["publish"]["env"]
+    gate = document["jobs"]["gate"]
+    for key in ("ADDITIONS_BRANCH", "ADDITIONS_TO_VERIFY_BRANCH"):
+        if env.get(key) != publish_env.get(key):
+            return "the decisions step's %s (%r) is not the publish job's (%r)" % (key, env.get(key), publish_env.get(key))
+    if env.get("APP_SLUG") != "${{ vars.MODEL_DRIFT_APP_SLUG }}":
+        return "the decisions step does not read the App's slug, so it would not know the App's bot for the workflow's"
+    publish = named_step("publish", STEP)[1]
+    if publish["env"].get("APP_SLUG") != "${{ vars.MODEL_DRIFT_APP_SLUG }}":
+        return "the step that posts the comments does not know the App's slug, so it would not find the App's own"
+    if (ROOT / ".github" / "workflows" / "LiteLLM_model_drift_body_edits.yml").exists():
+        return "a workflow that records who edits a body is left, which nothing reads any more"
+    for permission in ("actions", "contents", "pull-requests"):
+        if gate["permissions"].get(permission) != "read":
+            return "the gate holds no read of %s, which the decisions step needs" % permission
+    if any(str(value) != "read" for value in gate["permissions"].values()):
+        return "the gate holds more than a read"
+    if gate["outputs"].get("decisions") != "${{ steps.decisions.outputs.decisions }}":
+        return "the gate does not hand over what the decisions step wrote"
+    if "${{ needs.gate.outputs.decisions }}" not in json.dumps(publish["env"]):
+        return "the step that writes the pull requests does not read the decisions the gate attested"
+    read_env = next(each for each in document["jobs"]["read"]["steps"] if each.get("id") == "drift")["env"]
+    if read_env.get("DRIFT_DECISIONS") != "${{ needs.gate.outputs.decisions }}":
+        return "the script is not handed what the gate attested"
+    drift = drift_module()
+    builder = load_builder()
+    if list(drift.DECIDERS) != ["tigerblue77"] or "const DECIDERS = ['tigerblue77'];" not in script or \
+            "const DECIDERS = ['tigerblue77'];" not in builder:
+        return "the list of those who may decide is not the same in the script, the gate and the job that writes"
+    if script.count("DECIDERS = ['tigerblue77']") != 1:
+        return "the gate holds the list of those who may decide more than once"
+    return None
+
+
+DECISION_MUTATIONS = [
+    ("read the comments of the workflow's own bots only", "bots.includes(comment.user?.login) ? MARKER", "true ? MARKER"),
+    ("know the App's bot", "[`${process.env.APP_SLUG}[bot]`] : []", "[] : []"),
+    ("read the marker at the start of a comment", "const MARKER = /^<!--", "const MARKER = /<!--"),
+    ("read a comment whose marker names a model spelt as one", "|| !ID.test(marker[2])) continue;", ") continue;"),
+    ("read only the comment that still asks", "LiteLLM-model-drift-decision: ([a-z]", "LiteLLM-model-drift-(?:decision|decided): ([a-z]"),
+    ("count only the reactions of those who may decide", "DECIDERS.includes(reaction.user?.login) &&", ""),
+    ("count only the reactions posted after the comment's last edit", "reaction.created_at >= comment.updated_at", "true"),
+    ("count nothing when both reactions are there", "if (up && down) notes.push", "if (false) notes.push"),
+    ("keep on a thumbs up and drop on a thumbs down", "action: up ? 'keep' : 'drop'", "action: 'keep'"),
+    ("take the author and the day of the reaction", "by: reaction.user.login, on: reaction.created_at.slice(0, 10)", "by: DECIDERS[0], on: '2026-01-01'"),
+    ("read a pull request of the branch to verify", "head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`", "head: `${owner}:${process.env.ADDITIONS_BRANCH}`"),
+    ("not ask the reactions of a comment it does not read", "const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;",
+     "const marker = MARKER.exec(comment.body ?? ''); if (marker && !bots.includes(comment.user?.login)) { await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id }); continue; }"),
+    ("carry on only what the bot wrote", "comparison.commits.every((commit) => commit.commit.author?.name === 'github-actions[bot]' || commit.parents.length > 1)",
+     "true"),
+    ("carry on only a branch whose commits were all read", "comparison.total_commits === comparison.commits.length &&", ""),
+    ("carry on only a line the branch adds", "if (old.has(line)) continue;", ""),
+    ("carry on only a note of those who may decide", "if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {", "if (found && ID.test(found[4])) {"),
+    ("carry on only an id that is spelt like one", "if (found && ID.test(found[2])) decisions.set", "if (found) decisions.set"),
+    ("hand over at most fifty decisions", "decisions.values()].slice(0, LIMIT)", "decisions.values()]"),
+    ("decide nothing when the reading fails", "decisions.clear();", ""),
+]
+
+
+def run_decisions_selftest():
+    wrong, count = decisions_wrong()
+    if wrong:
+        print("the decisions step fails its own scenarios before anything is broken:")
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        return 1
+    problem = decisions_wiring_problem()
+    if problem:
+        print("selftest: the wiring of the decisions is wrong before anything is broken: %s" % problem)
+        return 1
+    script = decisions_script()[1].split(DECISIONS_BEGIN, 1)[1].split(DECISIONS_END, 1)[0]
+    failures = 0
+    for label, old, new in DECISION_MUTATIONS:
+        if script.count(old) != 1:
+            failures += 1
+            print("selftest: the text of the decisions step that should %s has moved: %r" % (label, old[:80]))
+            continue
+        try:
+            noticed = bool(decisions_wrong(script.replace(old, new, 1))[0])
+        except SystemExit as error:
+            failures += 1
+            print("selftest: breaking the decisions step that should %s left a script that does not run: %s" % (label, str(error)[:200]))
+            continue
+        if noticed:
+            print("selftest: ok -- some scenario notices a decisions step that stops: %s" % label)
+        else:
+            failures += 1
+            print("selftest: FAILED -- no scenario notices a decisions step that stops: %s" % label)
+    if failures:
+        return 1
+    print("check_drift_publish_guard selftest: the decisions step as expected on %d scenario(s), %d broken guard(s) of it noticed."
+          % (count, len(DECISION_MUTATIONS)))
+    return 0
+
+
+def harness_reads():
+    """The harnesses that read their input the way the comment above HARNESS says aborts Node, which a new one
+    copied from an older example brought back more than once."""
+    return ["%s reads its input with readFileSync(0, 'utf8'): read the bytes and decode them, as the comment above "
+            "HARNESS says" % name for name, value in sorted(globals().items())
+            if name.endswith("HARNESS") and isinstance(value, str) and re.search(r"readFileSync\(0,\s*['\"]utf-?8['\"]\)", value)]
+
+
 def main(argv):
+    for problem in harness_reads():
+        print("check_drift_publish_guard: %s" % problem, file=sys.stderr)
+    if harness_reads():
+        return 1
     if argv[1:] == ["--selftest"]:
-        return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest()
-                or run_additions_selftest() or run_attempts_selftest())
+        return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
+                or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest]", file=sys.stderr)
         return 2
@@ -2845,6 +4183,22 @@ def main(argv):
                 print("  %s: %s" % (name, why))
             return 1
         print("Companion guard of %s: %d scenario(s) judged as expected." % (where, played))
+    for where, guard in order_guards():
+        wrong, played = order_guard_wrong(guard)
+        if wrong:
+            print("%d of %d scenario(s) of the order guard of %s went the wrong way:\n" % (len(wrong), played, where))
+            for name, why in wrong:
+                print("  %s: %s" % (name, why))
+            return 1
+        print("Order guard of %s: %d scenario(s) judged as expected." % (where, played))
+    wrong, played = additions_guard_wrong()
+    if wrong:
+        print("%d scenario(s) of the additions guard of %s went the wrong way:\n" % (len(wrong), GATE_WORKFLOW.name))
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        return 1
+    print("Additions guard of %s: %d scenario(s) of what the builder writes judged as expected, its tables the builder's." % (
+        GATE_WORKFLOW.name, played))
     wrong, built = additions_wrong()
     if wrong:
         print("%d scenario(s) of the additions went the wrong way:\n" % len(wrong))
@@ -2861,6 +4215,17 @@ def main(argv):
         return 1
     print("Attempts: %d scenario(s) of the gate and of the issue step as expected, and the gate numbers the "
           "attempts as on.schedule lists them." % played)
+    wrong, played = decisions_wrong()
+    problem = decisions_wiring_problem()
+    if wrong or problem:
+        print("%d scenario(s) of the decisions went the wrong way:\n" % len(wrong))
+        for name, why in wrong:
+            print("  %s: %s" % (name, why))
+        if problem:
+            print("  wiring: %s" % problem)
+        return 1
+    print("Decisions: %d scenario(s) of the step that reads a person's reactions as expected, and its wiring to the gate, "
+          "the script and the job that writes." % played)
     return 0
 
 

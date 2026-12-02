@@ -64,11 +64,11 @@ WHAT IT CHECKS
    gate's, and a copy kept true by a comment is the kind that drifts: a third workflow added to the
    gate would leave the deletion pull request without it, which only shows as a check that is not
    there.
-8. The branch the model-drift workflow makes its deletion pull request on (REMOVALS_BRANCH) and the
-   one of its sheet corrections (SHEETS_BRANCH) are the ones the gate merges, and the `if:` of the
-   gate's job lets a run on each through. The gate merges those pull requests by itself, and a
-   branch named differently on either side would leave one open for ever with every check green,
-   which shows as nothing at all.
+8. The branch the model-drift workflow makes its deletion pull request on (REMOVALS_BRANCH), the
+   one of its sheet corrections (SHEETS_BRANCH) and the one of its ready additions (ADDITIONS_BRANCH)
+   are the ones the gate merges, and the `if:` of the gate's job lets a run on each through. The gate
+   merges those pull requests by itself, and a branch named differently on either side would leave
+   one open for ever with every check green, which shows as nothing at all.
 
 WHAT IT DELIBERATELY DOES NOT CHECK
 -----------------------------------
@@ -125,9 +125,9 @@ NOT_DISPATCHED = {
 # The environment variable, on a step of the gate, whose value is the space-separated FILE names of
 # the workflows that step dispatches on the default branch once the gate has merged (#180).
 DISPATCH_ENV = "WORKFLOW_FILES"
-# The branches of the pull requests the gate merges (the deletions, the sheet corrections), each written
-# where it is made and where it is merged.
-BRANCH_ENVS = ("REMOVALS_BRANCH", "SHEETS_BRANCH")
+# The branches of the pull requests the gate merges (the deletions, the sheet corrections, the ready
+# additions), each written where it is made and where it is merged.
+BRANCH_ENVS = ("REMOVALS_BRANCH", "SHEETS_BRANCH", "ADDITIONS_BRANCH")
 
 
 def triggers(workflow):
@@ -347,12 +347,13 @@ jobs:
   merge:
     name: Merge
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.head_branch == 'removals' || github.event.workflow_run.head_branch == 'sheets'
+    if: github.event.workflow_run.head_branch == 'removals' || github.event.workflow_run.head_branch == 'sheets' || github.event.workflow_run.head_branch == 'additions'
     steps:
       - name: Merge
         env:
           REMOVALS_BRANCH: removals
           SHEETS_BRANCH: sheets
+          ADDITIONS_BRANCH: additions
   recheck:
     name: Recheck
     needs: merge
@@ -365,9 +366,9 @@ jobs:
 
 # The gate as the cases that say nothing of the pull requests it merges want it: no branch, no filter.
 SELFTEST_GATE_PLAIN = SELFTEST_GATE.replace(
-    "    if: github.event.workflow_run.head_branch == 'removals' || github.event.workflow_run.head_branch == 'sheets'\n"
+    "    if: github.event.workflow_run.head_branch == 'removals' || github.event.workflow_run.head_branch == 'sheets' || github.event.workflow_run.head_branch == 'additions'\n"
     "    steps:\n      - name: Merge\n        env:\n          REMOVALS_BRANCH: removals\n"
-    "          SHEETS_BRANCH: sheets\n", "")
+    "          SHEETS_BRANCH: sheets\n          ADDITIONS_BRANCH: additions\n", "")
 
 SELFTEST_NIGHTLY = """
 name: Nightly
@@ -414,6 +415,7 @@ jobs:
     env:
       REMOVALS_BRANCH: removals
       SHEETS_BRANCH: sheets
+      ADDITIONS_BRANCH: additions
     steps:
       - name: Dispatch
         env:
@@ -614,6 +616,20 @@ def selftest_cases():
          selftest_ruleset(*good),
          selftest_workflows(drift=SELFTEST_DRIFT.replace("SHEETS_BRANCH: sheets", "OTHER: sheets")),
          "must give SHEETS_BRANCH one value"),
+        ("a gate that merges another branch of ready additions than the one the drift workflow makes is refused",
+         selftest_ruleset(*good),
+         selftest_workflows(gate=SELFTEST_GATE.replace("ADDITIONS_BRANCH: additions", "ADDITIONS_BRANCH: other"),
+                            drift=SELFTEST_DRIFT),
+         "they must be the same branch"),
+        ("a gate whose job filter does not name the branch of the ready additions is refused",
+         selftest_ruleset(*good),
+         selftest_workflows(gate=SELFTEST_GATE.replace(" || github.event.workflow_run.head_branch == 'additions'", ""),
+                            drift=SELFTEST_DRIFT),
+         "does not name the branch"),
+        ("a drift workflow that names no branch for the ready additions is refused",
+         selftest_ruleset(*good),
+         selftest_workflows(drift=SELFTEST_DRIFT.replace("ADDITIONS_BRANCH: additions", "OTHER: additions")),
+         "must give ADDITIONS_BRANCH one value"),
         ("a drift workflow that names no branch is refused",
          selftest_ruleset(*good),
          selftest_workflows(drift=SELFTEST_DRIFT.replace("REMOVALS_BRANCH: removals",

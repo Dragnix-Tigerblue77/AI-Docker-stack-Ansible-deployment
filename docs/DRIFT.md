@@ -18,11 +18,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [Où va ce que le workflow trouve](#où-va-ce-que-le-workflow-trouve)
 - [Un catalogue illisible : trois tentatives, puis une issue](#un-catalogue-illisible--trois-tentatives-puis-une-issue)
 - [Ce qui se supprime : une pull request qui se fusionne seule](#ce-qui-se-supprime--une-pull-request-qui-se-fusionne-seule)
+- [L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI](#lordre-des-cascades--calculé-écrit-par-la-veille-vérifié-par-la-ci)
 - [Ce qui se décide à la main](#ce-qui-se-décide-à-la-main)
 - [Les retraits annoncés](#les-retraits-annoncés)
 - [Ce qui s'ajoute : deux pull requests](#ce-qui-sajoute--deux-pull-requests)
+- [Trancher un modèle par une réaction](#trancher-un-modèle-par-une-réaction)
 - [Les fiches qui diffèrent du catalogue](#les-fiches-qui-diffèrent-du-catalogue)
 - [Le classement des nouveaux modèles](#le-classement-des-nouveaux-modèles)
+- [La route d'un modèle hors chat](#la-route-dun-modèle-hors-chat)
 - [Les contrats par routeur](#les-contrats-par-routeur)
 - [Réglages et secrets à prévoir](#réglages-et-secrets-à-prévoir)
 - [Les catalogues lus](#les-catalogues-lus)
@@ -48,13 +51,14 @@ flowchart TD
     P --> C["pull request des ajouts à vérifier"]
     P --> D["pull request des fiches"]
     A -. "conditions remplies" .-> M["dependabot-auto-merge.yml fusionne"]
+    B -. "conditions remplies" .-> M
     D -. "conditions remplies" .-> M
 ```
 
 | Ce que le workflow produit | Branche | Qui fusionne |
 | --- | --- | --- |
 | Les suppressions : modèles que leur fournisseur ne liste plus | `claude/LiteLLM-model-drift-removals` | Le workflow de fusion, sous conditions ; sinon une personne |
-| Les ajouts prêts : toutes les informations d'une entrée sont connues | `claude/LiteLLM-model-additions` | Une personne |
+| Les ajouts prêts : toutes les informations d'une entrée sont connues | `claude/LiteLLM-model-additions` | Le workflow de fusion, sous conditions ; sinon une personne |
 | Les ajouts à vérifier : il manque au moins une information | `claude/LiteLLM-model-additions-to-verify` | Une personne, après avoir comblé ce qui manque |
 | Les fiches qui diffèrent du catalogue du fournisseur | `claude/LiteLLM-model-drift-sheets` | Le workflow de fusion, sous conditions ; sinon une personne |
 | Un catalogue illisible après trois tentatives | une issue | Elle se ferme à la première lecture réussie |
@@ -194,6 +198,14 @@ raison d'une autre ligne, un dernier recours). Une pull request qui a cette sect
 personne de quoi relire, et la moitié environ des suppressions n'en laissent aucune. Elles partent,
 elles, sans que personne n'ait rien à faire.
 
+## L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI
+
+Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver des règles, les placements faits à la main restant), l'ordre de chaque cascade et les lignes de la table `head` sont **calculés** par `.github/scripts/generate_cascade_order.py` à partir des contrats par routeur, de leurs `placements` et des chiffres de `docs/catalog_scores.json`, qui porte aussi le chiffre de chaque plancher (`floors`). La CI en refuse tout autre ordre, avec la commande à lancer.
+
+- **Ce que la veille écrit.** Quand une exécution rafraîchit les chiffres dans une pull request (suppressions, ajouts, fiches), elle y écrit aussi l'ordre qu'ils donnent : cascades, table `head` et lignes de `docs/ROUTING.md`, le catalogue étant généré depuis ce gabarit rangé. Si l'ordre ne peut pas être calculé (un placement qui ne tient plus, un membre d'un routeur sans contrat qui n'a pas de placement), l'exécution le dit sur la sortie d'erreur et pousse le gabarit tel quel, que la CI refuse.
+- **Ce que la fusion automatique accepte.** Les pull requests de suppressions et de fiches peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules) sont lus sur le fichier remis dans l'ordre de `main`.
+- **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive.
+
 ## Ce qui se décide à la main
 
 Tout le reste se décide à la main, et c'est voulu : ajouter un modèle est un choix (gratuit ? dans
@@ -242,31 +254,53 @@ le groupe d'accès qui va avec (voir [« Les groupes d'accès »](GATEWAY.md#les
 pas dire le type (un usage qu'elle ne classe pas, une tâche Cloudflare qu'elle ne connaît pas), ou dont le type n'a
 pas de `mode` (un agent, un modèle de musique), reste une ligne du rapport, son entrée s'écrivant alors à la main.
 
-**Les ajouts arrivent en deux pull requests, qu'aucune fusion automatique ne prend.** Le workflow les
+**Les ajouts arrivent en deux pull requests : celle des modèles prêts se fusionne seule, à des conditions strictes, celle des modèles à vérifier reste à une personne.** Le workflow les
 tient à jour comme celle des suppressions (`main` plus un commit du bot Actions, refaite à chaque
 exécution, écrite avec le jeton de l'App quand il y en a une, assignée à tigerblue77), chacune sur sa
-branche, et `dependabot-auto-merge.yml`, qui ne reconnaît que les branches des suppressions et des fiches,
-ne fusionne ni l'une ni l'autre (`check_auto_merge_gate.py` joue les deux branches contre lui). Elles se partagent
+branche, et `dependabot-auto-merge.yml` ne reconnaît que la branche des prêts, la sienne, parmi les deux
+(`check_auto_merge_gate.py` joue les deux branches contre lui). Elles se partagent
 les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur :
 
-- **`claude/LiteLLM-model-additions`, les modèles prêts** : ceux dont l'exécution tient toutes les
-  informations qu'un ajout demande -- une gratuité que l'API du fournisseur dit elle-même (aujourd'hui
-  les modèles `:free` d'OpenRouter à 0 $, les modèles `isFree` de Kilo Gateway et les modèles `availableToFreeTier` de la page des modèles de Vercel AI Gateway) et un chiffre du
-  classement d'Artificial Analysis rapproché de façon sûre : la fin de l'identifiant, sans `:free`,
-  s'écrit à la casse et à la ponctuation près comme le slug ou le nom d'une seule entrée du classement,
-  qui ne porte aucune marque de variante entre parenthèses (« (Reasoning) », « (Xhigh) »...). Un modèle
-  qui n'est pas du chat, qu'aucun classement ne mesure, est prêt quand l'API de son fournisseur dit sa
-  gratuité et que le fichier sert déjà cet usage chez le même fournisseur (une entrée du même `mode`),
-  ce qui montre que LiteLLM a la route sous ce préfixe. Un fournisseur dont la gratuité deviendrait
-  lisible dans son API y arriverait sans que la règle change ;
+- **`claude/LiteLLM-model-additions`, les modèles prêts, qui se fusionnent seuls sous les conditions de l'encadré ci-dessous** : ceux dont l'exécution tient ce qu'un ajout
+  demande, et rien de plus -- une gratuité que le fournisseur dit lui-même, dans son API ou sur sa page
+  (les modèles `:free` d'OpenRouter à 0 $, les modèles `isFree` de Kilo Gateway, les modèles
+  `availableToFreeTier` de la page des modèles de Vercel AI Gateway, les modèles du tableau du plan gratuit
+  (`freeRows`) de la page des limites de Groq, dont la ligne donne aussi les `rpm`, `tpm`, `rpd` et `tpd` que l'entrée écrit, et
+  les modèles dont la page des prix de Z AI dit « Free » en entrée comme en sortie), et, **hors chat**, une
+  route que le fichier sert déjà chez le même fournisseur (une entrée du même `mode`), ce qui montre que
+  LiteLLM la connaît sous ce préfixe, ou que le code de LiteLLM lui-même a un traitement propre pour ce type chez ce
+  fournisseur (voir « La route d'un modèle hors chat » plus bas). Un type de modèle que la passerelle n'a aucun routeur pour
+  (image, vidéo, modération, OCR) n'est plus un obstacle : un modèle gratuit qui s'appelle est pris, que l'un
+  de ses clients s'en serve ou non, et son entrée est écrite avec le `mode` de LiteLLM pour ce type et un
+  groupe nommé pour lui, dans aucune cascade, appelée par son nom (aucune déclaration de plus n'est requise
+  d'un type que `check_compose_template.py` ne juge pas). **Pour le chat, aucun chiffre n'est exigé** : un
+  chiffre d'Artificial Analysis rapproché de façon sûre (la fin de l'identifiant, sans `:free`, s'écrit à la casse et à la
+  ponctuation près comme le slug ou le nom d'une seule entrée du classement, sans marque de variante entre
+  parenthèses) **ou** l'indice de capacités d'Epoch AI (le nom d'une seule entrée de l'indice, une fois ramené aux
+  lettres et aux chiffres, est celui de la fin de l'identifiant) le place, les deux étant lus pour chaque modèle et
+  donnés dans le corps. Sans chiffre sûr de l'un ni de l'autre, le modèle est écrit quand même, **non mesuré**, en queue
+  des membres gratuits de sa cascade, et la ligne de `docs/ROUTING.md` le dit (« non mesuré » dans ses cellules d'indice et de délai). Il ne lui manque
+  alors que de ne rien savoir du tout : ni l'un ni l'autre des deux classements n'a été lu à cette exécution. La route
+  qu'une entrée de plus d'un type demande reste ce que le fichier montre, et le script ne demande pas à LiteLLM si elle existe. Un fournisseur dont la gratuité deviendrait
+  lisible dans son API ou sur sa page y arriverait sans que la règle change. Une page qui ne se lit pas est l'erreur de ce
+  fournisseur, et ses modèles reviennent « à vérifier », jamais « gratuits ». Y vont aussi, **enregistrés comme payants**, les
+  nouveaux modèles d'un fournisseur dont la ligne de `LITELLM_FREE_API_TIER` (dans `check_compose_template.py`) dit
+  que son API n'a pas d'offre gratuite, quand le fichier n'a de lui que des entrées commentées (aujourd'hui Mistral
+  et DeepSeek) : la réponse est connue d'avance, donc l'entrée est écrite directement **commentée**, sous une raison
+  « not routed » qui reprend la raison, la page et le jour de cette ligne, sans cascade, sans ligne de
+  `docs/ROUTING.md` et sans cellule à compléter. Le corps les liste à raison d'une ligne par modèle, sous un titre à
+  part. La ligne est lue par le script en important `check_compose_template.py` à la demande, et le job qui écrit ne
+  reçoit que le texte de la raison, qu'il borne (une ligne d'ASCII imprimable, sans accolade) : il ne peut écrire un
+  modèle payant qu'en commentaire. Le jour où une personne change la ligne du fournisseur pour dire que son API a une
+  offre gratuite, ses nouveaux modèles sont de nouveau proposés comme les autres. Un fournisseur sans ligne, ou dont
+  le fichier a une entrée active, reste proposé « à vérifier » : c'est alors à une personne de répondre ;
 - **`claude/LiteLLM-model-additions-to-verify`, les modèles à vérifier, en brouillon** : tous ceux à qui
-  il manque au moins une de ces informations, quel que soit leur fournisseur -- une gratuité que l'API
-  ne dit pas (tous les fournisseurs autres qu'OpenRouter aujourd'hui), aucun chiffre du classement, un
-  rapprochement approximatif ou ambigu, ou, hors chat, une route que le fichier ne sert encore chez
-  aucune entrée du même fournisseur, ou un type de modèle (image, vidéo, reranking, modération, OCR)
-  pour lequel la passerelle n'a aujourd'hui ni routeur, ni groupe de clés, ni client : son entrée est
-  écrite quand même, avec le `mode` de LiteLLM pour ce type et un groupe nommé pour lui, dans aucune
-  cascade, et la personne la garde ou l'écarte par une ligne `drift-ignore`. Son corps dit, pour chaque
+  il manque au moins une de ces informations, quel que soit leur fournisseur -- une gratuité que ni
+  l'API ni la page du fournisseur ne disent (Gemini, Cerebras, SambaNova, Cloudflare, NVIDIA, OVHcloud, Cent AI,
+  Mistral, DeepSeek, et tout modèle que la page de Groq ou de Z AI ne liste pas), une lecture des deux classements qui a échoué, ou, hors chat, une
+  route que le fichier ne sert encore chez aucune entrée du même fournisseur et que la recherche dans LiteLLM n'a pas tranchée. L'entrée est écrite quand même, avec le `mode`
+  de LiteLLM pour son type, dans aucune cascade s'il n'a pas de routeur, et la personne la garde ou l'écarte par une
+  ligne `drift-ignore`. Son corps dit, pour chaque
   modèle, ce qui manque et comment l'obtenir : la page de tarifs à ouvrir et ce qu'il faut y chercher,
   l'endroit du classement où le chercher, une commande qui lit le modèle dans le catalogue du
   fournisseur sans rien afficher de secret (celles qui demandent une clé se lancent en root sur la
@@ -274,6 +308,42 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   écrire au-dessus de l'entrée, et la ligne `drift-ignore` toute prête si la réponse est non. Là où
   GitHub refuse un brouillon, comme sur un dépôt privé de son plan gratuit, elle est ouverte prête à
   relire, et son corps seul dit d'attendre.
+
+> [!WARNING]
+> **Ce que la fusion automatique des ajouts prêts risque, et ce qui le borne.** Une pull request de modèles prêts qui
+> se fusionne sans que personne la lise branche la passerelle sur un modèle de plus que personne n'a regardé :
+> l'entrée est servie, et, si elle a une place dans une cascade, des requêtes y passent. Ce qui le borne tient à ce que
+> `.github/workflows/dependabot-auto-merge.yml` lit, dans les deux fichiers entiers du modèle de configuration (sur
+> `main` et sur la tête) et jamais dans le corps que le workflow a écrit :
+>
+> - **elle ne fait qu'ajouter** : chaque ligne de `main` est là, dans le même ordre, et rien d'autre que des lignes
+>   d'une forme que le constructeur écrit n'y est ajouté ; une ligne changée ou déplacée la laisse à une personne, et une
+>   ligne retirée aussi, sauf une **réactivation** : le bloc d'une entrée que la veille a elle-même écrite comme « LiteLLM ne
+>   sait pas l'appeler » (sa ligne vide, son commentaire et l'entrée commentée, rien d'autre) s'en va quand la tête écrit à
+>   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; elle compte parmi les cinq, et les
+>   comptes de lignes de GitHub doivent s'accorder avec les deux fichiers entiers ;
+> - **au plus cinq entrées** (`ADDITIONS_MAX_ENTRIES`, les entrées commentées comptent), **toutes d'un fournisseur que le
+>   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
+>   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
+>   caractère (aucun nouveau fournisseur, aucun nouveau crédit, aucune nouvelle adresse) ; son groupe de type est celui
+>   que son `mode` donne, jamais `Claude-Code` ni un autre ; son nom n'est aucun mot du fichier ;
+> - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant ou que
+>   LiteLLM ne sait pas appeler**, et elle peut suivre une entrée active ou commentée du même fournisseur (jamais une
+>   entrée écrite comme inappelable) : elle n'est donc qu'un commentaire, dans aucune cascade, qui ne route rien ;
+> - **ses places de cascade sont en queue, et seulement pour ces entrées** : une place nomme une des nouvelles entrées
+>   actives, une fois, au bout d'une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà ; une place
+>   au milieu d'une cascade, sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
+> - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
+>   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
+>   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
+>   ces deux fichiers ne perdent aucune ligne ;
+> - **son corps n'a pas de section « À relire »**, sa tête contient tout `main`, elle porte un seul commit du bot Actions, et chaque
+>   contrôle du jeu de règles est vert sur le dernier commit, `sign-off` compris ; le catalogue et les scores sont réécrits à
+>   côté comme pour les autres pull requests.
+>
+> Les cellules « à compléter » de `docs/ROUTING.md` et les lignes de `LITELLM_WINDOW_UNPUBLISHED` restent donc à une personne,
+> après la fusion : l'ajout est sûr, il n'est pas fini. La pull request des ajouts à vérifier n'est jamais fusionnée seule : elle est
+> en brouillon, et ses commentaires disent « pas encore vérifié ».
 
 Le commit ajoute chaque entrée après la dernière entrée de son fournisseur et du même usage (la dernière
 active, sinon la dernière commentée ; à défaut d'entrée du même `mode`, la dernière entrée de texte),
@@ -283,7 +353,7 @@ commentée, avec une raison provisoire, chez un fournisseur qui n'a aucune entr�
 active d'un usage qui a un routeur est mise en **queue** de la cascade de ce routeur, sous la condition
 de la clé de son fournisseur, puisqu'une telle entrée est toujours dans une cascade : `Auto-Flash-Lite`,
 le routeur sans plancher, pour le texte (`Auto-Fiction` pour Aion Labs, `Auto-Paid` pour Anthropic), `Auto-TTS`, `Auto-STT`,
-`Auto-Decision` ou `Auto-Extraction` pour la voix, la transcription, les décisions et l'extraction. Une entrée
+`Auto-Decision`, `Auto-Extraction` ou `Auto-Rerank` pour la voix, la transcription, les décisions, l'extraction et le reclassement. Une entrée
 de texte porte la fiche que le catalogue de son fournisseur donne (`model_info.max_input_tokens`,
 `max_output_tokens`, `supports_vision`, et seulement ce qu'il en donne). Pour que chaque contrôle de la pull request
 passe, le commit écrit aussi, à côté du modèle de configuration, la ligne de chaque membre de `Auto-Flash-Lite`,
@@ -298,9 +368,10 @@ son fournisseur (la voix chez Groq, par exemple, `Auto-TTS` n'étant servi que p
 une ligne du rapport, son entrée s'écrivant à la main avec la table `head`. Le corps donne ses chiffres
 et sa place suggérée dans chaque routeur (voir le classement ci-dessous), une suggestion calculée sur un
 classement lui-même en révision, et un modèle que le classement ne mesure pas n'est pas placé par un chiffre : il reste en
-queue de la cascade où l'entrée l'a mis, jamais écarté pour cela. Pour **garder** un modèle, on fusionne, après avoir
-déplacé son nom, dans un commit sur la branche, à la place voulue des cascades, la queue n'étant que la
-place sûre ; pour l'**écarter**, on remplace son entrée par sa ligne `drift-ignore` avant de fusionner.
+queue de la cascade où l'entrée l'a mis, jamais écarté pour cela. Pour **trancher** un modèle, on réagit à son commentaire, sans éditer la branche
+(voir [Trancher un modèle par une réaction](#trancher-un-modèle-par-une-réaction)) ; pour **placer** un
+modèle gardé ailleurs qu'en queue, on déplace son nom, dans un commit sur la branche, à la place voulue des
+cascades, la queue n'étant que la place sûre.
 Un modèle fusionné ou écarté ne revient plus ; fermer sans fusionner ne décide rien, la pull request
 revient le lendemain. Un commit d'une personne fige la branche : tant que sa pull request est ouverte,
 le workflow n'y touche plus, sans échouer ; une fois qu'elle est fermée sans être fusionnée, l'exécution
@@ -313,6 +384,32 @@ classement pour celle des modèles prêts) n'a pas pu être lue. Le job qui écr
 qu'un fournisseur, un identifiant, un nom et, hors chat, un usage, ou, pour un modèle de texte, la fiche que son
 catalogue donne, qu'il valide, et construit lui-même le fichier et les lignes écrites à côté ; il ne pousse que si c'est le texte que le script a construit et relu
 (`check_drift_publish_guard.py` tient les deux au même résultat).
+
+## Trancher un modèle par une réaction
+
+Sur la pull request des ajouts à vérifier, le workflow poste **un commentaire par modèle**, repéré par une première ligne cachée qui porte l'identifiant du modèle. 👍 sur ce commentaire **garde** le modèle, 👎 l'**écarte**. Il n'y a rien d'autre à faire, aucune session à ouvrir ni aucune branche à éditer : l'exécution suivante lit les réactions et écrit le choix.
+
+| Réaction de tigerblue77 | Ce que l'exécution écrit | Où |
+| --- | --- | --- |
+| 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by a person on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| Les deux, ou aucune | Rien : le modèle reste tel quel, et le corps le dit sous « Décisions lues » quand les deux sont là | |
+
+Le choix d'une réaction plutôt que d'une case à cocher tient à l'API : l'API REST de GitHub donne l'auteur d'une réaction (`user.login`), et ne donne pas l'auteur d'une modification du corps d'une pull request (ni la chronologie ni les événements d'une issue n'en portent, et le GraphQL n'est pas disponible depuis une session). Avec une case, il aurait fallu deviner qui l'avait cochée ; avec une réaction, GitHub le dit.
+
+Une réaction, un commentaire : tout ce qui n'est pas le fait de tigerblue77 sur un commentaire du workflow est ignoré.
+
+- Le commentaire doit être du workflow : son auteur est le bot des Actions, ou le bot de la GitHub App quand `MODEL_DRIFT_APP_SLUG` est donné, et sa première ligne est le marqueur. Le commentaire de quelqu'un d'autre qui porterait le même marqueur n'est pas lu, et ses réactions ne sont même pas demandées.
+- La réaction doit être de tigerblue77, de type 👍 ou 👎, et postée **après** la dernière modification du commentaire : une édition du texte par une autre personne, après coup, annule ce qui a été réagi avant.
+- Le workflow réécrit son commentaire plutôt que d'en poster un autre, et seulement quand son texte change ; il ne le réécrit pas à chaque exécution, ce qui ferait tomber les réactions.
+- Le jour d'une décision est celui de la réaction, lu dans les données de GitHub.
+- Ce que la réaction provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
+- La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot. Le commentaire du modèle, lui, est réécrit sous un autre marqueur, que le `gate` ne lit pas, quand le modèle n'est plus à vérifier.
+
+Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseur dont toutes les entrées sont commentées, une route que le fichier ne sert pas) reste à vérifier, et « Décisions lues » en donne la raison.
+
+> [!NOTE]
+> Pour changer qui peut trancher, la liste `DECIDERS` est écrite à trois endroits que `check_drift_publish_guard.py` tient égaux : le script de la veille, l'étape du `gate` et le constructeur du job qui écrit.
 
 ## Les fiches qui diffèrent du catalogue
 
@@ -352,8 +449,10 @@ commit sur la branche. Un commit d'une personne fait attendre la fusion, le text
 commentaire, quand plus aucun écart ne reste, sauf si le catalogue d'un fournisseur dont une entrée déclare une fiche
 n'a pas pu être lu (« rien vu » n'est pas « rien à corriger »), si un écart attend une personne ou si le rapport n'est
 pas fiable ; le commit d'une personne la fige comme les autres. Un `read` compromis lui ferait au pire fusionner,
-sous ce plafond, des valeurs de fiche fausses, et de faux scores dans le catalogue, qui ne pilotent aucun routage : un
-`revert` défait les premières, et les routeurs ne les lisent que pour écarter un membre ou un autre.
+sous ce plafond, des valeurs de fiche fausses, et de faux scores, dont l'ordre des cascades se calcule : ils peuvent
+réordonner les membres d'une cascade, têtes comprises, sans jamais en ajouter, en retirer ni en modifier un. Le
+mainteneur a accepté ce risque le 2026-12-02 plutôt que de relire chaque reclassement ; un `revert` défait l'un et
+l'autre.
 
 ## Le classement des nouveaux modèles
 
@@ -378,7 +477,7 @@ classement, à la casse et à la ponctuation près, au moins quatre caractères 
 une lecture qui échoue est signalée et ne change ni le statut du run, ni ce qui est supprimé. Les réponses simulées du test
 suivent la forme que documente l'API (aucune clé n'était disponible pour en enregistrer une vraie).
 
-**Où chaque modèle est placé, à quel niveau de réflexion et pourquoi** : [`docs/ROUTING.md`](ROUTING.md), écrit à la main. Il dit les
+**Où chaque modèle est placé, à quel niveau de réflexion et pourquoi** : [`docs/ROUTING.md`](ROUTING.md), écrit à la main sauf l'ordre de ses tableaux, que `generate_cascade_order.py` calcule. Il dit les
 règles en mots simples (le niveau de réflexion de chaque entrée, le classement de `Auto-Flash-Lite` par indice moins délai pondéré, la
 règle du quota partagé, les limites gratuites de Google), puis, par routeur, l'ordre de la cascade avec le niveau fixé de
 chaque entrée, et les points ouverts. Seuls l'ordre des membres et les niveaux fixés y sont tenus au gabarit, par
@@ -505,7 +604,7 @@ d'autres routeurs, en sont exemptés.
 | Cerebras | `api.cerebras.ai/public/v1/models` | aucun | rien |
 | SambaNova | `api.sambanova.ai/v1/models` | aucun | rien |
 | ![Gemini][badge-Gemini] Gemini | `generativelanguage.googleapis.com/v1beta/models` | `MODEL_DRIFT_GEMINI_API_KEY` | rien |
-| ![Groq][badge-Groq] Groq | `api.groq.com/openai/v1/models` | `MODEL_DRIFT_GROQ_API_KEY` | rien |
+| ![Groq][badge-Groq] Groq | `api.groq.com/openai/v1/models`, puis la page des limites `console.groq.com/docs/rate-limits` | `MODEL_DRIFT_GROQ_API_KEY` | rien dans l'API ; la page donne le tableau du plan gratuit (`freeRows`, une ligne `[modèle, rpm, rpd, tpm, tpd, ash, asd]`) : un modèle qui y figure est gratuit, avec ses limites. Le HTML de la page porte son contenu dans les morceaux que Next.js envoie au navigateur, et seul le tableau `freeRows` est lu, jamais le texte autour ni le tableau `devRows` du plan Developer |
 | ![Mistral][badge-Mistral] Mistral | `api.mistral.ai/v1/models` | `MODEL_DRIFT_MISTRAL_API_KEY` | rien |
 | ![DeepSeek][badge-DeepSeek] DeepSeek | `api.deepseek.com/models` | `MODEL_DRIFT_DEEPSEEK_API_KEY` | rien |
 | ![Cloudflare][badge-Cloudflare] Cloudflare Workers AI | `api.cloudflare.com/client/v4/accounts/<compte>/ai/models/search` | `MODEL_DRIFT_CLOUDFLARE_API_KEY` et `MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID` | rien |
@@ -513,7 +612,7 @@ d'autres routeurs, en sont exemptés.
 | ![NVIDIA][badge-NVIDIA] NVIDIA | `integrate.api.nvidia.com/v1/models` | aucun | rien |
 | ![OVHcloud][badge-OVHcloud] OVHcloud | `oai.endpoints.kepler.ai.cloud.ovh.net/v1/models` | aucun | un prix par jeton, qui ne dit rien de l'accès sans clé des entrées : rien |
 | ![Requesty][badge-Requesty] Requesty | `router.eu.requesty.ai/v1/models` | aucun | `input_price` et `output_price` à 0 |
-| ![Zai][badge-Zai] Z AI | `api.z.ai/api/paas/v4/models` | `MODEL_DRIFT_ZAI_API_KEY` | rien |
+| ![Zai][badge-Zai] Z AI | `api.z.ai/api/paas/v4/models`, puis la page des prix `docs.z.ai/guides/overview/pricing.md` | `MODEL_DRIFT_ZAI_API_KEY` | rien dans l'API ; la page dit « Free » en entrée et en sortie pour un modèle gratuit, et ce modèle est alors gratuit |
 | ![Cent AI][badge-Cent_AI] Cent AI | `api.cent-ai.dev/v1/models` | `MODEL_DRIFT_CENT_AI_API_KEY` | rien |
 | ![Aion Labs][badge-Aion_Labs] Aion Labs | `api.aionlabs.ai/v1/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue donne un prix à chaque modèle |
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | `ai-gateway.vercel.sh/v1/models`, puis la page des modèles `vercel.com/ai-gateway/models?freeTier=true` | aucun | `availableToFreeTier` sur la page, jamais dans l'API : le HTML de la page porte le catalogue dans le tableau `models` des morceaux que Next.js envoie au navigateur, un objet par modèle (`copyString`, `type`, `availableToFreeTier`), et seuls les objets de ce tableau comptent. Un modèle que la page ne marque plus gratuit est signalé, jamais supprimé ; un identifiant que la page porte et que l'API ne liste pas (une seconde écriture d'un modèle que l'API liste sous un autre nom, un outil de recherche) n'est pas proposé ; une page qui n'a plus cette forme est une erreur du fournisseur |
@@ -589,9 +688,9 @@ alimente le classement ci-dessus, et il est tenu par `read` comme les autres, ja
 
 Le workflow tient les clés des fournisseurs et un jeton qui écrit, et aucun travail ne doit tenir
 ce jeton à côté de code que personne n'a relu (une mise à jour de PyYAML ou de Jinja2, que Dependabot
-fusionne seule, en est). Il se fait donc en **trois travaux** : `gate`, qui décide si la tentative tourne et ne tient ni clé ni jeton qui écrit, puis `read` (les clés, un
+fusionne seule, en est). Il se fait donc en **trois travaux** : `gate`, qui décide si la tentative tourne, lit les réactions d'une personne (voir plus haut) et ne tient ni clé ni jeton qui écrit, puis `read` (les clés, un
 jeton en lecture seule, le script) et `publish` (le jeton qui écrit, aucune clé de fournisseur, aucun
-script du dépôt), reliés par un artefact. Le découpage borne le jeton qui écrit : un `read` compromis peut au pire lui faire ouvrir une
+script du dépôt), reliés par un artefact. Un quatrième, `routes`, installe LiteLLM sans clé ni jeton qui écrit et ne rend qu'un petit fichier que `read` prend pour une donnée (voir « La route d'un modèle hors chat »). Le découpage borne le jeton qui écrit : un `read` compromis peut au pire lui faire ouvrir une
 pull request qui supprime des lignes du fichier, et cette pull request peut se fusionner seule (voir
 plus haut), à des conditions qui bornent les lignes retirées (cinq entrées et deux cents lignes au plus,
 et rien d'autre que des entrées de modèle, leurs places de cascade, des commentaires et des lignes vides),
@@ -600,8 +699,8 @@ ouvrir, pour les fiches, une pull request qui se fusionne seule sous un plafond 
 modèle, que la valeur de lignes de fiche existantes (le catalogue et les scores réécrits à côté, comme pour les
 suppressions), ou les deux pull requests d'ajout, avec des entrées d'une forme fixe,
 calquées sur celles du fichier (une clé et une adresse qu'il a déjà, un identifiant et un nom d'une orthographe
-étroite, des valeurs de fiche qui sont des nombres ou un drapeau) et des lignes d'une forme fixe qui les nomment,
-qu'une personne seule fusionne. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md` et des
+étroite, des valeurs de fiche qui sont des nombres ou un drapeau) et des lignes d'une forme fixe qui les nomment ;
+celle des modèles à vérifier, une personne seule la fusionne, celle des modèles prêts se fusionne seule sous les conditions de l'encadré des ajouts. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md` et des
 contrats les lignes des entrées supprimées, et rien d'autre. Il ne garde pas les clés de PyYAML et de Jinja2, avec qui elles
 partagent `read` : c'est pourquoi elles doivent être dédiées et révocables, comme dit plus haut. L'en-tête du workflow développe le pourquoi. Il ne
 s'exécute que sur `main`, jamais sur une pull request : cela protège d'un lancement fait par erreur
@@ -626,3 +725,67 @@ plus protégée qu'une autre branche.
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
 [badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
 [badge-Zai]: https://img.shields.io/badge/Zai-808080
+
+## La route d'un modèle hors chat
+
+Pour un nouveau modèle qui n'est pas du chat, l'exécution n'a plus à deviner si LiteLLM sait l'appeler chez son
+fournisseur : elle le lui demande, **sans IA**. Un travail à part du workflow, `routes`, installe la dernière
+version de LiteLLM publiée sur PyPI (celle que la passerelle tire, son image n'ayant pas d'étiquette), dans un
+environnement virtuel, et lance `.github/scripts/LiteLLM_dispatch_probe.py` : la sonde appelle la fonction
+publique de LiteLLM de chaque type de modèle avec un modèle du préfixe du fournisseur, toutes les connexions
+refusées, et lit comment son aiguillage répond. Ce travail **ne tient aucun secret** et n'a qu'un jeton en lecture ;
+il remet ses réponses dans un petit fichier JSON, un artefact.
+
+Le travail de lecture, qui tient les clés, **n'installe ni n'exécute jamais LiteLLM** : il télécharge ce fichier et le
+prend pour une donnée venue d'un travail qui a exécuté un paquet que personne n'a relu (une version piégée de LiteLLM
+a déjà existé, avec un fichier `.pth` qui s'exécute au démarrage de l'interpréteur, avant tout code de la sonde, sous le
+même utilisateur : un sous-processus à l'environnement vidé ne protège de rien, un travail à part si). Le script
+valide le fichier en entier et l'ignore en entier sinon : une taille bornée, une version de la forme de celles de
+LiteLLM, seulement les couples (type, préfixe) qu'il a demandés, l'un de trois verdicts, et les deux cas témoins tels
+qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier.
+
+| Type de modèle | Fonction de LiteLLM interrogée |
+| --- | --- |
+| Reclassement (`rerank`) | `litellm.rerank` |
+| Embeddings | `litellm.embedding` |
+| Transcription | `litellm.transcription` |
+| Voix (`speech`) | `litellm.speech` |
+| Image | `litellm.image_generation` |
+| OCR | `litellm.ocr` |
+
+Trois réponses, et une seule fait avancer un modèle :
+
+| Réponse | Ce que LiteLLM a fait | Ce que devient le modèle |
+| --- | --- | --- |
+| **Pris en charge** | le traitement propre au fournisseur est atteint (il échoue sur la connexion fermée) | « route » n'est plus manquante : le modèle est **prêt** si sa gratuité est connue, et le corps de la pull request dit la fonction et la version lues |
+| **Refusé** | LiteLLM écarte le fournisseur avant tout traitement (« Unsupported provider », « does not support audio transcription », « Unmapped LLM provider for this endpoint »...) | le modèle est **écrit commenté**, « not routed », dans la pull request des modèles prêts, après la dernière entrée de son fournisseur et dans aucune cascade, sa raison nommant la fonction, le préfixe et le jour de la lecture (pas la version, qui est dans le rapport) : rien à vérifier, et il n'est pas reproposé à chaque exécution |
+| **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant |
+
+Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
+un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération, la
+vidéo et les sessions en direct n'ont pas de recherche (tous les fournisseurs y passent par le client
+générique) : leur route reste à vérifier.
+
+Deux cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé) accompagnent
+chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages, et **aucune réponse de l'exécution n'est
+prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un modèle
+déjà servi par le fichier chez le même fournisseur garde sa route connue, et `UNCALLABLE_PAIRS` reste la table
+tenue à la main des paires que LiteLLM ne sait pas appeler : elle ne grossit pas avec la recherche, qui refait sa
+réponse à chaque exécution. Le jour où LiteLLM sait appeler la paire, l'exécution la
+réactive d'elle-même (voir plus bas), de sorte qu'une raison écrite ne peut pas rester vraie à tort.
+
+### Les entrées écartées sont relues à chaque exécution
+
+La sonde interroge chaque type pour chaque préfixe à chaque exécution, donc aussi les couples des entrées que le
+fichier porte commentées avec la raison « LiteLLM cannot call it ». Si LiteLLM prend désormais le couple en charge,
+la pull request des modèles prêts **réactive** l'entrée : ses lignes commentées et leur commentaire disparaissent,
+et l'entrée est écrite comme un ajout neuf (même commentaire d'ajout, même mode et même groupe d'accès, et la place en
+queue de la cascade de son routeur quand il en a un). Les gardes sont celles d'un ajout : un fournisseur dont l'API dit
+la gratuité du modèle et dont le catalogue a été lu à cette exécution, un identifiant et un nom qui correspondent à
+l'entrée commentée, et rien de plus que son usage dans l'élément (`reactivate`). Seule l'entrée dont le commentaire
+est exactement celui que l'exécution écrit est réactivée, jamais une ligne commentée à la main. Une paire encore
+refusée, inconnue ou non lue laisse l'entrée telle quelle. Le commentaire n'a donc besoin d'aucune version : il dit
+« `<fonction>` refuses the `<préfixe>` prefix (read `<jour>`) », et la version de LiteLLM lue est dans le rapport et
+dans le corps de la pull request. Les entrées commentées de cette sorte ne servent jamais de modèle à une entrée neuve.
+La gratuité du modèle n'est pas relue à ce moment : elle est celle qu'avait écrite l'ajout, et le retrait d'un modèle
+que son fournisseur ne liste plus reste affaire de la pull request des suppressions.

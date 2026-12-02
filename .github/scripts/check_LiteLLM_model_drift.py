@@ -213,7 +213,7 @@ the last segment of the id where it does not (USAGE_MARKERS: "tts", "whisper", "
 a vendor's segment, "fish-audio/...", says nothing of its models). A model that reads as a chat model is then read
 once more, on its card where the catalogue carries one, for whether it is a specialised one (card_usage): a
 translator, a summariser, a code-apply model, an extractor, an SVG or image-description generator, a voice-agent
-model, a domain or language fine-tune, a retrieval or search-synthesis model (SPECIALISED_USAGES), or a safety
+model, a domain or language fine-tune, a retrieval or search-synthesis model, a tool-call-only model, a detector, a classifier (SPECIALISED_USAGES), or a safety
 classifier, which is "moderation". CLAUDE.md keeps those out of the general cascades, so none of them gets the slot a
 chat model gets: a safety classifier is written in its mode and in no cascade, and the others, which have no mode of
 their own, are report lines with what they are, for a person to add called by name. The card is the description
@@ -742,7 +742,8 @@ bounds for entries of the template, and nothing a reader of those sites could wr
 PROPOSING WHAT IS NEW
 --------------------
 "--proposals DIR" proposes the NEW models, whatever their kind, in two pull requests of their own, which the
-workflow keeps and which only a person merges. They are split by how much the run knows of each model,
+workflow keeps: the ready one merges itself under the "additions guard" of "dependabot-auto-merge.yml", and only a
+person merges the one to verify. They are split by how much the run knows of each model,
 never by its provider. A model of a usage other than chat is written with its "model_info.mode" and the
 access group of that mode, after the provider's last entry of the same mode (its last entry of no mode when
 it has none).
@@ -761,9 +762,9 @@ row. A commented-out entry has no slot.
   * embeddings: addressed by its own name alone, the way the template's embedding entries are, so with no slot.
     Cloudflare's are written through its OpenAI-compatible endpoint, with the "api_base" read from the
     environment, modelled on the entry that already has it;
-  * speech, transcription, decision, extraction: written with their mode and group, and a slot at the tail of
-    Auto-TTS, Auto-STT, Auto-Decision or Auto-Extraction;
-  * image, video, rerank, moderation, ocr: the kinds of model the gateway has no router, no client and no key
+  * speech, transcription, decision, extraction, rerank: written with their mode and group, and a slot at the tail
+    of Auto-TTS, Auto-STT, Auto-Decision, Auto-Extraction or Auto-Rerank;
+  * image, video, moderation, ocr: the kinds of model the gateway has no router, no client and no key
     group for. They are written with LiteLLM's mode for them and a group named for the kind, with no slot, and
     the pull request of the models to verify says the gateway has nothing for that kind yet, so that the person
     keeps it or turns it down by a "drift-ignore" line;
@@ -787,22 +788,32 @@ the same way by the job that writes, carry no date and are read back by "check_r
 (routing_problem). A text model of Groq or Cloudflare is left a report line there: that check requires a length of
 its answer, which is a choice and which no catalogue gives (SHORT_DEFAULT_ANSWER_PROVIDERS).
 
-A model of a usage other than chat has no ranking to be matched to. It is ready when its provider's API
-states its free tier and the file already serves the usage through that provider (route_known: an entry of
+A model of a usage other than chat has no ranking to be matched to. It is ready when its provider's API or
+page states its free tier and the file already serves the usage through that provider (route_known: an entry of
 the mode, active or commented out), which shows LiteLLM has the route under that prefix; any other is to
-verify, whose body says which of the two is missing.
+verify, whose body says which of the two is missing. A kind the gateway has no router for (an image, a moderation
+or an OCR model) is no obstacle: a free model that can be called is taken, whether or not a client uses its
+kind, and is written in its own mode, in no cascade, called by name; check_compose_template.py judges only the
+modes of its routers, so such an entry needs no declaration beside it. Whether LiteLLM has the route is not asked
+of LiteLLM's code: it is what the file already serves.
+
+A chat model needs no figure to be ready. One of the ranking of Artificial Analysis (certain_match) or of
+Epoch AI's capabilities index (epoch_figure: the one entry whose display name, squashed, is the id's last
+segment, squashed) places it, both being read for every model and both shown; with neither, it is written all the
+same, marked "unmeasured" in its item, and goes to the tail of the free members of its router, as CLAUDE.md says of
+a model no ranking measures. A model is held back for it only when neither source was read, since "not measured"
+would then say nothing.
 
 * "ready", ready for review: a model of which the run holds every fact an addition needs -- its free
-  tier, stated by its provider's own API or models page (FREE_CATALOGUES: OpenRouter's ":free", both prices
-  "0", Kilo's "isFree", Requesty's two prices at 0, and "availableToFreeTier" on Vercel's page), and a figure of the
-  ranking matched for certain (certain_match: the last segment of the id, less ":free", and the
-  slug or the name of one entry of the whole ranking and of no other are equal once lower-cased
-  with everything but letters and digits removed, and that entry's name carries no variant marker
-  such as "(Reasoning)"). A provider whose free tier becomes machine-readable is added to
+  tier, stated by its provider's own API or page (FREE_CATALOGUES: OpenRouter's ":free", both prices
+  "0", Kilo's "isFree", Requesty's two prices at 0, "availableToFreeTier" on Vercel's page, the Free plan's "freeRows"
+  of Groq's rate-limits page, whose row also gives the limits the entry carries, and "Free" in both price columns of
+  Z AI's pricing page; FREE_LISTED names the two providers whose page says it model by model), and, for a model that
+  is no chat one, a route the file serves already, or one LiteLLM's own dispatch has a handler of its own for (see
+  LiteLLMLookup; a refusal sets the model aside instead). A provider whose free tier becomes machine-readable is added to
   FREE_CATALOGUES, and nothing else changes;
 * "to_verify", opened as a draft: a model of which at least one of those facts is missing
-  (missing_facts: a free tier the API does not state, a ranking not read, no entry, several, a match
-  by name only or onto a variant, an entry with no figure). Its body says, for each model, which
+  (missing_facts: a free tier neither the API nor a page states, no route that the file or LiteLLM's dispatch shows, or neither ranking read). Its body says, for each model, which
   fact is missing and how to get it: for a free tier, the page to open and what to look for on it
   (FREE_TIER_CHECKS, held to PRICING_PAGES by the selftest), the comment with its date to write above
   the entry, and the "drift-ignore" line that sets the model aside if the answer is no; for the
@@ -1118,6 +1129,8 @@ USAGE_MARKERS = (
     ("translat", "translation"), ("-mt", "translation"), ("summar", "summary"),
     ("morph", "code-apply"), ("-apply", "code-apply"), ("schematron", "extractor"), ("arrow", "svg-or-caption"),
     ("sonar", "search"), ("toast", "search"), ("phonellm", "voice-agent"), ("sea-lion", "domain"),
+    ("toolcall", "tool-calls"), ("tool-call", "tool-calls"), ("gliner", "extractor"), ("-pii", "extractor"),
+    ("detector", "detector"), ("-detect", "detector"),
 )
 CHAT = "chat"
 UNCLASSIFIED = "unclassified"
@@ -1148,10 +1161,146 @@ UNCALLABLE_PAIRS = {
         "the Cohere one for a provider it does not name, and the generic branch of litellm/rerank_api/main.py raises "
         "'Unsupported provider: openrouter' (read 2026-11-29), although OpenRouter has a /api/v1/rerank route"),
 }
+# The call types whose route under a provider's prefix LiteLLM's own dispatch can be asked, each with the function of
+# LiteLLM that dispatches it, which the report names. The question is put by LiteLLM_dispatch_probe.py in a job of the
+# workflow of its own, which holds no key, and its answers reach this script as a file it takes for data: this script
+# never runs LiteLLM and never starts an interpreter that has it. The probe's docstring says how a verdict is made and
+# why a provider LiteLLM serves through its generic client is neither a yes nor a no. A usage that is not here
+# (moderation, whose every provider the generic client serves; video; a live session) has no lookup, and the route of a
+# model of it stays to be verified.
+LITELLM_DISPATCH = {"rerank": "litellm.rerank", "embeddings": "litellm.embedding",
+                    "transcription": "litellm.transcription", "speech": "litellm.speech",
+                    "image": "litellm.image_generation", "ocr": "litellm.ocr"}
+# Two pairs whose answer is known and different, which the probe always asks: a provider LiteLLM routes and one it
+# refuses. A file that does not give both as they are is not taken, whatever else it says.
+LITELLM_CANARIES = {("rerank", "cohere"): "supported", ("rerank", "openrouter"): "unsupported"}
+# What the file of answers may be: a small text, a version of the shape of LiteLLM's releases, and one verdict of three
+# for each pair asked and no other.
+LITELLM_ROUTES_LIMIT = 65536
+LITELLM_VERSION = re.compile(r"[0-9]{1,4}(?:\.[0-9]{1,5}){1,3}(?:\.?(?:post|dev|rc|a|b)[0-9]{1,4})?")
+LITELLM_VERDICTS = ("supported", "unsupported", "unknown")
+# The lookup of this run, set by main() when the run was given the file of answers: None means no lookup was made, and
+# every route stays to be verified.
+ROUTE_LOOKUP = None
+
+
+def litellm_prefix(provider):
+    """The prefix LiteLLM's dispatch sees for this provider's entries: the one "model:" starts with, "openai" for a provider
+    reached through an OpenAI-compatible base."""
+    return litellm_id(provider, "model")[0].split("/")[0]
+
+
+def litellm_pairs():
+    """The [usage, prefix] pairs the probe is asked, the canaries' included: every call type with a lookup under the prefix of
+    every provider this script reads."""
+    prefixes = sorted({litellm_prefix(provider) for provider in PROVIDER_LABELS} | {prefix for _, prefix in LITELLM_CANARIES})
+    return [[usage, prefix] for usage in LITELLM_DISPATCH for prefix in prefixes]
+
+
+class LiteLLMLookup:
+    """What LiteLLM's dispatch says of each (usage, prefix): "supported", "unsupported" or "unknown", from the version of
+    LiteLLM named in "version". A lookup that failed carries "error" instead and answers nothing. It is built by parse() from
+    the file the probe job uploaded, which is data from a job that ran a package nobody here reviewed, and by hand in the
+    selftest, which is why the answers are an argument."""
+
+    def __init__(self, answers, version, error=None):
+        self.answers = dict(answers)
+        self.version = version
+        self.error = error
+
+    @classmethod
+    def parse(cls, text):
+        """The lookup that the text of the probe's file gives, or one with the reason it gave none. Anything that is not
+        exactly what the probe writes is refused whole: a size, a version, a pair or a verdict that is none of what
+        this script asks for."""
+        refused = cls({}, None, "le fichier des réponses de LiteLLM ne se valide pas")
+        if not isinstance(text, str) or len(text.encode("utf-8")) > LITELLM_ROUTES_LIMIT:
+            return refused
+        try:
+            said = json.loads(text)
+        except ValueError:
+            return refused
+        if not isinstance(said, dict) or set(said) != {"version", "canaries", "answers"}:
+            return refused
+        version, answers = said["version"], said["answers"]
+        if not (isinstance(version, str) and LITELLM_VERSION.fullmatch(version) and isinstance(answers, dict)
+                and said["canaries"] is True):
+            return refused
+        pairs = {tuple(pair) for pair in litellm_pairs()}
+        table = {}
+        for key, verdict in answers.items():
+            parts = key.split(" ") if isinstance(key, str) else []
+            if len(parts) != 2 or tuple(parts) not in pairs or verdict not in LITELLM_VERDICTS:
+                return refused
+            table[tuple(parts)] = verdict
+        if any(table.get(pair) != verdict for pair, verdict in LITELLM_CANARIES.items()):
+            return cls({}, version, "LiteLLM %s ne répond plus comme les deux cas témoins du sondage le savent : aucune de "
+                                    "ses réponses n'est prise" % version)
+        return cls(table, version)
+
+    @classmethod
+    def read(cls, path):
+        """parse() of the file at "path", or a lookup that says the file could not be read."""
+        try:
+            with open(path, "rb") as handle:
+                text = handle.read(LITELLM_ROUTES_LIMIT + 1).decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            return cls({}, None, "le fichier des réponses de LiteLLM n'a pas pu être lu")
+        return cls.parse(text)
+
+    def verdict(self, usage, provider):
+        """"supported" or "unsupported" for this usage under this provider, or None where LiteLLM's dispatch does not say:
+        a usage with no lookup, a provider it serves through its generic client, or a lookup that failed."""
+        if self.error or usage not in LITELLM_DISPATCH:
+            return None
+        verdict = self.answers.get((usage, litellm_prefix(provider)))
+        return verdict if verdict in ("supported", "unsupported") else None
+
+
+def litellm_report_line(state):
+    """One line, in French, on what the run read of LiteLLM's dispatch: the version and the call types asked, or why nothing
+    was, which leaves the route of every non-chat model to be verified."""
+    if state.get("error"):
+        return ("Routes de LiteLLM : **non lues** à cette exécution (%s), donc la route de chaque nouveau modèle qui n'est "
+                "pas du chat reste à vérifier." % state["error"])
+    return ("Routes de LiteLLM : lues dans le code de LiteLLM %s, sans IA, pour %s ; les autres types de modèle "
+            "(modération, vidéo, session en direct) n'ont pas de recherche et restent à vérifier."
+            % (state["version"], ", ".join("`%s` (`%s`)" % pair for pair in LITELLM_DISPATCH.items())))
+
+
+def route_lookup(lookup=None):
+    """The lookup a call uses: the one it is given, or this run's."""
+    return ROUTE_LOOKUP if lookup is None else lookup
+
+
+def litellm_verdict(provider, usage, entries, lookup=None):
+    """"supported" or "unsupported" for a NEW model of this usage under this provider where the file does not already
+    serve the usage through it, and LiteLLM's dispatch says; None otherwise, which leaves the route to be verified."""
+    lookup = route_lookup(lookup)
+    if lookup is None or usage not in LITELLM_DISPATCH or route_known(entries, provider, usage):
+        return None
+    return lookup.verdict(usage, provider)
+
+
+def litellm_uncallable(provider, usage, entries, lookup=None, date="1970-01-01"):
+    """The reason written in the comment of the entry of a NEW model LiteLLM's dispatch refuses, in English, on one line of
+    printable ASCII with no brace, or None. It names the function, the prefix and the day, and no version: the run re-asks
+    LiteLLM for it at every run and re-activates the entry the day LiteLLM supports it, so the reason cannot go stale, and the
+    version is in the report."""
+    if litellm_verdict(provider, usage, entries, lookup) != "unsupported":
+        return None
+    return "%s refuses the %s prefix (read %s)" % (LITELLM_DISPATCH[usage], litellm_prefix(provider), date)
+
+
+def litellm_source(lookup, usage):
+    """Where a verdict was read, in French, for the sentences that carry one."""
+    return "`%s` de LiteLLM %s" % (LITELLM_DISPATCH[usage], lookup.version)
+
+
 # The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
 # open, which no cascade can replay, and the template's Live API entries are called by their name. Any other typed
 # usage is one it has none for: its entry says so in the pull request, and nothing routes to it.
-SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime"}
+SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime", "rerank"}
 # A model that takes or gives audio beside text through the chat route (Voxtral, an OpenRouter model whose outputs
 # are text and audio): written like a chat entry, in the group of the text models, and said in the pull request to
 # be of a kind the gateway has no client for.
@@ -1179,6 +1328,9 @@ SPECIALISED_USAGES = {
     "summary": "un modèle de résumé",
     "domain": "un modèle réglé pour un domaine ou une langue",
     "search": "un modèle de recherche ou de synthèse de sources",
+    "tool-calls": "un modèle qui ne renvoie que des appels d'outils, jamais de texte",
+    "detector": "un détecteur (contenu généré, deepfake, ou autre)",
+    "classifier": "un classifieur",
     "specialised": "un modèle que sa fiche dit spécialisé",
 }
 # What a chat model's own card says that makes it a specialised one, read in its description (and, on Vercel AI Gateway,
@@ -1191,7 +1343,16 @@ SPECIALISED_DESCRIPTIONS = tuple((re.compile(pattern), usage) for pattern, usage
     (r"\bsafety (?:model|classifier|classification)\b|\bcontent moderation\b|\bguardrail model\b", "moderation"),
     (r"\btranslation model\b|\bmodel for translation\b|\bmachine translation model\b", "translation"),
     (r"\bappl(?:y|ies|ying) (?:the )?code (?:changes|edits)\b|\bfast[- ]apply\b", "code-apply"),
-    (r"\bextract(?:ing|s|ion of)? structured data\b|\bstructured data extraction\b", "extractor"),
+    (r"\bnever (?:generates?|produces?|returns?) (?:any )?(?:text|content|prose)\b"
+     r"|\bonly (?:returns?|outputs?|emits?) (?:the )?(?:tool|function)[- ]?(?:calls?|invocations?)\b"
+     r"|\b(?:tool|function)[- ]calls? only\b|\bconstrained decoding model\b", "tool-calls"),
+    (r"\bextract(?:ing|s|ion of)? structured data\b|\bstructured data extraction\b"
+     r"|\bpii (?:detection|recognition|extraction|redaction)\b|\b(?:named )?entity (?:recognition|extraction)\b"
+     r"|\bdetects? (?:and (?:masks?|redacts?) )?(?:pii|personally identifiable)\b", "extractor"),
+    (r"\b(?:ai[- ]generated|synthetic|deepfake|fake|manipulated)(?: (?:image|video|audio|text|media|content))? "
+     r"detect(?:or|ion)\b|\bdetectors?\b", "detector"),
+    (r"\b(?:text|document|content|intent|topic|sentiment|toxicity|spam|prompt[- ]injection) classifier\b"
+     r"|\bclassification model\b|\bguard (?:model|rail)s?\b|\bjailbreak (?:detection|classifier)\b", "classifier"),
     (r"\bsvg\b|\b(?:image|video) captioning\b", "svg-or-caption"),
     (r"\bsummari[sz]ation model\b|\bfor (?:abstractive |extractive )?summari[sz]ation\b", "summary"),
     (r"\bwith search grounding\b|\bsearch[- ]grounded (?:answers|model)\b|\bevidence synthesis\b"
@@ -1495,6 +1656,7 @@ ROUTER_PUBLIC_NAMES = {
     "extraction": "Auto-Extraction",
     "fiction": "Auto-Fiction",
     "paid": "Auto-Paid",
+    "rerank": "Auto-Rerank",
 }
 ROUTER_OF_PUBLIC_NAME = {public: router for router, public in ROUTER_PUBLIC_NAMES.items()}
 
@@ -2424,6 +2586,131 @@ def add_vercel_free_page(opener, url, catalogue):
         catalogue["notices"].setdefault(identifier, {"what": "paid"})
 
 
+# Groq's rate-limits page. Like Vercel's, its HTML carries the page in the chunks Next.js streams to the browser, and the
+# text of those holds two arrays of rows, "freeRows" for the Free plan and "devRows" for the Developer plan, each row
+# [model id, requests per minute, requests per day, tokens per minute, tokens per day, audio seconds per hour, audio
+# seconds per day], every cell a string ("30", "14.4K", "4M", "-" for no limit stated). A model of "freeRows" is free,
+# which Groq's own API does not say, and its row is the limits the entries of the file carry. The page's format is not
+# documented: one that holds no such array, or whose rows are not of that shape, is not one this check can read, which
+# is that provider's error and never a model that is no longer free.
+GROQ_FREE_PAGE = "https://console.groq.com/docs/rate-limits"
+GROQ_PAGE_LIMIT = 4_000_000
+GROQ_ROW_COLUMNS = ("rpm", "rpd", "tpm", "tpd")
+GROQ_COUNT = re.compile(r"([0-9]{1,9}(?:\.[0-9]{1,3})?)([KM]?)")
+GROQ_COUNT_LIMIT = 999_999_999_999
+
+
+def groq_count(cell):
+    """A count of the page as a whole number, or None for "-" and for what is no count: "1.2K" is 1200, "4M" is 4000000."""
+    match = GROQ_COUNT.fullmatch(cell.strip()) if isinstance(cell, str) else None
+    if not match:
+        return None
+    count = round(float(match.group(1)) * {"": 1, "K": 1000, "M": 1_000_000}[match.group(2)])
+    return count if 0 < count <= GROQ_COUNT_LIMIT else None
+
+
+def read_groq_page(html):
+    """{id: {"rpm", "rpd", "tpm", "tpd"}} of the models the Free plan's table lists, each limit a whole number or absent
+    where the page states none. Only the "freeRows" array is read, never the text around it, and a repeated model, a row of
+    another shape or a page with no such array is a failed read."""
+    text = ""
+    try:
+        for chunk in VERCEL_CHUNK.findall(html):
+            text += json.loads(chunk)
+    except (ValueError, RecursionError):
+        raise FetchError("the rate-limits page holds a chunk this check does not read") from None
+    start = text.find('"freeRows":[')
+    if start < 0:
+        raise FetchError('the rate-limits page holds no "freeRows" table')
+    try:
+        rows, _ = json.JSONDecoder().raw_decode(text, start + len('"freeRows":'))
+    except (ValueError, RecursionError):
+        raise FetchError('the "freeRows" table of the rate-limits page is not readable') from None
+    free = {}
+    for row in rows if isinstance(rows, list) else []:
+        if not (isinstance(row, list) and len(row) == 7 and all(isinstance(cell, str) for cell in row)
+                and SAFE_MODEL_ID.fullmatch(row[0])):
+            raise FetchError('a row of the "freeRows" table of the rate-limits page is not of the shape this check reads')
+        if row[0] in free:
+            raise FetchError("the rate-limits page repeats a model")
+        free[row[0]] = {key: groq_count(cell) for key, cell in zip(GROQ_ROW_COLUMNS, row[1:5])
+                        if groq_count(cell) is not None}
+    if not free:
+        raise FetchError('the "freeRows" table of the rate-limits page lists no model')
+    return free
+
+
+def add_groq_free_page(opener, url, catalogue):
+    """Read Groq's rate-limits page for the Free plan and add it to the catalogue read from the API: the models it lists
+    are the free ones ("free_listed"), and each carries its limits ("limits"), which a NEW model's entry is written with.
+    The page offers no model of its own (the API is the authority on what is served) and deletes nothing. It is public
+    and no key is sent to it."""
+    raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "text/html"}, GROQ_PAGE_LIMIT)
+    if len(raw) > GROQ_PAGE_LIMIT:
+        raise FetchError("the rate-limits page is too big to read")
+    try:
+        limits = read_groq_page(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise FetchError("the rate-limits page is not text") from None
+    catalogue["free_listed"] = set(limits)
+    catalogue["limits"] = limits
+
+
+CLOUDFLARE_FREE_PAGE = "https://developers.cloudflare.com/workers-ai/platform/pricing/index.md"
+CLOUDFLARE_PAID_NOTE = re.compile(r"Some models require a paid billing method\.([^\n]*)")
+CLOUDFLARE_MODEL = re.compile(r"`(@cf/[A-Za-z0-9][A-Za-z0-9._/-]*)`")
+
+
+def read_cloudflare_paid_models(markdown):
+    """The ids the pricing page names, in its note of prose, as needing a paid billing method. The free allocation is the
+    whole account's ("a total of 10,000 Neurons per day at no charge"), so every other model draws on it; a page that holds
+    neither the sentence of the allocation nor the note, or a note naming nothing, is a failed read and nothing is free."""
+    if "10,000 Neurons per day at no charge" not in markdown:
+        raise FetchError("the pricing page no longer states the free allocation this check reads")
+    note = CLOUDFLARE_PAID_NOTE.search(markdown)
+    paid = set(CLOUDFLARE_MODEL.findall(note.group(1))) if note else set()
+    if not paid:
+        raise FetchError("the pricing page names no model that needs a paid billing method, where this check reads them")
+    return paid
+
+
+def add_cloudflare_free_page(opener, url, catalogue):
+    """Read Cloudflare's pricing page: the free allocation covers the whole account, so a model of the catalogue is free unless
+    the page's note names it as needing a paid billing method ("free_listed" and "priced_listed"). The page offers no model
+    of its own and deletes nothing. It is public and no key is sent to it."""
+    raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "text/markdown"}, FREE_LISTING_LIMIT)
+    if len(raw) > FREE_LISTING_LIMIT:
+        raise FetchError("the pricing page is too big to read")
+    try:
+        paid = read_cloudflare_paid_models(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise FetchError("the pricing page is not text") from None
+    catalogue["priced_listed"] = paid
+    catalogue["free_listed"] = set(catalogue["candidates"]) - paid
+
+
+def add_groq_answer_lengths(opener, catalogue, headers, known):
+    """The longest answer of each NEW free chat model of Groq, which its list omits and the answer for ONE model gives as
+    "max_completion_tokens" (LOOKUPS): added to the limits of the model, so that its entry is written with the length
+    check_compose_template.py requires of a Groq text entry. At most LOOKUP_LIMIT models are asked, one request each, and a
+    model whose answer says no positive whole number keeps none, which leaves its entry to be written by hand: the failure
+    is safe, nothing is made up."""
+    asked = 0
+    for identifier in sorted(catalogue.get("free_listed", ())):
+        if identifier in known or identifier not in catalogue["candidates"] or usage_of_id(identifier) != CHAT:
+            continue
+        if asked >= LOOKUP_LIMIT:
+            break
+        asked += 1
+        try:
+            answer = fetch_json(opener, LOOKUPS["groq"] + urllib.parse.quote(identifier, safe="/"), headers)
+        except FetchError:
+            continue
+        length = answer.get("max_completion_tokens") if isinstance(answer, dict) else None
+        if isinstance(length, int) and not isinstance(length, bool) and 0 < length <= SHEET_COUNT_LIMIT:
+            catalogue.setdefault("limits", {}).setdefault(identifier, {})["max_completion_tokens"] = length
+
+
 # Voyage AI publishes no list of its models: its documentation is the catalogue, as Markdown pages whose tables carry
 # the ids in backticks. The first page tables the lifecycle of every current model of every kind (one table per tab,
 # titled by the kind), the second the text embeddings with the older ones.
@@ -2836,10 +3123,18 @@ INCOMPLETE_CATALOGUES = {
 ACCOUNT_VARIABLES = {"cloudflare": "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID"}
 ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
 FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel"}
+# The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
+# is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
+FREE_LISTED = {"groq", "zai", "cloudflare"}
 # A second source read for a provider, after its catalogue: the page that states which of its models are free, and
 # how it is read into the catalogue. A page that cannot be read is that provider's error, and what the catalogue
 # alone says stands (see run_online).
-FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page)}
+FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page), "groq": (GROQ_FREE_PAGE, add_groq_free_page),
+              "cloudflare": (CLOUDFLARE_FREE_PAGE, add_cloudflare_free_page)}
+# What each of those pages is called in the provider's error, and, for the one that lists models its API omits (Vercel's),
+# the reason an unread page leaves the catalogue incomplete. Groq's lists nothing its API does not: an unread page costs
+# its models their free tier, which is a finding left to verify and never a deletion held back.
+FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page", "cloudflare": "its pricing page"}
 
 # Where each other provider says what is free, which the report links under "to examine": its API
 # does not say, so whoever checks a NEW model is sent to the page that does. Cerebras and Groq are
@@ -3072,11 +3367,17 @@ FREE_MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 def read_free_listing(markdown):
-    """The ids of the models a provider's Markdown pricing page tables as free: a row of a table whose
-    header names a "Model", an "Input" and an "Output" column, with "Free" in both of the last two. The
-    id is the name lowercased, which is how this provider writes it. A page with no such table is not
-    one this check can read, which is that provider's error and never a model gone."""
-    free, tables = set(), 0
+    """The ids of the models a provider's Markdown pricing page tables as free (see read_listing)."""
+    return read_listing(markdown)[0]
+
+
+def read_listing(markdown):
+    """(free, priced): the ids of the models a provider's Markdown pricing page tables as free and as priced. A row of
+    a table whose header names a "Model", an "Input" and an "Output" column is free with "Free" in both of the last two,
+    and priced when it is not free and one of them holds a figure. The id is the name lowercased, which is how this
+    provider writes it. A page with no such table is not one this check can read, which is that provider's error and
+    never a model gone."""
+    free, priced, tables = set(), set(), 0
     columns = None
     for line in markdown.splitlines():
         line = line.strip().lstrip(">").strip()
@@ -3094,11 +3395,15 @@ def read_free_listing(markdown):
             continue
         if max(columns) < len(cells):
             name, price_in, price_out = (cells[column] for column in columns)
-            if price_in.lower() == "free" and price_out.lower() == "free" and FREE_MODEL_NAME.fullmatch(name):
+            if not FREE_MODEL_NAME.fullmatch(name):
+                continue
+            if price_in.lower() == "free" and price_out.lower() == "free":
                 free.add(name.lower())
+            elif any(re.search(r"[0-9]", price) for price in (price_in, price_out)):
+                priced.add(name.lower())
     if not tables:
         raise FetchError("the pricing page holds no table of prices this check reads")
-    return free
+    return free, priced
 
 
 def add_free_listing(opener, url, catalogue):
@@ -3108,10 +3413,12 @@ def add_free_listing(opener, url, catalogue):
     if len(raw) > FREE_LISTING_LIMIT:
         raise FetchError("the pricing page is too big to read")
     try:
-        free = read_free_listing(raw.decode("utf-8"))
+        free, priced = read_listing(raw.decode("utf-8"))
     except UnicodeDecodeError:
         raise FetchError("the pricing page is not text") from None
     catalogue["free_listed"] = free
+    # A model the page prices is a paid one: it is not free, and a NEW one is written commented out as paid.
+    catalogue["priced_listed"] = priced - free
     for identifier in sorted(free):
         if identifier not in catalogue["candidates"]:
             offer(catalogue, identifier, usage=usage_of_id(identifier))
@@ -3175,7 +3482,10 @@ def diff(provider, catalogue, active, commented, ignored):
             continue
         findings.append({"kind": "new", "id": identifier, "label": label,
                          "usage": catalogue.get("usages", {}).get(identifier, CHAT),
-                         "free": provider in FREE_READABLE})
+                         "free": provider in FREE_READABLE or identifier in catalogue.get("free_listed", ()),
+                         "priced": identifier in catalogue.get("priced_listed", ()),
+                         **({"limits": catalogue["limits"][identifier]}
+                            if identifier in catalogue.get("limits", {}) and catalogue["limits"][identifier] else {})})
     return findings
 
 
@@ -3648,11 +3958,14 @@ def run_online(text, environment, opener, today):
                 # all the same: its absence is a NOTICE and deletes nothing. What the API announced stands, and
                 # the unread page is the provider's error.
                 report["status"] = "error"
-                report["error"] = "its models page: " + shown_error(error, environment)
+                report["error"] = FREE_PAGE_NAMES[name] + ": " + shown_error(error, environment)
                 report["error_class"] = error_class(error)
-                catalogue["partial"] = {"reason": (
-                    "its models page, which lists models its API omits, could not be read",
-                    "sa page des modèles, qui liste des modèles que son API omet, n'a pas pu être lue")}
+                if name == "vercel":
+                    catalogue["partial"] = {"reason": (
+                        "its models page, which lists models its API omits, could not be read",
+                        "sa page des modèles, qui liste des modèles que son API omet, n'a pas pu être lue")}
+        if name == "groq" and report["status"] != "error":
+            add_groq_answer_lengths(opener, catalogue, headers, set(active) | set(commented) | set(ignored))
         report["members"] = len(catalogue["members"])
         report["candidates"] = len(catalogue["candidates"])
         report["unsafe"] = catalogue["unsafe"]
@@ -4526,6 +4839,7 @@ def contracts_problems(contracts, template):
         mappings = {}
     for name, mapping in mappings.items():
         mapping_problems(name, mapping, problems)
+    placement_problems(contracts.get("placements"), routers, lists, problems)
     for where, anchor in contract_anchors(routers):
         anchor_problems(anchor, where, problems)
         if isinstance(anchor, dict) and isinstance(anchor.get("entry"), str) and anchor["entry"] not in mappings:
@@ -4542,6 +4856,52 @@ def contracts_problems(contracts, template):
         problems.append('the capabilities index is used ("eci" in a mapping, or an "epoch" anchor) and the file '
                         'declares no "fallback_index" calibration to convert it by')
     return problems
+
+
+PLACEMENT_KEYS = ("entry", "rank", "after", "last", "reason", "source")
+PLACEMENT_PLACES = ("rank", "after", "last")
+
+
+def placement_problems(placements, routers, lists, problems):
+    """The shape of "placements", the places the maintainer gives by hand to members of cascades: under the short id of a
+    router that has a cascade, a list of items, each with an "entry", exactly one place ("rank", a whole number from 1;
+    "after", another entry; "last", true) and a "reason" and a "source" in words. Whether the places can all be held
+    is "generate_cascade_order.py"'s to say, since it needs the cascade. A router with no contract is placed by placements
+    alone, and the generator says which member has none."""
+    if placements is None:
+        return
+    if not isinstance(placements, dict):
+        problems.append('"placements" is not a mapping')
+        return
+    for router, items in placements.items():
+        where = 'the placements of "%s"' % safe_text(router, 40)
+        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+            problems.append('%s are those of no router: the template has no cascade of that name' % where)
+        elif not isinstance(items, list) or not items:
+            problems.append("%s are not a list of placements" % where)
+        else:
+            if router in routers and "derives_from" in routers[router] and any(
+                    isinstance(item, dict) and "rank" in item for item in items):
+                problems.append('%s place by rank a router that derives from another, whose cascade is the other\'s '
+                                "less some members: use after" % where)
+            for number, item in enumerate(items, 1):
+                if not isinstance(item, dict) or not set(item) <= set(PLACEMENT_KEYS) or not isinstance(item.get("entry"), str):
+                    problems.append("%s: item %d is not a mapping of an entry, one place, a reason and a source" % (where, number))
+                    continue
+                places = [key for key in PLACEMENT_PLACES if key in item]
+                if len(places) != 1:
+                    problems.append('%s: "%s" has %d places, and it must have exactly one of %s' % (
+                        where, safe_text(item["entry"], 60), len(places), ", ".join(PLACEMENT_PLACES)))
+                elif "rank" in item and (not isinstance(item["rank"], int) or isinstance(item["rank"], bool) or item["rank"] < 1):
+                    problems.append('%s: the rank of "%s" is not a whole number from 1' % (where, safe_text(item["entry"], 60)))
+                elif "after" in item and (not isinstance(item["after"], str) or item["after"] == item["entry"]):
+                    problems.append('%s: "%s" is placed after something that is not another entry' % (
+                        where, safe_text(item["entry"], 60)))
+                elif "last" in item and item["last"] is not True:
+                    problems.append('%s: "last" of "%s" is not true' % (where, safe_text(item["entry"], 60)))
+                for key in ("reason", "source"):
+                    if not isinstance(item.get(key), str) or not item[key].strip():
+                        problems.append('%s: "%s" has no "%s", in words' % (where, safe_text(item["entry"], 60), key))
 
 
 def fallback_problems(block, problems, name="fallback_index"):
@@ -4759,6 +5119,10 @@ def absent_names(contracts, template):
     for router, contract in contracts["routers"].items():
         found += [(router, name) for name in contract.get("last_resort", {}).get("members", [])
                   if name not in active]
+    placements = contracts.get("placements") if isinstance(contracts.get("placements"), dict) else {}
+    for router, items in placements.items():
+        found += [("placements of %s" % router, item["entry"]) for item in items if isinstance(item, dict)
+                  and isinstance(item.get("entry"), str) and item["entry"] not in active]
     return found
 
 
@@ -4772,7 +5136,7 @@ def offline_contract_notices(text, path):
     if problems or contracts_problems(document, template):
         return []
     return ['Router contracts: "%s" (%s) is no entry of the template any more: a stale mapping, its '
-            "row is to be removed from %s." % (name, "mapping" if where == "models" else "last resort of %s" % where,
+            "row is to be removed from %s." % (name, "mapping" if where == "models" else where if where.startswith("placements") else "last resort of %s" % where,
                                               Path(path).name) for where, name in absent_names(document, template)]
 
 
@@ -4812,7 +5176,8 @@ def router_contracts(text, result, path):
 # sites they come from, so the daily run does, and rewrites the file in each pull request it opens; the check of
 # every pull request then holds the file to its shape (below) and the catalogue to the file. The file is data
 # and nothing else: the figures are numbers, within bounds that no real figure leaves, and each belongs to an
-# entry of the template, so that what a compromised reader could put in it steers nothing and says nothing.
+# entry of the template, so that what a compromised reader could put in it is a wrong figure and nothing else:
+# it can reorder the members of a cascade, whose order is computed from it, and never add, remove or change one.
 SCORES = ROOT / "docs" / "catalog_scores.json"
 SCORE_SOURCES = (
     ("artificial_analysis_read", ("aa_index", "aa_first_answer_seconds")),
@@ -4824,6 +5189,11 @@ SCORE_BOUNDS = {"aa_index": (0, 200), "aa_first_answer_seconds": (0, 3600), "epo
                 "epoch_code_position": (0, 100)}
 SCORE_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 SCORE_TOP = tuple(read for read, _ in SCORE_SOURCES) + ("entries",)
+# The one optional key: the figure of each router's floor, by router, as the sources gave it that day. It is what the
+# order of a cascade is computed against ("generate_cascade_order.py"), the anchors of the floors being models the
+# template does not route and so having no entry of their own. A router that derives from another has none.
+SCORE_FLOORS = "floors"
+SCORE_FLOOR_BOUNDS = (0, 200)
 
 
 def score_figure(value, key):
@@ -4834,13 +5204,31 @@ def score_figure(value, key):
     return round(number, 2) if number is not None and low <= number <= high else None
 
 
+def floors_problems(floors):
+    """Why "floors" is not the figures of the floors of some routers, as a list: an object of short router ids, each with
+    a number within bounds written to two decimals at most."""
+    if not isinstance(floors, dict) or not floors:
+        return ["%s is not an object with a figure for at least one router" % SCORE_FLOORS]
+    problems = []
+    for router, value in floors.items():
+        number = figure(value)
+        if router not in ROUTER_PUBLIC_NAMES:
+            problems.append("%s: %s is no router" % (SCORE_FLOORS, safe_text(router, 40)))
+        elif number is None or not SCORE_FLOOR_BOUNDS[0] <= number <= SCORE_FLOOR_BOUNDS[1]:
+            problems.append("%s: the floor of %s is not a number within %s and %s" % ((SCORE_FLOORS, router) + SCORE_FLOOR_BOUNDS))
+        elif round(number, 2) != value:
+            problems.append("%s: the floor of %s is not written to two decimals at most" % (SCORE_FLOORS, router))
+    return problems
+
+
 def scores_problems(document, names):
     """Why "document" is not a file of figures for the entries "names", as a list: a list of nothing means the shape
     is the one the generator reads. Every figure is a number, every key one of the four, every entry one of the
     template's, every date a real day or none, and a figure of a source that was never read is refused."""
-    if not isinstance(document, dict) or set(document) != set(SCORE_TOP):
-        return ["the file is not an object with exactly the keys %s" % ", ".join(SCORE_TOP)]
-    problems = []
+    if not isinstance(document, dict) or set(document) - {SCORE_FLOORS} != set(SCORE_TOP):
+        return ["the file is not an object with exactly the keys %s, and %s besides if it holds floors"
+                % (", ".join(SCORE_TOP), SCORE_FLOORS)]
+    problems = floors_problems(document.get(SCORE_FLOORS)) if SCORE_FLOORS in document else []
     dates = {}
     for read, _ in SCORE_SOURCES:
         value = document[read]
@@ -4879,6 +5267,8 @@ def render_scores(document):
     SCORE_KEYS, one space of indentation, a newline at the end. A copy that is not exactly this is refused, so that
     the file has one spelling and no room in it."""
     ordered = {read: document[read] for read, _ in SCORE_SOURCES}
+    if SCORE_FLOORS in document:
+        ordered[SCORE_FLOORS] = {router: document[SCORE_FLOORS][router] for router in sorted(document[SCORE_FLOORS])}
     ordered["entries"] = {name: {key: document["entries"][name][key] for key in SCORE_KEYS
                                  if key in document["entries"][name]} for name in sorted(document["entries"])}
     return json.dumps(ordered, indent=1) + "\n"
@@ -4975,8 +5365,41 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today):
                 if key in old and score_figure(old[key], key) == old[key]:
                     fresh[name][key] = old[key]
     document = {source: read[source] for source, _ in SCORE_SOURCES}
+    floors = score_floors(contracts, ranking, epoch, previous)
+    if floors:
+        document[SCORE_FLOORS] = floors
     document["entries"] = {name: figures for name, figures in fresh.items() if figures}
     return document
+
+
+def score_floors(contracts, ranking, epoch, previous):
+    """{router: the figure of its floor} as the sources read now give it, and for a floor they cannot give (a source not
+    read, an anchor that is not in it) what the file held, so that a day with one source down does not lose the floors of the
+    other. The anchors are read as the report reads them (anchor_floor), at two decimals."""
+    mappings = contracts.get("models") if isinstance(contracts, dict) and isinstance(contracts.get("models"), dict) else {}
+    routers = contracts.get("routers") if isinstance(contracts, dict) and isinstance(contracts.get("routers"), dict) else {}
+    held = previous.get(SCORE_FLOORS) if isinstance(previous, dict) and isinstance(previous.get(SCORE_FLOORS), dict) else {}
+    archive = epoch if epoch and epoch.get("status") == "read" else None
+    by_slug, families = ranking_families(ranking["models"]) if (ranking or {}).get("status") == "read" else ({}, {})
+    try:
+        scale = eci_scale(archive, contracts)
+    except Exception:
+        scale = None
+    found = {}
+    for router, contract in routers.items():
+        block = contract.get("intelligence_floor") if isinstance(contract, dict) else None
+        if not isinstance(block, dict) or block.get("none") or "derives_from" in contract:
+            continue
+        value = None
+        try:
+            value, _ = anchor_floor(block["anchor"], mappings, by_slug, families, scale, archive)
+        except Exception:
+            value = None
+        if value is not None and 0 <= value <= SCORE_FLOOR_BOUNDS[1]:
+            found[router] = round(value, 2)
+        elif router in held and floors_problems({router: held[router]}) == []:
+            found[router] = held[router]
+    return found
 
 
 def scores_text(text, contracts, ranking, epoch, previous, today):
@@ -5237,6 +5660,8 @@ def contracts_section(result):
              ["`%s`" % safe_text(name, 60) for name in report["no_record"]]),
             ("Correspondances sans entrée (l'entrée n'est plus au modèle, la ligne est à retirer du fichier des contrats)",
              ["`%s` (%s)" % (safe_text(name, 60), "correspondance" if where == "models"
+                             else "placement de `%s`" % safe_text(where[len("placements of "):], 20)
+                             if where.startswith("placements of ")
                              else "dernier recours de `%s`" % safe_text(where, 20)) for where, name in report["absent"]]),
             ("Noms absents de l'indice de capacités d'Epoch AI (le nom est à corriger dans le fichier des contrats)",
              ["`%s` : `%s`" % (safe_text(entry, 60), safe_text(name, 60)) if entry
@@ -7402,6 +7827,8 @@ def summary_body(result, config_name, link, snippets):
     run = "Exécution du %s" % result["date"]
     out.append(run + (" : %s" % link if link else "") + ".")
     out.append("")
+    if result.get("litellm_routes"):
+        out += [litellm_report_line(result["litellm_routes"]), ""]
 
     if result["unreadable"]:
         out += ["## Fichier illisible", ""]
@@ -7905,7 +8332,7 @@ def render_commit_message(result):
 
 
 # ------------------------------------------------------------------------------------------------
-# Proposing the NEW models: two pull requests, which only a person merges
+# Proposing the NEW models: two pull requests, the ready one merging itself under the gate's guard
 # ------------------------------------------------------------------------------------------------
 # "--proposals DIR" writes what the drift workflow needs to keep two pull requests of additions,
 # split by how much the run knows of each model, never by provider: "ready" for a model of which it
@@ -7932,6 +8359,9 @@ ADDITION_CREDENTIAL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 ADDITION_BASE = re.compile(r"https://[a-z0-9.-]+(?::[0-9]{1,5})?(?:/[A-Za-z0-9._-]+)*/?"
                            r"|http://ovhcloud_relay:8080(?:/[A-Za-z0-9._-]+)*/?")
 ADDITION_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# The reason written in the comment above the entry of a paid model: one line of printable ASCII, with no brace, since
+# the template is Jinja and a comment of it is read as such.
+PAID_REASON = re.compile(r"(?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?")
 # The file as written, read line by line the way the builder of the workflow reads it.
 ADDITION_ENTRY = re.compile(r"  (# )?- model_name: ([^\s#]+)\s*")
 ADDITION_FIELD = re.compile(r"\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:\"([^\"]*)\"|(\S+))\s*")
@@ -8050,7 +8480,7 @@ def addition_entries(lines):
         if not head:
             continue
         commented = head.group(1) is not None
-        entry = {"name": head.group(2), "commented": commented, "fields": {}, "last": index}
+        entry = {"name": head.group(2), "commented": commented, "fields": {}, "last": index, "start": index}
         body = ADDITION_COMMENTED_BODY if commented else ADDITION_ACTIVE_BODY
         at = index + 1
         while at < end and body.match(lines[at]):
@@ -8060,6 +8490,11 @@ def addition_entries(lines):
                                                    else field.group(3))
             entry["last"] = at
             at += 1
+        entry["end"] = entry["last"]
+        # One this run wrote as uncallable is never the model of a new entry: it is commented out, and an addition modelled on it
+        # would follow a commented-out entry.
+        entry["uncallable"] = bool(commented and index >= 2 and lines[index - 2] == ""
+                                   and UNCALLABLE_NOTE.fullmatch(lines[index - 1]))
         # A commented-out entry is followed after the comment block that holds it, so that a run of
         # them and the reason they share stay together.
         while commented and at < end and ADDITION_COMMENT_RUN.match(lines[at]):
@@ -8075,8 +8510,8 @@ def addition_anchor(entries, provider, usage=CHAT):
     chat, the provider's last entry of the same mode, active before commented out; failing that, and for chat,
     its last entry of no mode, then any of its entries, with the same preference. An entry whose "api_base" is
     read from the environment is only the model of an embedding, which a chat model is not written after."""
-    own = [entry for entry in entries
-           if (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider]
+    own = [entry for entry in entries if not entry.get("uncallable")
+           and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider]
     usable = [entry for entry in own if entry["fields"].get("api_base") not in OPENAI_ENV_BASES]
     mode = USAGE_MODES.get(usage)
     if mode:
@@ -8091,17 +8526,59 @@ def addition_anchor(entries, provider, usage=CHAT):
 # which the selftest holds it to): the comment above the entry of such a model cites it.
 FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gateway.kilo.ai/api/v1/models",
                    "requesty": "router.eu.requesty.ai/v1/models",
-                   "vercel": "vercel.com/ai-gateway/models?freeTier=true"}
+                   "vercel": "vercel.com/ai-gateway/models?freeTier=true",
+                   "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
+                   "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/"}
 # Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
 FREE_SUFFIX = {"openrouter": ":free"}
 
 
-def addition_note(kind, date, provider, commented):
+@functools.lru_cache(maxsize=None)
+def free_api_tier_table():
+    """LITELLM_FREE_API_TIER of check_compose_template.py, the one table that says whether a provider's API is free:
+    {the key variable: (free, why, the page and the day read)}. That module imports this one for the sets of keys, so
+    it is imported when a table is wanted, and this module stands in for itself while it loads."""
+    sys.modules.setdefault("check_LiteLLM_model_drift", sys.modules[__name__])
+    if str(Path(__file__).resolve().parent) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import check_compose_template
+    return check_compose_template.LITELLM_FREE_API_TIER
+
+
+def paid_reason(provider, anchor):
+    """Why a new model of "provider" is written as paid, or None: the evidence of its row of LITELLM_FREE_API_TIER, as
+    "why (the page and the day read)", for a provider whose row says its API has no free tier and which the file holds
+    entries of commented out only. A provider with a router of its own for paid models, a keyless one, one with no
+    row and one whose row says free are none of those, and are proposed as ever."""
+    if (anchor is None or not anchor["commented"] or provider in ROUTER_OF_PROVIDER or provider in KEYLESS_GATEWAYS
+            or anchor.get("variable") is None):
+        return None
+    row = free_api_tier_table().get(anchor["variable"])
+    if row is None or row[0]:
+        return None
+    return "%s (%s)" % (row[1], row[2])
+
+
+def priced_reason(provider, finding, date):
+    """Why a NEW model of "provider" is written as paid on its own account, or None: the pricing page of a provider of
+    FREE_LISTED states a price for it, in the page's own table, which is read the day of the run."""
+    if provider not in FREE_LISTED or not finding.get("priced") or finding.get("free"):
+        return None
+    return "%s prices it on its pricing page (%s, %s)" % (PROVIDER_LABELS[provider], FREE_CATALOGUES[provider], date)
+
+
+def addition_note(kind, date, provider, commented, paid=None, uncallable=None, verified=None, identifier=None):
     """The comment written above a proposed entry. A commented-out one says "not routed", which is
-    what the offline rule asks of its reason."""
+    what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does."""
     label = PROVIDER_LABELS[provider]
+    if verified:
+        return "Verified by %s on %s: %s/%s." % (verified["by"], verified["on"], provider, identifier)
+    if uncallable:
+        return "Not routed to: proposed by the drift run on %s, LiteLLM cannot call it: %s." % (date, uncallable)
+    if paid:
+        return "Not routed to: proposed by the drift run on %s, paid: %s." % (date, paid)
     if commented:
         return ("Not routed to: proposed by the drift run on %s, its free tier on %s not "
                 "verified yet." % (date, label))
@@ -8122,9 +8599,10 @@ def addition_model(provider, identifier, usage=CHAT):
 
 def addition_block(kind, date, item, anchor):
     """The lines a proposed entry adds after its anchor: a blank line, its comment, the entry."""
-    lead = "  # " if anchor["commented"] else "  "
+    lead = "  # " if anchor["commented"] or "uncallable" in item or "paid" in item else "  "
     usage = item.get("usage", CHAT)
-    block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"]),
+    block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"], item.get("paid"),
+                                       item.get("uncallable"), item.get("verified"), item["id"]),
              "%s- model_name: %s" % (lead, item["name"]), "%s  model_info:" % lead]
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
@@ -8143,6 +8621,9 @@ def addition_block(kind, date, item, anchor):
             block += keyless_header_lines(lead + "    ")
     else:
         block.append('%s    litellm_credential_name: "%s"' % (lead, anchor["fields"]["litellm_credential_name"]))
+    for field in LIMIT_FIELDS:
+        if field in item.get("limits", {}):
+            block.append("%s    %s: %d" % (lead, field, item["limits"][field]))
     return block
 
 
@@ -8152,18 +8633,19 @@ def addition_block(kind, date, item, anchor):
 # router of their own; a typed one to the router of its mode. Embeddings and the kinds the gateway has no router for are
 # reached by their own name and get no slot.
 ROUTER_OF_USAGE = {CHAT: "flash-lite", "speech": "tts", "transcription": "stt", "decision": "decision",
-                   "extraction": "extraction"}
+                   "extraction": "extraction", "rerank": "rerank"}
 ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
 ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
-                    "extraction": {"cloudflare"}, "fiction": {"aionlabs"}, "paid": {"anthropic"}}
+                    "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
+                    "paid": {"anthropic"}}
 # The condition each provider's members are written under in a cascade, None where the provider needs no key.
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
                    "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge",
-                   "kilo": None, "ovhcloud": None}
+                   "voyageai": "has.Voyage_AI", "kilo": None, "ovhcloud": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
 JINJA_IF_LINE = re.compile(r"\{%-?\s*if\b.*%\}")
@@ -8228,6 +8710,27 @@ def cascade_tail(lines, router):
 SHEET_COUNT_LIMIT = 999_999_999_999
 
 
+# The keys an item of an addition may carry beside its provider, its id and its name.
+ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unmeasured", "uncallable", "reactivate",
+             "verified", "dropped"}
+# Who may decide a model of the pull request to verify by reacting to its comment: the maintainer, and nobody else. The
+# gate job of the workflow reads who reacted; the job that writes holds the same list.
+DECIDERS = ("tigerblue77",)
+# The comment this run writes above an entry it wrote as uncallable, and the only one whose entry it re-activates.
+UNCALLABLE_NOTE = re.compile(r"  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, "
+                             r"LiteLLM cannot call it: [!-~](?:[ -~]*[!-~])?\.")
+# The limits a provider's page states of a model, in the order its entries write them.
+LIMIT_FIELDS = ("rpm", "tpm", "rpd", "tpd", "max_completion_tokens")
+
+
+def addition_limits_fit(limits):
+    """Whether an item's "limits" is what a rate-limits page states of a model: one to four of LIMIT_FIELDS, each a positive
+    whole number of at most twelve digits."""
+    return (isinstance(limits, dict) and bool(limits) and set(limits) <= set(LIMIT_FIELDS)
+            and all(isinstance(value, int) and not isinstance(value, bool) and 0 < value <= SHEET_COUNT_LIMIT
+                    for value in limits.values()))
+
+
 def addition_sheet_fits(sheet):
     """Whether an item's "sheet" is what a catalogue states of a text model: one to three of the fields of a sheet,
     the counts positive whole numbers of at most twelve digits and the image flag a boolean."""
@@ -8239,6 +8742,24 @@ def addition_sheet_fits(sheet):
                 return False
         elif isinstance(value, bool) or not isinstance(value, int) or not 0 < value <= SHEET_COUNT_LIMIT:
             return False
+    return True
+
+
+def addition_decision_fits(item):
+    """Whether the "verified" or "dropped" of an item is what a decision of a person is: "verified" is {by, on}, "by" one
+    of DECIDERS and "on" a day, and "dropped" is {on} alone; the one excludes the other, and a dropped item carries
+    nothing but its provider, id and name, since the only line it writes is the one that sets the model aside."""
+    if "verified" in item and "dropped" in item:
+        return False
+    if "verified" in item:
+        decision = item["verified"]
+        return (isinstance(decision, dict) and set(decision) == {"by", "on"} and decision["by"] in DECIDERS
+                and "uncallable" not in item and "reactivate" not in item
+                and isinstance(decision["on"], str) and bool(ADDITION_DATE.fullmatch(decision["on"])))
+    if "dropped" in item:
+        decision = item["dropped"]
+        return (isinstance(decision, dict) and set(decision) == {"on"} and isinstance(decision["on"], str)
+                and bool(ADDITION_DATE.fullmatch(decision["on"])) and set(item) == {"id", "name", "provider", "dropped"})
     return True
 
 
@@ -8264,11 +8785,31 @@ def build_additions(text, date, kind, items):
     names = set()
     after = {}
     slots = {}
+    deleted = set()
     for item in items:
-        if not isinstance(item, dict) or sorted(item) not in (["id", "name", "provider"],
-                                                                ["id", "name", "provider", "usage"],
-                                                                ["id", "name", "provider", "sheet"]):
-            return None, "an item is not {provider, id, name}, {provider, id, name, usage} or {provider, id, name, sheet}"
+        if not isinstance(item, dict) or not {"id", "name", "provider"} <= set(item) <= ITEM_KEYS or (
+                "sheet" in item and "usage" in item):
+            return None, ("an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the "
+                          "limits of its free plan and the mark that no ranking measures it")
+        if not addition_decision_fits(item):
+            return None, "an item's decision is not one a person of DECIDERS made on a day, nor a dropped item's alone"
+        if ("verified" in item or "dropped" in item) and (kind != "ready" or "paid" in item):
+            return None, "a decided addition goes in the ready pull request, and only there, and is not a paid one"
+        if "paid" in item and not (isinstance(item["paid"], str) and PAID_REASON.fullmatch(item["paid"])):
+            return None, "an item's paid reason is not one plain line"
+        if "paid" in item and kind != "ready":
+            return None, "a paid addition goes in the ready pull request, and only there"
+        if "uncallable" in item and not (isinstance(item["uncallable"], str) and PAID_REASON.fullmatch(item["uncallable"])):
+            return None, "an item's uncallable reason is not one plain line"
+        if "uncallable" in item and (kind != "ready" or set(item) - {"id", "name", "provider", "usage", "uncallable"}):
+            return None, "an uncallable addition goes in the ready pull request, and only there, with no more than its usage"
+        if "reactivate" in item and (item["reactivate"] is not True or kind != "ready"
+                                     or set(item) - {"id", "name", "provider", "usage", "reactivate"}):
+            return None, "a reactivated model goes in the ready pull request, and only there, with no more than its usage"
+        if "limits" in item and not addition_limits_fit(item["limits"]):
+            return None, "an item's limits are not the requests and tokens per minute and per day its provider's page states"
+        if "unmeasured" in item and (item["unmeasured"] is not True or kind != "ready"):
+            return None, "only an item of the ready pull request is marked as measured by no ranking, and by true"
         if "sheet" in item and not addition_sheet_fits(item["sheet"]):
             return None, "an item's sheet is not a context window, a longest answer or an image flag its catalogue states"
         provider, identifier, name = item["provider"], item["id"], item["name"]
@@ -8277,7 +8818,8 @@ def build_additions(text, date, kind, items):
             return None, "an item names no provider this reads"
         if "usage" in item and not (isinstance(usage, str) and usage in USAGE_MODES):
             return None, "an item's usage is none the template has a mode for"
-        if kind == "ready" and provider not in FREE_CATALOGUES:
+        if kind == "ready" and provider not in FREE_CATALOGUES and "paid" not in item and "uncallable" not in item \
+                and "verified" not in item and "dropped" not in item:
             return None, "a ready addition is of a provider whose API states its free tier, and only"
         if not isinstance(identifier, str) or not ADDITION_ID.fullmatch(identifier):
             return None, "an id is not spelt like one"
@@ -8286,14 +8828,25 @@ def build_additions(text, date, kind, items):
         if (not isinstance(name, str) or len(name) > ADDITION_NAME_LIMIT
                 or not ADDITION_NAME.fullmatch(name)):
             return None, "a name is not spelt like the file's"
-        if name in words or name in names:
+        old = None
+        if "reactivate" in item:
+            old = next((entry for entry in entries if entry["commented"] and entry["name"] == name
+                        and entry["fields"].get("model") == addition_model(provider, identifier, usage)), None)
+            if old is None:
+                return None, "the template holds no commented-out entry of that name and model to re-activate"
+            if (old["start"] < 2 or lines[old["start"] - 2] != "" or not UNCALLABLE_NOTE.fullmatch(lines[old["start"] - 1])):
+                return None, "the entry %s is not one this run wrote as uncallable" % name
+            if name in names:
+                return None, "the name %s is already another item's" % name
+            deleted.update(range(old["start"] - 2, old["end"] + 1))
+        elif name in words or name in names:
             return None, "the name %s is already a word of the template or another item's" % name
         names.add(name)
-        if addition_model(provider, identifier, usage) in known:
+        if old is None and addition_model(provider, identifier, usage) in known:
             return None, "%s/%s is already an entry" % (provider, identifier)
         if "%s/%s" % (provider, identifier) in ignored:
             return None, "%s/%s is set aside by a drift-ignore line" % (provider, identifier)
-        anchor = addition_anchor(entries, provider, usage)
+        anchor = addition_anchor([entry for entry in entries if entry is not old], provider, usage)
         if anchor is None:
             return None, "the template has no entry of %s to model one on" % provider
         key, base = anchor["fields"].get("api_key"), anchor["fields"].get("api_base")
@@ -8315,14 +8868,19 @@ def build_additions(text, date, kind, items):
             return None, "the credential of the entry %s is declared by no credential_list" % anchor["name"]
         if base is not None and not ADDITION_BASE.fullmatch(base):
             return None, "the api_base of the entry %s is not a plain https address, nor the relay's" % anchor["name"]
-        if kind == "ready" and anchor["commented"]:
+        if "dropped" in item:
+            # The model is set aside: the one line that says so, where its entry would have gone, and nothing else.
+            after.setdefault(anchor["last"], []).extend(
+                ["", "  # drift-ignore: %s/%s -- set aside by a person on %s" % (provider, identifier, item["dropped"]["on"])])
+            continue
+        if kind == "ready" and anchor["commented"] and "paid" not in item and "uncallable" not in item:
             return None, "a ready addition follows an active entry"
         after.setdefault(anchor["last"], []).extend(addition_block(kind, date, item, anchor))
         refusal = slot_refusal(provider, usage)
-        if refusal and not anchor["commented"]:
+        if refusal and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             return None, refusal
         router = slot_router(provider, usage)
-        if router and not anchor["commented"]:
+        if router and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
     before = {}
     for router, written in slots.items():
@@ -8334,7 +8892,8 @@ def build_additions(text, date, kind, items):
     out = []
     for index, line in enumerate(lines):
         out += before.get(index, []) if index else []
-        out.append(line)
+        if index not in deleted:
+            out.append(line)
         out += after.get(index, [])
     out += before.get(len(lines), [])
     return "\n".join(out), None
@@ -8353,12 +8912,24 @@ ROUTING_NOT_KNOWN = "à compléter"
 ROUTING_LEVEL = "non fixé : à compléter"
 ROUTING_REASON = ("proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par "
                   "une personne")
+# What the row of a ready model says, which the run knows more of than of a model to verify: its free tier is read, and
+# no level is set by the entry. A model that no ranking measures for certain says so where its figures would be.
+ROUTING_UNMEASURED = "non mesuré"
+READY_ROW_CELLS = {"Facturation": "gratuit, lu par la veille sur la page ou dans l'API de son fournisseur",
+                   "Niveau": "non fixé : la veille ne règle aucun niveau",
+                   "Indice": "voir la pull request", "Délai": "voir la pull request",
+                   "Raison": "proposé par la veille en queue de cascade, chiffres dans la pull request : la place "
+                             "se règle à la main si elle doit changer"}
+# The row of a model a person kept: its free tier is no reading of the run's but the person's, which the entry's comment names.
+ROUTING_VERIFIED_BILLING = "gratuit, vérifié par une personne : voir le commentaire de l'entrée"
+ROUTING_UNMEASURED_REASON = ("non mesuré : ni Artificial Analysis ni Epoch AI n'a de chiffre sûr pour lui, donc en "
+                             "queue des membres gratuits de sa cascade")
 WINDOW_TABLE_OPEN = "LITELLM_WINDOW_UNPUBLISHED = {"
 WINDOW_TABLE_CLOSE = "}"
 
 
 def addition_slots(text, items):
-    """[(provider, router, name, windowless)] of the slots build_additions gives the items, in their order: an active
+    """[(provider, router, name, windowless, unmeasured, verified)] of the slots build_additions gives the items, in their order: an active
     entry whose mode has a router whose cascade the file has. "windowless" says that the entry is a member of a text
     cascade whose catalogue states no window, which check_compose_template.py refuses unless it is declared."""
     lines = text.split("\n")
@@ -8366,12 +8937,15 @@ def addition_slots(text, items):
     slotted = []
     for item in items:
         usage = item.get("usage", CHAT)
-        anchor = addition_anchor(entries, item["provider"], usage)
+        anchor = addition_anchor([entry for entry in entries if entry["name"] != item["name"] or "reactivate" not in item],
+                                 item["provider"], usage)
         router = slot_router(item["provider"], usage)
-        if anchor is None or anchor["commented"] or router is None or cascade_tail(lines, router) in (None, ""):
+        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item or router is None
+                or cascade_tail(lines, router) in (None, "")):
             continue
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
-        slotted.append((item["provider"], router, item["name"], windowless))
+        slotted.append((item["provider"], router, item["name"], windowless, item.get("unmeasured", False),
+                        "verified" in item))
     return slotted
 
 
@@ -8380,14 +8954,15 @@ def split_table_row(line):
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def routing_rows(routing_text, slotted):
+def routing_rows(routing_text, slotted, kind="to_verify"):
     """(docs/ROUTING.md with a row at the end of its router's table for each slot of a text router, None), or (None,
     why not). The row says what the run knows, the entry and its provider, and marks the rest to be completed: its
     level is not set, as the entry sets none."""
     lines = routing_text.split("\n")
     rows_after = {}
     for router in ROUTING_TABLE_ROUTERS:
-        members = [(provider, name) for provider, slot_router_id, name, _ in slotted if slot_router_id == router]
+        members = [(provider, name, unmeasured, verified) for provider, slot_router_id, name, _, unmeasured, verified in slotted
+                   if slot_router_id == router]
         if not members:
             continue
         heading = "### `%s`" % ROUTER_PUBLIC_NAMES[router]
@@ -8409,9 +8984,16 @@ def routing_rows(routing_text, slotted):
             last = split_table_row(lines[end - 1])[0]
             rank = int(last) + 1 if re.fullmatch(r"[0-9]{1,4}", last) else None
         written = []
-        for provider, name in members:
+        for provider, name, unmeasured, verified in members:
             cells = {"Rang": "—" if rank is None else str(rank), "Entrée": "`%s`" % name,
                      "Fournisseur": PROVIDER_LABELS[provider], "Niveau": ROUTING_LEVEL, "Raison": ROUTING_REASON}
+            if kind == "ready":
+                cells.update(READY_ROW_CELLS)
+                if verified:
+                    cells["Facturation"] = ROUTING_VERIFIED_BILLING
+                if unmeasured:
+                    cells.update({"Indice": ROUTING_UNMEASURED, "Délai": ROUTING_UNMEASURED,
+                                  "Raison": ROUTING_UNMEASURED_REASON})
             written.append("| %s |" % " | ".join(cells.get(column, ROUTING_NOT_KNOWN) for column in columns))
             rank = None if rank is None else rank + 1
         rows_after[end - 1] = written
@@ -8425,7 +9007,7 @@ def routing_rows(routing_text, slotted):
 def window_rows(compose_text, slotted):
     """(check_compose_template.py with a row of LITELLM_WINDOW_UNPUBLISHED for each windowless slot, None), or (None,
     why not)."""
-    names = [(provider, name) for provider, _, name, windowless in slotted if windowless]
+    names = [(provider, name) for provider, _, name, windowless, _, _ in slotted if windowless]
     if not names:
         return compose_text, None
     lines = compose_text.split("\n")
@@ -8440,11 +9022,11 @@ def window_rows(compose_text, slotted):
     return "\n".join(lines[:close] + rows + lines[close:]), None
 
 
-def addition_companions(routing_text, compose_text, text, items):
+def addition_companions(routing_text, compose_text, text, items, kind="to_verify"):
     """({"routing", "compose"}, None) of what the pull request of these items carries beside its template, built on
     those two files as main has them, or (None, why not)."""
     slotted = addition_slots(text, items)
-    routing, problem = routing_rows(routing_text, slotted)
+    routing, problem = routing_rows(routing_text, slotted, kind)
     if problem:
         return None, problem
     compose, problem = window_rows(compose_text, slotted)
@@ -8534,7 +9116,7 @@ def addition_problem(text, new_text, items):
     wanted = pairs(before) | {(item["name"], addition_model(item["provider"], item["id"], item.get("usage", CHAT)))
                               for item in items}
     if pairs(after) != wanted or len(after["active"]) + len(after["commented"]) != (
-            len(before["active"]) + len(before["commented"]) + len(items)):
+            len(before["active"]) + len(before["commented"]) + sum(1 for item in items if "reactivate" not in item)):
         return "the entries it reads are not the file's and the proposed ones"
     # Every cascade is what it was, plus the slots the active entries were given at the tail of their router's.
     lines_before = text.split("\n")
@@ -8596,44 +9178,60 @@ def route_known(entries, provider, usage):
                for entry in entries)
 
 
-def missing_facts(result, provider, finding, entries=()):
-    """[(what, sentence)] of what the run does not know of a NEW model, in French: a model of which it
-    knows both its free tier, from its provider's API, and a figure of the ranking matched for certain,
-    is ready; any other is to verify. A model that is no chat one has no ranking to be matched to: it needs
-    its free tier, and a route, which the file shows when it already serves the usage through the provider."""
+def epoch_figure(epoch, identifier):
+    """{"name", "eci"}: the capabilities index of Epoch AI for the one entry of it whose display name, squashed, is the id's
+    last segment less ":free", squashed, or None: an entry that spells otherwise, two that spell alike or a figure that is
+    no number is no figure. Epoch's index names a model by its display name, which carries no slug, so this is the one
+    match it allows, and it is as sure as the match of the ranking by the identifier."""
+    eci = epoch.get("eci") if isinstance(epoch, dict) and epoch.get("status") == "read" else None
+    key = squash(re.sub(r":free$", "", identifier.rsplit("/", 1)[-1]))
+    if not eci or len(key) < RANKING_MIN_KEY:
+        return None
+    found = [name for name in eci if squash(name) == key]
+    value = figure(eci[found[0]]) if len(found) == 1 else None
+    return None if value is None else {"name": safe_text(found[0], 80), "eci": value}
+
+
+def sure_ranking_row(result, provider, identifier):
+    """The row of the ranking of Artificial Analysis for a NEW model, when the match is certain and the ranking has a figure
+    for it, or None."""
+    row = ranked_row(result, provider, identifier)
+    model = row["model"] if row else None
+    if (model is None or (result.get("rankings") or {}).get("status") != "read" or not certain_match(row)
+            or all(model.get(key) is None for key in ("intelligence", "coding", "speed"))):
+        return None
+    return row
+
+
+def is_unmeasured(result, provider, identifier):
+    """Whether neither Artificial Analysis nor Epoch AI has a figure for this NEW chat model that is matched for certain:
+    it is then written all the same, at the tail of the free members of its router, and said not measured."""
+    return (sure_ranking_row(result, provider, identifier) is None
+            and epoch_figure(result.get("epoch"), identifier) is None)
+
+
+def missing_facts(result, provider, finding, entries=(), lookup=None):
+    """[(what, sentence)] of what the run does not know of a NEW model, in French. A model is ready when it knows its free
+    tier, from its provider's own page or API, and, for a model that is no chat one, a route: the file already serves the
+    usage through the provider, or LiteLLM's own dispatch has a handler for it under the provider's prefix. A kind with no router is no obstacle, since a free model that can be called is taken
+    and called by name. A chat model needs no figure: one of Artificial Analysis or of Epoch AI places it, and without
+    either it goes to the tail of the free members of its router, not measured. All it needs is that one of the two
+    sources was read, so that "not measured" is what the sources say and not a failed read."""
     missing = []
     if not finding.get("free"):
-        missing.append(("free", "sa gratuité ne se lit pas dans l'API de %s" % PROVIDER_LABELS[provider]))
-    if finding["usage"] != CHAT:
-        if finding["usage"] not in SERVED_USAGES:
-            missing.append(("kind", "la passerelle n'a ni routeur, ni groupe de clés, ni client pour le type `%s` "
-                            "aujourd'hui : l'entrée est écrite pour qu'une personne la garde ou l'écarte"
-                            % finding["usage"]))
-        elif not route_known(entries, provider, finding["usage"]):
+        missing.append(("free", "sa gratuité ne se lit pas dans l'API de %s" % PROVIDER_LABELS[provider]
+                        if provider not in FREE_LISTED else
+                        "sa gratuité se lit sur la page de %s, qui ne le liste pas gratuit" % PROVIDER_LABELS[provider]))
+    if entry_usage(finding["usage"]) != CHAT:
+        if not route_known(entries, provider, finding["usage"]) and litellm_verdict(
+                provider, finding["usage"], entries, lookup) != "supported":
             missing.append(("route", "le fichier ne sert encore l'usage `%s` par aucune entrée de %s : rien ne montre "
                             "que LiteLLM le route sous ce préfixe" % (finding["usage"], PROVIDER_LABELS[provider])))
         return missing
-    ranking = result.get("rankings") or {"status": "no key"}
-    row = next((row for row in result.get("ranked") or []
-                if (row["provider"], row["id"]) == (provider, finding["id"])), None)
-    model = row["model"] if row else None
-    if ranking["status"] != "read":
-        missing.append(("ranking", "le classement d'Artificial Analysis n'a pas été lu à cette exécution"))
-    elif model is None and row and row["how"] == "ambigu":
-        missing.append(("match", "rapprochement ambigu : plusieurs entrées du classement s'écrivent comme lui, "
-                        "aucune n'est retenue"))
-    elif model is None:
-        missing.append(("ranking", "aucune entrée du classement ne s'écrit comme lui"))
-    elif row["how"] != "identifiant":
-        missing.append(("match", "rapprochement par le nom seulement : son identifiant ne s'écrit comme aucune "
-                        "entrée du classement, le nom que lui donne son fournisseur comme « %s »"
-                        % safe_text(model["name"], 80)))
-    elif not certain_match(row):
-        missing.append(("match", "rapprochement vers une variante : « %s » porte entre parenthèses la "
-                        "configuration où son chiffre a été mesuré, qui peut ne pas être celle qu'appelle "
-                        "l'entrée" % safe_text(model["name"], 80)))
-    elif all(model.get(key) is None for key in ("intelligence", "coding", "speed")):
-        missing.append(("figures", "le classement le connaît, sans aucun chiffre"))
+    if (result.get("rankings") or {"status": "no key"})["status"] != "read" and (
+            result.get("epoch") or {"status": "no key"})["status"] != "read":
+        missing.append(("ranking", "ni le classement d'Artificial Analysis ni l'indice d'Epoch AI n'a été lu à cette "
+                        "exécution : sans l'un des deux, « non mesuré » ne dirait rien"))
     return missing
 
 
@@ -8661,7 +9259,77 @@ def companions_for(arguments):
     return ROUTING.read_bytes().decode("utf-8"), COMPOSE_CHECK.read_bytes().decode("utf-8")
 
 
-def propose_additions(text, result, link=None, companions=None):
+# What the gate job hands over of the decisions a person took by reacting to the comment of a model of the pull request to verify, as the
+# workflow gives it in "DRIFT_DECISIONS": {"decisions": [{action, provider, id, by, on}], "notes": [{provider, id,
+# code}]}. Anything of another shape is no decision at all, and the notes it carries are bounded to a few codes, each
+# said in French by the body.
+DECISION_NOTES = {
+    "both": "les deux réactions, 👍 et 👎, sont sur le commentaire de ce modèle : il reste tel quel, et il suffit de n'en laisser qu'une",
+}
+
+
+def load_decisions(raw):
+    """({"provider/id": {"action", "by", "on"}}, [(provider/id, code)]) from what the workflow hands over, ({}, []) for
+    anything that is not exactly that shape."""
+    try:
+        data = json.loads(raw) if raw else None
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or set(data) != {"decisions", "notes"} or not all(
+            isinstance(data[key], list) and len(data[key]) <= 2 * PROPOSAL_LIMIT for key in data):
+        return {}, []
+    decisions, notes = {}, []
+    for each in data["decisions"]:
+        if (isinstance(each, dict) and set(each) == {"action", "provider", "id", "by", "on"}
+                and each["action"] in ("keep", "drop") and isinstance(each["provider"], str)
+                and each["provider"] in PROVIDER_LABELS and isinstance(each["id"], str)
+                and ADDITION_ID.fullmatch(each["id"]) and each["by"] in DECIDERS
+                and isinstance(each["on"], str) and ADDITION_DATE.fullmatch(each["on"])):
+            decisions["%s/%s" % (each["provider"], each["id"])] = {key: each[key] for key in ("action", "by", "on")}
+    for each in data["notes"]:
+        if (isinstance(each, dict) and set(each) == {"provider", "id", "code"} and each["code"] in DECISION_NOTES
+                and isinstance(each["provider"], str) and each["provider"] in PROVIDER_LABELS
+                and isinstance(each["id"], str) and ADDITION_ID.fullmatch(each["id"])):
+            notes.append(("%s/%s" % (each["provider"], each["id"]), each["code"]))
+    return decisions, notes
+
+
+def reactivations(text, entries, result, lookup=None):
+    """[(report, finding, name)] of the entries this run wrote as uncallable (the comment above them says so, in the words it
+    writes them in, and no other) that LiteLLM's dispatch now supports, each to be re-activated in the ready pull request as an
+    addition would be: only under a provider whose API states its free tier and whose catalogue was read, and only where the
+    builder accepts it on its own, so that one of them can never stop the pull request of the others."""
+    lookup = route_lookup(lookup)
+    if lookup is None:
+        return []
+    lines = text.split("\n")
+    reports = {report["name"]: report for report in result["providers"]}
+    found = []
+    for entry in entries:
+        model, mode = entry["fields"].get("model"), entry["fields"].get("mode")
+        if (not entry["commented"] or entry["start"] < 2 or lines[entry["start"] - 2] != ""
+                or not UNCALLABLE_NOTE.fullmatch(lines[entry["start"] - 1]) or not model):
+            continue
+        provider = (attribute(model, entry["fields"].get("api_base")) or (None,))[0]
+        usage = next((each for each, each_mode in USAGE_MODES.items() if each_mode == mode), CHAT)
+        if (provider not in FREE_CATALOGUES or provider not in reports or reports[provider]["status"] != "read"
+                or usage not in LITELLM_DISPATCH or lookup.verdict(usage, provider) != "supported"):
+            continue
+        prefix = litellm_id(provider, "")[0]
+        if not model.startswith(prefix):
+            continue
+        item = {"provider": provider, "id": model[len(prefix):], "name": entry["name"], "reactivate": True}
+        if usage != CHAT:
+            item["usage"] = usage
+        built, problem = build_additions(text, result["date"], "ready", [item])
+        if problem or addition_problem(text, built, [item]):
+            continue
+        found.append((reports[provider], {"id": item["id"], "usage": usage, "kind": "reactivated", "reactivated": True,
+                                          "missing": [], "route_by": litellm_source(lookup, usage)}, entry["name"]))
+    return found
+
+
+def propose_additions(text, result, link=None, companions=None, lookup=None, decisions=None):
     """{kind: {"complete", "items", "text", "body", "commit"}} for the two
     addition pull requests, every NEW finding being marked "proposed" (the kind that carries it) or
     "unproposed" (why not, in French, which the summary and the pull request of the models to verify
@@ -8671,17 +9339,31 @@ def propose_additions(text, result, link=None, companions=None):
     "companions", the texts of docs/ROUTING.md and check_compose_template.py that hold the repository's template, each
     kind also gets the two as its pull request writes them beside the template ("routing", "compose"), read back by
     the check of the document, and a text model of a provider that check requires a length of the answer of
-    (SHORT_DEFAULT_ANSWER_PROVIDERS) is left to a person, no catalogue stating one."""
+    (SHORT_DEFAULT_ANSWER_PROVIDERS) is left to a person, no catalogue stating one. With "lookup" (by default this run's
+    ROUTE_LOOKUP), what LiteLLM's own dispatch says of a kind of model under its provider settles its route: a handler of
+    its own makes the model ready, and a refusal writes it commented out and not routed, as a pair of UNCALLABLE_PAIRS is.
+    "decisions" is what load_decisions() returns: a model to verify that a person decided, by a reaction to its comment, is
+    written as the decision says, in the ready pull request: kept, as a final entry that says who verified it and when, or
+    set aside by a "drift-ignore" line; one whose entry would not read back stays to verify, and says why."""
+    decisions, decision_notes = decisions if decisions is not None else ({}, [])
+    result["decision_notes"] = list(decision_notes)
+    result["decided"] = []
     proposals = {kind: {"complete": False, "items": []} for kind in PROPOSAL_KINDS}
     if result["unreadable"]:
         return proposals
     read = {report["name"]: report["status"] == "read" for report in result["providers"]}
     ranking = (result.get("rankings") or {"status": "no key"})["status"]
-    proposals["ready"]["complete"] = all(read.get(name) for name in FREE_CATALOGUES) and ranking != "error"
-    proposals["to_verify"]["complete"] = all(read.values())
     entries = addition_entries(text.split("\n")) or []
+    # The ready pull request also carries the new models of the providers recorded as paid, so it is only closed over
+    # "nothing left" once their catalogues were read too.
+    paid_providers = {report["name"] for report in result["providers"]
+                      if paid_reason(report["name"], addition_anchor(entries, report["name"], CHAT))}
+    proposals["ready"]["complete"] = all(read.get(name) for name in (*FREE_CATALOGUES, *paid_providers)) \
+        and not (ranking == "error" and (result.get("epoch") or {}).get("status") != "read")
+    proposals["to_verify"]["complete"] = all(read.values())
     taken = set(WORD.findall(text))
     candidates = {kind: [] for kind in PROPOSAL_KINDS}
+    decided = []
     kept = {}
     for report in result["providers"]:
         for finding in report["findings"]:
@@ -8689,6 +9371,7 @@ def propose_additions(text, result, link=None, companions=None):
                 continue
             anchor = addition_anchor(entries, report["name"], finding["usage"])
             name = None
+            refusal = litellm_verdict(report["name"], finding["usage"], entries, lookup) == "unsupported"
             if not servable(report["name"], finding["usage"]):
                 finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
             elif not ADDITION_ID.fullmatch(finding["id"]):
@@ -8696,12 +9379,13 @@ def propose_additions(text, result, link=None, companions=None):
             elif anchor is None:
                 finding["unproposed"] = "le fichier n'a aucune entrée de ce fournisseur sur laquelle modeler la sienne"
             elif (companions and not anchor["commented"] and entry_usage(finding["usage"]) == CHAT
-                  and report["name"] in SHORT_DEFAULT_ANSWER_PROVIDERS):
+                  and report["name"] in SHORT_DEFAULT_ANSWER_PROVIDERS and not finding.get("priced")
+                  and not (finding.get("limits") or {}).get("max_completion_tokens")):
                 finding["unproposed"] = ("`check_compose_template.py` exige d'une entrée de texte de %s la longueur de "
                                          "sa réponse (`max_tokens` ou `max_completion_tokens`), qu'aucun catalogue lu "
                                          "ne donne : l'entrée s'écrit à la main, avec la longueur choisie"
                                          % PROVIDER_LABELS[report["name"]])
-            elif not anchor["commented"] and slot_refusal(report["name"], entry_usage(finding["usage"])):
+            elif not refusal and not anchor["commented"] and slot_refusal(report["name"], entry_usage(finding["usage"])):
                 finding["unproposed"] = ("le workflow ne sait pas lui donner la place que son routeur exige : %s ; "
                                          "son entrée s'écrit à la main, avec la table `head` du modèle de "
                                          "configuration" % slot_refusal(report["name"], entry_usage(finding["usage"])))
@@ -8714,8 +9398,46 @@ def propose_additions(text, result, link=None, companions=None):
                 if name is None:
                     finding["unproposed"] = "aucun nom libre pour son entrée"
             if name is not None:
-                finding["missing"] = missing_facts(result, report["name"], finding, entries)
+                # A provider whose row says its API has no free tier: the answer is known, and is written as the
+                # entry, commented out and paid, which a person has nothing to decide on.
+                # A kind LiteLLM's dispatch refuses under the provider's prefix is written the same way, commented out and
+                # not routed, and for the same reason nothing is left to a person: it would answer an error to every call.
+                finding["uncallable"] = litellm_uncallable(report["name"], finding["usage"], entries, lookup,
+                                                                    result["date"]) if refusal else None
+                finding["set_aside"] = bool(finding["uncallable"])
+                finding["paid"] = None if finding["uncallable"] else (
+                    paid_reason(report["name"], anchor) or priced_reason(report["name"], finding, result["date"]))
+                finding["missing"] = [] if finding["paid"] or finding["uncallable"] else missing_facts(
+                    result, report["name"], finding, entries, lookup)
+                if (not finding["missing"] and not finding["paid"] and not finding["uncallable"]
+                        and litellm_verdict(report["name"], finding["usage"], entries, lookup) == "supported"):
+                    finding["route_by"] = litellm_source(route_lookup(lookup), finding["usage"])
+                # A chat model no ranking measures for certain is not held back: it goes to the tail of the free members.
+                finding["unmeasured"] = bool(not finding["missing"] and not finding["paid"] and not finding["uncallable"]
+                                             and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]))
+                full = "%s/%s" % (report["name"], finding["id"])
+                decision = decisions.get(full) if finding["missing"] and not finding["paid"] and not finding["uncallable"] else None
+                if decision is not None:
+                    trial = decided_item(report, finding, name, decision, result)
+                    built, problem = build_additions(text, result["date"], "ready", [trial])
+                    kept_trial = [] if "dropped" in trial else [trial]
+                    problem = problem or (addition_problem(text, built, kept_trial) if kept_trial else None)
+                    if not problem and companions and kept_trial:
+                        written, problem = addition_companions(companions[0], companions[1], text, kept_trial, "ready")
+                        problem = problem or routing_problem(text, built, companions[0], written["routing"])
+                    if problem:
+                        result["decision_notes"].append((full, "refused: " + code_span(problem)))
+                    else:
+                        finding["decided"] = decision
+                        finding["missing"] = []
+                        finding["unmeasured"] = bool(trial.get("unmeasured"))
+                        result["decided"].append((full, decision))
+                        decided.append((report, finding, name))
+                        continue
                 candidates["to_verify" if finding["missing"] else "ready"].append((report, finding, name))
+    candidates["ready"] += reactivations(text, entries, result, lookup)
+    # A person's decision is not capped out by the models the run found.
+    candidates["ready"] = decided + candidates["ready"]
 
     for kind in PROPOSAL_KINDS:
         chosen = candidates[kind]
@@ -8726,18 +9448,32 @@ def propose_additions(text, result, link=None, companions=None):
         while chosen:
             items = []
             for report, finding, name in chosen:
+                if finding.get("decided"):
+                    items.append(decided_item(report, finding, name, finding["decided"], result))
+                    continue
                 item = {"provider": report["name"], "id": finding["id"], "name": name}
                 sheet = sheets.get("%s/%s" % (report["name"], finding["id"]))
                 if entry_usage(finding["usage"]) != CHAT:
                     item["usage"] = finding["usage"]
                 elif sheet and addition_sheet_fits(sheet):
                     item["sheet"] = dict(sheet)
+                if finding.get("reactivated"):
+                    item["reactivate"] = True
+                elif finding.get("uncallable"):
+                    item["uncallable"] = finding["uncallable"]
+                elif finding.get("paid"):
+                    item["paid"] = finding["paid"]
+                elif finding.get("limits") and addition_limits_fit(finding["limits"]):
+                    item["limits"] = dict(finding["limits"])
+                if kind == "ready" and finding.get("unmeasured"):
+                    item["unmeasured"] = True
                 items.append(item)
             built, problem = build_additions(text, result["date"], kind, items)
-            problem = problem or addition_problem(text, built, items)
+            entries_of = [each for each in items if "dropped" not in each]
+            problem = problem or addition_problem(text, built, entries_of)
             written = None
             if not problem and companions:
-                written, problem = addition_companions(companions[0], companions[1], text, items)
+                written, problem = addition_companions(companions[0], companions[1], text, entries_of, kind)
                 problem = problem or routing_problem(text, built, companions[0], written["routing"])
             if problem:
                 for _, finding, _ in chosen:
@@ -8774,6 +9510,26 @@ def propose_additions(text, result, link=None, companions=None):
     return proposals
 
 
+def decided_item(report, finding, name, decision, result):
+    """The item of the ready pull request that a person's decision makes of a model to verify: the item the run would
+    have written for a ready one, marked verified by the person and the day, or only the three fields and the mark of a
+    model set aside."""
+    base = {"provider": report["name"], "id": finding["id"], "name": name}
+    if decision["action"] == "drop":
+        return dict(base, dropped={"on": decision["on"]})
+    item = dict(base)
+    sheet = (result.get("new_sheets") or {}).get("%s/%s" % (report["name"], finding["id"]))
+    if entry_usage(finding["usage"]) != CHAT:
+        item["usage"] = finding["usage"]
+    elif sheet and addition_sheet_fits(sheet):
+        item["sheet"] = dict(sheet)
+    if finding.get("limits") and addition_limits_fit(finding["limits"]):
+        item["limits"] = dict(finding["limits"])
+    if entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]):
+        item["unmeasured"] = True
+    return dict(item, verified={"by": decision["by"], "on": decision["on"]})
+
+
 def carried_sections(result, kind, back, snippets):
     """What the addition pull request of "kind" carries beside its entries, in French: the commented-out
     models free again on OpenRouter, in the pull request "back" names,
@@ -8804,7 +9560,23 @@ def carried_sections(result, kind, back, snippets):
     return out
 
 
-def write_proposals(directory, proposals, date, scores=None):
+def write_ordered(folder, prefix, ordering, template_text, routing_text, scores_text):
+    """Beside "<prefix>_template.j2", the same template with its cascades in the order the rules give from the figures
+    "<prefix>_scores.json" holds, as "<prefix>_template_ordered.j2", and the routing document the pull request carries in
+    that order as "<prefix>_routing_ordered.md". The files of an earlier run are removed first; none is written where the
+    order cannot be computed, and the job that writes then pushes the template as it is, which the check of the pull
+    request refuses and says why."""
+    for suffix in ("template_ordered.j2", "routing_ordered.md"):
+        (folder / ("%s_%s" % (prefix, suffix))).unlink(missing_ok=True)
+    ordered = (ordering(template_text, routing_text, scores_text)
+               if ordering and template_text is not None and scores_text is not None else None)
+    if ordered:
+        (folder / ("%s_template_ordered.j2" % prefix)).write_bytes(ordered[0].encode("utf-8"))
+        if routing_text is not None:
+            (folder / ("%s_routing_ordered.md" % prefix)).write_bytes(ordered[1].encode("utf-8"))
+
+
+def write_proposals(directory, proposals, date, scores=None, ordering=None):
     """"proposals.json" (the date, and for each kind whether it is complete and its items: what the job
     that writes builds from), and for each kind that has items its body, its commit message and the
     file as built here, which that job requires its own to equal, and, when "scores" is given (a function
@@ -8826,6 +9598,7 @@ def write_proposals(directory, proposals, date, scores=None):
         written = scores(part["text"]) if scores and part["items"] else None
         if written is not None:
             path.write_bytes(written.encode("utf-8"))
+        write_ordered(folder, kind, ordering, part["text"] if part["items"] else None, part.get("routing"), written)
     (folder / "proposals.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
@@ -8910,7 +9683,8 @@ def ranked_row(result, provider, identifier):
 
 
 # The router each usage other than embeddings is served through, by the name a client types.
-USAGE_ROUTERS = {"speech": "tts", "transcription": "stt", "decision": "decision", "extraction": "extraction"}
+USAGE_ROUTERS = {"speech": "tts", "transcription": "stt", "decision": "decision", "extraction": "extraction",
+                 "rerank": "rerank"}
 
 
 def usage_lines(usage):
@@ -8925,8 +9699,9 @@ def usage_lines(usage):
                 "sur un autre membre ; il s'appelle par son nom, comme les entrées Live du fichier."]
     if usage not in USAGE_ROUTERS:
         return ["**Aucun routeur** : la passerelle n'a ni routeur ni client pour ce type de modèle, et l'entrée "
-                "s'appelle par son nom. La garder, c'est décider d'un routeur, d'un groupe de clés et d'un "
-                "client qui l'appelle ; l'écarter, c'est la ligne `drift-ignore` ci-dessus."]
+                "s'appelle par son nom, hors de toute cascade : un modèle gratuit qui s'appelle est pris, que "
+                "l'un de ses clients s'en serve ou non, et aucune déclaration de plus n'est requise d'un type que "
+                "aucun routeur ne juge. L'écarter, c'est la ligne `drift-ignore`."]
     router = ROUTER_PUBLIC_NAMES[USAGE_ROUTERS[usage]]
     return ["**Place laissée à une personne** : aucun classement ne mesure ce modèle, et l'ordre de la cascade de "
             "`%s` se règle à la main, sans règle qui dise où il va : l'entrée est en queue de cette cascade, la "
@@ -8952,35 +9727,48 @@ def slot_sentence(provider, usage, name, commented):
 
 
 def placing_lines(result, provider, identifier, usage=CHAT):
-    """What the ranking says of a proposed model, as list items: its figures and the place it would
-    take in each router, or that it is not placed by a figure, and why, which sends it to the end of the
-    free members. The second value is always None: an unmeasured model is no reason to set it aside.
-    A model of another usage has no ranking: see usage_lines()."""
-    if usage != CHAT:
+    """What the rankings say of a proposed model, as list items: its figures of Artificial Analysis and the place they
+    would give it in each router, the capabilities index of Epoch AI, or that neither measures it for certain, which
+    sends it to the end of the free members and never out of the list. The second value is always None: an
+    unmeasured model is no reason to set it aside. A model of another usage has no ranking: see usage_lines()."""
+    if entry_usage(usage) != CHAT:
         return usage_lines(usage), None
     ranking = result.get("rankings") or {"status": "no key"}
+    epoch = result.get("epoch") or {"status": "no key"}
     row = ranked_row(result, provider, identifier)
     model = row["model"] if row else None
+    lines = []
     if ranking["status"] != "read":
-        return (["**Non placé** : le classement d'Artificial Analysis n'a pas été lu à cette exécution, "
-                 "il n'y a aucun chiffre pour le placer. Sans chiffre, il va en queue des membres gratuits des "
-                 "routeurs qui le tiennent."],
-                None)
-    if model is None or all(model.get(key) is None for key in ("intelligence", "coding", "speed")):
+        lines.append("Artificial Analysis : classement non lu à cette exécution, aucun chiffre pour le placer.")
+    elif model is None or all(model.get(key) is None for key in ("intelligence", "coding", "speed")):
         why = ("plusieurs entrées du classement portent ce nom, aucune n'est retenue"
                if row and row["how"] == "ambigu" else
                "le classement le connaît, sans aucun chiffre" if model else
                "aucune entrée du classement ne s'écrit comme lui")
-        return (["**Non placé**, faute de mesure : %s. Sans chiffre, il va en queue des membres gratuits des "
-                 "routeurs qui le tiennent, jamais hors de la liste." % why],
-                None)
-    lines = ["Classement : %s." % figures_text(model, row["how"], certain_match(row))]
-    if row["places"]:
-        lines += ["Places suggérées :"] + ["  - " + place_text(router, row["places"][router])
-                                           for router, _ in RANKING_ROUTERS if router in row["places"]]
+        lines.append("Artificial Analysis : %s." % why)
     else:
-        lines.append("Aucune place suggérée : aucun routeur n'a de membre classé sur le chiffre qui "
-                     "le départage.")
+        lines.append("Classement : %s." % figures_text(model, row["how"], certain_match(row)))
+        if row["places"]:
+            lines += ["Places suggérées :"] + ["  - " + place_text(router, row["places"][router])
+                                               for router, _ in RANKING_ROUTERS if router in row["places"]]
+        else:
+            lines.append("Aucune place suggérée : aucun routeur n'a de membre classé sur le chiffre qui "
+                         "le départage.")
+    found = epoch_figure(epoch, identifier)
+    if found:
+        lines.append("Epoch AI : indice de capacités %s, d'après « %s », rapprochement sûr (son nom, une fois ramené aux "
+                     "lettres et chiffres, est celui de l'identifiant)." % (figure_text(found["eci"]), found["name"]))
+    elif epoch["status"] == "read":
+        lines.append("Epoch AI : aucune entrée de son indice de capacités ne s'écrit comme lui.")
+    else:
+        lines.append("Epoch AI : archive non lue à cette exécution.")
+    if is_unmeasured(result, provider, identifier):
+        if ranking["status"] == "read" or epoch["status"] == "read":
+            lines.append("**Non mesuré** : ni Artificial Analysis ni Epoch AI n'a de chiffre sûr pour lui. Il va en queue "
+                         "des membres gratuits des routeurs qui le tiennent, jamais hors de la liste.")
+        else:
+            lines.append("**Non placé** : ni Artificial Analysis ni Epoch AI n'a été lu à cette exécution, rien ne le "
+                         "place. Il va en queue des membres gratuits des routeurs qui le tiennent, jamais hors de la liste.")
     return lines, None
 
 
@@ -8990,17 +9778,12 @@ def yaml_fence(lines, indent=""):
 
 # How to get each fact a model to verify lacks, in French.
 MISSING_HOWTO = {
-    "ranking": "le chercher sur <%s> ; s'il y est, relever son indice d'intelligence, son indice de "
-               "code et sa vitesse, et le placer à la main en les comparant à ceux des membres de "
-               "chaque cascade ; s'il n'y est pas, le placer sans chiffre, en queue des membres gratuits" % RANKING_SITE,
-    "match": "ouvrir sa fiche sur <%s> et vérifier que c'est bien ce modèle (même éditeur, même taille, "
-             "même variante d'effort de raisonnement) ; si oui, les places suggérées plus bas tiennent" % RANKING_SITE,
-    "figures": "attendre que le classement le mesure, ou le placer à la main",
-    "kind": "décider si la passerelle doit un jour servir ce type de modèle (un routeur, un groupe de clés et un "
-            "client qui l'appelle) ; sinon, supprimer l'entrée et écrire la ligne `drift-ignore` ci-dessous",
-    "route": "la fusion ne suffit pas à le savoir : appeler le modèle par son nom depuis la passerelle une fois "
-             "l'entrée fusionnée, ou lire la documentation de LiteLLM pour ce fournisseur et cet usage ; si la "
-             "route n'existe pas, supprimer l'entrée et écrire la ligne `drift-ignore` ci-dessous",
+    "ranking": "attendre l'exécution suivante, qui lit l'un des deux (Artificial Analysis, <%s>, ou Epoch AI) ; sans "
+               "chiffre sûr d'aucun des deux, le modèle est écrit « non mesuré », en queue des membres gratuits" % RANKING_SITE,
+    "route": "la recherche dans le code de LiteLLM n'a pas tranché (type de modèle sans recherche, fournisseur servi par son "
+             "client générique, ou LiteLLM non lu à cette exécution, ce que dit le début du rapport) : appeler le modèle par son "
+             "nom depuis la passerelle une fois l'entrée fusionnée, ou lire la documentation de LiteLLM pour ce fournisseur et "
+             "cet usage ; si la route n'existe pas, supprimer l'entrée et écrire la ligne `drift-ignore` ci-dessous",
 }
 
 
@@ -9008,10 +9791,18 @@ MISSING_HOWTO = {
 FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée comme en sortie, le texte pour seule sortie",
                  "kilo": "le drapeau `isFree`, le texte pour seule sortie",
                  "requesty": "`input_price` et `output_price` à 0",
-                 "vercel": "`availableToFreeTier` à `true` sur sa page des modèles (son API ne le dit pas)"}
-FREE_READING = " ; ".join("chez %s, <%s> : %s" % (PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
-                                                  else catalogue_url(name), reading)
-                          for name, reading in FREE_READINGS.items())
+                 "vercel": "`availableToFreeTier` à `true` sur sa page des modèles (son API ne le dit pas)",
+                 "groq": "le modèle figure au tableau du plan gratuit (`freeRows`) de sa page des limites, dont la ligne "
+                         "donne aussi les limites que l'entrée écrit (son API ne dit rien de la gratuité)",
+                 "zai": "ses colonnes « Input » et « Output » disent toutes deux « Free » sur sa page des prix (son API "
+                        "ne dit rien de la gratuité)",
+                 "cloudflare": "l'allocation gratuite de 10 000 « Neurons » par jour est celle du compte entier : tout "
+                               "modèle est gratuit, sauf ceux que la note de sa page des prix dit exiger un moyen de paiement "
+                               "(son API ne dit rien de la gratuité)"}
+FREE_READING = " ; ".join("chez %s, <%s> : %s" % (
+    PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
+    else INCOMPLETE_CATALOGUES[name]["free_listing"] if name in FREE_LISTED else catalogue_url(name), reading)
+    for name, reading in FREE_READINGS.items())
 
 
 # What the commit writes beside each entry, said in the body of both pull requests of additions.
@@ -9024,6 +9815,15 @@ ADDITIONS_COMPANIONS_TEXT = (
     "dispense d'en déclarer une : chaque contrôle passe, et ce qui reste à écrire est marqué.")
 
 
+# What the body of the ready pull request says of the models recorded as paid.
+ADDITIONS_PAID_TEXT = ("Les nouveaux modèles d'un fournisseur dont la ligne de `LITELLM_FREE_API_TIER` dit que son API "
+                       "n'a pas d'offre gratuite sont écrits ici directement, commentés et payants, plutôt que "
+                       "proposés « à vérifier » : la réponse est connue d'avance. Le jour où une personne change "
+                       "cette ligne, ses nouveaux modèles sont proposés comme les autres. De même, un nouveau modèle dont le type est "
+                       "refusé par l'aiguillage de LiteLLM chez son fournisseur est écrit commenté, la fonction et la version "
+                       "qui refusent dans sa raison : il revient le jour où LiteLLM sait l'appeler.")
+
+
 def render_additions_body(result, kind, chosen, entries, link=None, carried=(), items=None):
     """The body of one addition pull request, in French: what it is, how to decide, and each model with
     its entry, its figures and places, and, for the one to verify, which fact is missing and how to
@@ -9034,12 +9834,34 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     other = os.environ.get(PROPOSAL_BRANCHES["to_verify" if ready else "ready"])
     branch = os.environ.get(PROPOSAL_BRANCHES[kind])
     run = "à l'exécution du %s%s" % (date, " (%s)" % link if link else "")
-    if ready:
+    # The models of a provider recorded as paid are written commented out, and listed in a section of their own.
+    version = (result.get("litellm_routes") or {}).get("version")
+    paid = {item["name"]: ("payant, %s" % item["paid"]) if item.get("paid") else
+            "LiteLLM ne sait pas l'appeler, %s%s" % (item["uncallable"], (" (LiteLLM %s)" % version) if version else "")
+            for item in items or () if item.get("paid") or item.get("uncallable")}
+    paid_chosen = [each for each in chosen if each[2] in paid]
+    chosen = [each for each in chosen if each[2] not in paid]
+    if ready and not chosen:
+        out = ["Ajouts **enregistrés comme payants ou non appelables**, proposés **sans IA** par "
+               "`.github/workflows/LiteLLM_model_drift.yml`, %s. Aucun modèle ci-dessous n'est à décider : le "
+               "fournisseur de chacun n'a pas d'offre gratuite pour son API (ce que dit sa ligne de "
+               "`LITELLM_FREE_API_TIER` dans `check_compose_template.py`) ou LiteLLM ne sait pas appeler son type "
+               "de modèle chez ce fournisseur, et la règle du dépôt est qu'un tel modèle reste dans le fichier, commenté, "
+               "avec sa raison. %s" % (
+                   run, ADDITIONS_PAID_TEXT)]
+    elif ready:
         out = ["Ajouts **prêts**, proposés **sans IA** par `.github/workflows/LiteLLM_model_drift.yml`, %s. "
                "Pour chaque modèle ci-dessous, l'exécution tient tout ce qu'il faut pour l'ajouter sans y "
-               "réfléchir : sa gratuité, lue dans l'API de son fournisseur (%s), et "
-               "un chiffre du classement d'Artificial Analysis rapproché de façon sûre (son identifiant, sans `:free`, s'écrit à la casse et à la ponctuation près comme le slug ou le nom d'une seule entrée du classement, qui ne porte aucune marque de variante entre parenthèses) ; pour un modèle qui n'est pas du chat (embeddings, voix, transcription, décisions, extraction), qu'aucun classement ne mesure, sa gratuité et une route déjà servie par le fichier chez le même fournisseur. Les nouveaux "
-               "modèles auxquels il manque une de ces informations, de quelque fournisseur qu'ils soient, sont "
+               "réfléchir : sa gratuité, lue dans l'API de son fournisseur ou sur sa page (%s) ; pour un modèle "
+               "qui n'est pas du chat (embeddings, voix, transcription, décisions, extraction, modération et les autres types), une route déjà servie par "
+               "le fichier chez le même fournisseur ou un traitement propre que le code de LiteLLM a pour ce type chez lui (lu à "
+               "l'exécution, voir plus bas), un type sans routeur n'étant pas un obstacle (l'entrée s'appelle par son "
+               "nom, hors de toute cascade). Pour un modèle de chat, aucun chiffre n'est exigé : un chiffre d'Artificial Analysis ou "
+               "l'indice d'Epoch AI, rapproché de façon sûr (son identifiant, sans `:free`, s'écrit à la casse et à la ponctuation près comme "
+               "le slug ou le nom d'une seule entrée du classement, sans marque de variante entre parenthèses, ou comme le nom d'une seule entrée "
+               "de l'indice d'Epoch AI) le place ; sans chiffre sûr des deux, il est écrit **non mesuré**, en queue des membres "
+               "gratuits de sa cascade, comme la règle du dépôt le veut. Les nouveaux "
+               "modèles auxquels il manque la gratuité, la route ou toute lecture du classement, de quelque fournisseur qu'ils soient, sont "
                "dans une pull request à part, en brouillon%s." % (
                    run, FREE_READING, " (branche %s)" % code_span(other) if other else ""),
                "",
@@ -9047,20 +9869,21 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                "à défaut), sous un commentaire qui cite le catalogue et le jour, avec le `model_info.mode` et le "
                "groupe d'accès de son usage quand ce n'est pas du chat, et la met en **queue** de la cascade de son routeur "
                "(`Auto-Flash-Lite` pour le texte, celui de son mode pour la voix, la transcription, les "
-               "décisions et l'extraction ; aucune cascade pour les embeddings et les types sans routeur), car "
+               "décisions, l'extraction et le reclassement ; aucune cascade pour les embeddings et les types sans routeur), car "
                "une entrée qui a un routeur est dans une cascade. Les "
                "places données plus bas sont des **suggestions, calculées sur le classement actuel, qui est "
                "en cours de révision** : son chiffre est celui d'une seule variante d'effort de "
                "raisonnement, et sa vitesse en jetons par seconde ne dit rien du temps jusqu'à la réponse "
-               "d'un modèle qui raisonne. Rien ne les applique. " + ADDITIONS_COMPANIONS_TEXT]
+               "d'un modèle qui raisonne. Rien ne les applique. " + ADDITIONS_COMPANIONS_TEXT
+               + (" " + ADDITIONS_PAID_TEXT if paid_chosen else "")]
     else:
         out = ["**Brouillon : à ne pas fusionner avant d'avoir fait, pour chaque modèle, les vérifications "
                "listées sous lui.** Ajouts **à vérifier**, proposés **sans IA** par "
                "`.github/workflows/LiteLLM_model_drift.yml`, %s. À chaque modèle ci-dessous, il manque au "
                "moins une information pour l'ajouter sans y réfléchir : sa gratuité, quand l'API de son "
-               "fournisseur ne la dit pas, un chiffre du classement d'Artificial Analysis, ou un rapprochement "
-               "sûr avec lui (pour un modèle qui n'est pas du chat : une route que le fichier sert déjà chez ce "
-               "fournisseur). Ce qui manque est dit sous chacun, avec la façon de l'obtenir. Les modèles dont "
+               "fournisseur ne la dit pas (et que sa page des prix ou des limites ne la dit pas non plus), une "
+               "route que le fichier sert déjà chez ce fournisseur (pour un modèle qui n'est pas du chat), ou la lecture "
+               "d'au moins un des deux classements, Artificial Analysis ou Epoch AI (pour un modèle de chat). Ce qui manque est dit sous chacun, avec la façon de l'obtenir. Les modèles dont "
                "l'exécution sait tout sont dans une pull request à part, prête à relire%s." % (
                    run, " (branche %s)" % code_span(other) if other else ""),
                "",
@@ -9069,24 +9892,56 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                "groupe d'accès de son usage quand ce n'est pas du chat. L'entrée est active, sauf chez un fournisseur "
                "dont le fichier n'a aucune entrée active : elle suit alors, commentée, sa dernière entrée "
                "commentée, avec une raison provisoire. Elle est mise en **queue** de la cascade de son routeur (celle de "
-               "`Auto-Flash-Lite` pour le texte, de son mode pour la voix, la transcription, les décisions et "
-               "l'extraction), la place sûre ; les types sans routeur et les embeddings n'ont aucune cascade. Les "
+               "`Auto-Flash-Lite` pour le texte, de son mode pour la voix, la transcription, les décisions, "
+               "l'extraction et le reclassement), la place sûre ; les types sans routeur et les embeddings n'ont aucune cascade. Les "
                "places données plus bas, quand elles se calculent, sont des suggestions. " + ADDITIONS_COMPANIONS_TEXT]
-    out += ["",
-            "**Rien ne la fusionne seule** : `.github/workflows/dependabot-auto-merge.yml` ne reconnaît que la "
-            "branche des suppressions, et celle-ci%s attend tigerblue77." % (
-                ", %s," % code_span(branch) if branch else ""),
-            "",
-            "## Décider",
+    decided_here = [(each[1], each[1]["decided"]) for each in chosen if each[1].get("decided")]
+    if ready and decided_here:
+        out += ["", "%s de ces modèles viennent de la pull request des modèles à vérifier, où une personne a réagi par un 👍 ou un 👎 au "
+                "commentaire de chacun : l'exécution a écrit son choix, sans que personne ait eu à éditer la "
+                "branche. Un modèle gardé est une entrée définitive, dont le commentaire dit qui l'a vérifiée et quand ; "
+                "un modèle écarté n'est plus qu'une ligne `drift-ignore`, avec le jour." % (
+                    "Un" if len(decided_here) == 1 else "%d" % len(decided_here))]
+    if ready:
+        out += ["",
+                "**Elle se fusionne seule** quand `.github/workflows/dependabot-auto-merge.yml` ne trouve dans le modèle que "
+                "des entrées entières, au plus cinq, calquées sur une entrée du même fournisseur que le fichier a déjà (sa "
+                "clé, son adresse, ses en-têtes et son groupe de données sont les siens), leurs places en queue d'une "
+                "cascade, et à côté, dans `docs/ROUTING.md` et `check_compose_template.py`, les lignes que ces places "
+                "demandent, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
+                "contient tout `main` et que les contrôles qu'il attend sont verts. Sinon elle attend tigerblue77. Une "
+                "entrée payante n'est qu'un commentaire et ne route rien ; une entrée active met un modèle que personne "
+                "n'a lu en queue de cascade : c'est le risque de la fusion automatique, que ces conditions bornent aux "
+                "fournisseurs que le fichier connaît, en queue ou par son nom." % (
+                    " (%s)" % code_span(branch) if branch else ""),
+                "",]
+    else:
+        out += ["",
+                "**Rien ne la fusionne seule** : `.github/workflows/dependabot-auto-merge.yml` ne reconnaît que les "
+                "branches des suppressions, des fiches et des ajouts prêts, et celle-ci%s attend tigerblue77." % (
+                    ", %s," % code_span(branch) if branch else ""),
+                "",]
+    out += ["## Décider",
             ""]
-    out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
-               "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
-               "modèle de configuration s'il en devient le premier membre) ; fusionnée sans cela, l'entrée "
-               "s'appelle par son nom." % ("" if ready else "faire ses vérifications, puis, "))
-    out += ["- **Compléter ce qui est marqué** : dans `docs/ROUTING.md`, les cellules « à compléter » de la ligne "
-            "de chaque modèle gardé ; dans `check_compose_template.py`, la ligne de `LITELLM_WINDOW_UNPUBLISHED` d'un "
-            "modèle gardé dont la page du fournisseur donne la fenêtre, à remplacer par `model_info.max_input_tokens` "
-            "dans son entrée ; et, pour un modèle écarté, ses deux lignes avec lui."]
+    if not ready and chosen:
+        out += ["- **Réagir au commentaire du modèle**, plutôt que d'éditer la branche : le workflow poste, sur cette pull "
+                "request, un commentaire par modèle ci-dessous. 👍 le garde (ce qui manque est vérifié), 👎 l'écarte. À "
+                "l'exécution suivante, il lit les réactions et écrit le choix lui-même, dans la pull request des modèles "
+                "prêts ; le modèle quitte celle-ci. Seule compte la réaction de %s, sur un commentaire que le workflow a "
+                "écrit ; 👍 et 👎 ensemble, ou aucune, laissent le modèle tel quel." % ", ".join(DECIDERS)]
+    if chosen:
+        out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
+                   "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
+                   "modèle de configuration s'il en devient le premier membre) ; fusionnée sans cela, l'entrée "
+                   "s'appelle par son nom." % ("" if ready else "faire ses vérifications, puis, "))
+        out += ["- **Compléter ce qui est marqué** : dans `docs/ROUTING.md`, les cellules « à compléter » ou « voir la pull "
+                "request » de la ligne de chaque modèle gardé (celles d'un modèle prêt disent « non mesuré » quand "
+                "aucun classement ne le mesure) ; dans `check_compose_template.py`, la ligne de `LITELLM_WINDOW_UNPUBLISHED` d'un "
+                "modèle gardé dont la page du fournisseur donne la fenêtre, à remplacer par `model_info.max_input_tokens` "
+                "dans son entrée ; et, pour un modèle écarté, ses deux lignes avec lui."]
+    else:
+        out += ["- **Rien à décider** : chaque entrée est commentée, sans cascade ni ligne dans `docs/ROUTING.md`, "
+                "et fusionnée telle quelle elle ne change rien de ce que sert la passerelle."]
     out += ["- **Écarter un modèle** : remplacer son entrée et le commentaire au-dessus par une ligne "
             "`# drift-ignore: <fournisseur>/<id> -- <raison>`%s, dans un commit sur cette branche. Une fois "
             "fusionnée, le modèle n'est plus jamais proposé." % (
@@ -9094,25 +9949,41 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             "- **Fermer sans fusionner ne décide rien** : la pull request revient à l'exécution suivante "
             "avec les modèles que le fichier ne connaît toujours pas.",
             "",
-            "## %s" % ("Modèle proposé" if len(chosen) == 1 else "Modèles proposés"), ""]
+            ] + (["## %s" % ("Modèle proposé" if len(chosen) == 1 else "Modèles proposés"), ""] if chosen else [])
     anchors = {}
     for report, finding, name in chosen:
         provider, identifier = report["name"], finding["id"]
         usage = finding["usage"]
-        anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage))
+        if finding.get("reactivated"):
+            anchor = addition_anchor([entry for entry in entries if entry["name"] != name], provider, usage)
+        else:
+            anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage))
         item = next((each for each in items or () if each["name"] == name), None) or dict(
             {"provider": provider, "id": identifier, "name": name},
             **({"usage": usage} if entry_usage(usage) != CHAT else {}))
         block = addition_block(kind, date, item, anchor)[1:]
+        commented = anchor["commented"] or "paid" in item or "uncallable" in item
         full = "%s/%s" % (provider, identifier)
+        decision = finding.get("decided")
+        if decision and decision["action"] == "drop":
+            out += ["### %s, écarté" % code_span(full, 220), "",
+                    "Écarté par %s le %s, par un 👎 sur son commentaire dans la pull request des modèles à vérifier. Le commit "
+                    "n'écrit aucune entrée : il écrit, là où elle serait allée, la ligne qui fait que le modèle n'est plus "
+                    "jamais proposé :" % (decision["by"], decision["on"]), ""]
+            out += yaml_fence(["  # drift-ignore: %s -- set aside by a person on %s" % (full, decision["on"])], "  ")
+            out.append("")
+            continue
         out += ["### %s → %s" % (code_span(litellm_id(provider, identifier)[0], 220), code_span(name)), ""]
+        if decision:
+            out += ["Gardé par %s le %s, par un 👍 sur le commentaire du modèle dans la pull request des modèles à vérifier : ce qui "
+                    "manquait est vérifié, et le commentaire de l'entrée le dit." % (decision["by"], decision["on"]), ""]
         if finding.get("label"):
             # Groq's catalogue names no model, only who owns it, which is what its label holds.
             out += ["%s chez %s : %s." % ("Propriétaire" if provider == "groq" else "Nom",
                                          PROVIDER_LABELS[provider], code_span(finding["label"])), ""]
-        out += ["Entrée %s par le commit :" % ("commentée ajoutée" if anchor["commented"] else "ajoutée"), ""]
+        out += ["Entrée %s par le commit :" % ("commentée ajoutée" if commented else "ajoutée"), ""]
         out += yaml_fence(block) + [""]
-        out += [slot_sentence(provider, usage, name, anchor["commented"]), ""]
+        out += [slot_sentence(provider, usage, name, commented), ""]
         placing, _ = placing_lines(result, provider, identifier, usage)
         if usage in USAGE_MODES:
             out.append("Usage : `%s`, `model_info.mode: %s`, groupe d'accès `%s`." % (
@@ -9121,7 +9992,18 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         elif usage != CHAT:
             out += ["Usage : `%s`, écrit comme une entrée de chat, LiteLLM le servant par sa route de chat." % usage, ""]
         if ready:
-            out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
+            if decision:
+                out.append("- Gratuité : vérifiée par %s le %s, la veille ne pouvant pas la lire." % (decision["by"], decision["on"]))
+            elif finding.get("reactivated"):
+                out.append("- Réactivation : l'entrée était écrite commentée parce que LiteLLM refusait ce type de modèle chez "
+                           "ce fournisseur ; %s a maintenant un traitement propre sous le préfixe `%s`, lu à cette exécution "
+                           "sans IA. Elle prend la place d'une entrée neuve, avec les mêmes gardes." % (
+                               finding["route_by"], litellm_prefix(provider)))
+            else:
+                out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
+            if finding.get("route_by"):
+                out.append("- Route : %s a un traitement propre à ce type de modèle sous le préfixe `%s`, lu à cette "
+                           "exécution sans IA." % (finding["route_by"], litellm_prefix(provider)))
             out += [line if line.startswith("  - ") else "- " + line for line in placing]
             out.append("")
             continue
@@ -9147,11 +10029,9 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         for what, _ in missing:
             if what in MISSING_HOWTO:
                 out.append("- [ ] **%s.** %s." % (
-                    {"ranking": "Classement", "match": "Rapprochement", "figures": "Chiffres",
-                     "route": "Route", "kind": "Type"}[what], MISSING_HOWTO[what][0].upper() + MISSING_HOWTO[what][1:]))
-        if any(what in ("route", "kind") for what, _ in missing):
-            reason = ("no route for %s in LiteLLM under this prefix" if any(what == "route" for what, _ in missing)
-                      else "the gateway has no router or client for %s models") % usage
+                    {"ranking": "Classement", "route": "Route"}[what], MISSING_HOWTO[what][0].upper() + MISSING_HOWTO[what][1:]))
+        if any(what == "route" for what, _ in missing):
+            reason = "no route for %s in LiteLLM under this prefix" % usage
             out += ["", "  Pour l'écarter, la ligne est :", ""]
             out += yaml_fence(["  # drift-ignore: %s -- %s (read %s)" % (full, reason, date)], "  ")
             out.append("")
@@ -9179,17 +10059,56 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             out += yaml_fence(['  # drift-ignore: %s -- not free per "%s" (read %s)' % (full, page_name, date)],
                               "  ")
         out.append("")
+    if paid_chosen:
+        only_paid = all(paid[name].startswith("payant") for _, _, name in paid_chosen)
+        out += ["## %s" % (("Modèle enregistré comme payant" if len(paid_chosen) == 1 else "Modèles enregistrés comme payants")
+                           if only_paid else
+                           "Modèle enregistré, commenté" if len(paid_chosen) == 1 else "Modèles enregistrés, commentés"), "",
+                "Chacun est écrit **commenté**, sous une raison « not routed » qui cite la ligne de son fournisseur "
+                "dans `LITELLM_FREE_API_TIER` (payant) ou la fonction de LiteLLM qui refuse son type de modèle chez ce "
+                "fournisseur (non appelable), sans cascade, sans ligne de `docs/ROUTING.md` et sans cellule à compléter.",
+                ""]
+        for report, finding, name in paid_chosen:
+            out.append("- %s → %s : %s" % (
+                code_span(litellm_id(report["name"], finding["id"])[0], 220), code_span(name), paid[name]))
+        out.append("")
+    if not ready and (result.get("decided") or result.get("decision_notes")):
+        out += ["## Décisions lues", "",
+                "Ce que le workflow a lu des réactions 👍 et 👎 aux commentaires de cette pull request à cette exécution.", ""]
+        for full, decision in result.get("decided") or ():
+            out.append("- `%s` : %s par %s le %s, dans la pull request des modèles prêts." % (
+                full, "gardé" if decision["action"] == "keep" else "écarté", decision["by"], decision["on"]))
+        for full, code in result.get("decision_notes") or ():
+            out.append("- `%s` : %s." % (full, DECISION_NOTES[code] if code in DECISION_NOTES
+                                         else "non appliqué, le fichier que la pull request porterait ne se relit pas : "
+                                         + code.split(": ", 1)[-1]))
+        out.append("")
     out += list(carried)
+    if not chosen:
+        out += ["## Comment elle évolue", "",
+                "Elle est refaite à chaque exécution depuis `main`, comme celle des modèles prêts qui portent une "
+                "entrée active. Un modèle fusionné, ou écarté par sa ligne `drift-ignore`, n'y revient plus. Le jour "
+                "où une personne change la ligne de ce fournisseur dans `LITELLM_FREE_API_TIER` pour dire que son API "
+                "a une offre gratuite, ses nouveaux modèles sont de nouveau proposés comme n'importe quels autres.",
+                "", PROPOSAL_SIGNATURE]
+        return "\n".join(out)
     ranking = result.get("rankings") or {"status": "no key"}
     out += ["## Classement", ""]
     if ranking["status"] == "read":
         out += [ranking_caveat(ranking)
-                + (" Ici, chaque modèle est rapproché de façon sûre : le rapprochement est sûr, "
-                   "pas la place, que le classement en révision changera." if ready else ""), ""]
+                + (" Ici, chaque modèle est soit rapproché de façon sûre d'une entrée d'Artificial Analysis ou "
+                   "de l'indice d'Epoch AI (le rapprochement est sûr, pas la place, que le classement en révision "
+                   "changera), soit marqué **non mesuré** et mis en queue des membres gratuits." if ready else ""), ""]
     else:
         out += ["Le classement d'Artificial Analysis n'a pas été lu à cette exécution (%s) : aucun modèle "
-                "n'est placé." % ("pas de clé : secret `%s`" % RANKING_KEY if ranking["status"] == "no key"
-                                  else "erreur : %s" % code_span(ranking.get("error", ""))), ""]
+                "n'est placé sur lui." % ("pas de clé : secret `%s`" % RANKING_KEY if ranking["status"] == "no key"
+                                          else "erreur : %s" % code_span(ranking.get("error", ""))), ""]
+    epoch = result.get("epoch") or {"status": "no key"}
+    out += ["L'indice de capacités d'Epoch AI (<%s>, %s) est lu pour chaque modèle de chat, en plus du classement : %s" % (
+        EPOCH_SITE, EPOCH_ATTRIBUTION,
+        "son chiffre est donné sous chaque modèle qu'il connaît de façon sûre." if epoch["status"] == "read"
+        else "l'archive n'a pas été lue à cette exécution%s." % (
+            " (%s)" % code_span(epoch["error"]) if epoch.get("status") == "error" else "")), ""]
     out += ["## Comment elle évolue", "",
             "Elle est refaite à chaque exécution depuis `main` : sa branche est `main` plus un commit du "
             "workflow, et son titre et son corps sont réécrits (une case cochée reste cochée tant que sa "
@@ -9208,21 +10127,57 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     return "\n".join(out)
 
 
+# What the commit says of who merges the pull request it opens: the gate merges the ready one under conditions of its
+# own, and nothing but a person merges the other.
+ADDITIONS_MERGE_NOTE = {
+    "ready": "It merges itself only if the gate finds nothing in it but whole entries copied from entries of providers "
+             "the file already has, their slots at the tail of a cascade and the rows they call for; otherwise a person "
+             "merges it.",
+    "to_verify": "Nothing merges it but a person.",
+}
+
+
 def render_additions_commit(result, kind, chosen):
     """The commit that carries the proposed entries, in English like every commit here."""
+    paid = [each for each in chosen if each[1].get("paid") or each[1].get("uncallable")]
+    chosen = [each for each in chosen if not (each[1].get("paid") or each[1].get("uncallable"))]
     identifiers = ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
                             for report, finding, _ in chosen)
     count = count_phrase(len(chosen), "model", "models")
+    if kind == "ready" and not chosen:
+        subject = "Record the new LiteLLM models that cannot be routed to, commented out"
+        found = ("The drift check found on %s %s that cannot be routed to, because their provider's row of "
+                 "LITELLM_FREE_API_TIER says its API has no free tier or because LiteLLM's dispatch refuses their "
+                 "kind of model under their provider's prefix: %s. Each is added commented out after the last entry "
+                 "of its provider, under a \"not routed\" comment that says which, and is in no cascade." % (
+                     result["date"], count_phrase(len(paid), "model", "models"),
+                     ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
+                               for report, finding, _ in paid)))
+        return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped(ADDITIONS_MERGE_NOTE[kind]) + "\n"
     if kind == "ready":
         subject = "Propose the new LiteLLM models the drift check knows everything of (#346)"
         found = ("The drift check found on %s %s the model list does not know and of which it holds "
-                 "every fact an addition needs: a free tier its provider's API states, and, for a chat model, a "
-                 "figure of the Artificial Analysis ranking matched for certain, or, for any other usage, a route "
-                 "the file already serves through the provider: %s. Each is added after the last "
+                 "every fact an addition needs: a free tier its provider's API or page states, and, for a model that is "
+                 "no chat one, a route the file already serves through the provider (a kind with no router is "
+                 "written in its own mode, in no cascade, and called by name). A chat model needs no figure: one "
+                 "of Artificial Analysis or of Epoch AI places it, and without either it goes to the tail of the "
+                 "free members, marked as not measured: %s. Each is added after the last "
                  "entry of its provider of the same usage, modelled on it, with the mode and the access group "
                  "of its usage, under a comment citing the catalogue and the day, "
                  "at the tail of its router's cascade: the places the pull request suggests are computed on a ranking that is "
                  "under revision." % (result["date"], count, identifiers))
+        again = [each for each in chosen if each[1].get("reactivated")]
+        if again:
+            found += (" It re-activates %s that an earlier run wrote commented out because LiteLLM's dispatch refused them "
+                      "and that it now supports: %s." % (count_phrase(len(again), "model", "models"), ", ".join(
+                          addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
+                          for report, finding, _ in again)))
+        if paid:
+            found += (" It also records %s that cannot be routed to (their provider's API has no free tier, or LiteLLM does "
+                      "not call that kind of model there), commented out and in no cascade: %s." % (
+                          count_phrase(len(paid), "model", "models"),
+                          ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
+                                    for report, finding, _ in paid)))
     else:
         subject = "Propose the new LiteLLM models a person has to check before adding (#346)"
         found = ("The drift check found on %s %s the model list does not know and of which at least "
@@ -9231,7 +10186,7 @@ def render_additions_commit(result, kind, chosen):
                  "the file serves through the provider): %s. Each is added after the last "
                  "entry of its provider of the same usage, modelled on it, at the tail of its router's cascade, and the draft pull request says what "
                  "is missing for each and how to get it." % (result["date"], count, identifiers))
-    return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped("Nothing merges it but a person.") + "\n"
+    return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped(ADDITIONS_MERGE_NOTE[kind]) + "\n"
 
 
 # ------------------------------------------------------------------------------------------------
@@ -9411,7 +10366,7 @@ def propose_sheets(text, result, link=None):
     return proposal
 
 
-def write_sheets(directory, proposal, date, scores=None):
+def write_sheets(directory, proposal, date, scores=None, ordering=None, routing_text=None):
     """"sheets.json" (the date, whether the run is complete, how many values the file is rewritten for and how
     many differences are left), and, when there is something to rewrite, the body, the commit message and the
     file, which the job that writes checks and pushes, and, when "scores" is given (a function of the text of a
@@ -9429,6 +10384,7 @@ def write_sheets(directory, proposal, date, scores=None):
     written = scores(proposal["text"]) if scores and proposal["changes"] else None
     if written is not None:
         path.write_bytes(written.encode("utf-8"))
+    write_ordered(folder, "sheets", ordering, proposal["text"] if proposal["changes"] else None, routing_text, written)
     data = {"date": date, "complete": proposal["complete"], "changes": proposal["changes"],
             "left": proposal["left"]}
     (folder / "sheets.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -9491,11 +10447,21 @@ def main(argv=None, opener=urllib_opener, environment=None):
                              "the figures of its entries")
     parser.add_argument("--config", metavar="PATH", default=str(CONFIG),
                         help="the LiteLLM configuration to read (default: %(default)s)")
+    parser.add_argument("--litellm-routes", metavar="PATH",
+                        help="the file LiteLLM_dispatch_probe.py wrote in the job that installs LiteLLM, taken as data: "
+                             "which kinds of model LiteLLM's own dispatch routes under each provider's prefix, which "
+                             "settles the route of a new model that is not a chat one. Without it, or when it does not "
+                             "validate, every such route stays to be verified")
+    parser.add_argument("--litellm-pairs", action="store_true",
+                        help="print the [usage, prefix] pairs the probe is asked, as JSON, and exit")
     parser.add_argument("--contracts", metavar="PATH",
                         help="the router contracts to read, by default the repository's own when "
                              "--config is the repository's template, and none for another one")
     arguments = parser.parse_args(argv)
 
+    if arguments.litellm_pairs:
+        print(json.dumps(litellm_pairs()))
+        return 0
     if arguments.selftest:
         # Imported here: nothing else of this script needs the cases, or the modules they use.
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9552,13 +10518,19 @@ def main(argv=None, opener=urllib_opener, environment=None):
 
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     result = run_online(text, environment, opener, today)
+    global ROUTE_LOOKUP
+    ROUTE_LOOKUP = LiteLLMLookup.read(arguments.litellm_routes) if arguments.litellm_routes else None
+    result["litellm_routes"] = {"version": ROUTE_LOOKUP.version if ROUTE_LOOKUP else None,
+                                "error": ("aucune réponse de LiteLLM n'a été donnée" if ROUTE_LOOKUP is None
+                                          else ROUTE_LOOKUP.error)}
     contracts_file = contracts_file_for(arguments)
     # The archive of Epoch AI is read only where the contracts are, and after the ranking they stand on:
     # a run that has no section of contracts has no use for it.
-    if contracts_file is not None and (result.get("rankings") or {}).get("status") == "read":
+    if contracts_file is not None:
         result["epoch"] = read_epoch(opener, today)
     result["contracts"] = router_contracts(text, result, contracts_file)
     scores = scores_writer(arguments, contracts_file, result, today)
+    ordering = order_writer(arguments, contracts_file)
     if arguments.apply and not result["unreadable"]:
         new_text = apply_to_result(text, result)
         if new_text != text:
@@ -9577,15 +10549,25 @@ def main(argv=None, opener=urllib_opener, environment=None):
             written = scores(new_text) if scores else None
             if written is not None:
                 Path(arguments.scores).write_bytes(written.encode("utf-8"))
+                # And the order the rules give from those figures: the cascades, the "head" table and the rows of the
+                # routing document, written in the same pull request, so that the check that holds them to the rules is green.
+                routing_now = routing_file.read_bytes().decode("utf-8") if routing_file else None
+                ordered = ordering(new_text, routing_now, written) if ordering and routing_file else None
+                if ordered:
+                    path.write_bytes(ordered[0].encode("utf-8"))
+                    routing_file.write_bytes(ordered[1].encode("utf-8"))
     if arguments.proposals:
         # Made on the file as main has it, whatever was deleted: the additions are pull requests of
         # their own, built on main.
-        write_proposals(arguments.proposals, propose_additions(text, result, run_link(), companions_for(arguments)),
-                        today, scores)
+        write_proposals(arguments.proposals,
+                        propose_additions(text, result, run_link(), companions_for(arguments),
+                                          decisions=load_decisions(os.environ.get("DRIFT_DECISIONS"))),
+                        today, scores, ordering)
     if arguments.sheets:
         # Made on the file as main has it too: a pull request of its own, which only changes values of lines,
         # and which carries the figures of its entries beside its template as the additions do.
-        write_sheets(arguments.sheets, propose_sheets(text, result, run_link()), today, scores)
+        write_sheets(arguments.sheets, propose_sheets(text, result, run_link()), today, scores, ordering,
+                     ROUTING.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None)
     sys.stdout.write(render_text(result, shown))
     if arguments.coverage:
         Path(arguments.coverage).write_text(
@@ -9631,6 +10613,33 @@ def scores_writer(arguments, contracts_file, result, today):
         return None
     previous = previous_scores(arguments.scores)
     return lambda body: scores_text(body, contracts, result.get("rankings"), result.get("epoch"), previous, today)
+
+
+def order_writer(arguments, contracts_file):
+    """A function of (the text of a template, the text of docs/ROUTING.md or None, the text of the figures file) that returns
+    the first two in the order the rules give ("generate_cascade_order.py": the cascades and the "head" table of the template,
+    the rows of the routing document), or None when they cannot be computed: no contracts, or a refusal of the generator
+    (a placement that cannot hold, a member of a router with no contract that has none), which it says on the error stream
+    and which the check every pull request runs says again, so that a pull request is never pushed with a quiet half of
+    the work. None as well where nothing is written ("--scores" not given), since the order is computed from the figures
+    that go with the template."""
+    if not arguments.scores or contracts_file is None:
+        return None
+
+    def ordering(template_text, routing_text, scores_text):
+        # Imported here: the generator imports this module.
+        import generate_cascade_order as generator
+        try:
+            contracts, problems = load_contracts(contracts_file)
+            scores, bad = parse_scores(scores_text)
+            if problems or bad or not isinstance(contracts, dict) or not isinstance(scores, dict):
+                raise generator.OrderError("the contracts or the figures cannot be read")
+            return generator.outputs(template_text, contracts, scores, routing_text if routing_text is not None else "")
+        except (generator.OrderError, KeyError, TypeError, ValueError, AttributeError) as error:
+            sys.stderr.write("check_LiteLLM_model_drift: the cascades are not put in order: %s\n"
+                             % (error if isinstance(error, generator.OrderError) else error.__class__.__name__))
+            return None
+    return ordering
 
 
 def guarded(entry, argv=None):

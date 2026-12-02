@@ -3,13 +3,22 @@
 ---
 # What each LiteLLM router is held to, and which Artificial Analysis record describes each entry of
 # "templates/LiteLLM_config.yaml.j2". Read by "check_LiteLLM_model_drift.py", which reports how the
-# cascades stand against it in the summary of each run ("Contrats par routeur"). It is a
-# REPORT: nothing here changes a cascade, an entry or a row of the "head" table, no member is removed
-# from a cascade by it, and a model that breaks a contract is information, never a failure. The one
-# thing that fails the plain run is the file's own shape (a router that does not exist, a number that
-# is not a number, a value with no reason, a malformed row or file, a key written twice). A name kept
-# here that is no entry of the template any more is not a failure, since a deletion leaves it: the
-# plain run prints a notice and the summary lists it as a stale row, to be removed by a person.
+# cascades stand against it in the summary of each run ("Contrats par routeur"), and by
+# "generate_cascade_order.py", which COMPUTES from it, from the figures of "docs/catalog_scores.json" and from the
+# placements below the order of every cascade and the rows of the "head" table.
+#
+# ENFORCED since 2026-12-01. The maintainer decided that day that the order of a cascade must never drift from the
+# rules, so it is no longer written by hand and compared with the contracts: it is written by the generator, and
+# the CI refuses a template whose cascades or "head" table differ from what it writes, with the command to run. Hand
+# placements, which no source can rank, are kept and always respected: they are the "placements" below, each with its reason
+# and its source, and no figure ever overrides one. What stays a report is each member's standing against its floor
+# in the summary, which says why a member is where it is; a member under its floor is still not removed, it goes
+# to the last resort tier. The drift run, which refreshes the figures, writes the order they give in the same
+# pull request. The one thing that fails the plain run besides is the file's own shape (a router that does
+# not exist, a number that is not a number, a value with no reason, a placement that is not well formed, a malformed
+# row or file, a key written twice). A name kept here that is no entry of the template any more is not a failure,
+# since a deletion leaves it: the plain run prints a notice and the summary lists it as a stale row, to be removed by
+# a person, and the generator ignores a placement of an entry the template lost.
 #
 # A router is named in this file, in the "head" table and in the script by its short id ("pro", "flash",
 # "flash-lite", "code", "claude-code", "fiction", "paid"). The template publishes it under the name a client types, "Auto-Pro",
@@ -20,6 +29,15 @@
 # A router's "cascade" in this file is its order, head first, as the template writes it: the head is called by the
 # router's alias, and the template renders the cascade LiteLLM gets without it, so that a failed head is not called a
 # second time. The script reads the order as the alias's target followed by that cascade.
+#
+# The order the generator writes, in this sequence: the members that conform, by the router's criterion; those under
+# the floor, in the same order (the last resort tier of the rules below); the members no figure places (no index, no
+# time, no code position, no capabilities index to estimate from), at the tail of the free members in the order the
+# template has them, so that a figure that arrives moves them by itself; the members of the router's "last_resort",
+# in the order it lists them. The placements come after, and win. The current order settles a tie between two members
+# the figures do not tell apart, as the validated rules below say, which makes the order a fixed point that the check
+# proves. The floors are read from the figures file ("floors"), since their anchors are models the template does not
+# route.
 #
 # VALIDATED by the maintainer on 2026-11-22: the floors, the margin, the exchange rates, the code scale
 # and the curve that estimates it, and the rules of the ranking below. Two of those rules were changed
@@ -263,8 +281,8 @@ routers:
       tie_margin_points: 2
       reason: "The template ranks flash by capability; under 2 points two members are not told apart, so the shorter time decides."
     last_resort:
-      members: [omniroute-free-auto, openrouter-auto-free]
-      reason: "The keyless local entry and OpenRouter's free router, which has no record, close the cascade by design."
+      members: [openrouter-auto-free, kilo-auto-free, kilo-openrouter-free, omniroute-free-auto]
+      reason: "The virtual routes, which pick a model of their own at each request and have no record, close the cascade by design: OpenRouter's free router, Kilo's two (its own free router and OpenRouter's through it, a second quota) and the keyless local entry."
   flash-lite:
     intelligence_floor:
       none: true
@@ -348,6 +366,126 @@ routers:
     last_resort:
       members: []
       reason: "No member is free, keyless or apart from the others: all are paid from the same credit, and none is a last resort."
+
+# PLACEMENTS: where the maintainer puts a member by hand, which "generate_cascade_order.py" always respects and the CI
+# always accepts, and no figure ever overrides. Under the short id of a router, a list of items, each an "entry" of its
+# cascade, its place, a "reason" and a "source" (words, never empty), and EXACTLY ONE place:
+#   rank: N          the member stands at place N of the cascade, the head being 1 (the head is a place like another);
+#   after: <entry>   the member stands directly behind that entry, wherever the ranking puts it;
+#   last: true       the member closes the cascade, behind the last resort tier, in the order the items list them.
+# A placed member is left out of the ranking: its figures are not read, so a placement is how a member no source ranks
+# gets its place (a virtual route, a model of a router with no leaderboard), and how the maintainer puts any member where
+# he wants it. A router with no contract above (transcription, speech, decision, extraction, reranking) is placed by
+# placements alone, and every member of it has one. A placement that cannot hold (a rank another placement takes, an
+# "after" that a rank separates, an entry that is not in the cascade, a cycle) is a refusal that names it, and the
+# script never moves a placement to make room. A member that no figure places and that has no placement goes to the
+# tail of the free members, in the order the template has it, and moves by itself the day it has a figure.
+#
+# Virtual routes (OmniRoute's, Kilo's and OpenRouter's automatic ones) close the cascades they are in through the
+# "last_resort" of their router and not through a placement: one fixed rule, "always last", for what has no record.
+#
+# The entries below say "placed by hand before the order was computed; to revisit" when the order the template had on
+# 2026-12-01 is the only thing that places them: nothing here says it is right, only that it is what was served, and a
+# placement is deleted the day a rule or a figure should place the member instead.
+placements:
+  pro:
+    - entry: gemini-3-7-flash
+      after: gemini-3-8-flash
+      reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."
+      source: "The note of its mapping below, and the comment of the template that placed it, 2026-11-24"
+  flash:
+    - entry: gemini-3-7-flash
+      after: gemini-3-8-flash
+      reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."
+      source: "The note of its mapping below, and the comment of the template that placed it, 2026-11-24"
+  code:
+    - entry: gemini-3-7-flash
+      after: gemini-3-8-flash
+      reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."
+      source: "The note of its mapping below, and the comment of the template that placed it, 2026-11-24"
+  claude-code:
+    - entry: gemini-3-7-flash
+      after: gemini-3-8-flash
+      reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."
+      source: "The note of its mapping below, and the comment of the template that placed it, 2026-11-24"
+  stt:
+    - entry: whisper-large-v3-groq
+      rank: 1
+      reason: "Placed by hand before the order was computed; to revisit. The order of the template's own comment: Groq's Whisper first, then its turbo model, which has a quota and a rate of its own, then Gemini's free transcription, behind Groq because of what its free tier does with the audio."
+      source: "The comment above the cascade of Auto-STT in the template, 2026-12-01"
+    - entry: whisper-large-v3-turbo-groq
+      rank: 2
+      reason: "Placed by hand before the order was computed; to revisit. The second Groq model, with a quota and a rate of its own."
+      source: "The comment above the cascade of Auto-STT in the template, 2026-12-01"
+    - entry: gemini-3-5-transcribe
+      rank: 3
+      reason: "Placed by hand before the order was computed; to revisit. Free, so ahead of any paid model, and behind Groq because of what Google's free tier does with the audio."
+      source: "The comment above the cascade of Auto-STT in the template, 2026-12-01"
+  tts:
+    - entry: gemini-3-8-flash-tts
+      rank: 1
+      reason: "Placed by hand before the order was computed; to revisit. The fuller model comes first: no ranking of speech models is read."
+      source: "The comment above the cascade of Auto-TTS in the template, 2026-12-01"
+    - entry: gemini-3-8-flash-lite-tts
+      rank: 2
+      reason: "Placed by hand before the order was computed; to revisit. The lite model, a model of its own with a quota of its own if Google counts it per model."
+      source: "The comment above the cascade of Auto-TTS in the template, 2026-12-01"
+    - entry: gemini-2-5-flash-preview-tts
+      rank: 3
+      reason: "Placed by hand before the order was computed; to revisit. No ranking of speech models is read."
+      source: "The template, 2026-12-01"
+    - entry: gemini-3-1-flash-tts-preview
+      rank: 4
+      reason: "Placed by hand before the order was computed; to revisit. No ranking of speech models is read."
+      source: "The template, 2026-12-01"
+  decision:
+    - entry: clef-cloudflare
+      rank: 1
+      reason: "The head of the typed decisions. No ranking of them is read, and a fallback has to take every request its head takes."
+      source: "The comment above the cascade of Auto-Decision in the template, 2026-12-01"
+    - entry: clef-omni-cloudflare
+      rank: 2
+      reason: "Takes every request Clef takes (text and images), with 64,000 tokens of context against 65,536, so that switching to it is invisible to the caller."
+      source: "The comment above the cascade of Auto-Decision in the template, 2026-12-01"
+    - entry: clef-flash-cloudflare
+      rank: 3
+      reason: "Takes the same text and images but only 24,576 tokens, so it comes last: a request it cannot hold would have failed with nothing behind it anyway."
+      source: "The comment above the cascade of Auto-Decision in the template, 2026-12-01"
+  extraction:
+    - entry: clairic-cloudflare
+      rank: 1
+      reason: "The head of the typed extraction. No ranking of extractors is read."
+      source: "The comment above the cascade of Auto-Extraction in the template, 2026-12-01"
+    - entry: clairic-flash-cloudflare
+      rank: 2
+      reason: "Takes the same fields, text, images and PDFs and the same 65,536 tokens, so it stands behind Clairic, whose earlier preview it is."
+      source: "The comment above the cascade of Auto-Extraction in the template, 2026-12-01"
+  fiction:
+    - entry: aion-3-5-aion-labs
+      rank: 1
+      reason: "The newest and largest model, with 262,144 tokens of context. No figure is read for any member of this router."
+      source: "The comment above the cascade of Auto-Fiction in the template, 2026-12-01"
+    - entry: aion-3-5-mini-aion-labs
+      rank: 2
+      reason: "The smaller model of the same generation. No figure is read for any member of this router."
+      source: "The comment above the cascade of Auto-Fiction in the template, 2026-12-01"
+    - entry: aion-rp-llama-3-1-8b-aion-labs
+      rank: 3
+      reason: "The smallest model, with 32,768 tokens of context. No figure is read for any member of this router."
+      source: "The comment above the cascade of Auto-Fiction in the template, 2026-12-01"
+  rerank:
+    - entry: rerank-3-voyage
+      rank: 1
+      reason: "Voyage's full reranker, whose first 200 million tokens per account are free (its pricing page, read 2026-11-30), ahead of the lite one. No ranking of rerankers is read."
+      source: "The comment above the cascade of Auto-Rerank in the template, 2026-12-01"
+    - entry: rerank-3-lite-voyage
+      rank: 2
+      reason: "Voyage's lite reranker, with free tokens of its own."
+      source: "The comment above the cascade of Auto-Rerank in the template, 2026-12-01"
+    - entry: bge-reranker-v2-m3-axforge
+      rank: 3
+      reason: "AxForge's open model, whose 4,096 tokens of context are the shortest but which cannot be billed, so it comes after Voyage's two."
+      source: "The comment above the cascade of Auto-Rerank in the template, 2026-12-01"
 
 # One row per entry of the template's model_list. "tools" says whether the entry takes tool calls
 # as its provider or LiteLLM declares it ("yes", "no", or "unknown" where nothing is declared, never
@@ -554,10 +692,6 @@ models:
     no_record: "A router that picks a model per request: no Artificial Analysis record describes it"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
     epoch: unknown
-  particle-1-free:
-    no_record: "Artificial Analysis lists no Particle-1 on 2026-11-21"
-    tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
-    epoch: unknown
   ernie-5-5-flash-free:
     no_record: "Artificial Analysis lists no ERNIE 5.5 Flash on 2026-11-21"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
@@ -596,10 +730,6 @@ models:
     level: unknown
     level_source: "unknown: the Kilo gateway catalogue, read 2026-11-22, says nothing of a reasoning default for the super vl model"
     note: "Artificial Analysis publishes one record and does not state its level"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch: unknown
-  particle-1-kilo:
-    no_record: "Artificial Analysis lists no Particle-1 on 2026-11-21"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
   ernie-5-5-flash-kilo:
