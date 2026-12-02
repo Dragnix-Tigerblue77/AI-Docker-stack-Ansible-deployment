@@ -19,8 +19,18 @@ name: LiteLLM model drift
 # create and approve pull requests" included: while it is off, and no GitHub App writes the pull
 # requests (below), the step that opens them fails and names it.
 #
+# The sources of the figures are read by the "read" job alone and treated as untrusted data: Artificial Analysis (the ranking and its
+# speech endpoints, with the key), Epoch AI's archive, and LMArena's text leaderboard (Hugging Face's JSON API, no key, CC BY 4.0, with
+# the attribution the files that show a figure give). Each router is ranked on one figure, its sources taken by priority and never
+# averaged (the "ranked_by" of the router contracts). The same job also looks again, every day, for a link for each entry that has
+# none: a name that matches only one model at the level of the entry is written into the router contracts in the pull request of the
+# sheet corrections, beside the figures, the order and the catalogue that follow it, and the gate merges it under its "links guard",
+# held equal to the copy of this workflow by "check_drift_publish_guard.py". A match that is not certain gets a comment of its own on that
+# pull request, which the gate reads the reactions to like those of the models to verify (a thumbs up writes the link, a thumbs down
+# that the candidate is not that model); a pull request that carries links alone, the template unchanged, merges the same way.
+#
 # Every pull request carries, in the same commit as its template, the catalogue of what the gateway
-# serves, "docs/CATALOG.md", and the file of the Artificial Analysis and Epoch AI figures it shows,
+# serves, "docs/CATALOG.md", and the file of the Artificial Analysis, Epoch AI and LMArena figures it shows,
 # "docs/catalog_scores.json". The catalogue is generated from the template, the router contracts and
 # those figures, and a copy that is not what they produce is refused by the check every pull request
 # runs, so a template changed alone would be red. The figures are the one thing the CI cannot read:
@@ -521,6 +531,7 @@ jobs:
         env:
           ADDITIONS_BRANCH: claude/LiteLLM-model-additions
           ADDITIONS_TO_VERIFY_BRANCH: claude/LiteLLM-model-additions-to-verify
+          SHEETS_BRANCH: claude/LiteLLM-model-drift-sheets
           # The App's slug, when one writes the pull requests: its bot is then the author of the comments.
           APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
         with:
@@ -577,25 +588,28 @@ jobs:
                 }
               }
 
-              // The reactions of a person to the comments of the pull request to verify.
-              const { data: pulls } = await github.rest.pulls.list({
-                owner, repo, state: 'open', head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`, base: 'main', per_page: 5,
-              });
-              const pull = pulls[0];
-              const comments = pull ? await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 }) : [];
-              for (const comment of comments) {
-                const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;
-                if (!marker || !ID.test(marker[2])) continue;
-                const reactions = await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id, per_page: 100 });
-                // A reaction counts from the person's own account, posted after the text it was given to was last written.
-                const counted = reactions.filter((reaction) => DECIDERS.includes(reaction.user?.login) && ['+1', '-1'].includes(reaction.content) &&
-                  reaction.created_at >= comment.updated_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-                const up = counted.find((reaction) => reaction.content === '+1');
-                const down = counted.find((reaction) => reaction.content === '-1');
-                if (up && down) notes.push({ provider: marker[1], id: marker[2], code: 'both' });
-                else if (up || down) {
-                  const reaction = up ?? down;
-                  decisions.set(`${marker[1]}/${marker[2]}`, { action: up ? 'keep' : 'drop', provider: marker[1], id: marker[2], by: reaction.user.login, on: reaction.created_at.slice(0, 10) });
+              // The reactions of a person to the comments of the two pull requests that put a candidate up for a decision: the models to
+              // verify, and the doubtful links of the sheet corrections (their marker names "link" in place of a provider).
+              for (const branch of [process.env.ADDITIONS_TO_VERIFY_BRANCH, process.env.SHEETS_BRANCH]) {
+                const { data: pulls } = await github.rest.pulls.list({
+                  owner, repo, state: 'open', head: `${owner}:${branch}`, base: 'main', per_page: 5,
+                });
+                const pull = pulls[0];
+                const comments = pull ? await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 }) : [];
+                for (const comment of comments) {
+                  const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;
+                  if (!marker || !ID.test(marker[2])) continue;
+                  const reactions = await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id, per_page: 100 });
+                  // A reaction counts from the person's own account, posted after the text it was given to was last written.
+                  const counted = reactions.filter((reaction) => DECIDERS.includes(reaction.user?.login) && ['+1', '-1'].includes(reaction.content) &&
+                    reaction.created_at >= comment.updated_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+                  const up = counted.find((reaction) => reaction.content === '+1');
+                  const down = counted.find((reaction) => reaction.content === '-1');
+                  if (up && down) notes.push({ provider: marker[1], id: marker[2], code: 'both' });
+                  else if (up || down) {
+                    const reaction = up ?? down;
+                    decisions.set(`${marker[1]}/${marker[2]}`, { action: up ? 'keep' : 'drop', provider: marker[1], id: marker[2], by: reaction.user.login, on: reaction.created_at.slice(0, 10) });
+                  }
                 }
               }
             } catch (error) {
@@ -878,9 +892,15 @@ jobs:
               if [ -f "$1/$2_template_ordered.j2" ]; then
                 template="$1/$2_template_ordered.j2"
               fi
+              # With the contracts the pull request hands over, where it hands some over: the links it writes show in the catalogue.
+              contracts=.github/LiteLLM_router_contracts.yaml
+              if [ -f "$1/$2_contracts.yaml" ]; then
+                contracts="$1/$2_contracts.yaml"
+              fi
               python3 .github/scripts/generate_catalog.py \
                 --template "$template" \
                 --scores "$1/$2_scores.json" \
+                --contracts "$contracts" \
                 --output "$1/$2_catalog.md" || rm -f "$1/$2_catalog.md"
             fi
           }
@@ -1643,6 +1663,132 @@ jobs:
               return { rebuilt: text, moved: text !== newText };
             };
             // END order guard
+            // BEGIN links guard
+            // What the pull request of the sheet corrections may do to the router contracts: write the links the daily relinking
+            // finds, and nothing else. Read in the whole files, base and head: every line of the base is in the head, in its
+            // order, and every line the head adds is one of three shapes the writer ("apply_links") gives it, where it gives it.
+            // An "lmarena" or an "eci" line, or a line that says a candidate is not the model ("not_<kind>_<the name squashed>", a person's
+            // thumbs down), right under the header of a row of "models" that the base has, once, and not in a row whose "no_record" says
+            // why no record can describe the entry (a router that picks a model per request, a route); the three lines of a record
+            // ("slug", "level" and the "level_source" that says where the level comes from) that take the place of a dated "no_record" line,
+            // which only said that no record described the entry; a new row, at the end of "models", of exactly four lines (its header, a
+            // "no_record" that says it was linked, one such link, the tools "unknown") or five (its header, the three lines of a record, the
+            // tools) for an entry the head's template has and "models" had no row for; and a line of "speech" at the end of its section,
+            // of an entry of the template, an id and a kind. A name or an id is plain words:
+            // no brace, no hash, no backslash, no quote, a bounded length. At most "cap" lines, at least one. Returns { problem }
+            // or { added }. The same block stands in the gate, which asks it of a pull request, and in LiteLLM_model_drift.yml, which
+            // asks it of what it was handed before it pushes: neither can load a file of the repository, so each holds its copy,
+            // and "check_drift_publish_guard.py" plays both on the same cases and refuses a pair that differs. Keep the markers.
+            const LINK_NAME = '[A-Za-z0-9][A-Za-z0-9 .,:+()/_-]{0,79}';
+            const LINK_KEY = new RegExp(`^    (lmarena|eci): "(${LINK_NAME})"$`);
+            const LINK_NOT = new RegExp(`^    not_(lmarena|eci|slug)_([a-z0-9]{1,80}): "(${LINK_NAME})"$`);
+            const LINK_SLUG = /^    slug: "([a-z0-9][a-z0-9._-]{0,98})"$/;
+            const LINK_LEVEL = /^    level: (non-reasoning|minimal|low|medium|reasoning|high|xhigh|max|n\/a)$/;
+            const linkSource = (level) => (level === 'n/a'
+              ? '    level_source: "the family has a single record with no level; the record was linked by the daily relinking"'
+              : `    level_source: "static reasoning_effort ${level} in the template; the record was linked by the daily relinking"`);
+            const LINK_ROW = /^  ([a-z0-9]+(?:-[a-z0-9]+)*):$/;
+            const LINK_NO_RECORD = /^    no_record: "Linked by the daily relinking on [0-9]{4}-[0-9]{2}-[0-9]{2}: no Artificial Analysis record is matched yet"$/;
+            const LINK_TOOLS = '    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}';
+            const LINK_SPEECH = new RegExp(`^  ([a-z0-9]+(?:-[a-z0-9]+)*): \\{id: "(${LINK_NAME})", kind: (stt|tts)\\}$`);
+            const LINK_LINKABLE = /^    no_record: "(?:Artificial Analysis lists no .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}|No Artificial Analysis record was matched to .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}|Linked by the daily relinking.*)"$/;
+            const linksProblem = (baseText, headText, names, cap) => {
+              const fail = (problem) => ({ problem });
+              if (typeof baseText !== 'string' || typeof headText !== 'string') return fail('a contracts file is no text');
+              if (baseText.includes('\r') || headText.includes('\r')) return fail('a contracts file holds a carriage return');
+              if (!(names instanceof Set) || !Number.isInteger(cap) || cap < 1) return fail('the entries or the cap are not given');
+              const before = baseText.split('\n');
+              const after = headText.split('\n');
+              const rowsOf = new Map();
+              const speechOf = new Set();
+              let section = null;
+              let current = null;
+              for (const line of before) {
+                const top = /^([a-z_]+):/.exec(line);
+                if (top) { section = top[1]; current = null; continue; }
+                const linked = section === 'speech' ? /^  ([a-z0-9]+(?:-[a-z0-9]+)*):/.exec(line) : null;
+                if (linked) speechOf.add(linked[1]);
+                const row = section === 'models' ? LINK_ROW.exec(line) : null;
+                if (row) { current = row[1]; rowsOf.set(current, []); continue; }
+                if (current !== null && line.startsWith('    ')) rowsOf.get(current).push(line);
+              }
+              let at = 0;
+              let index = 0;
+              let added = 0;
+              section = null;
+              let row = null;
+              let underHeader = false;
+              let rowKeys = new Set();
+              const restBlank = (from) => before.slice(from).every((line) => line.trim() === '');
+              // The three lines of a record, from "at" in the head, or null.
+              const recordAt = (from) => {
+                const slug = LINK_SLUG.exec(after[from] ?? '');
+                const level = LINK_LEVEL.exec(after[from + 1] ?? '');
+                return slug && level && after[from + 2] === linkSource(level[1]) ? 3 : 0;
+              };
+              // The key a line of link is, once, or null: a rejection names its candidate, squashed, as the writer squashes it.
+              const keyOf = (text) => {
+                const link = LINK_KEY.exec(text);
+                if (link) return link[1];
+                const not = LINK_NOT.exec(text);
+                return not && not[3].toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80) === not[2] ? `not_${not[1]}_${not[2]}` : null;
+              };
+              while (index < after.length) {
+                const line = after[index];
+                if (at < before.length && line === before[at]) {
+                  const top = /^([a-z_]+):/.exec(line);
+                  if (top) { section = top[1]; row = null; underHeader = false; }
+                  else if (section === 'models' && LINK_ROW.test(line)) { row = LINK_ROW.exec(line)[1]; underHeader = true; rowKeys = new Set(); }
+                  else underHeader = false;
+                  at += 1;
+                  index += 1;
+                  continue;
+                }
+                const key = keyOf(line);
+                if (key !== null && section === 'models' && row !== null && underHeader) {
+                  const own = rowsOf.get(row) ?? [];
+                  const no = own.find((each) => each.startsWith('    no_record:'));
+                  if (own.some((each) => each.startsWith(`    ${key}:`)) || rowKeys.has(key)) return fail(`the row of ${row} has a ${key} already`);
+                  rowKeys.add(key);
+                  if (no !== undefined && !LINK_LINKABLE.test(no)) return fail(`the row of ${row} says why no record describes it and is not linked`);
+                  added += 1;
+                  index += 1;
+                  continue;
+                }
+                if (at < before.length && section === 'models' && row !== null && LINK_LINKABLE.test(before[at]) && recordAt(index) === 3) {
+                  const own = rowsOf.get(row) ?? [];
+                  if (own.some((each) => each.startsWith('    slug:')) || rowKeys.has('slug')) return fail(`the row of ${row} has a slug already`);
+                  rowKeys.add('slug');
+                  at += 1;
+                  added += 1;
+                  index += 3;
+                  continue;
+                }
+                const speech = LINK_SPEECH.exec(line);
+                if (speech && section === 'speech' && names.has(speech[1]) && (at >= before.length || !before[at].startsWith('  ') || before[at].trim() === '')) {
+                  if (speechOf.has(speech[1])) return fail(`the speech link of ${speech[1]} is written twice`);
+                  speechOf.add(speech[1]);
+                  added += 1;
+                  index += 1;
+                  continue;
+                }
+                const header = LINK_ROW.exec(line);
+                if (header && section === 'models' && restBlank(at) && names.has(header[1]) && !rowsOf.has(header[1]) &&
+                    ((LINK_NO_RECORD.test(after[index + 1] ?? '') && keyOf(after[index + 2] ?? '') !== null && after[index + 3] === LINK_TOOLS) ||
+                     (recordAt(index + 1) === 3 && after[index + 4] === LINK_TOOLS))) {
+                  if (after.slice(0, index).some((each) => each === line)) return fail(`the row of ${header[1]} is written twice`);
+                  added += 1;
+                  index += recordAt(index + 1) === 3 ? 5 : 4;
+                  continue;
+                }
+                return fail(`line ${index + 1} is neither a line of the base nor a link the writer gives: ${line.slice(0, 120)}`);
+              }
+              if (at !== before.length) return fail('a line of the contracts is changed, moved or missing');
+              if (added === 0) return fail('it writes no link');
+              if (added > cap) return fail(`it writes more than ${cap} links`);
+              return { added };
+            };
+            // END links guard
 
             // Why the catalogue the other job generated may not be pushed, or null. What it says is the
             // generator's, and the check that runs on the pull request holds it to what the template, the
@@ -2622,7 +2768,17 @@ jobs:
             // marker, which the gate does not read.
             // "check_drift_publish_guard.py" plays this code and reads the gate's reading of what it writes; keep the markers.
             const DECISION_SIGNATURE = '---\n\n_Generated by [Claude Code](https://claude.ai/code/session_01RFPPZ73Abj4AkXu1wRnrtu) and supervised by @tigerblue77._\n\n<!--\n';
-            const decisionComment = (provider, id, active) => active
+            const LINK_KINDS = { lmarena: 'le classement de LMArena', eci: "l'indice de capacités d'Epoch AI", slug: "l'enregistrement d'Artificial Analysis" };
+            // The comment of a doubtful link, built from an entry, a kind and a name that "linkItems" has passed, never from other text.
+            const linkComment = (item) =>
+              `<!-- LiteLLM-model-drift-decision: link/${item.id} -->\n\n**\`${item.entry}\`** est peut-être **\`${item.name}\`**, d'après ${LINK_KINDS[item.key]} : ` +
+              `rapprochement douteux, voir le corps de cette pull request.\n\n` +
+              `👍 sur ce commentaire **écrit le lien** dans \`.github/LiteLLM_router_contracts.yaml\`, dans la pull request des fiches, comme un lien sûr.\n\n` +
+              `👎 écrit que **ce n'est pas** ce modèle (une ligne \`not_${item.key}_…\` sous l'entrée), pour qu'il ne soit plus proposé.\n\n` +
+              `Seule compte la réaction de ${DECIDERS.join(', ')}, posée après la dernière modification de ce commentaire. Les deux ensemble, ou aucune, ne changent rien.\n\n${DECISION_SIGNATURE}`;
+            const decisionComment = (provider, id, active, item = null) => active && provider === 'link' && item
+              ? linkComment(item)
+              : active
               ? `<!-- LiteLLM-model-drift-decision: ${provider}/${id} -->\n\n**\`${provider}/${id}\`** : à vérifier, voir le corps de cette pull request.\n\n` +
                 `👍 sur ce commentaire **garde** le modèle : l'entrée est écrite telle quelle, active, dans la pull request des modèles prêts, sous un commentaire qui dit qui l'a vérifiée et quand.\n\n` +
                 `👎 **l'écarte** : une ligne \`drift-ignore\` prend la place de l'entrée, dans la même pull request.\n\n` +
@@ -2637,7 +2793,7 @@ jobs:
               const ours = comments.filter((comment) => bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? ''));
               const wanted = new Map(items.map((item) => [`${item.provider}/${item.id}`, item]));
               for (const [full, item] of wanted) {
-                const text = decisionComment(item.provider, item.id, true);
+                const text = decisionComment(item.provider, item.id, true, item);
                 const found = ours.find((comment) => DECISION_MARKER.exec(comment.body)?.slice(2, 4).join('/') === full);
                 if (!found) {
                   await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });
@@ -2658,6 +2814,24 @@ jobs:
             // of sheet lines changed. The template it carries is the one the other job wrote, pushed
             // only when it is main's with the value of sheet lines written again.
             const SHEETS_TITLE = 'Corriger dans la liste LiteLLM les fiches des modèles qui diffèrent du catalogue de leur fournisseur';
+            // The most links one pull request carries and still merges itself, as the gate holds it.
+            const SHEETS_MAX_LINKS = 80;
+            // The doubtful links the other job puts up for a decision, one comment each: an entry, a kind, a name, and the id the
+            // marker of the comment carries, which must be the entry, the kind and the name squashed. Anything else is refused whole.
+            const LINK_ITEM_NAME = /^[A-Za-z0-9][A-Za-z0-9 .,:+()\/_-]{0,79}$/;
+            const linkItems = (list) => {
+              if (!Array.isArray(list) || list.length > 40) return null;
+              const items = [];
+              for (const item of list) {
+                if (item === null || typeof item !== 'object' || Object.keys(item).sort().join() !== 'entry,id,key,name') return null;
+                const { entry, id, key, name } = item;
+                if (typeof entry !== 'string' || typeof id !== 'string' || typeof name !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry) ||
+                    !['lmarena', 'eci', 'slug'].includes(key) || !LINK_ITEM_NAME.test(name) ||
+                    id !== `${entry}~${key}~${name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80)}`) return null;
+                items.push({ provider: 'link', id, entry, key, name });
+              }
+              return items;
+            };
             const sheetCorrections = async () => {
               const sheetBranch = process.env.SHEETS_BRANCH;
               const folder = process.env.SHEETS;
@@ -2675,14 +2849,16 @@ jobs:
               }
               const whole = (value) => Number.isInteger(value) && value >= 0 && value <= 100000;
               if (sheets === null || typeof sheets !== 'object' || Array.isArray(sheets) || typeof sheets.date !== 'string' ||
-                  !ADDITION_DATE.test(sheets.date) || typeof sheets.complete !== 'boolean' || !whole(sheets.changes) || !whole(sheets.left)) {
+                  !ADDITION_DATE.test(sheets.date) || typeof sheets.complete !== 'boolean' || !whole(sheets.changes) || !whole(sheets.left) ||
+                  !whole(sheets.links) || linkItems(sheets.decisions) === null) {
                 core.setFailed(`The sheet corrections are refused, and nothing is pushed for ${sheetBranch}: they are not of the expected shape.`);
                 return;
               }
 
               const existing = await openPullRequest(sheetBranch);
-              if (sheets.changes === 0 && !existing) {
-                core.notice(`No sheet to correct, and no pull request open on ${sheetBranch}.`);
+              const nothing = sheets.changes === 0 && sheets.links === 0;
+              if (nothing && !existing) {
+                core.notice(`No sheet to correct and no entry to link, and no pull request open on ${sheetBranch}.`);
                 return;
               }
               // A person's commit means somebody is deciding, as on the additions' branches.
@@ -2696,7 +2872,7 @@ jobs:
                 return;
               }
 
-              if (sheets.changes === 0) {
+              if (nothing) {
                 // A catalogue not read says nothing of its sheets, a difference left to a person is still
                 // there, and a report whose issue step failed is one nobody trusted.
                 if (status === '2' || !sheets.complete || sheets.left !== 0 || process.env.ISSUE_OUTCOME !== 'success') {
@@ -2725,9 +2901,11 @@ jobs:
               let content;
               let sheetCatalog;
               let sheetScores;
+              let sheetContracts = null;
               let body;
               let message;
               try {
+                if (sheets.links > 0) sheetContracts = fs.readFileSync(`${folder}/sheets_contracts.yaml`, 'utf8');
                 content = fs.readFileSync(`${folder}/sheets_template.j2`, 'utf8');
                 sheetCatalog = fs.readFileSync(`${folder}/sheets_catalog.md`, 'utf8');
                 sheetScores = fs.readFileSync(`${folder}/sheets_scores.json`, 'utf8');
@@ -2762,6 +2940,18 @@ jobs:
               // template with nothing moved but the order of the cascades (see "orderProblem" above), and the routing
               // document with it when it is the one on main with nothing moved but its rows.
               const pushed = [[template, content], [catalog, sheetCatalog], [scores, sheetScores]];
+              // The links the relinking found go into the router contracts, which the job that made them handed over whole: pushed
+              // only when it is main's file with nothing but links written in (see "linksProblem" above).
+              if (sheetContracts !== null) {
+                const contractsBase = await templateAt(base, contracts);
+                const written = contractsBase === null ? { problem: 'the contracts on main cannot be read' }
+                  : linksProblem(contractsBase, sheetContracts, companionNames(content), SHEETS_MAX_LINKS);
+                if (written.problem) {
+                  core.setFailed(`The router contracts handed over for ${sheetBranch} are not main's with nothing but links written in, and nothing is pushed: ${written.problem}.`);
+                  return;
+                }
+                pushed.push([contracts, sheetContracts]);
+              }
               if (fs.existsSync(`${folder}/sheets_template_ordered.j2`)) {
                 const text = fs.readFileSync(`${folder}/sheets_template_ordered.j2`, 'utf8');
                 const moved = orderProblem(baseText, text, false);
@@ -2783,8 +2973,10 @@ jobs:
               }
               // Signed as the other commits are: it is a proposal a person reads before merging.
               message = message.trimEnd() + `\n\nSigned-off-by: ${bot.name} <${bot.email}>\n`;
-              await publish(sheetBranch, head, pushed, message,
+              const sheetPull = await publish(sheetBranch, head, pushed, message,
                 { title: SHEETS_TITLE, existing, draft: false, body });
+              // One comment per doubtful link, which a person reacts to: the next run reads the reaction and writes the link, or that it is not.
+              if (sheetPull) await syncDecisionComments(sheetPull, linkItems(sheets.decisions));
             };
 
             for (const [what, handle] of [

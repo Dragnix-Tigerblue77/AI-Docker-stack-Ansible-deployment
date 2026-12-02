@@ -7471,6 +7471,7 @@ router_settings:
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
 {% endif %}
+        - qwen3-5-397b-ovh
         - beam-kilo
 {% if has.OpenRouter %}
         - nemotron-ultra-free
@@ -7506,7 +7507,6 @@ router_settings:
         - nemotron-reasoning-nvidia
 {% endif %}
         - nemotron-reasoning-kilo
-        - qwen3-5-397b-ovh
         - omniroute-free-reasoning
 {% endfilter %}
 {% endif %}
@@ -7566,6 +7566,7 @@ router_settings:
         - gpt-5-2-fast-vercel
 {% endif %}
 {% endif %}
+        - qwen3-5-397b-ovh
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
 {% endif %}
@@ -7649,6 +7650,8 @@ router_settings:
         - qwen-3-32b-vercel
         - llama-3-1-8b-vercel
         - mistral-nemo-vercel
+        - glm-4-5v-vercel
+        - glm-4-7-flash-vercel
 {% endif %}
 {% if has.OpenRouter %}
         - ernie-5-5-flash-free
@@ -7682,13 +7685,10 @@ router_settings:
         - gpt-5-1-codex-max-vercel
         - flint-v1-0-vercel
         - hy4-flash-vercel
-        - glm-4-5v-vercel
-        - glm-4-7-flash-vercel
         - glm-4-7-flashx-vercel
         - glm-5v-turbo-vercel
         - mistral-small-vercel
 {% endif %}
-        - qwen3-5-397b-ovh
         - llama-3-3-70b-ovh
         - qwen3-6-27b-ovh
         - qwen3-6-35b-ovh
@@ -7880,6 +7880,7 @@ router_settings:
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
 {% endif %}
+        - qwen3-5-397b-ovh
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
 {% endif %}
@@ -7900,20 +7901,19 @@ router_settings:
         - qwen3-8-27b-groq
 {% endif %}
         - gpt-oss-120b-ovh
-{% if has.NVIDIA %}
-        - laguna-xs-2-1-nvidia
-{% endif %}
 {% if has.Cloudflare %}
         - glm-4-7-flash-cloudflare
 {% endif %}
 {% if has.Zai %}
         - glm-4-7-flash-zai
 {% endif %}
+{% if has.NVIDIA %}
+        - laguna-xs-2-1-nvidia
+{% endif %}
         - omniroute-cfp-glm-4-7-flash
 {% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
-        - qwen3-5-397b-ovh
         - qwen3-6-35b-ovh
         - laguna-xs-2-1-ovh
         - omniroute-free-code
@@ -7966,14 +7966,16 @@ router_settings:
 {% if has.Groq %}
         - qwen3-8-27b-groq
 {% endif %}
-{% if has.NVIDIA %}
-        - laguna-xs-2-1-nvidia
-{% endif %}
 {% if has.Cloudflare %}
         - glm-4-7-flash-cloudflare
 {% endif %}
 {% if has.Zai %}
         - glm-4-7-flash-zai
+{% endif %}
+{% if has.NVIDIA %}
+        - laguna-xs-2-1-nvidia
+{% endif %}
+{% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
 {% endfilter %}
