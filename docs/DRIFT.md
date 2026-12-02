@@ -220,6 +220,7 @@ Chaque routeur dit, dans la section `ranked_by` de `.github/LiteLLM_router_contr
 | `Auto-Code`, `Auto-Claude-Code` | position sur les épreuves de code | Epoch AI, puis estimée depuis l'indice |
 | `Auto-STT` | taux d'erreur de mots (`aa_wer_index`), le plus bas d'abord | Artificial Analysis, point d'accès gratuit `speech-to-text` |
 | `Auto-TTS` | note Elo (`elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-speech` |
+| `Auto-Image` | note Elo (`aa_image_elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-image`, puis LMArena, configuration `text_to_image`, convertie et dite estimée |
 | `Auto-Rerank`, `Auto-Decision`, `Auto-Extraction` | aucun | aucune source publique : les placements des contrats |
 
 - **Les sources se combinent par priorité, jamais par moyenne.** Le chiffre de la première source qui mesure le membre **au niveau où il est appelé** est pris tel quel ; à défaut, celui de la suivante, converti dans l'échelle de la première par une calibration monotone ajustée sur les entrées qui ont les deux (la droite de `fallback_index` pour Epoch AI, une droite ajustée par la veille pour LMArena), et dit « estimé » partout. Une moyenne déplacerait un modèle selon les sources qui le couvrent : seule Artificial Analysis mesure au niveau de réflexion exact, et LMArena mesure une préférence de votants, non une capacité.

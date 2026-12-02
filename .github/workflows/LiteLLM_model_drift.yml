@@ -1891,7 +1891,7 @@ jobs:
               rerank: { name: 'Auto-Rerank', providers: ['voyageai', 'axforge'] },
               fiction: { name: 'Auto-Fiction', providers: ['aionlabs'] },
               paid: { name: 'Auto-Paid', providers: ['anthropic'] },
-              image: { name: 'Auto-Image', providers: ['vercel', 'ovhcloud', 'omniroute'], keylessMembers: true },
+              image: { name: 'Auto-Image', providers: ['vercel'], keylessMembers: true },
             };
             const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcription: 'stt', decision: 'decision', extraction: 'extraction', rerank: 'rerank', image: 'image' };
             const ADDITION_SLOT_CONDITIONS = {
@@ -1908,7 +1908,7 @@ jobs:
               const router = slotRouter(provider, usage);
               if (router === null) return null;
               const providers = ADDITION_ROUTERS[router].providers;
-              if (providers !== undefined && !providers.includes(provider)) return `${provider} is not one of the providers of the ${ADDITION_ROUTERS[router].name} router, which exists only when one of them has a key`;
+              if (providers !== undefined && !ADDITION_ROUTERS[router].keylessMembers && !providers.includes(provider)) return `${provider} is not one of the providers of the ${ADDITION_ROUTERS[router].name} router, which exists only when one of them has a key`;
               if (!Object.hasOwn(ADDITION_SLOT_CONDITIONS, provider)) return `${provider} has no key variable to write a slot under`;
               return null;
             };

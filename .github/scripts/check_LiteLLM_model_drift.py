@@ -4197,9 +4197,12 @@ LMARENA_LENGTH = 100
 LMARENA_MAX_PAGES = 20
 LMARENA_MAX_NAME = 80
 SPEECH_URLS = {"stt": "https://artificialanalysis.ai/api/v2/media/speech-to-text/models/free",
-               "tts": "https://artificialanalysis.ai/api/v2/media/text-to-speech/models/free"}
+               "tts": "https://artificialanalysis.ai/api/v2/media/text-to-speech/models/free",
+               "image": "https://artificialanalysis.ai/api/v2/media/text-to-image/models/free"}
 # The figure each speech kind is ranked on, the key of the answer that holds it and the key of the figures file.
-SPEECH_FIGURES = {"stt": ("aa_wer_index", "aa_wer_index"), "tts": ("elo", "aa_elo")}
+SPEECH_FIGURES = {"stt": ("aa_wer_index", "aa_wer_index"), "tts": ("elo", "aa_elo"), "image": ("elo", "aa_image_elo")}
+# The second leaderboard of the image router, LMArena's text-to-image one, in the dataset of the text leaderboard.
+LMARENA_IMAGE_CONFIG = "text_to_image"
 SPEECH_KINDS = tuple(SPEECH_FIGURES)
 
 
@@ -4242,26 +4245,35 @@ def read_arena(opener, today):
     """The state of LMArena's text leaderboard, category "overall": {"status": "read" | "error", "date", "models"}. It needs
     no key and reads no page: the dataset server's JSON, a hundred rows at a time until the total it announces. It raises
     nothing, keeps nothing of a read that failed, and never says more of a failure than its kind."""
-    state = {"status": "read", "date": today, "models": []}
+    state = {"status": "read", "date": today, "models": [], "image_models": []}
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
-    try:
-        offset, total = 0, None
+
+    def read_config(config):
+        found, offset = [], 0
         for _ in range(LMARENA_MAX_PAGES):
-            query = urllib.parse.urlencode({"dataset": LMARENA_DATASET, "config": "text", "split": "latest",
+            query = urllib.parse.urlencode({"dataset": LMARENA_DATASET, "config": config, "split": "latest",
                                             "where": "\"category\"='overall'", "offset": offset, "length": LMARENA_LENGTH})
             models, total = read_arena_rows(fetch_json(opener, "%s?%s" % (LMARENA_URL, query), headers))
-            state["models"] += models
+            found += models
             offset += LMARENA_LENGTH
             if offset >= total:
                 break
         else:
             raise FetchError("the leaderboard still has rows after %d pages" % LMARENA_MAX_PAGES)
-        if not state["models"]:
+        if not found:
             raise FetchError("the leaderboard holds no usable row")
+        return found
+    try:
+        state["models"] = read_config("text")
     except FetchError as error:
-        return {"status": "error", "date": today, "models": [], "error": safe_text(error, 120)}
+        return {"status": "error", "date": today, "models": [], "image_models": [], "error": safe_text(error, 120)}
     except Exception as error:
-        return {"status": "error", "date": today, "models": [], "error": "failed: %s" % error.__class__.__name__}
+        return {"status": "error", "date": today, "models": [], "image_models": [], "error": "failed: %s" % error.__class__.__name__}
+    # The image leaderboard is a second source of one router: a failure to read it leaves the text one read and its ratings kept.
+    try:
+        state["image_models"] = read_config(LMARENA_IMAGE_CONFIG)
+    except Exception:
+        state["image_models"] = []
     return state
 
 
@@ -4287,7 +4299,7 @@ def read_speech_models(payload, kind):
 def read_speech(opener, environment, today):
     """The state of Artificial Analysis's speech figures, one free endpoint a kind, read with the key of the ranking:
     {"status": "no key" | "read" | "error", "date", "stt": [...], "tts": [...]}."""
-    state = {"status": "read", "date": today, "stt": [], "tts": []}
+    state = {"status": "read", "date": today, **{kind: [] for kind in SPEECH_KINDS}}
     key = (environment.get(RANKING_KEY) or "").strip()
     if not key:
         state["status"] = "no key"
@@ -4303,7 +4315,7 @@ def read_speech(opener, environment, today):
             else:
                 raise FetchError("a speech source still has pages after %d" % MAX_PAGES)
     except FetchError as error:
-        return {"status": "error", "date": today, "stt": [], "tts": [], "error": shown_error(error, environment)}
+        return {"status": "error", "date": today, **{kind: [] for kind in SPEECH_KINDS}, "error": shown_error(error, environment)}
     return state
 
 
@@ -4314,6 +4326,15 @@ def arena_rating(arena, display):
         return None
     key = squash(display)
     found = [model for model in arena["models"] if squash(model["name"]) == key]
+    return found[0]["rating"] if len(found) == 1 else None
+
+
+def arena_image_rating(arena, display):
+    """The rating of the one model of LMArena's text-to-image leaderboard named "display" (squashed), or None."""
+    if not isinstance(arena, dict) or arena.get("status") != "read" or not isinstance(display, str):
+        return None
+    key = squash(display)
+    found = [model for model in arena.get("image_models") or [] if squash(model["name"]) == key]
     return found[0]["rating"] if len(found) == 1 else None
 
 
@@ -5379,9 +5400,10 @@ RANKED_SOURCES_OF = {
     "code_position": ("epoch_code", "estimated_from_index"),
     "aa_wer_index": ("artificial_analysis_speech",),
     "aa_elo": ("artificial_analysis_speech",),
+    "aa_image_elo": ("artificial_analysis_image", "lmarena_image"),
     "none": (),
 }
-RANKED_BETTER = {"intelligence": "higher", "code_position": "lower", "aa_wer_index": "lower", "aa_elo": "higher"}
+RANKED_BETTER = {"intelligence": "higher", "code_position": "lower", "aa_wer_index": "lower", "aa_elo": "higher", "aa_image_elo": "higher"}
 RANKED_CRITERIA = {"intelligence": "intelligence", "intelligence_for_time": "intelligence", "code_quality": "code_position"}
 
 
@@ -5431,9 +5453,11 @@ def speech_problems(speech, mappings, lists, problems):
         return
     for name, link in speech.items():
         where = 'the speech link of "%s"' % safe_text(name, 60)
-        if not isinstance(link, dict) or set(link) != {"id", "kind"} or link["kind"] not in SPEECH_KINDS or not isinstance(
-                link["id"], str) or not link["id"].strip() or len(link["id"]) > 120:
-            problems.append('%s is not a mapping of an "id" and a "kind" among: %s' % (where, ", ".join(SPEECH_KINDS)))
+        if not isinstance(link, dict) or not {"id", "kind"} <= set(link) <= {"id", "kind", "lmarena"} or link["kind"] not in SPEECH_KINDS or not isinstance(
+                link["id"], str) or not link["id"].strip() or len(link["id"]) > 120 or (
+                "lmarena" in link and (link["kind"] != "image" or not isinstance(link["lmarena"], str) or not link["lmarena"].strip())):
+            problems.append('%s is not a mapping of an "id" and a "kind" among: %s, and for an image a "lmarena" name besides, if any'
+                            % (where, ", ".join(SPEECH_KINDS)))
 
 
 PLACEMENT_KEYS = ("entry", "rank", "after", "last", "reason", "source")
@@ -5780,12 +5804,12 @@ SCORE_SOURCES = (
     ("artificial_analysis_read", ("aa_index", "aa_first_answer_seconds")),
     ("epoch_read", ("epoch_eci", "epoch_code_position")),
     ("lmarena_read", ("lmarena_rating",)),
-    ("artificial_analysis_speech_read", ("aa_wer_index", "aa_elo")),
+    ("artificial_analysis_speech_read", ("aa_wer_index", "aa_elo", "aa_image_elo")),
 )
 SCORE_KEYS = tuple(key for _, keys in SCORE_SOURCES for key in keys)
 # The widest range each figure can take, a bound and not a judgement: a figure outside it is no figure of its kind.
 SCORE_BOUNDS = {"aa_index": (0, 200), "aa_first_answer_seconds": (0, 3600), "epoch_eci": (0, 1000),
-                "epoch_code_position": (0, 100), "lmarena_rating": (0, 3000), "aa_wer_index": (0, 100), "aa_elo": (0, 3000)}
+                "epoch_code_position": (0, 100), "lmarena_rating": (0, 3000), "aa_wer_index": (0, 100), "aa_elo": (0, 3000), "aa_image_elo": (0, 3000)}
 SCORE_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 SCORE_TOP = tuple(read for read, _ in SCORE_SOURCES) + ("entries",)
 # The one optional key: the figure of each router's floor, by router, as the sources gave it that day. It is what the
@@ -5949,6 +5973,14 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
                     rating = arena_rating(arena, mapping.get("lmarena")) if isinstance(mapping, dict) else None
                     if score_figure(rating, "lmarena_rating") is not None:
                         fresh[name]["lmarena_rating"] = score_figure(rating, "lmarena_rating")
+                # An image entry has no row of "models": its rating is the one of the text-to-image leaderboard that its link names.
+                table = contracts.get("speech") if isinstance(contracts, dict) and isinstance(contracts.get("speech"), dict) else {}
+                for name in names:
+                    link = table.get(name)
+                    if isinstance(link, dict) and link.get("kind") == "image" and "lmarena" in link:
+                        rating = arena_image_rating(arena, link["lmarena"])
+                        if score_figure(rating, "lmarena_rating") is not None:
+                            fresh[name]["lmarena_rating"] = score_figure(rating, "lmarena_rating")
                 read[source] = today
                 continue
             if source == "artificial_analysis_speech_read" and (speech or {}).get("status") == "read":
@@ -8084,8 +8116,8 @@ def render_text(result, config_name):
                                  if arena["status"] == "read" else "ERROR, not read: %s" % arena.get("error", "")))
     speech = result.get("speech")
     if speech:
-        out.append("%-11s %s" % ("speech", "read, %d transcription and %d speech model(s); source: Artificial Analysis"
-                                 % (len(speech["stt"]), len(speech["tts"])) if speech["status"] == "read"
+        out.append("%-11s %s" % ("speech", "read, %d transcription, %d speech and %d image model(s); source: Artificial Analysis"
+                                 % (len(speech["stt"]), len(speech["tts"]), len(speech["image"])) if speech["status"] == "read"
                                  else "not covered (no key): %s is unset" % RANKING_KEY if speech["status"] == "no key"
                                  else "ERROR, not read: %s" % speech.get("error", "")))
     relink = result.get("relink")
@@ -9328,9 +9360,9 @@ ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # when one of them has a key, so a member of another provider could be in none of its renderings.
 ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
                     "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
-                    "paid": {"anthropic"}, "image": {"vercel", "ovhcloud", "omniroute"}}
-# The routers that also hold members needing no key, which stay served whatever the keys: a member of a keyed provider
-# is written under its key's condition even where that provider is the only keyed one the router lists.
+                    "paid": {"anthropic"}, "image": {"vercel"}}
+# The routers that also hold members needing no key, which stay served whatever the keys: they take a member of any
+# provider, written under its key's condition where it needs one, since the router exists in every rendering.
 ROUTER_KEYLESS_MEMBERS = {"image"}
 # The condition each provider's members are written under in a cascade, None where the provider needs no key.
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
@@ -9357,7 +9389,7 @@ def slot_refusal(provider, usage):
     router = slot_router(provider, usage)
     if router is None:
         return None
-    if router in ROUTER_PROVIDERS and provider not in ROUTER_PROVIDERS[router]:
+    if router in ROUTER_PROVIDERS and router not in ROUTER_KEYLESS_MEMBERS and provider not in ROUTER_PROVIDERS[router]:
         return ("%s is not one of the providers of the %s router, which exists only when one of them has a key"
                 % (provider, ROUTER_NAMES[router]))
     if provider not in SLOT_CONDITIONS:

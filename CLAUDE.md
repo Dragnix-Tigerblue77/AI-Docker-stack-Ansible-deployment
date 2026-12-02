@@ -590,7 +590,7 @@ per request (the Gemini entries Artificial Analysis measures), and an entry per 
 `.github/LiteLLM_router_contracts.yaml` says, per router, the figure that ranks it and its sources in order: the
 intelligence index (Artificial Analysis, then Epoch AI's capabilities index, then LMArena's text leaderboard) for the chat
 routers, the code position (Epoch AI, then estimated from the index) for the code ones, the word error rate and the Elo of
-Artificial Analysis's speech endpoints for `Auto-STT` and `Auto-TTS`, and none for the routers no public source ranks,
+Artificial Analysis's speech endpoints for `Auto-STT` and `Auto-TTS`, the Elo of its text-to-image endpoint and then LMArena's text-to-image rating for `Auto-Image`, and none for the routers no public source ranks,
 which keep their placements. The first source that measures a member at the level it is called at gives its figure as it
 is; the next is converted to the first one's scale by a monotone calibration fitted on the entries that have both, and said
 "estimé" wherever it is shown. LMArena's figures are CC BY 4.0, so every place that shows one (`docs/CATALOG.md`, the
@@ -640,9 +640,8 @@ makes sense is written in `LITELLM_KINDS_WITHOUT_ROUTER` with its reason, which 
 the reason changes: embeddings (a vector space ties a collection to its model), moderation and realtime (no fallback in
 LiteLLM). Rerankers have a router, `Auto-Rerank`: a call is answered whole by one model and what a caller uses is the
 order, so only a caller that compares scores across calls names its model. Image generation has one too, `Auto-Image`,
-since a fallback is another picture of the same prompt, which is all a caller asks; it is ranked by the text-to-image
-arenas, Artificial Analysis's first and LMArena's second, never averaged, and the members no arena measures stand behind
-those they do.
+since a fallback is another picture of the same prompt, which is all a caller asks; it is ranked by `ranked_by`, on the
+text-to-image arenas, and the members no arena measures stand behind those they do.
 
 **`Auto` is the one name that is no router of that kind.** It is a model_list entry in the `LLM` group and in `Public-Data-Only`, since the routers it picks mix both data
 groups, built on

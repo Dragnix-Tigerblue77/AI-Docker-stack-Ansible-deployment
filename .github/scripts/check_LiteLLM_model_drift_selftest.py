@@ -5181,8 +5181,7 @@ def run_usage_cases():
                 == compose.LITELLM_UNROUTED_MODES, "the kinds with no router are not LITELLM_UNROUTED_MODES"),
                ({router: {provider.lower().replace("_", "").replace("aigateway", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_MEDIA_ROUTERS.items()}
-                == {router: providers - ({"ovhcloud", "kilo", "omniroute"} if router in drift.ROUTER_KEYLESS_MEMBERS else set())
-                    for router, providers in drift.ROUTER_PROVIDERS.items()
+                == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router not in compose.LITELLM_KEPT_APART_ROUTERS}
                 and set(compose.LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS) == set(drift.ROUTER_KEYLESS_MEMBERS),
                 "ROUTER_PROVIDERS is not LITELLM_MEDIA_ROUTERS"),
