@@ -686,6 +686,16 @@ population finite or does it keep arriving**. A recurring cost justifies a stand
 finite one is paid off once, on the host as the rule above says, and a mechanism left behind to
 guard against its ghost is pure maintenance.
 
+**A correction that will be needed again is made by the CI, not by hand.** When something the CI
+produces or lets through turns out wrong -- a model the drift run placed, sheeted or classed badly, a
+figure it could not read, an order nobody holds -- the fix goes to the script and its check, so that
+the next run gets it right with nobody involved, and a pull request the run opened with the defect is
+left for the next run to redo rather than corrected by hand. The providers' catalogues keep arriving,
+which is the ongoing problem the rule above asks of a mechanism. A hand correction is made only where
+no mechanism can make it, and it is then written where the CI reads and respects it -- a placement of
+the router contracts, a row of a table of `check_compose_template.py` -- never in a file the next run
+rewrites, where it would be undone without a word. The maintainer set it on 2026-11-30.
+
 **A time cap goes only where something can wait for ever.** A download, an install, a service or a
 container to answer can hang, and the step that waits on it gets a cap; a computation is bounded by its
 own logic, and a cap over a whole job or check only cancels work that is merely long, so a job that only
