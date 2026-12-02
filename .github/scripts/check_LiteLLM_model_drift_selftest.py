@@ -52,7 +52,8 @@ import check_LiteLLM_model_drift as drift  # noqa: E402
 from check_LiteLLM_model_drift import (
     ARENA_MIN_PAIRS, LMARENA_DATASET, RELINK_TOOLS, UniqueKeyLoader, apply_links, arena_estimates, arena_rating, match_arena,
     monotone_points, ranked_by_problems, read_arena, read_arena_rows, read_speech, read_speech_models, relink_plan, speech_problems,
-    speech_value, router_rows, RANKING_KEY, mapping_problems,
+    speech_value, router_rows, RANKING_KEY, mapping_problems, RELINK_LIMIT, SLUG_SINGLE_SOURCE, load_decisions, match_record, read_ranking_models,
+    rejected, slug_level_source,
     ADDITION_ID, DEFAULT_BASES, FREE_READINGS, FREE_SUFFIX, KEYLESS_GATEWAYS, OPENAI_COMPATIBLE,
     PROVIDER_LABELS, addition_anchor, addition_entries, provider_basis, snippet, ADDITION_NAME,
     ADDITION_NAME_LIMIT, CLOUDFLARE_PER_PAGE, NAME_SUFFIXES, SAFE_MODEL_ID, BANNER_RULE, CONFIG,
@@ -6011,7 +6012,7 @@ router_settings:
     judged("it leaves alone an entry that has a link, one whose no_record says why no record describes it, and a speech model two spell alike",
            None if not any(link["entry"] in ("kept", "delta", "voice") for link in plan["certain"] + plan["doubtful"]) else "%r" % plan)
     judged("a name that is not certain is reported, never written",
-           None if [item["entry"] for item in plan["doubtful"]] == ["gamma"] and plan["doubtful"][0]["candidates"] == ["Gamma 3 Flash Lite Preview"]
+           None if [item["entry"] for item in plan["doubtful"]] == ["gamma"] and plan["doubtful"][0]["name"] == "Gamma 3 Flash Lite Preview"
            else "%r" % plan["doubtful"])
     judged("an entry the index or the capabilities index already places is not asked for another capabilities link",
            None if not any(link["key"] == "eci" for link in relink_plan(template, contracts, {"entries": {"beta": {"aa_index": 5.0}}},
@@ -6040,6 +6041,122 @@ router_settings:
     judged("what is written is a document the contracts' own shape reads",
            None if reloaded["models"]["gamma"]["lmarena"] == "Gamma 3" and reloaded["speech"]["whisper"] == {"id": "whisper-large-v3", "kind": "stt"}
            else "%r" % reloaded)
+
+    # The record of Artificial Analysis for an entry the contracts say no record describes, and the decision a person takes on a doubtful match.
+    def record(name, slug, index, **extra):
+        return dict({"name": name, "slug": slug, "evaluations": {"artificial_analysis_intelligence_index": index}}, **extra)
+
+    ranking = {"status": "read", "models": read_ranking_models({"data": [
+        record("GPT OSS Twenty (medium)", "gpt-oss-twenty-medium", 24.0), record("GPT OSS Twenty (low)", "gpt-oss-twenty-low", 20.0),
+        record("Solo Model", "solo-model", 12.0), record("Multi Model (high)", "multi-model-high", 30.0), record("Multi Model (low)", "multi-model-low", 25.0),
+        record("Nearmodel", "nearmodel", 11.0), record("Twin Model", "twin-model-a", 10.0), record("Twin-Model", "twin-model-b", 10.0),
+        record("Blank Model", "blank-model", None)]})}
+    aa_template, _ = read_template("""model_list:
+  - model_name: aa-one
+    litellm_params: {model: gemini/gpt-oss-twenty, api_key: k, reasoning_effort: medium}
+  - model_name: aa-single
+    litellm_params: {model: gemini/solo-model, api_key: k}
+  - model_name: aa-multi
+    litellm_params: {model: gemini/multi-model, api_key: k}
+  - model_name: aa-multi-high
+    litellm_params: {model: gemini/multi-model, api_key: k, reasoning_effort: high}
+  - model_name: aa-near
+    litellm_params: {model: gemini/nearmodelplus, api_key: k}
+  - model_name: aa-twin
+    litellm_params: {model: gemini/twin-model, api_key: k}
+  - model_name: aa-blank
+    litellm_params: {model: gemini/blank-model, api_key: k}
+  - model_name: aa-slugged
+    litellm_params: {model: gemini/solo-model, api_key: k}
+  - model_name: aa-fixed
+    litellm_params: {model: gemini/solo-model, api_key: k}
+router_settings:
+  fallbacks:
+    - Auto-Pro:
+        - aa-one
+        - aa-single
+        - aa-multi
+        - aa-multi-high
+        - aa-near
+        - aa-twin
+        - aa-blank
+        - aa-slugged
+        - aa-fixed
+""")
+    dated = "Artificial Analysis lists no X on 2026-11-21"
+    row = lambda text: {"no_record": text, "tools": {"support": "yes", "source": "x"}}
+    aa_contracts = {"models": {"aa-one": row(dated), "aa-single": row(dated), "aa-multi": row(dated), "aa-multi-high": row(dated), "aa-near": row(dated),
+                               "aa-twin": row(dated), "aa-blank": row(dated),
+                               "aa-slugged": {"slug": "solo-model", "level": "n/a", "level_source": "x", "tools": {"support": "yes", "source": "x"}},
+                               "aa-fixed": row("A router that picks a model per request: no record describes it")}}
+    aa_plan = relink_plan(aa_template, aa_contracts, {"entries": {}}, None, None, None, ranking)
+    aa_found = {link["entry"]: link for link in aa_plan["certain"] if link["key"] == "slug"}
+    judged("the record of the family that spells like the id is linked at the level the entry sets, or as the only record of a family with no level",
+           None if aa_found["aa-one"]["value"] == "gpt-oss-twenty-medium" and aa_found["aa-one"]["level"] == "medium"
+           and aa_found["aa-one"]["level_source"] == slug_level_source("medium") and aa_found["aa-single"]["value"] == "solo-model"
+           and aa_found["aa-single"]["level"] == "n/a" and aa_found["aa-single"]["level_source"] == SLUG_SINGLE_SOURCE
+           and aa_found["aa-multi-high"]["value"] == "multi-model-high" else "%r" % aa_found)
+    judged("no record is linked for a family of several levels when the entry sets none, for a record with no index, for two families that spell "
+           "alike, for an entry that has a record already, or for one whose no_record says why none describes it",
+           None if not any(entry in aa_found for entry in ("aa-multi", "aa-blank", "aa-twin", "aa-slugged", "aa-fixed")) else "%r" % sorted(aa_found))
+    judged("a family that only starts like the id is put up for a decision, with an id the comment's marker carries",
+           None if [(item["entry"], item["key"], item["value"], item["id"]) for item in aa_plan["doubtful"]] == [
+               ("aa-near", "slug", "nearmodel", "aa-near~slug~nearmodel"), ("aa-twin", "slug", "twin-model-a", "aa-twin~slug~twinmodela"),
+               ("aa-twin", "slug", "twin-model-b", "aa-twin~slug~twinmodelb")] else "%r" % aa_plan["doubtful"])
+    judged("a record of a family that has no index at all, or two families, is no candidate",
+           None if match_record("blank-model", None, ranking) == {"certain": None, "doubtful": []}
+           and match_record("twin-model", None, ranking)["certain"] is None and match_record("zz", None, ranking) == {"certain": None, "doubtful": []}
+           and match_record("solo-model", None, {"status": "error"}) == {"certain": None, "doubtful": []} else "wrong match")
+    up = relink_plan(aa_template, aa_contracts, {"entries": {}}, None, None, None, ranking,
+                     {"link/aa-near~slug~nearmodel": {"action": "keep", "by": "tigerblue77", "on": "2026-11-30"}})
+    down = relink_plan(aa_template, aa_contracts, {"entries": {}}, None, None, None, ranking,
+                       {"link/aa-near~slug~nearmodel": {"action": "drop", "by": "tigerblue77", "on": "2026-11-30"}})
+    judged("a thumbs up makes the doubtful link a link like a sure one, and says who",
+           None if [item["entry"] for item in up["doubtful"]] == ["aa-twin", "aa-twin"] and any(link["entry"] == "aa-near" and link["key"] == "slug" and link["value"] == "nearmodel"
+                                                 and "tigerblue77" in link["note"] and link["level"] == "n/a" for link in up["certain"]) else "%r" % up)
+    judged("a thumbs down writes that it is not that record, so that it is not put up again",
+           None if [item["entry"] for item in down["doubtful"]] == ["aa-twin", "aa-twin"] and {"entry": "aa-near", "key": "not_slug", "match": "nearmodel", "value": "nearmodel",
+                                               "note": "👎 de tigerblue77 le 2026-11-30"} in down["certain"] else "%r" % down)
+    rejected_contracts = {"models": dict(aa_contracts["models"], **{"aa-near": dict(row(dated), not_slug_nearmodel="nearmodel")})}
+    judged("a candidate a person said is not that model is not put up again",
+           None if not any(item["entry"] == "aa-near" for item in relink_plan(aa_template, rejected_contracts, {"entries": {}}, None, None, None,
+                                                                              ranking)["doubtful"]) else "it was put up again")
+    judged("no more than the limit of candidates are put up in a run", None if len(relink_plan(
+        aa_template, aa_contracts, {"entries": {}}, None, arena, None, ranking)["doubtful"]) <= RELINK_LIMIT else "too many")
+    judged("a decision is read for a link as for a model, and a link id that is spelt oddly is refused",
+           None if load_decisions(json.dumps({"decisions": [{"action": "keep", "provider": "link", "id": "aa-near~slug~nearmodel", "by": "tigerblue77",
+                                                             "on": "2026-11-30"}], "notes": []}))[0] == {
+               "link/aa-near~slug~nearmodel": {"action": "keep", "by": "tigerblue77", "on": "2026-11-30"}}
+           and load_decisions(json.dumps({"decisions": [{"action": "keep", "provider": "link", "id": "aa near", "by": "tigerblue77", "on": "2026-11-30"},
+                                                        {"action": "keep", "provider": "link", "id": "x~y~z", "by": "mallory", "on": "2026-11-30"}],
+                                          "notes": []}))[0] == {} else "wrong decisions")
+    base_text = "# top\nspeech:\n  # none\n\nmodels:\n  aa-one:\n    no_record: " + json.dumps(dated) + "\n    tools: {support: \"yes\", source: \"x\"}\n  aa-fixed:\n" \
+                '    no_record: "A router that picks a model per request: no record describes it"\n  aa-slugged:\n    slug: "solo-model"\n    level: n/a\n\n'
+    record_link = dict(aa_found["aa-one"], entry="aa-one")
+    text_two, written_two = apply_links(base_text, [record_link, dict(aa_found["aa-single"], entry="aa-fixed"), dict(aa_found["aa-single"], entry="aa-slugged"),
+                                                    dict(aa_found["aa-single"], entry="aa-new"), {"entry": "aa-one", "key": "not_lmarena", "value": "Some Model"},
+                                                    {"entry": "aa-newer", "key": "not_slug", "value": "x-y"}], "2026-12-02")
+    judged("a record takes the place of the no_record line that said none described the entry, a rejection is a line of its own under the row, a "
+           "new row holds the record or the rejection, and a no_record that says why, or a slug that is there, is left alone",
+           None if [link["entry"] for link in written_two] == ["aa-one", "aa-new", "aa-one", "aa-newer"]
+           and '  aa-one:\n    not_lmarena_somemodel: "Some Model"\n    slug: "gpt-oss-twenty-medium"\n    level: medium\n    level_source: ' in text_two
+           and "    no_record: " + json.dumps(dated) not in text_two and "  aa-new:\n    slug: \"solo-model\"\n    level: n/a\n" in text_two
+           and "  aa-newer:\n    no_record: \"Linked by the daily relinking on 2026-12-02" in text_two and '    not_slug_xy: "x-y"\n' in text_two
+           and text_two.count("A router that picks a model per request") == 1 else "%s" % text_two)
+    reloaded = yaml.load(text_two, Loader=UniqueKeyLoader)
+    mapped = []
+    for each in ("aa-one", "aa-new", "aa-newer"):
+        mapping_problems(each, reloaded["models"][each], mapped)
+    judged("what is written for a record and for a rejection is a mapping the contracts' own shape reads",
+           None if mapped == [] and reloaded["models"]["aa-one"]["slug"] == "gpt-oss-twenty-medium" else "%r" % mapped)
+    again, second = apply_links(text_two, [record_link], "2026-12-03")
+    judged("a record is written once", None if again == text_two and not second else "%r" % second)
+    judged("a candidate that was linked or rejected is no doubt at the next run",
+           None if rejected(reloaded["models"]["aa-one"], "lmarena", "Some Model") and not rejected(reloaded["models"]["aa-one"], "lmarena", "Other")
+           else "wrong")
+    bad_rejection = []
+    mapping_problems("x", {"slug": "x", "level": "high", "level_source": "y", "tools": {"support": "yes", "source": "z"}, "not_lmarena_a": ["no"]}, bad_rejection)
+    judged("a rejection that is no name is refused by the shape check", None if any("not_lmarena_a" in problem for problem in bad_rejection) else "%r" % bad_rejection)
 
     stt = [{"name": "Whisper A", "slug": "whisper-a", "value": 4.0}]
     judged("a speech figure is the one model's, found by its slug or its name, and none for a kind that is none, an unread state or two models",
@@ -10574,7 +10691,7 @@ def run_sheet_rewrite_cases():
                first_wrong((status == 0, "the status is %r" % status),
                            (files() == ["sheets.json", "sheets_body.md", "sheets_commit.txt", "sheets_template.j2"],
                             "files %r" % files()),
-                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0, "links": 0},
+                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0, "links": 0, "decisions": []},
                             "sheets.json %r" % data),
                            (Path(folder, "sheets_template.j2").read_text(encoding="utf-8") == expected, "the file differs"),
                            (Path(config).read_text(encoding="utf-8") == SHEET_TEMPLATE, "the file read was changed")))

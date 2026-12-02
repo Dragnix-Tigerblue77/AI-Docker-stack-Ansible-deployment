@@ -4353,18 +4353,82 @@ LINKABLE_NO_RECORD = re.compile(
     r"|Linked by the daily relinking.*)$")
 RELINK_CHAT_ROUTERS = ("pro", "flash", "flash-lite", "code", "claude-code", "fiction", "paid")
 RELINK_TOOLS = '{support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}'
+RELINK_KEYS = ("lmarena", "eci", "slug")
+RELINK_LIMIT = 40  # doubtful candidates a run puts up for a decision: one comment each
+LINK_DECISION = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*~(?:lmarena|eci|slug)~[a-z0-9]{1,80}")
+SLUG_SINGLE_SOURCE = "the family has a single record with no level; the record was linked by the daily relinking"
 
 
-def relink_plan(template, contracts, figures, epoch, arena, speech):
+def slug_level_source(level):
+    """The words a linked record's level is sourced to: the template's static level, or that the family has one record."""
+    return SLUG_SINGLE_SOURCE if level == LEVEL_NOT_APPLICABLE else (
+        "static reasoning_effort %s in the template; the record was linked by the daily relinking" % level)
+
+
+def decision_id(entry, key, value):
+    """The id a candidate link is decided by, in the marker of its comment: the entry, the kind of link and the candidate's name
+    squashed, which is all that the comment's reader has to compare with what the run puts up again."""
+    return "%s~%s~%s" % (entry, key, squash(value)[:80])
+
+
+def match_record(identifier, level, ranking):
+    """{"certain": {"slug", "level", "name"} or None, "doubtful": [...]}: the record of Artificial Analysis's ranking whose family spells
+    like the id's last segment, at the level the entry is called at. A family with the level the entry sets, or the only record of a
+    family that has none, gives the link; a name that only starts like the id, or is started by it, or two families that spell
+    alike, are doubtful; an entry that sets no level and a family with several give no link at all, since a record taken at an
+    unknown level describes nothing. A record with no index is no link either."""
+    nothing = {"certain": None, "doubtful": []}
+    if not isinstance(ranking, dict) or ranking.get("status") != "read":
+        return nothing
+    key = squash(re.sub(r":free$", "", str(identifier).rsplit("/", 1)[-1]))
+    if len(key) < RANKING_MIN_KEY:
+        return nothing
+    _, families = ranking_families(ranking["models"])
+    exact, near = [], []
+    for family in families.values():
+        name = squash(family[0]["family"])
+        if name == key:
+            exact.append(family)
+        elif len(key) >= ARENA_NEAR_MIN and len(name) >= ARENA_NEAR_MIN and (key.startswith(name) or name.startswith(key)):
+            near.append(family)
+
+    def at_level(family):
+        if level in LEVEL_ORDER:
+            record = next((each for each in family if each["level"] == level), None)
+            used, source = level, True
+        elif len(family) == 1 and family[0]["level"] is None:
+            record, used = family[0], LEVEL_NOT_APPLICABLE
+        else:
+            return None
+        if record is None or record["intelligence"] is None or not record.get("slug"):
+            return None
+        return {"slug": record["slug"], "level": used, "name": safe_text(record["family"], 80)}
+
+    found = [at_level(family) for family in exact]
+    if len(exact) == 1 and found[0] is not None and not near:
+        return {"certain": found[0], "doubtful": []}
+    return {"certain": None, "doubtful": [each for each in found + [at_level(family) for family in near] if each is not None]}
+
+
+def rejected(mapping, key, value):
+    """Whether a person said that "value" is not the model the mapping's entry is, by a thumbs down: the row holds the line."""
+    return isinstance(mapping, dict) and ("not_%s_%s" % (key, squash(value)[:80])) in mapping
+
+
+def relink_plan(template, contracts, figures, epoch, arena, speech, ranking=None, decisions=None):
     """What the daily relinking finds for the entries that have no figure, in every router: {"certain": [...], "doubtful": [...]}.
-    A link is {"entry", "key" ("lmarena", "eci" or "speech"), "value" (the display name or id), "kind" for speech, "note"}; a doubtful
-    one carries its "candidates" (display names) instead. The entries it looks at: those of a router's cascade whose mapping has
-    no such link yet (a capabilities index link only for one that no index of "figures", the figures file, places), never an
-    entry whose "no_record" says why no record can describe it. The matches are the ones that exist ("match_arena" for LMArena, "epoch_figure" for the capabilities
-    index, one name for a speech model); a match that is not certain is never taken silently."""
+    A link is {"entry", "key" ("lmarena", "eci", "slug" or "speech"), "value" (the display name, the id or the slug), "note"}, with
+    its "level" and "level_source" for a slug and its "kind" for speech; a doubtful candidate is the same with its "id", the
+    one comment is reacted to by. "decisions" is what a person decided by a reaction ({"link/<id>": {"action", ...}}): a thumbs up
+    makes the candidate a link, and a thumbs down a "rejected" line, so that it is not put up again. The entries it looks at: those of
+    a router's cascade whose mapping has no such link yet (a capabilities index link only for one that no index of "figures", the
+    figures file, places; a record only for one that has none), never an entry whose "no_record" says why no record can describe it.
+    The matches are the ones that exist ("match_arena" for LMArena, "match_record" for Artificial Analysis, "epoch_figure" for the
+    capabilities index, one name for a speech model); a match that is not certain is put up for a decision, never taken silently."""
     plan = {"certain": [], "doubtful": []}
     if not isinstance(contracts, dict) or template is None:
         return plan
+    decisions = decisions if isinstance(decisions, dict) else {}
     mappings = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
     held = figures.get("entries") if isinstance(figures, dict) and isinstance(figures.get("entries"), dict) else {}
     speech_links = contracts.get("speech") if isinstance(contracts.get("speech"), dict) else {}
@@ -4372,6 +4436,18 @@ def relink_plan(template, contracts, figures, epoch, arena, speech):
     entries = {entry["name"]: entry for entry in template["active"] if isinstance(entry["name"], str)}
     chat = {name for router in RELINK_CHAT_ROUTERS for name in lists.get((CONTRACT_FALLBACKS, router), ())}
     voices = {kind: set(lists.get((CONTRACT_FALLBACKS, kind), ())) for kind in SPEECH_KINDS}
+
+    def put(entry, link, candidate):
+        """A candidate: a link when a person gave it a thumbs up, a rejection with a thumbs down, else something to decide."""
+        decided = decisions.get("link/%s" % decision_id(entry, link["key"], candidate["match"]))
+        if decided and decided.get("action") == "keep":
+            plan["certain"].append(dict(link, note="%s ; 👍 de %s le %s" % (link["note"], decided.get("by"), decided.get("on"))))
+        elif decided and decided.get("action") == "drop":
+            plan["certain"].append({"entry": entry, "key": "not_%s" % link["key"], "match": candidate["match"],
+                                    "value": candidate["match"], "note": "👎 de %s le %s" % (decided.get("by"), decided.get("on"))})
+        elif len(plan["doubtful"]) < RELINK_LIMIT:
+            plan["doubtful"].append(dict(link, id=decision_id(entry, link["key"], candidate["match"]), name=candidate["match"]))
+
     for name in sorted(entries):
         entry = entries[name]
         attributed = attribute(entry["model"], entry["api_base"])
@@ -4389,25 +4465,42 @@ def relink_plan(template, contracts, figures, epoch, arena, speech):
                                             "note": found[0]["name"]})
         if name not in chat:
             continue
-        if mapping is not None and "no_record" in mapping and not LINKABLE_NO_RECORD.match(str(mapping["no_record"])):
+        no_record = mapping is not None and "no_record" in mapping
+        if no_record and not LINKABLE_NO_RECORD.match(str(mapping["no_record"])):
             continue
+        level = (entry["item"].get("litellm_params") or {}).get("reasoning_effort") if isinstance(entry["item"], dict) else None
+        level = level if level in LEVEL_ORDER else None
         figures_of_entry = held.get(name) if isinstance(held.get(name), dict) else {}
-        # An entry the index measures is linked to LMArena all the same: its rating, with its index, is what the line that
-        # converts a rating of an entry with no index is fitted on.
+        # An entry no source records yet: the record of Artificial Analysis, at the level the entry is called at, which replaces the
+        # "no_record" line that said nothing described it. An entry with no row gets one.
+        if (mapping is None or no_record) and "slug" not in (mapping or {}):
+            match = match_record(identifier, level, ranking)
+            for candidate, certain in [(match["certain"], True)] + [(each, False) for each in match["doubtful"]]:
+                if candidate is None or rejected(mapping, "slug", candidate["slug"]):
+                    continue
+                link = {"entry": name, "key": "slug", "value": candidate["slug"], "level": candidate["level"],
+                        "level_source": slug_level_source(candidate["level"]), "note": "enregistrement %s" % candidate["name"],
+                        "match": candidate["slug"]}
+                if certain:
+                    plan["certain"].append(link)
+                else:
+                    put(name, link, candidate=dict(match=candidate["slug"]))
         if "aa_index" not in figures_of_entry and (mapping is None or "eci" not in mapping) and "epoch_eci" not in figures_of_entry:
             found = epoch_figure(epoch, identifier)
             if found is not None:
                 plan["certain"].append({"entry": name, "key": "eci", "value": found["name"], "note": "capabilities index %s" % found["eci"]})
+        # An entry the index measures is linked to LMArena all the same: its rating, with its index, is what the line that
+        # converts a rating of an entry with no index is fitted on.
         if (mapping is None or "lmarena" not in mapping) and "lmarena_rating" not in figures_of_entry and isinstance(arena, dict) \
                 and arena.get("status") == "read":
-            level = (entry["item"].get("litellm_params") or {}).get("reasoning_effort") if isinstance(entry["item"], dict) else None
-            level = level if level in LEVEL_ORDER else None
             match = match_arena(identifier, level, arena["models"])
-            if match["certain"] is not None:
+            if match["certain"] is not None and not rejected(mapping, "lmarena", match["certain"]["name"]):
                 plan["certain"].append({"entry": name, "key": "lmarena", "value": match["certain"]["name"],
-                                        "note": "rating %s" % match["certain"]["rating"]})
-            elif match["doubtful"]:
-                plan["doubtful"].append({"entry": name, "key": "lmarena", "candidates": [model["name"] for model in match["doubtful"]][:6]})
+                                        "note": "rating %s" % match["certain"]["rating"], "match": match["certain"]["name"]})
+            for model in match["doubtful"]:
+                if not rejected(mapping, "lmarena", model["name"]):
+                    put(name, {"entry": name, "key": "lmarena", "value": model["name"], "note": "rating %s" % model["rating"],
+                               "match": model["name"]}, candidate=dict(match=model["name"]))
     return plan
 
 
@@ -4416,11 +4509,22 @@ def link_line(key, value):
     return '    %s: %s' % (key, json.dumps(value))
 
 
+def link_lines(link):
+    """The lines a link is written as under the header of a row: one line, or for a record its slug, level and where the level comes
+    from. A rejection is the line "not_<key>_<the name squashed>"."""
+    if link["key"] == "slug":
+        return [link_line("slug", link["value"]), "    level: %s" % link["level"], link_line("level_source", link["level_source"])]
+    if link["key"].startswith("not_"):
+        return [link_line("%s_%s" % (link["key"], squash(link["value"])[:80]), link["value"])]
+    return [link_line(link["key"], link["value"])]
+
+
 def apply_links(text, links, day):
-    """The text of the contracts with "links" written in: an "lmarena" or "eci" line under the header of the row of its entry, or a
-    new row at the end of "models" for an entry that has none (its "no_record" says it was linked, the tools "unknown"), and a
-    line of "speech" for a speech link. Nothing else of the file changes, comments and order included. A link the file already
-    holds, or that does not fit the file, is left out, and what is written is returned with what was."""
+    """The text of the contracts with "links" written in: the lines of a link under the header of the row of its entry (a record's
+    replacing the "no_record" line that said none described it), or a new row at the end of "models" for an entry that has none (its
+    "no_record" says it was linked, the tools "unknown"), and a line of "speech" for a speech link. Nothing else of the file changes,
+    comments and order included. A link the file already holds, or that does not fit the file, is left out, and what is written is
+    returned with what was."""
     lines = text.split("\n")
     written = []
     for link in links:
@@ -4444,10 +4548,9 @@ def apply_links(text, links, day):
         header = "  %s:" % link["entry"]
         row = next((index for index in range(models + 1, len(lines)) if lines[index] == header), None)
         if row is None:
-            if link["key"] != "lmarena" and link["key"] != "eci":
-                continue
-            block = [header, '    no_record: "Linked by the daily relinking on %s: no Artificial Analysis record is matched yet"' % day,
-                     link_line(link["key"], link["value"]), "    tools: " + RELINK_TOOLS]
+            block = [header, '    no_record: "Linked by the daily relinking on %s: no Artificial Analysis record is matched yet"' % day]
+            block = [header] + link_lines(link) if link["key"] == "slug" else block + link_lines(link)
+            block.append("    tools: " + RELINK_TOOLS)
             end = len(lines)
             while end > models and lines[end - 1].strip() == "":
                 end -= 1
@@ -4457,14 +4560,22 @@ def apply_links(text, links, day):
         end = row + 1
         while end < len(lines) and lines[end].startswith("    "):
             end += 1
-        if any(line.startswith("    %s:" % link["key"]) for line in lines[row + 1:end]):
+        own = lines[row + 1:end]
+        wanted = link_lines(link)
+        if any(line.split(":", 1)[0] == wanted[0].split(":", 1)[0] for line in own):
             continue
-        lines.insert(row + 1, link_line(link["key"], link["value"]))
+        if link["key"] == "slug":
+            at = next((index for index in range(row + 1, end) if lines[index].startswith("    no_record:")), None)
+            if at is None or not LINKABLE_NO_RECORD.match(json.loads(lines[at].split(":", 1)[1].strip())):
+                continue
+            lines[at:at + 1] = wanted
+        else:
+            lines[row + 1:row + 1] = wanted
         written.append(link)
     return "\n".join(lines), written
 
 
-def relink_run(text, contracts_file, arguments, result):
+def relink_run(text, contracts_file, arguments, result, decisions=None):
     """The daily relinking of this run, or None where it has nothing to read: {"plan", "links", "text", "contracts"}. "text" is
     the router contracts of main with the certain links written in (see apply_links) and "contracts" what it parses to, so that
     the figures, the order and the catalogue of the pull request that carries it are computed from the links it writes; "links" is
@@ -4477,10 +4588,13 @@ def relink_run(text, contracts_file, arguments, result):
     if problems or not isinstance(contracts, dict) or template is None:
         return None
     previous = previous_scores(arguments.scores) if arguments.scores else None
-    plan = relink_plan(template, contracts, previous, result.get("epoch"), result.get("arena"), result.get("speech"))
+    plan = relink_plan(template, contracts, previous, result.get("epoch"), result.get("arena"), result.get("speech"),
+                       result.get("rankings"), decisions)
     original = Path(contracts_file).read_bytes().decode("utf-8")
     new_text, written = apply_links(original, plan["certain"], result["date"])
-    outcome = {"plan": plan, "links": [], "text": original, "contracts": None}
+    outcome = {"plan": plan, "links": [], "text": original, "contracts": None,
+               "decisions": [{"id": item["id"], "entry": item["entry"], "key": item["key"], "name": safe_text(item["name"], 80)}
+                             for item in plan["doubtful"]]}
     if written:
         try:
             reloaded = yaml.load(new_text, Loader=UniqueKeyLoader)
@@ -4499,14 +4613,17 @@ def links_lines(relink):
     if relink["links"]:
         out += ["| Entrée | Lien | Nom | Lu |", "| --- | --- | --- | --- |"]
         for link in relink["links"]:
-            key = {"lmarena": "classement de LMArena", "eci": "indice de capacités d'Epoch AI",
-                   "speech": "modèle de voix d'Artificial Analysis (%s)" % link.get("kind", "")}[link["key"]]
+            key = {"lmarena": "classement de LMArena", "eci": "indice de capacités d'Epoch AI", "slug": "enregistrement d'Artificial Analysis",
+                   "speech": "modèle de voix d'Artificial Analysis (%s)" % link.get("kind", ""),
+                   "not_lmarena": "écarté (n'est pas ce modèle de LMArena)", "not_slug": "écarté (n'est pas cet enregistrement)",
+                   "not_eci": "écarté (n'est pas ce modèle d'Epoch AI)"}[link["key"]]
             out.append("| `%s` | %s | %s | %s |" % (link["entry"], key, code_span(safe_text(link["value"], 80)), safe_text(link["note"], 60)))
     if relink["plan"]["doubtful"]:
         out += ["", "Rapprochements douteux, qui ne sont pas écrits : un nom qui ne tombe pas sur une seule entrée, ou à un autre niveau "
-                "que celui où l'entrée est appelée.", ""]
-        for item in relink["plan"]["doubtful"][:40]:
-            out.append("- `%s` : %s" % (item["entry"], ", ".join(code_span(safe_text(name, 80)) for name in item["candidates"])))
+                "que celui où l'entrée est appelée. Chacun a son commentaire sur cette pull request : 👍 écrit le lien comme un lien "
+                "sûr, 👎 écrit que ce n'est pas ce modèle, pour qu'il ne soit plus proposé.", ""]
+        for item in relink["plan"]["doubtful"][:RELINK_LIMIT]:
+            out.append("- `%s` : %s (%s)" % (item["entry"], code_span(safe_text(item["name"], 80)), safe_text(item["note"], 60)))
     return out
 
 
@@ -5516,6 +5633,9 @@ def mapping_problems(name, mapping, problems):
     if "eci" in mapping and (not isinstance(mapping["eci"], str) or not mapping["eci"].strip()):
         problems.append('%s has an "eci" that is no model name of the capabilities index: a display name, spelt as '
                         "the index has it" % where)
+    for key, value in mapping.items():
+        if isinstance(key, str) and key.startswith("not_") and (not isinstance(value, str) or not value.strip() or len(value) > LMARENA_MAX_NAME):
+            problems.append('%s has a "%s" that is no name: a candidate a person said is not that model' % (where, safe_text(key, 60)))
     if "lmarena" in mapping and (not isinstance(mapping["lmarena"], str) or not mapping["lmarena"].strip()
                                  or len(mapping["lmarena"]) > LMARENA_MAX_NAME):
         problems.append('%s has an "lmarena" that is no model name of the leaderboard: its display name, level included' % where)
@@ -9772,15 +9892,16 @@ def load_decisions(raw):
     decisions, notes = {}, []
     for each in data["decisions"]:
         if (isinstance(each, dict) and set(each) == {"action", "provider", "id", "by", "on"}
-                and each["action"] in ("keep", "drop") and isinstance(each["provider"], str)
-                and each["provider"] in PROVIDER_LABELS and isinstance(each["id"], str)
-                and ADDITION_ID.fullmatch(each["id"]) and each["by"] in DECIDERS
+                and each["action"] in ("keep", "drop") and isinstance(each["provider"], str) and isinstance(each["id"], str)
+                and ((each["provider"] in PROVIDER_LABELS and ADDITION_ID.fullmatch(each["id"]))
+                     or (each["provider"] == "link" and LINK_DECISION.fullmatch(each["id"]))) and each["by"] in DECIDERS
                 and isinstance(each["on"], str) and ADDITION_DATE.fullmatch(each["on"])):
             decisions["%s/%s" % (each["provider"], each["id"])] = {key: each[key] for key in ("action", "by", "on")}
     for each in data["notes"]:
         if (isinstance(each, dict) and set(each) == {"provider", "id", "code"} and each["code"] in DECISION_NOTES
-                and isinstance(each["provider"], str) and each["provider"] in PROVIDER_LABELS
-                and isinstance(each["id"], str) and ADDITION_ID.fullmatch(each["id"])):
+                and isinstance(each["provider"], str) and isinstance(each["id"], str)
+                and ((each["provider"] in PROVIDER_LABELS and ADDITION_ID.fullmatch(each["id"]))
+                     or (each["provider"] == "link" and LINK_DECISION.fullmatch(each["id"])))):
             notes.append(("%s/%s" % (each["provider"], each["id"]), each["code"]))
     return decisions, notes
 
@@ -10850,6 +10971,7 @@ def propose_sheets(text, result, link=None, relink=None):
         return proposal
     links = relink["links"] if relink else []
     proposal["links"] = len(links)
+    proposal["decisions"] = relink["decisions"] if relink else []
     read = {report["name"]: report["status"] == "read" for report in result["providers"]}
     proposal["complete"] = all(read.get(name) for name in result.get("sheet_providers", ()))
     differences = result.get("sheets") or []
@@ -10867,7 +10989,8 @@ def propose_sheets(text, result, link=None, relink=None):
             body = render_sheets_body(result, applied, left, link, urls=False)
         commit = render_sheets_commit(result, applied)
         proposal.update(text=new_text, body=body, commit=commit)
-    if links:
+    doubtful = bool(relink and relink["plan"]["doubtful"])
+    if links or (doubtful and applied):
         section = ["## Rapprochements", "",
                    "Les entrées ci-dessous n'avaient aucun chiffre ou aucun lien : la veille les a rapprochées d'un modèle qu'une source "
                    "classe, par un nom qui ne tombe que sur lui (au niveau où l'entrée est appelée), et écrit le lien dans "
@@ -10876,7 +10999,8 @@ def propose_sheets(text, result, link=None, relink=None):
                    "licence CC BY 4.0 (attribution : LMArena).", ""] + links_lines(relink) + [""]
         if applied:
             proposal["body"] = proposal["body"].replace("## Vérification", "\n".join(section) + "\n## Vérification", 1)
-            proposal["commit"] = proposal["commit"] + "\n" + render_links_commit(result, links)
+            if links:
+                proposal["commit"] = proposal["commit"] + "\n" + render_links_commit(result, links)
         else:
             proposal.update(text=new_text, body="\n".join(
                 ["Rapprochements proposés **sans IA** par `.github/workflows/LiteLLM_model_drift.yml`, à l'exécution du %s." % result["date"],
@@ -10914,7 +11038,7 @@ def write_sheets(directory, proposal, date, scores=None, ordering=None, routing_
         path.write_bytes(written.encode("utf-8"))
     write_ordered(folder, "sheets", ordering, proposal["text"] if proposed else None, routing_text, written)
     data = {"date": date, "complete": proposal["complete"], "changes": proposal["changes"],
-            "left": proposal["left"], "links": proposal.get("links", 0)}
+            "left": proposal["left"], "links": proposal.get("links", 0), "decisions": proposal.get("decisions", [])}
     (folder / "sheets.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
@@ -11063,7 +11187,7 @@ def main(argv=None, opener=urllib_opener, environment=None):
     ordering = order_writer(arguments, contracts_file)
     # What the relinking would write is worked out on main's files before the deletion rewrites them, and only the pull request of
     # the sheets carries it: the figures, the order and the catalogue of that pull request are computed from the contracts with it.
-    relink = relink_run(text, contracts_file, arguments, result)
+    relink = relink_run(text, contracts_file, arguments, result, load_decisions(os.environ.get("DRIFT_DECISIONS"))[0])
     if relink and relink["links"]:
         sheet_scores = scores_writer(arguments, contracts_file, result, today, relink["contracts"])
         sheet_ordering = order_writer(arguments, contracts_file, relink["contracts"])

@@ -596,8 +596,11 @@ is; the next is converted to the first one's scale by a monotone calibration fit
 "estimé" wherever it is shown. LMArena's figures are CC BY 4.0, so every place that shows one (`docs/CATALOG.md`, the
 reasons of `docs/ROUTING.md`) attributes them to LMArena. The daily run looks again for a link for every entry that has none,
 in every router, and writes the certain ones into the contracts in the pull request of the sheet corrections (a name that
-matches only one model at the level of the entry); a doubtful match is reported and never written, and a `no_record` that says
-why no record can describe an entry is never touched. A source is read by the `read` job alone and is untrusted data.
+matches only one model at the level of the entry, and for a dated `no_record` the record of Artificial Analysis of the level the
+entry sets); a doubtful match is put up for a decision, one comment per candidate on that pull request, which a thumbs up
+(written like a sure link) or down (a `not_<kind>_<name>` line under the entry, so that it is not proposed again) settles by
+the same machinery and the same `DECIDERS` as a model to verify, and a `no_record` that says why no record can describe an
+entry is never touched. A source is read by the `read` job alone and is untrusted data.
 
 **`docs/CATALOG.md` is generated, after the order: a change to a figure, to the contracts or to a placement runs
 `python3 .github/scripts/generate_cascade_order.py` first, which rewrites the cascades, so a change to `templates/LiteLLM_config.yaml.j2`, to
@@ -1109,7 +1112,10 @@ the role.
    delete settings. The links the daily relinking writes ride in the sheet-correction pull request and merge under a "links
    guard" of the same frame (read in the two whole files of the router contracts: every line of `main` stays, in its order, and
    each line added is one the writer gives, where it gives it: a link under a row of `models:` that does not say why no record
-   describes it, a four-line row for an entry of the template, a line of `speech:`; at most `SHEETS_MAX_LINKS`). The
+   describes it, a record's three lines in place of a dated `no_record` line, a thumbs down's `not_<kind>_<name>` line, a four- or
+   five-line row for an entry of the template, a line of `speech:`; at most `SHEETS_MAX_LINKS`). A pull request that carries
+   only such links, the template unchanged, merges the same way: the gate reads the template on both sides as one text and
+   asks both generated files rewritten. The
    sheet-correction pull request is merged under the same frame, with other
    lines to read: the two whole template files, on `main` and on its head, equal but for the value of at most
    ten sheet lines, each in the `model_info` of an entry, with the same key, indentation and comment

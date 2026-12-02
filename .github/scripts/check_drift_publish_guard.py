@@ -1186,6 +1186,9 @@ def links_scenarios():
     fixed = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", base, re.M)
                  if 'no_record: "A router that picks' in match.group(0) and match.group(1) in names)
     fresh = "a-new-entry"
+    dated = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", base, re.M)
+                 if re.search(r'no_record: "(?:Artificial Analysis lists no .+|No Artificial Analysis record was matched to .+) on [0-9-]{10}"', match.group(0))
+                 and match.group(1) in names)
     other = next(name for name in names if re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) and name != row)
     out = []
 
@@ -1206,7 +1209,32 @@ def links_scenarios():
     case("a link of speech at the end of its section", written({"entry": row, "key": "speech", "kind": "stt", "value": "whisper-large-v3"}), None)
     case("several links of every kind together", written(lm, {"entry": fresh, "key": "eci", "value": "Other"},
                                                        {"entry": other, "key": "speech", "kind": "tts", "value": "x"}), None)
+    record = {"entry": dated, "key": "slug", "value": "some-model-high", "level": "high", "level_source": drift.slug_level_source("high")}
+    single = {"entry": dated, "key": "slug", "value": "some-model", "level": "n/a", "level_source": drift.slug_level_source("n/a")}
+    case("a record in the place of the dated no_record line", written(record), None)
+    case("the only record of a family that has no level", written(single), None)
+    case("a record and a link of LMArena under the same row", written(record, {"entry": dated, "key": "lmarena", "value": "Some Model"}), None)
+    case("a new row that holds a record, with its level and where it comes from", written(dict(record, entry=fresh)), None)
+    case("a person's thumbs down under a row", written({"entry": row, "key": "not_lmarena", "value": "Some Model (High)"}), None)
+    case("a thumbs down under a new row", written({"entry": fresh, "key": "not_slug", "value": "some-model-high"}), None)
     case("nothing written", base, "writes no link")
+    group = "\n".join(drift.link_lines(record))
+    case("a record whose level is none of the levels", written(record).replace(group, group.replace("level: high", "level: lofty"), 1),
+         "neither a line of the base")
+    case("a record whose level says another source", written(record).replace(group, group.replace(
+        "static reasoning_effort high in the template", "static reasoning_effort low in the template"), 1), "neither a line of the base")
+    case("a record whose slug has a brace", last(written(record), "some-model-high", "some{model"), "neither a line of the base")
+    case("a new row of a record whose tools line is not the writer's", last(written(dict(record, entry=fresh)), '{support: "unknown"', '{support: "yes"'),
+         "neither a line of the base")
+    case("a record in the place of a no_record that says why no record describes the entry",
+         base.replace('    no_record: "A router that picks a model per request: no Artificial Analysis record describes it"\n',
+                      '    slug: "some-model-high"\n    level: high\n    level_source: "static reasoning_effort high in the template; the record was linked by the daily relinking"\n', 1),
+         "neither a line of the base")
+    case("a record twice in a row", last(written(record), '    slug: "some-model-high"\n', '    slug: "some-model-high"\n    slug: "other"\n'), "neither a line of the base")
+    case("a thumbs down that names another candidate than its key does", written({"entry": row, "key": "not_lmarena", "value": "Some Model"}).replace(
+        "not_lmarena_somemodel", "not_lmarena_othermodel", 1), "neither a line of the base")
+    case("a thumbs down twice in a row", written({"entry": row, "key": "not_lmarena", "value": "Some Model"}).replace(
+        '    not_lmarena_somemodel: "Some Model"\n', '    not_lmarena_somemodel: "Some Model"\n    not_lmarena_somemodel: "Some Model"\n', 1), "has a not_lmarena_somemodel already")
     case("more links than the cap", written(lm, {"entry": other, "key": "speech", "kind": "tts", "value": "x"}), "more than 1 links", cap=1)
     case("a line of the contracts changed beside a link", written(lm).replace("index_version: 5", "index_version: 6", 1), "neither a line of the base")
     case("a line of the contracts removed beside a link", written(lm).replace("status: validated\n", "", 1), "neither a line of the base")
@@ -1276,15 +1304,20 @@ LINKS_GUARD_MUTATIONS = [
      ""),
     ("refuse a line that is no link", "return fail(`line ${index + 1} is neither a line of the base nor a link the writer gives: ${line.slice(0, 120)}`);",
      "index += 1; continue;"),
-    ("refuse a link twice in a row", "if (own.some((each) => each.startsWith(`    ${key[1]}:`)) || rowKeys.has(key[1])) return fail(`the row of ${row} has a ${key[1]} already`);",
+    ("refuse a link twice in a row", "if (own.some((each) => each.startsWith(`    ${key}:`)) || rowKeys.has(key)) return fail(`the row of ${row} has a ${key} already`);",
      ""),
     ("refuse a link in a row that says why no record describes it",
      "if (no !== undefined && !LINK_LINKABLE.test(no)) return fail(`the row of ${row} says why no record describes it and is not linked`);", ""),
-    ("ask that a link stand right under its row", "if (key && section === 'models' && row !== null && underHeader) {", "if (key && section === 'models' && row !== null) {"),
+    ("ask that a link stand right under its row", "if (key !== null && section === 'models' && row !== null && underHeader) {",
+     "if (key !== null && section === 'models' && row !== null) {"),
+    ("ask that a rejection name its candidate as its key does", ".replace(/[^a-z0-9]/g, '').slice(0, 80) === not[2] ?", ".replace(/[^a-z0-9]/g, '').slice(0, 80) !== '' ?"),
+    ("ask that a record replace only the line that said none described the entry", "LINK_LINKABLE.test(before[at]) && recordAt(index) === 3", "recordAt(index) === 3"),
+    ("ask that a record come with its level and where it comes from", "return slug && level && after[from + 2] === linkSource(level[1]) ? 3 : 0;", "return slug ? 3 : 0;"),
+    ("ask that the new row of a record end with the tools line", "(recordAt(index + 1) === 3 && after[index + 4] === LINK_TOOLS)", "(recordAt(index + 1) === 3)"),
     ("ask that a new row stand at the end of the models", "restBlank(at) && names.has(header[1])", "names.has(header[1])"),
     ("ask that a new row be of an entry of the template", "restBlank(at) && names.has(header[1])", "restBlank(at)"),
     ("ask that a new row be an entry that has none", "!rowsOf.has(header[1]) &&", ""),
-    ("ask that a new row be the writer's four lines", "after[index + 3] === LINK_TOOLS", "true"),
+    ("ask that a new row be the writer's four lines", "keyOf(after[index + 2] ?? '') !== null && after[index + 3] === LINK_TOOLS", "keyOf(after[index + 2] ?? '') !== null"),
     ("ask that the no_record of a new row say it was linked", "LINK_NO_RECORD.test(after[index + 1] ?? '')", "true"),
     ("ask that a speech link stand in the speech section", "if (speech && section === 'speech' && names.has(speech[1])", "if (speech && names.has(speech[1])"),
     ("ask that a speech link be of an entry of the template", "section === 'speech' && names.has(speech[1])", "section === 'speech'"),
@@ -2102,7 +2135,7 @@ def step_scenarios(real, drift, folder):
         # catalogue read. "sheets" False hands over no file at all, a dict is the file's content.
         (where / "sheets").mkdir()
         if sheets is not False:
-            state = {"date": date, "complete": True, "changes": 0, "left": 0, "links": 0}
+            state = {"date": date, "complete": True, "changes": 0, "left": 0, "links": 0, "decisions": []}
             state.update(sheets or {})
             (where / "sheets" / "sheets.json").write_text(json.dumps(state), encoding="utf-8")
         for name_of, text in (sheet_files or {}).items():
@@ -2660,7 +2693,7 @@ def step_scenarios(real, drift, folder):
     corrected = real.replace(window, "      max_input_tokens: 262144\n", 1)
     older = real.replace(window, "      max_input_tokens: 524288\n", 1)
     sheet_body = "Corrections.\n\n| Entrée | Champ |\n"
-    one_change = {"complete": True, "changes": 1, "left": 0, "links": 0}
+    one_change = {"complete": True, "changes": 1, "left": 0, "links": 0, "decisions": []}
     sheet_files = {"sheets_template.j2": corrected, "sheets_catalog.md": sheet_catalog, "sheets_scores.json": sheet_figures,
                    "sheets_body.md": sheet_body, "sheets_commit.txt": "Correct\n"}
 
@@ -2845,7 +2878,7 @@ def step_scenarios(real, drift, folder):
                     if "\n    lmarena:" not in match.group(0) and "no_record" not in match.group(0)
                     and "- model_name: %s\n" % match.group(1) in real)
     linked = contracts_now.replace("\n  %s:\n" % linkable, '\n  %s:\n    lmarena: "Some Model"\n' % linkable, 1)
-    link_state = {"complete": True, "changes": 0, "left": 0, "links": 1}
+    link_state = {"complete": True, "changes": 0, "left": 0, "links": 1, "decisions": []}
     link_files = dict(sheet_files, **{"sheets_template.j2": real, "sheets_contracts.yaml": linked})
     scenario("the sheet corrections: links alone, in the contracts, are pushed with the template, its catalogue and its figures",
              lambda r: first(
@@ -2871,6 +2904,44 @@ def step_scenarios(real, drift, folder):
                      (any("nothing is pushed" in failure and needle in failure for failure in r["failures"]),
                       "it did not fail for the right reason: %s" % r["failures"][:1])),
                  parts=empty_parts, sheets=link_state, sheet_files=dict(link_files, **{"sheets_contracts.yaml": text}))
+    # The doubtful links: one comment each on the pull request of the sheets, written by the step from an entry, a kind and a name it has
+    # checked, which a person reacts to.
+    doubt = {"id": "gemma-4-26b-vercel~lmarena~gemma426ba4b", "entry": "gemma-4-26b-vercel", "key": "lmarena", "name": "Gemma 4 26B A4B"}
+    doubt_item = dict(doubt, provider="link")
+    doubt_state = dict(link_state, decisions=[doubt])
+    doubt_comment = comment_js("link", doubt["id"], True, doubt_item)
+    scenario("the sheet corrections: a comment is posted for each doubtful link, on the pull request of the sheets, signed",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 ([args["body"] for args in calls(r, "issues.createDecisionComment")] == [doubt_comment], "the comment is not the one written for the link"),
+                 (all(str(args["issue_number"]) == r["outputs"].get("numbers") for args in calls(r, "issues.createDecisionComment")),
+                  "a comment was posted on another pull request than the sheets'"),
+                 ("<!-- LiteLLM-model-drift-decision: link/%s -->\n" % doubt["id"] in doubt_comment and "Gemma 4 26B A4B" in doubt_comment
+                  and "supervised by @tigerblue77" in doubt_comment and doubt_comment.endswith("\n<!--\n"), "the comment does not name the link, or is not signed")),
+             parts=empty_parts, sheets=doubt_state, sheet_files=link_files)
+    scenario("the sheet corrections: a link that already has its comment gets none, and the comment is not rewritten when its text is the same",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             (not calls(r, "issues.createDecisionComment") and not calls(r, "issues.updateComment"), "a comment was written again")),
+             parts=empty_parts, sheets=doubt_state, sheet_files=link_files, refs=sheet_refs(real), pulls=[sheet_pull(7)],
+             comments=[posted("link", doubt["id"], number=400, text=doubt_comment)])
+    scenario("the sheet corrections: the comment of a link that is no longer doubtful says so, under a marker the gate does not read",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             ([(args["comment_id"], args["body"]) for args in calls(r, "issues.updateComment")]
+                              == [(400, comment_js("link", doubt["id"], False))], "the comment was not closed"),
+                             (not calls(r, "issues.createDecisionComment"), "a comment was posted")),
+             parts=empty_parts, sheets=link_state, sheet_files=link_files, refs=sheet_refs(real), pulls=[sheet_pull(7)],
+             comments=[posted("link", doubt["id"], number=400, text=doubt_comment)])
+    for why, bad in (("an id that is not its entry, kind and name", dict(doubt, id="gemma-4-26b-vercel~lmarena~other")),
+                     ("a name with a backtick", dict(doubt, name="Gemma `4`", id="gemma-4-26b-vercel~lmarena~gemma4")),
+                     ("a kind that is none", dict(doubt, key="evil", id="gemma-4-26b-vercel~evil~gemma426ba4b")),
+                     ("more than forty of them", [dict(doubt, name="Model %d" % number, id="gemma-4-26b-vercel~lmarena~model%d" % number)
+                                                   for number in range(41)]),
+                     ("something that is no list", "x"), ("an entry that is no name", dict(doubt, entry="Gemma 4")),
+                     ("a field more", dict(doubt, extra="x"))):
+        scenario("the sheet corrections: a doubtful link with %s is refused whole" % why,
+                 lambda r: first((not calls(r, "git.createCommit") and not calls(r, "issues.createDecisionComment"), "something was written"),
+                                 (any("not of the expected shape" in failure for failure in r["failures"]), "it did not fail for the right reason")),
+                 parts=empty_parts, sheets=dict(link_state, decisions=bad if isinstance(bad, (list, str)) else [bad]), sheet_files=link_files)
     scenario("the sheet corrections: links announced and no contracts handed over: nothing is pushed",
              lambda r: first((not calls(r, "git.createCommit"), "something was pushed"),
                              (any("without the files that go with them" in failure for failure in r["failures"]), "it did not fail")),
@@ -3196,6 +3267,15 @@ ADDITION_MUTATIONS = [
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
     ("post the comment of a model to verify", "await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
     ("rewrite a comment of a model only when its text changed", "} else if (found.body !== text) {", "} else {"),
+    ("post the comment of each doubtful link", "if (sheetPull) await syncDecisionComments(sheetPull, linkItems(sheets.decisions));", ""),
+    ("refuse a doubtful link whose id is not its entry, kind and name",
+     "id !== `${entry}~${key}~${name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80)}`) return null;", "false) return null;"),
+    ("refuse a doubtful link whose name is not plain", "|| !LINK_ITEM_NAME.test(name) ||", "||"),
+    ("refuse a doubtful link of a kind that is none", "!['lmarena', 'eci', 'slug'].includes(key) ||", ""),
+    ("refuse a doubtful link with another field", "Object.keys(item).sort().join() !== 'entry,id,key,name'", "false"),
+    ("refuse doubtful links that are not a list", "if (!Array.isArray(list) || list.length > 40) return null;", "if (list.length > 40) return null;"),
+    ("refuse more than forty doubtful links", "if (!Array.isArray(list) || list.length > 40) return null;", "if (!Array.isArray(list)) return null;"),
+    ("refuse sheets whose doubtful links are refused", "|| linkItems(sheets.decisions) === null) {", ") {"),
     ("find the comments of the workflow's own bots only", "bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? '')", "DECISION_MARKER.test(comment.body ?? '')"),
     ("close the comment of a model that is no longer to verify", "if (state === 'decision' && !wanted.has(", "if (false && !wanted.has("),
     ("refuse a decision of a person who may not decide", "DECIDERS.includes(verified.by) &&", ""),
@@ -4017,7 +4097,7 @@ COMMENT_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const make = new Function('DECIDERS', 'github', 'owner', 'repo', 'process', input.block + '\nreturn decisionComment;');
 const decisionComment = make(['tigerblue77'], null, 'o', 'r', { env: {} });
-process.stdout.write(JSON.stringify(input.cases.map(([provider, id, active]) => decisionComment(provider, id, active))));
+process.stdout.write(JSON.stringify(input.cases.map(([provider, id, active, item]) => decisionComment(provider, id, active, item))));
 """
 
 
@@ -4033,10 +4113,10 @@ def decision_comment_functions():
     """A function (provider, id, active) -> the text of the comment the step posts, as the step's own code writes it."""
     cache = {}
 
-    def comment(provider, identifier, active=True):
-        key = (provider, identifier, active)
+    def comment(provider, identifier, active=True, item=None):
+        key = (provider, identifier, active, json.dumps(item, sort_keys=True))
         if key not in cache:
-            cache[key] = node(COMMENT_HARNESS, {"block": decision_comment_block(), "cases": [list(key)]})[0]
+            cache[key] = node(COMMENT_HARNESS, {"block": decision_comment_block(), "cases": [[provider, identifier, active, item]]})[0]
         return cache[key]
     return comment
 
@@ -4139,7 +4219,7 @@ def decisions_env():
 def decisions_scenarios():
     """[(name, scenario, check)] for the decisions step."""
     env = decisions_env()
-    verify_branch, ready_branch = env["ADDITIONS_TO_VERIFY_BRANCH"], env["ADDITIONS_BRANCH"]
+    verify_branch, ready_branch, sheets_branch = env["ADDITIONS_TO_VERIFY_BRANCH"], env["ADDITIONS_BRANCH"], env["SHEETS_BRANCH"]
     comment_text = decision_comment_functions()
     out = []
     bot = "github-actions[bot]"
@@ -4229,10 +4309,31 @@ def decisions_scenarios():
          lambda r: first((sorted(entry["id"] for entry in decided(r)["decisions"]) == sorted([BOX_ID, OTHER_ID]), "decided %s" % r["outputs"]),
                          ({entry["id"]: entry["action"] for entry in decided(r)["decisions"]} == {BOX_ID: "keep", OTHER_ID: "drop"}, "the wrong choices")),
          comments=[mine, comment(11, "gemini/%s" % OTHER_ID)], reactions={"10": [react("tigerblue77", "+1")], "11": [react("tigerblue77", "-1")]})
-    case("the comments are read from the pull request of the branch to verify and from no other",
-         lambda r: first((nothing(r), "decided"), (all(call["args"]["head"].endswith(":" + verify_branch)
-                                                       for call in r["calls"] if call["name"] == "pulls.list"), "another branch")),
+    case("the comments are read from the pull requests of the branch to verify and of the sheet corrections, and from no other",
+         lambda r: first((nothing(r), "decided"), (sorted(call["args"]["head"].split(":", 1)[1] for call in r["calls"] if call["name"] == "pulls.list")
+                                                   == sorted([verify_branch, sheets_branch]), "another branch")),
          pulls=[pull(9, "claude/another")], comments=[mine], reactions={"10": [react("tigerblue77", "+1")]})
+    # A doubtful link is decided as a model to verify is: a comment of the workflow's on the pull request of the sheet corrections, whose
+    # marker names "link" where a model's names its provider.
+    link_id = "gemma-4-26b-vercel~lmarena~gemma426ba4b"
+    link_full = "link/" + link_id
+    link_wanted = dict(provider="link", id=link_id, by="tigerblue77", on="2026-11-30")
+    case("a thumbs up on the comment of a doubtful link, on the pull request of the sheets, decides it",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **link_wanted)], "decided %s" % r["outputs"])),
+         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full)], reactions={"20": [react("tigerblue77", "+1")]})
+    case("a thumbs down on it says it is not that model",
+         lambda r: first((decided(r)["decisions"] == [dict(action="drop", **link_wanted)], "decided %s" % r["outputs"])),
+         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full)], reactions={"20": [react("tigerblue77", "-1")]})
+    case("the reaction of somebody else, or posted before the last edit, on a doubtful link decides nothing",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full)],
+         reactions={"20": [react("mallory", "+1"), react("tigerblue77", "+1", earlier)]})
+    case("a comment of a doubtful link that somebody else wrote decides nothing",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full, login="mallory")], reactions={"20": [react("tigerblue77", "+1")]})
+    case("the comment of a link that no longer asks decides nothing",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full, active=False)], reactions={"20": [react("tigerblue77", "+1")]})
 
     # What the branch of the ready pull request already says is carried on, when the Actions bot wrote all of it.
     kept_line = "  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-pro."
@@ -4304,7 +4405,7 @@ def decisions_wiring_problem():
     env = {key: str(value) for key, value in step["env"].items()}
     publish_env = document["jobs"]["publish"]["env"]
     gate = document["jobs"]["gate"]
-    for key in ("ADDITIONS_BRANCH", "ADDITIONS_TO_VERIFY_BRANCH"):
+    for key in ("ADDITIONS_BRANCH", "ADDITIONS_TO_VERIFY_BRANCH", "SHEETS_BRANCH"):
         if env.get(key) != publish_env.get(key):
             return "the decisions step's %s (%r) is not the publish job's (%r)" % (key, env.get(key), publish_env.get(key))
     if env.get("APP_SLUG") != "${{ vars.MODEL_DRIFT_APP_SLUG }}":
@@ -4347,7 +4448,10 @@ DECISION_MUTATIONS = [
     ("count nothing when both reactions are there", "if (up && down) notes.push", "if (false) notes.push"),
     ("keep on a thumbs up and drop on a thumbs down", "action: up ? 'keep' : 'drop'", "action: 'keep'"),
     ("take the author and the day of the reaction", "by: reaction.user.login, on: reaction.created_at.slice(0, 10)", "by: DECIDERS[0], on: '2026-01-01'"),
-    ("read a pull request of the branch to verify", "head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`", "head: `${owner}:${process.env.ADDITIONS_BRANCH}`"),
+    ("read a pull request of the branch to verify", "for (const branch of [process.env.ADDITIONS_TO_VERIFY_BRANCH, process.env.SHEETS_BRANCH]) {",
+     "for (const branch of [process.env.ADDITIONS_BRANCH, process.env.SHEETS_BRANCH]) {"),
+    ("read a pull request of the sheet corrections", "for (const branch of [process.env.ADDITIONS_TO_VERIFY_BRANCH, process.env.SHEETS_BRANCH]) {",
+     "for (const branch of [process.env.ADDITIONS_TO_VERIFY_BRANCH]) {"),
     ("not ask the reactions of a comment it does not read", "const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;",
      "const marker = MARKER.exec(comment.body ?? ''); if (marker && !bots.includes(comment.user?.login)) { await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id }); continue; }"),
     ("carry on only what the bot wrote", "comparison.commits.every((commit) => commit.commit.author?.name === 'github-actions[bot]' || commit.parents.length > 1)",

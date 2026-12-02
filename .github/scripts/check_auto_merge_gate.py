@@ -2141,6 +2141,33 @@ def scenarios():
         linked_sheets(sheet_new, with_link((11, link_row))))
     add("links, sheets: a link of speech at the end of its section", "merged",
         linked_sheets(sheet_new, with_link((2, ['  m3: {id: "whisper-large-v3", kind: stt}']))))
+    # A link that moves nothing (an entry a record of Artificial Analysis already ranks) leaves the template as it is: the pull request
+    # holds the contracts and the two generated files, and the gate asks the template to be the same text on both sides.
+    def links_only(contracts_head=one_link, template_head=None, generated=(True, True), extra=(), **overrides):
+        files = ([catalog_file(add=["| 4 | `g1` | Gemini |"])] if generated[0] else []) + (
+            [scores_file(add=['  "g1": {', '   "aa_index": 1', "  }"])] if generated[1] else []) + [
+            file_between(contracts_name, links_base, contracts_head)] + list(extra)
+        texts = {"byPath": {DRIFT_FILE: {"base": "\n".join(sheeted_order), "head": "\n".join(template_head or sheeted_order)},
+                            contracts_name: {"base": "\n".join(links_base), "head": "\n".join(contracts_head)}}}
+        scenario = sheets(sheeted_order, sheeted_order, files=files, texts=texts, **overrides)
+        return scenario
+
+    add("links, sheets: links alone, the template unchanged, beside the catalogue and the figures", "merged", links_only())
+    add("links, sheets: a new row alone, the template unchanged", "merged", links_only(with_link((11, link_row))))
+    add("links, sheets: links alone and the template of the head is not main's", "not merged",
+        links_only(template_head=sheeted_order + ["# added"]), needle="holds another text of")
+    add("links, sheets: links alone with no catalogue", "not merged", links_only(generated=(False, True)),
+        needle="does not rewrite")
+    add("links, sheets: links alone with no figures file", "not merged", links_only(generated=(True, False)), needle="does not rewrite")
+    add("links, sheets: links alone beside another file", "not merged",
+        links_only(extra=[{"filename": "tasks/main.yml", "status": "modified", "additions": 1, "deletions": 0, "changes": 1, "patch": "@@ -1 +1,2 @@\n x\n+y"}]),
+        needle="is not a rewrite of sheet values in")
+    add("links, sheets: links alone and a line of the contracts changed", "not merged",
+        links_only([line.replace("level: high", "level: low") for line in one_link]), needle="otherwise than by taking lines out")
+    add("links, sheets: the catalogue and the figures alone, with no contracts", "not merged",
+        sheets(sheeted_order, sheeted_order, files=[catalog_file(add=["| 4 | `g1` | Gemini |"]), scores_file(add=['  "g1": {', '   "aa_index": 1', "  }"])],
+               texts={"byPath": {DRIFT_FILE: {"base": "\n".join(sheeted_order), "head": "\n".join(sheeted_order)}}}),
+        needle="is not a rewrite of sheet values in")
     add("links, sheets: no link and no sheet value", "not merged", sheets(sheeted_order, order_only), needle="sheet values merge themselves")
     add("links, sheets: a link in a row that says why no record describes it", "not merged",
         linked_sheets(sheet_new, with_link((10, ['    lmarena: "Some Model"']))), needle="says why no record describes it")
@@ -2445,6 +2472,11 @@ MUTATIONS = [
     ("GitHub's account of the template's growth is not asked", [("if (file.additions - file.deletions !== grown ||", "if (false ||")]),
     ("the additions guard is asked of the head as written, not of the head put back in order", [
         ("additionsProblem(baseTemplate, ordered.rebuilt,", "additionsProblem(baseTemplate, headTemplate,")]),
+    ("a pull request of links alone needs not hold the two generated files", [("same.length > 1 || (linksOnly && same.length !== 1) ||", "same.length > 1 ||")]),
+    ("a pull request of links alone may change the template", [("if (baseTemplate !== headTemplate) {", "if (false) {")]),
+    ("a pull request of links alone may hold any other file", [
+        ("const linksOnly = sheets && !removals && !adds && others.length === 0 && companions.some(contractsLinked);",
+         "const linksOnly = sheets && !removals && !adds && companions.some(contractsLinked);")]),
     ("the contracts are no file of the sheet corrections", [
         (": [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE];", ": [process.env.DRIFT_ROUTING_FILE];")]),
     ("the links of the contracts are not read", [
