@@ -2553,7 +2553,7 @@ LITELLM_FREE_API_TIER = {
         "billed per token from a topped-up balance and no model is free; called through the deployed gateway with one "
         "message, it answered 402 'Insufficient Balance'",
         "api-docs.deepseek.com/quick_start/pricing, 2026-11-29"),
-    "CLOUDFLARE_API_KEY": (True, "10,000 neurons a day for the whole account", "developers.cloudflare.com/workers-ai/platform/pricing/, 2026-11-22"),
+    "CLOUDFLARE_API_KEY": (True, "10,000 neurons a day for the whole account, every model but the few its pricing note says need a paid billing method", "developers.cloudflare.com/workers-ai/platform/pricing/, 2026-12-01"),
     "ZAI_API_KEY": (True, "free models, with limits shown in the account's console only", "docs.z.ai, 2026-11-22"),
     "REQUESTY_API_KEY": (True, "free models, 200 requests a day for a new organization", "Free models page of the Requesty docs, 2026-11-22"),
     "NVIDIA_NIM_API_KEY": (True, "the API trial, 40 requests a minute", "NVIDIA API Catalog account page, 2026-11-22"),
