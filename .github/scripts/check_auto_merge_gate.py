@@ -396,6 +396,24 @@ def checks_of(names, failing=None, status="completed", app="github-actions"):
             for name in names]
 
 
+def apply_patch(lines, patch):
+    """The lines that "patch" (a unified diff with its hunk headers, as GitHub gives it) makes of "lines"."""
+    out, at = [], 0
+    for row in (patch or "").split("\n"):
+        if row.startswith("@@"):
+            start = int(row.split()[1].split(",")[0].lstrip("-")) - 1
+            out += lines[at:start]
+            at = start
+        elif row.startswith("-"):
+            at += 1
+        elif row.startswith("+"):
+            out.append(row[1:])
+        elif row.startswith(" "):
+            out.append(row[1:])
+            at += 1
+    return out + lines[at:]
+
+
 def removals(patch, branch=None, author="github-actions[bot]", **overrides):
     """A scenario for the deletion pull request carrying "patch" in its one file."""
     added, deleted = counts(patch) if patch else (0, 0)
@@ -413,6 +431,11 @@ def removals(patch, branch=None, author="github-actions[bot]", **overrides):
         "behind_by": 0,
         "env": {},
     }
+    # The whole files the step reads at the merge base and at the head: the template of the miniature, and that template
+    # with this patch applied, unless the scenario gives its own.
+    if patch:
+        base = miniature()[1]
+        scenario["texts"] = {"base": "\n".join(base), "head": "\n".join(apply_patch(base, patch))}
     scenario.update(overrides)
     return scenario
 
@@ -474,6 +497,52 @@ def rewrite(lines, old, new):
     assert lines.count(old) >= 1, old
     at = lines.index(old)
     return lines[:at] + ([new] if isinstance(new, str) else list(new)) + lines[at + 1:]
+
+
+
+# The cascades of the real file as the rules write them, in miniature: a table of providers, a "head" table, four entries
+# and the cascade of one router, whose members stand under conditions.
+ORDER_HEAD = ["{% set has = {", "  'Gemini': 1,", "  'Groq': 2", "} %}", "{% set head = {",
+              "  'pro': 'm0' if has.Gemini else 'm2'", "} %}"]
+ORDER_ROUTING = ["# Routage", "", "### `Auto-Pro`", "", "| Rang | Entrée | Niveau |", "| --- | --- | --- |",
+                 "| 1 (tête) | `m0` | défaut du fournisseur |", "| 2 | `m1` | défaut du fournisseur |",
+                 "| 3 | `m2` | défaut du fournisseur |", "| 4 | `m3` | défaut du fournisseur |", "",
+                 "Une ligne de prose.", ""]
+
+
+def cascade_lines(members):
+    """The lines of a cascade for "members" ([(name, provider or None)]), as the generator writes them."""
+    lines, open_provider = [], None
+    for name, provider in members:
+        if provider != open_provider:
+            if open_provider is not None:
+                lines.append("{% endif %}")
+            if provider is not None:
+                lines.append("{%% if has.%s %%}" % provider)
+            open_provider = provider
+        lines.append("        - %s" % name)
+    if open_provider is not None:
+        lines.append("{% endif %}")
+    return lines
+
+
+def ordered_file(members, head="  'pro': 'm0' if has.Gemini else 'm2'", names=("m0", "m1", "m2", "m3"), extra=()):
+    """The miniature with the cascade "members" in that order, and the entries "names"."""
+    lines = list(ORDER_HEAD)
+    lines[lines.index("  'pro': 'm0' if has.Gemini else 'm2'")] = head
+    lines += ["model_list:"]
+    for name in names:
+        lines += entry(name)
+    lines += ["router_settings:", "  fallbacks:", "{% if head['pro'] %}", "{% filter lower %}", "    - Auto-Pro:"]
+    lines += cascade_lines(members) + list(extra) + ["{% endfilter %}", "{% endif %}", ""]
+    return lines
+
+
+def routing_in(order):
+    """The routing document with its table in the order "order", ranked from 1, the first being the head."""
+    rows = ["| %s | `%s` | défaut du fournisseur |" % ("1 (tête)" if rank == 1 else rank, name)
+            for rank, name in enumerate(order, 1)]
+    return ORDER_ROUTING[:6] + rows + ORDER_ROUTING[10:]
 
 
 def scenarios():
@@ -648,7 +717,7 @@ def scenarios():
     with_added = patch + "\n+  - model_name: evil"
     add("deletion: a line is added, and GitHub counts it", "not merged",
         removals(with_added, files=[file_of(additions=1, patch=with_added)]),
-        needle="is not a deletion of lines from")
+        needle="and none is added")
     add("deletion: GitHub counts no addition, the patch holds one", "not merged",
         removals(with_added, files=[file_of(additions=0, patch=with_added)]), needle="a line is added")
     asking = removals(patch)
@@ -777,7 +846,7 @@ def scenarios():
         {"sha": "c1", "author": {"login": "someone"}, "commit": {"message": "x"}}]),
         needle="the one commit the workflow made")
     add("App: a line is added", "not merged",
-        by_app(files=[file_of(additions=1, patch=with_added)]), needle="is not a deletion of lines from")
+        by_app(files=[file_of(additions=1, patch=with_added)]), needle="and none is added")
     asked = by_app()
     asked["pr"]["body"] = "Models their provider has retired.\n\n%s\n\n- a comment names m1" % heading
     add("App: the body asks for a reading", "not merged", asked, needle="lists what a person has to read")
@@ -865,7 +934,7 @@ def scenarios():
     add("generated: a third file beside the catalogue", "not merged",
         removals(patch, files=[lost, file_of(filename="docs/PROVIDERS.md"), with_template]), needle=needle)
     add("generated: a line added to the template beside them", "not merged",
-        removals(with_added, files=[lost, figures, file_of(additions=1, patch=with_added)]), needle=needle)
+        removals(with_added, files=[lost, figures, file_of(additions=1, patch=with_added)]), needle="and none is added")
     add("generated: lines taken out of the three, and the entry of the template cut short", "not merged",
         removals(deletion(base, set(block_of(base, "m1")[:3]))[0], files=[lost, figures, file_of(
             patch=deletion(base, set(block_of(base, "m1")[:3]))[0], deletions=3)]), needle="is cut short")
@@ -890,6 +959,7 @@ def scenarios():
     contracts_lines = ["routers:", "  flash-lite:", "    reason: x", "models:", "  m1:", "    slug: one",
                        "    tools: {support: \"yes\"}", "  m2:", "    slug: two", ""]
     routing_name, contracts_name = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
+    ROUTING_NAME = routing_name
 
     def companion(name, lines, remove=(), add_lines=(), **changes):
         file = generated_file(name, lines, remove, add_lines)
@@ -933,7 +1003,10 @@ def scenarios():
         needle="more than the rows of the entries it deletes")
     add("deletion, rows: a line added to the routing document", "not merged",
         removals(patch, files=[companion(routing_name, routing_lines, (6,), ("| 3 | `m3` | x |",)), file_of()],
-                 texts=companion_texts(routing_add=("| 3 | `m3` | x |",))), needle="otherwise than by taking lines out")
+                 texts=companion_texts(routing_add=("| 3 | `m3` | x |",))), needle="holds a line its base does not hold")
+    add("deletion, rows: a line added to the contracts", "not merged",
+        removals(patch, files=[companion(contracts_name, contracts_lines, (4, 5, 6), ("  m9:",)), file_of()],
+                 texts=companion_texts()), needle="otherwise than by taking lines out")
     add("deletion, rows: the routing document added rather than modified", "not merged",
         removals(patch, files=[dict(rows_out, status="added"), file_of()], texts=companion_texts()),
         needle="otherwise than by taking lines out")
@@ -1140,7 +1213,7 @@ def scenarios():
         removals(patch, branch=sheet_branch(), texts={"base": "\n".join(base), "head": "\n".join(deletion(base, whole)[1])}),
         needle="sheet values merge themselves")
     add("sheets: a sheet rewritten on the deletions' branch", "not merged",
-        sheets(sheet_base, rewritten_values(1), branch=removals(patch)["pr"]["head"]["ref"]), needle="is not a deletion of lines from")
+        sheets(sheet_base, rewritten_values(1), branch=removals(patch)["pr"]["head"]["ref"]), needle="only 1 to")
 
     # --- the sheet corrections with the two files generated beside them -----------------------------
     # The workflow carries the regenerated catalogue and figures file in the pull request of the sheet corrections
@@ -1152,8 +1225,14 @@ def scenarios():
         return scenario
 
     one_value = rewritten_values(1)
+    sheet_rows = sheets(sheet_base, one_value)
+    sheet_rows["texts"] = {"byPath": {DRIFT_FILE: sheet_rows["texts"], routing_name: {
+        "base": "\n".join(routing_lines), "head": "\n".join(line for index, line in enumerate(routing_lines) if index != 6)}}}
     add("sheets, rows: a row of the routing document taken out beside the sheet values", "not merged",
-        with_generated(sheets(sheet_base, one_value), rows_out), needle="is not a rewrite of sheet values in")
+        with_generated(sheet_rows, rows_out), needle="loses a row")
+    add("sheets, rows: the contracts beside the sheet values", "not merged",
+        with_generated(sheets(sheet_base, one_value), companion(contracts_name, contracts_lines, (4, 5, 6))),
+        needle="is not a rewrite of sheet values in")
     add("sheets, generated: the catalogue and the figures file beside the template, as the workflow opens them", "merged",
         with_generated(sheets(sheet_base, one_value), lost, figures))
     add("sheets, generated: the template listed first, as no listing does", "merged",
@@ -1203,7 +1282,7 @@ def scenarios():
         sheets(sheet_base, one_value, files=[figures]), needle=shape)
     add("sheets, generated: both, with no template", "not merged",
         sheets(sheet_base, one_value, files=[lost, figures]), needle=shape)
-    other_file = dict(lost, filename="docs/ROUTING.md")
+    other_file = dict(lost, filename="docs/PROVIDERS.md")
     add("sheets, generated: another file beside the two", "not merged",
         with_generated(sheets(sheet_base, one_value), lost, figures, other_file), needle=shape)
     add("sheets, generated: another file beside the catalogue", "not merged",
@@ -1283,6 +1362,101 @@ def scenarios():
                 file_of(additions=counts(adding)[0], deletions=0, patch=adding)]), needle=gone)
         add(tag + "a deletion with the three files that would merge on the deletions' branch", "not merged",
             removals(patch, branch=branch, files=[lost, figures, with_template]), needle=gone)
+
+
+    # --- the order of the cascades, which the rules write and the gate lets through when nothing but the order moved ---
+    base_order = ordered_file([("m0", "Gemini"), ("m1", "Gemini"), ("m2", None), ("m3", None)])
+    kept = ("m0", "m2", "m3")
+
+    def reordering(new, texts=None, files=None, **overrides):
+        """The deletion of the entry m1 with the cascade written in the order "new" ([(name, provider)]) and the head row
+        written again, as the drift run opens it, unless the scenario gives other lines."""
+        lines = new if isinstance(new, list) and isinstance(new[0], str) else ordered_file(
+            new, head="  'pro': 'm2'", names=kept)
+        return removals(patch_between(base_order, lines), files=[
+            {"filename": DRIFT_FILE, "status": "modified", "additions": counts(patch_between(base_order, lines))[0],
+             "deletions": counts(patch_between(base_order, lines))[1], "patch": patch_between(base_order, lines)}] if files is None else files,
+            texts=texts or {"base": "\n".join(base_order), "head": "\n".join(lines)}, **overrides)
+
+    add("order: an entry deleted and the cascade written in another order, its head row with it", "merged",
+        reordering([("m2", None), ("m0", "Gemini"), ("m3", None)]))
+    add("order: the same, the members under their conditions in the base's order", "merged",
+        reordering([("m0", "Gemini"), ("m2", None), ("m3", None)]))
+    add("order: a member that is not the base's", "not merged",
+        reordering([("m2", None), ("m0", "Gemini"), ("m3", None), ("evil", None)]), needle="which the base does not hold")
+    add("order: a member under another condition than the base's", "not merged",
+        reordering([("m2", "Gemini"), ("m0", "Gemini"), ("m3", None)]), needle="which the base does not hold")
+    add("order: a member written twice", "not merged",
+        reordering([("m2", None), ("m0", "Gemini"), ("m2", None), ("m3", None)]), needle="twice")
+    add("order: a line in the cascade that is no member", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept,
+                                extra=["        # evil: true"])), needle="no member and no condition")
+    add("order: a cascade not written the way the generator writes it", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)
+                   + []) if False else reordering([("m2", None), ("m0", "Gemini"), ("m3", None)],
+                   texts={"base": "\n".join(base_order), "head": "\n".join(ordered_file(
+                       [("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)).replace(
+                           "        - m2\n", "{% if has.Groq %}\n{% endif %}\n        - m2\n")}),
+        needle="not written the way the generator writes it")
+    add("order: the head row names something that is no entry", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'zzz'", names=kept)),
+        needle="is no entry of the file")
+    add("order: the head row tests a provider the template does not declare", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm0' if has.Zzz else 'm2'", names=kept)),
+        needle="does not declare")
+    add("order: a line of the head table that is no row of the base's changed", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)[:5]
+                   + ["  'evil': 'm2'"] + ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)[5:]),
+        needle="a line is added")
+    add("order: a cascade slot deleted and the entry kept, with the order moved", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini")], head="  'pro': 'm2'", names=("m0", "m1", "m2"))),
+        needle="is deleted but the entry it names is not")
+    add("order: nothing deleted but the order moved, on the deletions' branch", "not merged",
+        reordering(ordered_file([("m2", None), ("m0", "Gemini"), ("m1", "Gemini"), ("m3", None)], head="  'pro': 'm2'",
+                                names=("m0", "m1", "m2", "m3"))), needle="deletes 0 entries")
+    add("order: a router's cascade dropped", "not merged",
+        reordering([line for line in ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)
+                    if "Auto-Pro" not in line]), needle="are not the base's")
+    # The routing document, whose rows follow the order.
+    routing_base, routing_new = routing_in(["m0", "m1", "m2", "m3"]), routing_in(["m2", "m0", "m3"])
+    rows_file = {"filename": ROUTING_NAME, "status": "modified", "additions": 5, "deletions": 4, "changes": 9,
+                 "patch": patch_between(routing_base, routing_new)}
+    lines_new = ordered_file([("m2", None), ("m0", "Gemini"), ("m3", None)], head="  'pro': 'm2'", names=kept)
+
+    def with_routing(new_rows, name, expected, needle=None):
+        texts = {"byPath": {DRIFT_FILE: {"base": "\n".join(base_order), "head": "\n".join(lines_new)},
+                            ROUTING_NAME: {"base": "\n".join(routing_base), "head": "\n".join(new_rows)}}}
+        add(name, expected, reordering(lines_new, texts=texts, files=[
+            rows_file, {"filename": DRIFT_FILE, "status": "modified", "additions": 5, "deletions": 9,
+                        "patch": patch_between(base_order, lines_new)}]), needle=needle)
+
+    with_routing(routing_new, "order, rows: the rows of the routing document in the new order, the entry deleted gone", "merged")
+    with_routing([line.replace("`m3` | défaut du fournisseur", "`m3` | autre texte") for line in routing_new],
+                 "order, rows: a row changed beside its rank", "not merged", "is not the base's but for its rank")
+    with_routing(routing_new + ["| 5 | `m9` | défaut du fournisseur |"][:0] + [], "order, rows: the table loses no row it should keep", "merged")
+    with_routing([line for line in routing_new if "m3" not in line], "order, rows: a row of an entry that stays taken out",
+                 "not merged", "more than the rows of the entries it deletes")
+    with_routing(routing_new[:6] + [routing_new[6], routing_new[7], routing_new[7]] + routing_new[9:],
+                 "order, rows: a row written twice", "not merged", "twice")
+    with_routing([line.replace("### `Auto-Pro`", "### `Auto-Flash`") for line in routing_new],
+                 "order, rows: a table that is another router's", "not merged", "are not the base's")
+    with_routing([line.replace("| 1 (tête) |", "| premier |") for line in routing_new],
+                 "order, rows: a rank that is no rank", "not merged", "is no rank")
+    # The sheet corrections, whose template may be written in another order too.
+    sheeted_order = sheeted(base_order)
+    sheet_new = list(sheeted(ordered_file([("m2", None), ("m0", "Gemini"), ("m1", "Gemini"), ("m3", None)],
+                                          head="  'pro': 'm2'")))
+    sheet_new[sheet_new.index("      max_input_tokens: 131072")] = "      max_input_tokens: 262144"
+    add("order, sheets: a sheet value rewritten and the cascade written in another order", "merged",
+        sheets(sheeted_order, sheet_new))
+    lost_member = list(sheet_new)
+    lost_member.remove("        - m3")
+    add("order, sheets: a member lost with the order moved", "not merged", sheets(sheeted_order, lost_member),
+        needle="loses a member")
+    other_value = list(sheet_new)
+    other_value[other_value.index("      model: provider/m1")] = "      model: provider/evil"
+    add("order, sheets: another line changed beside the order", "not merged", sheets(sheeted_order, other_value),
+        needle="is changed and is not a sheet line")
 
     add("deletion: the cap on entries is 1 and one entry goes", "merged",
         removals(patch, env={"REMOVALS_MAX_ENTRIES": "1"}))
@@ -1381,14 +1555,14 @@ MUTATIONS = [
     ("the sheet corrections may take rows out of the two files", [
         ("const companionPaths = removals ?", "const companionPaths = true ?")]),
     ("the shape of the deleted lines is not asked", [
-        ("const shape = removalsPatchProblem(file.patch);", "const shape = null;")]),
+        ("const shape = removalsPatchProblem(patch);", "const shape = null;")]),
     ("a head behind the default branch passes", [("comparison.behind_by !== 0", "false")]),
     ("the head is compared the wrong way round with the default branch", [
         ("basehead: `${defaultBranch}...${headSha}`", "basehead: `${headSha}...${defaultBranch}`")]),
     ("a line added to the file passes", [
-        ("(removals && file.additions !== 0) ||", ""),
+        ("(!ordered.moved && (file.additions !== 0 || deleted.length !== file.deletions))", "false"),
         ("if (hunks.some((each) => each.added)) return 'a line is added';", "")]),
-    ("GitHub's count of deleted lines is not compared", [("deleted.length !== file.deletions ||", "")]),
+    ("GitHub's count of deleted lines is not compared", [("|| deleted.length !== file.deletions", "")]),
     ("a patch with no model entry passes", [("entries === 0 ||", "")]),
     ("the header lines of a keyless gateway's entry are not part of an entry", [
         (' {6}extra_headers:| {8}Authorization:\\s*"")', ')')]),
@@ -1484,16 +1658,16 @@ MUTATIONS = [
     ("a ruleset with two rules of required checks passes", [("rules.length !== 1", "rules.length === 0")]),
     # the sheet corrections
     ("the sheet corrections are not read in the two whole files", [
-        ("const problem = sheetProblem(await read(comparison.merge_base_commit.sha), await read(headSha));",
+        ("const problem = sheetProblem(baseTemplate, ordered.rebuilt);",
          "const problem = null;")]),
     ("the head of the sheet corrections is read as main is", [
-        ("await read(headSha))", "await read(comparison.merge_base_commit.sha))")]),
-    ("GitHub's count of lines put in is not compared with the patch", [("put !== file.additions ||", "")]),
+        ("const headTemplate = await read(headSha);", "const headTemplate = await read(mergeBase);")]),
+    ("GitHub's count of lines put in is not compared with the patch", [("|| put !== file.additions)", ")")]),
     ("the lines put in are counted over every file of the pull request, not the template's", [
-        ("put !== file.additions ||", "put !== files.reduce((sum, each) => sum + each.additions, 0) ||")]),
+        ("put !== file.additions", "put !== files.reduce((sum, each) => sum + each.additions, 0)")]),
     ("the lines taken out are counted over every file of the pull request, not the template's", [
-        ("taken !== file.deletions ||", "taken !== files.reduce((sum, each) => sum + each.deletions, 0) ||")]),
-    ("GitHub's count of lines taken out is not compared with the patch", [("taken !== file.deletions ||", "")]),
+        ("taken !== file.deletions", "taken !== files.reduce((sum, each) => sum + each.deletions, 0)")]),
+    ("GitHub's count of lines taken out is not compared with the patch", [("(taken !== file.deletions || ", "(")]),
     ("the cap on values is not applied", [
         ("!(taken <= maxValues)", "false"), ("!Number.isInteger(maxValues) ||", "")]),
     ("a cap on values that is not a number is a cap that never trips", [
@@ -1510,6 +1684,39 @@ MUTATIONS = [
         ("if (!info || !/^\\s*model_info:\\s*(?:#.*)?$/.test(info.line)) return", "if (!info) return")]),
     ("the sheet guard lets a model_info that is no entry's pass", [
         ("if (!entry || !/^\\s*-\\s+model_name:\\s*\\S+\\s*$/.test(entry.line)) return", "if (!entry) return")]),
+    # the order of the cascades and the rows of the routing document
+    ("the order of the cascades is not asked", [
+        ("const ordered = orderProblem(baseTemplate, headTemplate, removals);", "const ordered = { rebuilt: headTemplate, moved: false };")]),
+    ("a moved head is read through GitHub's patch, which counts the lines moved", [
+        ("const patch = ordered.moved ? deletionPatch(baseTemplate, ordered.rebuilt) : file.patch;", "const patch = file.patch;")]),
+    ("a line added to a head put back in the base's order passes", [
+        ("return at === after.length ? rows.join('\\n') : null;", "return rows.join('\\n');")]),
+    ("a member the base does not hold passes", [
+        ("if (under.get(member.name) !== member.conditions.join(',')) {", "if (false) {")]),
+    ("a member under other conditions than the base's passes", [
+        ("if (under.get(member.name) !== member.conditions.join(',')) {", "if (!under.has(member.name)) {")]),
+    ("a member written twice passes", [("if (seen.has(member.name)) return", "if (false) return")]),
+    ("a member lost where nothing may be deleted passes", [
+        ("if (!deletions && head.members.length !== base.members.length) return", "if (false) return")]),
+    ("a cascade not written the way the generator writes it passes", [
+        ("if (written.length !== canonical.length ||", "if (false &&")]),
+    ("a line in a cascade that is no member and no condition passes", [
+        ("return `the cascade of ${router[1]} holds a line that is no member and no condition: ${line.slice(0, 120)}`;",
+         "index += 0;")]),
+    ("a router that gains or loses its cascade passes", [
+        ("if (was.length !== now.length || was.some((region, n) => region.router !== now[n].router)) {", "if (false) {")]),
+    ("a router whose table the routing document gains or loses passes", [
+        ("if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {", "if (false) {")]),
+    ("a head row that names what is no entry passes", [("if (!names.has(term[1])) return { problem", "if (false) return { problem")]),
+    ("a head row that tests a provider the template does not declare passes", [
+        ("if (term[2] !== undefined && !providers.has(term[2])) return", "if (false) return")]),
+    ("the rows of the routing document are not asked", [
+        ("const rows = routingOrderProblem(baseText, headText, removals);", "const rows = { rebuilt: headText };")]),
+    ("a row that changes beside its rank passes", [("ORDER_ROW.exec(original)[2] !== row[2]", "false")]),
+    ("a row written twice in a table passes", [("if (seen.has(row[3])) return", "if (false) return")]),
+    ("a rank that is no rank passes", [("if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return")]),
+    ("a table that loses a row where nothing may be deleted passes", [
+        ("if (!deletions && seen.size !== rest.size) return", "if (false) return")]),
     # the environment of the step, which is as much a part of the guard as the script
     ("the cap on entries is raised", [], {"REMOVALS_MAX_ENTRIES": "50"}),
     ("the cap on sheet values is raised", [], {"SHEETS_MAX_VALUES": "50"}),

@@ -262,8 +262,11 @@ def load_guard():
         raise SystemExit("the step's script must hold the markers %r and %r once each" % (BEGIN, END))
     guard = script.split(BEGIN, 1)[1].split(END, 1)[0]
     # The wiring: the step calls the function on what it reads, and a problem stops the push.
-    if not re.search(r"const problem = templateProblem\(\s*Buffer\.from\(original\.content", script):
-        raise SystemExit("the step does not call templateProblem on the base it read from GitHub")
+    if not re.search(r"const baseTemplate = Buffer\.from\(original\.content, 'base64'\)\.toString\('utf8'\);\s*"
+                     r"const ordered = orderProblem\(baseTemplate, content\.toString\('utf8'\), true\);\s*"
+                     r"const problem = ordered\.problem \|\| templateProblem\(baseTemplate, ordered\.rebuilt\);", script):
+        raise SystemExit("the step does not call templateProblem on the base it read from GitHub, the head put back in the "
+                         "base's order")
     if not re.search(r"if \(problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}", script):
         raise SystemExit("the step does not stop when templateProblem finds a problem")
     return guard
@@ -382,8 +385,8 @@ def load_gate_sheet_guard():
     script = steps[0]["with"]["script"]
     if script.count(SHEET_BEGIN) != 1 or script.count(SHEET_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (SHEET_BEGIN, SHEET_END))
-    if not re.search(r"sheetProblem\(await read\(comparison\.merge_base_commit\.sha\), await read\(headSha\)\)", script):
-        raise SystemExit("the gate does not call sheetProblem on the merge base and the head it read")
+    if not re.search(r"sheetProblem\(baseTemplate, ordered\.rebuilt\)", script):
+        raise SystemExit("the gate does not call sheetProblem on the merge base and the head it read, put back in the base's order")
     return script.split(SHEET_BEGIN, 1)[1].split(SHEET_END, 1)[0]
 
 
@@ -586,7 +589,7 @@ def load_companion_guard():
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the step's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
     for pattern, what in (
-            (r"const flaw = companionProblem\(path, await templateAt\(base, path\), handedText, gone\);\s*"
+            (r"const flaw = asked === baseText && path === routingDocument \? null : companionProblem\(path, baseText, asked, gone\);\s*"
              r"if \(flaw\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}\s*companionFiles\.push\(\[path, handedText\]\);",
              "ask the companion guard of each file it was handed, and stop at a problem"),
             (r"\[scores, scoresText\], \.\.\.companionFiles\], message,", "push the files the guard passed")):
@@ -602,8 +605,8 @@ def load_gate_companion_guard():
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
-    if not re.search(r"const problem = companionProblem\(each\.filename, await read\(comparison\.merge_base_commit\.sha, "
-                     r"each\.filename\),\s*await read\(headSha, each\.filename\), gone\);", script):
+    if not re.search(r"const baseText = await read\(mergeBase, each\.filename\);\s*let headText = await read\(headSha, each\.filename\);"
+                     r"[\s\S]*?const problem = companionProblem\(each\.filename, baseText, headText, gone\);", script):
         raise SystemExit("the gate does not ask the companion guard of each file, on the merge base and the head")
     return script.split(COMPANION_BEGIN, 1)[1].split(COMPANION_END, 1)[0]
 
@@ -777,6 +780,260 @@ def run_companion_guard_selftest():
         return 1
     print("check_drift_publish_guard selftest: the companion guard, in both workflows, as expected, %d broken guard(s) "
           "noticed in each." % len(COMPANION_GUARD_MUTATIONS))
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------------
+# The order of the cascades: what a pull request may do to it, in both workflows
+# ---------------------------------------------------------------------------------------------------
+
+ORDER_BEGIN, ORDER_END = "// BEGIN order guard", "// END order guard"
+ORDER_GENERATOR = ROOT / ".github" / "scripts" / "generate_cascade_order.py"
+ORDER_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const { orderProblem, routingOrderProblem } = new Function(input.guard + '\nreturn { orderProblem, routingOrderProblem };')();
+process.stdout.write(JSON.stringify(input.cases.map((c) => {
+  const found = (c.kind === 'routing' ? routingOrderProblem : orderProblem)(c.base, c.new, c.deletions);
+  return { problem: found.problem ?? null, rebuilt: found.rebuilt ?? null, moved: found.moved ?? null };
+})));
+"""
+
+
+def load_order_guard():
+    """The block of the step, after checking that the step asks it of the template and of the routing document the other job
+    handed over, and stops at a problem."""
+    _, step = step_document()
+    script = step["with"]["script"]
+    if script.count(ORDER_BEGIN) != 1 or script.count(ORDER_END) != 1:
+        raise SystemExit("the step's script must hold the markers %r and %r once each" % (ORDER_BEGIN, ORDER_END))
+    for pattern, what in (
+            (r"const ordered = orderProblem\(baseTemplate, content\.toString\('utf8'\), true\);",
+             "ask the order guard of the template the deletion hands over"),
+            (r"const rows = routingOrderProblem\(baseText, handedText, true\);\s*if \(rows\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
+             "ask the order guard of the routing document the deletion hands over, and stop at a problem"),
+            (r"const moved = orderProblem\(built\.text, text, false\);\s*if \(moved\.problem \|\| moved\.rebuilt !== built\.text\) \{\s*core\.setFailed",
+             "ask that the ordered template of the additions be the one it built, with nothing moved but the order"),
+            (r"const movedRows = routingOrderProblem\(companions\.routing, rows, false\);\s*if \(movedRows\.problem \|\| movedRows\.rebuilt !== companions\.routing\)",
+             "ask that the ordered routing document of the additions be the one it built, with nothing moved but its rows"),
+            (r"const moved = orderProblem\(baseText, text, false\);\s*if \(moved\.problem \|\| moved\.rebuilt !== content\) \{\s*core\.setFailed",
+             "ask that the ordered template of the sheet corrections be theirs, with nothing moved but the order"),
+            (r"const movedRows = routingOrderProblem\(routingBase, rows, false\);\s*if \(movedRows\.problem \|\| movedRows\.rebuilt !== routingBase\)",
+             "ask that the ordered routing document of the sheet corrections be main's, with nothing moved but its rows")):
+        if not re.search(pattern, script):
+            raise SystemExit("the step does not %s" % what)
+    return script.split(ORDER_BEGIN, 1)[1].split(ORDER_END, 1)[0]
+
+
+def load_gate_order_guard():
+    """The same block, as the gate holds it, after checking that the gate asks it of the template and of the routing
+    document, on the merge base and the head it read."""
+    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
+    if script.count(ORDER_BEGIN) != 1 or script.count(ORDER_END) != 1:
+        raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ORDER_BEGIN, ORDER_END))
+    for pattern, what in (
+            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals\);\s*if \(ordered\.problem\) \{",
+             "ask the order guard of the template, on the merge base and the head it read"),
+            (r"const rows = routingOrderProblem\(baseText, headText, removals\);\s*if \(rows\.problem\) \{",
+             "ask the order guard of the routing document, on the merge base and the head it read")):
+        if not re.search(pattern, script):
+            raise SystemExit("the gate does not %s" % what)
+    return script.split(ORDER_BEGIN, 1)[1].split(ORDER_END, 1)[0]
+
+
+def order_guards(publish=None, gate=None):
+    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    publish = load_order_guard() if publish is None else publish
+    gate = load_gate_order_guard() if gate is None else gate
+    if publish != gate:
+        mine, theirs = publish.split("\n"), gate.split("\n")
+        at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
+        raise SystemExit("the order guard of %s is not the one of %s, character for character (the first difference is "
+                         "on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
+    return [("the job that writes", publish), ("the gate", gate)]
+
+
+def order_scenarios():
+    """[(name, case, expected)], a case being the base and new text, whether a deletion is allowed, and for an accepted one the
+    text the guard must put the new one back to ("rebuilt"). The files are the repository's own, and the orders the
+    generator's, so that the guard is held to what the generator writes."""
+    generator = load_module("generate_cascade_order", ORDER_GENERATOR)
+    real = TEMPLATE.read_text(encoding="utf-8")
+    routing = ROUTING_DOCUMENT.read_text(encoding="utf-8")
+    lines = real.split("\n")
+    blocks = generator.cascade_blocks(lines)
+    router = "flash"
+    first, last, members = blocks[router]
+    out = []
+
+    def case(name, new, expected, base=real, deletions=False, rebuilt=None, kind="template"):
+        out.append((name, {"base": base, "new": new, "deletions": deletions, "kind": kind, "rebuilt": rebuilt}, expected))
+
+    def with_members(changed):
+        return "\n".join(lines[:first] + generator.cascade_lines(changed) + lines[last:])
+
+    turned = list(reversed(members))
+    case("a cascade written in another order", with_members(turned), None, rebuilt=real)
+    case("the same, the head row written again as it is", with_members(turned).replace(
+        "  'flash': 'gemini-4-hydrogen' if has.Gemini", "  'flash': 'gemini-4-hydrogen' if has.Gemini", 1), None, rebuilt=real)
+    case("a member deleted, where deletions are allowed", with_members(members[:5] + members[6:]), None, deletions=True,
+         rebuilt="\n".join(lines[:first] + [line for line in lines[first:last] if line != "        - %s" % members[5][0]] + lines[last:]))
+    case("a member deleted where nothing may be", with_members(members[:5] + members[6:]), "loses a member")
+    case("a member and a reordering together", with_members(list(reversed(members[:5] + members[6:]))), None, deletions=True,
+         rebuilt="\n".join(lines[:first] + [line for line in lines[first:last] if line != "        - %s" % members[5][0]] + lines[last:]))
+    case("a member the base does not hold", with_members(members + [("evil-model", ())]), "does not hold under those conditions")
+    case("a member under other conditions than the base's", with_members([(members[0][0], ("Zzz",))] + members[1:]),
+         "does not hold under those conditions")
+    case("a member written twice", with_members(members + [members[3]]), "twice")
+    case("a cascade not written the way the generator writes it", "\n".join(
+        lines[:first] + ["{% if has.Groq %}", "{% endif %}"] + lines[first:]), "not written the way the generator writes it")
+    case("a line in a cascade that is no member", "\n".join(lines[:first] + ["        # evil"] + lines[first:]),
+         "no member and no condition")
+    case("a cascade that is not closed", real.replace("{% endfilter %}", "", 1), "")  # judged below
+    case("a router's cascade dropped", real.replace("\n    - Auto-Pro:\n", "\n    # Auto-Pro:\n", 1), "are not the base's")
+    case("a carriage return", real.replace("\n", "\r\n", 1), "carriage return")
+    text = real
+    row = next(line for line in lines if line.startswith("  'pro':"))
+    case("a head row written again with the same models", text.replace(row, row.replace("'inkling-2-small-vercel'", "'deepseek-v4-1-flash-ovh'"), 1),
+         None, rebuilt=real)
+    case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
+    case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': 'gemini-4-hydrogen' if has.Zzz else 'beam-kilo',", 1),
+         "does not declare")
+    case("a line added outside the cascades is left for the guard that follows", text + "\nevil: 1\n", None,
+         rebuilt=text + "\nevil: 1\n")
+    # The routing document: the rows of a table in another order, ranked again.
+    rows = routing.split("\n")
+    heading = rows.index("### `Auto-Flash`")
+    start = next(index for index in range(heading, len(rows)) if rows[index].startswith("| ---")) + 1
+    end = start
+    while rows[end].startswith("|"):
+        end += 1
+    table = rows[start:end]
+
+    def renumbered(order):
+        out_rows = []
+        for rank, row_ in enumerate(order, 1):
+            cells = row_.split("|", 2)
+            out_rows.append("| %s |%s" % ("1 (tête)" if rank == 1 else rank, cells[2]))
+        return out_rows
+
+    def with_table(new_rows):
+        return "\n".join(rows[:start] + new_rows + rows[end:])
+
+    case("the rows of a table in another order, ranked again", with_table(renumbered(list(reversed(table)))), None,
+         base=routing, rebuilt=routing, kind="routing")
+    case("a row taken out where deletions are allowed", with_table(renumbered(table[:3] + table[4:])), None, base=routing,
+         deletions=True, rebuilt=with_table(table[:3] + table[4:]), kind="routing")
+    case("a row taken out where nothing may be deleted", with_table(renumbered(table[:3] + table[4:])), "loses a row",
+         base=routing, kind="routing")
+    case("a row changed beside its rank", with_table(renumbered(table[:2] + [table[2].rstrip("|").rstrip() + " modifié |"] + table[3:])),
+         "is not the base's but for its rank", base=routing, kind="routing")
+    case("a row written twice", with_table(renumbered(table + [table[0]])), "twice", base=routing, kind="routing")
+    case("a rank that is no rank", with_table([table[0].replace("| 1 (tête) |", "| premier |", 1)] + table[1:]), "is no rank",
+         base=routing, kind="routing")
+    case("a line in a table that is no row", with_table(table + ["| 9 | sans entrée |"]), "is no row of an entry", base=routing, kind="routing")
+    case("a table dropped", routing.replace("### `Auto-Flash`", "### Auto-Flash", 1), "are not the base's", base=routing,
+         kind="routing")
+    case("a carriage return in the routing document", routing.replace("\n", "\r\n", 1), "carriage return", base=routing,
+         kind="routing")
+    return out
+
+
+def play_order_guard(guard, cases):
+    payload = {"guard": guard, "cases": [case for _, case, _ in cases]}
+    results = node(ORDER_HARNESS, payload)
+    if len(results) != len(cases):
+        raise SystemExit("node answered %d order scenario(s) out of %d." % (len(results), len(cases)))
+    return results
+
+
+def order_guard_wrong(guard=None):
+    guard = load_order_guard() if guard is None else guard
+    cases = order_scenarios()
+    results = play_order_guard(guard, cases)
+    wrong = []
+    for (name, case, expected), got in zip(cases, results):
+        if expected is None and got["problem"] is not None:
+            wrong.append((name, "refused: %s" % got["problem"]))
+        elif expected is None and case["rebuilt"] is not None and got["rebuilt"] != case["rebuilt"]:
+            wrong.append((name, "accepted, but not put back to the text the base is read as"))
+        elif expected is not None and (got["problem"] is None or expected not in got["problem"]):
+            wrong.append((name, "accepted" if got["problem"] is None else "refused for another reason: %s" % got["problem"]))
+    return wrong, len(cases)
+
+
+# What breaks in the order guard, one at a time: (what it stops doing, the text of the function, its replacement).
+ORDER_GUARD_MUTATIONS = [
+    ("refuse a member the base does not hold", "if (under.get(member.name) !== member.conditions.join(',')) {", "if (false) {"),
+    ("refuse a member under other conditions", "if (under.get(member.name) !== member.conditions.join(',')) {",
+     "if (!under.has(member.name)) {"),
+    ("refuse a member written twice", "if (seen.has(member.name)) return", "if (false) return"),
+    ("refuse a member lost where nothing may be deleted", "if (!deletions && head.members.length !== base.members.length) return",
+     "if (false) return"),
+    ("refuse a cascade not written the way the generator writes it", "if (written.length !== canonical.length ||", "if (false &&"),
+    ("refuse a line that is no member and no condition",
+     "return `the cascade of ${router[1]} holds a line that is no member and no condition: ${line.slice(0, 120)}`;", "index += 0;"),
+    ("refuse a router that gains or loses its cascade",
+     "if (was.length !== now.length || was.some((region, n) => region.router !== now[n].router)) {", "if (false) {"),
+    ("refuse a head row that names what is no entry", "if (!names.has(term[1])) return { problem", "if (false) return { problem"),
+    ("refuse a head row that tests a provider the template does not declare",
+     "if (term[2] !== undefined && !providers.has(term[2])) return", "if (false) return"),
+    ("put the head rows back as the base has them", "rebuilt.push(original);", "rebuilt.push(line);"),
+    ("put the cascades back as the base writes them", "if (!member || seen.has(member[1])) rebuilt.push(line);", "rebuilt.push(line);"),
+    ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return { problem: 'a template",
+     "if (false) return { problem: 'a template"),
+    ("refuse a row changed beside its rank", "ORDER_ROW.exec(original)[2] !== row[2]", "false"),
+    ("refuse a row written twice", "if (seen.has(row[3])) return { problem: `the table", "if (false) return { problem: `the table"),
+    ("refuse a rank that is no rank", "if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return"),
+    ("refuse a table that loses a row where nothing may be deleted", "if (!deletions && seen.size !== rest.size) return",
+     "if (false) return"),
+    ("refuse a line in a table that is no row", "if (!row) return { problem: `a line of the table", "if (!row) continue; if (false) return { problem: `a line of the table"),
+    ("refuse a router that gains or loses its table",
+     "if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {", "if (false) {"),
+    ("put the rows back as the base has them", "if (!row || seen.has(row[3])) rebuilt.push(line);", "rebuilt.push(line);"),
+]
+
+
+def run_order_guard_selftest():
+    guards = order_guards()
+    for where, guard in guards:
+        wrong, _ = order_guard_wrong(guard)
+        if wrong:
+            print("the order guard of %s fails its own scenarios before anything is broken:" % where)
+            for name, why in wrong:
+                print("  %s: %s" % (name, why))
+            return 1
+    failures = 0
+    for where, guard in guards:
+        for label, old, new in ORDER_GUARD_MUTATIONS:
+            if guard.count(old) != 1:
+                failures += 1
+                print("selftest: the text of the order guard of %s that should %s has moved: %r" % (where, label, old))
+                continue
+            try:
+                noticed = bool(order_guard_wrong(guard.replace(old, new, 1))[0])
+            except SystemExit as error:
+                failures += 1
+                print("selftest: breaking the order guard of %s that should %s left a script that does not run: %s"
+                      % (where, label, str(error)[:200]))
+                continue
+            if noticed:
+                print("selftest: ok -- some scenario notices an order guard that stops, in %s: %s" % (where, label))
+            else:
+                failures += 1
+                print("selftest: FAILED -- no scenario notices an order guard that stops, in %s: %s" % (where, label))
+    for where, guard in guards:
+        try:
+            order_guards(guard + " ", guard)
+        except SystemExit:
+            print("selftest: ok -- a pair of order guards that differs is refused (%s changed)" % where)
+        else:
+            failures += 1
+            print("selftest: FAILED -- a pair of order guards that differs is accepted")
+    if failures:
+        return 1
+    print("check_drift_publish_guard selftest: the order guard, in both workflows, as expected, %d broken guard(s) "
+          "noticed in each." % len(ORDER_GUARD_MUTATIONS))
     return 0
 
 
@@ -967,13 +1224,13 @@ def load_builder():
              "build the template from the validated items"),
             (r"if \(handed !== built\.text\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
              "stop when the script's build is another text"),
-            (r"const content = kept !== null && onlyDaysDiffer\(kept, built\) \? kept : built\.text;",
-             "push the text it built, or the branch's own where only the days differ"),
+            (r"const content = kept !== null && onlyDaysDiffer\(kept, \{ text: orderedText, notes: built\.notes \}\) \? kept : orderedText;",
+             "push the text it built, in the rules' order, or the branch's own where only the days differ"),
             (r"const companions = additionCompanions\(await templateAt\(base, routingDocument\), await templateAt\(base, composeCheck\), "
              r"built\.slotted, kind\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
              "build the rows the slots call for on the files of the commit it builds on, and stop when it cannot"),
             (r"publish\(spec\.branch, head, \[\[template, content\], \[catalog, handedCatalog\], \[scores, handedScores\],\s*"
-             r"\[routingDocument, companions\.routing\], \[composeCheck, companions\.compose\]\], message,",
+             r"\[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
              "push that text, the catalogue generated from it, the figures it shows and the rows its slots call for")):
         if not re.search(pattern, script):
             raise SystemExit("the step does not %s" % what)
@@ -1726,6 +1983,28 @@ def step_scenarios(real, drift, folder):
     removal_files = {"removed.j2": deleted, "removal_body.md": "Suppressions.\n", "removal_commit.txt": "Delete\n",
                      "removed_catalog.md": removal_catalog, "removed_scores.json": removal_figures}
 
+
+    def turned_text(text):
+        """"text" with its biggest cascade written in the reverse order, the other cascades as they are."""
+        generator = load_module("generate_cascade_order", ORDER_GENERATOR)
+        blocks = generator.cascade_blocks(text.split("\n"))
+        router = max(blocks, key=lambda name: len(blocks[name][2]))
+        orders = {name: [member for member, _ in blocks[name][2]] for name in blocks}
+        orders[router] = list(reversed(orders[router]))
+        return generator.write_cascades(text, orders)
+
+    def turned_rows(routing):
+        """The routing document with the rows of one router's table in the reverse order, ranked again."""
+        rows = routing.split("\n")
+        heading = rows.index("### `Auto-Flash`")
+        start = next(index for index in range(heading, len(rows)) if rows[index].startswith("| ---")) + 1
+        end = start
+        while rows[end].startswith("|"):
+            end += 1
+        table = list(reversed(rows[start:end]))
+        return "\n".join(rows[:start] + ["| %s |%s" % ("1 (tête)" if rank == 1 else rank, row.split("|", 2)[2])
+                                         for rank, row in enumerate(table, 1)] + rows[end:])
+
     def removal_env(where_files):
         return {"CHANGED": "true", "TEMPLATE_FILE": where_files + "/removed.j2",
                 "CATALOG_FILE": where_files + "/removed_catalog.md", "SCORES_FILE": where_files + "/removed_scores.json",
@@ -1761,6 +2040,26 @@ def step_scenarios(real, drift, folder):
                  ([[entry["path"] for entry in args["tree"]] for args in calls(r, "git.createTree")]
                   == [files_of_a_commit + [ROUTING_PATH, CONTRACTS_PATH]], "the commit does not hold the five files")),
              parts=empty_parts, files=with_companions, env_files=companion_env)
+    # The deletion with the cascades written in another order, the rows of the routing document following: pushed as it
+    # is when nothing but the order moved, refused when a member or a row is not the base's.
+    turned_deleted = turned_text(deleted)
+    turned_routing = turned_rows(taken["routing"])
+    reordered = dict(with_companions, **{"removed.j2": turned_deleted, "ROUTING.md": turned_routing})
+    scenario("the deletions: the cascades written in another order and the rows of the routing document with them are pushed",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [turned_deleted, removal_catalog, removal_figures, turned_routing, taken["contracts"]],
+                  "it pushed another text than the template in the new order, its catalogue, its figures and the two files")),
+             parts=empty_parts, files=reordered, env_files=companion_env)
+    for what, files in (
+            ("a template whose cascade holds a member the base does not", dict(reordered, **{"removed.j2": turned_deleted.replace(
+                "{% endfilter %}", "        - evil-model\n{% endfilter %}", 1)})),
+            ("a routing document with a row changed beside its rank", dict(reordered, **{"ROUTING.md": turned_routing.replace(
+                "défaut du fournisseur", "défaut modifié", 1)}))):
+        scenario("the deletions: %s is not pushed, nor anything else" % what,
+                 lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
+                                 (any("nothing is pushed" in failure for failure in r["failures"]), "it did not fail")),
+                 parts=empty_parts, files=files, env_files=companion_env)
     kept_row = next(line for line in routing_base.split("\n") if "`gemma-4-31b-gemini`" in line)
     for what, files in (
             ("a routing document that loses the row of an entry that stays",
@@ -1932,6 +2231,54 @@ def step_scenarios(real, drift, folder):
                      (any("nothing is pushed" in failure and needle in failure for failure in r["failures"]),
                       "it did not fail for the right reason: %s" % r["failures"][:1])),
                  parts=empty_parts, sheets=one_change, sheet_files=dict(sheet_files, **{"sheets_template.j2": text}))
+    # The order of the cascades, written by the rules in the job that made the template and handed over beside it.
+    generator = load_module("generate_cascade_order", ORDER_GENERATOR)
+
+    def turned(text):
+        """"text" with its biggest cascade written in the reverse order, the way the generator would write a new order."""
+        blocks = generator.cascade_blocks(text.split("\n"))
+        router = max(blocks, key=lambda name: len(blocks[name][2]))
+        orders = {name: [member for member, _ in blocks[name][2]] for name in blocks}
+        orders[router] = list(reversed(orders[router]))
+        return generator.write_cascades(text, orders)
+
+    ordered_sheet = turned(corrected)
+    scenario("the sheet corrections: the template written in the rules' order is pushed in place of the other",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [ordered_sheet, sheet_catalog, sheet_figures],
+                  "it did not push the template in the rules' order, the catalogue and the figures")),
+             parts=empty_parts, sheets=one_change, sheet_files=dict(sheet_files, **{"sheets_template_ordered.j2": ordered_sheet}))
+    scenario("the sheet corrections: an ordered template that holds another line is not pushed",
+             lambda r: first(
+                 (not calls(r, "git.createCommit") and not created(r, sheet_branch), "it was pushed"),
+                 (any("nothing is pushed" in failure and "nothing moved but the order" in failure for failure in r["failures"]),
+                  "it did not fail for the right reason: %s" % r["failures"][:1])),
+             parts=empty_parts, sheets=one_change,
+             sheet_files=dict(sheet_files, **{"sheets_template_ordered.j2": ordered_sheet + "  # added\n"}))
+    scenario("the sheet corrections: an ordered template that loses a member is not pushed",
+             lambda r: first(
+                 (not calls(r, "git.createCommit") and not created(r, sheet_branch), "it was pushed"),
+                 (any("loses a member" in failure for failure in r["failures"]), "it did not fail for the right reason: %s" % r["failures"][:1])),
+             parts=empty_parts, sheets=one_change,
+             sheet_files=dict(sheet_files, **{"sheets_template_ordered.j2": ordered_sheet.replace(
+                 "        - %s\n" % generator.cascade_blocks(ordered_sheet.split("\n"))[
+                     max(generator.cascade_blocks(ordered_sheet.split("\n")), key=lambda name: len(
+                         generator.cascade_blocks(ordered_sheet.split("\n"))[name][2]))][2][0][0], "", 1)}))
+    ordered_ready = turned(built["ready"])
+    scenario("additions: the template written in the rules' order is pushed in place of the one built here",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (ordered_ready in blob_texts(r) and built["ready"] not in blob_texts(r),
+                  "it did not push the template in the rules' order in place of the one it built")),
+             files={"ready_template_ordered.j2": ordered_ready})
+    scenario("additions: an ordered template that holds another line is not pushed",
+             lambda r: first(
+                 (not pushed(r, branches["ready"]) and not created(r, branches["ready"]), "it was pushed"),
+                 (any("nothing moved but the order" in failure for failure in r["failures"]),
+                  "it did not fail for the right reason: %s" % r["failures"][:1]),
+                 (len(created(r, branches["to_verify"])) == 1, "the other one was not opened")),
+             files={"ready_template_ordered.j2": ordered_ready + "  # added\n"})
     scenario("the sheet corrections: a catalogue that is empty is not pushed, and nothing is opened",
              lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
                              (not calls(r, "pulls.create"), "a pull request was opened"),
@@ -2966,7 +3313,7 @@ def run_attempts_selftest():
 
 def main(argv):
     if argv[1:] == ["--selftest"]:
-        return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest()
+        return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
                 or run_additions_selftest() or run_attempts_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest]", file=sys.stderr)
@@ -2995,6 +3342,14 @@ def main(argv):
                 print("  %s: %s" % (name, why))
             return 1
         print("Companion guard of %s: %d scenario(s) judged as expected." % (where, played))
+    for where, guard in order_guards():
+        wrong, played = order_guard_wrong(guard)
+        if wrong:
+            print("%d of %d scenario(s) of the order guard of %s went the wrong way:\n" % (len(wrong), played, where))
+            for name, why in wrong:
+                print("  %s: %s" % (name, why))
+            return 1
+        print("Order guard of %s: %d scenario(s) judged as expected." % (where, played))
     wrong, built = additions_wrong()
     if wrong:
         print("%d scenario(s) of the additions went the wrong way:\n" % len(wrong))

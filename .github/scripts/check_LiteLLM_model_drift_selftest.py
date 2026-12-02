@@ -75,7 +75,8 @@ from check_LiteLLM_model_drift import (
     render_pr_body, render_summary, render_text, render_with_keys, rewrite_heads, router_quality,
     run_online, seconds_figure, slots_text, split_level, squash, TEMPLATE_SWITCHES, time_ties,
     undeleted_count, unreadable_providers, urllib_opener, usage_of_id, verify_removal, OMNIROUTE_BASE,
-    catalog_scores, render_scores, scores_file_problems, scores_text,
+    catalog_scores, render_scores, scores_file_problems, scores_text, scores_problems, placement_problems, write_ordered,
+    order_writer, CONTRACT_FALLBACKS,
 )
 
 
@@ -5759,6 +5760,122 @@ SCORES_BEFORE = {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-1
     "large": {"aa_index": 999999.0}}}
 
 
+def run_cascade_order_cases():
+    """What the drift run owes the order of the cascades: the figure of each floor in the figures file (read from the sources,
+    carried from the file when a source was not read, held to its shape), the shape of the placements of the contracts, a stale
+    placement said and not refused, and the ordered files written beside each template a run proposes."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    floor = {"intelligence_floor": {"anchor": {"entry": "flash", "level": "high"}, "margin": 0, "reason": "x"}}
+    contracts = dict(SCORES_CONTRACTS, routers={"pro": floor, "flash": {"derives_from": "pro"},
+                                                "fast": {"intelligence_floor": {"none": True, "reason": "x"}}})
+    document = catalog_scores(SELFTEST_TEMPLATE, contracts, SCORES_RANKING, SCORES_EPOCH, None, "2026-11-24")
+    judged("the figure of a floor is read from its anchor, to two decimals, for the routers that have one of their own",
+           first_wrong((document.get("floors") == {"pro": 50.12}, "%r" % document.get("floors"))))
+    judged("a floor no source gives is carried from the file, and none is written where there is none to carry",
+           first_wrong((catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, {"floors": {"pro": 33.5}}, "2026-11-24").get(
+               "floors") == {"pro": 33.5}, "the floor was lost"),
+                       ("floors" not in catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, None, "2026-11-24"),
+                        "a floor was invented")))
+    judged("a floor out of its bounds that the file held is not carried",
+           first_wrong(("floors" not in catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, {"floors": {"pro": 999.0}},
+                                                      "2026-11-24"), "a floor out of bounds was carried")))
+    names = [entry["name"] for entry in read_template(SELFTEST_TEMPLATE)[0]["active"]]
+    with_floors = dict(SCORES_FOUND, floors={"pro": 22.47, "flash": 4.9})
+    text = render_scores(with_floors)
+    judged("a figures file with floors is canonical, floors by router before the entries, and the shape check accepts it",
+           first_wrong((scores_file_problems(text, names) == (with_floors, []), "the check refuses it"),
+                       (text.index('"floors"') < text.index('"entries"'), "the floors do not come before the entries")))
+    for purpose, floors, needle in (("a floor that is no number", {"pro": "high"}, "is not a number"),
+                                    ("a floor out of its bounds", {"pro": 5000}, "is not a number within"),
+                                    ("a floor with more than two decimals", {"pro": 1.234}, "two decimals"),
+                                    ("a floor of what is no router", {"nowhere": 1.0}, "is no router"),
+                                    ("a floor of nothing", {}, "at least one router")):
+        problems = scores_problems(dict(SCORES_FOUND, floors=floors), names)
+        judged("the shape check refuses %s" % purpose,
+               first_wrong((any(needle in problem for problem in problems), "%r" % problems)))
+    judged("a file with a key besides floors is still refused",
+           first_wrong((scores_problems(dict(SCORES_FOUND, other={}), names) != [], "it was accepted")))
+    # The placements of the contracts.
+    lists = {(CONTRACT_FALLBACKS, "pro"): ["a", "b"]}
+
+    def placement_flaws(placements, routers=None):
+        problems = []
+        placement_problems(placements, routers or {}, lists, problems)
+        return problems
+
+    ok = {"pro": [{"entry": "a", "rank": 1, "reason": "x", "source": "x"}, {"entry": "b", "after": "a", "reason": "x", "source": "x"}]}
+    judged("placements of a router that has a cascade, each with one place, a reason and a source, are no problem",
+           first_wrong((placement_flaws(ok) == [], "%r" % placement_flaws(ok)), (placement_flaws(None) == [], "none is none")))
+    for purpose, placements, needle in (
+            ("placements that are no mapping", [], "is not a mapping"),
+            ("placements of no router", {"nowhere": ok["pro"]}, "are those of no router"),
+            ("a router with no placement in its list", {"pro": []}, "not a list of placements"),
+            ("an item that is no mapping", {"pro": ["a"]}, "is not a mapping"),
+            ("an item with no place", {"pro": [{"entry": "a", "reason": "x", "source": "x"}]}, "exactly one of"),
+            ("an item with two places", {"pro": [{"entry": "a", "rank": 1, "last": True, "reason": "x", "source": "x"}]}, "exactly one of"),
+            ("a rank of zero", {"pro": [{"entry": "a", "rank": 0, "reason": "x", "source": "x"}]}, "whole number from 1"),
+            ("a rank that is a boolean", {"pro": [{"entry": "a", "rank": True, "reason": "x", "source": "x"}]}, "whole number from 1"),
+            ("an entry placed after itself", {"pro": [{"entry": "a", "after": "a", "reason": "x", "source": "x"}]}, "another entry"),
+            ("a last that is not true", {"pro": [{"entry": "a", "last": False, "reason": "x", "source": "x"}]}, "is not true"),
+            ("an item with no reason", {"pro": [{"entry": "a", "rank": 1, "source": "x"}]}, '"reason"'),
+            ("an item with no source", {"pro": [{"entry": "a", "rank": 1, "reason": "x"}]}, '"source"'),
+            ("an item with a key of no kind", {"pro": [{"entry": "a", "rank": 1, "reason": "x", "source": "x", "why": "y"}]},
+             "is not a mapping")):
+        problems = placement_flaws(placements)
+        judged("the contracts refuse %s" % purpose, first_wrong((any(needle in problem for problem in problems), "%r" % problems)))
+    problems = placement_flaws({"pro": [{"entry": "a", "rank": 1, "reason": "x", "source": "x"}]}, {"pro": {"derives_from": "x"}})
+    judged("the contracts refuse a placement by rank for a router that derives from another",
+           first_wrong((any("derives from another" in problem for problem in problems), "%r" % problems)))
+    template = read_template(SELFTEST_TEMPLATE)[0]
+    stale = absent_names({"models": {}, "routers": {}, "placements": {"flash": [{"entry": "gone", "rank": 1}, {"entry": "flash"}]}},
+                         template)
+    judged("the placement of an entry the template lost is a stale row, said and never refused",
+           first_wrong((stale == [("placements of flash", "gone")], "%r" % stale)))
+    # The ordered files beside the template of a proposal.
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory)
+        calls = []
+
+        def ordering(template_text, routing_text, scores_text):
+            calls.append((template_text, routing_text, scores_text))
+            return template_text + "# in order\n", (routing_text or "") + "| in order |\n"
+
+        write_ordered(folder, "ready", ordering, "T\n", "R\n", "{}")
+        judged("the template and the routing document of a proposal are written in the rules' order beside it",
+               first_wrong(((folder / "ready_template_ordered.j2").read_text(encoding="utf-8") == "T\n# in order\n", "template"),
+                           ((folder / "ready_routing_ordered.md").read_text(encoding="utf-8") == "R\n| in order |\n", "routing"),
+                           (calls == [("T\n", "R\n", "{}")], "%r" % calls)))
+        write_ordered(folder, "ready", lambda *_: None, "T\n", "R\n", "{}")
+        judged("an order that cannot be computed leaves none beside the template, and the files of an earlier run go",
+               first_wrong((not (folder / "ready_template_ordered.j2").exists(), "a file of an earlier run stayed"),
+                           (not (folder / "ready_routing_ordered.md").exists(), "a routing file of an earlier run stayed")))
+        write_ordered(folder, "ready", ordering, "T\n", None, "{}")
+        judged("with no routing document, only the template is written",
+               first_wrong(((folder / "ready_template_ordered.j2").exists(), "no template"),
+                           (not (folder / "ready_routing_ordered.md").exists(), "a routing document from nothing")))
+        write_ordered(folder, "ready", ordering, None, None, None)
+        judged("a kind with nothing to propose has no ordered file",
+               first_wrong((not (folder / "ready_template_ordered.j2").exists(), "a file for nothing")))
+    arguments = argparse.Namespace(scores=None)
+    judged("no order is computed without figures to compute it from, nor without contracts",
+           first_wrong((order_writer(arguments, Path("x")) is None, "an order without --scores"),
+                       (order_writer(argparse.Namespace(scores="s.json"), None) is None, "an order without contracts"),
+                       (order_writer(argparse.Namespace(scores="s.json"), Path("x")) is not None, "no function for a run that has both")))
+    return failures
+
+
 def run_catalog_scores_cases():
     """The figures file of the catalogue: what a run writes of each source and carries of the one it did not read, what
     is left out, what the shape of the file refuses, and the command line that writes it."""
@@ -11405,6 +11522,7 @@ GROUPS_OF_THE_PARTS = (
     (
         run_head_cases,
         run_catalog_scores_cases,
+        run_cascade_order_cases,
     ),
 )
 

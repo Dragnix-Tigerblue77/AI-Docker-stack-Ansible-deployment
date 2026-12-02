@@ -32,6 +32,14 @@ name: LiteLLM model drift
 # pull request of additions and of the sheet corrections, with that file, and hands the three over;
 # "publish" commits the three together.
 #
+# The order of the cascades is computed, not written: "generate_cascade_order.py" writes it from the router contracts, their
+# placements and the figures file, and the check of every pull request refuses any other. So the "read" job also writes, in
+# each pull request it prepares, the order the figures it just read give, in the same commit: the cascades, the "head" table and
+# the rows of the routing document in the template it edited, and beside the template of each pull request of additions and of
+# the sheet corrections, as "<kind>_template_ordered.j2" and "<kind>_routing_ordered.md", from which the catalogue is generated.
+# "publish" pushes them only when each is the file it was handed or built with nothing moved but the order, the members
+# standing under the same conditions (the "order guard" below, held equal to the gate's copy by "check_drift_publish_guard.py").
+#
 # What a person has to read rides on the pull request it concerns, which notifies them: an announced
 # retirement in the body of the deletion pull request, a model free again in the body of the pull
 # request of ready additions (of the one to verify when the ready one is not opened), a NEW model
@@ -734,8 +742,13 @@ jobs:
           beside() {
             if [ -f "$1/$2_template.j2" ]; then
               rm -f "$1/$2_catalog.md"
+              # In the order the rules give, where the script could write it: the catalogue lists each router in its order.
+              template="$1/$2_template.j2"
+              if [ -f "$1/$2_template_ordered.j2" ]; then
+                template="$1/$2_template_ordered.j2"
+              fi
               python3 .github/scripts/generate_catalog.py \
-                --template "$1/$2_template.j2" \
+                --template "$template" \
                 --scores "$1/$2_scores.json" \
                 --output "$1/$2_catalog.md" || rm -f "$1/$2_catalog.md"
             fi
@@ -1250,6 +1263,211 @@ jobs:
               return `${path} is no file a deletion may change beside the template`;
             };
             // END companion guard
+
+            // BEGIN order guard
+            // What a pull request of the drift run may do to the ORDER of the cascades: the rules write it ("generate_cascade_order.py"),
+            // the check every pull request runs holds the files to what they write, and this block asks the one thing that check
+            // cannot, that nothing but the order moved. "orderProblem" reads the template on the merge base and on the head,
+            // each cascade as a list of members under their conditions (the "if has.Provider" lines around them), and
+            // answers { problem } or { rebuilt, moved }: "rebuilt" is the head with every cascade written as the base writes it
+            // less the slots of the members the head lost (those of "deletions" only) and every row of its "head" table
+            // that was written again, in the one form that names only entries of the file and providers the template declares,
+            // put back as the base has it, so that the guards that follow (lines taken out, the value of sheet lines) are
+            // asked of a file that holds the same lines in the same places. Refused: a member the base does not hold, or under
+            // other conditions, or twice; a member lost where nothing may be deleted; a cascade, or a router, that the head
+            // adds or drops; a line in a cascade that is no member and no condition; a cascade not written the way the generator
+            // writes it. "routingOrderProblem" does the same for the tables of "docs/ROUTING.md": each router's rows are the
+            // base's rows, whole but for their rank (the first cell), in any order. The same block stands in
+            // dependabot-auto-merge.yml, where the gate asks it of a pull request, and in LiteLLM_model_drift.yml, where the
+            // job that writes asks it of what it was handed: neither can load a file of the repository, so each holds its
+            // copy, and "check_drift_publish_guard.py" plays both on the same cases and refuses a pair that differs.
+            // Keep the markers.
+            const ORDER_ROUTER = /^ {4}- (Auto-[A-Za-z-]+):$/;
+            const ORDER_END = /^\{%-?\s*endfilter\s*-?%\}$/;
+            const ORDER_IF = /^\{%-?\s*if\s+has\.(\w+)\s*-?%\}$/;
+            const ORDER_ENDIF = /^\{%-?\s*endif\s*-?%\}$/;
+            const ORDER_MEMBER = /^ {8}- ([^\s#]+)$/;
+            const ORDER_HEAD_BLOCK = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
+            const ORDER_HAS_BLOCK = /\{%-?\s*set\s+has\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
+            const ORDER_HEAD_ROW = /^([ \t]*)'([^']+)'[ \t]*:[ \t]*((?:'[^']+'[ \t]+if[ \t]+has\.\w+[ \t]+else[ \t]+)*(?:'[^']+'|false))(,?)[ \t]*$/;
+            const orderCascades = (lines) => {
+              const found = [];
+              let index = 0;
+              while (index < lines.length) {
+                const router = ORDER_ROUTER.exec(lines[index]);
+                if (!router) { index += 1; continue; }
+                const first = index + 1;
+                const members = [];
+                const open = [];
+                index = first;
+                while (index < lines.length && !ORDER_END.test(lines[index])) {
+                  const line = lines[index];
+                  const condition = ORDER_IF.exec(line);
+                  const member = ORDER_MEMBER.exec(line);
+                  if (condition) {
+                    open.push(condition[1]);
+                  } else if (ORDER_ENDIF.test(line)) {
+                    if (open.length === 0) return `the cascade of ${router[1]} closes a condition it did not open`;
+                    open.pop();
+                  } else if (member) {
+                    members.push({ name: member[1], conditions: open.slice() });
+                  } else {
+                    return `the cascade of ${router[1]} holds a line that is no member and no condition: ${line.slice(0, 120)}`;
+                  }
+                  index += 1;
+                }
+                if (index >= lines.length || open.length > 0) return `the cascade of ${router[1]} is not closed`;
+                found.push({ router: router[1], first, last: index, members });
+              }
+              return found;
+            };
+            const orderLines = (members) => {
+              const lines = [];
+              let open = [];
+              for (const member of members) {
+                let common = 0;
+                while (common < Math.min(open.length, member.conditions.length) && open[common] === member.conditions[common]) common += 1;
+                for (let n = open.length; n > common; n -= 1) lines.push('{% endif %}');
+                for (const provider of member.conditions.slice(common)) lines.push(`{% if has.${provider} %}`);
+                open = member.conditions;
+                lines.push(`        - ${member.name}`);
+              }
+              for (let n = open.length; n > 0; n -= 1) lines.push('{% endif %}');
+              return lines;
+            };
+            const orderProblem = (baseText, newText, deletions) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return { problem: 'a template is no text' };
+              if (baseText.includes('\r') || newText.includes('\r')) return { problem: 'a template holds a carriage return' };
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const was = orderCascades(before);
+              const now = orderCascades(after);
+              if (typeof was === 'string') return { problem: `the base: ${was}` };
+              if (typeof now === 'string') return { problem: now };
+              if (was.length !== now.length || was.some((region, n) => region.router !== now[n].router)) {
+                return { problem: 'the routers that have a cascade are not the base\'s, or are not in its order' };
+              }
+              const headBlock = ORDER_HEAD_BLOCK.exec(baseText);
+              const rows = new Map();
+              for (const line of headBlock ? headBlock[1].split('\n') : []) {
+                const row = ORDER_HEAD_ROW.exec(line);
+                if (row) rows.set(row[2], line);
+              }
+              const hasBlock = ORDER_HAS_BLOCK.exec(baseText);
+              const providers = new Set(hasBlock ? [...hasBlock[1].matchAll(/^[ \t]*'(\w+)'[ \t]*:/gm)].map((m) => m[1]) : []);
+              const names = new Set([...newText.matchAll(/^[ \t]*-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
+              const rebuilt = [];
+              let region = 0;
+              for (let index = 0; index < after.length; index += 1) {
+                if (region < now.length && index === now[region].first) {
+                  const base = was[region];
+                  const head = now[region];
+                  const under = new Map(base.members.map((member) => [member.name, member.conditions.join(',')]));
+                  const seen = new Set();
+                  for (const member of head.members) {
+                    if (seen.has(member.name)) return { problem: `the cascade of ${head.router} holds "${member.name}" twice` };
+                    seen.add(member.name);
+                    if (under.get(member.name) !== member.conditions.join(',')) {
+                      return { problem: `the cascade of ${head.router} holds "${member.name}", which the base does not hold under those conditions` };
+                    }
+                  }
+                  if (!deletions && head.members.length !== base.members.length) return { problem: `the cascade of ${head.router} loses a member` };
+                  const written = after.slice(head.first, head.last);
+                  const canonical = orderLines(head.members);
+                  if (written.length !== canonical.length || written.some((line, n) => line !== canonical[n])) {
+                    return { problem: `the cascade of ${head.router} is not written the way the generator writes it` };
+                  }
+                  for (const line of before.slice(base.first, base.last)) {
+                    const member = ORDER_MEMBER.exec(line);
+                    if (!member || seen.has(member[1])) rebuilt.push(line);
+                  }
+                  index = head.last - 1;
+                  region += 1;
+                  continue;
+                }
+                const line = after[index];
+                const row = ORDER_HEAD_ROW.exec(line);
+                const original = row ? rows.get(row[2]) : undefined;
+                if (original !== undefined && original !== line) {
+                  for (const term of row[3].matchAll(/'([^']+)'(?:[ \t]+if[ \t]+has\.(\w+))?/g)) {
+                    if (!names.has(term[1])) return { problem: `the row of "${row[2]}" names "${term[1]}", which is no entry of the file` };
+                    if (term[2] !== undefined && !providers.has(term[2])) return { problem: `the row of "${row[2]}" tests the provider "${term[2]}", which the template does not declare` };
+                  }
+                  rebuilt.push(original);
+                } else {
+                  rebuilt.push(line);
+                }
+              }
+              const text = rebuilt.join('\n');
+              return { rebuilt: text, moved: text !== newText };
+            };
+            const ORDER_TABLE = /^### `(Auto-[A-Za-z-]+)`\s*$/;
+            const ORDER_ROW = /^(\|[^|\n]*)(\|[ \t]*`([^`\n]+)`[ \t]*\|.*)$/;
+            const ORDER_RANK = /^\| (?:[0-9]+|[0-9]+ \(tête\)) $/;
+            const orderTables = (lines) => {
+              const found = [];
+              for (let index = 0; index < lines.length; index += 1) {
+                const heading = ORDER_TABLE.exec(lines[index]);
+                if (!heading) continue;
+                let at = index + 1;
+                while (at < lines.length && !lines[at].startsWith('|') && !lines[at].startsWith('#')) at += 1;
+                if (at >= lines.length || !lines[at].startsWith('|')) continue;
+                const first = at + 2;
+                let last = first;
+                while (last < lines.length && lines[last].startsWith('|')) last += 1;
+                found.push({ router: heading[1], first, last });
+                index = last - 1;
+              }
+              return found;
+            };
+            const routingOrderProblem = (baseText, newText, deletions) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return { problem: 'a document is no text' };
+              if (baseText.includes('\r') || newText.includes('\r')) return { problem: 'a document holds a carriage return' };
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const was = orderTables(before);
+              const now = orderTables(after);
+              if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {
+                return { problem: 'the tables of the routers are not the base\'s, or are not in its order' };
+              }
+              const rebuilt = [];
+              let table = 0;
+              for (let index = 0; index < after.length; index += 1) {
+                if (table < now.length && index === now[table].first) {
+                  const base = was[table];
+                  const head = now[table];
+                  const rest = new Map();
+                  for (const line of before.slice(base.first, base.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (row) rest.set(row[3], line);
+                  }
+                  const seen = new Set();
+                  for (const line of after.slice(head.first, head.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (!row) return { problem: `a line of the table of ${head.router} is no row of an entry: ${line.slice(0, 120)}` };
+                    if (!ORDER_RANK.test(`${row[1]}`)) return { problem: `the rank of "${row[3]}" in the table of ${head.router} is no rank: ${row[1].slice(0, 40)}` };
+                    if (seen.has(row[3])) return { problem: `the table of ${head.router} holds "${row[3]}" twice` };
+                    seen.add(row[3]);
+                    const original = rest.get(row[3]);
+                    if (original === undefined || ORDER_ROW.exec(original)[2] !== row[2]) {
+                      return { problem: `the row of "${row[3]}" in the table of ${head.router} is not the base's but for its rank` };
+                    }
+                  }
+                  if (!deletions && seen.size !== rest.size) return { problem: `the table of ${head.router} loses a row` };
+                  for (const line of before.slice(base.first, base.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (!row || seen.has(row[3])) rebuilt.push(line);
+                  }
+                  index = head.last - 1;
+                  table += 1;
+                  continue;
+                }
+                rebuilt.push(after[index]);
+              }
+              const text = rebuilt.join('\n');
+              return { rebuilt: text, moved: text !== newText };
+            };
+            // END order guard
 
             // Why the catalogue the other job generated may not be pushed, or null. What it says is the
             // generator's, and the check that runs on the pull request holds it to what the template, the
@@ -1945,9 +2163,15 @@ jobs:
                 core.setFailed(`${template} on ${base} is not a file this step can read.`);
                 return;
               }
-              const problem = templateProblem(Buffer.from(original.content, 'base64').toString('utf8'), content.toString('utf8'));
+              // The order of the cascades is the rules', written by "generate_cascade_order.py" in the job that made the
+              // template, and what is asked here is that nothing but the order moved (see "orderProblem" above): the template
+              // is then read, as the rules of the deletion read it, with the cascades and the rows of the "head" table
+              // put back as the base writes them.
+              const baseTemplate = Buffer.from(original.content, 'base64').toString('utf8');
+              const ordered = orderProblem(baseTemplate, content.toString('utf8'), true);
+              const problem = ordered.problem || templateProblem(baseTemplate, ordered.rebuilt);
               if (problem) {
-                core.setFailed(`The template the other job handed over is not ${template} on ${base} with lines deleted and the rows of its "head" table written again, and nothing is pushed: ${problem}.`);
+                core.setFailed(`The template the other job handed over is not ${template} on ${base} with lines deleted, the cascades written in another order and the rows of its "head" table written again, and nothing is pushed: ${problem}.`);
                 return;
               }
 
@@ -1968,14 +2192,24 @@ jobs:
               // The rows and the mappings of the entries deleted, which the other job took out of the two files that
               // name entries besides the template: pushed only when they are the files on that commit with those taken
               // out and nothing else (see "companionProblem" above).
-              const baseTemplate = Buffer.from(original.content, 'base64').toString('utf8');
               const kept = companionNames(content.toString('utf8'));
               const gone = new Set([...companionNames(baseTemplate)].filter((name) => !kept.has(name)));
               const companionFiles = [];
               for (const [path, file] of [[routingDocument, process.env.ROUTING_FILE], [contracts, process.env.CONTRACTS_FILE]]) {
                 if (!fs.existsSync(file)) continue;
                 const handedText = fs.readFileSync(file, 'utf8');
-                const flaw = companionProblem(path, await templateAt(base, path), handedText, gone);
+                const baseText = await templateAt(base, path);
+                // The routing document may also have its rows in the order of the cascades, and numbered by it.
+                let asked = handedText;
+                if (path === routingDocument) {
+                  const rows = routingOrderProblem(baseText, handedText, true);
+                  if (rows.problem) {
+                    core.setFailed(`The ${path} the other job handed over is not the one on ${base} with its rows in another order and without those of the entries deleted, and nothing is pushed: ${rows.problem}.`);
+                    return;
+                  }
+                  asked = rows.rebuilt;
+                }
+                const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone);
                 if (flaw) {
                   core.setFailed(`The ${path} the other job handed over is not the one on ${base} without the rows of the entries deleted, and nothing is pushed: ${flaw}.`);
                   return;
@@ -2105,13 +2339,36 @@ jobs:
                 core.setFailed(`The figures file handed over for ${spec.branch} is refused, and nothing is pushed: ${scoresFlaw}.`);
                 return;
               }
+              // The rules write the order of the cascades and the rows that follow it ("generate_cascade_order.py"), and the job
+              // that built the template wrote them beside it, the catalogue being generated from that order: pushed only when
+              // each is the file built here with nothing moved but the order (see "orderProblem" above).
+              let orderedText = built.text;
+              let orderedRouting = companions.routing;
+              if (fs.existsSync(`${folder}/${kind}_template_ordered.j2`)) {
+                const text = fs.readFileSync(`${folder}/${kind}_template_ordered.j2`, 'utf8');
+                const moved = orderProblem(built.text, text, false);
+                if (moved.problem || moved.rebuilt !== built.text) {
+                  core.setFailed(`The template ordered for ${spec.branch} is not the one built here with nothing moved but the order of its cascades, and nothing is pushed: ${moved.problem ?? 'it holds another line'}.`);
+                  return;
+                }
+                orderedText = text;
+                if (fs.existsSync(`${folder}/${kind}_routing_ordered.md`)) {
+                  const rows = fs.readFileSync(`${folder}/${kind}_routing_ordered.md`, 'utf8');
+                  const movedRows = routingOrderProblem(companions.routing, rows, false);
+                  if (movedRows.problem || movedRows.rebuilt !== companions.routing) {
+                    core.setFailed(`The routing document ordered for ${spec.branch} is not the one built here with nothing moved but its rows, and nothing is pushed: ${movedRows.problem ?? 'it holds another line'}.`);
+                    return;
+                  }
+                  orderedRouting = rows;
+                }
+              }
               // Signed as the deletions are: the commit is a proposal a person reads before merging.
               message = message.trimEnd() + `\n\nSigned-off-by: ${bot.name} <${bot.email}>\n`;
               const kept = head ? await templateAt(head) : null;
-              const content = kept !== null && onlyDaysDiffer(kept, built) ? kept : built.text;
+              const content = kept !== null && onlyDaysDiffer(kept, { text: orderedText, notes: built.notes }) ? kept : orderedText;
 
               await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
-                [routingDocument, companions.routing], [composeCheck, companions.compose]], message, {
+                [routingDocument, orderedRouting], [composeCheck, companions.compose]], message, {
                 title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
               });
             };
@@ -2220,9 +2477,32 @@ jobs:
                 core.setFailed(`The figures file handed over for ${sheetBranch} is refused, and nothing is pushed: ${sheetScoresFlaw}.`);
                 return;
               }
+              // The rules' order, written beside the template by the job that made it, is pushed in its place when it is that
+              // template with nothing moved but the order of the cascades (see "orderProblem" above), and the routing
+              // document with it when it is the one on main with nothing moved but its rows.
+              const pushed = [[template, content], [catalog, sheetCatalog], [scores, sheetScores]];
+              if (fs.existsSync(`${folder}/sheets_template_ordered.j2`)) {
+                const text = fs.readFileSync(`${folder}/sheets_template_ordered.j2`, 'utf8');
+                const moved = orderProblem(baseText, text, false);
+                if (moved.problem || moved.rebuilt !== content) {
+                  core.setFailed(`The template ordered for ${sheetBranch} is not the sheet corrections with nothing moved but the order of its cascades, and nothing is pushed: ${moved.problem ?? 'it holds another line'}.`);
+                  return;
+                }
+                pushed[0] = [template, text];
+                if (fs.existsSync(`${folder}/sheets_routing_ordered.md`)) {
+                  const rows = fs.readFileSync(`${folder}/sheets_routing_ordered.md`, 'utf8');
+                  const routingBase = await templateAt(base, routingDocument);
+                  const movedRows = routingOrderProblem(routingBase, rows, false);
+                  if (movedRows.problem || movedRows.rebuilt !== routingBase) {
+                    core.setFailed(`The routing document ordered for ${sheetBranch} is not the one on ${base} with nothing moved but its rows, and nothing is pushed: ${movedRows.problem ?? 'it holds another line'}.`);
+                    return;
+                  }
+                  if (rows !== routingBase) pushed.push([routingDocument, rows]);
+                }
+              }
               // Signed as the other commits are: it is a proposal a person reads before merging.
               message = message.trimEnd() + `\n\nSigned-off-by: ${bot.name} <${bot.email}>\n`;
-              await publish(sheetBranch, head, [[template, content], [catalog, sheetCatalog], [scores, sheetScores]], message,
+              await publish(sheetBranch, head, pushed, message,
                 { title: SHEETS_TITLE, existing, draft: false, body });
             };
 

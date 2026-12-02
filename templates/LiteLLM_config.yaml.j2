@@ -41,29 +41,17 @@
 # has a key or needs none, which "Auto-Claude-Code" and the two audio routers can come to. The cascade of a router is
 # written head first and rendered without its head, for the reason given above "fallbacks". "check_compose_template.py"
 # renders the file for sets of keys that cover every case of the keys one condition reads, and holds each alias to the
-# first member of its cascade as written, and the cascade it renders to the others. Kilo's members sit ahead of
-# the paid providers in "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite", and OmniRoute's behind them, so none of those ever
-# heads one of the three, and Kilo heads "Auto-Flash-Lite" when neither Gemini nor OpenRouter has a key: the table
-# below stops at Kilo. OVHcloud's sit behind every other free member of "Auto-Pro",
-# "Auto-Flash", "Auto-Flash-Lite" and "Auto-Code", ahead of the paid ones, so they head none. The entries of
-# Cloudflare's anonymous AI Playground sit right behind the last keyed twin of their model, so
-# "omniroute-cfp-gpt-oss-120b" heads "Auto-Flash" and "omniroute-cfp-glm-4-7-flash" heads "Auto-Code" when no keyed
-# provider ahead of them has a key. Requesty's members sit behind their OpenRouter twins, in the same routers as those twins.
-# Cent AI's sit behind Kilo's in "Auto-Pro" and "Auto-Flash", and among the last of "Auto-Flash-Lite", and in no other
-# router, so it heads none. AxForge's sit among NVIDIA's by their figures in "Auto-Pro", "Auto-Flash", "Auto-Code" and
-# "Auto-Claude-Code", right behind the NVIDIA twin where there is one, so they head those routers when no earlier provider has
-# a key. Aion Labs' sit in "Auto-Fiction" and in no other router, which they alone make up, so
-# it heads that one and no other. Vercel AI Gateway's sit by their figures, in "Auto-Pro" and "Auto-Flash" right behind
-# Gemini 3.8 Flash and ahead of the first of Groq's, so it heads both when neither Gemini nor NVIDIA has a key; in
-# "Auto-Flash-Lite" they sit behind their twins, and in no other router. Anthropic's sit in "Auto-Paid" and in no other
-# router, which they alone make up, so it heads that one and no other. Voyage AI's and AxForge's rerankers sit in
-# "Auto-Rerank" and in no other router, which they alone make up, so those two providers head it and no other.
+# first member of its cascade as written, and the cascade it renders to the others. The table below, like the order of
+# every cascade, is written by "generate_cascade_order.py": each row is the first member of its router's cascade for the
+# keys given, the provider whose first member stands highest coming first, so a row is never edited by hand and a change
+# of the order rewrites it. The keyless providers (OmniRoute, Kilo Gateway, OVHcloud AI Endpoints) end every row that has
+# one, since a member of theirs heads a router only when no keyed provider ahead of it has a key.
 {% set head = {
-  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'beam-kilo',
-  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'omniroute-cfp-gpt-oss-120b',
+  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
+  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
-  'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'omniroute-cfp-glm-4-7-flash',
-  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else false,
+  'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
+  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-zai' if has.Zai else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else false,
@@ -7202,39 +7190,25 @@ router_settings:
   # more than once. "check_compose_template.py" holds every rendering to it, and the other checks read a router's order
   # as its alias's target followed by its rendered cascade.
   fallbacks:
-    # Ordering rule inside every cascade below: rank by capability first, most capable to least --
-    # general-intelligence leaderboards (LMArena, Artificial Analysis) for "Auto-Pro"/"Auto-Flash"/"Auto-Flash-Lite",
-    # coding-specific leaderboards (SWE-bench Pro, Aider polyglot, LiveCodeBench) for "Auto-Code" and
-    # "Auto-Claude-Code" -- with speed only a secondary tie-breaker and cost barely entering the comparison
-    # at all, since almost every entry here is free. A model's ELIGIBILITY for a cascade is a separate
-    # question from its rank inside it: it must first fit that cascade's own latency/purpose profile
-    # (Auto-Flash-Lite is for simple, short asks, Auto-Pro is for unbounded reasoning, Auto-Claude-Code
-    # additionally requires confirmed structured tool/function-calling support) before its capability
-    # earns it a slot there -- a slow-but-brilliant model that "Auto-Pro" would take never belongs in "Auto-Flash-Lite" no matter
-    # how far ahead it would rank there on intelligence alone.
-    #
-    # "gemini-3-8-flash" is the clearest case of the rule in practice: per Artificial Analysis'
-    # Intelligence Index (measured 2026-09-13) it sat marginally ahead of Gemini 3.1 Pro despite the
-    # "flash" name, so it ranks in the "Auto-Pro" cascade below, not just the "Auto-Flash" one -- and Gemini 3.1 Pro
-    # has since left that cascade altogether, having no free tier (see its model_list comment). Inside
-    # "Auto-Code", the ranking criterion switches to coding benchmarks specifically, which is what put
-    # OpenRouter's free GLM 5.2 (SWE-bench Pro 62.1%) at the head of that cascade until its ":free"
-    # tier was dropped (#111). Its name stayed there after #111 commented the entry out, pointing at a
-    # group that no longer existed; "check_LiteLLM_account_isolation.py" now refuses a fallback to an
-    # undeclared name (its rule 5).
+    # Ordering rule inside every cascade below: COMPUTED by "generate_cascade_order.py", from the contracts of the router
+    # (".github/LiteLLM_router_contracts.yaml"), their placements and the figures of "docs/catalog_scores.json", and refused
+    # by the CI where it is not what that script writes. Capability first, most capable to least -- the intelligence
+    # index for "Auto-Pro" and "Auto-Flash", what a member is worth for its time for "Auto-Flash-Lite", the code position
+    # for "Auto-Code" and "Auto-Claude-Code" -- with speed only a secondary tie-breaker and cost barely entering the
+    # comparison at all, since almost every entry here is free; the members under the router's floor, then those no figure
+    # places, then the virtual routes close it. A model's ELIGIBILITY for a cascade is a separate question from its rank
+    # inside it: it must first fit that cascade's own purpose profile (Auto-Flash-Lite is for simple, short asks,
+    # Auto-Claude-Code additionally requires confirmed structured tool/function-calling support) before its capability
+    # earns it a slot there. A member a person wants somewhere no figure puts it is a placement of the contracts, which
+    # the script never overrides.
     #
     # No paid entry is in these routers: Mistral and DeepSeek direct, which have no free access, are commented out
     # above, and Anthropic's models, paid from a credit, are in "Auto-Paid" alone.
 
     # 1. PRO -- pure reasoning, multi-step logic, architecture.
-    # Requesty's two Nemotron entries sit right behind their OpenRouter twins.
-    # Priority: Google -> OpenRouter heavy -> OmniRoute. NVIDIA's entries sit among the Google ones by their index, except its three
-    # Nemotron entries, each right behind the last of its keyed twins. Kilo's entries sit behind their keyed
-    # twins, ahead of the paid ones; "beam-kilo" has no twin and is ahead of the Nemotron entries, for the
-    # reason given with it. "hy4-flash-cent-ai", which no figure places, closes the free members, behind Kilo's
-    # and ahead of OVHcloud's three heaviest entries, which close the free ones, ahead of the paid ones.
-    # Vercel AI Gateway's entries that reach the floor sit by their figures behind "gemini-3-8-flash" and the first
-    # NVIDIA ones, ahead of Kilo's; its two Nemotron entries sit right behind their NVIDIA twins, ahead of Kilo's.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
 {% if head['pro'] %}
 {% filter replace('    - Auto-Pro:\n        - ' ~ head['pro'] ~ '\n', '    - Auto-Pro: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Pro:
@@ -7243,6 +7217,7 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - kimi-k3-1-pro-nvidia
+        - step-5-preview-nvidia
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-8-flash
@@ -7251,30 +7226,34 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-small-vercel
 {% endif %}
-{% if has.Requesty %}
-{% endif %}
+        - deepseek-v4-1-flash-ovh
 {% if has.NVIDIA %}
-        - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - ling-3-1-flash-1019-vercel
+        - mimo-v2-6-flash-vercel
+{% endif %}
+{% if has.AxForge %}
+        - mimo-v2-6-flash-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - mistral-large-4-nvidia
         - glm-5-3-flash-nvidia
 {% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - ling-3-1-flash-1019-vercel
         - muse-spark-open-vercel
-        - mimo-v2-6-flash-vercel
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
-{% endif %}
-{% if has.AxForge %}
-        - mimo-v2-6-flash-axforge
-        - glm-5-3-flash-axforge
-        - qwen3-8-flash-next-axforge
 {% endif %}
         - beam-kilo
 {% if has.OpenRouter %}
@@ -7291,16 +7270,6 @@ router_settings:
 {% endif %}
         - nemotron-ultra-kilo
 {% if has.OpenRouter %}
-        - nemotron-reasoning-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-reasoning-requesty
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-reasoning-nvidia
-{% endif %}
-        - nemotron-reasoning-kilo
-{% if has.OpenRouter %}
         - nemotron-super-vl-free
 {% endif %}
 {% if has.NVIDIA %}
@@ -7310,35 +7279,29 @@ router_settings:
         - nemotron-super-vl-vercel
 {% endif %}
         - nemotron-super-vl-kilo
+        - gpt-oss-120b-ovh
+{% if has.OpenRouter %}
+        - nemotron-reasoning-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-reasoning-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-reasoning-nvidia
+{% endif %}
+        - nemotron-reasoning-kilo
 {% if has.Cent_AI %}
         - hy4-flash-cent-ai
 {% endif %}
-        - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
-        - gpt-oss-120b-ovh
         - omniroute-free-reasoning
 {% endfilter %}
 {% endif %}
 
     # 2. FLASH -- balanced daily driver.
-    # Priority: Google Flash (1M) -> LPU (Groq) -> OpenRouter -> OmniRoute. Entries sit with their
-    # twin rather than with their provider: "gemma-4-31b-gemini" (Google) right ahead of
-    # "gemma-4-31b-free" -- the same model through a second quota, ranked where the model ranks, and
-    # the OpenRouter one second because its quota is the daily count all ":free" entries share. NVIDIA's
-    # "nemotron-super-vl-nvidia" sits behind its OpenRouter twin, and its other entries among the Google ones by
-    # their index.
-    # "compound-groq" dropped by #169: decommissioned by Groq 2026-09-21, with no replacement.
-    # Requesty's "gemma-4-31b-requesty" sits right behind its OpenRouter twin, a pool of its own.
-    # Kilo's entries sit behind their keyed twins, ahead of the paid ones. The two of its own with no
-    # figure, "flint-kilo" and "glyph-cluster-kilo", end the free entries, ahead of
-    # OpenRouter's free router, which has no record either and closes the free ones. "hy4-flash-cent-ai", which no figure places, follows
-    # that router. OVHcloud's entries follow it, behind the last free member and ahead of the paid ones, heaviest
-    # first.
-    # Cloudflare's "gpt-oss-120b-cloudflare" sits right behind its Groq twin, the same model through an
-    # allowance of its own, and "omniroute-cfp-gpt-oss-120b", the same model through Cloudflare's anonymous AI
-    # Playground, right behind that. Vercel AI Gateway's entries sit by their figures among the keyed free members, and
-    # "gpt-oss-120b-vercel" and "nemotron-super-vl-vercel" behind their twins; the ones below "gemma-4-31b-requesty" are in
-    # the range of its figures and ahead of the entries that no figure places.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
 {% if head['flash'] %}
 {% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash:
@@ -7347,6 +7310,7 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - kimi-k3-1-pro-nvidia
+        - step-5-preview-nvidia
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-8-flash
@@ -7355,28 +7319,32 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-small-vercel
 {% endif %}
-{% if has.Requesty %}
-{% endif %}
+        - deepseek-v4-1-flash-ovh
 {% if has.NVIDIA %}
-        - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
 {% endif %}
-{% if has.NVIDIA %}
-        - mistral-large-4-nvidia
-        - glm-5-3-flash-nvidia
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - ling-3-1-flash-1019-vercel
-        - muse-spark-open-vercel
         - mimo-v2-6-flash-vercel
 {% endif %}
 {% if has.AxForge %}
         - mimo-v2-6-flash-axforge
+{% endif %}
+{% if has.NVIDIA %}
+        - mistral-large-4-nvidia
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
         - glm-5-3-flash-axforge
-        - qwen3-8-flash-next-axforge
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - muse-spark-open-vercel
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
@@ -7384,12 +7352,34 @@ router_settings:
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
 {% endif %}
+{% endif %}
+{% if has.Cloudflare %}
+        - qwen3-8-27b-cloudflare
+{% endif %}
+{% if has.Gemini %}
         - gemini-3-flash-preview
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
+{% endif %}
+        - qwen3-8-27b-ovh
+        - beam-kilo
 {% if has.Vercel_AI_Gateway %}
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
         - gpt-5-1-thinking-fast-vercel
+{% endif %}
+{% if has.OpenRouter %}
+        - nemotron-super-vl-free
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-super-vl-nvidia
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-super-vl-vercel
+{% endif %}
+{% endif %}
+        - nemotron-super-vl-kilo
+{% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - inkling-vercel
         - o3-pro-vercel
@@ -7401,10 +7391,27 @@ router_settings:
         - deepseek-v3-2-thinking-vercel
         - gpt-5-mini-vercel
         - gpt-5-mini-fast-vercel
+{% endif %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - o4-mini-vercel
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
+{% if has.Gemini %}
+        - gemma-4-31b-gemini
+{% endif %}
+{% if has.OpenRouter %}
+        - gemma-4-31b-free
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - qwen3-6-35b-vercel
+        - qwen3-5-flash-vercel
+        - glm-4-7-vercel
+        - mistral-medium-3-5-vercel
+{% endif %}
+{% if has.Requesty %}
+        - gemma-4-31b-requesty
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-120b-groq
@@ -7416,31 +7423,19 @@ router_settings:
         - gpt-oss-120b-vercel
 {% endif %}
         - omniroute-cfp-gpt-oss-120b
-{% if has.Gemini %}
-{% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
-{% endif %}
-{% if has.Gemini %}
-        - gemma-4-31b-gemini
-{% endif %}
-{% if has.OpenRouter %}
-        - gemma-4-31b-free
-{% endif %}
-{% if has.Requesty %}
-        - gemma-4-31b-requesty
-{% endif %}
-{% if has.NVIDIA %}
-{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - qwen3-6-35b-vercel
-        - qwen3-5-flash-vercel
-        - glm-4-7-vercel
         - kimi-k2-vercel
         - deepseek-v3-1-vercel
         - gemini-2-5-flash-vercel
-        - mistral-medium-3-5-vercel
+{% endif %}
+        - gpt-oss-120b-ovh
+{% if has.Vercel_AI_Gateway %}
         - gpt-5-nano-vercel
+        - qwen-3-14b-vercel
+        - qwen-3-30b-vercel
+        - qwen-3-32b-vercel
+        - llama-3-1-8b-vercel
+        - mistral-nemo-vercel
 {% endif %}
 {% if has.OpenRouter %}
         - particle-1-free
@@ -7450,40 +7445,15 @@ router_settings:
         - ernie-5-5-flash-free
 {% endif %}
         - ernie-5-5-flash-kilo
-        - beam-kilo
-{% if has.OpenRouter %}
-        - nemotron-super-vl-free
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-super-vl-nvidia
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-super-vl-vercel
-{% endif %}
-{% endif %}
-{% if has.Requesty %}
-{% endif %}
-        - nemotron-super-vl-kilo
 {% if has.OpenRouter %}
         - flint-free
 {% endif %}
         - flint-kilo
         - glyph-cluster-kilo
-{% if has.OpenRouter %}
-{% endif %}
-{% if has.OpenRouter %}
-        - openrouter-auto-free
-{% endif %}
-        - kilo-auto-free
-        - kilo-openrouter-free
-{% if has.OpenRouter %}
-{% endif %}
 {% if has.Cent_AI %}
         - hy4-flash-cent-ai
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - qwen-3-14b-vercel
-        - qwen-3-30b-vercel
-        - qwen-3-32b-vercel
         - qwen3-coder-30b-a3b-vercel
         - qwen3-vl-instruct-vercel
         - qwen3-7-flash-vercel
@@ -7495,13 +7465,11 @@ router_settings:
         - ling-3-0-flash-vl-vercel
         - lfm2-5-24b-a2b-vercel
         - longcat-2-5-vercel
-        - llama-3-1-8b-vercel
         - muse-ember-vercel
         - codestral-vercel
         - ministral-14b-vercel
         - ministral-3b-vercel
         - ministral-8b-vercel
-        - mistral-nemo-vercel
         - nemotron-3-super-120b-a12b-vercel
         - nemotron-nano-12b-v2-vl-vercel
         - nemotron-nano-9b-v2-vercel
@@ -7514,44 +7482,25 @@ router_settings:
         - glm-5v-turbo-vercel
         - mistral-small-vercel
 {% endif %}
-        - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
-        - gpt-oss-120b-ovh
         - llama-3-3-70b-ovh
-        - qwen3-8-27b-ovh
         - qwen3-6-27b-ovh
-{% if has.Cloudflare %}
-        - qwen3-8-27b-cloudflare
-{% endif %}
         - qwen3-6-35b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
+{% if has.OpenRouter %}
+        - openrouter-auto-free
+{% endif %}
+        - kilo-auto-free
+        - kilo-openrouter-free
         - omniroute-free-auto
 {% endfilter %}
 {% endif %}
 
-    # 3. FLASH-LITE -- simple, short asks: the time to the first answer token is its measure, and between
-    # two models that answer about as fast the smarter one goes first. A member is worth its intelligence
-    # index less 3 points for each second of that time (Artificial Analysis, read 2026-11-21), the members
-    # with a time and no index follow by shortest time, those with no time and the ones the figures do not
-    # place (a level nobody verified, no record) follow in their old order, and the entries that draw on the
-    # quota of a member of "Auto-Pro" or "Auto-Flash" come last, so as not to eat it: "gemini-3-8-flash-low" and
-    # "gemini-4-hydrogen-low" are the same Google models as those routers' heads, with 20 requests a day each
-    # against 500 for a Flash-Lite, and "qwen3-8-27b-groq" and "hy4-flash-cent-ai" are the entries of "Auto-Flash" itself. The keyless
-    # "omniroute-free-fast", OmniRoute's latency-first route, closes the cascade of the keyed members. Where a twin exists, the OpenRouter entry stands ahead of the
-    # entries of Requesty, of NVIDIA and of Kilo, in that order, and the Cloudflare twins
-    # ("gpt-oss-20b-cloudflare", "gemma-4-26b-cloudflare") sit right behind the last slot of theirs. Each entry of
-    # Cloudflare's anonymous AI Playground ("omniroute-cfp-*"), the same model as a Cloudflare one with no account,
-    # sits right behind its Cloudflare twin and takes its place. NVIDIA's two
-    # Gemma 3 entries are placed by the time Artificial Analysis gives them, "nemotron-bolt-e4b-nvidia", which has no
-    # figure, closes the free members that have a quota of their own but OVHcloud's, and "llama-3-3-70b-cloudflare",
-    # which no index of Artificial Analysis measures, is placed by its time, as is
-    # "llama-4-scout-17b-16e-instruct-cloudflare". The Cloudflare entries no figure measures follow
-    # "gemma-4-26b-cloudflare", "qwen2-5-coder-32b-instruct-cloudflare" first since Epoch AI alone scores it,
-    # the others by size. OVHcloud's entries close them.
-    # Vercel AI Gateway's entries here are the twins of members of this router, each right behind its own, and no model
-    # that "Auto-Pro" or "Auto-Flash" holds, whose quota it would eat.
-    # "docs/ROUTING.md" gives each member's figures and the reason of its place.
+    # 3. FLASH-LITE -- simple, short asks: the time to the first answer token is its measure, and between two models that answer about as fast the smarter one goes first.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
 {% if head['flash-lite'] %}
 {% filter replace('    - Auto-Flash-Lite:\n        - ' ~ head['flash-lite'] ~ '\n', '    - Auto-Flash-Lite: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-Lite:
@@ -7576,38 +7525,34 @@ router_settings:
         - nemotron-lightning-vercel
 {% endif %}
         - nemotron-lightning-kilo
-{% if has.Vercel_AI_Gateway %}
-        - gemini-2-5-flash-lite-vercel
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-nano-vercel
-{% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - llama-4-scout-vercel
 {% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - llama-4-maverick-vercel
-        - nova-micro-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
-        - qwen3-coder-next-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
-{% endif %}
         - omniroute-cfp-llama-4-scout
+{% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-nano-vercel
+        - qwen3-next-80b-a3b-instruct-vercel
+        - nova-micro-vercel
+        - llama-4-maverick-vercel
+        - qwen3-coder-next-vercel
+{% endif %}
 {% if has.NVIDIA %}
         - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4o-mini-fast-vercel
-        - gpt-4o-mini-vercel
         - nova-lite-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-12b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -7616,22 +7561,33 @@ router_settings:
         - llama-3-3-70b-vercel
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
-{% if has.NVIDIA %}
-        - gemma-3-12b-nvidia
-{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - nova-pro-vercel
         - mistral-large-3-vercel
+        - nova-pro-vercel
+        - gpt-4o-mini-fast-vercel
+        - gpt-4o-mini-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
         - command-a-vercel
         - ling-3-0-flash-vercel
-        - gpt-5-1-codex-vercel
-        - gpt-5-1-codex-mini-vercel
-        - glm-4-5-air-vercel
         - deepseek-r1-vercel
-        - step-3-7-flash-vercel
-        - minimax-m2-7-vercel
         - minimax-m2-5-vercel
+        - gpt-5-1-codex-mini-vercel
+        - gpt-5-1-codex-vercel
+        - minimax-m2-7-vercel
+        - step-3-7-flash-vercel
+        - glm-4-5-air-vercel
         - hy3-vercel
+{% endif %}
+{% if has.Gemini %}
+        - gemini-4-hydrogen-low
+        - gemini-3-8-flash-low
+{% endif %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gemini-2-5-flash-lite-vercel
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-20b-groq
@@ -7673,47 +7629,56 @@ router_settings:
 {% if has.NVIDIA %}
         - nemotron-bolt-e4b-nvidia
 {% endif %}
-{% if has.Requesty %}
-{% endif %}
         - gpt-oss-20b-ovh
         - gemma-4-26b-ovh
         - nemotron3-nano-30b-ovh
         - qwen3-5-9b-ovh
         - olala-mini-ovh
 {% if has.Gemini %}
-        - gemini-3-8-flash-low
         - gemini-3-7-flash
-        - gemini-4-hydrogen-low
-{% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
 {% endif %}
 {% if has.Cent_AI %}
         - hy4-flash-cent-ai
 {% endif %}
-        - omniroute-free-fast
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
+        - omniroute-free-fast
 {% endfilter %}
 {% endif %}
 
-    # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models.
-    # Ranked by coding-specific benchmarks (SWE-bench Pro, Aider polyglot, LiveCodeBench) rather than
-    # general intelligence -- measured 2026-09-13, sources in the model_list comments above.
-    # Priority: free models by coding figures -> OmniRoute. NVIDIA's entries follow Gemini 3.8 Flash, where the
-    # figures read 2026-11-21 put them, and "laguna-xs-2-1-nvidia", which no figure places, closes its free
-    # members. "glm-4-7-flash-cloudflare" and "glm-4-7-flash-zai" close the free members, behind it and ahead
-    # of the paid ones: none of the figures this ranking reads measures them, and "omniroute-cfp-glm-4-7-flash", the
-    # same model through Cloudflare's anonymous AI Playground, sits behind both, the keyless entry after the keyed ones. OVHcloud's entries follow, heaviest
-    # first and with Laguna last, ahead of the paid ones.
+    # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models. Ranked by coding position,
+    # the median over Epoch AI's code benchmarks, rather than by general intelligence.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
 {% if head['code'] %}
 {% filter replace('    - Auto-Code:\n        - ' ~ head['code'] ~ '\n', '    - Auto-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
+{% endif %}
+{% if has.NVIDIA %}
+        - kimi-k3-1-pro-nvidia
+{% endif %}
+{% if has.Gemini %}
         - gemini-3-8-flash
         - gemini-3-7-flash
+{% endif %}
+{% if has.NVIDIA %}
+        - step-5-preview-nvidia
+{% endif %}
+        - deepseek-v4-1-flash-ovh
+{% if has.NVIDIA %}
+        - minimax-m3-1-flash-nvidia
+        - mistral-large-4-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
+{% endif %}
+        - qwen3-8-27b-ovh
+{% if has.Cloudflare %}
+        - qwen3-8-27b-cloudflare
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -7721,25 +7686,13 @@ router_settings:
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
 {% endif %}
-{% if has.NVIDIA %}
-        - kimi-k3-1-pro-nvidia
-        - step-5-preview-nvidia
-        - minimax-m3-1-flash-nvidia
-        - mistral-large-4-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
+{% if has.Gemini %}
+        - gemini-3-6-flash
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
 {% endif %}
-{% if has.Gemini %}
-        - gemini-3-6-flash
-{% endif %}
-{% if has.NVIDIA %}
-{% endif %}
-{% if has.Gemini %}
-{% endif %}
+        - gpt-oss-120b-ovh
 {% if has.NVIDIA %}
         - laguna-xs-2-1-nvidia
 {% endif %}
@@ -7753,17 +7706,9 @@ router_settings:
 {% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
-        - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
-        - gpt-oss-120b-ovh
-        - qwen3-8-27b-ovh
-{% if has.Cloudflare %}
-        - qwen3-8-27b-cloudflare
-{% endif %}
         - qwen3-6-35b-ovh
         - laguna-xs-2-1-ovh
-{% if has.OpenRouter %}
-{% endif %}
         - omniroute-free-code
 {% endfilter %}
 {% endif %}
@@ -7783,17 +7728,15 @@ router_settings:
     - Auto-Claude-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
+{% endif %}
+{% if has.NVIDIA %}
+        - kimi-k3-1-pro-nvidia
+{% endif %}
+{% if has.Gemini %}
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
 {% if has.NVIDIA %}
-        - glm-5-3-flash-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
-{% endif %}
-{% if has.NVIDIA %}
-        - kimi-k3-1-pro-nvidia
         - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
@@ -7801,15 +7744,20 @@ router_settings:
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
 {% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
+{% if has.Cloudflare %}
+        - qwen3-8-27b-cloudflare
+{% endif %}
+{% if has.NVIDIA %}
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
 {% endif %}
-{% if has.NVIDIA %}
-{% endif %}
-{% if has.Gemini %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
 {% endif %}
 {% if has.NVIDIA %}
         - laguna-xs-2-1-nvidia
@@ -7819,12 +7767,7 @@ router_settings:
 {% endif %}
 {% if has.Zai %}
         - glm-4-7-flash-zai
-{% endif %}
-{% if has.Zai %}
         - glm-4-5-flash-zai
-{% endif %}
-{% if has.Cloudflare %}
-        - qwen3-8-27b-cloudflare
 {% endif %}
 {% endfilter %}
 {% endif %}
