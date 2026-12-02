@@ -572,7 +572,13 @@ entry is deleted only when asking the provider says the model does not exist, as
 
 * every entry attributed to it, active or commented out, and the model_name's slot in each of the
   four fallback keys of both sections. The blank line that separated an active entry from the next
-  goes with it, unless the entry had prose above it.
+  goes with it, and so does the comment written right above it when that can describe nothing
+  else (below).
+* of an active entry, the comment lines directly above it, from the last section banner down,
+  when they hold no "drift-ignore:" line, name no model_name or id of an entry that stays, and
+  no entry that stays follows the deleted one without a comment of its own (past blank lines and
+  Jinja statements; a following entry that is deleted too is read through). They are listed under
+  "Commentaires supprimés avec elles".
 * of a commented-out entry, the reason prose that belongs to it alone. A run of entries shares the
   reason above its first (see above), so the reason stays while an entry of the run does, now over
   the first that stays, and goes when the last one does. A section banner goes with a run only when
@@ -597,8 +603,10 @@ a comment can say what is no longer so. Verification reads the structure of the 
 prose, so the pull request body lists under "À relire", by their line numbers in the new file,
 the places a deletion may have made false:
 
-* the comment above a deleted ACTIVE entry, which may describe that entry or the group it opens,
-  and the reason above a statement over a deleted run that it was not safe to delete with it;
+* the comment above a deleted ACTIVE entry when it was not safe to delete it with the entry (it
+  names a model that stays, holds a "drift-ignore:" line, or an entry that stays follows with no
+  comment of its own, so that it may describe that one as well), and the reason above a statement
+  over a deleted run that it was not safe to delete with it;
 * the reason over a run of commented-out entries some of which are gone, kept over the ones that
   stay, which may count them ("All seven ids below") or name one that is gone;
 * a section banner left over no entry at all;
@@ -6204,9 +6212,10 @@ def comments_above(layout, start, entry=None):
 
 
 def left_behind(layout, entry):
-    """The comment lines above an active entry that a deletion leaves where they are: the prose
-    about it, which may as well be about its neighbours, and which only a person can tell. A section
-    banner is none of that, so everything up to the last banner rule is cut off."""
+    """The comment lines directly above an active entry, from the last section banner down (a
+    banner heads a section, and may cover entries that stay, so it is cut off with everything over
+    it). plan_lines deletes them with the entry when they can only describe it (goes_with_the_entry),
+    and otherwise leaves them where they are, for a person to read."""
     found = comments_above(layout, entry["start"], entry)
     cut = max((position for position, number in enumerate(found)
                if BANNER_RULE.match(layout["lines"][number])), default=-1)
@@ -6214,6 +6223,45 @@ def left_behind(layout, entry):
     while found and is_bare(layout["lines"][found[0]]):
         found.pop(0)
     return found
+
+
+def names_a_model_that_stays(layout, keys, text):
+    """Whether "text" names, by its model_name or by its id, an entry that stays when "keys" go."""
+    return any(
+        entry["key"] not in keys and any(
+            isinstance(token, str) and mention_pattern(token).search(text)
+            for token in (entry["name"], entry["key"] and entry["key"][1]))
+        for entry in layout["entries"])
+
+
+def goes_with_the_entry(layout, keys, entry, block):
+    """Whether "block", the comment lines left_behind found above the deleted active "entry", goes
+    with it: it can then describe nothing else. It holds no "drift-ignore:" line, which declares
+    something about an id and not about the entry; it names no model that stays; and no entry that
+    stays follows without a comment of its own, since the block would then be that one's as well.
+    Past the blank lines and the Jinja statements, a comment line is another entry's own prose (or
+    a banner) and the end of the model list is nobody's, so neither shares the block; an entry that
+    starts there goes on to the next only if it goes too."""
+    lines = layout["lines"]
+    if any(DRIFT_IGNORE_START.match(comment_content(lines[number])) for number in block):
+        return False
+    if names_a_model_that_stays(
+            layout, keys, " ".join(comment_content(lines[number]).strip() for number in block)):
+        return False
+    starts = {other["start"]: other for other in layout["entries"]}
+    number = entry["end"]
+    while True:
+        while number < len(lines) and (not lines[number].strip() or is_bare(lines[number])
+                                       or is_statement(lines[number])):
+            number += 1
+        follower = starts.get(number)
+        if follower is None and number in layout["owner"]:
+            follower = layout["commented"][layout["owner"][number]]
+        if follower is None or follower["start"] != number:
+            return True
+        if follower["key"] not in keys:
+            return False
+        number = follower["end"]
 
 
 def reason_lines(layout, prose):
@@ -6261,11 +6309,8 @@ def goes_with_the_run(layout, keys, members, prose):
     text = " ".join(comment_content(lines[number]).strip() for number in prose)
     if not REASON.search(text):
         return False
-    for entry in layout["entries"]:
-        if entry["key"] not in keys and any(
-                isinstance(token, str) and mention_pattern(token).search(text)
-                for token in (entry["name"], entry["key"] and entry["key"][1])):
-            return False
+    if names_a_model_that_stays(layout, keys, text):
+        return False
     number = members[-1]["end"]
     while True:
         while number < len(lines) and (is_bare(lines[number]) or is_statement(lines[number])):
@@ -6297,6 +6342,12 @@ def plan_lines(layout, keys):
             continue
         marks.update(range(entry["start"], entry["end"]))
         left = left_behind(layout, entry)
+        if left and goes_with_the_entry(layout, keys, entry, left):
+            marks.update(left)
+            text = [comment_content(lines[number]).strip() for number in left]
+            note["prose"].append({"lines": len(left), "first": next(
+                (line for line in text if re.search(r"[A-Za-z]", line)), "")})
+            left = []
         if left:
             note["left"].append(left)
         elif entry["end"] < len(lines) and not lines[entry["end"]].strip():
@@ -6643,7 +6694,9 @@ def review_items(layout, accepted, notes, slot_names, position):
     "accepted", since a comment can say what is no longer so and no edit here could tell. Each
     item is {"line", "last", "first", "why", "subject"}, "why" being one of:
 
-    left     prose above a deleted active entry, left where it was
+    left     prose above a deleted active entry that was not safe to delete with it (it names a
+             model that stays, holds a "drift-ignore:" line, or an entry that stays has no comment
+             of its own after it), left where it was
     kept     the reason over a run of commented-out entries some of which are gone, kept over the
              ones that stay: it may count them, or name one that is gone
     banner   a section heading, now over no entry at all
@@ -8195,9 +8248,10 @@ def render_pr_body(result, link=None):
     prose = [(report, finding) for report, finding in applied if finding["removal"]["prose"]]
     if prose:
         out += ["## Commentaires supprimés avec elles", "",
-                "La raison d'un groupe d'entrées commentées (le « not routed to: » que le contrôle "
-                "exige) ne motive que ce groupe : elle part avec lui quand toutes ses entrées "
-                "partent, et reste au-dessus de celles qui restent sinon.", ""]
+                "Un commentaire qui ne peut décrire que les entrées retirées part avec elles : celui "
+                "collé à une entrée active supprimée, et la raison d'un groupe d'entrées commentées "
+                "(le « not routed to: » que le contrôle exige) quand toutes ses entrées partent. "
+                "Git garde le texte.", ""]
         for report, finding in prose:
             for removed in finding["removal"]["prose"]:
                 out.append("- avec `%s` : %s, dont la première est %s." % (
