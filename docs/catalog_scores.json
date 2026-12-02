@@ -1,6 +1,11 @@
 {
  "artificial_analysis_read": "2026-12-01",
  "epoch_read": "2026-12-01",
+ "floors": {
+  "code": 83.1,
+  "flash": 4.9,
+  "pro": 22.47
+ },
  "entries": {
   "beam-kilo": {
    "aa_index": 17.7,

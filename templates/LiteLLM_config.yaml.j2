@@ -41,29 +41,17 @@
 # has a key or needs none, which "Auto-Claude-Code" and the two audio routers can come to. The cascade of a router is
 # written head first and rendered without its head, for the reason given above "fallbacks". "check_compose_template.py"
 # renders the file for sets of keys that cover every case of the keys one condition reads, and holds each alias to the
-# first member of its cascade as written, and the cascade it renders to the others. Kilo's members sit ahead of
-# the paid providers in "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite", and OmniRoute's behind them, so none of those ever
-# heads one of the three, and Kilo heads "Auto-Flash-Lite" when neither Gemini nor OpenRouter has a key: the table
-# below stops at Kilo. OVHcloud's sit behind every other free member of "Auto-Pro",
-# "Auto-Flash", "Auto-Flash-Lite" and "Auto-Code", ahead of the paid ones, so they head none. The entries of
-# Cloudflare's anonymous AI Playground sit right behind the last keyed twin of their model, so
-# "omniroute-cfp-gpt-oss-120b" heads "Auto-Flash" and "omniroute-cfp-glm-4-7-flash" heads "Auto-Code" when no keyed
-# provider ahead of them has a key. Requesty's members sit behind their OpenRouter twins, in the same routers as those twins.
-# Cent AI's sit behind Kilo's in "Auto-Pro" and "Auto-Flash", and among the last of "Auto-Flash-Lite", and in no other
-# router, so it heads none. AxForge's sit among NVIDIA's by their figures in "Auto-Pro", "Auto-Flash", "Auto-Code" and
-# "Auto-Claude-Code", right behind the NVIDIA twin where there is one, so they head those routers when no earlier provider has
-# a key. Aion Labs' sit in "Auto-Fiction" and in no other router, which they alone make up, so
-# it heads that one and no other. Vercel AI Gateway's sit by their figures, in "Auto-Pro" and "Auto-Flash" right behind
-# Gemini 3.8 Flash and ahead of the first of Groq's, so it heads both when neither Gemini nor NVIDIA has a key; in
-# "Auto-Flash-Lite" they sit behind their twins, and in no other router. Anthropic's sit in "Auto-Paid" and in no other
-# router, which they alone make up, so it heads that one and no other. Voyage AI's and AxForge's rerankers sit in
-# "Auto-Rerank" and in no other router, which they alone make up, so those two providers head it and no other.
+# first member of its cascade as written, and the cascade it renders to the others. The table below, like the order of
+# every cascade, is written by "generate_cascade_order.py": each row is the first member of its router's cascade for the
+# keys given, the provider whose first member stands highest coming first, so a row is never edited by hand and a change
+# of the order rewrites it. The keyless providers (OmniRoute, Kilo Gateway, OVHcloud AI Endpoints) end every row that has
+# one, since a member of theirs heads a router only when no keyed provider ahead of it has a key.
 {% set head = {
-  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'beam-kilo',
-  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'gpt-oss-120b-groq' if has.Groq else 'gpt-oss-120b-cloudflare' if has.Cloudflare else 'omniroute-cfp-gpt-oss-120b',
+  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
+  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
-  'code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'omniroute-cfp-glm-4-7-flash',
-  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'glm-5-3-flash-nvidia' if has.NVIDIA else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else false,
+  'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
+  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-zai' if has.Zai else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else false,
@@ -259,12 +247,10 @@ model_list:
   # a stable version. Its "what's new" page, ".../docs/whats-new-gemini-4-hydrogen", says it is
   # available "on both the free and paid tiers" "across both GenerateContent and the Interactions
   # API": the call LiteLLM's "gemini/" provider makes. Artificial Analysis's ranking, read 2026-11-21 and matched by its id ("Gemini 4 Hydrogen
-  # (Xhigh)", to be checked), gives it an intelligence index of 53.9 and 164.0 tokens per second:
-  # ahead of "gemini-3-8-flash" (30.8) in "Auto-Pro", "Auto-Flash", "Auto-Code" and "Auto-Claude-Code", and ahead of
-  # "gpt-oss-20b-groq" (109.8 tokens per second) in "Auto-Flash-Lite". It heads "Auto-Code" too: Epoch AI's coding
-  # benchmarks measure it (CursorBench and ALE-Bench, read 2026-11-21) and put it ahead of
-  # "gemini-3-8-flash" on the one they share, and where a model has no coding figure its intelligence
-  # index stands in. The free tier's limits are counted per project and per model, not per key
+  # (Xhigh)", to be checked), gives it an intelligence index of 53.9 and 164.0 tokens per second
+  # ("gemini-3-8-flash" has 30.8, "gpt-oss-20b-groq" 109.8 tokens per second). Epoch AI's coding
+  # benchmarks measure it too (CursorBench and ALE-Bench, read 2026-11-21), and where a model has no coding figure its
+  # intelligence index stands in. The free tier's limits are counted per project and per model, not per key
   # ("ai.google.dev/gemini-api/docs/rate-limits", read 2026-11-22): 20 requests a day for this model on the
   # gateway's project, 500 for each Flash-Lite, which the "inputs" of the router contracts give in full.
   #
@@ -359,12 +345,12 @@ model_list:
       rpd: 20
       reasoning_effort: low
 
-  # A twin of "gemini-3-8-flash", placed right behind it in every cascade that holds that model.
+  # A twin of "gemini-3-8-flash", in every cascade that holds that model.
   # "ai.google.dev/gemini-api/docs/deprecations", read 2026-11-24, says "gemini-3.7-flash" is no longer available in
   # Google AI Studio and that its endpoint "is not shutting down and automatically routes API requests to
   # gemini-3.8-flash". Whether a call to this id draws on a counter of its own or on the one of Gemini 3.8 Flash is
   # not established: the rate-limits page of the gateway's project in Google AI Studio has no row for it (read
-  # 2026-11-22). The slot costs one refusal when the counter is shared and is 20 more requests a day when it is
+  # 2026-11-22). Its slot costs one refusal when the counter is shared and is 20 more requests a day when it is
   # not. To settle it, send one request to this id and see which counter moves on the usage page of AI Studio; if it
   # is the one of Gemini 3.8 Flash, delete the entry.
   - model_name: gemini-3-7-flash
@@ -503,8 +489,8 @@ model_list:
   # "ai.google.dev/gemini-api/docs/pricing" gives "Free of charge" for input and output on the free
   # tier, and "Not available" on the paid one. Released there 2026-04-02 (".../docs/changelog"), with
   # function calling shown on "ai.google.dev/gemma/docs/core/gemma_on_gemini_api". The same weights
-  # as OpenRouter's "gemma-4-31b-free" and "gemma-4-26b-free" further down, and ranked just ahead of
-  # them in the cascades for that reason: this pair spends the Gemini key's own quota, OpenRouter's
+  # as OpenRouter's "gemma-4-31b-free" and "gemma-4-26b-free" further down, and spends a different quota
+  # from theirs: this pair spends the Gemini key's own quota, OpenRouter's
   # spends the one daily counter every ":free" model of that account shares (see its header).
   - model_name: gemma-4-31b-gemini
     model_info:
@@ -744,7 +730,7 @@ model_list:
   # drift-ignore: gemini/gemini-2.5-flash -- not served to this gateway's key: called through the deployed gateway on 2026-11-24, it answered 404 "no longer available to new users", the measurement for which its entry was deleted (commit 8d503454)
   # drift-ignore: gemini/gemini-2.5-flash-lite -- not served to this gateway's key: called through the deployed gateway on 2026-11-24, it answered 404 "no longer available to new users", the measurement for which its entry was deleted (commit 8d503454)
 
-  # Speech to text, the third slot of the "Auto-STT" cascade, routed on the maintainer's authorisation of
+  # Speech to text, in the "Auto-STT" cascade, routed on the maintainer's authorisation of
   # 2026-11-22, with its cost to data kept in view. The "Gemini Transcribe" row of
   # "ai.google.dev/gemini-api/docs/pricing", read 2026-11-22, gives "Free of charge" in its Free Tier
   # column, and says that on the free tier the content is used to improve Google's products ("Not used"
@@ -774,8 +760,7 @@ model_list:
   # include API access" and that "creating API keys and using the API require billing activation and
   # pay-as-you-go", drawn from prepaid credits. Every entry below is therefore paid, the embeddings, the
   # transcription and the speech included. The key stays given, so that the drift run keeps reading the
-  # catalogue and proposes a model the day one is free; an entry is put back, with its place in the
-  # cascades, then. They could join "Auto-Paid" once an account is funded.
+  # catalogue and proposes a model the day one is free; an entry is put back in the cascades, then. They could join "Auto-Paid" once an account is funded.
   # ============================================================================
   # - model_name: codestral
   #   model_info:
@@ -1137,7 +1122,7 @@ model_list:
       rpd: 1000
       tpd: 200000
 
-  # Speech to text, the first two slots of the "Auto-STT" cascade. "console.groq.com/docs/speech-to-text"
+  # Speech to text, in the "Auto-STT" cascade. "console.groq.com/docs/speech-to-text"
   # ("Speech to Text"), read 2026-11-22, lists "whisper-large-v3" at $0.111 per hour and
   # "whisper-large-v3-turbo" at $0.04 per hour, both through the OpenAI-compatible route LiteLLM's "groq/"
   # provider calls, with a word error rate of 10.3 % and 12 % and a file limit of 25 MB on the free tier
@@ -1238,7 +1223,7 @@ model_list:
   # "Insufficient Balance". "api-docs.deepseek.com/quick_start/pricing" (read the same day) bills both models
   # per token and names no free model, and its fees come out of "your topped-up balance or granted balance".
   # The key stays given, so that the drift run keeps reading the catalogue and proposes a model the day one is
-  # free; an entry is put back, with its place in the cascades, then. They could join "Auto-Paid" once an
+  # free; an entry is put back in the cascades, then. They could join "Auto-Paid" once an
   # account is funded.
   # ============================================================================
   # - model_name: deepseek-v4-pro-direct
@@ -1270,7 +1255,7 @@ model_list:
   # 20 requests per minute, and 50 requests per day -- 1000 per day once the account has bought 10
   # credits, all time. Those are counted across every ":free" model of the account together, not per
   # model: the whole section shares one daily count, which is why a model also reachable through its
-  # own provider's key is listed ahead of its OpenRouter twin in the cascades.
+  # own provider's key has its own entry beside its OpenRouter twin.
   #
   # Requests are counted, so an entry thinks at the highest level its model takes, which the same catalogue
   # gives under "reasoning.supported_efforts" (read 2026-11-24). LiteLLM sends "max" to OpenRouter as "xhigh",
@@ -1311,7 +1296,7 @@ model_list:
   # with a 1,000,000-token context, text, image and video in and text out, and "tools" and
   # "tool_choice" among its supported parameters. Artificial Analysis's intelligence index gives it 13.6
   # (read 2026-11-02, matched by its id, to be checked), under every ranked member of "Auto-Pro" and
-  # "Auto-Flash": it sits at the end of the free entries of those two cascades and in no other. "Auto-Code" ranks by
+  # "Auto-Flash", and it is in no other cascade. "Auto-Code" ranks by
   # coding benchmarks and the index has none for it (null); "Auto-Claude-Code" holds no OpenRouter entry; and
   # nothing shows it meets the sub-300 ms profile of "Auto-Flash-Lite".
   - model_name: nemotron-super-vl-free
@@ -1353,8 +1338,8 @@ model_list:
 
   # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 1,048,576-token context, text and image in and text out, "tools" and "tool_choice" among its supported
-  # parameters and no "expiration_date". Artificial Analysis does not list it, so its place rests on an
-  # ESTIMATE, not on a measurement. It is DeepSeek V4.1 Flash with a LoRA adapter over about 1.25% of the
+  # parameters and no "expiration_date". Artificial Analysis does not list it, so its figure is an
+  # ESTIMATE, not a measurement. It is DeepSeek V4.1 Flash with a LoRA adapter over about 1.25% of the
   # weights (Hugging Face's "What Is Particle-1?" blog post and CellCog's "Particle-1: DeepSeek Flash With
   # 45% Fewer Tokens", read that day), and Particle's own launch figures put GPQA Diamond, MMLU, Tau
   # Airlines and BabyVision within two points of that base. One independent run, Plotly's data analytics
@@ -1362,8 +1347,7 @@ model_list:
   # is 33 on Artificial Analysis's index ("artificialanalysis.ai/models/deepseek-v4-1-flash", read that
   # day, for the newer snapshot it recommends; the launch post does not say which one Particle started
   # from). The estimate is that 33, less whatever its shorter reasoning costs on the index's harder tests,
-  # which nothing measures. It only has to beat the 13.6 of "nemotron-super-vl-free" for the placement
-  # below to hold, so it sits ahead of it in "Auto-Flash" and nowhere else: not in "Auto-Pro", because its adapter
+  # which nothing measures. It is in "Auto-Flash" and nowhere else: not in "Auto-Pro", because its adapter
   # exists to shorten reasoning, the one thing the estimate does not cover; not in "Auto-Code" or
   # "Auto-Claude-Code", which rank by coding leaderboards and have only Particle's own Terminal-Bench and
   # DeepSWE figures to go on. Neither its page nor OpenRouter's says how long the free access lasts or
@@ -1374,8 +1358,8 @@ model_list:
 
   # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 1,024,000-token context, "tools" and "tool_choice" among its supported parameters and no
-  # "expiration_date". Neither Artificial Analysis nor Epoch AI lists it, so it has no figure to be
-  # placed by: it sits right behind "particle-1-free" in "Auto-Flash" and nowhere else. It is a preview
+  # "expiration_date". Neither Artificial Analysis nor Epoch AI lists it, so it has no figure, and it is in
+  # "Auto-Flash" and nowhere else. It is a preview
   # checkpoint, free "for as long as the preview lasts" with no end date (Baidu's own "Introducing
   # ERNIE 5.5 Flash Preview"), served by Baidu's platform. Tried by hand the same day, nine requests:
   # all but one answered (the other was refused with a 429 by the shared upstream), the first answer
@@ -1397,8 +1381,7 @@ model_list:
   # its intelligence index, with 230 tokens/s but 13.8 s to the first answer token for a model that
   # always reasons ("artificialanalysis.ai/models/lfm3-1-7b", read that day), and Liquid's own model card
   # says it is not for agentic coding or complex multi-step reasoning. It is therefore in "Auto-Flash-Lite"
-  # only, as the last of its OpenRouter members: a hair under the Gemini 3.1 Flash-Lite that heads that
-  # cascade (6.2), and the slowest to answer in it.
+  # only: a hair under the Gemini 3.1 Flash-Lite (6.2), and the slowest to answer in that cascade.
   - model_name: lfm-3-1-7b-free
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -1415,14 +1398,13 @@ model_list:
   # the lightest of the Dots 3 family, and gives it an "expiration_date" of 2026-12-31: free until then, with
   # no price announced after, so it is taken and looked at again on that date, when the weekly run reports it.
   # Neither Artificial Analysis nor Epoch AI lists it (the ranking, and the archive of benchmarks, read
-  # 2026-11-23), so it has no figure to be placed by: it ends the free entries of "Auto-Flash", behind
-  # "glyph-cluster-kilo" and ahead of OpenRouter's free router, and is in no other cascade, its tool calls
+  # 2026-11-23), so it has no figure, and it is in "Auto-Flash" only, its tool calls
   # being untried. Not tried by hand.
 
   # Added 2026-11-24, free: "openrouter.ai/api/v1/models", read that day, lists it free (":free" id), with a 262,144-token
   # context and "tools" among its supported parameters, and no "expiration_date". The catalogue calls it an open-weight
-  # mixture of experts built for coding agents. Neither Artificial Analysis nor Epoch AI lists it, so no figure places it: it
-  # stands ahead of its Kilo twin at the end of the free entries of "Auto-Flash", and in no other cascade. A call to
+  # mixture of experts built for coding agents. Neither Artificial Analysis nor Epoch AI lists it, so it has no figure, and it
+  # is in "Auto-Flash" only. A call to
   # Kilo's twin answered on the same day.
   - model_name: flint-free
     model_info:
@@ -1452,7 +1434,7 @@ model_list:
 
   # Added 2026-11-24, free: "openrouter.ai/api/v1/models", read that day, lists it free, with a 1,048,576-token
   # context, "tools" among its supported parameters and no "expiration_date". Artificial Analysis does not list it (its
-  # "Ling 3.1 Flash" is another model) and Epoch AI neither, so no figure places it, and it ends the free entries of
+  # "Ling 3.1 Flash" is another model) and Epoch AI neither, so no figure measures it, and it is in
   # "Auto-Flash" together with its Kilo twin. Tried by hand on 2026-11-21, 27 of 31 requests were refused with a 429 by
   # the shared upstream pool, and a call through Kilo's twin on 2026-11-24 was refused the same way ("temporarily
   # rate-limited upstream"), so it often costs a refusal before the next member answers; it answers on the days the
@@ -1505,7 +1487,7 @@ model_list:
   # ones): none is below. Every model below is absent from that note, so it is DEDUCED free, which the page
   # does not say, and has to be confirmed on the account before it is relied on. The allowance is small: a
   # day's neurons buy a few hundred thousand tokens of the larger models (docs/PROVIDERS.md says how many), which
-  # is why a model that another provider serves too sits behind that provider's slot.
+  # which is why a model that another provider serves too has its own entry on that provider.
   #
   # The identifier of the account is not written here, nor is an "api_base": LiteLLM builds the endpoint's
   # address from "CLOUDFLARE_ACCOUNT_ID", which the container is given. That makes ONE account, as Cloudflare's
@@ -1530,14 +1512,14 @@ model_list:
   # is routed below although LiteLLM's model map does not list it and it cannot be steered: asked a hard question on
   # 2026-11-22 with "reasoning_effort" low and xhigh, and with "chat_template_kwargs" turning thinking off, it answered
   # in 2,547, 1,770 and 2,616 tokens over 109, 81 and 85 seconds, every time with a reasoning field, so no setting
-  # shortens it, which is why it stands behind its twins.
+  # shortens it.
   # LiteLLM's "cloudflare/" provider forwards a "reasoning_effort"
   # only when an entry names it in "allowed_openai_params" (its source, read 2026-11-24), and no entry does: the
   # neurons are spent per token, but the model keeps the balance its maker chose. Through the gateway on
   # 2026-11-24, gpt-oss-120b and gpt-oss-20b gave 42 and 60 tokens at "low", 135 and 143 by default and 280 and
   # 262 at "high", which is what a level would have changed.
   # ============================================================================
-  # Second source of "gpt-oss-120b-groq", right behind it in "Auto-Flash": the same weights through an allowance
+  # Second source of "gpt-oss-120b-groq", in "Auto-Flash": the same weights through an allowance
   # of their own. LiteLLM's model map gives 128,000 tokens and function calling, which its page repeats
   # (read 2026-11-22), with reasoning at "medium" by default as on Groq. Free status unconfirmed.
   - model_name: gpt-oss-120b-cloudflare
@@ -1550,7 +1532,7 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_tokens: 32768
 
-  # Second source of "gpt-oss-20b-groq", right behind it in "Auto-Flash-Lite", for the same reason. 128,000 tokens
+  # Second source of "gpt-oss-20b-groq", in "Auto-Flash-Lite", for the same reason. 128,000 tokens
   # and function calling in LiteLLM's model map and on its page (read 2026-11-22). Free status unconfirmed.
   - model_name: gpt-oss-20b-cloudflare
     model_info:
@@ -1562,7 +1544,7 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_tokens: 32768
 
-  # Third source of Gemma 4 26B in "Auto-Flash-Lite", right behind the two others ("gemma-4-26b-gemini", then
+  # Third source of Gemma 4 26B in "Auto-Flash-Lite", beside the two others ("gemma-4-26b-gemini" and
   # "gemma-4-26b-free"). 256,000 tokens and function calling in LiteLLM's model map and on its page (read
   # 2026-11-22). Free status unconfirmed.
   - model_name: gemma-4-26b-cloudflare
@@ -1575,9 +1557,9 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_completion_tokens: 32768
 
-  # New to the gateway, and in "Auto-Flash-Lite" only, as the last of its free members: 24,000 tokens of context
+  # New to the gateway, and in "Auto-Flash-Lite" only: 24,000 tokens of context
   # in LiteLLM's model map and on its page (read 2026-11-22), and no reasoning phase to wait for. Epoch AI's capabilities index puts it at 126.2 (read 2026-11-21), under every
-  # member of that cascade that it measures, hence the place. Its context is far under the 128,000 tokens
+  # member of that cascade that it measures. Its context is far under the 128,000 tokens
   # "Auto-Claude-Code" asks, so "Auto-Code" has no place for it either. Free status unconfirmed.
   - model_name: llama-3-3-70b-cloudflare
     model_info:
@@ -1589,12 +1571,10 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_tokens: 8192
 
-  # New to the gateway, and in "Auto-Code" and "Auto-Claude-Code" only, as the last of their free members, ahead of
-  # the paid ones: 131,072 tokens and function calling in LiteLLM's model map and on its page (read
+  # New to the gateway, and in "Auto-Code" and "Auto-Claude-Code" only: 131,072 tokens and function calling in LiteLLM's model map and on its page (read
   # 2026-11-22), which describes it as made for "multi-turn tool calling". Neither Artificial Analysis's
   # index nor Epoch AI's capabilities index nor its coding benchmarks measure it (read 2026-11-21), so
-  # nothing ranks it against the members before it: the end of the free ones is where an unmeasured model
-  # goes. Free status unconfirmed, and tool calls through this endpoint not tried.
+  # no figure ranks it. Free status unconfirmed, and tool calls through this endpoint not tried.
   - model_name: glm-4-7-flash-cloudflare
     model_info:
       access_groups: ["LLM", "Private-Data", "Claude-Code"]
@@ -1700,8 +1680,7 @@ model_list:
   # 2026-11-22). Not among the models the pricing page
   # (developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-22) says need a paid billing
   # method, so free within the account's daily allowance as far as that page tells.
-  # No figure measures it (Artificial Analysis's "Granite 4.0 Micro" is another model), so it sits among
-  # the last free members of "Auto-Flash-Lite".
+  # No figure measures it (Artificial Analysis's "Granite 4.0 Micro" is another model); it is in "Auto-Flash-Lite".
   - model_name: granite-4-0-h-micro-cloudflare
     model_info:
       access_groups: ["LLM", "Private-Data"]
@@ -1719,7 +1698,7 @@ model_list:
   # The page asks the account to accept Meta's licence once, with a request whose prompt is "agree":
   # until then a call fails and the cascade moves on. The licence's use policy withholds the multimodal
   # Llama 3.2 models from an individual domiciled, or a company based, in the European Union, so a caller
-  # there should not accept it. No figure measures it, so it sits among the last free members of "Auto-Flash-Lite".
+  # there should not accept it. No figure measures it; it is in "Auto-Flash-Lite".
   - model_name: llama-3-2-11b-vision-instruct-cloudflare
     model_info:
       access_groups: ["LLM", "Private-Data"]
@@ -1746,8 +1725,7 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_tokens: 32768
 
-  # Mistral 7B Instruct v0.2 with LoRA adapter support, added 2026-11-24 and in "Auto-Flash-Lite" only, among the last
-  # free members, ahead of the smaller "granite-4-0-h-micro-cloudflare": its model page, read 2026-11-24, gives a
+  # Mistral 7B Instruct v0.2 with LoRA adapter support, added 2026-11-24 and in "Auto-Flash-Lite" only: its model page, read 2026-11-24, gives a
   # 15,000-token context, zero data retention and no function calling, and no figure measures this version. A window
   # is no reason to keep a model out of a cascade: the router's pre-call checks skip it, without a call, for a request
   # it does not fit, and the cascade moves on. It has no tools, so "Auto-Claude-Code" and "Auto-Code" have no place
@@ -1767,7 +1745,7 @@ model_list:
   # read 2026-11-22). Not among the models the pricing page
   # (developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-22) says need a paid billing
   # method, so free within the account's daily allowance as far as that page tells.
-  # No figure measures this version, so it sits among the last free members of "Auto-Flash-Lite". Its page says it
+  # No figure measures this version; it is in "Auto-Flash-Lite". Its page says it
   # "adds state-of-the-art vision understanding" (read 2026-11-29), though its record carries no "vision" property.
   - model_name: mistral-small-3-1-24b-instruct-cloudflare
     model_info:
@@ -1783,8 +1761,7 @@ model_list:
   # 2026-11-22). Not among the models the pricing page
   # (developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-22) says need a paid billing
   # method, so free within the account's daily allowance as far as that page tells.
-  # Only Epoch AI's capabilities index scores it, at 118.7 (read 2026-11-22), so it opens the last free
-  # members of "Auto-Flash-Lite" that no time measures; its context is far under what "Auto-Code" and
+  # Only Epoch AI's capabilities index scores it, at 118.7 (read 2026-11-22); its context is far under what "Auto-Code" and
   # "Auto-Claude-Code" ask.
   - model_name: qwen2-5-coder-32b-instruct-cloudflare
     model_info:
@@ -1802,8 +1779,7 @@ model_list:
   # method. It is absent from LiteLLM's model map, and its default reasoning level is Xhigh, which nothing
   # here lowers: Artificial Analysis times that level at 135 s to the first answer token (read 2026-11-22),
   # over the routers' patience, and its output costs more neurons than any other Cloudflare entry. So it
-  # sits right behind its twins in "Auto-Flash" and "Auto-Code", one more fallback for when they fail, where "Auto-Code"'s
-  # order puts it in "Auto-Claude-Code", and out of "Auto-Flash-Lite", whose Groq twin is there for answering
+  # is in "Auto-Flash" and "Auto-Code", one more fallback for when its twins fail, and in "Auto-Claude-Code", and out of "Auto-Flash-Lite", whose Groq twin is there for answering
   # without a thinking phase.
   - model_name: qwen3-8-27b-cloudflare
     model_info:
@@ -1937,12 +1913,10 @@ model_list:
   # output of GLM-4.7-Flash, GLM-4.5-Flash and GLM-4.6V-Flash. All three are routed: a second model on an account
   # whose limit is shared is still a second model, and it answers when the first is refused for a reason of its own.
   # ============================================================================
-  # New to the gateway, and in "Auto-Code" and "Auto-Claude-Code" only, as the last of their free members, ahead of
-  # the paid ones: 200,000 tokens of context, function calling and tool choice in LiteLLM's model map
+  # New to the gateway, and in "Auto-Code" and "Auto-Claude-Code" only: 200,000 tokens of context, function calling and tool choice in LiteLLM's model map
   # (read 2026-11-22, zero price), the 200K context of its page "GLM-4.7" of docs.z.ai, which lists function
   # calling for the family and not per model. Neither Artificial Analysis's index nor Epoch AI's
-  # capabilities index nor its coding benchmarks measure it (read 2026-11-21), so nothing ranks it against
-  # the members before it: the end of the free ones is where an unmeasured model goes. It reasons before it
+  # capabilities index nor its coding benchmarks measure it (read 2026-11-21), so no figure ranks it. It reasons before it
   # answers, which Artificial Analysis timed at about 25 seconds to the first answer token for its
   # reasoning record (read 2026-11-21). Tool calls through this endpoint were not tried.
   - model_name: glm-4-7-flash-zai
@@ -1959,8 +1933,8 @@ model_list:
 
   # Added 2026-11-24, free per the same page: in LiteLLM's model map at 128,000 tokens with function calling (read
   # 2026-11-22), the context "Auto-Claude-Code" asks for at its least. Neither Artificial Analysis nor Epoch AI measures
-  # it (read 2026-11-21), so it follows its sibling at the end of the free members of "Auto-Code" and
-  # "Auto-Claude-Code". Same account and same unpublished limit as the entry above.
+  # it (read 2026-11-21), so it is in "Auto-Code" and
+  # "Auto-Claude-Code", as its sibling is. Same account and same unpublished limit as the entry above.
   - model_name: glm-4-5-flash-zai
     model_info:
       access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
@@ -2015,7 +1989,7 @@ model_list:
   # levels under "opencode.reasoning_options" (read 2026-11-24), and an entry sets one only where
   # "reasoning_effort", the field LiteLLM sends, is among the model's "supported_parameters" too.
   #
-  # Second sources, each right behind its twin, of the OpenRouter entries above for the same ids: that they
+  # Second sources, each a twin, of the OpenRouter entries above for the same ids: that they
   # are the same weights behind both gateways rests on the ids alone. Tried by hand on 2026-11-22 with a tool
   # request each: every entry below answered with a well formed tool call, "ernie-5-5-flash-kilo" four times
   # out of five, the other being a 429 "Provider returned error".
@@ -2114,9 +2088,7 @@ model_list:
   # among its supported parameters. Artificial Analysis gives "Beam 1.0" an intelligence index of 17.7 and 10.8 s
   # to the first answer token (matched by its name, to be checked, read 2026-11-21), and Epoch AI's capabilities
   # index gives it 150.84 (same day): over the floor of "Auto-Flash", under that of "Auto-Pro", where the Nemotron
-  # entries are under it too, and ahead of each of them on both figures. It therefore leads the free entries of
-  # "Auto-Pro" and sits in "Auto-Flash" ahead of "nemotron-super-vl-free", behind "particle-1-free" and
-  # "ernie-5-5-flash-free", which were placed there first. It is not in "Auto-Flash-Lite", whose point is speed and
+  # entries are under it too, and above each of them on both figures. It is in "Auto-Pro" and "Auto-Flash", not in "Auto-Flash-Lite", whose point is speed and
   # which 10.8 s does not serve, nor in "Auto-Code" and "Auto-Claude-Code": Epoch AI scores it on one of the five
   # benchmarks "Auto-Code" is ranked on, too few to place it, and "Auto-Claude-Code" holds keyed providers only.
   - model_name: beam-kilo
@@ -2134,7 +2106,7 @@ model_list:
         Authorization: ""
 
   # Added 2026-11-22, with no figure to place it by: neither Artificial Analysis nor Epoch AI lists it (read
-  # 2026-11-21), so it sits at the end of the free entries of "Auto-Flash" and in no other cascade. The catalogue
+  # 2026-11-21), so it is in "Auto-Flash" and in no other cascade. The catalogue
   # says it is "an open-weight mixture-of-experts model from Recursive, with about 2.5B active parameters out
   # of 40B total", built "for coding agents", and lists a 262,144-token context and "tools" among its
   # supported parameters, "tool_choice" not. It is the ":free" id that the catalogue flags free: the id
@@ -2153,7 +2125,7 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Added 2026-11-22, placed as "flint-kilo" is, behind it. The catalogue describes it as "an anonymous
+  # Added 2026-11-22, in the cascades "flint-kilo" is in. The catalogue describes it as "an anonymous
   # reasoning model in early access" whose "prompts and outputs will be retained by the provider", with a
   # 256,000-token context and "tools" and "tool_choice" among its supported parameters. Nothing says who
   # makes it or for how long it stays, so it can leave the free list without notice.
@@ -2171,7 +2143,7 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Added 2026-11-24, right behind OpenRouter's free router in "Auto-Flash": the catalogue, read that day, flags
+  # Added 2026-11-24, in "Auto-Flash": the catalogue, read that day, flags
   # "kilo-auto/free" free, with a 256,000-token context and "tools" among its supported parameters, and a call
   # without a key answered the same day, by a model of the free list. It picks a model of that list at each request
   # ("Auto Free" rotates through them, per the "Models and providers" page of the Kilo gateway documentation, read
@@ -2191,7 +2163,7 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Added 2026-11-24, behind "kilo-auto-free": OpenRouter's free router through Kilo's gateway, flagged free by the
+  # Added 2026-11-24, a twin of "kilo-auto-free": OpenRouter's free router through Kilo's gateway, flagged free by the
   # catalogue read that day with a 200,000-token context and "tools" among its supported parameters, and answered
   # without a key the same day. It spends Kilo's per-IP pool and not the account counter of OpenRouter's own key, which
   # is what makes it a second quota next to "openrouter-auto-free".
@@ -2218,8 +2190,7 @@ model_list:
   # entry has a pool of its own, and each pool is one for the whole house, being counted per IP address. From a shared
   # cloud address on 2026-11-24, Qwen3.5-397B answered 8 calls out of 8 and gpt-oss-20b answered 429 to every call
   # for minutes; the rate-limit headers of every answer, 200 included, say a limit of 1, so none is read from them.
-  # That makes the section a last resort, behind every free entry of the cascades that hold it
-  # and ahead of the paid ones. The "Confidentiality" lines of the AI Endpoints page say the service is
+  # That makes the section a last resort of the cascades that hold it (the contracts' last resort tier). The "Confidentiality" lines of the AI Endpoints page say the service is
   # "hosted and run in the European Union", that "your data is never used to train our models" and that
   # OVHcloud keeps "only the data required for billing"; that page describes the paid service, and that the
   # anonymous one is held to the same is UNVERIFIED. No entry reads a key, so none belongs to an account.
@@ -2413,7 +2384,7 @@ model_list:
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
-  # The same, "Being retired" with the same end of life, answered a chat call on 2026-11-24; placed in "Auto-Flash" behind
+  # The same, "Being retired" with the same end of life, answered a chat call on 2026-11-24; in "Auto-Flash", beside
   # "qwen3-8-27b-ovh", the model that replaces it. It reads images
   # (the "Vision" tag of the catalogue page, www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, read 2026-11-29).
   - model_name: qwen3-6-27b-ovh
@@ -2625,7 +2596,7 @@ model_list:
   # One account only. The session that wrote this did not read Requesty's terms.
   #
   # Every model the catalogue prices at 0 in and out is routed: the second sources of an OpenRouter ":free"
-  # entry stand right behind their twin, and the others take the places their own figures give them. Whether the
+  # entry are twins of it, and the others carry their own figures. Whether the
   # models are the same weights behind both gateways rests on the names alone. The "Free models" page lists models
   # that neither of the two catalogues read on 2026-11-24 serves (Nemotron 3 Super 120B, Nemotron 3.5 content safety,
   # Laguna, Leanstral and Ling 3.0 tiny); a model that is served and priced 0 is added the day it shows. Tool calls
@@ -2715,17 +2686,16 @@ model_list:
   # No entry sets a level: LiteLLM's "nvidia_nim/" provider does not forward a "reasoning_effort" (its source,
   # read 2026-11-24), so each model thinks at the endpoint's default.
   #
-  # Placed by the same figures as the other entries: Artificial Analysis's index (read 2026-11-21) and, for
+  # Ranked by the same figures as the other entries: Artificial Analysis's index (read 2026-11-21) and, for
   # "Auto-Code" and "Auto-Claude-Code", Epoch AI's coding benchmarks where it has them. The Nemotron and Gemma entries are
-  # further sources of models reached through another key, each right behind its twin. The same day's list also
+  # further sources of models reached through another key. The same day's list also
   # holds models that no cascade takes, called by their own name below: a vision model, a quantum calibration model
   # and a translation model whose cards list no function calling, the safety filters, the embedding models and a CLIP
   # model. Left out, with what adding them takes in the registry of docs/PROVIDERS.md: a video detector, a PII entity extractor
   # and a code completion model, whose endpoints are neither chat nor embeddings.
   # ============================================================================
   # Released on the catalogue 2026-11-04, with a 1,048,576-token context. Artificial Analysis's index gives it
-  # 46.5, second only to Gemini 4 Hydrogen among the members of "Auto-Pro", and Epoch AI's ALE-Bench puts it first of
-  # the members of "Auto-Code" that it scores. Its mean time to the first answer token on Artificial Analysis's probes
+  # 46.5, and Epoch AI's ALE-Bench scores it for "Auto-Code". Its mean time to the first answer token on Artificial Analysis's probes
   # is 155 s, longer than the "stream_timeout" below: at the effort those probes used, the router may give it up
   # before it answers.
   - model_name: kimi-k3-1-pro-nvidia
@@ -2802,8 +2772,8 @@ model_list:
       litellm_credential_name: "nvidia-nim"
 
   # A 65,536-token context, under what "Auto-Claude-Code" requires, and the one record Artificial Analysis has is for a
-  # 4GB build, with neither an index nor a timing: no figure places it, so it closes the free members of
-  # "Auto-Flash-Lite" and is in no other router.
+  # 4GB build, with neither an index nor a timing: no figure measures it, so it is in
+  # "Auto-Flash-Lite" and in no other router.
   - model_name: nemotron-bolt-e4b-nvidia
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -2858,8 +2828,8 @@ model_list:
       litellm_credential_name: "nvidia-nim"
 
   # Poolside's model for agentic coding, with a 262,144-token context. Neither Artificial Analysis nor Epoch AI
-  # lists it (read 2026-11-21), so no figure places it: it closes the free members of "Auto-Code" and "Auto-Claude-Code",
-  # the two routers its purpose fits, and is in no other.
+  # lists it (read 2026-11-21), so no figure measures it: it is in "Auto-Code" and "Auto-Claude-Code",
+  # the two routers its purpose fits, and in no other.
   - model_name: laguna-xs-2-1-nvidia
     model_info:
       access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
@@ -3069,9 +3039,8 @@ model_list:
   # ============================================================================
   # Tencent's Hy4 Flash, as far as its name says. No Artificial Analysis record carries that name (its one
   # Tencent record, "Tencent Hy4", is the model Tencent lists beside this one, not this one), and neither the
-  # capabilities index nor a code benchmark of Epoch AI holds it (both read 2026-11-21), so no figure places it:
-  # it closes the free members of "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite", behind those that have a figure or a twin
-  # and ahead of OVHcloud's, and is in no other router, its tool calls being untried. It REASONS before it answers, so no "max_tokens" is set on it
+  # capabilities index nor a code benchmark of Epoch AI holds it (both read 2026-11-21), so no figure measures it:
+  # it is in "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite" and in no other router, its tool calls being untried. It REASONS before it answers, so no "max_tokens" is set on it
   # and a caller must not cap it low: with 20 the answer was cut, with a finish reason of "length".
   - model_name: hy4-flash-cent-ai
     model_info:
@@ -3112,9 +3081,8 @@ model_list:
   # Alibaba's Qwen3.8 27B, a dense model that reads images, with 262,144 tokens of context and 65,536 of output. It
   # thinks by default on the model's own card, and what AxForge sets was not read, so the level is unknown. Artificial
   # Analysis measures it at several levels (read 2026-11-21): 10 non-reasoning in 5.1 s, 15.7 low, 17.5 medium, 20.1
-  # xhigh in 135.4 s, so on that record it is worth more than its Groq twin, which is called at the non-reasoning level: it stands
-  # ahead of that twin in "Auto-Flash", "Auto-Code" and "Auto-Claude-Code", where the code position estimated from the
-  # index places it between "mistral-large-4-nvidia" and the twin.
+  # xhigh in 135.4 s, so on that record it is worth more than its Groq twin, which is called at the non-reasoning level. It is in
+  # "Auto-Flash", "Auto-Code" and "Auto-Claude-Code".
   - model_name: qwen3-8-27b-axforge
     model_info:
       access_groups: ["LLM", "Private-Data", "Claude-Code"]
@@ -3143,8 +3111,7 @@ model_list:
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
 
-  # Z AI's GLM-5.3-Flash, with 500,000 tokens of context. Its twin through NVIDIA is routed, and this one stands right
-  # behind it, a quota of its own: index 27.8 in 87.3 s (Artificial Analysis, read 2026-11-21), and the model card
+  # Z AI's GLM-5.3-Flash, with 500,000 tokens of context. Its twin through NVIDIA is routed, and this one has a quota of its own: index 27.8 in 87.3 s (Artificial Analysis, read 2026-11-21), and the model card
   # says "reasoning_effort" defaults to "max", which AxForge's own page on the model was not read to change.
   - model_name: glm-5-3-flash-axforge
     model_info:
@@ -3532,14 +3499,13 @@ model_list:
   #
   # The credit is ONE pool for every entry below, and small: once it is spent each of them answers 402, and the
   # cascade moves on to the next member, a refusal that costs a fraction of a second apiece. The entries are therefore
-  # placed by their figures among the other free members, and none is put ahead of them for being a second pool.
+  # ranked by their figures with the other free members, and none is favoured for being a second pool.
   # Each is a chat model on the models page filtered to the free tier ("vercel.com/ai-gateway/models?freeTier=true",
   # read that day) that a figure places: an Artificial Analysis index, or Epoch AI's capabilities index where that has
   # none, which the contracts of the routers give with their day. They are in "Auto-Pro", "Auto-Flash" and
   # "Auto-Flash-Lite", and in neither "Auto-Code" nor "Auto-Claude-Code": tool calls through the gateway are untried,
   # and an agent would spend the credit in no time. Every chat model of the free tier that the catalogue lists is
-  # here: placed by its figure where one applies, and at the tail of the free members of "Auto-Flash" and of
-  # "Auto-Flash-Lite", behind the members that have one, where none does or the level of the one there is was never
+  # here, each carrying its figure where one applies and none where there is none or the level of the one there is was never
   # verified (the records of Muse Ember and Mistral Small, say, which are at levels the catalogue does not say it
   # calls). A model another provider serves, a "-fast" tier, a snapshot or a specialised model is no reason to leave
   # one out of the list: more free quota and more choice is the point, and a person decides from the whole list. A
@@ -3564,7 +3530,7 @@ model_list:
       litellm_credential_name: "vercel-ai-gateway"
 
   # The best figure of the models here: Artificial Analysis index 30.6, 43.2 s to the first answer token (read
-  # 2026-11-21), so right behind Gemini 3.8 Flash in "Auto-Pro" and behind its low level in "Auto-Flash".
+  # 2026-11-21), read as the best of the models here.
   - model_name: inkling-2-small-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -3711,8 +3677,8 @@ model_list:
       model: vercel_ai_gateway/alibaba/qwen3.5-flash
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Capabilities index 8.7, estimated, which its twin "qwen3-6-35b-ovh" has no figure for: it is placed by that figure
-  # and not behind the twin, among the members of the same range.
+  # Capabilities index 8.7, estimated, which its twin "qwen3-6-35b-ovh" has no figure for: it is ranked by that figure
+  # and not as a twin.
   - model_name: qwen3-6-35b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -3804,8 +3770,7 @@ model_list:
       model: vercel_ai_gateway/google/gemini-2.5-flash
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "gpt-oss-120b-groq" and its twins, through a pool of its own, right behind the last of the keyed
-  # ones. Index 3.8 (read 2026-11-21).
+  # The model of "gpt-oss-120b-groq" and its twins, through a pool of its own. Index 3.8 (read 2026-11-21).
   - model_name: gpt-oss-120b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -3816,7 +3781,7 @@ model_list:
       model: vercel_ai_gateway/openai/gpt-oss-120b
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "gpt-oss-20b-groq" and its twins, right behind the Cloudflare one in "Auto-Flash-Lite".
+  # The model of "gpt-oss-20b-groq" and its twins, in "Auto-Flash-Lite".
   - model_name: gpt-oss-20b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -3827,8 +3792,7 @@ model_list:
       model: vercel_ai_gateway/openai/gpt-oss-20b
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "gemini-2-5-flash-lite", through the free credit and not the 20 requests a day of Google's own, right
-  # behind it in "Auto-Flash-Lite".
+  # The model of "gemini-2-5-flash-lite", through the free credit and not the 20 requests a day of Google's own, in "Auto-Flash-Lite".
   - model_name: gemini-2-5-flash-lite-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -3839,7 +3803,7 @@ model_list:
       model: vercel_ai_gateway/google/gemini-2.5-flash-lite
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "gemma-4-26b-gemini" and its twins, right behind the OpenRouter one in "Auto-Flash-Lite".
+  # The model of "gemma-4-26b-gemini" and its twins, in "Auto-Flash-Lite".
   - model_name: gemma-4-26b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -3850,7 +3814,7 @@ model_list:
       model: vercel_ai_gateway/google/gemma-4-26b-a4b-it
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "nemotron-ultra-free" and its twins, behind the last keyed one and ahead of Kilo's, in "Auto-Pro".
+  # The model of "nemotron-ultra-free" and its twins, in "Auto-Pro".
   - model_name: nemotron-ultra-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -3861,7 +3825,7 @@ model_list:
       model: vercel_ai_gateway/nvidia/nemotron-3-ultra-550b-a55b
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "nemotron-super-vl-free" and its twins, behind the last keyed one and ahead of Kilo's, in "Auto-Pro"
+  # The model of "nemotron-super-vl-free" and its twins, in "Auto-Pro"
   # and "Auto-Flash".
   - model_name: nemotron-super-vl-vercel
     model_info:
@@ -3885,7 +3849,7 @@ model_list:
       model: vercel_ai_gateway/nvidia/nemotron-3.5-lightning-free
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "minimax-m3-1-flash-nvidia", through the free credit of a second provider, right behind it. Same
+  # The model of "minimax-m3-1-flash-nvidia", through the free credit of a second provider. Same
   # figure, index 29.1.
   - model_name: minimax-m3-1-flash-vercel
     model_info:
@@ -3897,7 +3861,7 @@ model_list:
       model: vercel_ai_gateway/minimax/minimax-m3.1-flash
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "llama-4-scout-17b-16e-instruct-cloudflare", right behind it in "Auto-Flash-Lite": no index, and a
+  # The model of "llama-4-scout-17b-16e-instruct-cloudflare", in "Auto-Flash-Lite": no index, and a
   # time of 1.1 s.
   - model_name: llama-4-scout-vercel
     model_info:
@@ -3909,7 +3873,7 @@ model_list:
       model: vercel_ai_gateway/meta/llama-4-scout
       litellm_credential_name: "vercel-ai-gateway"
 
-  # The model of "llama-3-3-70b-cloudflare", right behind it in "Auto-Flash-Lite": no index, and a time of 2.3 s.
+  # The model of "llama-3-3-70b-cloudflare", in "Auto-Flash-Lite": no index, and a time of 2.3 s.
   - model_name: llama-3-3-70b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5144,8 +5108,7 @@ model_list:
   # drift-ignore: anthropic/claude-opus-4-5-20251101 -- deprecated on 2026-11-23 and to be retired on 2027-01-22 per "platform.claude.com/docs/en/about-claude/model-deprecations" (read 2026-11-25), and a deprecated model is closed to new adopters per the Models API reference ("platform.claude.com/docs/en/api/models/list", read the same day); Claude Opus 5.5, routed below, is the replacement Anthropic names
   # drift-ignore: anthropic/claude-sonnet-4-5-20250929 -- deprecated on 2026-09-30 and to be retired on 2026-11-30 per "platform.claude.com/docs/en/about-claude/model-deprecations" (read 2026-11-25), and closed to new adopters per the Models API reference; Claude Sonnet 5.5, routed below, is the replacement Anthropic names
   # Claude Fable 5.2, Anthropic's model for demanding reasoning and long agentic work, thinking always on and at its
-  # "high" effort by default: Epoch AI's capabilities index 173.4 (read 2026-11-25), the highest of these, so it heads
-  # "Auto-Paid". 8 USD a million tokens in, 40 out (pricing page, read the same day), and 0.20 for a cache read.
+  # "high" effort by default: Epoch AI's capabilities index 173.4 (read 2026-11-25), the highest of these. 8 USD a million tokens in, 40 out (pricing page, read the same day), and 0.20 for a cache read.
   - model_name: claude-fable-5-2-anthropic
     model_info:
       access_groups: ["LLM", "Private-Data"]
@@ -5663,8 +5626,8 @@ model_list:
   #     api_key: "omniroute-no-key-needed"
 
   # Cloudflare's AI Playground ("cfp/"), anonymous: OmniRoute drives the playground with no account, a second way to
-  # reach models the keyed Cloudflare entries above serve through the account's own allowance. Each entry below sits
-  # right behind its keyed twin in the cascades that twin is in, and is rendered whatever keys are given, as Kilo
+  # reach models the keyed Cloudflare entries above serve through the account's own allowance. Each entry below is
+  # in the cascades its keyed twin is in, and is rendered whatever keys are given, as Kilo
   # Gateway's are: it reads no key and belongs to no account. No limit of the playground was read. The window of each
   # is the one its model page gives at "developers.cloudflare.com/workers-ai/models/<model>/" (read 2026-11-24),
   # assumed to be what the playground serves and not measured, and none was called for real from here. OmniRoute lists
@@ -5675,7 +5638,7 @@ model_list:
   # 120B, Qwen3 30B A3B, QwQ 32B and GLM 5.2.
 
   # gpt-oss 120B, 128,000 tokens of context and function calling (its model page, read 2026-11-24). In "Auto-Flash",
-  # right behind "gpt-oss-120b-cloudflare".
+  # a twin of "gpt-oss-120b-cloudflare".
   - model_name: omniroute-cfp-gpt-oss-120b
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5688,7 +5651,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # gpt-oss 20B, 128,000 tokens of context and function calling (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", right behind "gpt-oss-20b-cloudflare".
+  # "Auto-Flash-Lite", a twin of its Cloudflare model.
   - model_name: omniroute-cfp-gpt-oss-20b
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5701,7 +5664,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # Gemma 4 26B, 256,000 tokens of context, function calling and vision (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", right behind "gemma-4-26b-cloudflare".
+  # "Auto-Flash-Lite", a twin of its Cloudflare model.
   - model_name: omniroute-cfp-gemma-4-26b
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5714,7 +5677,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # Llama 3.3 70B, 24,000 tokens of context and function calling (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", right behind "llama-3-3-70b-cloudflare".
+  # "Auto-Flash-Lite", a twin of its Cloudflare model.
   - model_name: omniroute-cfp-llama-3-3-70b
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5727,7 +5690,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # Llama 4 Scout, 131,000 tokens of context, function calling and vision (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", right behind "llama-4-scout-17b-16e-instruct-cloudflare".
+  # "Auto-Flash-Lite", a twin of its Cloudflare model.
   - model_name: omniroute-cfp-llama-4-scout
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5740,7 +5703,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # Qwen2.5 Coder 32B, 32,768 tokens of context and no function calling listed (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", right behind "qwen2-5-coder-32b-instruct-cloudflare".
+  # "Auto-Flash-Lite", a twin of its Cloudflare model.
   - model_name: omniroute-cfp-qwen2-5-coder-32b
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5753,7 +5716,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # SEA-LION v4, 128,000 tokens of context and no function calling listed (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", right behind "gemma-sea-lion-v4-27b-it-cloudflare".
+  # "Auto-Flash-Lite", a twin of its Cloudflare model.
   - model_name: omniroute-cfp-gemma-sea-lion-v4-27b
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5766,7 +5729,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # Mistral Small 3.1 24B, 128,000 tokens of context and function calling (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", right behind "mistral-small-3-1-24b-instruct-cloudflare".
+  # "Auto-Flash-Lite", a twin of its Cloudflare model.
   - model_name: omniroute-cfp-mistral-small-3-1-24b
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5778,7 +5741,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # Granite 4.0 H Micro, 131,000 tokens of context and function calling (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", right behind "granite-4-0-h-micro-cloudflare".
+  # "Auto-Flash-Lite", a twin of its Cloudflare model.
   - model_name: omniroute-cfp-granite-4-0-h-micro
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5791,7 +5754,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # GLM 4.7 Flash, 131,072 tokens of context and function calling (its model page, read 2026-11-24). In "Auto-Code",
-  # and not "Auto-Claude-Code", which is reserved for keyed providers, right behind its keyed twins
+  # and not "Auto-Claude-Code", which is reserved for keyed providers, a twin of its keyed twins
   # "glm-4-7-flash-cloudflare" and "glm-4-7-flash-zai".
   - model_name: omniroute-cfp-glm-4-7-flash
     model_info:
@@ -7178,39 +7141,25 @@ router_settings:
   # more than once. "check_compose_template.py" holds every rendering to it, and the other checks read a router's order
   # as its alias's target followed by its rendered cascade.
   fallbacks:
-    # Ordering rule inside every cascade below: rank by capability first, most capable to least --
-    # general-intelligence leaderboards (LMArena, Artificial Analysis) for "Auto-Pro"/"Auto-Flash"/"Auto-Flash-Lite",
-    # coding-specific leaderboards (SWE-bench Pro, Aider polyglot, LiveCodeBench) for "Auto-Code" and
-    # "Auto-Claude-Code" -- with speed only a secondary tie-breaker and cost barely entering the comparison
-    # at all, since almost every entry here is free. A model's ELIGIBILITY for a cascade is a separate
-    # question from its rank inside it: it must first fit that cascade's own latency/purpose profile
-    # (Auto-Flash-Lite is for simple, short asks, Auto-Pro is for unbounded reasoning, Auto-Claude-Code
-    # additionally requires confirmed structured tool/function-calling support) before its capability
-    # earns it a slot there -- a slow-but-brilliant model that "Auto-Pro" would take never belongs in "Auto-Flash-Lite" no matter
-    # how far ahead it would rank there on intelligence alone.
-    #
-    # "gemini-3-8-flash" is the clearest case of the rule in practice: per Artificial Analysis'
-    # Intelligence Index (measured 2026-09-13) it sat marginally ahead of Gemini 3.1 Pro despite the
-    # "flash" name, so it ranks in the "Auto-Pro" cascade below, not just the "Auto-Flash" one -- and Gemini 3.1 Pro
-    # has since left that cascade altogether, having no free tier (see its model_list comment). Inside
-    # "Auto-Code", the ranking criterion switches to coding benchmarks specifically, which is what put
-    # OpenRouter's free GLM 5.2 (SWE-bench Pro 62.1%) at the head of that cascade until its ":free"
-    # tier was dropped (#111). Its name stayed there after #111 commented the entry out, pointing at a
-    # group that no longer existed; "check_LiteLLM_account_isolation.py" now refuses a fallback to an
-    # undeclared name (its rule 5).
+    # Ordering rule inside every cascade below: COMPUTED by "generate_cascade_order.py", from the contracts of the router
+    # (".github/LiteLLM_router_contracts.yaml"), their placements and the figures of "docs/catalog_scores.json", and refused
+    # by the CI where it is not what that script writes. Capability first, most capable to least -- the intelligence
+    # index for "Auto-Pro" and "Auto-Flash", what a member is worth for its time for "Auto-Flash-Lite", the code position
+    # for "Auto-Code" and "Auto-Claude-Code" -- with speed only a secondary tie-breaker and cost barely entering the
+    # comparison at all, since almost every entry here is free; the members under the router's floor, then those no figure
+    # places, then the virtual routes close it. A model's ELIGIBILITY for a cascade is a separate question from its rank
+    # inside it: it must first fit that cascade's own purpose profile (Auto-Flash-Lite is for simple, short asks,
+    # Auto-Claude-Code additionally requires confirmed structured tool/function-calling support) before its capability
+    # earns it a slot there. A member a person wants somewhere no figure puts it is a placement of the contracts, which
+    # the script never overrides.
     #
     # No paid entry is in these routers: Mistral and DeepSeek direct, which have no free access, are commented out
     # above, and Anthropic's models, paid from a credit, are in "Auto-Paid" alone.
 
     # 1. PRO -- pure reasoning, multi-step logic, architecture.
-    # Requesty's two Nemotron entries sit right behind their OpenRouter twins.
-    # Priority: Google -> OpenRouter heavy -> OmniRoute. NVIDIA's entries sit among the Google ones by their index, except its three
-    # Nemotron entries, each right behind the last of its keyed twins. Kilo's entries sit behind their keyed
-    # twins, ahead of the paid ones; "beam-kilo" has no twin and is ahead of the Nemotron entries, for the
-    # reason given with it. "hy4-flash-cent-ai", which no figure places, closes the free members, behind Kilo's
-    # and ahead of OVHcloud's three heaviest entries, which close the free ones, ahead of the paid ones.
-    # Vercel AI Gateway's entries that reach the floor sit by their figures behind "gemini-3-8-flash" and the first
-    # NVIDIA ones, ahead of Kilo's; its two Nemotron entries sit right behind their NVIDIA twins, ahead of Kilo's.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
 {% if head['pro'] %}
 {% filter replace('    - Auto-Pro:\n        - ' ~ head['pro'] ~ '\n', '    - Auto-Pro: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Pro:
@@ -7219,6 +7168,7 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - kimi-k3-1-pro-nvidia
+        - step-5-preview-nvidia
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-8-flash
@@ -7227,30 +7177,34 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-small-vercel
 {% endif %}
-{% if has.Requesty %}
-{% endif %}
+        - deepseek-v4-1-flash-ovh
 {% if has.NVIDIA %}
-        - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - ling-3-1-flash-1019-vercel
+        - mimo-v2-6-flash-vercel
+{% endif %}
+{% if has.AxForge %}
+        - mimo-v2-6-flash-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - mistral-large-4-nvidia
         - glm-5-3-flash-nvidia
 {% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - ling-3-1-flash-1019-vercel
         - muse-spark-open-vercel
-        - mimo-v2-6-flash-vercel
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
-{% endif %}
-{% if has.AxForge %}
-        - mimo-v2-6-flash-axforge
-        - glm-5-3-flash-axforge
-        - qwen3-8-flash-next-axforge
 {% endif %}
         - beam-kilo
 {% if has.OpenRouter %}
@@ -7267,16 +7221,6 @@ router_settings:
 {% endif %}
         - nemotron-ultra-kilo
 {% if has.OpenRouter %}
-        - nemotron-reasoning-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-reasoning-requesty
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-reasoning-nvidia
-{% endif %}
-        - nemotron-reasoning-kilo
-{% if has.OpenRouter %}
         - nemotron-super-vl-free
 {% endif %}
 {% if has.NVIDIA %}
@@ -7286,35 +7230,29 @@ router_settings:
         - nemotron-super-vl-vercel
 {% endif %}
         - nemotron-super-vl-kilo
+        - gpt-oss-120b-ovh
+{% if has.OpenRouter %}
+        - nemotron-reasoning-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-reasoning-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-reasoning-nvidia
+{% endif %}
+        - nemotron-reasoning-kilo
 {% if has.Cent_AI %}
         - hy4-flash-cent-ai
 {% endif %}
-        - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
-        - gpt-oss-120b-ovh
         - omniroute-free-reasoning
 {% endfilter %}
 {% endif %}
 
     # 2. FLASH -- balanced daily driver.
-    # Priority: Google Flash (1M) -> LPU (Groq) -> OpenRouter -> OmniRoute. Entries sit with their
-    # twin rather than with their provider: "gemma-4-31b-gemini" (Google) right ahead of
-    # "gemma-4-31b-free" -- the same model through a second quota, ranked where the model ranks, and
-    # the OpenRouter one second because its quota is the daily count all ":free" entries share. NVIDIA's
-    # "nemotron-super-vl-nvidia" sits behind its OpenRouter twin, and its other entries among the Google ones by
-    # their index.
-    # "compound-groq" dropped by #169: decommissioned by Groq 2026-09-21, with no replacement.
-    # Requesty's "gemma-4-31b-requesty" sits right behind its OpenRouter twin, a pool of its own.
-    # Kilo's entries sit behind their keyed twins, ahead of the paid ones. The two of its own with no
-    # figure, "flint-kilo" and "glyph-cluster-kilo", end the free entries, ahead of
-    # OpenRouter's free router, which has no record either and closes the free ones. "hy4-flash-cent-ai", which no figure places, follows
-    # that router. OVHcloud's entries follow it, behind the last free member and ahead of the paid ones, heaviest
-    # first.
-    # Cloudflare's "gpt-oss-120b-cloudflare" sits right behind its Groq twin, the same model through an
-    # allowance of its own, and "omniroute-cfp-gpt-oss-120b", the same model through Cloudflare's anonymous AI
-    # Playground, right behind that. Vercel AI Gateway's entries sit by their figures among the keyed free members, and
-    # "gpt-oss-120b-vercel" and "nemotron-super-vl-vercel" behind their twins; the ones below "gemma-4-31b-requesty" are in
-    # the range of its figures and ahead of the entries that no figure places.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
 {% if head['flash'] %}
 {% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash:
@@ -7323,6 +7261,7 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - kimi-k3-1-pro-nvidia
+        - step-5-preview-nvidia
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-8-flash
@@ -7331,28 +7270,32 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-small-vercel
 {% endif %}
-{% if has.Requesty %}
-{% endif %}
+        - deepseek-v4-1-flash-ovh
 {% if has.NVIDIA %}
-        - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
 {% endif %}
-{% if has.NVIDIA %}
-        - mistral-large-4-nvidia
-        - glm-5-3-flash-nvidia
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - ling-3-1-flash-1019-vercel
-        - muse-spark-open-vercel
         - mimo-v2-6-flash-vercel
 {% endif %}
 {% if has.AxForge %}
         - mimo-v2-6-flash-axforge
+{% endif %}
+{% if has.NVIDIA %}
+        - mistral-large-4-nvidia
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
         - glm-5-3-flash-axforge
-        - qwen3-8-flash-next-axforge
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - muse-spark-open-vercel
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
@@ -7360,12 +7303,34 @@ router_settings:
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
 {% endif %}
+{% endif %}
+{% if has.Cloudflare %}
+        - qwen3-8-27b-cloudflare
+{% endif %}
+{% if has.Gemini %}
         - gemini-3-flash-preview
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
+{% endif %}
+        - qwen3-8-27b-ovh
+        - beam-kilo
 {% if has.Vercel_AI_Gateway %}
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
         - gpt-5-1-thinking-fast-vercel
+{% endif %}
+{% if has.OpenRouter %}
+        - nemotron-super-vl-free
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-super-vl-nvidia
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-super-vl-vercel
+{% endif %}
+{% endif %}
+        - nemotron-super-vl-kilo
+{% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - inkling-vercel
         - o3-pro-vercel
@@ -7377,10 +7342,27 @@ router_settings:
         - deepseek-v3-2-thinking-vercel
         - gpt-5-mini-vercel
         - gpt-5-mini-fast-vercel
+{% endif %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - o4-mini-vercel
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
+{% if has.Gemini %}
+        - gemma-4-31b-gemini
+{% endif %}
+{% if has.OpenRouter %}
+        - gemma-4-31b-free
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - qwen3-6-35b-vercel
+        - qwen3-5-flash-vercel
+        - glm-4-7-vercel
+        - mistral-medium-3-5-vercel
+{% endif %}
+{% if has.Requesty %}
+        - gemma-4-31b-requesty
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-120b-groq
@@ -7392,72 +7374,33 @@ router_settings:
         - gpt-oss-120b-vercel
 {% endif %}
         - omniroute-cfp-gpt-oss-120b
-{% if has.Gemini %}
-{% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
-{% endif %}
-{% if has.Gemini %}
-        - gemma-4-31b-gemini
-{% endif %}
-{% if has.OpenRouter %}
-        - gemma-4-31b-free
-{% endif %}
-{% if has.Requesty %}
-        - gemma-4-31b-requesty
-{% endif %}
-{% if has.NVIDIA %}
-{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - qwen3-6-35b-vercel
-        - qwen3-5-flash-vercel
-        - glm-4-7-vercel
         - kimi-k2-vercel
         - deepseek-v3-1-vercel
         - gemini-2-5-flash-vercel
-        - mistral-medium-3-5-vercel
-        - gpt-5-nano-vercel
 {% endif %}
-{% if has.OpenRouter %}
+        - gpt-oss-120b-ovh
+{% if has.Vercel_AI_Gateway %}
+        - gpt-5-nano-vercel
+        - qwen-3-14b-vercel
+        - qwen-3-30b-vercel
+        - qwen-3-32b-vercel
+        - llama-3-1-8b-vercel
+        - mistral-nemo-vercel
 {% endif %}
 {% if has.OpenRouter %}
         - ernie-5-5-flash-free
 {% endif %}
         - ernie-5-5-flash-kilo
-        - beam-kilo
-{% if has.OpenRouter %}
-        - nemotron-super-vl-free
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-super-vl-nvidia
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-super-vl-vercel
-{% endif %}
-{% endif %}
-{% if has.Requesty %}
-{% endif %}
-        - nemotron-super-vl-kilo
 {% if has.OpenRouter %}
         - flint-free
 {% endif %}
         - flint-kilo
         - glyph-cluster-kilo
-{% if has.OpenRouter %}
-{% endif %}
-{% if has.OpenRouter %}
-        - openrouter-auto-free
-{% endif %}
-        - kilo-auto-free
-        - kilo-openrouter-free
-{% if has.OpenRouter %}
-{% endif %}
 {% if has.Cent_AI %}
         - hy4-flash-cent-ai
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - qwen-3-14b-vercel
-        - qwen-3-30b-vercel
-        - qwen-3-32b-vercel
         - qwen3-coder-30b-a3b-vercel
         - qwen3-vl-instruct-vercel
         - qwen3-7-flash-vercel
@@ -7469,13 +7412,11 @@ router_settings:
         - ling-3-0-flash-vl-vercel
         - lfm2-5-24b-a2b-vercel
         - longcat-2-5-vercel
-        - llama-3-1-8b-vercel
         - muse-ember-vercel
         - codestral-vercel
         - ministral-14b-vercel
         - ministral-3b-vercel
         - ministral-8b-vercel
-        - mistral-nemo-vercel
         - nemotron-3-super-120b-a12b-vercel
         - nemotron-nano-12b-v2-vl-vercel
         - nemotron-nano-9b-v2-vercel
@@ -7488,55 +7429,38 @@ router_settings:
         - glm-5v-turbo-vercel
         - mistral-small-vercel
 {% endif %}
-        - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
-        - gpt-oss-120b-ovh
         - llama-3-3-70b-ovh
-        - qwen3-8-27b-ovh
         - qwen3-6-27b-ovh
-{% if has.Cloudflare %}
-        - qwen3-8-27b-cloudflare
-{% endif %}
         - qwen3-6-35b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
+{% if has.OpenRouter %}
+        - openrouter-auto-free
+{% endif %}
+        - kilo-auto-free
+        - kilo-openrouter-free
         - omniroute-free-auto
 {% endfilter %}
 {% endif %}
 
-    # 3. FLASH-LITE -- simple, short asks: the time to the first answer token is its measure, and between
-    # two models that answer about as fast the smarter one goes first. A member is worth its intelligence
-    # index less 3 points for each second of that time (Artificial Analysis, read 2026-11-21), the members
-    # with a time and no index follow by shortest time, those with no time and the ones the figures do not
-    # place (a level nobody verified, no record) follow in their old order, and the entries that draw on the
-    # quota of a member of "Auto-Pro" or "Auto-Flash" come last, so as not to eat it: "gemini-3-8-flash-low" and
-    # "gemini-4-hydrogen-low" are the same Google models as those routers' heads, with 20 requests a day each
-    # against 500 for a Flash-Lite, and "qwen3-8-27b-groq" and "hy4-flash-cent-ai" are the entries of "Auto-Flash" itself. The keyless
-    # "omniroute-free-fast", OmniRoute's latency-first route, closes the cascade of the keyed members. Where a twin exists, the OpenRouter entry stands ahead of the
-    # entries of Requesty, of NVIDIA and of Kilo, in that order, and the Cloudflare twins
-    # ("gpt-oss-20b-cloudflare", "gemma-4-26b-cloudflare") sit right behind the last slot of theirs. Each entry of
-    # Cloudflare's anonymous AI Playground ("omniroute-cfp-*"), the same model as a Cloudflare one with no account,
-    # sits right behind its Cloudflare twin and takes its place. NVIDIA's two
-    # Gemma 3 entries are placed by the time Artificial Analysis gives them, "nemotron-bolt-e4b-nvidia", which has no
-    # figure, closes the free members that have a quota of their own but OVHcloud's, and "llama-3-3-70b-cloudflare",
-    # which no index of Artificial Analysis measures, is placed by its time, as is
-    # "llama-4-scout-17b-16e-instruct-cloudflare". The Cloudflare entries no figure measures follow
-    # "gemma-4-26b-cloudflare", "qwen2-5-coder-32b-instruct-cloudflare" first since Epoch AI alone scores it,
-    # the others by size. OVHcloud's entries close them.
-    # Vercel AI Gateway's entries here are the twins of members of this router, each right behind its own, and no model
-    # that "Auto-Pro" or "Auto-Flash" holds, whose quota it would eat.
-    # "docs/ROUTING.md" gives each member's figures and the reason of its place.
+    # 3. FLASH-LITE -- simple, short asks: the time to the first answer token is its measure, and between two models that answer about as fast the smarter one goes first.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
 {% if head['flash-lite'] %}
 {% filter replace('    - Auto-Flash-Lite:\n        - ' ~ head['flash-lite'] ~ '\n', '    - Auto-Flash-Lite: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-Lite:
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
-        - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
         - lfm-3-1-7b-free
 {% endif %}
         - lfm-3-1-7b-kilo
+{% if has.Gemini %}
+        - gemini-3-1-flash-lite
+{% endif %}
 {% if has.OpenRouter %}
         - nemotron-lightning-free
 {% endif %}
@@ -7551,10 +7475,8 @@ router_settings:
 {% endif %}
         - nemotron-lightning-kilo
 {% if has.Vercel_AI_Gateway %}
-        - gemini-2-5-flash-lite-vercel
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
+        - qwen3-next-80b-a3b-instruct-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
@@ -7562,26 +7484,17 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - llama-4-scout-vercel
 {% endif %}
+        - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
         - llama-4-maverick-vercel
         - nova-micro-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
         - qwen3-coder-next-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
 {% endif %}
-        - omniroute-cfp-llama-4-scout
 {% if has.NVIDIA %}
         - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4o-mini-fast-vercel
-        - gpt-4o-mini-vercel
         - nova-lite-vercel
-        - gpt-4o-fast-vercel
-        - gpt-4o-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -7590,22 +7503,42 @@ router_settings:
         - llama-3-3-70b-vercel
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
+{% if has.Vercel_AI_Gateway %}
+        - gpt-4o-fast-vercel
+        - gpt-4o-vercel
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
+{% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - nova-pro-vercel
+        - gpt-4o-mini-fast-vercel
+        - gpt-4o-mini-vercel
         - mistral-large-3-vercel
+        - nova-pro-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
         - command-a-vercel
         - ling-3-0-flash-vercel
+        - deepseek-r1-vercel
         - gpt-5-1-codex-vercel
         - gpt-5-1-codex-mini-vercel
+        - minimax-m2-5-vercel
         - glm-4-5-air-vercel
-        - deepseek-r1-vercel
         - step-3-7-flash-vercel
         - minimax-m2-7-vercel
-        - minimax-m2-5-vercel
         - hy3-vercel
+{% endif %}
+{% if has.Gemini %}
+        - gemini-4-hydrogen-low
+        - gemini-3-8-flash-low
+{% endif %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gemini-2-5-flash-lite-vercel
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-20b-groq
@@ -7647,47 +7580,56 @@ router_settings:
 {% if has.NVIDIA %}
         - nemotron-bolt-e4b-nvidia
 {% endif %}
-{% if has.Requesty %}
-{% endif %}
         - gpt-oss-20b-ovh
         - gemma-4-26b-ovh
         - nemotron3-nano-30b-ovh
         - qwen3-5-9b-ovh
         - olala-mini-ovh
 {% if has.Gemini %}
-        - gemini-3-8-flash-low
         - gemini-3-7-flash
-        - gemini-4-hydrogen-low
-{% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
 {% endif %}
 {% if has.Cent_AI %}
         - hy4-flash-cent-ai
 {% endif %}
-        - omniroute-free-fast
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
+        - omniroute-free-fast
 {% endfilter %}
 {% endif %}
 
-    # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models.
-    # Ranked by coding-specific benchmarks (SWE-bench Pro, Aider polyglot, LiveCodeBench) rather than
-    # general intelligence -- measured 2026-09-13, sources in the model_list comments above.
-    # Priority: free models by coding figures -> OmniRoute. NVIDIA's entries follow Gemini 3.8 Flash, where the
-    # figures read 2026-11-21 put them, and "laguna-xs-2-1-nvidia", which no figure places, closes its free
-    # members. "glm-4-7-flash-cloudflare" and "glm-4-7-flash-zai" close the free members, behind it and ahead
-    # of the paid ones: none of the figures this ranking reads measures them, and "omniroute-cfp-glm-4-7-flash", the
-    # same model through Cloudflare's anonymous AI Playground, sits behind both, the keyless entry after the keyed ones. OVHcloud's entries follow, heaviest
-    # first and with Laguna last, ahead of the paid ones.
+    # 4. CODE -- refactoring, Ansible playbooks, Bash/Python scripts. Excludes FIM (raw token) models. Ranked by coding position,
+    # the median over Epoch AI's code benchmarks, rather than by general intelligence.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
 {% if head['code'] %}
 {% filter replace('    - Auto-Code:\n        - ' ~ head['code'] ~ '\n', '    - Auto-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
+{% endif %}
+{% if has.NVIDIA %}
+        - kimi-k3-1-pro-nvidia
+{% endif %}
+{% if has.Gemini %}
         - gemini-3-8-flash
         - gemini-3-7-flash
+{% endif %}
+{% if has.NVIDIA %}
+        - step-5-preview-nvidia
+{% endif %}
+        - deepseek-v4-1-flash-ovh
+{% if has.NVIDIA %}
+        - minimax-m3-1-flash-nvidia
+        - mistral-large-4-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
+{% endif %}
+        - qwen3-8-27b-ovh
+{% if has.Cloudflare %}
+        - qwen3-8-27b-cloudflare
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -7695,25 +7637,13 @@ router_settings:
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
 {% endif %}
-{% if has.NVIDIA %}
-        - kimi-k3-1-pro-nvidia
-        - step-5-preview-nvidia
-        - minimax-m3-1-flash-nvidia
-        - mistral-large-4-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
+{% if has.Gemini %}
+        - gemini-3-6-flash
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
 {% endif %}
-{% if has.Gemini %}
-        - gemini-3-6-flash
-{% endif %}
-{% if has.NVIDIA %}
-{% endif %}
-{% if has.Gemini %}
-{% endif %}
+        - gpt-oss-120b-ovh
 {% if has.NVIDIA %}
         - laguna-xs-2-1-nvidia
 {% endif %}
@@ -7727,17 +7657,9 @@ router_settings:
 {% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
-        - deepseek-v4-1-flash-ovh
         - qwen3-5-397b-ovh
-        - gpt-oss-120b-ovh
-        - qwen3-8-27b-ovh
-{% if has.Cloudflare %}
-        - qwen3-8-27b-cloudflare
-{% endif %}
         - qwen3-6-35b-ovh
         - laguna-xs-2-1-ovh
-{% if has.OpenRouter %}
-{% endif %}
         - omniroute-free-code
 {% endfilter %}
 {% endif %}
@@ -7757,17 +7679,15 @@ router_settings:
     - Auto-Claude-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
+{% endif %}
+{% if has.NVIDIA %}
+        - kimi-k3-1-pro-nvidia
+{% endif %}
+{% if has.Gemini %}
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
 {% if has.NVIDIA %}
-        - glm-5-3-flash-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
-{% endif %}
-{% if has.NVIDIA %}
-        - kimi-k3-1-pro-nvidia
         - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
@@ -7775,15 +7695,20 @@ router_settings:
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
 {% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
+{% if has.Cloudflare %}
+        - qwen3-8-27b-cloudflare
+{% endif %}
+{% if has.NVIDIA %}
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
 {% endif %}
-{% if has.NVIDIA %}
-{% endif %}
-{% if has.Gemini %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
 {% endif %}
 {% if has.NVIDIA %}
         - laguna-xs-2-1-nvidia
@@ -7793,22 +7718,15 @@ router_settings:
 {% endif %}
 {% if has.Zai %}
         - glm-4-7-flash-zai
-{% endif %}
-{% if has.Zai %}
         - glm-4-5-flash-zai
-{% endif %}
-{% if has.Cloudflare %}
-        - qwen3-8-27b-cloudflare
 {% endif %}
 {% endfilter %}
 {% endif %}
 
     # 6. STT -- speech to text, for "/audio/transcriptions". Not ranked by a script and held to no
-    # contract: its order is set by hand. Accuracy first, per Groq's own table of word error rates
-    # ("console.groq.com/docs/speech-to-text", read 2026-11-22): "whisper-large-v3", then
-    # "whisper-large-v3-turbo", which has its own quota and a higher rate. Gemini's free transcription
-    # model comes next, ahead of the paid one because it costs nothing, behind Groq because of what its
-    # free tier does with the audio (see its entry above).
+    # contract: its places are placements of the contracts, each with its reason
+    # (Groq's own table of word error rates, "console.groq.com/docs/speech-to-text", read 2026-11-22, and what Gemini's
+    # free tier does with the audio, see its entry above).
     # Mistral's Voxtral is not routed, being paid (see its commented entry).
 {% if head['stt'] %}
 {% filter replace('    - Auto-STT:\n        - ' ~ head['stt'] ~ '\n', '    - Auto-STT: []\n') | replace(': []\n        - ', ':\n        - ') %}
@@ -7824,8 +7742,8 @@ router_settings:
 {% endif %}
 
     # 7. TTS -- text to speech, for /audio/speech. Not ranked by a leaderboard and with no contract: no
-    # ranking of speech models is read here, so the order is decided by hand. The fuller model comes
-    # first and the lite one second, which is a model of its own and so, if Google counts the quota per
+    # ranking of speech models is read here, so its places are placements of the contracts, each with its reason. The lite
+    # model is a model of its own and so, if Google counts the quota per
     # model (not checked), one that answers when the first is refused for quota. A text model never
     # belongs here and a speech model never belongs in a text cascade: "check_compose_template.py" holds
     # both, through "model_info.mode". Mistral's Voxtral speech model is commented out, being paid, and was held by no cascade,
@@ -7843,10 +7761,10 @@ router_settings:
 {% endif %}
 
     # 8. DECISION -- Clef's typed decisions, for "/v1/systemone" and "/v1/decisions". Not ranked by a leaderboard
-    # and with no contract, so the order is set by hand, and a fallback has to take every request its head takes,
+    # and with no contract, so its places are placements of the contracts, and a fallback has to take every request its head takes,
     # so that switching to it is invisible to the caller. Clef Omni does: text and images like Clef, with
     # 64,000 tokens of context against Clef's 65,536. Clef Flash takes the same text and images but only 24,576
-    # tokens, so it comes last: a request it cannot hold would have failed with nothing behind it anyway, and one it
+    # tokens: a request it cannot hold would have failed with nothing behind it anyway, and one it
     # can hold is answered instead of refused. Clef Omni is also called by name for a request that carries audio or
     # video, which Clef does not read.
 {% if head['decision'] %}
@@ -7858,9 +7776,9 @@ router_settings:
 {% endfilter %}
 {% endif %}
 
-    # 9. EXTRACTION -- Clairic's typed extraction, for "/v1/extraction". Ordered by hand like the router above,
-    # by the same rule: Clairic Flash takes the same fields, text, images and PDFs, and the same 65,536 tokens, so
-    # it stands behind Clairic, whose earlier preview it is.
+    # 9. EXTRACTION -- Clairic's typed extraction, for "/v1/extraction". Placed by the contracts like the router above,
+    # by the same rule: Clairic Flash takes the same fields, text, images and PDFs, and the same 65,536 tokens, and is
+    # the earlier preview of Clairic.
 {% if head['extraction'] %}
 {% filter replace('    - Auto-Extraction:\n        - ' ~ head['extraction'] ~ '\n', '    - Auto-Extraction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Extraction:
@@ -7871,9 +7789,8 @@ router_settings:
 
     # 10. FICTION -- the role-play and fiction models of Aion Labs, and only those: no other router holds them and
     # no other model is in this one, so that the router follows its head into the "Fiction" group and no key without
-    # that group reaches it. Not ranked by a leaderboard, no figure being read for any of them, so the order is set by hand,
-    # the newest and largest first ("aion-3-5-aion-labs", with 262,144 tokens of context) and the smallest last
-    # ("aion-rp-llama-3-1-8b-aion-labs", with 32,768).
+    # that group reaches it. Not ranked by a leaderboard, no figure being read for any of them, so its places are placements of the contracts
+    # ("aion-3-5-aion-labs" has 262,144 tokens of context, "aion-rp-llama-3-1-8b-aion-labs" 32,768).
 {% if head['fiction'] %}
 {% filter replace('    - Auto-Fiction:\n        - ' ~ head['fiction'] ~ '\n', '    - Auto-Fiction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Fiction:
@@ -7900,14 +7817,14 @@ router_settings:
 {% endif %}
 
     # 12. RERANK -- rerankers, for "/v1/rerank". Not ranked by a leaderboard and with no contract: no ranking of
-    # rerankers is read here, so the order is set by hand. LiteLLM's own source (read 2026-11-30) falls back for a
+    # rerankers is read here, so its places are placements of the contracts. LiteLLM's own source (read 2026-11-30) falls back for a
     # rerank call, "arerank" being a plan that makes more than one attempt, as it does not for moderation or a
     # realtime session. A fallback answers the same request in the same shape, a list of document indexes with a
     # relevance score, and what a caller uses is the order; the scores of two rerankers are on two scales and one call
     # is answered whole by one model, so the order of a call is coherent whichever member answered, and a caller that
-    # compares scores from one call to the next names its model. Order: Voyage's two rerankers whose free tokens its
+    # compares scores from one call to the next names its model. Members: Voyage's two rerankers whose free tokens its
     # pricing page states (read 2026-11-30: the first 200 million of "rerank-3" and "rerank-3-lite", for each
-    # account), the full one ahead of the lite one; then AxForge's open model, whose 4,096 tokens of context are the
+    # account), and AxForge's open model, whose 4,096 tokens of context are the
     # shortest but which cannot be billed (a call is refused once the allowance is used). Voyage's older rerankers are
     # called by name: the same page says "we do not offer free tokens for them".
 {% if head['rerank'] %}

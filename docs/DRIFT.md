@@ -18,6 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [Où va ce que le workflow trouve](#où-va-ce-que-le-workflow-trouve)
 - [Un catalogue illisible : trois tentatives, puis une issue](#un-catalogue-illisible--trois-tentatives-puis-une-issue)
 - [Ce qui se supprime : une pull request qui se fusionne seule](#ce-qui-se-supprime--une-pull-request-qui-se-fusionne-seule)
+- [L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI](#lordre-des-cascades--calculé-écrit-par-la-veille-vérifié-par-la-ci)
 - [Ce qui se décide à la main](#ce-qui-se-décide-à-la-main)
 - [Les retraits annoncés](#les-retraits-annoncés)
 - [Ce qui s'ajoute : deux pull requests](#ce-qui-sajoute--deux-pull-requests)
@@ -196,6 +197,14 @@ supprimé, et toute ligne de `docs/ROUTING.md` ou des contrats qui nomme encore 
 raison d'une autre ligne, un dernier recours). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
 personne de quoi relire, et la moitié environ des suppressions n'en laissent aucune. Elles partent,
 elles, sans que personne n'ait rien à faire.
+
+## L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI
+
+Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver des règles, les placements faits à la main restant), l'ordre de chaque cascade et les lignes de la table `head` sont **calculés** par `.github/scripts/generate_cascade_order.py` à partir des contrats par routeur, de leurs `placements` et des chiffres de `docs/catalog_scores.json`, qui porte aussi le chiffre de chaque plancher (`floors`). La CI en refuse tout autre ordre, avec la commande à lancer.
+
+- **Ce que la veille écrit.** Quand une exécution rafraîchit les chiffres dans une pull request (suppressions, ajouts, fiches), elle y écrit aussi l'ordre qu'ils donnent : cascades, table `head` et lignes de `docs/ROUTING.md`, le catalogue étant généré depuis ce gabarit rangé. Si l'ordre ne peut pas être calculé (un placement qui ne tient plus, un membre d'un routeur sans contrat qui n'a pas de placement), l'exécution le dit sur la sortie d'erreur et pousse le gabarit tel quel, que la CI refuse.
+- **Ce que la fusion automatique accepte.** Les pull requests de suppressions et de fiches peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules) sont lus sur le fichier remis dans l'ordre de `main`.
+- **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive.
 
 ## Ce qui se décide à la main
 
@@ -440,8 +449,10 @@ commit sur la branche. Un commit d'une personne fait attendre la fusion, le text
 commentaire, quand plus aucun écart ne reste, sauf si le catalogue d'un fournisseur dont une entrée déclare une fiche
 n'a pas pu être lu (« rien vu » n'est pas « rien à corriger »), si un écart attend une personne ou si le rapport n'est
 pas fiable ; le commit d'une personne la fige comme les autres. Un `read` compromis lui ferait au pire fusionner,
-sous ce plafond, des valeurs de fiche fausses, et de faux scores dans le catalogue, qui ne pilotent aucun routage : un
-`revert` défait les premières, et les routeurs ne les lisent que pour écarter un membre ou un autre.
+sous ce plafond, des valeurs de fiche fausses, et de faux scores, dont l'ordre des cascades se calcule : ils peuvent
+réordonner les membres d'une cascade, têtes comprises, sans jamais en ajouter, en retirer ni en modifier un. Le
+mainteneur a accepté ce risque le 2026-12-02 plutôt que de relire chaque reclassement ; un `revert` défait l'un et
+l'autre.
 
 ## Le classement des nouveaux modèles
 
@@ -466,7 +477,7 @@ classement, à la casse et à la ponctuation près, au moins quatre caractères 
 une lecture qui échoue est signalée et ne change ni le statut du run, ni ce qui est supprimé. Les réponses simulées du test
 suivent la forme que documente l'API (aucune clé n'était disponible pour en enregistrer une vraie).
 
-**Où chaque modèle est placé, à quel niveau de réflexion et pourquoi** : [`docs/ROUTING.md`](ROUTING.md), écrit à la main. Il dit les
+**Où chaque modèle est placé, à quel niveau de réflexion et pourquoi** : [`docs/ROUTING.md`](ROUTING.md), écrit à la main sauf l'ordre de ses tableaux, que `generate_cascade_order.py` calcule. Il dit les
 règles en mots simples (le niveau de réflexion de chaque entrée, le classement de `Auto-Flash-Lite` par indice moins délai pondéré, la
 règle du quota partagé, les limites gratuites de Google), puis, par routeur, l'ordre de la cascade avec le niveau fixé de
 chaque entrée, et les points ouverts. Seuls l'ordre des membres et les niveaux fixés y sont tenus au gabarit, par

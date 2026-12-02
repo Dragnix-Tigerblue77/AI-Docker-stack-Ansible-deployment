@@ -70,9 +70,10 @@ name: Dependabot auto-merge
 #     bounds, for entries of the template, and a catalogue that is not what the template, the contracts
 #     and those figures produce. This is what the gate opens, and it is said here so that nobody reads
 #     it as less: a compromised job that reads the two sites could publish wrong figures, in the
-#     figures file and the catalogue, in a pull request that merges unseen. They steer no routing -- no
-#     cascade, entry or head reads them -- and a person who reads the catalogue reads them as the
-#     figures of the last run. The counts below are of the template's patch alone;
+#     figures file and the catalogue, in a pull request that merges unseen. The order of the cascades is
+#     computed from them, so they can reorder the members of a cascade, heads included, never add,
+#     remove or change one: a risk the maintainer accepted on 2026-12-02 rather than read every
+#     reordering. A person who reads the catalogue reads them as the figures of the last run. The counts below are of the template's patch alone;
 #   * its body has no "À relire" section. The script lists there what a person has to read (for
 #     the deletions a comment that names a model that is gone, the reason of a group that lost a
 #     member; for the sheets a correction it could not write, and the entries
@@ -89,12 +90,23 @@ name: Dependabot auto-merge
 # What the deletions add:
 #
 #   * it adds no line to the template: a pull request that can only take lines away cannot bring in a
-#     model, an address or a key, whatever made it;
+#     model, an address or a key, whatever made it. The one thing that is not a line taken away is the ORDER
+#     of the cascades, which the rules write ("generate_cascade_order.py"): the check this step requires
+#     green proves the order is theirs, so the whole files are read here for what it cannot prove, that
+#     nothing but the order moved. The "order guard" below reads the template on the merge base and on the
+#     head and puts the head back in the base's order, the cascades and the rows of the "head" table as the
+#     base has them, less the slots of the members a deletion takes out; it refuses a member the base does
+#     not hold, one under other conditions, one twice, a line in a cascade that is no member, a cascade not
+#     written the way the generator writes it, and a "head" row that names what is no entry or tests a
+#     provider the template does not declare. Every guard of this list is then asked of that file, put back,
+#     so that none of them reads a line that only moved;
 #   * beside the template, it may take out of "docs/ROUTING.md" and ".github/LiteLLM_router_contracts.yaml"
-#     the rows of the entries it deletes, which both checks would otherwise only notice: each such file
-#     exists, gains no line and loses at least one, and, read whole at the merge base and at the head,
-#     loses nothing but the table rows that name an entry the template lost and the whole mappings of such
-#     entries under "models:". The function that asks it is the "companion guard" of
+#     the rows of the entries it deletes, which both checks would otherwise only notice: the contracts
+#     exist, gain no line and lose at least one, and, read whole at the merge base and at the head,
+#     lose nothing but the whole mappings of such entries under "models:". The routing document is the one
+#     companion the rules also write the order of: its rows may stand in another order, with another rank,
+#     each otherwise the base's row whole ("routingOrderProblem" of the order guard), and, put back in the
+#     base's order, it loses nothing but the table rows that name an entry the template lost. The function that asks it is the "companion guard" of
 #     "LiteLLM_model_drift.yml", copied byte for byte, which "check_drift_publish_guard.py" holds equal;
 #   * what it takes away is read line by line in the diff, not counted: whole model entries, the
 #     cascade slots that name an entry going in the same diff, comments and blank lines, and
@@ -105,7 +117,9 @@ name: Dependabot auto-merge
 #     lines, counted in the diff, the entries a commented-out one included: a run that would delete
 #     more has read a catalogue that is wrong, or is being made to, and a person looks first.
 #
-# What the sheet corrections add. A sheet is the "model_info" of an entry, which the routers read
+# What the sheet corrections add. They may also write the cascades in another order and the rows of the routing
+# document with them, under the same order guard, with nothing taken out: the sheet guard is then asked of the head
+# put back in the base's order. A sheet is the "model_info" of an entry, which the routers read
 # to keep a request away from a member it does not fit. A value that comes from a provider's
 # catalogue needs no judgment, and CI refuses the one thing that would contradict an entry, a length
 # it sets that the new sheet no longer allows:
@@ -285,6 +299,26 @@ jobs:
             // diff may put one deletion a few identical lines higher or lower
             // than another would: the question is asked of the file that results, so any placement that is
             // a whole deletion counts.
+            // A patch, as GitHub writes one, of "afterText" against "beforeText", where the second is the first with lines taken
+            // out and nothing else: every line of the first is a context line or a deleted one, and the lines of the second
+            // are matched in order. Null when the second holds a line the first does not, or holds the lines in another order,
+            // that is, when a line is added.
+            function deletionPatch(beforeText, afterText) {
+              const before = beforeText.split('\n');
+              const rows = ['@@ -1,' + before.length + ' +1 @@'];
+              const after = afterText.split('\n');
+              let at = 0;
+              for (const line of before) {
+                if (at < after.length && after[at] === line) {
+                  rows.push(' ' + line);
+                  at += 1;
+                } else {
+                  rows.push('-' + line);
+                }
+              }
+              return at === after.length ? rows.join('\n') : null;
+            }
+
             function removalsPatchProblem(patch) {
               const BLANK = /^\s*$/;
               const COMMENT = /^\s*#/;
@@ -482,6 +516,249 @@ jobs:
             };
             // END companion guard
 
+            // BEGIN order guard
+            // What a pull request of the drift run may do to the ORDER of the cascades: the rules write it ("generate_cascade_order.py"),
+            // the check every pull request runs holds the files to what they write, and this block asks the one thing that check
+            // cannot, that nothing but the order moved. "orderProblem" reads the template on the merge base and on the head,
+            // each cascade as a list of members under their conditions (the "if has.Provider" lines around them), and
+            // answers { problem } or { rebuilt, moved }: "rebuilt" is the head with every cascade written as the base writes it
+            // less the slots of the members the head lost (those of "deletions" only) and every row of its "head" table
+            // that was written again, in the one form that names only entries of the file and providers the template declares,
+            // put back as the base has it, so that the guards that follow (lines taken out, the value of sheet lines) are
+            // asked of a file that holds the same lines in the same places. Refused: a member the base does not hold, or under
+            // other conditions, or twice; a member lost where nothing may be deleted; a cascade, or a router, that the head
+            // adds or drops; a line in a cascade that is no member and no condition; a cascade not written the way the generator
+            // writes it. "routingOrderProblem" does the same for the tables of "docs/ROUTING.md": each router's rows are the
+            // base's rows, whole but for the cells the rules write (the rank, the index, the code position, the time and the
+            // reason), in any order. Where "additions" is asked of "orderProblem", and a set of slots of "routingOrderProblem", an
+            // addition's new slots are taken out of the order and written at the tail of their cascade, one to a condition, and
+            // its new rows at the end of their table with the cells the rules write blanked: what the additions guard reads is then
+            // the base with the new entries written in, as the builder writes it, and whether they are new active entries is that
+            // guard's to say. The same block stands in
+            // dependabot-auto-merge.yml, where the gate asks it of a pull request, and in LiteLLM_model_drift.yml, where the
+            // job that writes asks it of what it was handed: neither can load a file of the repository, so each holds its
+            // copy, and "check_drift_publish_guard.py" plays both on the same cases and refuses a pair that differs.
+            // Keep the markers.
+            const ORDER_ROUTER = /^ {4}- (Auto-[A-Za-z-]+):$/;
+            const ORDER_END = /^\{%-?\s*endfilter\s*-?%\}$/;
+            const ORDER_IF = /^\{%-?\s*if\s+has\.(\w+)\s*-?%\}$/;
+            const ORDER_ENDIF = /^\{%-?\s*endif\s*-?%\}$/;
+            const ORDER_MEMBER = /^ {8}- ([^\s#]+)$/;
+            const ORDER_HEAD_BLOCK = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
+            const ORDER_HAS_BLOCK = /\{%-?\s*set\s+has\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
+            const ORDER_HEAD_ROW = /^([ \t]*)'([^']+)'[ \t]*:[ \t]*((?:'[^']+'[ \t]+if[ \t]+has\.\w+[ \t]+else[ \t]+)*(?:'[^']+'|false))(,?)[ \t]*$/;
+            const orderCascades = (lines) => {
+              const found = [];
+              let index = 0;
+              while (index < lines.length) {
+                const router = ORDER_ROUTER.exec(lines[index]);
+                if (!router) { index += 1; continue; }
+                const first = index + 1;
+                const members = [];
+                const open = [];
+                index = first;
+                while (index < lines.length && !ORDER_END.test(lines[index])) {
+                  const line = lines[index];
+                  const condition = ORDER_IF.exec(line);
+                  const member = ORDER_MEMBER.exec(line);
+                  if (condition) {
+                    open.push(condition[1]);
+                  } else if (ORDER_ENDIF.test(line)) {
+                    if (open.length === 0) return `the cascade of ${router[1]} closes a condition it did not open`;
+                    open.pop();
+                  } else if (member) {
+                    members.push({ name: member[1], conditions: open.slice() });
+                  } else {
+                    return `the cascade of ${router[1]} holds a line that is no member and no condition: ${line.slice(0, 120)}`;
+                  }
+                  index += 1;
+                }
+                if (index >= lines.length || open.length > 0) return `the cascade of ${router[1]} is not closed`;
+                found.push({ router: router[1], first, last: index, members });
+              }
+              return found;
+            };
+            const orderLines = (members) => {
+              const lines = [];
+              let open = [];
+              for (const member of members) {
+                let common = 0;
+                while (common < Math.min(open.length, member.conditions.length) && open[common] === member.conditions[common]) common += 1;
+                for (let n = open.length; n > common; n -= 1) lines.push('{% endif %}');
+                for (const provider of member.conditions.slice(common)) lines.push(`{% if has.${provider} %}`);
+                open = member.conditions;
+                lines.push(`        - ${member.name}`);
+              }
+              for (let n = open.length; n > 0; n -= 1) lines.push('{% endif %}');
+              return lines;
+            };
+            const ORDER_SLOT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+            const orderProblem = (baseText, newText, deletions, additions = false) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return { problem: 'a template is no text' };
+              if (baseText.includes('\r') || newText.includes('\r')) return { problem: 'a template holds a carriage return' };
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const was = orderCascades(before);
+              const now = orderCascades(after);
+              if (typeof was === 'string') return { problem: `the base: ${was}` };
+              if (typeof now === 'string') return { problem: now };
+              if (was.length !== now.length || was.some((region, n) => region.router !== now[n].router)) {
+                return { problem: 'the routers that have a cascade are not the base\'s, or are not in its order' };
+              }
+              const headBlock = ORDER_HEAD_BLOCK.exec(baseText);
+              const rows = new Map();
+              for (const line of headBlock ? headBlock[1].split('\n') : []) {
+                const row = ORDER_HEAD_ROW.exec(line);
+                if (row) rows.set(row[2], line);
+              }
+              const hasBlock = ORDER_HAS_BLOCK.exec(baseText);
+              const providers = new Set(hasBlock ? [...hasBlock[1].matchAll(/^[ \t]*'(\w+)'[ \t]*:/gm)].map((m) => m[1]) : []);
+              const names = new Set([...newText.matchAll(/^[ \t]*-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
+              const rebuilt = [];
+              let region = 0;
+              for (let index = 0; index < after.length; index += 1) {
+                if (region < now.length && index === now[region].first) {
+                  const base = was[region];
+                  const head = now[region];
+                  const under = new Map(base.members.map((member) => [member.name, member.conditions.join(',')]));
+                  const seen = new Set();
+                  // Where "additions" is asked, a member the base does not hold in this cascade, spelt like an entry's name and under at
+                  // most one condition, is a new slot: it is taken out of the order and written again at the cascade's tail, one
+                  // slot to a condition, which is where the additions guard reads it. That it names a new active entry, and
+                  // nothing else, is that guard's to say, asked of the text rebuilt here.
+                  const fresh = [];
+                  for (const member of head.members) {
+                    if (seen.has(member.name)) return { problem: `the cascade of ${head.router} holds "${member.name}" twice` };
+                    seen.add(member.name);
+                    if (additions && !under.has(member.name) && ORDER_SLOT.test(member.name) && member.name.length <= 80 && member.conditions.length <= 1) {
+                      fresh.push(member);
+                      continue;
+                    }
+                    if (under.get(member.name) !== member.conditions.join(',')) {
+                      return { problem: `the cascade of ${head.router} holds "${member.name}", which the base does not hold under those conditions` };
+                    }
+                  }
+                  if (!deletions && head.members.length - fresh.length !== base.members.length) return { problem: `the cascade of ${head.router} loses a member` };
+                  const written = after.slice(head.first, head.last);
+                  const canonical = orderLines(head.members);
+                  if (written.length !== canonical.length || written.some((line, n) => line !== canonical[n])) {
+                    return { problem: `the cascade of ${head.router} is not written the way the generator writes it` };
+                  }
+                  for (const line of before.slice(base.first, base.last)) {
+                    const member = ORDER_MEMBER.exec(line);
+                    if (!member || seen.has(member[1])) rebuilt.push(line);
+                  }
+                  for (const member of fresh) rebuilt.push(...orderLines([member]));
+                  index = head.last - 1;
+                  region += 1;
+                  continue;
+                }
+                const line = after[index];
+                const row = ORDER_HEAD_ROW.exec(line);
+                const original = row ? rows.get(row[2]) : undefined;
+                if (original !== undefined && original !== line) {
+                  for (const term of row[3].matchAll(/'([^']+)'(?:[ \t]+if[ \t]+has\.(\w+))?/g)) {
+                    if (!names.has(term[1])) return { problem: `the row of "${row[2]}" names "${term[1]}", which is no entry of the file` };
+                    if (term[2] !== undefined && !providers.has(term[2])) return { problem: `the row of "${row[2]}" tests the provider "${term[2]}", which the template does not declare` };
+                  }
+                  rebuilt.push(original);
+                } else {
+                  rebuilt.push(line);
+                }
+              }
+              const text = rebuilt.join('\n');
+              return { rebuilt: text, moved: text !== newText };
+            };
+            const ORDER_TABLE = /^### `(Auto-[A-Za-z-]+)`\s*$/;
+            const ORDER_ROW = /^(\|[^|\n]*)(\|[ \t]*`([^`\n]+)`[ \t]*\|.*)$/;
+            const ORDER_RANK = /^\| (?:[0-9]+|[0-9]+ \(tête\)) $/;
+            // The columns the generator writes from the figures and the placements, which a refresh of the figures rewrites
+            // along with the order: the rank, the figures and the reason. Every other cell of a row is the base's.
+            const ORDER_GENERATED = new Set(['Rang', 'Indice', 'Position de code', 'Délai', 'Raison']);
+            const orderFixed = (line, header) => {
+              const names = header.split('|').map((name) => name.trim());
+              return line.split('|').map((cell, at) => (ORDER_GENERATED.has(names[at]) ? '' : cell)).join('|');
+            };
+            const orderTables = (lines) => {
+              const found = [];
+              for (let index = 0; index < lines.length; index += 1) {
+                const heading = ORDER_TABLE.exec(lines[index]);
+                if (!heading) continue;
+                let at = index + 1;
+                while (at < lines.length && !lines[at].startsWith('|') && !lines[at].startsWith('#')) at += 1;
+                if (at >= lines.length || !lines[at].startsWith('|')) continue;
+                const first = at + 2;
+                let last = first;
+                while (last < lines.length && lines[last].startsWith('|')) last += 1;
+                found.push({ router: heading[1], first, last, header: lines[at] });
+                index = last - 1;
+              }
+              return found;
+            };
+            const routingOrderProblem = (baseText, newText, deletions, fresh = null) => {
+              if (typeof baseText !== 'string' || typeof newText !== 'string') return { problem: 'a document is no text' };
+              if (baseText.includes('\r') || newText.includes('\r')) return { problem: 'a document holds a carriage return' };
+              const before = baseText.split('\n');
+              const after = newText.split('\n');
+              const was = orderTables(before);
+              const now = orderTables(after);
+              if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {
+                return { problem: 'the tables of the routers are not the base\'s, or are not in its order' };
+              }
+              const rebuilt = [];
+              let table = 0;
+              for (let index = 0; index < after.length; index += 1) {
+                if (table < now.length && index === now[table].first) {
+                  const base = was[table];
+                  const head = now[table];
+                  const rest = new Map();
+                  for (const line of before.slice(base.first, base.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (row) rest.set(row[3], line);
+                  }
+                  const seen = new Set();
+                  const added = [];
+                  for (const line of after.slice(head.first, head.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (!row) return { problem: `a line of the table of ${head.router} is no row of an entry: ${line.slice(0, 120)}` };
+                    if (!ORDER_RANK.test(`${row[1]}`)) return { problem: `the rank of "${row[3]}" in the table of ${head.router} is no rank: ${row[1].slice(0, 40)}` };
+                    if (seen.has(row[3])) return { problem: `the table of ${head.router} holds "${row[3]}" twice` };
+                    seen.add(row[3]);
+                    const original = rest.get(row[3]);
+                    // Where "fresh" is given (the slots an addition writes), a row of one of them that the base has no row for is
+                    // new: written again with the cells the rules write blanked as the builder leaves them, at the end of the table.
+                    if (original === undefined && fresh !== null && fresh.has(row[3]) && head.header === base.header) {
+                      const names = head.header.split('|').map((name) => name.trim());
+                      const cells = line.split('|');
+                      if (cells.length !== names.length) return { problem: `the new row of "${row[3]}" in the table of ${head.router} does not have the columns of its table` };
+                      // What the rules write in the cells they write is prose, never markup that would reach a reader as more: no brace,
+                      // no angle bracket, no bracket, and not an unbounded length.
+                      if (cells.some((cell, at) => ORDER_GENERATED.has(names[at]) && !/^[^{}<>\[\]]{0,1500}$/.test(cell))) {
+                        return { problem: `the new row of "${row[3]}" in the table of ${head.router} writes a generated cell that is not plain text` };
+                      }
+                      added.push(cells.map((cell, at) => (names[at] === 'Rang' ? ' — ' : ORDER_GENERATED.has(names[at]) ? ' à compléter ' : cell)).join('|'));
+                      continue;
+                    }
+                    if (original === undefined || head.header !== base.header || orderFixed(original, base.header) !== orderFixed(line, head.header)) {
+                      return { problem: `the row of "${row[3]}" in the table of ${head.router} is not the base's but for its rank and the cells the figures write` };
+                    }
+                  }
+                  if (!deletions && seen.size - added.length !== rest.size) return { problem: `the table of ${head.router} loses a row` };
+                  for (const line of before.slice(base.first, base.last)) {
+                    const row = ORDER_ROW.exec(line);
+                    if (!row || seen.has(row[3])) rebuilt.push(line);
+                  }
+                  rebuilt.push(...added);
+                  index = head.last - 1;
+                  table += 1;
+                  continue;
+                }
+                rebuilt.push(after[index]);
+              }
+              const text = rebuilt.join('\n');
+              return { rebuilt: text, moved: text !== newText };
+            };
+            // END order guard
             // BEGIN additions guard
             // What the pull request of the ready additions may hand over, read in the whole files, not in the patch: the
             // template on the commit it was made on with new entries written in and nothing else changed (no line of the
@@ -913,20 +1190,24 @@ jobs:
               // step has just required green: it refuses a figures file that is not numbers for entries of
               // the template, and a catalogue that is not what the template, the contracts and those
               // figures produce. So what a compromised reader could still do through them is put wrong
-              // figures in the catalogue, which steer no routing. Every count and rule below is of the
+              // figures, which reorder the members of the cascades and move nothing else (the order guard holds
+              // that), a risk accepted on purpose. Every count and rule below is of the
               // template's patch alone.
               const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE];
               const generated = files.filter((each) => generatedNames.includes(each.filename));
               // A deletion may also take, out of the routing document and the router contracts, the rows of the
-              // entries it deletes: each such file must exist and lose lines and gain none, and what it loses is read
-              // in the whole files below. The sheet corrections change neither.
+              // entries it deletes: the contracts must exist and lose lines and gain none, and what they lose is read in
+              // the whole files below. The routing document may also have its rows in another order and with other ranks,
+              // which the rules write, for a deletion, a sheet correction and an addition alike, and is read in the whole files
+              // too. The sheet corrections change nothing else. An addition puts lines into the routing document and into the
+              // compose check, read in the whole files below as well.
               const companionPaths = removals ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE]
-                : adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE] : [];
+                : adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE] : [process.env.DRIFT_ROUTING_FILE];
               const companions = files.filter((each) => companionPaths.includes(each.filename));
               const others = files.filter((each) => !generatedNames.includes(each.filename) && !companionPaths.includes(each.filename));
               const file = others[0] ?? {};
               if (others.length !== 1 || file.filename !== process.env.DRIFT_FILE ||
-                  file.status !== 'modified' || (removals && file.additions !== 0) || (adds && !(file.additions >= 1)) || !file.patch) {
+                  file.status !== 'modified' || (adds && !(file.additions >= 1)) || !file.patch) {
                 core.notice(`${label} is not ${removals ? 'a deletion of lines from' : adds ? 'lines added to' : 'a rewrite of sheet values in'} ${process.env.DRIFT_FILE} alone, beside ${generatedNames.join(' and ')}. It is waiting for a human.`);
                 return;
               }
@@ -937,14 +1218,17 @@ jobs:
                 core.setFailed(`DRIFT_GENERATED_MAX_CHANGES ("${process.env.DRIFT_GENERATED_MAX_CHANGES}") must be a positive whole number: no drift pull request merges until it is.`);
                 return;
               }
-              if ((removals && companions.some((each) => !(each.status === 'modified' && each.additions === 0 && each.deletions >= 1))) ||
+              const reordered = (each) => each.filename === process.env.DRIFT_ROUTING_FILE;
+              if ((!adds && companions.some((each) => !(each.status === 'modified' &&
+                    (reordered(each) ? each.changes >= 1 : each.additions === 0 && each.deletions >= 1)))) ||
                   new Set(companions.map((each) => each.filename)).size !== companions.length) {
-                core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of a file that exists. It is waiting for a human.`);
+                core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of the contracts or writing the rows of the routing document in another order. It is waiting for a human.`);
                 return;
               }
-              // What an addition writes beside the template is lines put in, never taken out: each file must exist, gain at
-              // least one line and lose none, and what it gains is read in the whole files below.
-              if (adds && companions.some((each) => each.deletions !== 0 || !(each.additions >= 1) || each.status !== 'modified')) {
+              // What an addition writes beside the template is lines put in, never taken out, bar the rows of the routing document
+              // the rules write in another order: each file must exist and gain at least one line, the compose check lose none,
+              // and what they gain is read in the whole files below.
+              if (adds && companions.some((each) => !(each.additions >= 1) || each.status !== 'modified' || (!reordered(each) && each.deletions !== 0))) {
                 core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by putting lines into a file that exists. It is waiting for a human.`);
                 return;
               }
@@ -953,52 +1237,6 @@ jobs:
                   same.some((each) => each.status !== 'modified' || !(each.changes >= 1) || !(each.changes <= maxGenerated)))) {
                 core.notice(`${label} does not rewrite ${generatedNames.join(' and ')} as files that exist, changed as text and under ${maxGenerated} changed lines each. It is waiting for a human.`);
                 return;
-              }
-              if (removals) {
-                // A cap that is not a number would let every comparison below pass: refuse to merge
-                // anything, loudly, rather than merge without it.
-                const maxEntries = Number(process.env.REMOVALS_MAX_ENTRIES);
-                const maxLines = Number(process.env.REMOVALS_MAX_LINES);
-                if (!Number.isInteger(maxEntries) || !Number.isInteger(maxLines) || maxEntries < 1 || maxLines < 1) {
-                  core.setFailed(`REMOVALS_MAX_ENTRIES ("${process.env.REMOVALS_MAX_ENTRIES}") and REMOVALS_MAX_LINES ("${process.env.REMOVALS_MAX_LINES}") must be positive whole numbers: no deletion pull request merges until they are.`);
-                  return;
-                }
-                // Every line of a patch that starts with "-" is a deleted one, a YAML list item
-                // included ("-  - model_name: x"): the patch carries no "---" file header.
-                const deleted = file.patch.split('\n').filter((line) => line.startsWith('-'));
-                const entries = deleted.filter((line) => /^-\s*(?:#\s*)?-\s+model_name\s*:/.test(line)).length;
-                if (deleted.length !== file.deletions || entries === 0 || !(entries <= maxEntries) || !(deleted.length <= maxLines)) {
-                  core.notice(`${label} deletes ${entries} entries in ${deleted.length} line(s) (${file.deletions} counted by GitHub); only 1 to ${maxEntries} entries and ${maxLines} lines merge themselves. It is waiting for a human.`);
-                  return;
-                }
-                const shape = removalsPatchProblem(file.patch);
-                if (shape) {
-                  core.notice(`${label}: ${shape}. It is waiting for a human.`);
-                  return;
-                }
-              } else if (adds) {
-                // A cap that is not a number would let every comparison pass: refuse to merge anything, loudly.
-                const maxAdded = Number(process.env.ADDITIONS_MAX_ENTRIES);
-                if (!Number.isInteger(maxAdded) || maxAdded < 1) {
-                  core.setFailed(`ADDITIONS_MAX_ENTRIES ("${process.env.ADDITIONS_MAX_ENTRIES}") must be a positive whole number: no addition pull request merges until it is.`);
-                  return;
-                }
-              } else {
-                const maxValues = Number(process.env.SHEETS_MAX_VALUES);
-                if (!Number.isInteger(maxValues) || maxValues < 1) {
-                  core.setFailed(`SHEETS_MAX_VALUES ("${process.env.SHEETS_MAX_VALUES}") must be a positive whole number: no sheet pull request merges until it is.`);
-                  return;
-                }
-                // One line taken out and one put in for each value, as GitHub counts them and as the
-                // patch holds them; that they stand at the same place, and are sheet lines, is asked
-                // of the two texts below.
-                const patchRows = file.patch.split('\n');
-                const taken = patchRows.filter((line) => line.startsWith('-')).length;
-                const put = patchRows.filter((line) => line.startsWith('+')).length;
-                if (taken !== file.deletions || put !== file.additions || taken !== put || taken === 0 || !(taken <= maxValues)) {
-                  core.notice(`${label} takes out ${taken} line(s) and puts in ${put} (${file.deletions} and ${file.additions} counted by GitHub); only 1 to ${maxValues} sheet values merge themselves, each one line for one line. It is waiting for a human.`);
-                  return;
-                }
               }
               // The checks ran on this head, and what lands is this head merged into main as it is
               // now: only a head that contains all of main makes the two the same tree.
@@ -1018,13 +1256,102 @@ jobs:
                 });
                 return text;
               };
-              if (removals && companions.length > 0) {
-                const kept = companionNames(await read(headSha, process.env.DRIFT_FILE));
-                const gone = new Set([...companionNames(await read(comparison.merge_base_commit.sha, process.env.DRIFT_FILE))]
-                  .filter((name) => !kept.has(name)));
+              const mergeBase = comparison.merge_base_commit.sha;
+              const baseTemplate = await read(mergeBase);
+              const headTemplate = await read(headSha);
+              // The order of the cascades, and the rows of the "head" table written from it, are the rules': the check this
+              // step requires green, "generate_cascade_order.py --check", holds them to what the rules write. What is asked
+              // here is the one thing it cannot, that nothing but the order moved: the same members under the same
+              // conditions, less the ones a deletion takes out. Every guard below is then asked of the head with the cascades
+              // and the rows put back as the base writes them, and so of a file that holds the same lines in the same places.
+              const ordered = orderProblem(baseTemplate, headTemplate, removals, adds);
+              if (ordered.problem) {
+                core.notice(`${label} does more to the cascades of ${process.env.DRIFT_FILE} than write them in another order: ${ordered.problem}. It is waiting for a human.`);
+                return;
+              }
+              if (removals) {
+                // A cap that is not a number would let every comparison below pass: refuse to merge
+                // anything, loudly, rather than merge without it.
+                const maxEntries = Number(process.env.REMOVALS_MAX_ENTRIES);
+                const maxLines = Number(process.env.REMOVALS_MAX_LINES);
+                if (!Number.isInteger(maxEntries) || !Number.isInteger(maxLines) || maxEntries < 1 || maxLines < 1) {
+                  core.setFailed(`REMOVALS_MAX_ENTRIES ("${process.env.REMOVALS_MAX_ENTRIES}") and REMOVALS_MAX_LINES ("${process.env.REMOVALS_MAX_LINES}") must be positive whole numbers: no deletion pull request merges until they are.`);
+                  return;
+                }
+                // What the pull request deletes, as a patch of the whole files: GitHub's own when the order of nothing moved,
+                // and else the one between the base and the head put back in the base's order, which the same rules read, a
+                // moved line being neither a deletion nor an addition of the model list.
+                const patch = ordered.moved ? deletionPatch(baseTemplate, ordered.rebuilt) : file.patch;
+                if (patch === null) {
+                  core.notice(`${label}: a line is added. It is waiting for a human.`);
+                  return;
+                }
+                // Every line of a patch that starts with "-" is a deleted one, a YAML list item
+                // included ("-  - model_name: x"): the patch carries no "---" file header.
+                const deleted = patch.split('\n').filter((line) => line.startsWith('-'));
+                const entries = deleted.filter((line) => /^-\s*(?:#\s*)?-\s+model_name\s*:/.test(line)).length;
+                if ((!ordered.moved && (file.additions !== 0 || deleted.length !== file.deletions)) || entries === 0 || !(entries <= maxEntries) || !(deleted.length <= maxLines)) {
+                  core.notice(`${label} deletes ${entries} entries in ${deleted.length} line(s) (${file.deletions} counted by GitHub${ordered.moved ? ', whose count includes the lines moved' : ''}); only 1 to ${maxEntries} entries and ${maxLines} lines merge themselves, and none is added. It is waiting for a human.`);
+                  return;
+                }
+                const shape = removalsPatchProblem(patch);
+                if (shape) {
+                  core.notice(`${label}: ${shape}. It is waiting for a human.`);
+                  return;
+                }
+              } else if (adds) {
+                // A cap that is not a number would let every comparison pass: refuse to merge anything, loudly.
+                const maxAdded = Number(process.env.ADDITIONS_MAX_ENTRIES);
+                if (!Number.isInteger(maxAdded) || maxAdded < 1) {
+                  core.setFailed(`ADDITIONS_MAX_ENTRIES ("${process.env.ADDITIONS_MAX_ENTRIES}") must be a positive whole number: no addition pull request merges until it is.`);
+                  return;
+                }
+              } else {
+                const maxValues = Number(process.env.SHEETS_MAX_VALUES);
+                if (!Number.isInteger(maxValues) || maxValues < 1) {
+                  core.setFailed(`SHEETS_MAX_VALUES ("${process.env.SHEETS_MAX_VALUES}") must be a positive whole number: no sheet pull request merges until it is.`);
+                  return;
+                }
+                // One line taken out and one put in for each value, as GitHub counts them and as the
+                // patch holds them; that they stand at the same place, and are sheet lines, is asked
+                // of the two texts below. When the order of the cascades moved too, GitHub counts the lines moved with them,
+                // and the lines that differ are counted between the two whole files, put back in the base's order.
+                let taken;
+                let put;
+                if (ordered.moved) {
+                  const before = baseTemplate.split('\n');
+                  const after = ordered.rebuilt.split('\n');
+                  taken = before.length === after.length ? before.filter((line, index) => line !== after[index]).length : -1;
+                  put = taken;
+                } else {
+                  const patchRows = file.patch.split('\n');
+                  taken = patchRows.filter((line) => line.startsWith('-')).length;
+                  put = patchRows.filter((line) => line.startsWith('+')).length;
+                }
+                if ((!ordered.moved && (taken !== file.deletions || put !== file.additions)) || taken !== put || taken <= 0 || !(taken <= maxValues)) {
+                  core.notice(`${label} takes out ${taken} line(s) and puts in ${put} (${file.deletions} and ${file.additions} counted by GitHub); only 1 to ${maxValues} sheet values merge themselves, each one line for one line. It is waiting for a human.`);
+                  return;
+                }
+              }
+              if (companions.length > 0 && !adds) {
+                const kept = companionNames(headTemplate);
+                const gone = new Set([...companionNames(baseTemplate)].filter((name) => !kept.has(name)));
                 for (const each of companions) {
-                  const problem = companionProblem(each.filename, await read(comparison.merge_base_commit.sha, each.filename),
-                    await read(headSha, each.filename), gone);
+                  const baseText = await read(mergeBase, each.filename);
+                  let headText = await read(headSha, each.filename);
+                  // The routing document is the one companion the rules write the order of: its rows in the order of the
+                  // cascades and numbered by it, each otherwise the base's row whole. The guard below is asked of it put back
+                  // in the base's order.
+                  if (reordered(each)) {
+                    const rows = routingOrderProblem(baseText, headText, removals);
+                    if (rows.problem) {
+                      core.notice(`${label} does more to ${each.filename} than write its rows in another order: ${rows.problem}. It is waiting for a human.`);
+                      return;
+                    }
+                    headText = rows.rebuilt;
+                    if (headText === baseText) continue;
+                  }
+                  const problem = companionProblem(each.filename, baseText, headText, gone);
                   if (problem) {
                     core.notice(`${label} takes out of ${each.filename} more than the rows of the entries it deletes: ${problem}. It is waiting for a human.`);
                     return;
@@ -1032,28 +1359,51 @@ jobs:
                 }
               }
               if (adds) {
-                const found = additionsProblem(await read(comparison.merge_base_commit.sha), await read(headSha), Number(process.env.ADDITIONS_MAX_ENTRIES));
+                // The additions guard is asked of the head with its cascades put back as the base has them and the new slots at the
+                // tail of each (the order guard above), which is what the builder writes before the rules put the order on it.
+                const found = additionsProblem(baseTemplate, ordered.rebuilt, Number(process.env.ADDITIONS_MAX_ENTRIES));
                 if (found.problem) {
                   core.notice(`${label} is not ${process.env.DRIFT_FILE} on ${defaultBranch} with new entries written in: ${found.problem}. It is waiting for a human.`);
                   return;
                 }
                 // GitHub's own account of the file must agree with the two whole texts: the file grew by as many lines as
-                // it gained minus lost, and cannot lose more than the lines the guard saw taken out.
-                if (file.additions - file.deletions !== found.delta || file.deletions > found.removed) {
+                // it gained minus lost, and cannot lose more than the lines the guard saw taken out. When the order moved
+                // too, GitHub counts the lines moved with the others: the growth is then asked of the head itself, and
+                // what the guard saw taken out of the rebuilt text still bounds what the head loses of the base's own lines.
+                const grown = headTemplate.split('\n').length - baseTemplate.split('\n').length;
+                if (file.additions - file.deletions !== grown || (!ordered.moved && file.deletions > found.removed)) {
                   core.notice(`${label} puts in ${file.additions} and takes out ${file.deletions} line(s) of ${process.env.DRIFT_FILE} according to GitHub, which the two files do not bear out (${found.delta} more, ${found.removed} taken out). It is waiting for a human.`);
                   return;
                 }
                 for (const each of companions) {
-                  const problem = additionsCompanionProblem(each.filename, await read(comparison.merge_base_commit.sha, each.filename),
-                    await read(headSha, each.filename), found);
+                  let headText = await read(headSha, each.filename);
+                  const headTextRead = headText;
+                  const baseText = await read(mergeBase, each.filename);
+                  // The routing document: its rows are the base's, in any order and numbered by the rules, and the rows of the
+                  // slots the guard above found, which the rules number and fill in as they do for every row.
+                  if (reordered(each)) {
+                    const rows = routingOrderProblem(baseText, headText, false, new Set(found.slots));
+                    if (rows.problem) {
+                      core.notice(`${label} does more to ${each.filename} than write its rows in another order and add those of its slots: ${rows.problem}. It is waiting for a human.`);
+                      return;
+                    }
+                    headText = rows.rebuilt;
+                  }
+                  const problem = additionsCompanionProblem(each.filename, baseText, headText, found);
                   if (problem) {
                     core.notice(`${label} puts into ${each.filename} more than the rows of the entries it adds: ${problem}. It is waiting for a human.`);
+                    return;
+                  }
+                  // GitHub's own account of the routing document, whose rows moved, must bear out the whole files: it grew by as
+                  // many lines as it gained minus lost.
+                  if (reordered(each) && each.additions - each.deletions !== headTextRead.split('\n').length - baseText.split('\n').length) {
+                    core.notice(`${label} puts in ${each.additions} and takes out ${each.deletions} line(s) of ${each.filename} according to GitHub, which the two files do not bear out. It is waiting for a human.`);
                     return;
                   }
                 }
               }
               if (sheets) {
-                const problem = sheetProblem(await read(comparison.merge_base_commit.sha), await read(headSha));
+                const problem = sheetProblem(baseTemplate, ordered.rebuilt);
                 if (problem) {
                   core.notice(`${label} is not ${process.env.DRIFT_FILE} on ${defaultBranch} with the value of sheet lines written again: ${problem}. It is waiting for a human.`);
                   return;

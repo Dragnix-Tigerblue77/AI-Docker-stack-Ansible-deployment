@@ -4839,6 +4839,7 @@ def contracts_problems(contracts, template):
         mappings = {}
     for name, mapping in mappings.items():
         mapping_problems(name, mapping, problems)
+    placement_problems(contracts.get("placements"), routers, lists, problems)
     for where, anchor in contract_anchors(routers):
         anchor_problems(anchor, where, problems)
         if isinstance(anchor, dict) and isinstance(anchor.get("entry"), str) and anchor["entry"] not in mappings:
@@ -4855,6 +4856,52 @@ def contracts_problems(contracts, template):
         problems.append('the capabilities index is used ("eci" in a mapping, or an "epoch" anchor) and the file '
                         'declares no "fallback_index" calibration to convert it by')
     return problems
+
+
+PLACEMENT_KEYS = ("entry", "rank", "after", "last", "reason", "source")
+PLACEMENT_PLACES = ("rank", "after", "last")
+
+
+def placement_problems(placements, routers, lists, problems):
+    """The shape of "placements", the places the maintainer gives by hand to members of cascades: under the short id of a
+    router that has a cascade, a list of items, each with an "entry", exactly one place ("rank", a whole number from 1;
+    "after", another entry; "last", true) and a "reason" and a "source" in words. Whether the places can all be held
+    is "generate_cascade_order.py"'s to say, since it needs the cascade. A router with no contract is placed by placements
+    alone, and the generator says which member has none."""
+    if placements is None:
+        return
+    if not isinstance(placements, dict):
+        problems.append('"placements" is not a mapping')
+        return
+    for router, items in placements.items():
+        where = 'the placements of "%s"' % safe_text(router, 40)
+        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+            problems.append('%s are those of no router: the template has no cascade of that name' % where)
+        elif not isinstance(items, list) or not items:
+            problems.append("%s are not a list of placements" % where)
+        else:
+            if router in routers and "derives_from" in routers[router] and any(
+                    isinstance(item, dict) and "rank" in item for item in items):
+                problems.append('%s place by rank a router that derives from another, whose cascade is the other\'s '
+                                "less some members: use after" % where)
+            for number, item in enumerate(items, 1):
+                if not isinstance(item, dict) or not set(item) <= set(PLACEMENT_KEYS) or not isinstance(item.get("entry"), str):
+                    problems.append("%s: item %d is not a mapping of an entry, one place, a reason and a source" % (where, number))
+                    continue
+                places = [key for key in PLACEMENT_PLACES if key in item]
+                if len(places) != 1:
+                    problems.append('%s: "%s" has %d places, and it must have exactly one of %s' % (
+                        where, safe_text(item["entry"], 60), len(places), ", ".join(PLACEMENT_PLACES)))
+                elif "rank" in item and (not isinstance(item["rank"], int) or isinstance(item["rank"], bool) or item["rank"] < 1):
+                    problems.append('%s: the rank of "%s" is not a whole number from 1' % (where, safe_text(item["entry"], 60)))
+                elif "after" in item and (not isinstance(item["after"], str) or item["after"] == item["entry"]):
+                    problems.append('%s: "%s" is placed after something that is not another entry' % (
+                        where, safe_text(item["entry"], 60)))
+                elif "last" in item and item["last"] is not True:
+                    problems.append('%s: "last" of "%s" is not true' % (where, safe_text(item["entry"], 60)))
+                for key in ("reason", "source"):
+                    if not isinstance(item.get(key), str) or not item[key].strip():
+                        problems.append('%s: "%s" has no "%s", in words' % (where, safe_text(item["entry"], 60), key))
 
 
 def fallback_problems(block, problems, name="fallback_index"):
@@ -5072,6 +5119,10 @@ def absent_names(contracts, template):
     for router, contract in contracts["routers"].items():
         found += [(router, name) for name in contract.get("last_resort", {}).get("members", [])
                   if name not in active]
+    placements = contracts.get("placements") if isinstance(contracts.get("placements"), dict) else {}
+    for router, items in placements.items():
+        found += [("placements of %s" % router, item["entry"]) for item in items if isinstance(item, dict)
+                  and isinstance(item.get("entry"), str) and item["entry"] not in active]
     return found
 
 
@@ -5085,7 +5136,7 @@ def offline_contract_notices(text, path):
     if problems or contracts_problems(document, template):
         return []
     return ['Router contracts: "%s" (%s) is no entry of the template any more: a stale mapping, its '
-            "row is to be removed from %s." % (name, "mapping" if where == "models" else "last resort of %s" % where,
+            "row is to be removed from %s." % (name, "mapping" if where == "models" else where if where.startswith("placements") else "last resort of %s" % where,
                                               Path(path).name) for where, name in absent_names(document, template)]
 
 
@@ -5125,7 +5176,8 @@ def router_contracts(text, result, path):
 # sites they come from, so the daily run does, and rewrites the file in each pull request it opens; the check of
 # every pull request then holds the file to its shape (below) and the catalogue to the file. The file is data
 # and nothing else: the figures are numbers, within bounds that no real figure leaves, and each belongs to an
-# entry of the template, so that what a compromised reader could put in it steers nothing and says nothing.
+# entry of the template, so that what a compromised reader could put in it is a wrong figure and nothing else:
+# it can reorder the members of a cascade, whose order is computed from it, and never add, remove or change one.
 SCORES = ROOT / "docs" / "catalog_scores.json"
 SCORE_SOURCES = (
     ("artificial_analysis_read", ("aa_index", "aa_first_answer_seconds")),
@@ -5137,6 +5189,11 @@ SCORE_BOUNDS = {"aa_index": (0, 200), "aa_first_answer_seconds": (0, 3600), "epo
                 "epoch_code_position": (0, 100)}
 SCORE_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 SCORE_TOP = tuple(read for read, _ in SCORE_SOURCES) + ("entries",)
+# The one optional key: the figure of each router's floor, by router, as the sources gave it that day. It is what the
+# order of a cascade is computed against ("generate_cascade_order.py"), the anchors of the floors being models the
+# template does not route and so having no entry of their own. A router that derives from another has none.
+SCORE_FLOORS = "floors"
+SCORE_FLOOR_BOUNDS = (0, 200)
 
 
 def score_figure(value, key):
@@ -5147,13 +5204,31 @@ def score_figure(value, key):
     return round(number, 2) if number is not None and low <= number <= high else None
 
 
+def floors_problems(floors):
+    """Why "floors" is not the figures of the floors of some routers, as a list: an object of short router ids, each with
+    a number within bounds written to two decimals at most."""
+    if not isinstance(floors, dict) or not floors:
+        return ["%s is not an object with a figure for at least one router" % SCORE_FLOORS]
+    problems = []
+    for router, value in floors.items():
+        number = figure(value)
+        if router not in ROUTER_PUBLIC_NAMES:
+            problems.append("%s: %s is no router" % (SCORE_FLOORS, safe_text(router, 40)))
+        elif number is None or not SCORE_FLOOR_BOUNDS[0] <= number <= SCORE_FLOOR_BOUNDS[1]:
+            problems.append("%s: the floor of %s is not a number within %s and %s" % ((SCORE_FLOORS, router) + SCORE_FLOOR_BOUNDS))
+        elif round(number, 2) != value:
+            problems.append("%s: the floor of %s is not written to two decimals at most" % (SCORE_FLOORS, router))
+    return problems
+
+
 def scores_problems(document, names):
     """Why "document" is not a file of figures for the entries "names", as a list: a list of nothing means the shape
     is the one the generator reads. Every figure is a number, every key one of the four, every entry one of the
     template's, every date a real day or none, and a figure of a source that was never read is refused."""
-    if not isinstance(document, dict) or set(document) != set(SCORE_TOP):
-        return ["the file is not an object with exactly the keys %s" % ", ".join(SCORE_TOP)]
-    problems = []
+    if not isinstance(document, dict) or set(document) - {SCORE_FLOORS} != set(SCORE_TOP):
+        return ["the file is not an object with exactly the keys %s, and %s besides if it holds floors"
+                % (", ".join(SCORE_TOP), SCORE_FLOORS)]
+    problems = floors_problems(document.get(SCORE_FLOORS)) if SCORE_FLOORS in document else []
     dates = {}
     for read, _ in SCORE_SOURCES:
         value = document[read]
@@ -5192,6 +5267,8 @@ def render_scores(document):
     SCORE_KEYS, one space of indentation, a newline at the end. A copy that is not exactly this is refused, so that
     the file has one spelling and no room in it."""
     ordered = {read: document[read] for read, _ in SCORE_SOURCES}
+    if SCORE_FLOORS in document:
+        ordered[SCORE_FLOORS] = {router: document[SCORE_FLOORS][router] for router in sorted(document[SCORE_FLOORS])}
     ordered["entries"] = {name: {key: document["entries"][name][key] for key in SCORE_KEYS
                                  if key in document["entries"][name]} for name in sorted(document["entries"])}
     return json.dumps(ordered, indent=1) + "\n"
@@ -5288,8 +5365,41 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today):
                 if key in old and score_figure(old[key], key) == old[key]:
                     fresh[name][key] = old[key]
     document = {source: read[source] for source, _ in SCORE_SOURCES}
+    floors = score_floors(contracts, ranking, epoch, previous)
+    if floors:
+        document[SCORE_FLOORS] = floors
     document["entries"] = {name: figures for name, figures in fresh.items() if figures}
     return document
+
+
+def score_floors(contracts, ranking, epoch, previous):
+    """{router: the figure of its floor} as the sources read now give it, and for a floor they cannot give (a source not
+    read, an anchor that is not in it) what the file held, so that a day with one source down does not lose the floors of the
+    other. The anchors are read as the report reads them (anchor_floor), at two decimals."""
+    mappings = contracts.get("models") if isinstance(contracts, dict) and isinstance(contracts.get("models"), dict) else {}
+    routers = contracts.get("routers") if isinstance(contracts, dict) and isinstance(contracts.get("routers"), dict) else {}
+    held = previous.get(SCORE_FLOORS) if isinstance(previous, dict) and isinstance(previous.get(SCORE_FLOORS), dict) else {}
+    archive = epoch if epoch and epoch.get("status") == "read" else None
+    by_slug, families = ranking_families(ranking["models"]) if (ranking or {}).get("status") == "read" else ({}, {})
+    try:
+        scale = eci_scale(archive, contracts)
+    except Exception:
+        scale = None
+    found = {}
+    for router, contract in routers.items():
+        block = contract.get("intelligence_floor") if isinstance(contract, dict) else None
+        if not isinstance(block, dict) or block.get("none") or "derives_from" in contract:
+            continue
+        value = None
+        try:
+            value, _ = anchor_floor(block["anchor"], mappings, by_slug, families, scale, archive)
+        except Exception:
+            value = None
+        if value is not None and 0 <= value <= SCORE_FLOOR_BOUNDS[1]:
+            found[router] = round(value, 2)
+        elif router in held and floors_problems({router: held[router]}) == []:
+            found[router] = held[router]
+    return found
 
 
 def scores_text(text, contracts, ranking, epoch, previous, today):
@@ -5550,6 +5660,8 @@ def contracts_section(result):
              ["`%s`" % safe_text(name, 60) for name in report["no_record"]]),
             ("Correspondances sans entrée (l'entrée n'est plus au modèle, la ligne est à retirer du fichier des contrats)",
              ["`%s` (%s)" % (safe_text(name, 60), "correspondance" if where == "models"
+                             else "placement de `%s`" % safe_text(where[len("placements of "):], 20)
+                             if where.startswith("placements of ")
                              else "dernier recours de `%s`" % safe_text(where, 20)) for where, name in report["absent"]]),
             ("Noms absents de l'indice de capacités d'Epoch AI (le nom est à corriger dans le fichier des contrats)",
              ["`%s` : `%s`" % (safe_text(entry, 60), safe_text(name, 60)) if entry
@@ -9448,7 +9560,23 @@ def carried_sections(result, kind, back, snippets):
     return out
 
 
-def write_proposals(directory, proposals, date, scores=None):
+def write_ordered(folder, prefix, ordering, template_text, routing_text, scores_text):
+    """Beside "<prefix>_template.j2", the same template with its cascades in the order the rules give from the figures
+    "<prefix>_scores.json" holds, as "<prefix>_template_ordered.j2", and the routing document the pull request carries in
+    that order as "<prefix>_routing_ordered.md". The files of an earlier run are removed first; none is written where the
+    order cannot be computed, and the job that writes then pushes the template as it is, which the check of the pull
+    request refuses and says why."""
+    for suffix in ("template_ordered.j2", "routing_ordered.md"):
+        (folder / ("%s_%s" % (prefix, suffix))).unlink(missing_ok=True)
+    ordered = (ordering(template_text, routing_text, scores_text)
+               if ordering and template_text is not None and scores_text is not None else None)
+    if ordered:
+        (folder / ("%s_template_ordered.j2" % prefix)).write_bytes(ordered[0].encode("utf-8"))
+        if routing_text is not None:
+            (folder / ("%s_routing_ordered.md" % prefix)).write_bytes(ordered[1].encode("utf-8"))
+
+
+def write_proposals(directory, proposals, date, scores=None, ordering=None):
     """"proposals.json" (the date, and for each kind whether it is complete and its items: what the job
     that writes builds from), and for each kind that has items its body, its commit message and the
     file as built here, which that job requires its own to equal, and, when "scores" is given (a function
@@ -9470,6 +9598,7 @@ def write_proposals(directory, proposals, date, scores=None):
         written = scores(part["text"]) if scores and part["items"] else None
         if written is not None:
             path.write_bytes(written.encode("utf-8"))
+        write_ordered(folder, kind, ordering, part["text"] if part["items"] else None, part.get("routing"), written)
     (folder / "proposals.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
@@ -10237,7 +10366,7 @@ def propose_sheets(text, result, link=None):
     return proposal
 
 
-def write_sheets(directory, proposal, date, scores=None):
+def write_sheets(directory, proposal, date, scores=None, ordering=None, routing_text=None):
     """"sheets.json" (the date, whether the run is complete, how many values the file is rewritten for and how
     many differences are left), and, when there is something to rewrite, the body, the commit message and the
     file, which the job that writes checks and pushes, and, when "scores" is given (a function of the text of a
@@ -10255,6 +10384,7 @@ def write_sheets(directory, proposal, date, scores=None):
     written = scores(proposal["text"]) if scores and proposal["changes"] else None
     if written is not None:
         path.write_bytes(written.encode("utf-8"))
+    write_ordered(folder, "sheets", ordering, proposal["text"] if proposal["changes"] else None, routing_text, written)
     data = {"date": date, "complete": proposal["complete"], "changes": proposal["changes"],
             "left": proposal["left"]}
     (folder / "sheets.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -10400,6 +10530,7 @@ def main(argv=None, opener=urllib_opener, environment=None):
         result["epoch"] = read_epoch(opener, today)
     result["contracts"] = router_contracts(text, result, contracts_file)
     scores = scores_writer(arguments, contracts_file, result, today)
+    ordering = order_writer(arguments, contracts_file)
     if arguments.apply and not result["unreadable"]:
         new_text = apply_to_result(text, result)
         if new_text != text:
@@ -10418,17 +10549,25 @@ def main(argv=None, opener=urllib_opener, environment=None):
             written = scores(new_text) if scores else None
             if written is not None:
                 Path(arguments.scores).write_bytes(written.encode("utf-8"))
+                # And the order the rules give from those figures: the cascades, the "head" table and the rows of the
+                # routing document, written in the same pull request, so that the check that holds them to the rules is green.
+                routing_now = routing_file.read_bytes().decode("utf-8") if routing_file else None
+                ordered = ordering(new_text, routing_now, written) if ordering and routing_file else None
+                if ordered:
+                    path.write_bytes(ordered[0].encode("utf-8"))
+                    routing_file.write_bytes(ordered[1].encode("utf-8"))
     if arguments.proposals:
         # Made on the file as main has it, whatever was deleted: the additions are pull requests of
         # their own, built on main.
         write_proposals(arguments.proposals,
                         propose_additions(text, result, run_link(), companions_for(arguments),
                                           decisions=load_decisions(os.environ.get("DRIFT_DECISIONS"))),
-                        today, scores)
+                        today, scores, ordering)
     if arguments.sheets:
         # Made on the file as main has it too: a pull request of its own, which only changes values of lines,
         # and which carries the figures of its entries beside its template as the additions do.
-        write_sheets(arguments.sheets, propose_sheets(text, result, run_link()), today, scores)
+        write_sheets(arguments.sheets, propose_sheets(text, result, run_link()), today, scores, ordering,
+                     ROUTING.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None)
     sys.stdout.write(render_text(result, shown))
     if arguments.coverage:
         Path(arguments.coverage).write_text(
@@ -10474,6 +10613,33 @@ def scores_writer(arguments, contracts_file, result, today):
         return None
     previous = previous_scores(arguments.scores)
     return lambda body: scores_text(body, contracts, result.get("rankings"), result.get("epoch"), previous, today)
+
+
+def order_writer(arguments, contracts_file):
+    """A function of (the text of a template, the text of docs/ROUTING.md or None, the text of the figures file) that returns
+    the first two in the order the rules give ("generate_cascade_order.py": the cascades and the "head" table of the template,
+    the rows of the routing document), or None when they cannot be computed: no contracts, or a refusal of the generator
+    (a placement that cannot hold, a member of a router with no contract that has none), which it says on the error stream
+    and which the check every pull request runs says again, so that a pull request is never pushed with a quiet half of
+    the work. None as well where nothing is written ("--scores" not given), since the order is computed from the figures
+    that go with the template."""
+    if not arguments.scores or contracts_file is None:
+        return None
+
+    def ordering(template_text, routing_text, scores_text):
+        # Imported here: the generator imports this module.
+        import generate_cascade_order as generator
+        try:
+            contracts, problems = load_contracts(contracts_file)
+            scores, bad = parse_scores(scores_text)
+            if problems or bad or not isinstance(contracts, dict) or not isinstance(scores, dict):
+                raise generator.OrderError("the contracts or the figures cannot be read")
+            return generator.outputs(template_text, contracts, scores, routing_text if routing_text is not None else "")
+        except (generator.OrderError, KeyError, TypeError, ValueError, AttributeError) as error:
+            sys.stderr.write("check_LiteLLM_model_drift: the cascades are not put in order: %s\n"
+                             % (error if isinstance(error, generator.OrderError) else error.__class__.__name__))
+            return None
+    return ordering
 
 
 def guarded(entry, argv=None):
