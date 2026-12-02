@@ -9390,12 +9390,20 @@ def run_coverage_cases():
            "routes and the Auto router",
            first_wrong((problems == [], "the real file breaks a rule: %r" % problems[:1]),
                        (set(routed) - {None} <= set(PROVIDER_NAMES), "a provider is attributed that is not read"),
-                       (all(len(routed.get(name, ())) > 0 for name in ("nvidia", "ovhcloud", "requesty", "zai", "centai")),
-                        "an entry of the five is not attributed: %r" % {name: len(routed.get(name, ())) for name in routed}),
                        (all(OMNIROUTE_BASE.match(str(entry["api_base"]))
                             or entry["model"] == drift.COMPLEXITY_ROUTER_MODEL
                             for entry in template["active"] if attribute(entry["model"], entry["api_base"]) is None),
                         "an entry of no provider is neither OmniRoute's nor the Auto router")))
+    # The providers whose entries are attributed by their address or an unusual prefix, on literal entries that copy
+    # the shape of the real ones: which providers the real file holds at a given day is the drift run's to change.
+    shapes = (("nvidia", "nvidia_nim/vendor/model", None), ("zai", "zai/model", None),
+              ("ovhcloud", "openai/model", "http://ovhcloud_relay:8080/v1"),
+              ("requesty", "openai/vendor/model", "https://router.eu.requesty.ai/v1"),
+              ("centai", "openai/model", "https://api.cent-ai.dev/v1"))
+    judged("the providers with an attribution of their own are attributed on the shape of their entries",
+           first_wrong(*[(attribute(model, base) == (name, model.split("/", 1)[1]),
+                          "%s is not attributed: %r" % (name, attribute(model, base)))
+                         for name, model, base in shapes]))
     result, calls, report, body = run(answers_listing(real), COVERAGE_KEYS, real)
     judged("a catalogue that lists what the real file holds reports nothing, and reads every provider of the table",
            first_wrong((found(result) == [] and exit_status(result) == 0, "findings %r" % found(result)),

@@ -1365,6 +1365,9 @@ READY_ITEMS = [item("openrouter", "vendor/fresh-one:free", "fresh-one-free"),
             item("kilo", "vendor/fresh-four", "fresh-four-kilo"),
             item("requesty", "vendor/fresh-six", "fresh-six-requesty"),
             item("vercel", "vendor/fresh-eleven", "fresh-eleven-vercel")]
+# One model of every provider the real template holds an entry of: an addition is written after an entry of its
+# provider, so a provider the drift run has emptied (Cent AI, once its last model was retired) has none to ask for
+# here, and "entries_to_model_on" says so by name when a provider of these lists goes the same way.
 TO_VERIFY = [item("gemini", "gemini-9-pro", "gemini-9-pro"), item("groq", "vendor/fast-9", "fast-9-groq"),
              item("mistral", "magistral-9", "magistral-9"), item("deepseek", "deepseek-v9", "deepseek-v9-direct"),
              item("cerebras", "zai-glm-9", "zai-glm-9-cerebras"),
@@ -1375,7 +1378,6 @@ TO_VERIFY = [item("gemini", "gemini-9-pro", "gemini-9-pro"), item("groq", "vendo
              item("ovhcloud", "Fresh-Eight.1", "fresh-eight-1-ovh"),
              item("requesty", "vendor/fresh-nine", "fresh-nine-requesty"),
              item("zai", "glm-9-flash", "glm-9-flash-zai"),
-             item("centai", "hy9-flash:free", "hy9-flash-cent-ai"),
              item("aionlabs", "aion-labs/aion-9", "aion-9-aion-labs"),
              item("vercel", "vendor/fresh-ten", "fresh-ten-vercel"),
              item("anthropic", "claude-fresh-9", "claude-fresh-9-anthropic"),
@@ -1402,6 +1404,19 @@ USAGE_ITEMS = [item("gemini", "gemini-9-embed", "gemini-9-embed", "embeddings"),
                item("groq", "vendor/guard-nine", "guard-nine-groq", "moderation"),
                item("mistral", "mistral-ocr-9", "mistral-ocr-9", "ocr"),
                item("cloudflare", "@cf/vendor/paint-8", "paint-8-cloudflare", "image")]
+
+
+def entries_to_model_on(real, drift):
+    """Refuses, naming them, the providers of the lists of items above that the real template holds no entry of,
+    active or commented out, where the builder would answer that it has none to model on and the scenarios that
+    write the real template would crash on that answer."""
+    template, _ = drift.read_template(real)
+    held = {(drift.attribute(entry["model"], entry["api_base"]) or (None,))[0]
+            for entry in template["active"] + template["commented"]} if template else set()
+    missing = sorted({each["provider"] for items in (READY_ITEMS, TO_VERIFY, USAGE_ITEMS) for each in items} - held)
+    if missing:
+        raise SystemExit("the real template holds no entry of %s, so the additions of that provider have nothing to be "
+                         "modelled on: take its items out of READY_ITEMS, TO_VERIFY and USAGE_ITEMS" % ", ".join(missing))
 
 
 def builder_scenarios(real, drift):
@@ -2698,6 +2713,7 @@ def table_problem(script, which, drift):
 def additions_cases():
     real = TEMPLATE.read_text(encoding="utf-8")
     drift = drift_module()
+    entries_to_model_on(real, drift)
     return real, drift, builder_scenarios(real, drift)
 
 
