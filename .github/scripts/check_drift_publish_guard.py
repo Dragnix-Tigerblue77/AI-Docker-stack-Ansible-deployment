@@ -1360,8 +1360,8 @@ def builder_scenarios(real, drift):
          dict(item("mistral", "magistral-9", "magistral-9", paid=PAID), sheet={"max_input_tokens": 131072})])
     add("real template: a paid model is refused in the pull request to verify",
         [item("mistral", "magistral-9", "magistral-9", paid=PAID)], "ready pull request, and only there", kind="to_verify")
-    add("real template: a paid model of a provider whose entries are active is refused",
-        [item("gemini", "gemini-9-pro", "gemini-9-pro", paid=PAID)], "follows a commented-out entry")
+    add("real template: a paid model of a provider whose entries are active is written commented out, in no cascade",
+        [item("gemini", "gemini-9-pro", "gemini-9-pro", paid=PAID)])
     add("real template: models LiteLLM's dispatch refuses are ready, written commented out in no cascade, whichever provider's "
         "entries are active and whether or not the provider's API states its free tier",
         [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE),
@@ -1567,8 +1567,15 @@ def builder_scenarios(real, drift):
     add("an id that is no text is refused", [{"provider": "openrouter", "id": 7, "name": "a-free"}], "an id is not")
     add("a ready model of a provider whose API does not state its free tier is refused",
         [item("gemini", "gemini-9", "gemini-9")], "free tier, and only")
-    add("a ready Cloudflare model is refused too: its free tier is prose on a pricing page",
-        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")], "free tier, and only")
+    # Cloudflare's pricing page states one allowance for the whole account, which the run reads: a model it does not
+    # name as needing a paid billing method is ready, and one it names is written commented out as paid. A page the run
+    # could not read puts the model in the pull request to verify, which the next case holds.
+    add("a ready Cloudflare model is accepted: its free tier is the whole account's allowance, read on the pricing page",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")])
+    add("a Cloudflare model its pricing note names is written commented out as paid",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare", paid=PAID)])
+    add("a Cloudflare model whose page was not read is built in the pull request to verify",
+        [item("cloudflare", "@cf/vendor/model-9", "model-9-cloudflare")], kind="to_verify")
     for identifier in ("@evil/model-9", "@cf/", "@cf/@cf/model-9", "vendor/@cf/model-9", "@cf/model-9@x"):
         add("a Cloudflare id spelt otherwise is refused: %r" % identifier,
             [item("cloudflare", identifier, "model-9-cloudflare")], "an id is not spelt like one", kind="to_verify")
@@ -2543,10 +2550,18 @@ ADDITION_MUTATIONS = [
      "if (false)"),
     ("keep a ready addition active",
      "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable'))", "if (false)"),
-    ("keep an uncallable addition commented out", "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';",
-     "const lead = anchor.commented ? '  # ' : '  ';"),
-    ("keep an uncallable addition out of every cascade", "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {",
-     "if (!anchor.commented) {"),
+    ("keep an uncallable addition commented out",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';",
+     "const lead = anchor.commented || Object.hasOwn(item, 'paid') ? '  # ' : '  ';"),
+    ("keep a paid addition commented out",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';",
+     "const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';"),
+    ("keep an uncallable addition out of every cascade",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {",
+     "if (!anchor.commented && !Object.hasOwn(item, 'paid')) {"),
+    ("keep a paid addition out of every cascade",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {"),
     ("keep an uncallable addition to the ready pull request", "(kind !== 'ready' || !Object.keys(item).every(", "(false || !Object.keys(item).every("),
     ("keep an uncallable addition to its usage and its reason", "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key))", "false"),
     ("refuse an uncallable reason that is no plain line", "!(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))", "false"),
@@ -2558,7 +2573,6 @@ ADDITION_MUTATIONS = [
     ("keep a re-activation to the model of its entry", "entry.commented && entry.name === name && entry.fields.model === prefix + id",
      "entry.commented && entry.name === name"),
     ("write the reason of an uncallable model in the comment above its entry", "if (Object.hasOwn(item, 'uncallable')) note =", "if (false) note ="),
-    ("keep a paid addition commented out", "if (Object.hasOwn(item, 'paid') && !anchor.commented)", "if (false)"),
     ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
     ("refuse a paid reason that is no plain line", "!(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))", "false"),
     ("refuse a paid reason with a brace in it", "(?!.*[{}])", ""),
@@ -2602,7 +2616,8 @@ ADDITION_MUTATIONS = [
     ("refuse a cascade with an else branch", r"if (/^\{%-?\s*(else|elif)\b.*%\}$/.test(line)) return -1;", ""),
     ("give an embedding no slot", "chat: 'flash-lite', speech: 'tts'", "chat: 'flash-lite', embeddings: 'flash-lite', speech: 'tts'"),
     ("give Aion Labs' text models the slot of their own router", "if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;", ""),
-    ("write a slot only for an active entry", "if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {\n      const refusal",
+    ("write a slot only for an active entry",
+     "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {\n      const refusal",
      "if (true) {\n      const refusal"),
     ("refuse an id already an entry", "if (old === null && known.has(prefix + id))", "if (false)"),
     ("refuse an id set aside by drift-ignore", "if (ignored.has(`${provider}/${id}`))", "if (false)"),

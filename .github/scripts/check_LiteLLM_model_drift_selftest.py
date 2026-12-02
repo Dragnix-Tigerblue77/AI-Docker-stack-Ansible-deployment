@@ -757,6 +757,15 @@ ZAI_PRICING = """\
 > | GLM-8-FlashX | \\$0.07 | \\$0.01 | Limited-time Free | \\$0.4 |
 > | GLM-8-Flash | Free | Free | Free | Free |
 """
+# Cloudflare's pricing page as its documentation serves it: the allowance of the whole account, and the note that names the
+# models needing a paid billing method.
+CLOUDFLARE_PRICING = """\
+# Pricing
+
+Our free allocation allows anyone to use a total of **10,000 Neurons per day at no charge**.
+
+Some models require a paid billing method. This applies to `@cf/vendor/paid-model-15` and `@cf/vendor/other-paid-16`. You can access these models with the Workers Paid plan.
+"""
 ZAI_PRICING_NONE_FREE = ZAI_PRICING.replace("| Free | Free | Free | Free |", "| \\$1 | \\$1 | \\$1 | \\$1 |")
 
 
@@ -828,6 +837,11 @@ def canned_opener(answers, calls):
             return probe_answer(answers["probes"][model])
         if url == drift.INCOMPLETE_CATALOGUES["zai"]["free_listing"]:
             answer = answers.get("zai_pricing", ZAI_PRICING_NONE_FREE)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else answer.encode()
+        if url == drift.CLOUDFLARE_FREE_PAGE:
+            answer = answers.get("cloudflare_page", CLOUDFLARE_PRICING)
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else answer.encode()
@@ -4917,7 +4931,7 @@ def run_usage_cases():
                ("groq/whisper-large-v10: to examine, its free tier is not machine-readable -- usage: transcription, "
                 "its entry is proposed, with model_info.mode audio_transcription" in report,
                 "the plain line of the Groq model: %s" % report),
-               ("cloudflare/@cf/vendor/say-10: to examine, its free tier is not machine-readable -- usage: speech, "
+               ("cloudflare/@cf/vendor/say-10: free -- usage: speech, "
                 "its entry is written by hand, with model_info.mode audio_speech, and a slot its router does not "
                 "route to" in report, "the Cloudflare speech line"),
                ("gemini/text-embedding-10: to examine, its free tier is not machine-readable -- usage: embeddings, "
@@ -5299,7 +5313,8 @@ def run_specialised_usage_cases():
              "nvidia/nemotron-3.5-content-safety": "moderation", "@cf/daily-co/phonellm-mini-alpha-2": "voice-agent",
              "@cf/aisingapore/gemma-sea-lion-v4-27b-it": "domain", "openai/gpt-oss-safeguard-20b": "moderation",
              "perplexity/sonar-deep-research": "agent", "openai/gpt-4o-mini-tts": "speech", "qwen/qwen3.8-27b": "chat",
-             "openai/gpt-oss-120b": "chat", "mistral/codestral": "chat", "openai/gpt-5.1-codex": "chat"}
+             "scaledown/toolcall:free": "tool-calls", "nvidia/gliner2-pii": "extractor",
+             "nvidia/ai-synthetic-video-detector": "detector", "openai/gpt-oss-120b": "chat", "mistral/codestral": "chat", "openai/gpt-5.1-codex": "chat"}
     judged("an id names the specialised families, after every marker that was there before",
            first_wrong(*[(usage_of_id(identifier) == usage, "%s: %r, expected %r" % (identifier, usage_of_id(identifier), usage))
                          for identifier, usage in sorted(by_id.items())]))
@@ -5334,6 +5349,15 @@ def run_specialised_usage_cases():
         "Command A ... excelling at tool use, agents, retrieval augmented generation (RAG), and multilingual use cases.":
             "chat",
         "its OCR functionality has undergone a major enhancement.": "chat",
+        "Toolcall is a Constrained Decoding Model (CDM) from ScaleDown. ScaleDown Toolcall is constrained to the tools "
+        "you supply, so it never generates text or content: it only returns the tool call.": "tool-calls",
+        "A model that only returns tool calls for the functions you supply.": "tool-calls",
+        "GLiNER2 PII detection model for masking personal data": "extractor",
+        "A named entity recognition model for any entity type.": "extractor",
+        "Detects AI-generated video and flags synthetic media; an AI synthetic video detector.": "detector",
+        "A prompt injection classifier for agent inputs.": "classifier",
+        "A model with native tool calls and function calling, and it can generate text and code.": "chat",
+        "It never stops improving at reasoning; supports tool calls.": "chat",
         "": "chat",
     }
     judged("a chat model's card says what makes it a specialised one, and a general model's card that lists a task "
@@ -8551,10 +8575,12 @@ def run_cloudflare_cases():
     def first_wrong(*checks):
         return next((message for ok, message in checks if not ok), None)
 
-    def run(pages, environment=CLOUDFLARE_ENVIRONMENT):
+    def run(pages, environment=CLOUDFLARE_ENVIRONMENT, page=None):
         calls = []
-        result = run_online(CLOUDFLARE_TEMPLATE, environment,
-                            canned_opener(cloudflare_answers(pages), calls), "2026-01-01")
+        answers = cloudflare_answers(pages)
+        if page is not None:
+            answers["cloudflare_page"] = page
+        result = run_online(CLOUDFLARE_TEMPLATE, environment, canned_opener(answers, calls), "2026-01-01")
         return (result, [(url, headers) for url, headers in calls if "/ai/models/search?" in url],
                 render_text(result, "selftest"), render_summary(result, "selftest", link=None))
 
@@ -8604,7 +8630,7 @@ def run_cloudflare_cases():
     result, _, report, body = run(cloudflare_catalogue(
         cloudflare_model("@cf/vendor/new-text"), cloudflare_model("@cf/vendor/new-embed", task="Text Embeddings"),
         cloudflare_model("@cf/vendor/old-text", deprecated=True),
-        cloudflare_model("@cf/vendor/ending-text", planned="2026-12-01")))
+        cloudflare_model("@cf/vendor/ending-text", planned="2026-12-01")), page=http_error(500))
     examine = body.split("## Nouveaux modèles à examiner")[1].split("\n## ")[0] if "## Nouveaux modèles à examiner" in body else ""
     judged("a Text Generation model the file does not know is NEW, to examine against Cloudflare's pricing page, "
            "and never claimed free; one of another task is NEW with its usage, and one that is deprecated or "
@@ -8747,8 +8773,10 @@ def run_cloudflare_cases():
                        (undeleted_count(outputs[0]) == 2, "the findings are not left to a person")))
 
     # An addition: the entry is modelled on the file's own, "@cf/" and all, and is never ready.
-    result, proposals = proposal_run(CLOUDFLARE_TEMPLATE, cloudflare_answers(cloudflare_catalogue(
-        cloudflare_model("@cf/vendor/new-text"))), CLOUDFLARE_ENVIRONMENT)
+    # The pricing page is unread here: the free allowance is then not known and the model is to verify. Read, it makes a
+    # chat model free, and its answer length, which no catalogue gives, leaves its entry to be written by hand.
+    result, proposals = proposal_run(CLOUDFLARE_TEMPLATE, dict(cloudflare_answers(cloudflare_catalogue(
+        cloudflare_model("@cf/vendor/new-text"))), cloudflare_page=http_error(500)), CLOUDFLARE_ENVIRONMENT)
     part = proposals["to_verify"]
     judged("a NEW Cloudflare model is proposed in the pull request of the models to verify only, under the "
            "file's own naming, key and no base, and the file it builds reads back",
@@ -11034,6 +11062,72 @@ def run_paid_provider_cases():
                        ("Rien à décider" in lone["ready"]["body"] and "## Classement" not in lone["ready"]["body"],
                         "the body asks for a decision or shows a ranking"),
                        (lone["ready"]["commit"].startswith("Record the new LiteLLM models"), lone["ready"]["commit"][:80])))
+    # A model the pricing page of a provider that tables its prices states a price for is paid on its own account, even
+    # though the provider has free models and an active entry: it is written commented out, in the ready pull request.
+    page = ZAI_PRICING + "| GLM-9-Pro | \\$1 | Free | Free | \\$2 |\n"
+    zai_template = SELFTEST_TEMPLATE.replace(
+        '      model: groq/vendor/fast\n      litellm_credential_name: "groq-selftest"\n',
+        '      model: groq/vendor/fast\n      litellm_credential_name: "groq-selftest"\n\n'
+        '  - model_name: zai-flash\n    litellm_params:\n      model: zai/glm-9-flash\n'
+        '      litellm_credential_name: "zai"\n', 1)
+    assert zai_template != SELFTEST_TEMPLATE
+    listed = proposal_answers(zai_template)
+    listed["zai"]["data"] += [{"id": "glm-9"}, {"id": "glm-9-pro"}, {"id": "glm-9-unpriced"}]
+    listed["zai_pricing"] = page
+    priced_result, priced = proposal_run(zai_template, listed)
+    priced_item = {each["id"]: each for each in priced["ready"]["items"]}
+    priced_lines = priced["ready"]["text"].split("\n")
+    judged("a model the pricing page states a price for is paid, commented out and in no cascade, with that page as its reason",
+           first_wrong(
+               (("zai", "glm-9") in ids(priced["ready"]) and ("zai", "glm-9-pro") in ids(priced["ready"]),
+                "ready %r" % ids(priced["ready"])),
+               (not {("zai", "glm-9"), ("zai", "glm-9-pro")} & set(ids(priced["to_verify"])), "to verify %r" % ids(priced["to_verify"])),
+               (priced_item.get("glm-9", {}).get("paid", "").startswith("Z AI prices it on its pricing page (docs.z.ai/"),
+                "its reason is %r" % priced_item.get("glm-9", {}).get("paid")),
+               ("  # - model_name: glm-9-zai" in priced_lines or any(
+                   line.startswith("  # - model_name: glm-9") for line in priced_lines), "the entry is not commented out"),
+               (not any(line.strip() in ("- glm-9", "- glm-9-zai") for line in priced_lines), "it has a slot in a cascade"),
+               (("zai", "glm-9-unpriced") in ids(priced["to_verify"]), "a model the page does not list is not left to verify: %r"
+                % ids(priced["to_verify"]))))
+    # Groq's list omits the longest answer, the answer for one model gives it, and the entry is written with it.
+    groq_answers = proposal_answers(SELFTEST_TEMPLATE)
+    groq_answers["groq_page"] = groq_page((("vendor/quick", "30", "1K", "8K", "200K", "-", "-"),))
+    groq_answers["lookups"] = {("groq", "vendor/quick"): {"id": "vendor/quick", "max_completion_tokens": 8192}}
+    groq_result, groq_proposals = proposal_run(SELFTEST_TEMPLATE, groq_answers)
+    groq_item = next((each for each in groq_proposals["ready"]["items"] + groq_proposals["to_verify"]["items"]
+                      if each["id"] == "vendor/quick"), {})
+    groq_text = (groq_proposals["ready"].get("text") or "") + (groq_proposals["to_verify"].get("text") or "")
+    judged("the longest answer of a new free Groq model is read from the answer for that model and written in its entry",
+           first_wrong((groq_item.get("limits", {}).get("max_completion_tokens") == 8192, "limits %r" % groq_item.get("limits")),
+                       ("    max_completion_tokens: 8192" in groq_text, "the entry does not carry it")))
+    groq_answers["lookups"] = {("groq", "vendor/quick"): {"id": "vendor/quick", "max_completion_tokens": 0}}
+    _, groq_unread = proposal_run(SELFTEST_TEMPLATE, groq_answers)
+    judged("an answer with no positive longest answer leaves none: nothing is made up",
+           first_wrong((not any("max_completion_tokens" in (each.get("limits") or {}) for kind in ("ready", "to_verify")
+                                for each in groq_unread[kind]["items"]), "a length was written")))
+    # Cloudflare's free allocation is the whole account's: a NEW model is free unless the note of the pricing page names it
+    # as needing a paid billing method, and then it is priced. A page that cannot be read makes nothing free.
+    cf_answers = proposal_answers(SELFTEST_TEMPLATE)
+    cf_answers["cloudflare"][0]["result"] += [cloudflare_model("@cf/vendor/free-model-15"),
+                                              cloudflare_model("@cf/vendor/paid-model-15")]
+
+    def cloudflare_findings(answers):
+        result, _ = proposal_run(SELFTEST_TEMPLATE, answers)
+        report = next(each for each in result["providers"] if each["name"] == "cloudflare")
+        return report, {finding["id"]: finding for finding in report["findings"] if finding["kind"] == "new"}
+
+    _, cf_found = cloudflare_findings(cf_answers)
+    judged("a new Cloudflare model is free by the account's allocation, and priced when the note of the page names it",
+           first_wrong((cf_found["@cf/vendor/free-model-15"]["free"] and not cf_found["@cf/vendor/free-model-15"]["priced"],
+                        "the free model is %r" % cf_found["@cf/vendor/free-model-15"]),
+                       (cf_found["@cf/vendor/paid-model-15"]["priced"] and not cf_found["@cf/vendor/paid-model-15"]["free"],
+                        "the paid one is %r" % cf_found["@cf/vendor/paid-model-15"])))
+    for label, page in (("a page of no note", "Our free allocation is **10,000 Neurons per day at no charge**.\n"),
+                        ("a page that moved", "Not found."), ("a failed read", http_error(500))):
+        report, cf_none = cloudflare_findings(dict(cf_answers, cloudflare_page=page))
+        judged("%s makes no Cloudflare model free: it fails safe, to verify" % label,
+               first_wrong((report["status"] == "error", "status %r" % report["status"]),
+                           (not any(each["free"] for each in cf_none.values()), "a model is free")))
     return failures
 
 

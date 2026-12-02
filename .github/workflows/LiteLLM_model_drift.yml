@@ -1520,7 +1520,7 @@ jobs:
               groq: { prefix: 'groq/', label: 'Groq', free: 'console.groq.com/docs/rate-limits', data: 'Public-Data-Only' },
               mistral: { prefix: 'mistral/', label: 'Mistral', data: 'Private-Data' },
               deepseek: { prefix: 'deepseek/', label: 'DeepSeek', data: 'Public-Data-Only' },
-              cloudflare: { prefix: 'cloudflare/', label: 'Cloudflare', data: 'Private-Data' },
+              cloudflare: { prefix: 'cloudflare/', label: 'Cloudflare', free: 'developers.cloudflare.com/workers-ai/platform/pricing/', data: 'Private-Data' },
               kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only' },
               nvidia: { prefix: 'nvidia_nim/', label: 'NVIDIA', data: 'Public-Data-Only' },
               ovhcloud: { prefix: 'openai/', label: 'OVHcloud', keyless: true, data: 'Private-Data' },
@@ -1642,7 +1642,7 @@ jobs:
             // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
             // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
             const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate'];
-            const ADDITION_LIMIT_FIELDS = ['rpm', 'tpm', 'rpd', 'tpd'];
+            const ADDITION_LIMIT_FIELDS = ['rpm', 'tpm', 'rpd', 'tpd', 'max_completion_tokens'];
             const limitsFit = (limits) => limits !== null && typeof limits === 'object' && !Array.isArray(limits) &&
               Object.keys(limits).length > 0 && Object.keys(limits).every((field) => ADDITION_LIMIT_FIELDS.includes(field) &&
                 Number.isInteger(limits[field]) && limits[field] >= 1 && limits[field] <= 999999999999);
@@ -1775,9 +1775,8 @@ jobs:
                   if (typeof key !== 'string' || !ADDITION_MARKER.test(key)) return { problem: `the key of the entry ${anchor.name} is not a plain marker, as a keyless gateway's is` };
                 } else if (typeof credential !== 'string' || !ADDITION_CREDENTIAL.test(credential)) return { problem: `the entry ${anchor.name} does not read its key through a credential` };
                 if (apiBase !== undefined && !ADDITION_BASE.test(apiBase)) return { problem: `the api_base of the entry ${anchor.name} is not a plain https address, nor the relay's` };
-                if (Object.hasOwn(item, 'paid') && !anchor.commented) return { problem: 'a paid addition follows a commented-out entry' };
                 if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable')) return { problem: 'a ready addition follows an active entry' };
-                const lead = anchor.commented || Object.hasOwn(item, 'uncallable') ? '  # ' : '  ';
+                const lead = anchor.commented || Object.hasOwn(item, 'uncallable') || Object.hasOwn(item, 'paid') ? '  # ' : '  ';
                 let note;
                 if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
                 else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
@@ -1804,7 +1803,7 @@ jobs:
                   if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push(`${lead}    ${field}: ${item.limits[field]}`);
                 }
                 after.set(anchor.last, (after.get(anchor.last) ?? []).concat([block]));
-                if (!anchor.commented && !Object.hasOwn(item, 'uncallable')) {
+                if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {
                   const refusal = slotRefusal(provider, hasUsage ? item.usage : 'chat');
                   if (refusal !== null) return { problem: refusal };
                   const router = slotRouter(provider, hasUsage ? item.usage : 'chat');
