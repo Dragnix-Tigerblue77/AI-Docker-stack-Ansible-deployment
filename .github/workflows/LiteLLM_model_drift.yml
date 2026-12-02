@@ -635,6 +635,11 @@ jobs:
         with:
           python-version-file: ".python-version"
 
+      # The script that lists the pairs to ask imports PyYAML as it loads: the pin requirements.txt holds, read from
+      # the file as the job that reads does, into the system interpreter and not the venv LiteLLM gets.
+      - name: Install PyYAML
+        run: pip install "$(grep -E '^PyYAML==' requirements.txt)"
+
       # The latest release PyPI gives, pre-releases left out, since the gateway's image is pulled with no tag and
       # runs the same: the file names the version it read. The pairs to ask come from the repository's script, run
       # by the system interpreter before LiteLLM is installed.

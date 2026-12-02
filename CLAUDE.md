@@ -875,6 +875,8 @@ python3 .github/scripts/check_sign_off.py --selftest
 python3 .github/scripts/check_sign_off.py origin/main HEAD  # a pull request's range: exits 1 until the branch holds a commit
 python3 .github/scripts/check_required_checks.py --selftest
 python3 .github/scripts/check_required_checks.py
+python3 .github/scripts/check_workflow_installs.py --selftest
+python3 .github/scripts/check_workflow_installs.py
 python3 .github/scripts/check_drift_publish_guard.py --selftest
 python3 .github/scripts/check_drift_publish_guard.py
 python3 .github/scripts/check_auto_merge_gate.py --selftest   # needs node on the PATH
@@ -960,8 +962,8 @@ merges them, but only a deletion diff that adds no line to `templates/LiteLLM_co
 takes nothing out of `docs/ROUTING.md` and the router contracts but the rows of the entries it deletes,
 and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
-diff that only puts lines into the template, at most five whole entries each copied from an entry of the same
-provider that the file already holds, their cascade slots at the tail of a cascade, and the matching rows of
+diff that only puts lines into the template, at most five active whole entries, the commented-out ones not counted, each copied from an entry of the same
+provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
 `docs/ROUTING.md` and of the compose check, and leaves nothing for a person to read, each beside
 the catalogue and the figures file rewritten by any lines (the workflow's header lists the conditions),
 `sign-off` among the checks. The pull request of the additions to verify is a draft and stays a person's. Those pull requests are opened with a GitHub App's
@@ -1101,14 +1103,16 @@ the role.
    repository, and `check_drift_publish_guard.py` refuses two copies that differ. `check_auto_merge_gate.py`
    plays the step against made-up pull requests and breaks its script a guard at a time, so a guard
    that stops guarding fails CI instead of going unseen. The ready additions merge themselves too, and that
-   is a risk taken knowingly: an addition routes traffic to one more model nobody has read. What bounds it is
+   is a risk taken knowingly: an addition routes traffic to one more model nobody has read. Its figures may rank
+   it at the head of a router, the former head becoming the second and nothing removed: the maintainer accepted
+   that on 2026-12-02 rather than read every new head. What bounds it is
    the "additions guard" of the gate, read in the two whole template files and never in the body the workflow
    wrote: the head, put back in main's order with each new slot at the tail of its cascade and each new row at the end
    of its table (the order guard does that first, since the rules write the order and the number of a row of an addition
    as they do for every pull request, and it blanks the cells they write in a new row), is main with lines put in and
    none changed or moved, and none removed but the block of an
    entry the run itself wrote as uncallable, when the head writes the active entry of the same name and model in
-   its place (a re-activation, counted as an entry, whose line counts GitHub's must bear out); at most five entries, each a
+   its place (a re-activation, counted as an active entry, whose line counts GitHub's must bear out); at most five active entries, each a
    block the builder writes line for line, copied from the entry it follows (its prefix, `api_base`, key or
    credential, headers and data group are that entry's, so no new provider, address or credential can come in,
    and its type group is the one its mode gives), an active one under the free-tier comment and a
@@ -1117,9 +1121,10 @@ the role.
    template already uses, naming one of the new active entries once; and the rows of the routing document and of
    the compose check's table of unpublished windows, each naming such a slot and saying only what the builder
    says. A model that costs money is a commented-out entry in no cascade, so it routes nothing. A model of a
-   provider the file does not know, a changed line, a sixth entry, a member of the base written into another cascade
+   provider the file does not know, a changed line, a sixth active entry, a member of the base written into another cascade
    or a base member lost or moved under other conditions is a person's to merge. The gate carries its own tables of labels, cells and modes, which
-   `check_drift_publish_guard.py` holds to the builder's.
+   `check_drift_publish_guard.py` holds to the builder's. Commented-out entries route nothing, so the maintainer lifted
+the cap on them on 2026-12-02; active ones keep it, since only an active entry can route what a compromised `read` job writes.
 
    A model of the pull request to verify is settled by a reaction to its comment, never by a session, and the same frame
    holds it: the workflow posts one comment per model, the gate, which holds no key, reads a thumbs up or down of the

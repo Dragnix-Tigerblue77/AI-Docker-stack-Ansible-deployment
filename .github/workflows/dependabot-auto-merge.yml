@@ -146,15 +146,16 @@ name: Dependabot auto-merge
 #     block of an entry the run itself wrote as uncallable (its blank line, its comment and its commented-out
 #     entry), when the head writes the active entry of the same name and model in its place: a re-activation, which
 #     counts as an entry, and which GitHub's own counts of the file must bear out;
-#   * at most ADDITIONS_MAX_ENTRIES whole entries, the commented-out ones counted, each written line for line
+#   * at most ADDITIONS_MAX_ENTRIES active whole entries, the commented-out ones, which route nothing, not counted, each written line for line
 #     as the builder writes it and copied from the entry of the same provider it follows: the prefix of its
 #     model, its "api_base", its key or credential, its headers and its data group are that entry's, so no
 #     provider, address, credential or header can come in that the file did not already have, and its type
 #     group is the one its mode gives. An active entry carries the comment of a model listed free, a
 #     commented-out one, after an active entry or a commented-out one, the comment of a model that is paid or
 #     that LiteLLM cannot call, which routes nothing;
-#   * its cascade slots stand at the tail of a cascade, alone or under a condition the template already uses,
-#     and name one of those new active entries, once. A model called by name has none;
+#   * its cascade slots stand alone or under a condition the template already uses, and name one of those new
+#     active entries, once, at the rank the figures give, the head of a cascade included (the guard reads them
+#     at the tail, once the head is put back in main's order). A model called by name has none;
 #   * the rows of the routing document and of the compose check's table of unpublished windows are one for a
 #     slot each, in a shape the builder writes, at the end of a table, in a table closing line;
 #   * a body with no "À relire" section, and all that the other two share. The pull request of additions to
@@ -971,7 +972,7 @@ jobs:
                   if (!anchor) return fail(`the entry ${header[2].slice(0, 80)} is written somewhere that is not right after another entry`);
                   const parsed = block(index + 1, anchor);
                   if (parsed.problem) return fail(parsed.problem);
-                  if (entries.length > cap) return fail(`it adds more than ${cap} entries`);
+                  if (entries.filter((each) => !each.commented).length > cap) return fail(`it adds more than ${cap} active entries`);
                   index = parsed.next;
                   continue;
                 }

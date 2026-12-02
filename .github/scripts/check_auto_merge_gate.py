@@ -1633,11 +1633,20 @@ def scenarios():
     add("additions: a paid entry alone, commented out, in no cascade", "merged", addition(commented_after))
     sixth = [a_entry("g%d" % n, "gemini/g%d" % n) for n in range(1, 7)]
     six = with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth])
-    add("additions: six entries", "not merged", addition(six), needle="it adds more than 5 entries")
+    add("additions: six entries", "not merged", addition(six), needle="it adds more than 5 active entries")
     five = with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]])
     add("additions: five entries under a cap of 4", "not merged", addition(five, env={"ADDITIONS_MAX_ENTRIES": "4"}),
-        needle="it adds more than 4 entries")
+        needle="it adds more than 4 active entries")
     add("additions: five entries under a cap of 5", "merged", addition(five, env={"ADDITIONS_MAX_ENTRIES": "5"}))
+    # Commented-out entries route nothing and are not counted: only the active ones meet the cap.
+    paid_many = [a_entry("c%d" % n, "gemini/c%d" % n, commented=True) for n in range(1, 26)]
+    many_commented = [("g0", a_block(PAID_NOTE, each)) for each in paid_many]
+    add("additions: twenty-five entries commented out", "merged", addition(with_entries(a_base, *many_commented)))
+    add("additions: five active entries and twenty-five commented out", "merged",
+        addition(with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]], *many_commented)))
+    add("additions: six active entries and twenty-five commented out", "not merged",
+        addition(with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth], *many_commented)),
+        needle="it adds more than 5 active entries")
     for text in ("abc", "", "0", "-3", "5.5"):
         add("additions: the cap on entries is %r" % text, "not merged", addition(a_new, env={"ADDITIONS_MAX_ENTRIES": text}),
             failed=True, needle="must be a positive whole number")
@@ -1800,7 +1809,7 @@ def scenarios():
                             "{% if has.Gemini %}", "        - u1", "        - g1", "{% endif %}"), base=u_base))
     five_and_one = with_entries(reactivated(u_base, live), *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]])
     add("additions: five entries and a re-activation", "not merged", addition(five_and_one, base=u_base),
-        needle="it adds more than 5 entries")
+        needle="it adds more than 5 active entries")
     add("additions: four entries and a re-activation", "merged", addition(with_entries(
         reactivated(u_base, live), *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:4]]), base=u_base))
     gone_for_good = list(u_base)
@@ -2435,10 +2444,10 @@ MUTATIONS = [
     ("any bot's pull request is taken for the additions", [
         ("const adds = driftAuthors.includes(pr.user.login)", "const adds = pr.user.login.endsWith('[bot]')")]),
     ("the cap on additions is not applied", [
-        ("if (entries.length > cap) return fail", "if (false) return fail"),
+        ("if (entries.filter((each) => !each.commented).length > cap) return fail", "if (false) return fail"),
         ("if (!Number.isInteger(cap) || cap < 1) return fail", "if (false) return fail")]),
     ("a cap on additions that is not a number is a cap that never trips", [
-        ("if (entries.length > cap) return fail", "if (entries.length > Number(cap)) return fail"),
+        ("if (entries.filter((each) => !each.commented).length > cap) return fail", "if (entries.filter((each) => !each.commented).length > Number(cap)) return fail"),
         ("if (!Number.isInteger(cap) || cap < 1) return fail", "if (false) return fail"),
         ("if (!Number.isInteger(maxAdded) || maxAdded < 1) {", "if (false) {")]),
     ("the additions' guard lets a line of the base be missing at the end", [

@@ -6211,6 +6211,30 @@ def run_catalog_scores_cases():
                             "the entry's figures stayed: %r" % after),
                            ("fast" in json.loads(Path(folder, "to_verify_scores.json").read_text(encoding="utf-8"))["entries"],
                             "a proposal lost the figures of an entry main has")))
+        # The deletion rewrites the contracts in place; a proposal, built on main, is ordered with the contracts main holds.
+        reset()
+        Path(contracts).write_text(yaml.safe_dump(dict(SCORES_CONTRACTS, models=dict(
+            SCORES_CONTRACTS["models"], fast={"no_record": "the deleted entry's mapping"}))), encoding="utf-8")
+        on_main = Path(contracts).read_text(encoding="utf-8")
+        seen = []
+        real_writer = drift.order_writer
+
+        def recording_writer(arguments, contracts_file, contracts_text=None):
+            def ordering(template_text, routing_text, scores_text):
+                seen.append(contracts_text if contracts_text is not None else Path(contracts_file).read_text(encoding="utf-8"))
+                return None
+            return ordering if arguments.scores and contracts_file is not None else None
+
+        drift.order_writer = recording_writer
+        try:
+            run(["--online", "--apply", "--scores", scores, "--proposals", folder])
+        finally:
+            drift.order_writer = real_writer
+        judged("--apply that deletes an entry orders each proposal with the contracts main holds, not the ones the "
+               "deletion rewrote",
+               first_wrong((Path(contracts).read_text(encoding="utf-8") != on_main, "the deletion did not rewrite the contracts"),
+                           (seen != [], "no proposal was ordered"),
+                           (all(text == on_main for text in seen), "a proposal was ordered with the rewritten contracts")))
         judged("a run with no --scores writes no figures file, whatever is proposed",
                first_wrong((run(["--online", "--proposals", folder]) == 1, "status"),
                            (not os.path.exists(os.path.join(folder, "to_verify_scores.json")), "a proposal has figures")))
