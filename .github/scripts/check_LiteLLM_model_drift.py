@@ -213,7 +213,7 @@ the last segment of the id where it does not (USAGE_MARKERS: "tts", "whisper", "
 a vendor's segment, "fish-audio/...", says nothing of its models). A model that reads as a chat model is then read
 once more, on its card where the catalogue carries one, for whether it is a specialised one (card_usage): a
 translator, a summariser, a code-apply model, an extractor, an SVG or image-description generator, a voice-agent
-model, a domain or language fine-tune, a retrieval or search-synthesis model (SPECIALISED_USAGES), or a safety
+model, a domain or language fine-tune, a retrieval or search-synthesis model, a tool-call-only model, a detector, a classifier (SPECIALISED_USAGES), or a safety
 classifier, which is "moderation". CLAUDE.md keeps those out of the general cascades, so none of them gets the slot a
 chat model gets: a safety classifier is written in its mode and in no cascade, and the others, which have no mode of
 their own, are report lines with what they are, for a person to add called by name. The card is the description
@@ -1128,6 +1128,8 @@ USAGE_MARKERS = (
     ("translat", "translation"), ("-mt", "translation"), ("summar", "summary"),
     ("morph", "code-apply"), ("-apply", "code-apply"), ("schematron", "extractor"), ("arrow", "svg-or-caption"),
     ("sonar", "search"), ("toast", "search"), ("phonellm", "voice-agent"), ("sea-lion", "domain"),
+    ("toolcall", "tool-calls"), ("tool-call", "tool-calls"), ("gliner", "extractor"), ("-pii", "extractor"),
+    ("detector", "detector"), ("-detect", "detector"),
 )
 CHAT = "chat"
 UNCLASSIFIED = "unclassified"
@@ -1325,6 +1327,9 @@ SPECIALISED_USAGES = {
     "summary": "un modèle de résumé",
     "domain": "un modèle réglé pour un domaine ou une langue",
     "search": "un modèle de recherche ou de synthèse de sources",
+    "tool-calls": "un modèle qui ne renvoie que des appels d'outils, jamais de texte",
+    "detector": "un détecteur (contenu généré, deepfake, ou autre)",
+    "classifier": "un classifieur",
     "specialised": "un modèle que sa fiche dit spécialisé",
 }
 # What a chat model's own card says that makes it a specialised one, read in its description (and, on Vercel AI Gateway,
@@ -1337,7 +1342,16 @@ SPECIALISED_DESCRIPTIONS = tuple((re.compile(pattern), usage) for pattern, usage
     (r"\bsafety (?:model|classifier|classification)\b|\bcontent moderation\b|\bguardrail model\b", "moderation"),
     (r"\btranslation model\b|\bmodel for translation\b|\bmachine translation model\b", "translation"),
     (r"\bappl(?:y|ies|ying) (?:the )?code (?:changes|edits)\b|\bfast[- ]apply\b", "code-apply"),
-    (r"\bextract(?:ing|s|ion of)? structured data\b|\bstructured data extraction\b", "extractor"),
+    (r"\bnever (?:generates?|produces?|returns?) (?:any )?(?:text|content|prose)\b"
+     r"|\bonly (?:returns?|outputs?|emits?) (?:the )?(?:tool|function)[- ]?(?:calls?|invocations?)\b"
+     r"|\b(?:tool|function)[- ]calls? only\b|\bconstrained decoding model\b", "tool-calls"),
+    (r"\bextract(?:ing|s|ion of)? structured data\b|\bstructured data extraction\b"
+     r"|\bpii (?:detection|recognition|extraction|redaction)\b|\b(?:named )?entity (?:recognition|extraction)\b"
+     r"|\bdetects? (?:and (?:masks?|redacts?) )?(?:pii|personally identifiable)\b", "extractor"),
+    (r"\b(?:ai[- ]generated|synthetic|deepfake|fake|manipulated)(?: (?:image|video|audio|text|media|content))? "
+     r"detect(?:or|ion)\b|\bdetectors?\b", "detector"),
+    (r"\b(?:text|document|content|intent|topic|sentiment|toxicity|spam|prompt[- ]injection) classifier\b"
+     r"|\bclassification model\b|\bguard (?:model|rail)s?\b|\bjailbreak (?:detection|classifier)\b", "classifier"),
     (r"\bsvg\b|\b(?:image|video) captioning\b", "svg-or-caption"),
     (r"\bsummari[sz]ation model\b|\bfor (?:abstractive |extractive )?summari[sz]ation\b", "summary"),
     (r"\bwith search grounding\b|\bsearch[- ]grounded (?:answers|model)\b|\bevidence synthesis\b"
@@ -2641,6 +2655,61 @@ def add_groq_free_page(opener, url, catalogue):
     catalogue["limits"] = limits
 
 
+CLOUDFLARE_FREE_PAGE = "https://developers.cloudflare.com/workers-ai/platform/pricing/index.md"
+CLOUDFLARE_PAID_NOTE = re.compile(r"Some models require a paid billing method\.([^\n]*)")
+CLOUDFLARE_MODEL = re.compile(r"`(@cf/[A-Za-z0-9][A-Za-z0-9._/-]*)`")
+
+
+def read_cloudflare_paid_models(markdown):
+    """The ids the pricing page names, in its note of prose, as needing a paid billing method. The free allocation is the
+    whole account's ("a total of 10,000 Neurons per day at no charge"), so every other model draws on it; a page that holds
+    neither the sentence of the allocation nor the note, or a note naming nothing, is a failed read and nothing is free."""
+    if "10,000 Neurons per day at no charge" not in markdown:
+        raise FetchError("the pricing page no longer states the free allocation this check reads")
+    note = CLOUDFLARE_PAID_NOTE.search(markdown)
+    paid = set(CLOUDFLARE_MODEL.findall(note.group(1))) if note else set()
+    if not paid:
+        raise FetchError("the pricing page names no model that needs a paid billing method, where this check reads them")
+    return paid
+
+
+def add_cloudflare_free_page(opener, url, catalogue):
+    """Read Cloudflare's pricing page: the free allocation covers the whole account, so a model of the catalogue is free unless
+    the page's note names it as needing a paid billing method ("free_listed" and "priced_listed"). The page offers no model
+    of its own and deletes nothing. It is public and no key is sent to it."""
+    raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "text/markdown"}, FREE_LISTING_LIMIT)
+    if len(raw) > FREE_LISTING_LIMIT:
+        raise FetchError("the pricing page is too big to read")
+    try:
+        paid = read_cloudflare_paid_models(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise FetchError("the pricing page is not text") from None
+    catalogue["priced_listed"] = paid
+    catalogue["free_listed"] = set(catalogue["candidates"]) - paid
+
+
+def add_groq_answer_lengths(opener, catalogue, headers, known):
+    """The longest answer of each NEW free chat model of Groq, which its list omits and the answer for ONE model gives as
+    "max_completion_tokens" (LOOKUPS): added to the limits of the model, so that its entry is written with the length
+    check_compose_template.py requires of a Groq text entry. At most LOOKUP_LIMIT models are asked, one request each, and a
+    model whose answer says no positive whole number keeps none, which leaves its entry to be written by hand: the failure
+    is safe, nothing is made up."""
+    asked = 0
+    for identifier in sorted(catalogue.get("free_listed", ())):
+        if identifier in known or identifier not in catalogue["candidates"] or usage_of_id(identifier) != CHAT:
+            continue
+        if asked >= LOOKUP_LIMIT:
+            break
+        asked += 1
+        try:
+            answer = fetch_json(opener, LOOKUPS["groq"] + urllib.parse.quote(identifier, safe="/"), headers)
+        except FetchError:
+            continue
+        length = answer.get("max_completion_tokens") if isinstance(answer, dict) else None
+        if isinstance(length, int) and not isinstance(length, bool) and 0 < length <= SHEET_COUNT_LIMIT:
+            catalogue.setdefault("limits", {}).setdefault(identifier, {})["max_completion_tokens"] = length
+
+
 # Voyage AI publishes no list of its models: its documentation is the catalogue, as Markdown pages whose tables carry
 # the ids in backticks. The first page tables the lifecycle of every current model of every kind (one table per tab,
 # titled by the kind), the second the text embeddings with the older ones.
@@ -3055,15 +3124,16 @@ ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
 FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel"}
 # The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
 # is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
-FREE_LISTED = {"groq", "zai"}
+FREE_LISTED = {"groq", "zai", "cloudflare"}
 # A second source read for a provider, after its catalogue: the page that states which of its models are free, and
 # how it is read into the catalogue. A page that cannot be read is that provider's error, and what the catalogue
 # alone says stands (see run_online).
-FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page), "groq": (GROQ_FREE_PAGE, add_groq_free_page)}
+FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page), "groq": (GROQ_FREE_PAGE, add_groq_free_page),
+              "cloudflare": (CLOUDFLARE_FREE_PAGE, add_cloudflare_free_page)}
 # What each of those pages is called in the provider's error, and, for the one that lists models its API omits (Vercel's),
 # the reason an unread page leaves the catalogue incomplete. Groq's lists nothing its API does not: an unread page costs
 # its models their free tier, which is a finding left to verify and never a deletion held back.
-FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page"}
+FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page", "cloudflare": "its pricing page"}
 
 # Where each other provider says what is free, which the report links under "to examine": its API
 # does not say, so whoever checks a NEW model is sent to the page that does. Cerebras and Groq are
@@ -3296,11 +3366,17 @@ FREE_MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 def read_free_listing(markdown):
-    """The ids of the models a provider's Markdown pricing page tables as free: a row of a table whose
-    header names a "Model", an "Input" and an "Output" column, with "Free" in both of the last two. The
-    id is the name lowercased, which is how this provider writes it. A page with no such table is not
-    one this check can read, which is that provider's error and never a model gone."""
-    free, tables = set(), 0
+    """The ids of the models a provider's Markdown pricing page tables as free (see read_listing)."""
+    return read_listing(markdown)[0]
+
+
+def read_listing(markdown):
+    """(free, priced): the ids of the models a provider's Markdown pricing page tables as free and as priced. A row of
+    a table whose header names a "Model", an "Input" and an "Output" column is free with "Free" in both of the last two,
+    and priced when it is not free and one of them holds a figure. The id is the name lowercased, which is how this
+    provider writes it. A page with no such table is not one this check can read, which is that provider's error and
+    never a model gone."""
+    free, priced, tables = set(), set(), 0
     columns = None
     for line in markdown.splitlines():
         line = line.strip().lstrip(">").strip()
@@ -3318,11 +3394,15 @@ def read_free_listing(markdown):
             continue
         if max(columns) < len(cells):
             name, price_in, price_out = (cells[column] for column in columns)
-            if price_in.lower() == "free" and price_out.lower() == "free" and FREE_MODEL_NAME.fullmatch(name):
+            if not FREE_MODEL_NAME.fullmatch(name):
+                continue
+            if price_in.lower() == "free" and price_out.lower() == "free":
                 free.add(name.lower())
+            elif any(re.search(r"[0-9]", price) for price in (price_in, price_out)):
+                priced.add(name.lower())
     if not tables:
         raise FetchError("the pricing page holds no table of prices this check reads")
-    return free
+    return free, priced
 
 
 def add_free_listing(opener, url, catalogue):
@@ -3332,10 +3412,12 @@ def add_free_listing(opener, url, catalogue):
     if len(raw) > FREE_LISTING_LIMIT:
         raise FetchError("the pricing page is too big to read")
     try:
-        free = read_free_listing(raw.decode("utf-8"))
+        free, priced = read_listing(raw.decode("utf-8"))
     except UnicodeDecodeError:
         raise FetchError("the pricing page is not text") from None
     catalogue["free_listed"] = free
+    # A model the page prices is a paid one: it is not free, and a NEW one is written commented out as paid.
+    catalogue["priced_listed"] = priced - free
     for identifier in sorted(free):
         if identifier not in catalogue["candidates"]:
             offer(catalogue, identifier, usage=usage_of_id(identifier))
@@ -3400,6 +3482,7 @@ def diff(provider, catalogue, active, commented, ignored):
         findings.append({"kind": "new", "id": identifier, "label": label,
                          "usage": catalogue.get("usages", {}).get(identifier, CHAT),
                          "free": provider in FREE_READABLE or identifier in catalogue.get("free_listed", ()),
+                         "priced": identifier in catalogue.get("priced_listed", ()),
                          **({"limits": catalogue["limits"][identifier]}
                             if identifier in catalogue.get("limits", {}) and catalogue["limits"][identifier] else {})})
     return findings
@@ -3880,6 +3963,8 @@ def run_online(text, environment, opener, today):
                     catalogue["partial"] = {"reason": (
                         "its models page, which lists models its API omits, could not be read",
                         "sa page des modèles, qui liste des modèles que son API omet, n'a pas pu être lue")}
+        if name == "groq" and report["status"] != "error":
+            add_groq_answer_lengths(opener, catalogue, headers, set(active) | set(commented) | set(ignored))
         report["members"] = len(catalogue["members"])
         report["candidates"] = len(catalogue["candidates"])
         report["unsafe"] = catalogue["unsafe"]
@@ -8329,7 +8414,8 @@ def addition_anchor(entries, provider, usage=CHAT):
 FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gateway.kilo.ai/api/v1/models",
                    "requesty": "router.eu.requesty.ai/v1/models",
                    "vercel": "vercel.com/ai-gateway/models?freeTier=true",
-                   "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md"}
+                   "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
+                   "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/"}
 # Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
@@ -8362,6 +8448,14 @@ def paid_reason(provider, anchor):
     return "%s (%s)" % (row[1], row[2])
 
 
+def priced_reason(provider, finding, date):
+    """Why a NEW model of "provider" is written as paid on its own account, or None: the pricing page of a provider of
+    FREE_LISTED states a price for it, in the page's own table, which is read the day of the run."""
+    if provider not in FREE_LISTED or not finding.get("priced") or finding.get("free"):
+        return None
+    return "%s prices it on its pricing page (%s, %s)" % (PROVIDER_LABELS[provider], FREE_CATALOGUES[provider], date)
+
+
 def addition_note(kind, date, provider, commented, paid=None, uncallable=None):
     """The comment written above a proposed entry. A commented-out one says "not routed", which is
     what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does."""
@@ -8390,7 +8484,7 @@ def addition_model(provider, identifier, usage=CHAT):
 
 def addition_block(kind, date, item, anchor):
     """The lines a proposed entry adds after its anchor: a blank line, its comment, the entry."""
-    lead = "  # " if anchor["commented"] or "uncallable" in item else "  "
+    lead = "  # " if anchor["commented"] or "uncallable" in item or "paid" in item else "  "
     usage = item.get("usage", CHAT)
     block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"], item.get("paid"),
                                        item.get("uncallable")),
@@ -8507,7 +8601,7 @@ ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unme
 UNCALLABLE_NOTE = re.compile(r"  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, "
                              r"LiteLLM cannot call it: [!-~](?:[ -~]*[!-~])?\.")
 # The limits a provider's page states of a model, in the order its entries write them.
-LIMIT_FIELDS = ("rpm", "tpm", "rpd", "tpd")
+LIMIT_FIELDS = ("rpm", "tpm", "rpd", "tpd", "max_completion_tokens")
 
 
 def addition_limits_fit(limits):
@@ -8632,16 +8726,14 @@ def build_additions(text, date, kind, items):
             return None, "the credential of the entry %s is declared by no credential_list" % anchor["name"]
         if base is not None and not ADDITION_BASE.fullmatch(base):
             return None, "the api_base of the entry %s is not a plain https address, nor the relay's" % anchor["name"]
-        if "paid" in item and not anchor["commented"]:
-            return None, "a paid addition follows a commented-out entry"
         if kind == "ready" and anchor["commented"] and "paid" not in item and "uncallable" not in item:
             return None, "a ready addition follows an active entry"
         after.setdefault(anchor["last"], []).extend(addition_block(kind, date, item, anchor))
         refusal = slot_refusal(provider, usage)
-        if refusal and not anchor["commented"] and "uncallable" not in item:
+        if refusal and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             return None, refusal
         router = slot_router(provider, usage)
-        if router and not anchor["commented"] and "uncallable" not in item:
+        if router and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
     before = {}
     for router, written in slots.items():
@@ -8699,7 +8791,7 @@ def addition_slots(text, items):
         anchor = addition_anchor([entry for entry in entries if entry["name"] != item["name"] or "reactivate" not in item],
                                  item["provider"], usage)
         router = slot_router(item["provider"], usage)
-        if (anchor is None or anchor["commented"] or "uncallable" in item or router is None
+        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item or router is None
                 or cascade_tail(lines, router) in (None, "")):
             continue
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
@@ -9093,7 +9185,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None):
             elif anchor is None:
                 finding["unproposed"] = "le fichier n'a aucune entrée de ce fournisseur sur laquelle modeler la sienne"
             elif (companions and not anchor["commented"] and entry_usage(finding["usage"]) == CHAT
-                  and report["name"] in SHORT_DEFAULT_ANSWER_PROVIDERS):
+                  and report["name"] in SHORT_DEFAULT_ANSWER_PROVIDERS and not finding.get("priced")
+                  and not (finding.get("limits") or {}).get("max_completion_tokens")):
                 finding["unproposed"] = ("`check_compose_template.py` exige d'une entrée de texte de %s la longueur de "
                                          "sa réponse (`max_tokens` ou `max_completion_tokens`), qu'aucun catalogue lu "
                                          "ne donne : l'entrée s'écrit à la main, avec la longueur choisie"
@@ -9118,7 +9211,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None):
                 finding["uncallable"] = litellm_uncallable(report["name"], finding["usage"], entries, lookup,
                                                                     result["date"]) if refusal else None
                 finding["set_aside"] = bool(finding["uncallable"])
-                finding["paid"] = None if finding["uncallable"] else paid_reason(report["name"], anchor)
+                finding["paid"] = None if finding["uncallable"] else (
+                    paid_reason(report["name"], anchor) or priced_reason(report["name"], finding, result["date"]))
                 finding["missing"] = [] if finding["paid"] or finding["uncallable"] else missing_facts(
                     result, report["name"], finding, entries, lookup)
                 if (not finding["missing"] and not finding["paid"] and not finding["uncallable"]
@@ -9445,7 +9539,10 @@ FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée 
                  "groq": "le modèle figure au tableau du plan gratuit (`freeRows`) de sa page des limites, dont la ligne "
                          "donne aussi les limites que l'entrée écrit (son API ne dit rien de la gratuité)",
                  "zai": "ses colonnes « Input » et « Output » disent toutes deux « Free » sur sa page des prix (son API "
-                        "ne dit rien de la gratuité)"}
+                        "ne dit rien de la gratuité)",
+                 "cloudflare": "l'allocation gratuite de 10 000 « Neurons » par jour est celle du compte entier : tout "
+                               "modèle est gratuit, sauf ceux que la note de sa page des prix dit exiger un moyen de paiement "
+                               "(son API ne dit rien de la gratuité)"}
 FREE_READING = " ; ".join("chez %s, <%s> : %s" % (
     PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
     else INCOMPLETE_CATALOGUES[name]["free_listing"] if name in FREE_LISTED else catalogue_url(name), reading)
@@ -9582,15 +9679,16 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             {"provider": provider, "id": identifier, "name": name},
             **({"usage": usage} if entry_usage(usage) != CHAT else {}))
         block = addition_block(kind, date, item, anchor)[1:]
+        commented = anchor["commented"] or "paid" in item or "uncallable" in item
         full = "%s/%s" % (provider, identifier)
         out += ["### %s → %s" % (code_span(litellm_id(provider, identifier)[0], 220), code_span(name)), ""]
         if finding.get("label"):
             # Groq's catalogue names no model, only who owns it, which is what its label holds.
             out += ["%s chez %s : %s." % ("Propriétaire" if provider == "groq" else "Nom",
                                          PROVIDER_LABELS[provider], code_span(finding["label"])), ""]
-        out += ["Entrée %s par le commit :" % ("commentée ajoutée" if anchor["commented"] else "ajoutée"), ""]
+        out += ["Entrée %s par le commit :" % ("commentée ajoutée" if commented else "ajoutée"), ""]
         out += yaml_fence(block) + [""]
-        out += [slot_sentence(provider, usage, name, anchor["commented"]), ""]
+        out += [slot_sentence(provider, usage, name, commented), ""]
         placing, _ = placing_lines(result, provider, identifier, usage)
         if usage in USAGE_MODES:
             out.append("Usage : `%s`, `model_info.mode: %s`, groupe d'accès `%s`." % (

@@ -504,7 +504,8 @@ leaving the general cascades, and only those (below); being redundant is no grou
 domain answers one badly, or not as a conversation model does. A specialised model is, by what its provider's
 card says and not by its name: a voice-agent model, a translator, a safety or guard classifier, a code-apply or
 edit model, an extractor, an SVG or image-description generator, a summariser, a domain or language fine-tune, a
-retrieval or search-synthesis model. A code model is not one: it answers any request. A specialised model is
+retrieval or search-synthesis model, a model that only returns tool calls and never text, a detector, a classifier, a PII or
+entity extractor. A code model is not one: it answers any request. A specialised model is
 called by name, declared in `LITELLM_CALLED_BY_NAME` of `check_compose_template.py` and in the section of
 `docs/ROUTING.md` that lists the entries called by name, or placed in the router of its kind where one exists
 that calls it by the route it answers on: "Auto-Extraction" holds Cloudflare's typed extraction, on a route of
@@ -641,6 +642,16 @@ reserve, never as a free tier: the registry row says what the deposit buys, whet
 whether that is worth its price. Whether a provider cuts a key one day is not anticipated, and a lane reserved for
 sensitive data is refused: nearly everything the gateway handles carries a name or two. The registry in
 `docs/PROVIDERS.md` says which provider was read, what it offers and why it is in or out.
+
+**A free tier that covers a whole account is recorded once per provider, and a new model of it is free unless the
+provider names it as excluded.** Cloudflare's pricing page states one allocation of Neurons for the whole account and
+names, in a note, the few models that need a paid billing method: the drift run reads that note, so a new Cloudflare
+model is free and one the note names is written commented out as paid. NVIDIA's and OVHcloud's pages were read on
+2026-12-01 and state no such thing unambiguously (NVIDIA's names four models free, OVHcloud's offers a sandbox and a
+voucher), so their new models stay to verify. A page that cannot be read leaves a provider's models to verify, never
+free. Wherever a provider's API states the fact a page reading gives, the API is read and not the page (Groq's answer for
+one model gives the longest answer); Vercel's free tier, Groq's limits, Z AI's prices and Voyage's lifecycles are in no
+API, which is why those four pages are still read.
 
 **Every provider and every kind of model stands on an equal footing in what is written here.** The
 gateway serves transcription, speech and vectors as much as chat, and a provider with generous quotas earns
