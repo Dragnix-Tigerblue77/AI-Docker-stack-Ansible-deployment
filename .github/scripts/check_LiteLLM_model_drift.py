@@ -1151,12 +1151,12 @@ UNCLASSIFIED = "unclassified"
 # it down.
 USAGE_MODES = {"transcription": "audio_transcription", "speech": "audio_speech", "embeddings": "embedding",
                "decision": "evaluation", "extraction": "extraction", "realtime": "realtime",
-               "image": "image_generation", "video": "video_generation", "rerank": "rerank",
+               "image": "image_generation", "image_edit": "image_edit", "video": "video_generation", "rerank": "rerank",
                "moderation": "moderation", "ocr": "ocr"}
 # A live session's mode has no group of its own in check_compose_template.py, whose default is the text models'.
 USAGE_GROUPS = {"transcription": "STT", "speech": "TTS", "embeddings": "Embeddings",
                 "decision": "Decisions", "extraction": "Extraction", "realtime": "LLM",
-                "image": "Images", "video": "Videos", "rerank": "Rerank",
+                "image": "Images", "image_edit": "Image-Edit", "video": "Videos", "rerank": "Rerank",
                 "moderation": "Moderation", "ocr": "OCR"}
 # The pairs (model_info.mode, provider) that LiteLLM cannot call, kept by hand, each with its reason and the source it
 # was read in. The provider is spelled as this script names its catalogue and as "model:" prefixes it ("openrouter"); one
@@ -1315,7 +1315,7 @@ def litellm_source(lookup, usage):
 # The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
 # open, which no cascade can replay, and the template's Live API entries are called by their name. Any other typed
 # usage is one it has none for: its entry says so in the pull request, and nothing routes to it.
-SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime", "rerank", "image"}
+SERVED_USAGES = {"transcription", "speech", "embeddings", "decision", "extraction", "realtime", "rerank", "image", "image_edit"}
 # A model that takes or gives audio beside text through the chat route (Voxtral, an OpenRouter model whose outputs
 # are text and audio): written like a chat entry, in the group of the text models, and said in the pull request to
 # be of a kind the gateway has no client for.
@@ -1619,6 +1619,8 @@ OPENAI_ENV_BASES = {"os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE": "cloudflare"}
 # OpenAI-compatible base (vercel.com/docs/ai-gateway/modalities/image-generation/openai, read 2026-12-02). An image
 # model of any other provider whose prefix the probe refuses is written commented out as one LiteLLM cannot call.
 OPENAI_IMAGE_ROUTES = {"vercel": "https://ai-gateway.vercel.sh/v1"}
+# The kinds that route serves: Vercel documents generation and editing on the same OpenAI-compatible base.
+IMAGE_USAGES = ("image", "image_edit")
 # The prefixes an entry on one of those hosts may carry: "openai/" for chat, speech and vectors, and "jina_ai/" for
 # AxForge's reranker, whose route LiteLLM's "openai/" provider does not have and whose request shape its "jina_ai/"
 # provider speaks. The workflow's builder of additions reads "openai/" alone, so an entry of the second kind is never
@@ -1680,6 +1682,7 @@ ROUTER_PUBLIC_NAMES = {
     "paid": "Auto-Paid",
     "rerank": "Auto-Rerank",
     "image": "Auto-Image",
+    "image_edit": "Auto-Image-Edit",
 }
 ROUTER_OF_PUBLIC_NAME = {public: router for router, public in ROUTER_PUBLIC_NAMES.items()}
 
@@ -2607,8 +2610,13 @@ def add_vercel_free_page(opener, url, catalogue):
         if is_free:
             free.add(identifier)
             if identifier in listed_by_api:
-                offer(catalogue, identifier, name,
-                      vercel_usage(identifier, kind, catalogue["cards"].get(identifier, (None, None))))
+                usage = vercel_usage(identifier, kind, catalogue["cards"].get(identifier, (None, None)))
+                # An image model whose input modalities hold an image takes a source image: the edit router's, where the
+                # models that only draw from a text keep the generation one. Vercel's own list of the models that edit is
+                # prose, and a model that edits from a text input alone is not told apart here; a person adds it.
+                if usage == "image" and catalogue["sheets"].get(identifier, {}).get("supports_vision") is True:
+                    usage = "image_edit"
+                offer(catalogue, identifier, name, usage)
     for identifier in sorted(catalogue["members"] - free):
         catalogue["notices"].setdefault(identifier, {"what": "paid"})
 
@@ -4293,11 +4301,14 @@ LMARENA_MAX_PAGES = 20
 LMARENA_MAX_NAME = 80
 SPEECH_URLS = {"stt": "https://artificialanalysis.ai/api/v2/media/speech-to-text/models/free",
                "tts": "https://artificialanalysis.ai/api/v2/media/text-to-speech/models/free",
-               "image": "https://artificialanalysis.ai/api/v2/media/text-to-image/models/free"}
+               "image": "https://artificialanalysis.ai/api/v2/media/text-to-image/models/free",
+               "image_edit": "https://artificialanalysis.ai/api/v2/media/image-editing/models/free"}
 # The figure each speech kind is ranked on, the key of the answer that holds it and the key of the figures file.
-SPEECH_FIGURES = {"stt": ("aa_wer_index", "aa_wer_index"), "tts": ("elo", "aa_elo"), "image": ("elo", "aa_image_elo")}
-# The second leaderboard of the image router, LMArena's text-to-image one, in the dataset of the text leaderboard.
-LMARENA_IMAGE_CONFIG = "text_to_image"
+SPEECH_FIGURES = {"stt": ("aa_wer_index", "aa_wer_index"), "tts": ("elo", "aa_elo"), "image": ("elo", "aa_image_elo"),
+                 "image_edit": ("elo", "aa_image_elo")}
+# The second leaderboard of each image router, LMArena's text-to-image and image-edit ones, in the dataset of the text leaderboard.
+LMARENA_IMAGE_CONFIGS = {"image": "text_to_image", "image_edit": "image_edit"}
+LMARENA_IMAGE_KEYS = {"image": "image_models", "image_edit": "image_edit_models"}
 SPEECH_KINDS = tuple(SPEECH_FIGURES)
 
 
@@ -4340,7 +4351,7 @@ def read_arena(opener, today):
     """The state of LMArena's text leaderboard, category "overall": {"status": "read" | "error", "date", "models"}. It needs
     no key and reads no page: the dataset server's JSON, a hundred rows at a time until the total it announces. It raises
     nothing, keeps nothing of a read that failed, and never says more of a failure than its kind."""
-    state = {"status": "read", "date": today, "models": [], "image_models": []}
+    state = {"status": "read", "date": today, "models": [], **{key: [] for key in LMARENA_IMAGE_KEYS.values()}}
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
 
     def read_config(config):
@@ -4361,14 +4372,17 @@ def read_arena(opener, today):
     try:
         state["models"] = read_config("text")
     except FetchError as error:
-        return {"status": "error", "date": today, "models": [], "image_models": [], "error": safe_text(error, 120)}
+        return {"status": "error", "date": today, "models": [], **{key: [] for key in LMARENA_IMAGE_KEYS.values()},
+                "error": safe_text(error, 120)}
     except Exception as error:
-        return {"status": "error", "date": today, "models": [], "image_models": [], "error": "failed: %s" % error.__class__.__name__}
-    # The image leaderboard is a second source of one router: a failure to read it leaves the text one read and its ratings kept.
-    try:
-        state["image_models"] = read_config(LMARENA_IMAGE_CONFIG)
-    except Exception:
-        state["image_models"] = []
+        return {"status": "error", "date": today, "models": [], **{key: [] for key in LMARENA_IMAGE_KEYS.values()},
+                "error": "failed: %s" % error.__class__.__name__}
+    # An image leaderboard is a second source of one router: a failure to read it leaves the text one and the other image one read.
+    for kind, config in LMARENA_IMAGE_CONFIGS.items():
+        try:
+            state[LMARENA_IMAGE_KEYS[kind]] = read_config(config)
+        except Exception:
+            state[LMARENA_IMAGE_KEYS[kind]] = []
     return state
 
 
@@ -4424,12 +4438,13 @@ def arena_rating(arena, display):
     return found[0]["rating"] if len(found) == 1 else None
 
 
-def arena_image_rating(arena, display):
-    """The rating of the one model of LMArena's text-to-image leaderboard named "display" (squashed), or None."""
+def arena_image_rating(arena, display, kind="image"):
+    """The rating of the one model of LMArena's text-to-image leaderboard (kind "image") or image-edit one (kind "image_edit")
+    named "display" (squashed), or None."""
     if not isinstance(arena, dict) or arena.get("status") != "read" or not isinstance(display, str):
         return None
     key = squash(display)
-    found = [model for model in arena.get("image_models") or [] if squash(model["name"]) == key]
+    found = [model for model in arena.get(LMARENA_IMAGE_KEYS[kind]) or [] if squash(model["name"]) == key]
     return found[0]["rating"] if len(found) == 1 else None
 
 
@@ -5495,7 +5510,7 @@ RANKED_SOURCES_OF = {
     "code_position": ("epoch_code", "estimated_from_index"),
     "aa_wer_index": ("artificial_analysis_speech",),
     "aa_elo": ("artificial_analysis_speech",),
-    "aa_image_elo": ("artificial_analysis_image", "lmarena_image"),
+    "aa_image_elo": ("artificial_analysis_image", "lmarena_image", "artificial_analysis_image_edit", "lmarena_image_edit"),
     "none": (),
 }
 RANKED_BETTER = {"intelligence": "higher", "code_position": "lower", "aa_wer_index": "lower", "aa_elo": "higher", "aa_image_elo": "higher"}
@@ -5550,7 +5565,7 @@ def speech_problems(speech, mappings, lists, problems):
         where = 'the speech link of "%s"' % safe_text(name, 60)
         if not isinstance(link, dict) or not {"id", "kind"} <= set(link) <= {"id", "kind", "lmarena"} or link["kind"] not in SPEECH_KINDS or not isinstance(
                 link["id"], str) or not link["id"].strip() or len(link["id"]) > 120 or (
-                "lmarena" in link and (link["kind"] != "image" or not isinstance(link["lmarena"], str) or not link["lmarena"].strip())):
+                "lmarena" in link and (link["kind"] not in LMARENA_IMAGE_CONFIGS or not isinstance(link["lmarena"], str) or not link["lmarena"].strip())):
             problems.append('%s is not a mapping of an "id" and a "kind" among: %s, and for an image a "lmarena" name besides, if any'
                             % (where, ", ".join(SPEECH_KINDS)))
 
@@ -6072,8 +6087,8 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
                 table = contracts.get("speech") if isinstance(contracts, dict) and isinstance(contracts.get("speech"), dict) else {}
                 for name in names:
                     link = table.get(name)
-                    if isinstance(link, dict) and link.get("kind") == "image" and "lmarena" in link:
-                        rating = arena_image_rating(arena, link["lmarena"])
+                    if isinstance(link, dict) and link.get("kind") in LMARENA_IMAGE_CONFIGS and "lmarena" in link:
+                        rating = arena_image_rating(arena, link["lmarena"], link["kind"])
                         if score_figure(rating, "lmarena_rating") is not None:
                             fresh[name]["lmarena_rating"] = score_figure(rating, "lmarena_rating")
                 read[source] = today
@@ -8211,8 +8226,8 @@ def render_text(result, config_name):
                                  if arena["status"] == "read" else "ERROR, not read: %s" % arena.get("error", "")))
     speech = result.get("speech")
     if speech:
-        out.append("%-11s %s" % ("speech", "read, %d transcription, %d speech and %d image model(s); source: Artificial Analysis"
-                                 % (len(speech["stt"]), len(speech["tts"]), len(speech["image"])) if speech["status"] == "read"
+        out.append("%-11s %s" % ("speech", "read, %d transcription, %d speech, %d image and %d image-edit model(s); source: Artificial Analysis"
+                                 % (len(speech["stt"]), len(speech["tts"]), len(speech["image"]), len(speech["image_edit"])) if speech["status"] == "read"
                                  else "not covered (no key): %s is unset" % RANKING_KEY if speech["status"] == "no key"
                                  else "ERROR, not read: %s" % speech.get("error", "")))
     relink = result.get("relink")
@@ -9418,7 +9433,7 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
 def addition_model(provider, identifier, usage=CHAT):
     """The "model:" value of an entry for this id and usage: Cloudflare's embeddings go through its
     OpenAI-compatible endpoint, since LiteLLM's "cloudflare/" provider has no embedding route."""
-    if (provider == "cloudflare" and usage == "embeddings") or (usage == "image" and provider in OPENAI_IMAGE_ROUTES):
+    if (provider == "cloudflare" and usage == "embeddings") or (usage in IMAGE_USAGES and provider in OPENAI_IMAGE_ROUTES):
         return "openai/%s" % identifier
     return litellm_id(provider, identifier)[0]
 
@@ -9439,7 +9454,7 @@ def addition_block(kind, date, item, anchor):
             block.append("%s    %s: %s" % (lead, field, sheet_value(item["sheet"][field])))
     block += ["%s  litellm_params:" % lead,
               "%s    model: %s" % (lead, model)] + client_retries_off(model, lead + "    ")
-    if usage == "image" and item["provider"] in OPENAI_IMAGE_ROUTES:
+    if usage in IMAGE_USAGES and item["provider"] in OPENAI_IMAGE_ROUTES:
         block.append('%s    api_base: "%s"' % (lead, OPENAI_IMAGE_ROUTES[item["provider"]]))
     elif anchor["fields"].get("api_base") is not None:
         block.append('%s    api_base: "%s"' % (lead, anchor["fields"]["api_base"]))
@@ -9461,13 +9476,14 @@ def addition_block(kind, date, item, anchor):
 # router of their own; a typed one to the router of its mode. Embeddings and the kinds the gateway has no router for are
 # reached by their own name and get no slot.
 ROUTER_OF_USAGE = {CHAT: "flash-lite", "speech": "tts", "transcription": "stt", "decision": "decision",
-                   "extraction": "extraction", "rerank": "rerank", "image": "image"}
+                   "extraction": "extraction", "rerank": "rerank", "image": "image",
+                   "image_edit": "image_edit"}
 ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
 ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
                     "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
-                    "paid": {"anthropic"}, "image": {"vercel"}}
+                    "paid": {"anthropic"}, "image": {"vercel"}, "image_edit": {"vercel"}}
 # The providers beside those whose models a router also holds, which LiteLLM calls for that kind and the gateway has a key
 # of, but whose key alone does not serve the router: the router exists through the head row of the template, which
 # names a member of one of ROUTER_PROVIDERS, so a member of these is written under its key's condition and the head row
@@ -10528,7 +10544,7 @@ def ranked_row(result, provider, identifier):
 
 # The router each usage other than embeddings is served through, by the name a client types.
 USAGE_ROUTERS = {"speech": "tts", "transcription": "stt", "decision": "decision", "extraction": "extraction",
-                 "rerank": "rerank", "image": "image"}
+                 "rerank": "rerank", "image": "image", "image_edit": "image_edit"}
 
 
 def usage_lines(usage):

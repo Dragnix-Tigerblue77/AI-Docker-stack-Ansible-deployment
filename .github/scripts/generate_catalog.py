@@ -221,6 +221,7 @@ MODE_USAGES = {
     "evaluation": "Décisions typées",
     "extraction": "Extraction typée",
     "image_generation": "Génération d'images (`/images/generations`)",
+    "image_edit": "Édition d'images (`/images/edits`)",
     "video_generation": "Génération de vidéos (`/videos`)",
     "rerank": "Reclassement de documents (`/rerank`)",
     "moderation": "Modération de contenu (`/moderations`)",

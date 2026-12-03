@@ -2014,8 +2014,8 @@ LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai"
 # heads without a group of their own.
 LITELLM_ACCESS_GROUPS = {"audio_transcription": "STT", "audio_speech": "TTS", "embedding": "Embeddings",
                          "evaluation": "Decisions", "extraction": "Extraction",
-                         "image_generation": "Images", "video_generation": "Videos", "rerank": "Rerank",
-                         "moderation": "Moderation", "ocr": "OCR"}
+                         "image_generation": "Images", "image_edit": "Image-Edit", "video_generation": "Videos",
+                         "rerank": "Rerank", "moderation": "Moderation", "ocr": "OCR"}
 # The modes of the kinds of model the gateway has no router for: an entry of one is reached by its own name and
 # is in no cascade, whichever it is, since a text request sent to it can only fail.
 LITELLM_UNROUTED_MODES = frozenset({"video_generation", "moderation", "ocr"})
@@ -2067,6 +2067,8 @@ LITELLM_MEDIA_ROUTERS = {
     "rerank": (frozenset({"Voyage_AI", "AxForge"}), "rerank"),
     # Vercel's free tier is the one keyed provider whose image models it holds; the rest of its members need no key.
     "image": (frozenset({"Vercel_AI_Gateway"}), "image_generation"),
+    # The models of Vercel's free tier that take a source image, in their own mode and group so that a key can hold edits alone.
+    "image_edit": (frozenset({"Vercel_AI_Gateway"}), "image_edit"),
 }
 # The media routers that also hold members needing no key (OmniRoute's AI Horde models, OVHcloud AI Endpoints), which
 # serve them whatever the keys: such a router is never absent, where the others exist exactly when a provider they
@@ -2100,6 +2102,7 @@ LITELLM_ROUTER_PUBLIC_NAMES = {
     "paid": "Auto-Paid",
     "rerank": "Auto-Rerank",
     "image": "Auto-Image",
+    "image_edit": "Auto-Image-Edit",
 }
 # The names a router no longer goes by, each with the name that replaced it: the short ids and the "auto-*"
 # aliases that stood beside them. A router keeps one name, since two names for one router are two cascades to

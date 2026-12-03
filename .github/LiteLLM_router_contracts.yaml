@@ -411,6 +411,9 @@ routers:
 #     the highest first; then the rating of LMArena's text-to-image leaderboard (CC BY 4.0, attribution to LMArena), category
 #     "overall", converted by a line fitted on the members that have both and flagged "estimé". An image member's "speech" link
 #     (kind "image") names its record at Artificial Analysis by "id" and, where LMArena has it, its leaderboard name by "lmarena".
+#   The image-editing router is ranked on the same figure from the editing arenas: Artificial Analysis's image-editing endpoint
+#     (/api/v2/media/image-editing/models/free), then LMArena's image-edit leaderboard, both read for the entries whose link has the kind
+#     "image_edit", and converted the same way.
 #   "none": no public source ranks the router, which is placed by the placements below until one exists.
 ranked_by:
   pro:
@@ -465,6 +468,10 @@ ranked_by:
     figure: aa_image_elo
     sources: [artificial_analysis_image, lmarena_image]
     reason: "Artificial Analysis publishes an Elo for text-to-image models, from votes on pairs of pictures, and LMArena's text-to-image leaderboard publishes another on a scale of its own: the first measures a member where it can, and the second's rating, converted to the first one's scale by a monotone line fitted on the members that have both and said estimated, places the members only it measures. The models that edit a source image are not members."
+  image_edit:
+    figure: aa_image_elo
+    sources: [artificial_analysis_image_edit, lmarena_image_edit]
+    reason: "Artificial Analysis publishes an Elo for image-editing models, from votes on pairs of edited pictures, and LMArena's image-edit leaderboard publishes another on a scale of its own: the first measures a member where it can, and the second's rating, converted to the first one's scale by a monotone line fitted on the members that have both and said estimated, places the members only it measures. The members are the editing entries of the models of Vercel's free tier that take a source image, a model that needs a mask being none."
 
 # The entries of the speech routers, linked to the model of Artificial Analysis's speech endpoints they are: its slug or name as
 # the endpoint gives it, and the endpoint's kind ("stt" or "tts"). An entry with no link has no figure and keeps its place by the
@@ -499,6 +506,10 @@ speech:
   omniroute-aihorde-krea2-turbo-fp8: {id: "Krea 2 Medium Turbo", kind: image, lmarena: "Krea 2 Turbo"}
   omniroute-aihorde-z-image-turbo: {id: "Z-Image Turbo", kind: image, lmarena: "Z-Image-Turbo"}
   omniroute-aihorde-flux-1-schnell-fp8-compact: {id: "FLUX.1 [schnell]", kind: image}
+  # The editing entries were linked on 2026-12-03 the same way, and LMArena's image-edit leaderboard names were read that day.
+  flux-kontext-pro-edit-vercel: {id: "FLUX.1 Kontext [pro]", kind: image_edit, lmarena: "FLUX.1 Kontext [pro]"}
+  flux-kontext-max-edit-vercel: {id: "FLUX.1 Kontext [max]", kind: image_edit, lmarena: "FLUX.1 Kontext [max]"}
+  grok-imagine-image-edit-vercel: {id: "grok-imagine-image", kind: image_edit, lmarena: "Grok Imagine Image"}
 
 placements:
   pro:
