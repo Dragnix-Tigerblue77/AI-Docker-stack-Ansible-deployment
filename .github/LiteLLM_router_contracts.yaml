@@ -382,7 +382,7 @@ routers:
 #   last: true       the member closes the cascade, behind the last resort tier, in the order the items list them.
 # A placed member is left out of the ranking: its figures are not read, so a placement is how a member no source ranks
 # gets its place (a virtual route, a model of a router with no leaderboard), and how the maintainer puts any member where
-# he wants it. A router with no contract above (transcription, speech, decision, extraction, reranking) is placed by
+# he wants it. A router with no contract above (decision, extraction, reranking) is placed by
 # placements alone, and every member of it has one. A placement that cannot hold (a rank another placement takes, an
 # "after" that a rank separates, an entry that is not in the cascade, a cycle) is a refusal that names it, and the
 # script never moves a placement to make room. A member that no figure places and that has no placement goes to the
@@ -407,6 +407,10 @@ routers:
 #   "code_position": the position on Epoch AI's code benchmarks; then the one estimated from the intelligence index.
 #   "aa_wer_index": the word error rate of Artificial Analysis's speech-to-text endpoint, the lowest first; "aa_elo": the Elo of
 #     its text-to-speech endpoint, the highest first. The "speech" table below links each entry to the model the endpoint names.
+#   "aa_image_elo": the Elo of Artificial Analysis's text-to-image arena (its free endpoint /api/v2/media/text-to-image/models/free),
+#     the highest first; then the rating of LMArena's text-to-image leaderboard (CC BY 4.0, attribution to LMArena), category
+#     "overall", converted by a line fitted on the members that have both and flagged "estimé". An image member's "speech" link
+#     (kind "image") names its record at Artificial Analysis by "id" and, where LMArena has it, its leaderboard name by "lmarena".
 #   "none": no public source ranks the router, which is placed by the placements below until one exists.
 ranked_by:
   pro:
@@ -457,12 +461,44 @@ ranked_by:
     figure: none
     sources: []
     reason: "No public source ranks the rerankers the gateway can call and whose tokens are free: the score tables of the benchmarks read give no overall score and none for Voyage's models."
+  image:
+    figure: aa_image_elo
+    sources: [artificial_analysis_image, lmarena_image]
+    reason: "Artificial Analysis publishes an Elo for text-to-image models, from votes on pairs of pictures, and LMArena's text-to-image leaderboard publishes another on a scale of its own: the first measures a member where it can, and the second's rating, converted to the first one's scale by a monotone line fitted on the members that have both and said estimated, places the members only it measures. The models that edit a source image are not members."
 
 # The entries of the speech routers, linked to the model of Artificial Analysis's speech endpoints they are: its slug or name as
 # the endpoint gives it, and the endpoint's kind ("stt" or "tts"). An entry with no link has no figure and keeps its place by the
 # placements below, or goes to the tail. The daily run links the entries it finds one for, by a name that matches only one model.
 speech:
-  # No entry is linked before a run with the key reads the endpoints.
+  # This section holds the media links, of speech and of image entries (the kind says which), and keeps its first name.
+  # The image entries below were linked on 2026-12-02 by the names of Artificial Analysis's and LMArena's public leaderboards, matched
+  # to the entries by name and unverified: the daily run with the key reads the endpoint and says what it finds.
+  mai-image-2-7-vercel: {id: "MAI-Image-2.7", kind: image, lmarena: "MAI-Image-2.7"}
+  mai-image-2-6-vercel: {id: "MAI-Image-2.6", kind: image, lmarena: "MAI-Image-2.6"}
+  mai-image-2-7-flash-vercel: {id: "MAI-Image-2.7-Flash", kind: image}
+  mai-image-2-6-flash-vercel: {id: "MAI-Image-2.6-Flash", kind: image}
+  seedream-5-0-pro-vercel: {id: "Seedream 5.0 Pro", kind: image, lmarena: "Seedream 5.0 Pro"}
+  seedream-4-5-vercel: {id: "Seedream 4.5", kind: image, lmarena: "Seedream 4.5"}
+  seedream-5-0-lite-vercel: {id: "Seedream 5.0 Lite", kind: image, lmarena: "Seedream 5.0 Lite"}
+  seedream-4-0-vercel: {id: "Seedream 4.0", kind: image, lmarena: "Seedream 4.0 (fal)"}
+  flux-2-flex-vercel: {id: "FLUX.2 [flex]", kind: image, lmarena: "FLUX.2 [flex]"}
+  flux-2-max-vercel: {id: "FLUX.2 [max]", kind: image, lmarena: "FLUX.2 [max]"}
+  flux-2-pro-vercel: {id: "FLUX.2 [pro]", kind: image, lmarena: "FLUX.2 [pro]"}
+  flux-2-klein-9b-vercel: {id: "FLUX.2 [klein] 9B", kind: image, lmarena: "FLUX.2 [klein] 9B"}
+  flux-2-klein-4b-vercel: {id: "FLUX.2 [klein] 4B", kind: image, lmarena: "FLUX.2 [klein] 4B"}
+  flux-kontext-max-vercel: {id: "FLUX.1 Kontext [max]", kind: image, lmarena: "FLUX.1 Kontext [max]"}
+  flux-kontext-pro-vercel: {id: "FLUX.1 Kontext [pro]", kind: image, lmarena: "FLUX.1 Kontext [pro]"}
+  flux-pro-1-1-vercel: {id: "FLUX1.1 [pro]", kind: image, lmarena: "FLUX1.1 [pro]"}
+  flux-pro-1-1-ultra-vercel: {id: "FLUX1.1 [pro] Ultra", kind: image}
+  recraft-v4-1-utility-vercel: {id: "Recraft V4.1 Utility", kind: image}
+  recraft-v4-1-flash-vercel: {id: "Recraft V4.1 Flash", kind: image, lmarena: "Recraft V4.1 Flash"}
+  recraft-v4-1-flash-v2-vercel: {id: "Recraft V4.1 Flash V2", kind: image, lmarena: "Recraft V4.1 Flash V2"}
+  recraft-v4-vercel: {id: "Recraft V4", kind: image, lmarena: "Recraft V4"}
+  recraft-v3-vercel: {id: "Recraft V3", kind: image, lmarena: "Recraft V3"}
+  grok-imagine-image-vercel: {id: "grok-imagine-image", kind: image, lmarena: "Grok Imagine Image"}
+  omniroute-aihorde-krea2-turbo-fp8: {id: "Krea 2 Medium Turbo", kind: image, lmarena: "Krea 2 Turbo"}
+  omniroute-aihorde-z-image-turbo: {id: "Z-Image Turbo", kind: image, lmarena: "Z-Image-Turbo"}
+  omniroute-aihorde-flux-1-schnell-fp8-compact: {id: "FLUX.1 [schnell]", kind: image}
 
 placements:
   pro:

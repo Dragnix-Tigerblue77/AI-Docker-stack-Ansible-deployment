@@ -99,7 +99,7 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![DeepSeek][badge-DeepSeek] DeepSeek | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![OmniRoute][badge-OmniRoute] OmniRoute | tous | agrégateur local, aucun quota à lui | — | — |
 | Playground anonyme de Cloudflare (par OmniRoute) | les entrées `omniroute-cfp-*` | aucune limite lue | — | — |
-| AI Horde (par OmniRoute) | les modèles d'image `omniroute-aihorde-*` | aucune limite lue ; une demande anonyme attend derrière celles des comptes | — | — |
+| AI Horde (par OmniRoute) | les modèles d'image `omniroute-aihorde-*`, membres d'`Auto-Image` | aucune limite lue ; une demande anonyme attend derrière celles des comptes | — | — |
 
 </details>
 
@@ -466,12 +466,164 @@ Tête : `rerank-3-voyage`. Les reclasseurs que la passerelle sait appeler et don
 | 2 | `rerank-3-lite-voyage` | ![Voyage AI][badge-Voyage_AI] Voyage AI | les mêmes 200 millions de jetons gratuits, par compte | placé à la main : Voyage's lite reranker, with free tokens of its own |
 | 3 | `bge-reranker-v2-m3-axforge` | ![AxForge][badge-AxForge] AxForge | allocation du compte, 3 millions de jetons par 30 jours | placé à la main : AxForge's open model, whose 4,096 tokens of context are the shortest but which cannot be billed, so it comes after Voyage's two |
 
+### `Auto-Image`
+
+Tête : `mai-image-2-7-vercel` (sans clé de Vercel, `omniroute-aihorde-krea2-turbo-fp8`). Les modèles d'image que la passerelle sait appeler et qui sont gratuits, pour `/v1/images/generations` : 25 de la formule gratuite de Vercel AI Gateway, le Stable Diffusion XL d'OVHcloud et les 111 modèles d'AI Horde qui dessinent à partir d'un texte. Le routeur existe toujours : OVHcloud et AI Horde (par OmniRoute) n'ont pas besoin de clé, la clé de Vercel ajoute les 25 autres. Le code de LiteLLM replie pour un appel `aimage_generation` ; une demande est servie en entier par un seul modèle, donc un repli donne une autre image du même texte, ce que l'appelant demande.
+
+**Le classement.** `ranked_by` (contrats) range ce routeur sur l'Elo de l'arène text-to-image d'Artificial Analysis (point d'accès gratuit `/api/v2/media/text-to-image/models/free`, lu chaque jour avec la clé de la veille), puis, en seconde source, sur la note de celle de LMArena (jeu de données `lmarena-ai/leaderboard-dataset`, configuration `text_to_image`, catégorie `overall`, CC BY 4.0, attribution à LMArena). Jamais de moyenne : un membre que la première mesure garde son Elo tel quel ; celui que seule la seconde mesure reçoit l'Elo que sa note donnerait par une ligne monotone ajustée sur les membres qui ont les deux, dit « estimé » ; celui qu'aucune ne mesure va en queue des gratuits, dans l'ordre du gabarit. La table `speech:` des contrats relie chaque membre à son enregistrement (`id`) et à son nom chez LMArena (`lmarena`) ; la veille relie chaque jour ceux qu'elle trouve. Les chiffres de `docs/catalog_scores.json` ont été écrits le 2026-12-02 d'après les classements publics des deux sites, la session n'ayant pas la clé : le prochain passage de la veille avec la clé les réécrit depuis l'API. Aucun contrat de plancher, et rien n'est jugé inéligible.
+
+**Le crédit de Vercel.** Les 25 entrées de Vercel dépensent le crédit mensuel que partagent les modèles de texte de Vercel (de 0,007 à 0,09 $ l'image) : une fois dépensé, les cascades de texte passent au fournisseur suivant et celle-ci aux membres qui ne demandent pas de clé. `bfl/flux-pro-1.0-fill`, le 26e modèle d'image de la formule gratuite, est laissé de côté : c'est un modèle d'inpainting, qui demande une image source et un masque.
+
+**Les modèles qui éditent une image** (sept modèles d'AI Horde dont le nom finit par `Inpainting`) ne sont pas membres : ils demandent une image source et un masque, qu'une demande de génération ne porte pas. Ils sont appelés par leur nom (section « [Entrées appelées par leur nom](#entrées-appelées-par-leur-nom) »).
+
+**Ce qui n'est pas dedans.** Les modèles d'image de Cloudflare (FLUX, Leonardo) : LiteLLM ne sait pas générer d'images sous `cloudflare/`. Aucune image n'a été générée par la passerelle depuis la session qui a écrit ceci.
+
+| Rang | Entrée | Fournisseur | Facturation | Raison |
+| --- | --- | --- | --- | --- |
+| 1 (tête) | `mai-image-2-7-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1215,0 |
+| 2 | `mai-image-2-6-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1167,0 |
+| 3 | `mai-image-2-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1161,0 |
+| 4 | `mai-image-2-6-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1123,0 |
+| 5 | `seedream-5-0-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1103,0 |
+| 6 | `seedream-4-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1031,0 |
+| 7 | `flux-2-flex-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1026,0 |
+| 8 | `recraft-v4-1-utility-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1025,0 |
+| 9 | `grok-imagine-image-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1023,0 |
+| 10 | `flux-2-max-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1021,0 |
+| 11 | `omniroute-aihorde-krea2-turbo-fp8` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | Elo AA 1018,0 |
+| 12 | `seedream-5-0-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1017,0 |
+| 13 | `flux-2-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1003,0 |
+| 14 | `recraft-v4-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo estimé 985,4 d'après le score LMArena 1116,6 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
+| 15 | `seedream-4-0-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo estimé 984,1 d'après le score LMArena 1115,7 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
+| 16 | `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo estimé 960,1 d'après le score LMArena 1098,7 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
+| 17 | `recraft-v4-1-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 947,0 |
+| 18 | `omniroute-aihorde-z-image-turbo` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | Elo AA 936,0 |
+| 19 | `flux-2-klein-9b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 931,0 |
+| 20 | `flux-kontext-max-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 931,0 |
+| 21 | `flux-kontext-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 927,0 |
+| 22 | `flux-pro-1-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 871,0 |
+| 23 | `flux-pro-1-1-ultra-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 855,0 |
+| 24 | `recraft-v3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo estimé 852,8 d'après le score LMArena 1021,9 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
+| 25 | `flux-2-klein-4b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 838,0 |
+| 26 | `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | Elo AA 741,0 |
+| 27 | `stable-diffusion-xl-base-ovh` | ![OVHcloud][badge-OVHcloud] OVHcloud | gratuit, 2 par minute et par adresse IP | non mesuré : en queue des gratuits |
+| 28 | `recraft-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | non mesuré : en queue des gratuits |
+| 29 | `recraft-v4-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] Vercel AI Gateway | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | non mesuré : en queue des gratuits |
+| 30 | `omniroute-aihorde-albedobase-xl-sdxl` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 31 | `omniroute-aihorde-albedobase-xl-3-1` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 32 | `omniroute-aihorde-analog-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 33 | `omniroute-aihorde-deliberate` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 34 | `omniroute-aihorde-deliberate-3-0` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 35 | `omniroute-aihorde-dreamlike-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 36 | `omniroute-aihorde-epic-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 37 | `omniroute-aihorde-experience` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 38 | `omniroute-aihorde-faetastic` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 39 | `omniroute-aihorde-sd-silicon` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 40 | `omniroute-aihorde-sci-fi-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 41 | `omniroute-aihorde-stable-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 42 | `omniroute-aihorde-anima-turbo-v1-1` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 43 | `omniroute-aihorde-moss-image-sft` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 44 | `omniroute-aihorde-moss-image-base` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 45 | `omniroute-aihorde-absolutereality` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 46 | `omniroute-aihorde-analog-madness` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 47 | `omniroute-aihorde-cheese-daddys-landscape-mix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 48 | `omniroute-aihorde-edge-of-realism` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 49 | `omniroute-aihorde-hrl` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 50 | `omniroute-aihorde-icbinp-i-can-t-believe-it-s-not-photography` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 51 | `omniroute-aihorde-juggernaut-xl` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 52 | `omniroute-aihorde-liberty` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 53 | `omniroute-aihorde-movie-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 54 | `omniroute-aihorde-neurogen` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 55 | `omniroute-aihorde-ppp` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 56 | `omniroute-aihorde-photon` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 57 | `omniroute-aihorde-real-dos-mix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 58 | `omniroute-aihorde-realbiter` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 59 | `omniroute-aihorde-realistic-vision` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 60 | `omniroute-aihorde-reliberate` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 61 | `omniroute-aihorde-urpm` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 62 | `omniroute-aihorde-woop-woop-photo` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 63 | `omniroute-aihorde-zeipher-female-model` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 64 | `omniroute-aihorde-majicmix-realistic` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 65 | `omniroute-aihorde-babes` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 66 | `omniroute-aihorde-bweshmix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 67 | `omniroute-aihorde-comic-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 68 | `omniroute-aihorde-dan-mumford-style` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 69 | `omniroute-aihorde-double-exposure-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 70 | `omniroute-aihorde-dreamlikesamkuvshinov` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 71 | `omniroute-aihorde-dreamshaper` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 72 | `omniroute-aihorde-dungeons-and-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 73 | `omniroute-aihorde-dungeons-n-waifus` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 74 | `omniroute-aihorde-ether-real-mix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 75 | `omniroute-aihorde-expmix-line` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 76 | `omniroute-aihorde-gta5-artwork-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 77 | `omniroute-aihorde-inkpunk-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 78 | `omniroute-aihorde-jim-eidomode` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 79 | `omniroute-aihorde-lyriel` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 80 | `omniroute-aihorde-meinamix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 81 | `omniroute-aihorde-midjourney-paintart` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 82 | `omniroute-aihorde-modernart-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 83 | `omniroute-aihorde-neverending-dream` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 84 | `omniroute-aihorde-nova-flat-xl` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 85 | `omniroute-aihorde-pretty-2-5d` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 86 | `omniroute-aihorde-project-unreal-engine-5` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 87 | `omniroute-aihorde-rpg` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 88 | `omniroute-aihorde-unstable-ink-dream` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 89 | `omniroute-aihorde-western-animation-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 90 | `omniroute-aihorde-icomix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 91 | `omniroute-aihorde-aio-pixel-art` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 92 | `omniroute-aihorde-app-icon-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 93 | `omniroute-aihorde-art-of-mtg` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 94 | `omniroute-aihorde-fantasy-card-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 95 | `omniroute-aihorde-moonmix-fantasy` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 96 | `omniroute-aihorde-526mix-animated` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 97 | `omniroute-aihorde-acertainthing` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 98 | `omniroute-aihorde-abyss-orangemix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 99 | `omniroute-aihorde-abyssorangemix-afterdark` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 100 | `omniroute-aihorde-anime-pencil-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 101 | `omniroute-aihorde-anylora` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 102 | `omniroute-aihorde-anything-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 103 | `omniroute-aihorde-anything-v3` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 104 | `omniroute-aihorde-anything-v5` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 105 | `omniroute-aihorde-aurora` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 106 | `omniroute-aihorde-camelliamix-2-5d` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 107 | `omniroute-aihorde-cetus-mix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 108 | `omniroute-aihorde-counterfeit` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 109 | `omniroute-aihorde-cyriousmix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 110 | `omniroute-aihorde-duchaiten` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 111 | `omniroute-aihorde-duchaiten-classic-anime` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 112 | `omniroute-aihorde-eimis-anime-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 113 | `omniroute-aihorde-elysium-anime` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 114 | `omniroute-aihorde-flat-2d-animerge` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 115 | `omniroute-aihorde-galena-redux` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 116 | `omniroute-aihorde-ghibli-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 117 | `omniroute-aihorde-ghostmix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 118 | `omniroute-aihorde-grapefruit-hentai` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 119 | `omniroute-aihorde-healy-s-anime-blend` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 120 | `omniroute-aihorde-hentai-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 121 | `omniroute-aihorde-nova-anime-xl` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 122 | `omniroute-aihorde-pastel-mix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 123 | `omniroute-aihorde-perfect-world` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 124 | `omniroute-aihorde-rag-illustrious-mix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 125 | `omniroute-aihorde-rev-animated` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 126 | `omniroute-aihorde-something` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 127 | `omniroute-aihorde-toonyou` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 128 | `omniroute-aihorde-uhmami` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 129 | `omniroute-aihorde-wai-ani-nsfw-ponyxl` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 130 | `omniroute-aihorde-wai-cute-pony` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 131 | `omniroute-aihorde-wai-nsfw-illustrious-sdxl` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 132 | `omniroute-aihorde-waifu-diffusion` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 133 | `omniroute-aihorde-bb95-furry-mix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 134 | `omniroute-aihorde-bb95-furry-mix-v14` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 135 | `omniroute-aihorde-lawlas-s-yiff-mix` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 136 | `omniroute-aihorde-pony-diffusion-xl` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+| 137 | `omniroute-aihorde-yiffy` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+
 ### Entrées appelées par leur nom
 
 Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les place, ou aucun routeur ne peut les tenir (un niveau sous ce que demande chaque routeur, un modèle de garde ou de traduction qui ne répond pas comme un modèle de conversation), ou ce sont des modèles spécialisés, que la règle des modèles spécialisés tient hors des cascades générales ; elles sont dans la liste pour qu'une personne choisisse dans la liste entière. Ce sont les seules entrées d'un mode qui a un routeur à n'être dans aucune cascade : `check_compose_template.py` refuse toute autre, et `check_routing_document.py` vérifie que cette section liste exactement celles qu'il déclare.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (111 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (118 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -585,8 +737,14 @@ Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les 
 | 109 | `omniroute-ddgw-tinfoil-gemma4-31b` | ![OmniRoute][badge-OmniRoute] OmniRoute (local), DuckDuckGo AI Chat | sans quota | défaut du fournisseur | — | — | un modèle de Duck.ai, anonyme, sans appels d'outils ni vision ; aucun routeur ne le prend, d'où l'appel par le nom ; les conditions de Duck.ai interdisent à la lettre ce qu'une passerelle fait, le mainteneur l'a routé quand même pour son usage ; jamais appelée pour de bon |
 | 110 | `omniroute-ddgw-tinfoil-gpt-oss-120b` | ![OmniRoute][badge-OmniRoute] OmniRoute (local), DuckDuckGo AI Chat | sans quota | défaut du fournisseur | — | — | un modèle de Duck.ai, anonyme, sans appels d'outils ni vision ; aucun routeur ne le prend, d'où l'appel par le nom ; les conditions de Duck.ai interdisent à la lettre ce qu'une passerelle fait, le mainteneur l'a routé quand même pour son usage ; jamais appelée pour de bon |
 | 111 | `gpt-oss-safeguard-20b-groq` | ![Groq][badge-Groq] Groq | à la requête, 3 par minute et 1 000 par jour | défaut du fournisseur | — | — | classifieur de sécurité selon une politique que l'appelant fournit (sa fiche, lue le 2026-11-30) : répond un verdict ; modèle de conversation et non de modération, donc écrit sans mode `moderation` que Groq ne sert pas |
+| 112 | `omniroute-aihorde-a-zovya-rpg-inpainting` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non fixé : sans objet pour une image | — | — | modèle d'édition d'image (fiche d'AI Horde : inpainting) : demande une image source et un masque, qu'une demande de génération ne porte pas ; `Auto-Image` n'en tient aucun, jamais essayé |
+| 113 | `omniroute-aihorde-anything-diffusion-inpainting` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non fixé : sans objet pour une image | — | — | modèle d'édition d'image (fiche d'AI Horde : inpainting) : demande une image source et un masque, qu'une demande de génération ne porte pas ; `Auto-Image` n'en tient aucun, jamais essayé |
+| 114 | `omniroute-aihorde-deliberate-inpainting` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non fixé : sans objet pour une image | — | — | modèle d'édition d'image (fiche d'AI Horde : inpainting) : demande une image source et un masque, qu'une demande de génération ne porte pas ; `Auto-Image` n'en tient aucun, jamais essayé |
+| 115 | `omniroute-aihorde-dreamshaper-inpainting` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non fixé : sans objet pour une image | — | — | modèle d'édition d'image (fiche d'AI Horde : inpainting) : demande une image source et un masque, qu'une demande de génération ne porte pas ; `Auto-Image` n'en tient aucun, jamais essayé |
+| 116 | `omniroute-aihorde-epic-diffusion-inpainting` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non fixé : sans objet pour une image | — | — | modèle d'édition d'image (fiche d'AI Horde : inpainting) : demande une image source et un masque, qu'une demande de génération ne porte pas ; `Auto-Image` n'en tient aucun, jamais essayé |
+| 117 | `omniroute-aihorde-realistic-vision-inpainting` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non fixé : sans objet pour une image | — | — | modèle d'édition d'image (fiche d'AI Horde : inpainting) : demande une image source et un masque, qu'une demande de génération ne porte pas ; `Auto-Image` n'en tient aucun, jamais essayé |
+| 118 | `omniroute-aihorde-icomix-inpainting` | ![OmniRoute][badge-OmniRoute] OmniRoute (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non fixé : sans objet pour une image | — | — | modèle d'édition d'image (fiche d'AI Horde : inpainting) : demande une image source et un masque, qu'une demande de génération ne porte pas ; `Auto-Image` n'en tient aucun, jamais essayé |
 
-Les modèles d'image d'AI Horde (`omniroute-aihorde-*`, mode `image_generation`) sont eux aussi appelés par leur nom, mais ne sont pas listés ici : la passerelle n'a pas de routeur d'images, et `check_compose_template.py` ne demande de déclarer que les entrées d'un mode qui en a un.
 
 </details>
 

@@ -3178,7 +3178,7 @@ ADDITION_MUTATIONS = [
     ("attribute the entries whose base is read from the environment to Cloudflare",
      "Object.hasOwn(ADDITION_ENV_BASES, apiBase)) return ADDITION_ENV_BASES[apiBase];", "false) return null;"),
     ("refuse a provider that the router of the mode does not route to",
-     "if (providers !== undefined && !providers.includes(provider)) return `", "if (false) return `"),
+     "if (providers !== undefined && !ADDITION_ROUTERS[router].keylessMembers && !providers.includes(provider)) return `", "if (false) return `"),
     ("give an entry a slot at the tail of its router", "if (tail !== null) slotsBefore.set(tail, written);", ""),
     ("write a slot under the key of its provider",
      "return [`{% if ${condition} %}`, `        - ${name}`, '{% endif %}'];", "return [`        - ${name}`];"),
