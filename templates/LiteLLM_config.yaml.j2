@@ -49,7 +49,7 @@
 {% set head = {
   'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
-  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
+  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'nemotron-lightning-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-zai' if has.Zai else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
@@ -60,7 +60,7 @@
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
   'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else false,
   'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8',
-  'image_edit': 'flux-kontext-pro-edit-vercel' if has.Vercel_AI_Gateway else false
+  'image_edit': 'grok-imagine-image-edit-vercel' if has.Vercel_AI_Gateway else false
 } %}
 # The provider keys are named credentials, declared by "credential_list" below, and an entry says
 # "litellm_credential_name" where it used to say "api_key". LiteLLM resolves the name when it sends the
@@ -1402,21 +1402,6 @@ model_list:
   # 2026-11-23), so it has no figure, and it is in "Auto-Flash" only, its tool calls
   # being untried. Not tried by hand.
 
-  # Added 2026-11-24, free: "openrouter.ai/api/v1/models", read that day, lists it free (":free" id), with a 262,144-token
-  # context and "tools" among its supported parameters, and no "expiration_date". The catalogue calls it an open-weight
-  # mixture of experts built for coding agents. Neither Artificial Analysis nor Epoch AI lists it, so it has no figure, and it
-  # is in "Auto-Flash" only. A call to
-  # Kilo's twin answered on the same day.
-  - model_name: flint-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      max_output_tokens: 235929
-      supports_vision: false
-    litellm_params:
-      model: openrouter/recursive/flint-v1.0:free
-      litellm_credential_name: "openrouter"
-
   # Served, but not routed to: LiteLLM cannot call it. "openrouter.ai/api/v1/models" (read 2026-11-29) lists
   # "nvidia/nemotron-3.5-rerank-8b:free" with a price of 0 for prompt and completion and no "expiration_date", and OpenRouter
   # has a "/api/v1/rerank" route, but LiteLLM's rerank has no OpenRouter configuration: "get_provider_rerank_config" in
@@ -2083,49 +2068,7 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Without a twin: "Beam 1.0" of Reflection. The catalogue, read 2026-11-22, calls it "Reflection's reasoning
-  # model for coding and agentic workflows", free, with a 1,048,576-token context and "tools" and "tool_choice"
-  # among its supported parameters. Artificial Analysis gives "Beam 1.0" an intelligence index of 17.7 and 10.8 s
-  # to the first answer token (matched by its name, to be checked, read 2026-11-21), and Epoch AI's capabilities
-  # index gives it 150.84 (same day): over the floor of "Auto-Flash", under that of "Auto-Pro", where the Nemotron
-  # entries are under it too, and above each of them on both figures. It is in "Auto-Pro" and "Auto-Flash", not in "Auto-Flash-Lite", whose point is speed and
-  # which 10.8 s does not serve, nor in "Auto-Code" and "Auto-Claude-Code": Epoch AI scores it on one of the five
-  # benchmarks "Auto-Code" is ranked on, too few to place it, and "Auto-Claude-Code" holds keyed providers only.
-  - model_name: beam-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 131072
-      supports_vision: false
-    litellm_params:
-      model: openai/reflection/beam-free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Added 2026-11-22, with no figure to place it by: neither Artificial Analysis nor Epoch AI lists it (read
-  # 2026-11-21), so it is in "Auto-Flash" and in no other cascade. The catalogue
-  # says it is "an open-weight mixture-of-experts model from Recursive, with about 2.5B active parameters out
-  # of 40B total", built "for coding agents", and lists a 262,144-token context and "tools" among its
-  # supported parameters, "tool_choice" not. It is the ":free" id that the catalogue flags free: the id
-  # without the suffix is priced at zero but not flagged free.
-  - model_name: flint-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      max_output_tokens: 235929
-      supports_vision: false
-    litellm_params:
-      model: openai/recursive/flint-v1.0:free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Added 2026-11-22, in the cascades "flint-kilo" is in. The catalogue describes it as "an anonymous
+  # Added 2026-11-22, in the cascade of "Auto-Flash". The catalogue describes it as "an anonymous
   # reasoning model in early access" whose "prompts and outputs will be retained by the provider", with a
   # 256,000-token context and "tools" and "tool_choice" among its supported parameters. Nothing says who
   # makes it or for how long it stays, so it can leave the free list without notice.
@@ -4700,16 +4643,6 @@ model_list:
       supports_vision: true
     litellm_params:
       model: vercel_ai_gateway/quiverai/arrow-2-telos
-      litellm_credential_name: "vercel-ai-gateway"
-
-  - model_name: flint-v1-0-vercel
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      max_output_tokens: 262144
-      supports_vision: false
-    litellm_params:
-      model: vercel_ai_gateway/recursive/flint-v1.0
       litellm_credential_name: "vercel-ai-gateway"
 
   # A task-specific summarisation model, per its card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its
@@ -7486,6 +7419,9 @@ router_settings:
         - inkling-2-small-vercel
 {% endif %}
         - deepseek-v4-1-flash-ovh
+{% if has.Vercel_AI_Gateway %}
+        - ling-3-1-flash-1019-vercel
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
@@ -7495,8 +7431,13 @@ router_settings:
 {% if has.AxForge %}
         - qwen3-8-flash-next-axforge
 {% endif %}
+{% if has.NVIDIA %}
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - ling-3-1-flash-1019-vercel
         - mimo-v2-6-flash-vercel
 {% endif %}
 {% if has.AxForge %}
@@ -7504,10 +7445,6 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - mistral-large-4-nvidia
-        - glm-5-3-flash-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - muse-spark-open-vercel
@@ -7515,7 +7452,16 @@ router_settings:
         - gpt-5-2-fast-vercel
 {% endif %}
         - qwen3-5-397b-ovh
-        - beam-kilo
+{% if has.OpenRouter %}
+        - nemotron-super-vl-free
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-super-vl-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-super-vl-vercel
+{% endif %}
+        - nemotron-super-vl-kilo
 {% if has.OpenRouter %}
         - nemotron-ultra-free
 {% endif %}
@@ -7529,16 +7475,6 @@ router_settings:
         - nemotron-ultra-vercel
 {% endif %}
         - nemotron-ultra-kilo
-{% if has.OpenRouter %}
-        - nemotron-super-vl-free
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-super-vl-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-super-vl-vercel
-{% endif %}
-        - nemotron-super-vl-kilo
         - gpt-oss-120b-ovh
 {% if has.OpenRouter %}
         - nemotron-reasoning-free
@@ -7576,6 +7512,9 @@ router_settings:
         - inkling-2-small-vercel
 {% endif %}
         - deepseek-v4-1-flash-ovh
+{% if has.Vercel_AI_Gateway %}
+        - ling-3-1-flash-1019-vercel
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
@@ -7585,8 +7524,13 @@ router_settings:
 {% if has.AxForge %}
         - qwen3-8-flash-next-axforge
 {% endif %}
+{% if has.NVIDIA %}
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - ling-3-1-flash-1019-vercel
         - mimo-v2-6-flash-vercel
 {% endif %}
 {% if has.AxForge %}
@@ -7594,16 +7538,14 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - mistral-large-4-nvidia
-        - glm-5-3-flash-nvidia
 {% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
+{% if has.Gemini %}
+        - gemini-3-6-flash
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - muse-spark-open-vercel
 {% endif %}
 {% if has.Gemini %}
-        - gemini-3-6-flash
 {% if has.Vercel_AI_Gateway %}
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
@@ -7620,7 +7562,6 @@ router_settings:
         - qwen3-8-27b-axforge
 {% endif %}
         - qwen3-8-27b-ovh
-        - beam-kilo
 {% if has.Vercel_AI_Gateway %}
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
@@ -7665,10 +7606,12 @@ router_settings:
         - qwen3-6-35b-vercel
         - qwen3-5-flash-vercel
         - glm-4-7-vercel
-        - mistral-medium-3-5-vercel
 {% endif %}
 {% if has.Requesty %}
         - gemma-4-31b-requesty
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - mistral-medium-3-5-vercel
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-120b-groq
@@ -7700,10 +7643,6 @@ router_settings:
         - ernie-5-5-flash-free
 {% endif %}
         - ernie-5-5-flash-kilo
-{% if has.OpenRouter %}
-        - flint-free
-{% endif %}
-        - flint-kilo
         - glyph-cluster-kilo
 {% if has.Vercel_AI_Gateway %}
         - qwen3-coder-30b-a3b-vercel
@@ -7726,7 +7665,6 @@ router_settings:
         - nemotron-nano-12b-v2-vl-vercel
         - nemotron-nano-9b-v2-vercel
         - gpt-5-1-codex-max-vercel
-        - flint-v1-0-vercel
         - hy4-flash-vercel
         - glm-4-7-flashx-vercel
         - glm-5v-turbo-vercel
@@ -7755,12 +7693,6 @@ router_settings:
     - Auto-Flash-Lite:
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
-{% endif %}
-{% if has.OpenRouter %}
-        - lfm-3-1-7b-free
-{% endif %}
-        - lfm-3-1-7b-kilo
-{% if has.Gemini %}
         - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
@@ -7776,6 +7708,10 @@ router_settings:
         - nemotron-lightning-vercel
 {% endif %}
         - nemotron-lightning-kilo
+{% if has.OpenRouter %}
+        - lfm-3-1-7b-free
+{% endif %}
+        - lfm-3-1-7b-kilo
 {% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
         - qwen3-next-80b-a3b-instruct-vercel
@@ -7792,12 +7728,6 @@ router_settings:
         - nova-micro-vercel
         - qwen3-coder-next-vercel
 {% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nova-lite-vercel
-{% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
 {% endif %}
@@ -7806,25 +7736,31 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4o-fast-vercel
-        - gpt-4o-vercel
+        - nova-lite-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
+        - gpt-4o-mini-fast-vercel
+        - gpt-4o-mini-vercel
+        - gpt-4o-fast-vercel
+        - gpt-4o-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4o-mini-fast-vercel
-        - gpt-4o-mini-vercel
-        - mistral-large-3-vercel
         - nova-pro-vercel
+        - mistral-large-3-vercel
         - gpt-4-1-fast-vercel
         - gpt-4-1-vercel
         - command-a-vercel
         - ling-3-0-flash-vercel
-        - deepseek-r1-vercel
         - gpt-5-1-codex-vercel
+        - deepseek-r1-vercel
         - gpt-5-1-codex-mini-vercel
         - minimax-m2-5-vercel
         - glm-4-5-air-vercel
@@ -8307,9 +8243,9 @@ router_settings:
 {% filter replace('    - Auto-Image-Edit:\n        - ' ~ head['image_edit'] ~ '\n', '    - Auto-Image-Edit: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Image-Edit:
 {% if has.Vercel_AI_Gateway %}
-        - flux-kontext-pro-edit-vercel
         - grok-imagine-image-edit-vercel
         - flux-kontext-max-edit-vercel
+        - flux-kontext-pro-edit-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
