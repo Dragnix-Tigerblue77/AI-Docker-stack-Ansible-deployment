@@ -191,8 +191,8 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflo
               -- no key
   nvidia      integrate.api.nvidia.com/v1/models       every model
               -- no key
-  ovhcloud    oai.endpoints.kepler.ai.cloud.ovh.net/   every model
-              v1/models -- no key
+  ovhcloud    oai.endpoints.kepler.ai.cloud.ovh.net/   every model; its catalogue page
+              v1/models -- no key                      (OVHCLOUD_PAGE) gives the kind and the price
   requesty    router.eu.requesty.ai/v1/models          "input_price" and "output_price" both 0
               -- no key
   zai         api.z.ai/api/paas/v4/models -- Bearer    every model listed, which omits the free ones
@@ -1123,7 +1123,8 @@ USAGE_MARKERS = (
     ("tts", "speech"), ("speech", "speech"), ("orpheus", "speech"), ("playai", "speech"),
     ("embed", "embeddings"), ("rerank", "rerank"),
     ("imagen", "image"), ("banana", "image"), ("image", "image"),
-    ("veo", "video"), ("lyria", "music"),
+    ("veo", "video"), ("lyria", "music"), ("music", "music"), ("sound-effect", "music"),
+    ("decision", "decision"),
     ("guard", "moderation"), ("moderation", "moderation"),
     ("ocr", "ocr"),
     ("native-audio", "realtime"), ("-live", "realtime"),
@@ -1164,6 +1165,12 @@ USAGE_GROUPS = {"transcription": "STT", "speech": "TTS", "embeddings": "Embeddin
 # no entry of a pair is active in the template ("check_compose_template.py" refuses it), and no pull request of
 # additions proposes one. A row goes the day LiteLLM calls the pair, and a commented-out entry of it comes back then.
 UNCALLABLE_PAIRS = {
+    ("moderation", "cloudflare"): (
+        "LiteLLM's moderation sends every call to a /moderations route of an OpenAI-style client, and get_llm_provider "
+        "(litellm/litellm_core_utils/get_llm_provider_logic.py) has no Cloudflare case to give it another base; "
+        "Cloudflare's OpenAI-compatible API serves chat completions, embeddings and, for GPT-OSS, responses, and no "
+        "moderations route (read 2026-12-02), so no LiteLLM call reaches a Cloudflare guard model, which only its own "
+        "text-generation route runs"),
     ("rerank", "openrouter"): (
         "LiteLLM's rerank has no OpenRouter configuration: get_provider_rerank_config (litellm/utils.py) falls back to "
         "the Cohere one for a provider it does not name, and the generic branch of litellm/rerank_api/main.py raises "
@@ -1192,10 +1199,10 @@ LITELLM_VERDICTS = ("supported", "unsupported", "unknown")
 ROUTE_LOOKUP = None
 
 
-def litellm_prefix(provider):
-    """The prefix LiteLLM's dispatch sees for this provider's entries: the one "model:" starts with, "openai" for a provider
-    reached through an OpenAI-compatible base."""
-    return litellm_id(provider, "model")[0].split("/")[0]
+def litellm_prefix(provider, usage=None):
+    """The prefix LiteLLM's dispatch sees for this provider's entries of this usage: the one "model:" starts with, "openai" for a
+    provider reached through an OpenAI-compatible base, and for the image models of OPENAI_IMAGE_ROUTES."""
+    return addition_model(provider, "model", usage or CHAT).split("/")[0]
 
 
 def litellm_pairs():
@@ -1261,7 +1268,7 @@ class LiteLLMLookup:
         a usage with no lookup, a provider it serves through its generic client, or a lookup that failed."""
         if self.error or usage not in LITELLM_DISPATCH:
             return None
-        verdict = self.answers.get((usage, litellm_prefix(provider)))
+        verdict = self.answers.get((usage, litellm_prefix(provider, usage)))
         return verdict if verdict in ("supported", "unsupported") else None
 
 
@@ -1297,7 +1304,7 @@ def litellm_uncallable(provider, usage, entries, lookup=None, date="1970-01-01")
     version is in the report."""
     if litellm_verdict(provider, usage, entries, lookup) != "unsupported":
         return None
-    return "%s refuses the %s prefix (read %s)" % (LITELLM_DISPATCH[usage], litellm_prefix(provider), date)
+    return "%s refuses the %s prefix (read %s)" % (LITELLM_DISPATCH[usage], litellm_prefix(provider, usage), date)
 
 
 def litellm_source(lookup, usage):
@@ -1318,7 +1325,7 @@ CHAT_LIKE_USAGES = {"audio"}
 UNWRITTEN_USAGES = {
     "agent": "un agent (Gemini le sert par l'API Interactions, et « You cannot access it through generate_content » : "
              "ni la route de chat des cascades ni aucun `model_info.mode` de LiteLLM ne l'atteignent)",
-    "music": "un modèle de musique, qui ne répond pas en texte et pour lequel LiteLLM n'a aucun `model_info.mode`",
+    "music": "un modèle de musique ou d'effets sonores, qui ne répond pas en texte et pour lequel LiteLLM n'a aucun `model_info.mode`",
 }
 KEPT_APART_PROVIDERS = {"aionlabs"}
 # The specialised models, which CLAUDE.md keeps out of the general cascades ("A specialised model stays out of the
@@ -1599,12 +1606,19 @@ NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openro
 # its catalogue is read at the endpoint's own address, below.
 OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
                 "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
-                "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai"}
+                "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai",
+                "vercel": "ai-gateway.vercel.sh"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
 # machine itself holds, so its virtual "auto/..." routes are listed nowhere upstream and no reader could cover them.
 # An "api_base" read whole from the environment, because the address holds the account's identifier: LiteLLM's
 # "cloudflare/" provider has no embedding route, so Cloudflare's embedding entries are "openai/<id>" on it.
 OPENAI_ENV_BASES = {"os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE": "cloudflare"}
+# The providers whose image models are called through the "openai/" route of LiteLLM, each with the base its documentation
+# gives for it, because LiteLLM has no image configuration under the provider's own prefix (the probe says so for
+# "vercel_ai_gateway": its image generation returns nothing). Vercel's documents "/v1/images/generations" on the
+# OpenAI-compatible base (vercel.com/docs/ai-gateway/modalities/image-generation/openai, read 2026-12-02). An image
+# model of any other provider whose prefix the probe refuses is written commented out as one LiteLLM cannot call.
+OPENAI_IMAGE_ROUTES = {"vercel": "https://ai-gateway.vercel.sh/v1"}
 # The prefixes an entry on one of those hosts may carry: "openai/" for chat, speech and vectors, and "jina_ai/" for
 # AxForge's reranker, whose route LiteLLM's "openai/" provider does not have and whose request shape its "jina_ai/"
 # provider speaks. The workflow's builder of additions reads "openai/" alone, so an entry of the second kind is never
@@ -2553,6 +2567,10 @@ def read_vercel_page(html):
 def vercel_usage(identifier, kind, card=(None, None)):
     """What a free model of the page is for: its type where that says, the id and then the description and the
     tags the API gives it (card_usage) for a chat model."""
+    # Music and sound effects are typed "speech" by the page, and Vercel serves them on a route of its own that
+    # LiteLLM's speech call does not reach: the id says what the page's type does not.
+    if usage_of_id(identifier) == "music":
+        return "music"
     if kind in VERCEL_TYPE_USAGES:
         return VERCEL_TYPE_USAGES[kind]
     return card_usage(usage_of_id(identifier), *card) if kind in ("chat", None) else safe_text(kind, 40).lower()
@@ -2695,6 +2713,82 @@ def add_cloudflare_free_page(opener, url, catalogue):
         raise FetchError("the pricing page is not text") from None
     catalogue["priced_listed"] = paid
     catalogue["free_listed"] = set(catalogue["candidates"]) - paid
+
+
+# OVHcloud's catalogue page. Its model pages, and this one, are built from one record per model that the page's own
+# script payload carries as JSON ("self.__next_f.push", the stream a Next.js page hydrates from): "category" says what
+# the model is, and "metadata.usage_information.pricing" lists its prices, each with a "price_unit" and a price in USD
+# ("price_usd"). The API's own list prices a speech-to-text or an image model at 0 because its unit is not tokens, and a
+# page of a model says "$0.7888 / hour of audio", so what the page says is what is read, one request for the whole
+# catalogue and none per model.
+OVHCLOUD_PAGE = "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/"
+OVHCLOUD_PAGE_LIMIT = 8_000_000
+OVHCLOUD_CATEGORY_USAGES = {"Speech To Text": "transcription", "Text To Speech": "speech", "Image Generation": "image",
+                            "Decision": "decision", "Embeddings": "embeddings"}
+OVHCLOUD_PRICE_KEYS = ("price_usd", "price")
+SCRIPT_PAYLOAD = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
+
+
+def read_ovhcloud_page(html):
+    """{id: {"usage": the usage its category names or None, "prices": [(unit, price in USD)]}} for the models the page's
+    payload carries. A page with no such list, or one whose models carry no price at all, is one this check cannot read,
+    which is the provider's error and never a model gone."""
+    stream = ""
+    for chunk in SCRIPT_PAYLOAD.findall(html):
+        try:
+            stream += json.loads(chunk)
+        except ValueError:
+            continue
+    start = stream.find('{"models":[')
+    if start < 0:
+        raise FetchError("the catalogue page carries no list of models this check reads")
+    try:
+        models = json.JSONDecoder().raw_decode(stream[start:])[0]["models"]
+    except (ValueError, KeyError):
+        raise FetchError("the catalogue page's list of models is not JSON") from None
+    found = {}
+    for model in models if isinstance(models, list) else ():
+        if not isinstance(model, dict) or not isinstance(model.get("name"), str):
+            continue
+        metadata = model.get("metadata") if isinstance(model.get("metadata"), dict) else {}
+        usage_information = metadata.get("usage_information")
+        pricing = usage_information.get("pricing") if isinstance(usage_information, dict) else None
+        prices = []
+        for row in pricing if isinstance(pricing, list) else ():
+            unit = row.get("price_unit") if isinstance(row, dict) else None
+            figure = next((row[key] for key in OVHCLOUD_PRICE_KEYS if isinstance(row.get(key), (int, float))
+                           and not isinstance(row.get(key), bool)), None) if isinstance(row, dict) else None
+            if isinstance(unit, str) and figure is not None and figure >= 0:
+                prices.append((safe_text(unit, 40), figure))
+        found[model["name"]] = {"usage": OVHCLOUD_CATEGORY_USAGES.get(model.get("category")), "prices": prices}
+    if not any(each["prices"] for each in found.values()):
+        raise FetchError("the catalogue page's models carry no price this check reads")
+    return found
+
+
+def add_ovhcloud_page(opener, url, catalogue):
+    """Read OVHcloud's catalogue page and tell, for each model of the catalogue read from the API, what it is and whether
+    it is priced: the kind its category names replaces the one its id suggests, and a model with a price above 0 in any unit
+    is a paid one ("priced_listed"). A price of 0 is never read as a free model, in any unit: the API's list shows 0 for every
+    unit that is not tokens, and the access without a key that the entries use is on no page, so "free_listed" is not set
+    and a model priced at 0 still has its card to check, as every other model of OVHcloud has. The page offers no model of its own and
+    deletes nothing. It is public and no key is sent to it."""
+    raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "text/html"}, OVHCLOUD_PAGE_LIMIT)
+    if len(raw) > OVHCLOUD_PAGE_LIMIT:
+        raise FetchError("the catalogue page is too big to read")
+    try:
+        models = read_ovhcloud_page(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise FetchError("the catalogue page is not text") from None
+    priced = set()
+    for identifier, model in models.items():
+        if identifier not in catalogue["members"]:
+            continue
+        if model["usage"] and identifier in catalogue["usages"]:
+            catalogue["usages"][identifier] = model["usage"]
+        if any(price > 0 for _, price in model["prices"]):
+            priced.add(identifier)
+    catalogue["priced_listed"] = priced
 
 
 def add_groq_answer_lengths(opener, catalogue, headers, known):
@@ -3138,11 +3232,13 @@ FREE_LISTED = {"groq", "zai", "cloudflare"}
 # how it is read into the catalogue. A page that cannot be read is that provider's error, and what the catalogue
 # alone says stands (see run_online).
 FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page), "groq": (GROQ_FREE_PAGE, add_groq_free_page),
-              "cloudflare": (CLOUDFLARE_FREE_PAGE, add_cloudflare_free_page)}
+              "cloudflare": (CLOUDFLARE_FREE_PAGE, add_cloudflare_free_page),
+              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page)}
 # What each of those pages is called in the provider's error, and, for the one that lists models its API omits (Vercel's),
 # the reason an unread page leaves the catalogue incomplete. Groq's lists nothing its API does not: an unread page costs
 # its models their free tier, which is a finding left to verify and never a deletion held back.
-FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page", "cloudflare": "its pricing page"}
+FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page", "cloudflare": "its pricing page",
+                   "ovhcloud": "its catalogue page"}
 
 # Where each other provider says what is free, which the report links under "to examine": its API
 # does not say, so whoever checks a NEW model is sent to the page that does. Cerebras and Groq are
@@ -8470,8 +8566,9 @@ FREE_TIER_CHECKS = {
                  "entrées SambaNova",
     "nvidia": "la page d'accueil du catalogue et la fiche du modèle : l'offre est celle d'un service d'essai, "
               "annoncée pour le service et non modèle par modèle, et l'API ne dit rien de la gratuité d'un modèle",
-    "ovhcloud": "la fiche du modèle dans le catalogue : l'API donne un prix par jeton, mais l'accès sans clé que "
-                "les entrées d'OVHcloud utilisent n'y est pas décrit ; vérifier les appels d'outils annoncés "
+    "ovhcloud": "la fiche du modèle dans le catalogue : elle donne son prix et l'unité dont il est facturé (un modèle "
+                "à plus de 0 est écrit payant ; un prix à 0 ne dit pas qu'il est gratuit, l'unité n'étant pas toujours le "
+                "jeton), mais l'accès sans clé que les entrées d'OVHcloud utilisent n'y est pas décrit ; vérifier les appels d'outils annoncés "
                 "(« Function Calling ») et que le modèle est servi sans clé, comme les autres entrées OVHcloud",
     "zai": "la page des tarifs, qui nomme les modèles gratuits : la gratuité d'un modèle n'est lue nulle part "
            "dans l'API de Z AI, dont la réponse n'est pas documentée",
@@ -8637,12 +8734,18 @@ def paid_reason(provider, anchor):
     return "%s (%s)" % (row[1], row[2])
 
 
+# The page each provider states a price on, for a model its API does not say is paid: the three whose pricing page lists
+# the free models (FREE_LISTED), and OVHcloud, whose catalogue page prices every model in the unit it is billed in.
+PRICE_PAGES = {**{name: FREE_CATALOGUES[name] for name in FREE_LISTED},
+               "ovhcloud": "www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/"}
+
+
 def priced_reason(provider, finding, date):
-    """Why a NEW model of "provider" is written as paid on its own account, or None: the pricing page of a provider of
-    FREE_LISTED states a price for it, in the page's own table, which is read the day of the run."""
-    if provider not in FREE_LISTED or not finding.get("priced") or finding.get("free"):
+    """Why a NEW model of "provider" is written as paid on its own account, or None: the page of a provider of PRICE_PAGES
+    states a price for it, in the page's own table, which is read the day of the run."""
+    if provider not in PRICE_PAGES or not finding.get("priced") or finding.get("free"):
         return None
-    return "%s prices it on its pricing page (%s, %s)" % (PROVIDER_LABELS[provider], FREE_CATALOGUES[provider], date)
+    return "%s prices it on its pricing page (%s, %s)" % (PROVIDER_LABELS[provider], PRICE_PAGES[provider], date)
 
 
 def addition_note(kind, date, provider, commented, paid=None, uncallable=None, verified=None, identifier=None):
@@ -8658,7 +8761,10 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
     if commented:
         return ("Not routed to: proposed by the drift run on %s, its free tier on %s not "
                 "verified yet." % (date, label))
-    if provider in FREE_CATALOGUES:
+    # A provider whose page lists the free models one by one (FREE_LISTED) gets the citation only in the pull request of
+    # ready models, where the model was read free: the other one holds models that page does not list, and citing it for
+    # them would state a gratuity nothing read. A provider whose API says it is free for every model it lists is cited in both.
+    if provider in FREE_CATALOGUES and (kind == "ready" or provider not in FREE_LISTED):
         return 'Proposed by the drift run on %s: listed free by "%s" that day.' % (
             date, FREE_CATALOGUES[provider])
     return "Proposed by the drift run on %s: its free tier on %s is not verified yet." % (
@@ -8668,7 +8774,7 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
 def addition_model(provider, identifier, usage=CHAT):
     """The "model:" value of an entry for this id and usage: Cloudflare's embeddings go through its
     OpenAI-compatible endpoint, since LiteLLM's "cloudflare/" provider has no embedding route."""
-    if provider == "cloudflare" and usage == "embeddings":
+    if (provider == "cloudflare" and usage == "embeddings") or (usage == "image" and provider in OPENAI_IMAGE_ROUTES):
         return "openai/%s" % identifier
     return litellm_id(provider, identifier)[0]
 
@@ -8689,7 +8795,9 @@ def addition_block(kind, date, item, anchor):
             block.append("%s    %s: %s" % (lead, field, sheet_value(item["sheet"][field])))
     block += ["%s  litellm_params:" % lead,
               "%s    model: %s" % (lead, model)] + client_retries_off(model, lead + "    ")
-    if anchor["fields"].get("api_base") is not None:
+    if usage == "image" and item["provider"] in OPENAI_IMAGE_ROUTES:
+        block.append('%s    api_base: "%s"' % (lead, OPENAI_IMAGE_ROUTES[item["provider"]]))
+    elif anchor["fields"].get("api_base") is not None:
         block.append('%s    api_base: "%s"' % (lead, anchor["fields"]["api_base"]))
     if item["provider"] in KEYLESS_GATEWAYS:
         block.append('%s    api_key: "%s"' % (lead, anchor["fields"]["api_key"]))
@@ -8716,6 +8824,12 @@ ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
                     "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
                     "paid": {"anthropic"}}
+# The providers beside those whose models a router also holds, which LiteLLM calls for that kind and the gateway has a key
+# of, but whose key alone does not serve the router: the router exists through the head row of the template, which
+# names a member of one of ROUTER_PROVIDERS, so a member of these is written under its key's condition and the head row
+# is the one thing a person adds along with the first of them when no key of ROUTER_PROVIDERS is given (the rendering
+# for that key set otherwise holds a member of no cascade, which the template's own checks refuse).
+ROUTER_MEMBER_PROVIDERS = {"decision": {"gemini", "openrouter", "vercel"}}
 # The condition each provider's members are written under in a cascade, None where the provider needs no key.
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
@@ -8741,7 +8855,7 @@ def slot_refusal(provider, usage):
     router = slot_router(provider, usage)
     if router is None:
         return None
-    if router in ROUTER_PROVIDERS and provider not in ROUTER_PROVIDERS[router]:
+    if router in ROUTER_PROVIDERS and provider not in ROUTER_PROVIDERS[router] | ROUTER_MEMBER_PROVIDERS.get(router, set()):
         return ("%s is not one of the providers of the %s router, which exists only when one of them has a key"
                 % (provider, ROUTER_NAMES[router]))
     if provider not in SLOT_CONDITIONS:
@@ -9461,7 +9575,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                                          "sa réponse (`max_tokens` ou `max_completion_tokens`), qu'aucun catalogue lu "
                                          "ne donne : l'entrée s'écrit à la main, avec la longueur choisie"
                                          % PROVIDER_LABELS[report["name"]])
-            elif not refusal and not anchor["commented"] and slot_refusal(report["name"], entry_usage(finding["usage"])):
+            elif (not refusal and not priced_reason(report["name"], finding, result["date"]) and not anchor["commented"]
+                  and slot_refusal(report["name"], entry_usage(finding["usage"]))):
                 finding["unproposed"] = ("le workflow ne sait pas lui donner la place que son routeur exige : %s ; "
                                          "son entrée s'écrit à la main, avec la table `head` du modèle de "
                                          "configuration" % slot_refusal(report["name"], entry_usage(finding["usage"])))
@@ -10074,12 +10189,12 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 out.append("- Réactivation : l'entrée était écrite commentée parce que LiteLLM refusait ce type de modèle chez "
                            "ce fournisseur ; %s a maintenant un traitement propre sous le préfixe `%s`, lu à cette exécution "
                            "sans IA. Elle prend la place d'une entrée neuve, avec les mêmes gardes." % (
-                               finding["route_by"], litellm_prefix(provider)))
+                               finding["route_by"], litellm_prefix(provider, finding["usage"])))
             else:
                 out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
             if finding.get("route_by"):
                 out.append("- Route : %s a un traitement propre à ce type de modèle sous le préfixe `%s`, lu à cette "
-                           "exécution sans IA." % (finding["route_by"], litellm_prefix(provider)))
+                           "exécution sans IA." % (finding["route_by"], litellm_prefix(provider, finding["usage"])))
             out += [line if line.startswith("  - ") else "- " + line for line in placing]
             out.append("")
             continue

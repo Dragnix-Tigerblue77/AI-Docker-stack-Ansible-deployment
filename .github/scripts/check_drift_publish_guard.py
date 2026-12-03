@@ -1585,13 +1585,15 @@ def builder_scenarios(real, drift):
     add("miniature: a speech model of a provider with commented-out entries only is followed commented out",
         [item("cerebras", "cb-voice", "cb-voice-cerebras", "speech")], base=miniature, kind="to_verify")
     for usage, provider, identifier, router in (
-            ("decision", "gemini", "gemini-9-decide", "Auto-Decision"), ("extraction", "groq", "vendor/extract-9", "Auto-Extraction"),
+            ("decision", "groq", "vendor/decide-9", "Auto-Decision"), ("extraction", "groq", "vendor/extract-9", "Auto-Extraction"),
             ("speech", "cloudflare", "@cf/vendor/say-9", "Auto-TTS"), ("speech", "groq", "vendor/say-9", "Auto-TTS"),
             ("speech", "openrouter", "vendor/say-9:free", "Auto-TTS"),
             ("transcription", "cloudflare", "@cf/vendor/hear-9", "Auto-STT")):
         add("a %s model of %s is refused: the %s router does not route to it" % (usage, provider, router),
             [item(provider, identifier, "fresh-" + provider, usage)], "is not one of the providers of the %s router" % router,
             kind="to_verify")
+    add("a Vercel image model is written through the openai/ route on Vercel's base",
+        [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")], kind="to_verify")
     add("a typed model of Aion Labs with no router is written in the group of its own",
         [item("aionlabs", "aion-labs/embed-9", "embed-9-aion-labs", "embeddings")], kind="to_verify")
     cascaded = miniature.replace("    - flash:\n", "    - Auto-Flash-Lite:\n")
