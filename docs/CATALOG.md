@@ -31,6 +31,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
   - [`Auto-Paid`](#auto-paid)
   - [`Auto-Rerank`](#auto-rerank)
   - [`Auto-Image`](#auto-image)
+  - [`Auto-Image-Edit`](#auto-image-edit)
 - [Niveaux fixés sans délai mesuré](#niveaux-fixés-sans-délai-mesuré)
 - [Les fournisseurs](#les-fournisseurs)
 - [Les modèles](#les-modèles)
@@ -93,6 +94,7 @@ Chaque entrée est dans le groupe de son type, ce qui permet de limiter une clé
 | `Decisions` | `evaluation` | Décisions typées | — |
 | `Extraction` | `extraction` | Extraction typée | — |
 | `Images` | `image_generation` | Génération d'images (`/images/generations`) | — |
+| `Image-Edit` | `image_edit` | Édition d'images (`/images/edits`) | — |
 | `Videos` | `video_generation` | Génération de vidéos (`/videos`) | — |
 | `Rerank` | `rerank` | Reclassement de documents (`/rerank`) | — |
 | `Moderation` | `moderation` | Modération de contenu (`/moderations`) | — |
@@ -114,6 +116,7 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 | `Private-Data` | `TTS` |
 | `Claude-Code` | `LLM` |
 | `Public-Data-Only` | `Embeddings` |
+| `Public-Data-Only` | `Image-Edit` |
 | `Public-Data-Only` | `Images` |
 | `Public-Data-Only` | `LLM` |
 | `Public-Data-Only` | `Moderation` |
@@ -143,6 +146,7 @@ Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie le
 | `Auto-Paid` | The models paid from a credit, Anthropic's, and only those | `claude-fable-5-2-anthropic` |
 | `Auto-Rerank` | Rerankers, for "/v1/rerank" | `rerank-3-voyage` |
 | `Auto-Image` | Image generation, for "/v1/images/generations" | `mai-image-2-7-vercel` |
+| `Auto-Image-Edit` | — | `flux-kontext-pro-edit-vercel` |
 
 ### `Auto`
 
@@ -664,6 +668,15 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `omniroute-aihorde-pony-diffusion-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | — | — |
 | `omniroute-aihorde-yiffy` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) OmniRoute | — | — |
 
+### `Auto-Image-Edit`
+
+
+| Entrée | Fournisseur | Niveau | Remarque |
+| --- | --- | --- | --- |
+| `flux-kontext-pro-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | tête, appelée par l'alias |
+| `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
+| `flux-kontext-max-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | — | — |
+
 [↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
 ## Niveaux fixés sans délai mesuré
@@ -745,7 +758,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Image`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Image`, `Auto-Image-Edit`
 
 ### ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic
 
@@ -784,7 +797,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (505 entrées)</summary>
+<summary>Le tableau des modèles (508 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1124,6 +1137,9 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `recraft-v4-1-utility-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `grok-imagine-image-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-kontext-pro-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `image_edit` | `Image-Edit`, `Public-Data-Only` | `Auto-Image-Edit` | — | — | — | — | — | — |
+| `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `image_edit` | `Image-Edit`, `Public-Data-Only` | `Auto-Image-Edit` | — | — | — | — | — | — |
+| `flux-kontext-max-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) Vercel AI Gateway | `image_edit` | `Image-Edit`, `Public-Data-Only` | `Auto-Image-Edit` | — | — | — | — | — | — |
 | `claude-fable-5-2-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : high | 1 000 000 | 128 000 | — | — | — |
 | `claude-opus-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : medium | 1 000 000 | 128 000 | — | — | — |
 | `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) Anthropic | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : high | 1 000 000 | 128 000 | — | — | — |
@@ -1310,7 +1326,7 @@ Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enreg
 Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data, CC BY 4.0 et LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0.
 
 <details>
-<summary>Le tableau des scores (176 entrées)</summary>
+<summary>Le tableau des scores (179 entrées)</summary>
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) | Nom LMArena | Score LMArena | Taux d'erreur AA (%) | Elo AA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1477,6 +1493,9 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `recraft-v4-1-flash-v2-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash V2` | 1098,69 | — | — |
 | `recraft-v4-1-utility-vercel` | — | — | — | — | — | — | — | — | — | 1025 |
 | `grok-imagine-image-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1168,82 | — | 1023 |
+| `flux-kontext-pro-edit-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [pro]` | — | — | — |
+| `grok-imagine-image-edit-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | — | — | — |
+| `flux-kontext-max-edit-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [max]` | — | — | — |
 | `claude-fable-5-2-anthropic` | `claude-fable-5-2-high` (`high`) | 61,9 | 23,92 | `Claude Fable 5.2` | 173,16 | 7,08 | — | — | — | — |
 | `claude-opus-5-5-anthropic` | `claude-opus-5-5-medium` (`medium`) | 48,3 | 14,61 | `Claude Opus 5.5` | 168,51 | 11,6 | — | — | — | — |
 | `claude-sonnet-5-5-anthropic` | `claude-sonnet-5-5-high` (`high`) | 41,5 | 10,97 | `Claude Sonnet 5.5` | 166,43 | 23,13 | — | — | — | — |

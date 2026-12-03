@@ -5191,7 +5191,7 @@ def run_usage_cases():
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router in compose.LITELLM_KEPT_APART_ROUTERS},
                 "ROUTER_PROVIDERS is not LITELLM_KEPT_APART_ROUTERS"),
-               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank", "image")}
+               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank", "image", "image_edit")}
                 == {router: mode for router, (_, mode) in compose.LITELLM_MEDIA_ROUTERS.items()},
                 "ROUTER_OF_USAGE does not send each mode to its router")))
 
@@ -6138,7 +6138,7 @@ def run_relink_cases():
     state = read_arena(serving(250), "2026-12-02")
     query = urllib.parse.parse_qs(urllib.parse.urlparse(calls[0][0]).query)
     judged("the leaderboard is read a hundred rows at a time until its total, with no key, for the category overall",
-           None if state["status"] == "read" and len(state["models"]) == 250 and len(state["image_models"]) == 250 and len(calls) == 6
+           None if state["status"] == "read" and len(state["models"]) == 250 and len(state["image_models"]) == 250 and len(state["image_edit_models"]) == 250 and len(calls) == 9
            and query["where"] == ["\"category\"='overall'"] and query["config"] == ["text"] and query["split"] == ["latest"]
            and query["dataset"] == [LMARENA_DATASET] and all("x-api-key" not in headers for _, headers in calls)
            else "%r %d %r" % (state["status"], len(calls), query))
@@ -6150,7 +6150,7 @@ def run_relink_cases():
                None if state["status"] == "error" and state["models"] == [] and "Traceback" not in state.get("error", "") else "%r" % state)
     judged("a leaderboard that crashes the reader is an error of its kind and nothing more",
            None if read_arena(lambda *_: (_ for _ in ()).throw(RuntimeError("SECRET")), "2026-12-02") == {
-               "status": "error", "date": "2026-12-02", "models": [], "image_models": [], "error": "failed: RuntimeError"} else "it leaked or crashed")
+               "status": "error", "date": "2026-12-02", "models": [], "image_models": [], "image_edit_models": [], "error": "failed: RuntimeError"} else "it leaked or crashed")
 
     arena = {"status": "read", "date": "2026-12-02", "models": read_arena_rows({"rows": [
         row("Alpha 2", 1400), row("Alpha 2 (High)", 1450), row("Alpha 2 (Low)", 1380), row("Beta Mini", 1200), row("Beta", 1250),
@@ -6396,18 +6396,22 @@ router_settings:
 
     def speech_opener(url, headers, *limit):
         served.append((url, headers))
-        kind = "stt" if "speech-to-text" in url else "image" if "text-to-image" in url else "tts"
+        kind = "stt" if "speech-to-text" in url else "image" if "text-to-image" in url else "image_edit" if "image-editing" in url else "tts"
         return json.dumps({"data": [{"name": kind.upper(), "slug": kind, "aa_wer_index" if kind == "stt" else "elo": 3.0}]}).encode()
 
     state = read_speech(speech_opener, {RANKING_KEY: "k"}, "2026-12-02")
     judged("the speech endpoints are read with the key of the ranking, one request a kind, and none is made without the key",
-           None if state["status"] == "read" and len(state["stt"]) == 1 and len(state["tts"]) == 1 and len(state["image"]) == 1 and len(served) == 3
+           None if state["status"] == "read" and len(state["stt"]) == 1 and len(state["tts"]) == 1 and len(state["image"]) == 1 and len(state["image_edit"]) == 1 and len(served) == 4
            and all(headers.get("x-api-key") == "k" for _, headers in served) and read_speech(speech_opener, {}, "2026-12-02")["status"] == "no key"
-           and len(served) == 3 else "%r" % state)
+           and len(served) == 4 else "%r" % state)
     judged("an endpoint that fails is an error that names no more than its kind and keeps nothing",
            None if read_speech(lambda *args: (_ for _ in ()).throw(urllib.error.HTTPError("u", 403, "no", None, io.BytesIO(b""))), {RANKING_KEY: "SECRETKEY"},
-                               "2026-12-02") == {"status": "error", "date": "2026-12-02", "stt": [], "tts": [], "image": [], "error": "HTTP 403"} else "wrong error")
+                               "2026-12-02") == {"status": "error", "date": "2026-12-02", "stt": [], "tts": [], "image": [], "image_edit": [], "error": "HTTP 403"} else "wrong error")
 
+    both = {"status": "read", "image_models": [{"name": "Same", "rating": 1000.0}], "image_edit_models": [{"name": "Same", "rating": 1200.0}]}
+    judged("a name is rated by the leaderboard of its kind, text-to-image or image-edit, and none by a leaderboard not read",
+           None if drift.arena_image_rating(both, "Same") == 1000.0 and drift.arena_image_rating(both, "Same", "image_edit") == 1200.0
+           and drift.arena_image_rating({"status": "error"}, "Same", "image_edit") is None else "wrong rating")
     contracts_ok = {"models": {"beta": {"slug": "beta", "level": "high", "level_source": "x", "tools": {"support": "yes", "source": "x"},
                                         "lmarena": "Alpha 2 (High)"}},
                     "speech": {"whisper": {"id": "whisper-large-v3", "kind": "stt"}},
@@ -10072,10 +10076,13 @@ def run_vercel_page_cases():
     fresh = [("vendor/vc-new-free", True, "chat"), ("vendor/vc-new-paid", False, "chat"),
              ("vendor/vc-new-embed", True, "embedding"), ("vendor/vc-new-voice", True, "speech"),
              ("vendor/vc-new-pic", True, "image"), ("vendor/vc-new-rank", True, "reranking"),
-             ("vendor/vc-new-tool", True, "tool"), ("vendor/vc-new-guard", True, "chat")]
+             ("vendor/vc-new-tool", True, "tool"), ("vendor/vc-new-guard", True, "chat"),
+             ("vendor/vc-new-edit", True, "image")]
     page = vercel_page([one] + others + fresh + [("vendor/vc-page-only", True, "chat")])
     listed = {"object": "list", "data": coverage_answers()["vercel"]["data"] + [
-        vercel_model(identifier, "language" if kind == "chat" else kind) for identifier, _, kind in fresh]}
+        dict(vercel_model(identifier, "language" if kind == "chat" else kind),
+             **({"modalities": {"input": ["text", "image"], "output": ["image"]}} if identifier == "vendor/vc-new-edit" else {}))
+        for identifier, _, kind in fresh]}
     result, calls, report, body, answers = run(page, vercel=listed)
     judged("a free id the models page holds and the API does not list is a member, and no model to offer",
            first_wrong(("vendor/vc-page-only" not in {finding["id"] for finding in report_of(result)["findings"]},
@@ -10085,13 +10092,13 @@ def run_vercel_page_cases():
     new = {finding["id"]: finding for finding in report_of(result)["findings"] if finding["kind"] == "new"}
     judged("a new model the page flags free is NEW and free, with the usage its type gives, and one it flags false is not offered",
            first_wrong(
-               (sorted(new) == ["vendor/vc-new-embed", "vendor/vc-new-free", "vendor/vc-new-guard", "vendor/vc-new-pic",
+               (sorted(new) == ["vendor/vc-new-edit", "vendor/vc-new-embed", "vendor/vc-new-free", "vendor/vc-new-guard", "vendor/vc-new-pic",
                                 "vendor/vc-new-rank", "vendor/vc-new-tool", "vendor/vc-new-voice"], "findings %r" % found(result)),
                (all(finding["free"] for finding in new.values()), "one is not free"),
                ([new[each]["usage"] for each in ("vendor/vc-new-free", "vendor/vc-new-embed", "vendor/vc-new-voice",
                                                  "vendor/vc-new-pic", "vendor/vc-new-rank", "vendor/vc-new-tool",
-                                                 "vendor/vc-new-guard")]
-                == ["chat", "embeddings", "speech", "image", "rerank", "tool", "moderation"],
+                                                 "vendor/vc-new-guard", "vendor/vc-new-edit")]
+                == ["chat", "embeddings", "speech", "image", "rerank", "tool", "moderation", "image_edit"],
                 "usages %r" % {key: value["usage"] for key, value in new.items()}),
                ("vercel_ai_gateway/vendor/vc-new-free: free -- usage: chat" in report, report),
                ("vc-new-paid" not in report and "vc-new-paid" not in body, "a model flagged false was offered"),

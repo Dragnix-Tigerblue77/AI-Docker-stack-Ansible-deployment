@@ -808,7 +808,7 @@ jobs:
             const ADD_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
             const ADD_MODES = {
               embedding: 'Embeddings', audio_speech: 'TTS', audio_transcription: 'STT', evaluation: 'Decisions', extraction: 'Extraction',
-              realtime: 'LLM', image_generation: 'Images', video_generation: 'Videos', rerank: 'Rerank', moderation: 'Moderation', ocr: 'OCR',
+              realtime: 'LLM', image_generation: 'Images', image_edit: 'Image-Edit', video_generation: 'Videos', rerank: 'Rerank', moderation: 'Moderation', ocr: 'OCR',
             };
             const ADD_LABELS = [
               'OpenRouter', 'Cerebras', 'SambaNova', 'Gemini', 'Groq', 'Mistral', 'DeepSeek', 'Cloudflare', 'Kilo Gateway', 'NVIDIA',

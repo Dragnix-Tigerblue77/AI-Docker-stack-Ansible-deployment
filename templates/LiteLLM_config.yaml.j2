@@ -59,7 +59,8 @@
   'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
   'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else false,
-  'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8'
+  'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8',
+  'image_edit': 'flux-kontext-pro-edit-vercel' if has.Vercel_AI_Gateway else false
 } %}
 # The provider keys are named credentials, declared by "credential_list" below, and an entry says
 # "litellm_credential_name" where it used to say "api_key". LiteLLM resolves the name when it sends the
@@ -176,7 +177,7 @@ credential_list:
   #   credential_values:
   #     api_key: "os.environ/SAMBANOVA_API_KEY"
 # A router is published under one name only, the one a client types: "Auto-Pro", "Auto-Flash", "Auto-Flash-Lite",
-# "Auto-Code", "Auto-Claude-Code", "Auto-STT", "Auto-TTS", "Auto-Decision", "Auto-Extraction", "Auto-Fiction", "Auto-Paid", "Auto-Rerank" and "Auto-Image". It has, under that name, the router's cascade:
+# "Auto-Code", "Auto-Claude-Code", "Auto-STT", "Auto-TTS", "Auto-Decision", "Auto-Extraction", "Auto-Fiction", "Auto-Paid", "Auto-Rerank", "Auto-Image" and "Auto-Image-Edit". It has, under that name, the router's cascade:
 # LiteLLM looks for fallbacks under the name that was ASKED for, so a name that is an alias and has no cascade
 # of its own would not fall back at all. The name of this file's own variable ("head") is the
 # short one the checks and the routing document use, and the checks translate between the two. There is no
@@ -5325,6 +5326,48 @@ model_list:
       api_base: "https://ai-gateway.vercel.sh/v1"
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Image editing, added 2026-12-03: a source image and a text instruction in, the edited image out, with no mask, which is all
+  # the clients that edit send. Vercel documents "/v1/images/edits" for image-only models and names the ones that accept an image
+  # ("vercel.com/docs/ai-gateway/modalities/image-generation/openai", read that day); "bfl/flux-kontext-pro" and
+  # "spacexai/grok-imagine-image" of that list are in the free tier, and are members of "Auto-Image-Edit". LiteLLM's "openai/"
+  # provider posts an edit in multipart to "<api_base>/images/edits". An entry has one mode, so each model has a second entry here
+  # beside its generation one, in a group of its own: a key may be given edits without being given generation. A call to
+  # "bfl/flux-kontext-pro" was made on 2026-12-02 from a deployed gateway and answered 200 with the edited picture; the two others
+  # were not called. "bfl/flux-kontext-max" is not in the page's list, but its catalogue description says it edits like
+  # "bfl/flux-kontext-pro", the same family on the same route, so it comes last, untried, and goes the day a call refuses an image.
+  # Left out: "bfl/flux-pro-1.0-fill", an inpainting model that needs a mask which no client sends, and the two models of the page
+  # that are paid, "openai/gpt-image-2" and "google/gemini-3.1-flash-image".
+
+  - model_name: flux-kontext-pro-edit-vercel
+    model_info:
+      mode: image_edit
+      access_groups: ["Image-Edit", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-kontext-pro
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: grok-imagine-image-edit-vercel
+    model_info:
+      mode: image_edit
+      access_groups: ["Image-Edit", "Public-Data-Only"]
+    litellm_params:
+      model: openai/spacexai/grok-imagine-image
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  - model_name: flux-kontext-max-edit-vercel
+    model_info:
+      mode: image_edit
+      access_groups: ["Image-Edit", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bfl/flux-kontext-max
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
 {% endif %}
 {% if has.Anthropic %}
   # ============================================================================
@@ -8255,6 +8298,22 @@ router_settings:
 {% endfilter %}
 {% endif %}
 
+    # 14. IMAGE-EDIT -- image editing, for "/v1/images/edits": a source image and a text instruction, no mask. Ranked by the
+    # published figures of the image-editing arenas where a member has one, and every member that none measures stands behind
+    # them: "generate_cascade_order.py" writes this order. Only Vercel's free tier serves it, so the router exists when that key
+    # does. LiteLLM's own source falls back for an edit call ("aimage_edit"), and a call is answered whole by one model, so a
+    # fallback is a different edit of the same picture, which is all a caller asks. A model that needs a mask is not a member.
+{% if head['image_edit'] %}
+{% filter replace('    - Auto-Image-Edit:\n        - ' ~ head['image_edit'] ~ '\n', '    - Auto-Image-Edit: []\n') | replace(': []\n        - ', ':\n        - ') %}
+    - Auto-Image-Edit:
+{% if has.Vercel_AI_Gateway %}
+        - flux-kontext-pro-edit-vercel
+        - grok-imagine-image-edit-vercel
+        - flux-kontext-max-edit-vercel
+{% endif %}
+{% endfilter %}
+{% endif %}
+
   # Transparent alias mappings.
   model_group_alias:
     # The routers are written out one by one and not in a loop: "check_LiteLLM_account_isolation.py"
@@ -8297,6 +8356,9 @@ router_settings:
 {% endif %}
 {% if head['image'] %}
     "Auto-Image": "{{ head['image'] }}"
+{% endif %}
+{% if head['image_edit'] %}
+    "Auto-Image-Edit": "{{ head['image_edit'] }}"
 {% endif %}
 
 general_settings:
