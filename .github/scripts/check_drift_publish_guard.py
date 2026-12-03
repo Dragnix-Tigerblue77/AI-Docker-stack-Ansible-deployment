@@ -3184,7 +3184,7 @@ ADDITION_MUTATIONS = [
     ("attribute the entries whose base is read from the environment to Cloudflare",
      "Object.hasOwn(ADDITION_ENV_BASES, apiBase)) return ADDITION_ENV_BASES[apiBase];", "false) return null;"),
     ("refuse a provider that the router of the mode does not route to",
-     "if (providers !== undefined && !providers.includes(provider) && !(ADDITION_ROUTERS[router].members ?? []).includes(provider)) return `",
+     "if (providers !== undefined && !ADDITION_ROUTERS[router].keylessMembers && !providers.includes(provider) && !(ADDITION_ROUTERS[router].members ?? []).includes(provider)) return `",
      "if (false) return `"),
     ("let a provider that LiteLLM calls for the kind be a member of the router without being its key",
      "&& !(ADDITION_ROUTERS[router].members ?? []).includes(provider)) return `", ") return `"),

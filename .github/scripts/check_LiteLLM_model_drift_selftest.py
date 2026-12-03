@@ -5131,8 +5131,9 @@ def run_usage_cases():
                ("gemini/text-embedding-10: to examine, its free tier is not machine-readable -- usage: embeddings, "
                 "its entry is proposed, with model_info.mode embedding" in report, "the Gemini embedding line"),
                ("openrouter/vendor/painter-10:free: free -- usage: image, its entry is proposed, with "
-                "model_info.mode image_generation (the gateway has no router or client for it yet)" in report,
-                "an image model is not said to be one the gateway has nothing for"),
+                "model_info.mode image_generation" in report
+                and "image_generation (the gateway has no router or client for it yet)" not in report,
+                "an image model is said to be one the gateway has nothing for, though Auto-Image serves it"),
                ("mistral/voxtral-mini-10: to examine, its free tier is not machine-readable -- usage: audio, "
                 "its entry is proposed as a chat one" in report, "a chat-like model is not said to be one"),
                ("gemini/aqa-9: to examine, its free tier is not machine-readable -- usage: unclassified, "
@@ -5210,17 +5211,18 @@ def run_usage_cases():
                 "has none for"),
                ({drift.USAGE_MODES[usage] for usage in drift.USAGE_MODES if usage not in drift.SERVED_USAGES}
                 == compose.LITELLM_UNROUTED_MODES, "the kinds with no router are not LITELLM_UNROUTED_MODES"),
-               ({router: {provider.lower().replace("_", "") for provider in providers}
+               ({router: {provider.lower().replace("_", "").replace("aigateway", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_MEDIA_ROUTERS.items()}
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
-                    if router not in compose.LITELLM_KEPT_APART_ROUTERS},
+                    if router not in compose.LITELLM_KEPT_APART_ROUTERS}
+                and set(compose.LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS) == set(drift.ROUTER_KEYLESS_MEMBERS),
                 "ROUTER_PROVIDERS is not LITELLM_MEDIA_ROUTERS"),
                ({router: {provider.lower().replace("_", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_KEPT_APART_ROUTERS.items()}
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router in compose.LITELLM_KEPT_APART_ROUTERS},
                 "ROUTER_PROVIDERS is not LITELLM_KEPT_APART_ROUTERS"),
-               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank")}
+               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank", "image")}
                 == {router: mode for router, (_, mode) in compose.LITELLM_MEDIA_ROUTERS.items()},
                 "ROUTER_OF_USAGE does not send each mode to its router")))
 
@@ -6167,7 +6169,7 @@ def run_relink_cases():
     state = read_arena(serving(250), "2026-12-02")
     query = urllib.parse.parse_qs(urllib.parse.urlparse(calls[0][0]).query)
     judged("the leaderboard is read a hundred rows at a time until its total, with no key, for the category overall",
-           None if state["status"] == "read" and len(state["models"]) == 250 and len(calls) == 3
+           None if state["status"] == "read" and len(state["models"]) == 250 and len(state["image_models"]) == 250 and len(calls) == 6
            and query["where"] == ["\"category\"='overall'"] and query["config"] == ["text"] and query["split"] == ["latest"]
            and query["dataset"] == [LMARENA_DATASET] and all("x-api-key" not in headers for _, headers in calls)
            else "%r %d %r" % (state["status"], len(calls), query))
@@ -6179,7 +6181,7 @@ def run_relink_cases():
                None if state["status"] == "error" and state["models"] == [] and "Traceback" not in state.get("error", "") else "%r" % state)
     judged("a leaderboard that crashes the reader is an error of its kind and nothing more",
            None if read_arena(lambda *_: (_ for _ in ()).throw(RuntimeError("SECRET")), "2026-12-02") == {
-               "status": "error", "date": "2026-12-02", "models": [], "error": "failed: RuntimeError"} else "it leaked or crashed")
+               "status": "error", "date": "2026-12-02", "models": [], "image_models": [], "error": "failed: RuntimeError"} else "it leaked or crashed")
 
     arena = {"status": "read", "date": "2026-12-02", "models": read_arena_rows({"rows": [
         row("Alpha 2", 1400), row("Alpha 2 (High)", 1450), row("Alpha 2 (Low)", 1380), row("Beta Mini", 1200), row("Beta", 1250),
@@ -6425,17 +6427,17 @@ router_settings:
 
     def speech_opener(url, headers, *limit):
         served.append((url, headers))
-        kind = "stt" if "speech-to-text" in url else "tts"
+        kind = "stt" if "speech-to-text" in url else "image" if "text-to-image" in url else "tts"
         return json.dumps({"data": [{"name": kind.upper(), "slug": kind, "aa_wer_index" if kind == "stt" else "elo": 3.0}]}).encode()
 
     state = read_speech(speech_opener, {RANKING_KEY: "k"}, "2026-12-02")
     judged("the speech endpoints are read with the key of the ranking, one request a kind, and none is made without the key",
-           None if state["status"] == "read" and len(state["stt"]) == 1 and len(state["tts"]) == 1 and len(served) == 2
+           None if state["status"] == "read" and len(state["stt"]) == 1 and len(state["tts"]) == 1 and len(state["image"]) == 1 and len(served) == 3
            and all(headers.get("x-api-key") == "k" for _, headers in served) and read_speech(speech_opener, {}, "2026-12-02")["status"] == "no key"
-           and len(served) == 2 else "%r" % state)
+           and len(served) == 3 else "%r" % state)
     judged("an endpoint that fails is an error that names no more than its kind and keeps nothing",
            None if read_speech(lambda *args: (_ for _ in ()).throw(urllib.error.HTTPError("u", 403, "no", None, io.BytesIO(b""))), {RANKING_KEY: "SECRETKEY"},
-                               "2026-12-02") == {"status": "error", "date": "2026-12-02", "stt": [], "tts": [], "error": "HTTP 403"} else "wrong error")
+                               "2026-12-02") == {"status": "error", "date": "2026-12-02", "stt": [], "tts": [], "image": [], "error": "HTTP 403"} else "wrong error")
 
     contracts_ok = {"models": {"beta": {"slug": "beta", "level": "high", "level_source": "x", "tools": {"support": "yes", "source": "x"},
                                         "lmarena": "Alpha 2 (High)"}},

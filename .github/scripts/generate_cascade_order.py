@@ -349,21 +349,38 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
     return order, info
 
 
-SPEECH_FIGURES = ("aa_wer_index", "aa_elo")
+SPEECH_FIGURES = ("aa_wer_index", "aa_elo", "aa_image_elo")
 
 
 def speech_order(router, members, spec, entries, placements):
-    """(the order of the members nobody placed, {name: {"row": None, "why": sentence}}) of a router ranked on a speech figure of
-    Artificial Analysis: the members that have it, the best first (the lowest word error rate, the highest Elo), then the members
-    that have none, in the order the template has them. A member a placement holds takes no part."""
+    """(the order of the members nobody placed, {name: {"row": None, "why": sentence}}) of a router ranked on a figure of
+    Artificial Analysis's media endpoints: the members that have it, the best first (the lowest word error rate, the highest Elo),
+    then the members that have none, in the order the template has them. A member a placement holds takes no part. For the image
+    figure, a member Artificial Analysis does not measure and LMArena's text-to-image leaderboard does is given the Elo its rating
+    would have by the monotone line fitted on the members that have both, said estimated, and ordered among the others."""
     key, lower = spec["figure"], spec["figure"] == "aa_wer_index"
     placed = {item["entry"] for item in placements}
     free = [name for name in members if name not in placed]
-    measured = [name for name in free if drift.figure(entries.get(name, {}).get(key)) is not None]
-    ordered = sorted(measured, key=lambda name: ((1 if lower else -1) * entries[name][key], members.index(name)))
-    loose = [name for name in free if name not in measured]
+    value = {name: entries[name][key] for name in free if drift.figure(entries.get(name, {}).get(key)) is not None}
+    estimated = {}
+    if key == "aa_image_elo" and "lmarena_image" in spec.get("sources", ()):
+        pairs = [(figures["lmarena_rating"], figures[key]) for name, figures in entries.items()
+                 if name in members and drift.figure(figures.get("lmarena_rating")) is not None
+                 and drift.figure(figures.get(key)) is not None]
+        points = drift.monotone_points(pairs)
+        if points is not None:
+            for name in free:
+                rating = drift.figure(entries.get(name, {}).get("lmarena_rating"))
+                if name not in value and rating is not None:
+                    estimated[name] = round(drift.eci_to_index(rating, points), 2)
+    value.update(estimated)
+    measured = [name for name in free if name in value]
+    ordered = sorted(measured, key=lambda name: ((1 if lower else -1) * value[name], members.index(name)))
+    loose = [name for name in free if name not in value]
     label = "taux d'erreur AA %s %%" if lower else "Elo AA %s"
-    info = {name: {"row": None, "why": label % fr(entries[name][key])} for name in measured}
+    info = {name: {"row": None, "why": label % fr(value[name]) if name not in estimated else
+                   "Elo estimé %s d'après le score LMArena %s (%s)" % (
+                       fr(value[name]), fr(entries[name]["lmarena_rating"]), drift.LMARENA_ATTRIBUTION)} for name in measured}
     info.update({name: {"row": None, "why": "non mesuré : en queue des gratuits"} for name in loose})
     return ordered + loose, info
 
