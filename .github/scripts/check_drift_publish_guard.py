@@ -1847,6 +1847,33 @@ def builder_scenarios(real, drift):
         [item("gemini", "gemini-9-decide", "gemini-9-decide", "decision")], kind="to_verify")
     add("a Vercel image model is written through the openai/ route on Vercel's base",
         [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")], kind="to_verify")
+
+    def without_entries(text, needles):
+        """The template with every entry holding all of "needles" taken out, its comments and slots left."""
+        out, block = [], None
+
+        def flush():
+            if block is not None and not all(any(needle in line for line in block) for needle in needles):
+                out.extend(block)
+
+        for line in text.split("\n"):
+            if line.startswith("  - model_name: "):
+                flush()
+                block = [line]
+            elif block is not None and line.startswith("    "):
+                block.append(line)
+            else:
+                flush()
+                block = None
+                out.append(line)
+        flush()
+        return "\n".join(out)
+
+    # With no image entry of Vercel to follow, the base comes from the route Vercel documents, not from a text entry.
+    add("a Vercel image model with no image entry of Vercel to follow is written on Vercel's OpenAI-compatible base",
+        [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")],
+        base=without_entries(real, ('api_base: "https://ai-gateway.vercel.sh/v1"', "mode: image_generation")),
+        kind="to_verify")
     add("a typed model of Aion Labs with no router is written in the group of its own",
         [item("aionlabs", "aion-labs/embed-9", "embed-9-aion-labs", "embeddings")], kind="to_verify")
     cascaded = miniature.replace("    - flash:\n", "    - Auto-Flash-Lite:\n")
