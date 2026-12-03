@@ -686,6 +686,12 @@ services:
       # deployed here.
       SEARXNG_INSTANCE_URL: "http://searxng:8080"
 {% endif %}
+      # Image generation through the gateway's router of images, by LibreChat's "OpenAI Image Tools" (an agent tool). The
+      # tool's key is left unset, so that each account is asked for its own, the gateway key it already uses for the chat
+      # endpoint ("librechat.yaml" says why no key is shared): a key written here would make every account draw under one
+      # identity. The tool reads the model name as it is written here, which is the router's.
+      IMAGE_GEN_OAI_BASEURL: "http://litellm:4000/v1"
+      IMAGE_GEN_OAI_MODEL: "Auto-Image"
 
     configs:
       # A Docker config named after its content, for the reason on "litellm" above: LibreChat reads

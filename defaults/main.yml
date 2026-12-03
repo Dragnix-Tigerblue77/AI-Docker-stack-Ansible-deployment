@@ -706,8 +706,11 @@ Artificial_Intelligence_LibreChat_users: []
 # routers above for each request, is an entry of the "LLM" group and so is listed with it, without being named.
 # "Fiction" and "Auto-Fiction", the access group and the router of the role-play models, are left out, so that no
 # account inherits them: add either to the key of an account that is to try them. "Auto-Paid", the router of the
-# models paid from a credit, is named, its models being in "LLM" already. The role applies the list at every
-# run, to the key an account already has as to a new one, so a change here reaches a deployed key by itself.
+# models paid from a credit, is named, its models being in "LLM" already. "Auto-Image", the router of image generation,
+# and "Images", the access group of its members, are named for the image tool of LibreChat, which calls the router with
+# the account's own key: a key that held the router alone would have every fallback past its head skipped, since LiteLLM
+# checks the key before each. The cost is that LibreChat's list of models also shows the image models. The role applies
+# the list at every run, to the key an account already has as to a new one, so a change here reaches a deployed key by itself.
 # "check_compose_template.py" holds the names to the template's groups and routers.
 Artificial_Intelligence_LibreChat_gateway_key_models:
   - "LLM"
@@ -716,6 +719,8 @@ Artificial_Intelligence_LibreChat_gateway_key_models:
   - "Auto-Flash-Lite"
   - "Auto-Code"
   - "Auto-Paid"
+  - "Auto-Image"
+  - "Images"
 
 # NOT a setting: where the role's "uri" tasks reach LibreChat's own API, on the node that runs them, to give an
 # account its gateway key. Derived from the port LibreChat is published on, so that one place names it.

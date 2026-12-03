@@ -50,6 +50,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import check_LiteLLM_model_drift as drift  # noqa: E402
 from check_LiteLLM_model_drift import (
+    ARENA_MIN_PAIRS, LMARENA_DATASET, RELINK_TOOLS, UniqueKeyLoader, apply_links, arena_estimates, arena_rating, match_arena,
+    monotone_points, ranked_by_problems, read_arena, read_arena_rows, read_speech, read_speech_models, relink_plan, speech_problems,
+    speech_value, router_rows, RANKING_KEY, mapping_problems, RELINK_LIMIT, SLUG_SINGLE_SOURCE, load_decisions, match_record, read_ranking_models,
+    rejected, slug_level_source,
     ADDITION_ID, DEFAULT_BASES, FREE_READINGS, FREE_SUFFIX, KEYLESS_GATEWAYS, OPENAI_COMPATIBLE,
     PROVIDER_LABELS, addition_anchor, addition_entries, provider_basis, snippet, ADDITION_NAME,
     ADDITION_NAME_LIMIT, CLOUDFLARE_PER_PAGE, NAME_SUFFIXES, SAFE_MODEL_ID, BANNER_RULE, CONFIG,
@@ -68,7 +72,7 @@ from check_LiteLLM_model_drift import (
     fallback_lists, fetch_json, floor_text, given_text, guarded, index_to_position, is_bare,
     is_comment, is_complete, is_zero, jinja_balance, jinja_refusal, keyed, keyset_documents, KEY_SET_STRENGTH_LIMIT,
     KeySetRefusal, covering_array, covering_key_sets, key_set_plan,
-    left_behind, left_outside_pull_requests, litellm_id, main, match_ranking, median_position, member_quality,
+    goes_with_the_entry, left_behind, left_outside_pull_requests, litellm_id, main, match_ranking, median_position, member_quality,
     offline_contract_notices, offline_contract_problems, place, plan_lines, pricing_page_problems,
     propose_additions, propose_name, proposed, ranking_families, read_catalogue, read_epoch, read_head,
     read_layout, read_ranking_models, read_template, refusal_text, render_commit_message,
@@ -886,6 +890,17 @@ def canned_opener(answers, calls):
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
+        if url.startswith(drift.LMARENA_URL):
+            # The leaderboard of LMArena: an empty one unless a scenario gives its own (an error of "no usable row", which no case reads).
+            answer = answers.get("lmarena", {"rows": [], "num_rows_total": 0})
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
+        if url.startswith(tuple(drift.SPEECH_URLS.values())):
+            answer = answers.get("speech", {"data": []})
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
         if url.startswith(RANKING_URL):
             answer = answers["rankings"]
             if isinstance(answer, list):
@@ -1602,6 +1617,23 @@ def statement_over_first_then_run():
     which the rendering reads as one run under the reason above the statement."""
     return ((PAID_REASON + PAID_A + "  #\n", PAID_REASON + IF_GROQ + PAID_A + ENDIF + "  #\n"),)
 
+# Two entries of Groq that no cascade names, added before the OpenRouter banner of APPLY_TEMPLATE
+# under "prose", the comment written above the first.
+EXTRA_ONE = groq_entry("extra-one", "extra-one")
+EXTRA_TWO = groq_entry("extra-two", "extra-two")
+EXTRA_PROSE = "  # Prose about extra-one only.\n"
+EXTRA_HEADING = ("  # ============================================================================\n"
+                 "  # Extra section\n"
+                 "  # ============================================================================\n")
+
+
+def extras(prose, second=True, before=""):
+    """The change that adds the two entries (the second with no comment of its own, or not at all)
+    above the OpenRouter banner, with "prose" above the first and "before" above that."""
+    return ((OPENROUTER_BANNER, before + prose + EXTRA_ONE + ("\n" + EXTRA_TWO if second else "")
+             + "\n" + OPENROUTER_BANNER),)
+
+
 # (what the case proves, a change made to APPLY_TEMPLATE first as (old, new) pairs, the
 # (provider, id, kind) deletions asked for, the changes the result must show against the changed
 # template as (old, new) pairs, and the refusals expected as {(provider, id): code}). A refused
@@ -2008,6 +2040,58 @@ APPLY_CASES = (
      [("openrouter", "vendor/paid-%s" % letter, "gone") for letter in "abc"],
      [(PAID_REASON + IF_GROQ + PAID_A, IF_GROQ), ("  #\n" + PAID_B + "  #\n" + PAID_C, "")],
      {}),
+    ("the comment stuck to a deleted active entry goes with it, and the blank line after it",
+     extras(EXTRA_PROSE, second=False), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
+     {}),
+    ("and a blank line before the comment, with two after the entry, leaves one between what stays, not two",
+     extras(EXTRA_PROSE, second=False) + ((EXTRA_ONE + "\n", EXTRA_ONE + "\n\n"),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n\n", "")],
+     {}),
+    ("and stays when it names an entry that stays",
+     extras("  # Prose about extra-one, a cousin of alpha-groq.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and when it names one by its id",
+     extras("  # Prose about extra-one, which is not vendor/alpha.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and stays when an entry that stays follows with no comment of its own, which it may describe too",
+     extras(EXTRA_PROSE), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and goes when the entry that follows with no comment goes too",
+     extras(EXTRA_PROSE),
+     [("groq", "vendor/extra-one", "retired"), ("groq", "vendor/extra-two", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n" + EXTRA_TWO + "\n", "")],
+     {}),
+    ("and when a Jinja statement stands between them",
+     extras(EXTRA_PROSE) + (("\n" + EXTRA_TWO, IF_GROQ + EXTRA_TWO + ENDIF),),
+     [("groq", "vendor/extra-one", "retired"), ("groq", "vendor/extra-two", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE, ""), (EXTRA_TWO, "")],
+     {}),
+    ("and goes when the one that follows has a comment of its own",
+     extras(EXTRA_PROSE) + (("\n" + EXTRA_TWO, "\n  # Prose about extra-two.\n" + EXTRA_TWO),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
+     {}),
+    ("and stays when a commented-out entry that stays follows it with no comment of its own",
+     extras(EXTRA_PROSE, second=False) + ((OPENROUTER_BANNER, commented_entry(
+         "extra-three", "openrouter/vendor/extra-three", "OPENROUTER") + "\n" + OPENROUTER_BANNER),),
+     [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and stays when it holds a drift-ignore line",
+     extras(EXTRA_PROSE + DRIFT_IGNORE_LINE, second=False), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_ONE, "")],
+     {}),
+    ("and a section banner above it stays, whatever the comment under it does",
+     extras(EXTRA_PROSE, second=False, before=EXTRA_HEADING), [("groq", "vendor/extra-one", "retired")],
+     [(EXTRA_PROSE + EXTRA_ONE + "\n", "")],
+     {}),
 )
 
 
@@ -2061,6 +2145,48 @@ def run_apply_cases():
         else:
             failures += 1
             print("selftest: FAILED (%s) -- %s" % (purpose, why))
+    return failures + blank_line_oracle_cases()
+
+
+def blank_line_oracle_cases():
+    """real_failure bounds the blank lines a deletion takes at one for each entry, and at two only where the
+    deleted range lies between two blank lines of the file: a mutated result that lost one blank line more
+    is refused in both shapes, and the genuine result passes."""
+    # The miniature file has aliases of its own that "dangling" does not read, and what it finds is not
+    # what these cases are about.
+    real_dangling = globals()["dangling"]
+    globals()["dangling"] = lambda text: set()
+    try:
+        return blank_line_oracle_shapes()
+    finally:
+        globals()["dangling"] = real_dangling
+
+
+def blank_line_oracle_shapes():
+    failures = 0
+    shapes = (("plain", extras(EXTRA_PROSE, second=False)),
+              ("with a double blank line after the entry",
+               extras(EXTRA_PROSE, second=False) + ((EXTRA_ONE + "\n", EXTRA_ONE + "\n\n"),)))
+    for name, setup in shapes:
+        text = edited(APPLY_TEMPLATE, setup, name)
+        template, _ = read_template(text) if text is not None else (None, None)
+        layout = read_layout(text, template)[0] if template else None
+        if layout is None:
+            print("selftest: FAILED (blank line oracle, %s) -- the case cannot be built" % name)
+            failures += 1
+            continue
+        keys = {("groq", "vendor/extra-one")}
+        new_text, outcomes = apply_removals(text, [("groq", "vendor/extra-one", "retired")])
+        known = set()
+        genuine = real_failure(text, keys, new_text, outcomes, layout, known)
+        spots = [match.start() for match in re.finditer(r"\n\n(?=  - model_name: gamma-groq)", new_text)]
+        mutated = new_text[:spots[0]] + new_text[spots[0] + 1:] if spots else None
+        refused = mutated is not None and real_failure(text, keys, mutated, outcomes, layout, known)
+        if genuine is None and refused and "blank lines went" in refused:
+            print("selftest: ok -- the blank line oracle takes the genuine deletion and refuses one more blank line, %s" % name)
+        else:
+            failures += 1
+            print("selftest: FAILED (blank line oracle, %s) -- genuine %r, mutated %r" % (name, genuine, refused))
     return failures
 
 
@@ -2990,6 +3116,20 @@ REVIEW_CASES = (
     ("bare # lines above the statement are nobody's reason, and are not pointed at",
      ((PAID_REASON, "  #\n" + IF_GROQ), (PAID_C, PAID_C + ENDIF)),
      [("openrouter", "vendor/paid-%s" % letter, "gone") for letter in "abc"], []),
+    ("the comment stuck to a deleted active entry goes with it, and points nowhere",
+     extras(EXTRA_PROSE, second=False), [("groq", "vendor/extra-one", "retired")], []),
+    ("a comment above a deleted entry that names one which stays is left, and pointed at",
+     extras("  # Prose about extra-one, a cousin of alpha-groq.\n", second=False),
+     [("groq", "vendor/extra-one", "retired")],
+     [("left", "Prose about extra-one, a cousin of alpha-groq.", 1, None)]),
+    ("one that an entry which stays follows with no comment is left, and pointed at",
+     extras(EXTRA_PROSE), [("groq", "vendor/extra-one", "retired")],
+     [("left", "Prose about extra-one only.", 1, None)]),
+    ("a mention of the deleted entry elsewhere is still pointed at when its own comment went",
+     extras(EXTRA_PROSE, second=False) + (("  - model_name: gamma-groq", "  # extra-one is cheaper\n"
+                                           "  - model_name: gamma-groq"),),
+     [("groq", "vendor/extra-one", "retired")],
+     [("mention", "extra-one is cheaper", 1, "extra-one")]),
 )
 
 
@@ -3463,6 +3603,18 @@ def online_apply_cases():
             return "the prose left above a deleted entry is not listed under \"À relire\""
         return None
 
+    def comment_goes_with_fast(result, new_text, report, summary, pr, commit):
+        # The comment stuck to the deleted entry is deleted with it, listed as such, and asks nobody
+        # to read anything: the pull request can merge itself.
+        if "groq/vendor/fast" in new_text or "Prose about fast" in new_text:
+            return "the retired entry, or the comment stuck to it, is still in the file"
+        if pr is None or re.search(r"^## À relire\s*$", pr, re.MULTILINE):
+            return "the pull request asks a person to read something although the comment went"
+        if not re.search(r"^## Commentaires supprimés avec elles\s*$", pr, re.MULTILINE) \
+                or "Prose about fast, which is its own." not in pr:
+            return "the comment that went is not listed under \"Commentaires supprimés avec elles\""
+        return None
+
     def keeps_free_one(result, new_text, report, summary, pr, commit):
         if new_text != SELFTEST_TEMPLATE:
             return "the file changed although the only retired model is behind an alias"
@@ -3758,6 +3910,17 @@ def online_apply_cases():
              "  - model_name: fast\n", 1),
          changed(groq=groq_without_fast),
          something_to_read, 1),
+        ("the comment stuck to the deleted entry goes with it when the entry that follows has a comment "
+         "of its own, and is listed under \"Commentaires supprimés avec elles\", with no \"À relire\"",
+         SELFTEST_TEMPLATE.replace(
+             "  - model_name: fast\n",
+             "  # Prose about fast, which is its own.\n"
+             "  - model_name: fast\n", 1).replace(
+             "  - model_name: paid-direct\n",
+             "  # Prose about paid-direct.\n"
+             "  - model_name: paid-direct\n", 1),
+         changed(groq=groq_without_fast),
+         comment_goes_with_fast, 1),
         ("a retired model an alias points at is left alone, and the summary says why in French",
          SELFTEST_TEMPLATE, changed(openrouter=lacking("openrouter", "vendor/one:free")),
          keeps_free_one, 1),
@@ -4937,8 +5100,9 @@ def run_usage_cases():
                ("gemini/text-embedding-10: to examine, its free tier is not machine-readable -- usage: embeddings, "
                 "its entry is proposed, with model_info.mode embedding" in report, "the Gemini embedding line"),
                ("openrouter/vendor/painter-10:free: free -- usage: image, its entry is proposed, with "
-                "model_info.mode image_generation (the gateway has no router or client for it yet)" in report,
-                "an image model is not said to be one the gateway has nothing for"),
+                "model_info.mode image_generation" in report
+                and "image_generation (the gateway has no router or client for it yet)" not in report,
+                "an image model is said to be one the gateway has nothing for, though Auto-Image serves it"),
                ("mistral/voxtral-mini-10: to examine, its free tier is not machine-readable -- usage: audio, "
                 "its entry is proposed as a chat one" in report, "a chat-like model is not said to be one"),
                ("gemini/aqa-9: to examine, its free tier is not machine-readable -- usage: unclassified, "
@@ -5016,17 +5180,18 @@ def run_usage_cases():
                 "has none for"),
                ({drift.USAGE_MODES[usage] for usage in drift.USAGE_MODES if usage not in drift.SERVED_USAGES}
                 == compose.LITELLM_UNROUTED_MODES, "the kinds with no router are not LITELLM_UNROUTED_MODES"),
-               ({router: {provider.lower().replace("_", "") for provider in providers}
+               ({router: {provider.lower().replace("_", "").replace("aigateway", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_MEDIA_ROUTERS.items()}
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
-                    if router not in compose.LITELLM_KEPT_APART_ROUTERS},
+                    if router not in compose.LITELLM_KEPT_APART_ROUTERS}
+                and set(compose.LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS) == set(drift.ROUTER_KEYLESS_MEMBERS),
                 "ROUTER_PROVIDERS is not LITELLM_MEDIA_ROUTERS"),
                ({router: {provider.lower().replace("_", "") for provider in providers}
                  for router, (providers, _) in compose.LITELLM_KEPT_APART_ROUTERS.items()}
                 == {router: providers for router, providers in drift.ROUTER_PROVIDERS.items()
                     if router in compose.LITELLM_KEPT_APART_ROUTERS},
                 "ROUTER_PROVIDERS is not LITELLM_KEPT_APART_ROUTERS"),
-               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank")}
+               ({drift.ROUTER_OF_USAGE[usage]: drift.USAGE_MODES[usage] for usage in ("speech", "transcription", "decision", "extraction", "rerank", "image")}
                 == {router: mode for router, (_, mode) in compose.LITELLM_MEDIA_ROUTERS.items()},
                 "ROUTER_OF_USAGE does not send each mode to its router")))
 
@@ -5729,6 +5894,79 @@ def run_proposal_command_line_cases():
     return failures
 
 
+# A provider's block left with comments only, after the deletion of its last entry, stands between the last entry of
+# the block above and the next token: the entry above must still end where its own body does.
+COMMENT_ONLY_BLOCK = ("{% if has.Gemini %}\n  # A provider whose only entry was deleted.\n"
+                      "  # Not routed to: nothing of it is left.\n\n{% endif %}\n")
+
+
+def run_comment_only_block_cases():
+    """A block of a provider holding comments only does not make the entry above it reach through it: the
+    last entry of the block before goes without taking that block's "endif", and nothing else changes."""
+    failures = 0
+    anchor = "{% endif %}\n  - model_name: local\n"
+    text = SELFTEST_JINJA_TEMPLATE.replace(anchor, "{% endif %}\n" + COMMENT_ONLY_BLOCK + "  - model_name: local\n", 1)
+    entry = ('  - model_name: free-one\n    litellm_params:\n      model: openrouter/vendor/one:free\n'
+             '      api_key: "os.environ/OPENROUTER_API_KEY_SELFTEST"\n\n')
+    for purpose, wanted in (("the last entry of a block, before a block of comments only, goes alone",
+                             [("openrouter", "vendor/one:free", "retired")]),):
+        new_text, outcomes = apply_removals(text, wanted)
+        applied = [o["status"] for o in outcomes]
+        expected = (text.replace(entry, "", 1).replace("'fast' if has.Groq else 'free-one' if has.OpenRouter else",
+                                                       "'fast' if has.Groq else", 1)
+                    .replace("{% if has.OpenRouter %}\n        - free-one\n{% endif %}\n",
+                             "{% if has.OpenRouter %}\n{% endif %}\n", 1))
+        why = None
+        if applied != ["applied"]:
+            why = "the outcome is %r: %r" % (applied, [o["reason"] for o in outcomes])
+        elif new_text != expected:
+            why = "the result is not the expected text:\n%s" % "\n".join(difflib.unified_diff(
+                expected.splitlines(), new_text.splitlines(), "expected", "got", lineterm="", n=1))
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+    return failures
+
+
+def run_blank_line_cases():
+    """The offline run refuses a run of two or more blank lines, and only that: a literal template
+    with one blank between its blocks passes, the same with a doubled one, a tripled one or blanks
+    holding spaces is refused with the line it starts at."""
+    failures = 0
+    base = SELFTEST_TEMPLATE
+    cut = base.index("\n\n") + 1
+    for purpose, text, expected in (
+            ("one blank line between two blocks is let through", base, []),
+            ("two blank lines are refused, at the first of them", base[:cut] + "\n" + base[cut:],
+             [base[:cut].count("\n") + 1]),
+            ("three blank lines are one run", base[:cut] + "\n\n" + base[cut:],
+             [base[:cut].count("\n") + 1]),
+            ("blank lines holding spaces count", base[:cut] + "  \n" + base[cut:],
+             [base[:cut].count("\n") + 1])):
+        found = drift.repeated_blank_lines(text)
+        if found != expected:
+            failures += 1
+            print("selftest: FAILED (%s) -- got %r, expected %r" % (purpose, found, expected))
+    with tempfile.TemporaryDirectory() as directory:
+        config = os.path.join(directory, "config.yaml.j2")
+        for purpose, text, status in (("clean", base, 0), ("doubled", base[:cut] + "\n" + base[cut:], 1)):
+            Path(config).write_text(text, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                got = main(["--config", config])
+            if got != status:
+                failures += 1
+                print("selftest: FAILED (the offline run on a %s template) -- exit %r:\n%s" % (purpose, got, out.getvalue()))
+            if status == 1 and "blank lines" not in out.getvalue():
+                failures += 1
+                print("selftest: FAILED (the offline run on a doubled template) -- it does not name the blank lines:\n%s" % out.getvalue())
+    if not failures:
+        print("selftest: ok -- blank line cases")
+    return failures
+
+
 def run_command_line_cases():
     """The command line, end to end on a file in a temporary directory: it is written in place,
     writes the three texts, takes back the ones a run that deletes nothing would leave stale."""
@@ -5837,12 +6075,394 @@ SCORES_CONTRACTS = {"models": {
     "large": {"slug": "large", "level": "unknown"},
     "free-one": {"slug": "flash-high", "level": "unknown", "eci": "Flash X", "epoch": {"deepswe_external": ["f"]}},
     "gone": {"slug": "flash-high", "level": "high"}}}
-SCORES_FOUND = {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-24", "entries": {
+SCORES_FOUND = {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-24", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
     "flash": {"aa_index": 50.12, "aa_first_answer_seconds": 12.35, "epoch_eci": 150.46, "epoch_code_position": 29.17},
     "free-one": {"epoch_eci": 150.46}, "large": {"aa_index": 20.0}}}
-SCORES_BEFORE = {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-17", "entries": {
+SCORES_BEFORE = {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-17", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
     "flash": {"aa_index": 10.0, "epoch_eci": 100.0}, "gone": {"aa_index": 9.0}, "fast": {"aa_index": 8.0},
     "large": {"aa_index": 999999.0}}}
+
+
+def run_relink_cases():
+    """The leaderboard of LMArena and the speech endpoints of Artificial Analysis as the run reads them, the match of a name to an entry
+    at its level, the calibration of a rating on the index, and the daily relinking that writes the certain links into the contracts."""
+    failures = 0
+
+    def judged(purpose, why=None):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def row(name, rating, organization="Acme"):
+        return {"row_idx": 0, "row": {"model_name": name, "organization": organization, "rating": rating, "vote_count": 10}}
+
+    page = {"rows": [row("Gemini 3.7 Flash (High)", 1450.5), row("gpt-oss-20b", 1287.57), row("Qwen3-VL (thinking)", 1300.0),
+                     {"row": {"model_name": "No rating"}}, {"row": {"rating": 1.0}}, "junk", row("Bad", float("nan"))],
+            "num_rows_total": 3}
+    models, total = read_arena_rows(page)
+    judged("a page of the leaderboard gives the models that have a name and a rating, and its total",
+           None if total == 3 and [model["name"] for model in models] == ["Gemini 3.7 Flash (High)", "gpt-oss-20b", "Qwen3-VL (thinking)"]
+           else "%r %r" % (total, models))
+    judged("a level in a display name is the level, any other parenthesis is part of the name",
+           None if [(model["base"], model["level"]) for model in models] == [("Gemini 3.7 Flash", "high"), ("gpt-oss-20b", None),
+                                                                              ("Qwen3-VL (thinking)", None)]
+           else "%r" % [(model["base"], model["level"]) for model in models])
+    refused = []
+    for shape in ({}, {"rows": "x", "num_rows_total": 1}, {"rows": [], "num_rows_total": True}, {"rows": [], "num_rows_total": -1}, []):
+        try:
+            read_arena_rows(shape)
+        except FetchError:
+            continue
+        refused.append(shape)
+    judged("a page of another shape is refused", None if not refused else "%r" % refused)
+
+    calls = []
+
+    def serving(total_rows, fail_at=None, body=None):
+        def opener(url, headers, *limit):
+            calls.append((url, headers))
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+            offset = int(query["offset"][0])
+            if fail_at is not None and offset >= fail_at:
+                raise urllib.error.HTTPError(url, 500, "no", None, io.BytesIO(b""))
+            if body is not None:
+                return body
+            count = max(0, min(100, total_rows - offset))
+            return json.dumps({"rows": [row("Model %d" % (offset + number), 1000 + number) for number in range(count)],
+                               "num_rows_total": total_rows}).encode()
+        return opener
+
+    state = read_arena(serving(250), "2026-12-02")
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(calls[0][0]).query)
+    judged("the leaderboard is read a hundred rows at a time until its total, with no key, for the category overall",
+           None if state["status"] == "read" and len(state["models"]) == 250 and len(state["image_models"]) == 250 and len(calls) == 6
+           and query["where"] == ["\"category\"='overall'"] and query["config"] == ["text"] and query["split"] == ["latest"]
+           and query["dataset"] == [LMARENA_DATASET] and all("x-api-key" not in headers for _, headers in calls)
+           else "%r %d %r" % (state["status"], len(calls), query))
+    for purpose, opener in (("a server that fails half way", serving(250, fail_at=100)), ("an answer that is no JSON", serving(1, body=b"<html>")),
+                            ("a leaderboard with no usable row", serving(0)),
+                            ("a leaderboard that never ends", serving(10 ** 7))):
+        state = read_arena(opener, "2026-12-02")
+        judged("%s is an error that keeps nothing it read" % purpose,
+               None if state["status"] == "error" and state["models"] == [] and "Traceback" not in state.get("error", "") else "%r" % state)
+    judged("a leaderboard that crashes the reader is an error of its kind and nothing more",
+           None if read_arena(lambda *_: (_ for _ in ()).throw(RuntimeError("SECRET")), "2026-12-02") == {
+               "status": "error", "date": "2026-12-02", "models": [], "image_models": [], "error": "failed: RuntimeError"} else "it leaked or crashed")
+
+    arena = {"status": "read", "date": "2026-12-02", "models": read_arena_rows({"rows": [
+        row("Alpha 2", 1400), row("Alpha 2 (High)", 1450), row("Alpha 2 (Low)", 1380), row("Beta Mini", 1200), row("Beta", 1250),
+        row("Gamma 3 Flash Lite Preview", 1100), row("Delta Model", 1333), row("Delta Model (thinking)", 1500)], "num_rows_total": 8})[0]}
+    models = arena["models"]
+    certain = lambda identifier, level: (match_arena(identifier, level, models)["certain"] or {}).get("name")
+    judged("a name that spells like the id is the match, at the level of the entry, and a name with no level is the default level",
+           None if certain("vendor/alpha-2", None) == "Alpha 2" and certain("alpha-2", "high") == "Alpha 2 (High)"
+           and certain("alpha-2:free", "low") == "Alpha 2 (Low)" else "%r" % [certain("vendor/alpha-2", None), certain("alpha-2", "high")])
+    judged("a name at another level, or a name with no level for an entry that sets one, is never certain",
+           None if certain("alpha-2", "medium") is None and match_arena("alpha-2", "medium", models)["doubtful"]
+           and [model["name"] for model in match_arena("alpha-2", "medium", models)["doubtful"]] == ["Alpha 2"] else "%r" % match_arena("alpha-2", "medium", models))
+    judged("a name that only starts like the id, or is started by it, is doubtful, and so is an id too short to say anything",
+           None if certain("gamma-3-flash-lite", None) is None and [model["name"] for model in match_arena(
+               "gamma-3-flash-lite", None, models)["doubtful"]] == ["Gamma 3 Flash Lite Preview"]
+           and match_arena("ab", None, models) == {"certain": None, "doubtful": []} else "%r" % match_arena("gamma-3-flash-lite", None, models))
+    judged("a model that has a variant named by a parenthesis that is no level is doubtful, the variant and the plain one both offered",
+           None if certain("delta-model", None) is None and sorted(model["name"] for model in match_arena("delta-model", None, models)["doubtful"])
+           == ["Delta Model", "Delta Model (thinking)"] else "%r" % match_arena("delta-model", None, models))
+    judged("a name two models spell alike is no answer", None if match_arena("beta", None, models + [dict(models[4], rating=1)])["certain"] is None
+           else "taken")
+    judged("the rating of a display name is the one model's, level included, and no model's when two spell alike",
+           None if arena_rating(arena, "Alpha 2 (High)") == 1450 and arena_rating(arena, "alpha 2 high") == 1450
+           and arena_rating(arena, "Nowhere") is None and arena_rating({"status": "error"}, "Alpha 2") is None
+           and arena_rating({"status": "read", "models": models + [dict(models[0])]}, "Alpha 2") is None else "wrong rating")
+
+    pairs = [(1000 + 10 * number, 5 + 4 * number) for number in range(8)] + [(1030, 3)]
+    points = monotone_points(pairs)
+    judged("the calibration of a rating on the index never goes down as the rating goes up, and needs enough models that have both",
+           None if points and all(low[0] < high[0] and low[1] <= high[1] for low, high in zip(points, points[1:]))
+           and monotone_points(pairs[:ARENA_MIN_PAIRS - 1]) is None and monotone_points([(1, 1)] * 10) is None else "%r" % points)
+    estimated, line = arena_estimates({"a": {"aa_index": 10.0, "lmarena_rating": 1010.0}, "b": {"aa_index": 30.0, "lmarena_rating": 1050.0},
+                                       "c": {"aa_index": 20.0, "lmarena_rating": 1030.0}, "d": {"aa_index": 40.0, "lmarena_rating": 1070.0},
+                                       "e": {"aa_index": 50.0, "lmarena_rating": 1090.0}, "f": {"aa_index": 60.0, "lmarena_rating": 1110.0},
+                                       "g": {"lmarena_rating": 1040.0}, "h": {"aa_index": 5.0}, "i": {"aa_index": 5.0, "lmarena_rating": 900.0}},
+                                      ["g", "h", "i", "missing"])
+    judged("a rating is turned into an estimated index only for an entry that has no index of its own, on the line of the entries that have both",
+           None if line is not None and set(estimated) == {"g"} and 20 < estimated["g"] < 30 else "%r %r" % (estimated, line))
+
+    template, _ = read_template("""model_list:
+  - model_name: alpha
+    litellm_params: {model: gemini/gpt-oss-20b, api_key: k}
+  - model_name: beta
+    litellm_params: {model: gemini/alpha-2, api_key: k, reasoning_effort: high}
+  - model_name: gamma
+    litellm_params: {model: gemini/gamma-3-flash-lite, api_key: k}
+  - model_name: delta
+    litellm_params: {model: gemini/delta-model, api_key: k}
+  - model_name: kept
+    litellm_params: {model: gemini/alpha-2, api_key: k}
+  - model_name: whisper
+    litellm_params: {model: groq/whisper-large-v3, api_key: k}
+  - model_name: voice
+    litellm_params: {model: groq/some-voice, api_key: k}
+router_settings:
+  fallbacks:
+    - Auto-Pro:
+        - alpha
+        - beta
+        - gamma
+        - delta
+        - kept
+        - hidden
+    - Auto-STT:
+        - whisper
+    - Auto-TTS:
+        - voice
+""")
+    contracts = {"models": {"alpha": {"no_record": "Artificial Analysis lists no gpt-oss-20b on 2026-11-21", "tools": {"support": "yes", "source": "x"}},
+                            "delta": {"no_record": "A router that picks a model per request: no record describes it",
+                                      "tools": {"support": "yes", "source": "x"}},
+                            "kept": {"slug": "kept", "level": "high", "lmarena": "Alpha 2 (High)", "level_source": "x",
+                                     "tools": {"support": "yes", "source": "x"}}}}
+    speech = {"status": "read", "stt": [{"slug": "whisper-large-v3", "name": "Whisper Large v3", "value": 4.5}],
+              "tts": [{"slug": "", "name": "A", "value": 1.0}, {"slug": "", "name": "a", "value": 2.0}]}
+    plan = relink_plan(template, contracts, {"entries": {}}, None, arena, speech)
+    found = {(link["entry"], link["key"]): link for link in plan["certain"]}
+    judged("the relinking links an entry with no link to the one model that spells like it, at its level, and a speech entry to its model",
+           None if found.get(("alpha", "lmarena"), {}).get("value") is None and found.get(("beta", "lmarena"), {}).get("value") == "Alpha 2 (High)"
+           and found.get(("whisper", "speech"), {}).get("value") == "whisper-large-v3" and found[("whisper", "speech")]["kind"] == "stt"
+           else "%r" % sorted(found))
+    judged("it leaves alone an entry that has a link, one whose no_record says why no record describes it, and a speech model two spell alike",
+           None if not any(link["entry"] in ("kept", "delta", "voice") for link in plan["certain"] + plan["doubtful"]) else "%r" % plan)
+    judged("a name that is not certain is reported, never written",
+           None if [item["entry"] for item in plan["doubtful"]] == ["gamma"] and plan["doubtful"][0]["name"] == "Gamma 3 Flash Lite Preview"
+           else "%r" % plan["doubtful"])
+    judged("an entry the index or the capabilities index already places is not asked for another capabilities link",
+           None if not any(link["key"] == "eci" for link in relink_plan(template, contracts, {"entries": {"beta": {"aa_index": 5.0}}},
+                                                                       {"status": "read", "eci": {"alpha-2": 150.0}}, None, None)["certain"]
+                           if link["entry"] == "beta") else "it was linked")
+
+    text = "# top\nspeech:\n  # none yet\n\nplacements:\n  pro: []\nmodels:\n  beta:\n    slug: beta\n    level: high\n  alpha:\n    no_record: " \
+           '"Artificial Analysis lists no gpt-oss-20b on 2026-11-21"\n\n'
+    links = [{"entry": "beta", "key": "lmarena", "value": "Alpha 2 (High)"}, {"entry": "beta", "key": "eci", "value": "Alpha 2"},
+             {"entry": "gamma", "key": "lmarena", "value": "Gamma 3"}, {"entry": "whisper", "key": "speech", "kind": "stt", "value": "whisper-large-v3"}]
+    written_text, written = apply_links(text, links, "2026-12-02")
+    judged("the links are written under the header of their row, a new row at the end of the models, a speech link at the end of its section, "
+           "and nothing else of the file changes",
+           None if len(written) == 4 and written_text.split("\n")[:2] == ["# top", "speech:"]
+           and "  beta:\n    eci: \"Alpha 2\"\n    lmarena: \"Alpha 2 (High)\"\n    slug: beta" in written_text
+           and '  whisper: {id: "whisper-large-v3", kind: stt}\n\nplacements:' in written_text
+           and written_text.rstrip("\n").split("\n")[-4:-2] == ["  gamma:", '    no_record: "Linked by the daily relinking on 2026-12-02: no Artificial Analysis record is matched yet"']
+           and [line for line in written_text.split("\n") if line not in text.split("\n")] == [
+               '  whisper: {id: "whisper-large-v3", kind: stt}', '    eci: "Alpha 2"', '    lmarena: "Alpha 2 (High)"', "  gamma:",
+               '    no_record: "Linked by the daily relinking on 2026-12-02: no Artificial Analysis record is matched yet"',
+               '    lmarena: "Gamma 3"', '    tools: ' + RELINK_TOOLS]
+           else "%s" % written_text)
+    again, second = apply_links(written_text, links, "2026-12-03")
+    judged("writing the same links again writes nothing", None if again == written_text and not second else "%r" % second)
+    reloaded = yaml.load(written_text, Loader=UniqueKeyLoader)
+    judged("what is written is a document the contracts' own shape reads",
+           None if reloaded["models"]["gamma"]["lmarena"] == "Gamma 3" and reloaded["speech"]["whisper"] == {"id": "whisper-large-v3", "kind": "stt"}
+           else "%r" % reloaded)
+
+    # The record of Artificial Analysis for an entry the contracts say no record describes, and the decision a person takes on a doubtful match.
+    def record(name, slug, index, **extra):
+        return dict({"name": name, "slug": slug, "evaluations": {"artificial_analysis_intelligence_index": index}}, **extra)
+
+    ranking = {"status": "read", "models": read_ranking_models({"data": [
+        record("GPT OSS Twenty (medium)", "gpt-oss-twenty-medium", 24.0), record("GPT OSS Twenty (low)", "gpt-oss-twenty-low", 20.0),
+        record("Solo Model", "solo-model", 12.0), record("Multi Model (high)", "multi-model-high", 30.0), record("Multi Model (low)", "multi-model-low", 25.0),
+        record("Nearmodel", "nearmodel", 11.0), record("Twin Model", "twin-model-a", 10.0), record("Twin-Model", "twin-model-b", 10.0),
+        record("Blank Model", "blank-model", None)]})}
+    aa_template, _ = read_template("""model_list:
+  - model_name: aa-one
+    litellm_params: {model: gemini/gpt-oss-twenty, api_key: k, reasoning_effort: medium}
+  - model_name: aa-single
+    litellm_params: {model: gemini/solo-model, api_key: k}
+  - model_name: aa-multi
+    litellm_params: {model: gemini/multi-model, api_key: k}
+  - model_name: aa-multi-high
+    litellm_params: {model: gemini/multi-model, api_key: k, reasoning_effort: high}
+  - model_name: aa-near
+    litellm_params: {model: gemini/nearmodelplus, api_key: k}
+  - model_name: aa-twin
+    litellm_params: {model: gemini/twin-model, api_key: k}
+  - model_name: aa-blank
+    litellm_params: {model: gemini/blank-model, api_key: k}
+  - model_name: aa-slugged
+    litellm_params: {model: gemini/solo-model, api_key: k}
+  - model_name: aa-fixed
+    litellm_params: {model: gemini/solo-model, api_key: k}
+router_settings:
+  fallbacks:
+    - Auto-Pro:
+        - aa-one
+        - aa-single
+        - aa-multi
+        - aa-multi-high
+        - aa-near
+        - aa-twin
+        - aa-blank
+        - aa-slugged
+        - aa-fixed
+""")
+    dated = "Artificial Analysis lists no X on 2026-11-21"
+    row = lambda text: {"no_record": text, "tools": {"support": "yes", "source": "x"}}
+    aa_contracts = {"models": {"aa-one": row(dated), "aa-single": row(dated), "aa-multi": row(dated), "aa-multi-high": row(dated), "aa-near": row(dated),
+                               "aa-twin": row(dated), "aa-blank": row(dated),
+                               "aa-slugged": {"slug": "solo-model", "level": "n/a", "level_source": "x", "tools": {"support": "yes", "source": "x"}},
+                               "aa-fixed": row("A router that picks a model per request: no record describes it")}}
+    aa_plan = relink_plan(aa_template, aa_contracts, {"entries": {}}, None, None, None, ranking)
+    aa_found = {link["entry"]: link for link in aa_plan["certain"] if link["key"] == "slug"}
+    judged("the record of the family that spells like the id is linked at the level the entry sets, or as the only record of a family with no level",
+           None if aa_found["aa-one"]["value"] == "gpt-oss-twenty-medium" and aa_found["aa-one"]["level"] == "medium"
+           and aa_found["aa-one"]["level_source"] == slug_level_source("medium") and aa_found["aa-single"]["value"] == "solo-model"
+           and aa_found["aa-single"]["level"] == "n/a" and aa_found["aa-single"]["level_source"] == SLUG_SINGLE_SOURCE
+           and aa_found["aa-multi-high"]["value"] == "multi-model-high" else "%r" % aa_found)
+    judged("no record is linked for a family of several levels when the entry sets none, for a record with no index, for two families that spell "
+           "alike, for an entry that has a record already, or for one whose no_record says why none describes it",
+           None if not any(entry in aa_found for entry in ("aa-multi", "aa-blank", "aa-twin", "aa-slugged", "aa-fixed")) else "%r" % sorted(aa_found))
+    judged("a family that only starts like the id is put up for a decision, with an id the comment's marker carries",
+           None if [(item["entry"], item["key"], item["value"], item["id"]) for item in aa_plan["doubtful"]] == [
+               ("aa-near", "slug", "nearmodel", "aa-near~slug~nearmodel"), ("aa-twin", "slug", "twin-model-a", "aa-twin~slug~twinmodela"),
+               ("aa-twin", "slug", "twin-model-b", "aa-twin~slug~twinmodelb")] else "%r" % aa_plan["doubtful"])
+    judged("a record of a family that has no index at all, or two families, is no candidate",
+           None if match_record("blank-model", None, ranking) == {"certain": None, "doubtful": []}
+           and match_record("twin-model", None, ranking)["certain"] is None and match_record("zz", None, ranking) == {"certain": None, "doubtful": []}
+           and match_record("solo-model", None, {"status": "error"}) == {"certain": None, "doubtful": []} else "wrong match")
+    up = relink_plan(aa_template, aa_contracts, {"entries": {}}, None, None, None, ranking,
+                     {"link/aa-near~slug~nearmodel": {"action": "keep", "by": "tigerblue77", "on": "2026-11-30"}})
+    down = relink_plan(aa_template, aa_contracts, {"entries": {}}, None, None, None, ranking,
+                       {"link/aa-near~slug~nearmodel": {"action": "drop", "by": "tigerblue77", "on": "2026-11-30"}})
+    judged("a thumbs up makes the doubtful link a link like a sure one, and says who",
+           None if [item["entry"] for item in up["doubtful"]] == ["aa-twin", "aa-twin"] and any(link["entry"] == "aa-near" and link["key"] == "slug" and link["value"] == "nearmodel"
+                                                 and "tigerblue77" in link["note"] and link["level"] == "n/a" for link in up["certain"]) else "%r" % up)
+    judged("a thumbs down writes that it is not that record, so that it is not put up again",
+           None if [item["entry"] for item in down["doubtful"]] == ["aa-twin", "aa-twin"] and {"entry": "aa-near", "key": "not_slug", "match": "nearmodel", "value": "nearmodel",
+                                               "note": "👎 de tigerblue77 le 2026-11-30"} in down["certain"] else "%r" % down)
+    rejected_contracts = {"models": dict(aa_contracts["models"], **{"aa-near": dict(row(dated), not_slug_nearmodel="nearmodel")})}
+    judged("a candidate a person said is not that model is not put up again",
+           None if not any(item["entry"] == "aa-near" for item in relink_plan(aa_template, rejected_contracts, {"entries": {}}, None, None, None,
+                                                                              ranking)["doubtful"]) else "it was put up again")
+    judged("no more than the limit of candidates are put up in a run", None if len(relink_plan(
+        aa_template, aa_contracts, {"entries": {}}, None, arena, None, ranking)["doubtful"]) <= RELINK_LIMIT else "too many")
+    judged("a decision is read for a link as for a model, and a link id that is spelt oddly is refused",
+           None if load_decisions(json.dumps({"decisions": [{"action": "keep", "provider": "link", "id": "aa-near~slug~nearmodel", "by": "tigerblue77",
+                                                             "on": "2026-11-30"}], "notes": []}))[0] == {
+               "link/aa-near~slug~nearmodel": {"action": "keep", "by": "tigerblue77", "on": "2026-11-30"}}
+           and load_decisions(json.dumps({"decisions": [{"action": "keep", "provider": "link", "id": "aa near", "by": "tigerblue77", "on": "2026-11-30"},
+                                                        {"action": "keep", "provider": "link", "id": "x~y~z", "by": "mallory", "on": "2026-11-30"}],
+                                          "notes": []}))[0] == {} else "wrong decisions")
+    base_text = "# top\nspeech:\n  # none\n\nmodels:\n  aa-one:\n    no_record: " + json.dumps(dated) + "\n    tools: {support: \"yes\", source: \"x\"}\n  aa-fixed:\n" \
+                '    no_record: "A router that picks a model per request: no record describes it"\n  aa-slugged:\n    slug: "solo-model"\n    level: n/a\n\n'
+    record_link = dict(aa_found["aa-one"], entry="aa-one")
+    text_two, written_two = apply_links(base_text, [record_link, dict(aa_found["aa-single"], entry="aa-fixed"), dict(aa_found["aa-single"], entry="aa-slugged"),
+                                                    dict(aa_found["aa-single"], entry="aa-new"), {"entry": "aa-one", "key": "not_lmarena", "value": "Some Model"},
+                                                    {"entry": "aa-newer", "key": "not_slug", "value": "x-y"}], "2026-12-02")
+    judged("a record takes the place of the no_record line that said none described the entry, a rejection is a line of its own under the row, a "
+           "new row holds the record or the rejection, and a no_record that says why, or a slug that is there, is left alone",
+           None if [link["entry"] for link in written_two] == ["aa-one", "aa-new", "aa-one", "aa-newer"]
+           and '  aa-one:\n    not_lmarena_somemodel: "Some Model"\n    slug: "gpt-oss-twenty-medium"\n    level: medium\n    level_source: ' in text_two
+           and "    no_record: " + json.dumps(dated) not in text_two and "  aa-new:\n    slug: \"solo-model\"\n    level: n/a\n" in text_two
+           and "  aa-newer:\n    no_record: \"Linked by the daily relinking on 2026-12-02" in text_two and '    not_slug_xy: "x-y"\n' in text_two
+           and text_two.count("A router that picks a model per request") == 1 else "%s" % text_two)
+    reloaded = yaml.load(text_two, Loader=UniqueKeyLoader)
+    mapped = []
+    for each in ("aa-one", "aa-new", "aa-newer"):
+        mapping_problems(each, reloaded["models"][each], mapped)
+    judged("what is written for a record and for a rejection is a mapping the contracts' own shape reads",
+           None if mapped == [] and reloaded["models"]["aa-one"]["slug"] == "gpt-oss-twenty-medium" else "%r" % mapped)
+    again, second = apply_links(text_two, [record_link], "2026-12-03")
+    judged("a record is written once", None if again == text_two and not second else "%r" % second)
+    judged("a candidate that was linked or rejected is no doubt at the next run",
+           None if rejected(reloaded["models"]["aa-one"], "lmarena", "Some Model") and not rejected(reloaded["models"]["aa-one"], "lmarena", "Other")
+           else "wrong")
+    bad_rejection = []
+    mapping_problems("x", {"slug": "x", "level": "high", "level_source": "y", "tools": {"support": "yes", "source": "z"}, "not_lmarena_a": ["no"]}, bad_rejection)
+    judged("a rejection that is no name is refused by the shape check", None if any("not_lmarena_a" in problem for problem in bad_rejection) else "%r" % bad_rejection)
+
+    stt = [{"name": "Whisper A", "slug": "whisper-a", "value": 4.0}]
+    judged("a speech figure is the one model's, found by its slug or its name, and none for a kind that is none, an unread state or two models",
+           None if speech_value({"status": "read", "stt": stt}, "stt", "whisper-a") == 4.0 and speech_value({"status": "read", "stt": stt}, "stt", "Whisper A") == 4.0
+           and speech_value({"status": "read", "stt": stt}, "other", "whisper-a") is None and speech_value({"status": "no key"}, "stt", "whisper-a") is None
+           and speech_value(speech, "tts", "a") is None else "wrong speech figure")
+    judged("a page of a speech endpoint gives the models that have the figure of the kind, at the top or among the evaluations",
+           None if read_speech_models({"data": [{"name": "A", "slug": "a-1", "aa_wer_index": 3.2}, {"name": "B", "slug": "b", "evaluations": {"aa_wer_index": 5.0}},
+                                                {"name": "C"}, {"slug": "d", "aa_wer_index": 1}, "x"]}, "stt")
+           == [{"slug": "a-1", "name": "A", "value": 3.2}, {"slug": "b", "name": "B", "value": 5.0}]
+           and read_speech_models({"data": [{"name": "T", "slug": "t", "elo": 1100, "ci_95": 9}]}, "tts") == [{"slug": "t", "name": "T", "value": 1100.0}]
+           else "wrong page")
+    served = []
+
+    def speech_opener(url, headers, *limit):
+        served.append((url, headers))
+        kind = "stt" if "speech-to-text" in url else "image" if "text-to-image" in url else "tts"
+        return json.dumps({"data": [{"name": kind.upper(), "slug": kind, "aa_wer_index" if kind == "stt" else "elo": 3.0}]}).encode()
+
+    state = read_speech(speech_opener, {RANKING_KEY: "k"}, "2026-12-02")
+    judged("the speech endpoints are read with the key of the ranking, one request a kind, and none is made without the key",
+           None if state["status"] == "read" and len(state["stt"]) == 1 and len(state["tts"]) == 1 and len(state["image"]) == 1 and len(served) == 3
+           and all(headers.get("x-api-key") == "k" for _, headers in served) and read_speech(speech_opener, {}, "2026-12-02")["status"] == "no key"
+           and len(served) == 3 else "%r" % state)
+    judged("an endpoint that fails is an error that names no more than its kind and keeps nothing",
+           None if read_speech(lambda *args: (_ for _ in ()).throw(urllib.error.HTTPError("u", 403, "no", None, io.BytesIO(b""))), {RANKING_KEY: "SECRETKEY"},
+                               "2026-12-02") == {"status": "error", "date": "2026-12-02", "stt": [], "tts": [], "image": [], "error": "HTTP 403"} else "wrong error")
+
+    contracts_ok = {"models": {"beta": {"slug": "beta", "level": "high", "level_source": "x", "tools": {"support": "yes", "source": "x"},
+                                        "lmarena": "Alpha 2 (High)"}},
+                    "speech": {"whisper": {"id": "whisper-large-v3", "kind": "stt"}},
+                    "ranked_by": {"pro": {"figure": "intelligence", "sources": ["artificial_analysis", "lmarena"], "reason": "x"},
+                                  "stt": {"figure": "aa_wer_index", "sources": ["artificial_analysis_speech"], "reason": "x"},
+                                  "tts": {"figure": "none", "sources": [], "reason": "x"}}}
+    lists = {(CONTRACT_FALLBACKS, "pro"): ["alpha"], (CONTRACT_FALLBACKS, "stt"): ["whisper"], (CONTRACT_FALLBACKS, "tts"): ["voice"]}
+
+    def shape(**changes):
+        problems = []
+        document = dict(contracts_ok, **changes)
+        ranked_by_problems(document["ranked_by"], {}, lists, problems)
+        speech_problems(document.get("speech"), document["models"], lists, problems)
+        mapping_problems("beta", document["models"]["beta"], problems)
+        return problems
+
+    judged("the figure of each router, its sources by priority, the speech links and the link of a mapping are well formed as written",
+           None if shape() == [] else "%r" % shape())
+    for purpose, changes, needle in (
+            ("a router with a cascade and no figure", {"ranked_by": {"pro": contracts_ok["ranked_by"]["pro"]}}, "says nothing of the router"),
+            ("a figure that is none of them", {"ranked_by": dict(contracts_ok["ranked_by"], pro={"figure": "vibes", "sources": [], "reason": "x"})},
+             'a "figure" that is none of'),
+            ("a source of another figure", {"ranked_by": dict(contracts_ok["ranked_by"], pro={"figure": "intelligence", "sources": ["epoch_code"],
+                                                                                              "reason": "x"})}, "not, by priority"),
+            ("a source twice", {"ranked_by": dict(contracts_ok["ranked_by"], pro={"figure": "intelligence", "sources": ["lmarena", "lmarena"],
+                                                                                   "reason": "x"})}, "not, by priority"),
+            ("a source for a router no source ranks", {"ranked_by": dict(contracts_ok["ranked_by"], tts={"figure": "none", "sources": ["lmarena"],
+                                                                                                       "reason": "x"})}, "not, by priority"),
+            ("a figure with no reason", {"ranked_by": dict(contracts_ok["ranked_by"], pro={"figure": "intelligence", "sources": [], "reason": " "})},
+             "no \"reason\""),
+            ("a speech link of another kind", {"speech": {"whisper": {"id": "x", "kind": "music"}}}, 'an "id" and a "kind"'),
+            ("a speech link with an id that is no text", {"speech": {"whisper": {"id": 3, "kind": "stt"}}}, 'an "id" and a "kind"'),
+            ("a link of LMArena that is no name", {"models": {"beta": dict(contracts_ok["models"]["beta"], lmarena=["x"])}}, 'an "lmarena"')):
+        problems = shape(**changes)
+        judged("the shape check refuses %s" % purpose, None if any(needle in problem for problem in problems) else "%r" % problems)
+
+    figures = catalog_scores(SELFTEST_TEMPLATE, {"models": {"flash": {"slug": "flash-high", "level": "high", "lmarena": "Alpha 2 (High)"},
+                                                            "fast": {"slug": "fast", "level": "high", "lmarena": "Nowhere"}},
+                                                  "speech": {"fast": {"id": "whisper-large-v3", "kind": "stt"}}},
+                             None, None, None, "2026-12-02", arena, {"status": "read", "stt": [{"slug": "whisper-large-v3", "name": "W", "value": 4.5}],
+                                                                       "tts": []})
+    judged("the figures file holds the rating of the model a mapping names, and the speech figure of the model a link names, with their days, and nothing of a name no model has",
+           None if figures["lmarena_read"] == "2026-12-02" and figures["artificial_analysis_speech_read"] == "2026-12-02"
+           and figures["entries"].get("flash", {}).get("lmarena_rating") == 1450.0 and figures["entries"].get("fast") == {"aa_wer_index": 4.5}
+           else "%r" % figures)
+    kept = catalog_scores(SELFTEST_TEMPLATE, {"models": {}}, None, None, figures, "2026-12-03", {"status": "error"}, {"status": "no key"})
+    judged("a source that was not read keeps what the file held of it, with its day",
+           None if kept["lmarena_read"] == "2026-12-02" and kept["entries"] == figures["entries"] else "%r" % kept)
+    estimate_rows = router_rows(["a", "b"], {"level_gain": {"min_points_per_second": 0}, "intelligence_floor": {"none": True, "value": None},
+                                             "ranking": {"criterion": "intelligence"}, "last_resort": {"members": []}},
+                                {}, {}, {}, arena={"a": 22.0})
+    judged("a member no source measures is placed on the index its rating gives, flagged estimated, and on none when the rating has no line",
+           None if estimate_rows[0]["intelligence"] == 22.0 and estimate_rows[0]["estimated"] and estimate_rows[1]["intelligence"] is None
+           else "%r" % estimate_rows)
+    return failures
 
 
 def run_cascade_order_cases():
@@ -5992,7 +6612,7 @@ def run_catalog_scores_cases():
                        ("gone" not in found()["entries"], "a deleted entry has figures")))
     judged("a source that was not read is carried from the file with its day, the other one is read",
            same(found(ranking=None, previous=SCORES_BEFORE),
-                {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-24", "entries": {
+                {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-24", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
                     "flash": {"aa_index": 10.0, "epoch_eci": 150.46, "epoch_code_position": 29.17},
                     "free-one": {"epoch_eci": 150.46}, "fast": {"aa_index": 8.0}}}))
     judged("a figure of a source that was read and no longer gives it is dropped, not carried",
@@ -6000,10 +6620,10 @@ def run_catalog_scores_cases():
                 SCORES_FOUND))
     judged("neither source read: no day and no figure with nothing before, and with a file before it, what it held of the "
            "template's entries only",
-           first_wrong((found(ranking=None, epoch=None) == {"artificial_analysis_read": None, "epoch_read": None,
+           first_wrong((found(ranking=None, epoch=None) == {"artificial_analysis_read": None, "epoch_read": None, "lmarena_read": None, "artificial_analysis_speech_read": None,
                                                           "entries": {}}, "%r" % found(ranking=None, epoch=None)),
                        (found(ranking={"status": "error"}, epoch={"status": "error"}, previous=SCORES_BEFORE)
-                        == {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-17", "entries": {
+                        == {"artificial_analysis_read": "2026-11-17", "epoch_read": "2026-11-17", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
                             "flash": {"aa_index": 10.0, "epoch_eci": 100.0}, "fast": {"aa_index": 8.0}}},
                         "%r" % found(ranking={"status": "error"}, epoch={"status": "error"}, previous=SCORES_BEFORE))))
     judged("a figure the file held that is out of its bounds is not carried",
@@ -6012,7 +6632,7 @@ def run_catalog_scores_cases():
     judged("a source that cannot be turned into figures counts as not read, and what the file held of it stays",
            same(found(contracts={"models": {"flash": {"slug": "flash-high", "level": "high", "eci": ["not", "hashable"]}}},
                       previous=SCORES_BEFORE),
-                {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-17", "entries": {
+                {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-17", "lmarena_read": None, "artificial_analysis_speech_read": None, "entries": {
                     "flash": {"aa_index": 50.12, "aa_first_answer_seconds": 12.35, "epoch_eci": 100.0}}}))
     text = scores_text(SELFTEST_TEMPLATE, SCORES_CONTRACTS, SCORES_RANKING, SCORES_EPOCH, None, "2026-11-24")
     judged("the text of the file is the canonical one, which the shape check accepts, and a template that cannot be "
@@ -6063,6 +6683,30 @@ def run_catalog_scores_cases():
                             "the entry's figures stayed: %r" % after),
                            ("fast" in json.loads(Path(folder, "to_verify_scores.json").read_text(encoding="utf-8"))["entries"],
                             "a proposal lost the figures of an entry main has")))
+        # The deletion rewrites the contracts in place; a proposal, built on main, is ordered with the contracts main holds.
+        reset()
+        Path(contracts).write_text(yaml.safe_dump(dict(SCORES_CONTRACTS, models=dict(
+            SCORES_CONTRACTS["models"], fast={"no_record": "the deleted entry's mapping"}))), encoding="utf-8")
+        on_main = Path(contracts).read_text(encoding="utf-8")
+        seen = []
+        real_writer = drift.order_writer
+
+        def recording_writer(arguments, contracts_file, contracts_text=None):
+            def ordering(template_text, routing_text, scores_text):
+                seen.append(contracts_text if contracts_text is not None else Path(contracts_file).read_text(encoding="utf-8"))
+                return None
+            return ordering if arguments.scores and contracts_file is not None else None
+
+        drift.order_writer = recording_writer
+        try:
+            run(["--online", "--apply", "--scores", scores, "--proposals", folder])
+        finally:
+            drift.order_writer = real_writer
+        judged("--apply that deletes an entry orders each proposal with the contracts main holds, not the ones the "
+               "deletion rewrote",
+               first_wrong((Path(contracts).read_text(encoding="utf-8") != on_main, "the deletion did not rewrite the contracts"),
+                           (seen != [], "no proposal was ordered"),
+                           (all(text == on_main for text in seen), "a proposal was ordered with the rewritten contracts")))
         judged("a run with no --scores writes no figures file, whatever is proposed",
                first_wrong((run(["--online", "--proposals", folder]) == 1, "status"),
                            (not os.path.exists(os.path.join(folder, "to_verify_scores.json")), "a proposal has figures")))
@@ -6281,11 +6925,25 @@ def real_failure(text, keys, new_text, outcomes, layout, known):
     # An active entry takes the blank line after it unless prose above it stays; no more than one
     # blank line goes for each entry.
     trailing = sum(entry["state"] == "active" and entry["end"] < len(old) and not old[entry["end"]].strip()
-                   and not left_behind(layout, entry) for entry in gone)
+                   and not (left_behind(layout, entry)
+                            and not goes_with_the_entry(layout, applied, entry, left_behind(layout, entry)))
+                   for entry in gone)
+    # One blank line goes for each entry, and a second only where the deleted range (its comment, its entry and
+    # the blank line after it) lies between a blank line and a blank line of the file: assemble drops the one that
+    # would otherwise make a double blank line.
+    def doubled(entry):
+        block = left_behind(layout, entry)
+        taken = not block or goes_with_the_entry(layout, applied, entry, block)
+        first = block[0] if block and taken else entry["start"]
+        last = entry["end"] + (1 if taken and entry["end"] < len(old) and not old[entry["end"]].strip() else 0)
+        return (first > 0 and not old[first - 1].strip() and last < len(old) and not old[last].strip()
+                and last > entry["end"])
+    actives = [entry for entry in gone if entry["state"] == "active"]
+    ceiling = len(gone) + sum(doubled(entry) for entry in actives)
     blanks = sum(not line.strip() for line in old) - sum(not line.strip() for line in new)
-    if not trailing <= blanks <= len(gone) or (
+    if not trailing <= blanks <= ceiling or (
             "\n\n\n" in new_text.replace("\r", "") and "\n\n\n" not in text.replace("\r", "")):
-        return "%d blank lines went, and %d to %d were the deletion's" % (blanks, trailing, len(gone))
+        return "%d blank lines went, and %d to %d were the deletion's" % (blanks, trailing, ceiling)
     if ("\r\n" in text and new_text.count("\n") != new_text.count("\r\n")) or (
             new_text.endswith("\n") != text.endswith("\n")):
         return "the result does not keep the line endings of the file"
@@ -9293,12 +9951,20 @@ def run_coverage_cases():
            "routes and the Auto router",
            first_wrong((problems == [], "the real file breaks a rule: %r" % problems[:1]),
                        (set(routed) - {None} <= set(PROVIDER_NAMES), "a provider is attributed that is not read"),
-                       (all(len(routed.get(name, ())) > 0 for name in ("nvidia", "ovhcloud", "requesty", "zai", "centai")),
-                        "an entry of the five is not attributed: %r" % {name: len(routed.get(name, ())) for name in routed}),
                        (all(OMNIROUTE_BASE.match(str(entry["api_base"]))
                             or entry["model"] == drift.COMPLEXITY_ROUTER_MODEL
                             for entry in template["active"] if attribute(entry["model"], entry["api_base"]) is None),
                         "an entry of no provider is neither OmniRoute's nor the Auto router")))
+    # The providers whose entries are attributed by their address or an unusual prefix, on literal entries that copy
+    # the shape of the real ones: which providers the real file holds at a given day is the drift run's to change.
+    shapes = (("nvidia", "nvidia_nim/vendor/model", None), ("zai", "zai/model", None),
+              ("ovhcloud", "openai/model", "http://ovhcloud_relay:8080/v1"),
+              ("requesty", "openai/vendor/model", "https://router.eu.requesty.ai/v1"),
+              ("centai", "openai/model", "https://api.cent-ai.dev/v1"))
+    judged("the providers with an attribution of their own are attributed on the shape of their entries",
+           first_wrong(*[(attribute(model, base) == (name, model.split("/", 1)[1]),
+                          "%s is not attributed: %r" % (name, attribute(model, base)))
+                         for name, model, base in shapes]))
     result, calls, report, body = run(answers_listing(real), COVERAGE_KEYS, real)
     judged("a catalogue that lists what the real file holds reports nothing, and reads every provider of the table",
            first_wrong((found(result) == [] and exit_status(result) == 0, "findings %r" % found(result)),
@@ -10294,7 +10960,7 @@ def run_sheet_rewrite_cases():
                first_wrong((status == 0, "the status is %r" % status),
                            (files() == ["sheets.json", "sheets_body.md", "sheets_commit.txt", "sheets_template.j2"],
                             "files %r" % files()),
-                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0},
+                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0, "links": 0, "decisions": []},
                             "sheets.json %r" % data),
                            (Path(folder, "sheets_template.j2").read_text(encoding="utf-8") == expected, "the file differs"),
                            (Path(config).read_text(encoding="utf-8") == SHEET_TEMPLATE, "the file read was changed")))
@@ -11653,6 +12319,8 @@ GROUPS_OF_THE_PARTS = (
     ),
     (
         run_apply_cases,
+        run_blank_line_cases,
+        run_comment_only_block_cases,
         run_free_page_cases,
         run_litellm_route_cases,
     ),
@@ -11680,6 +12348,7 @@ GROUPS_OF_THE_PARTS = (
         run_head_cases,
         run_catalog_scores_cases,
         run_cascade_order_cases,
+        run_relink_cases,
     ),
 )
 

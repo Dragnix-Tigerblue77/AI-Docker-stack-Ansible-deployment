@@ -189,22 +189,45 @@ deux fichiers que s'ils sont ceux de `main` moins ces lignes-là, et la fusion a
 « companion guard » que portent les deux workflows, que `check_drift_publish_guard.py` tient identiques).
 
 Aucun commentaire n'est réécrit, et la relecture du résultat porte sur la structure du fichier, pas
-sur sa prose : la pull request liste donc, sous « À relire », ce qu'une suppression a pu rendre faux
--- le commentaire au-dessus d'une entrée active supprimée, la raison gardée au-dessus des entrées
+sur sa prose. Un commentaire qui ne peut décrire que l'entrée supprimée part avec elle : le bloc collé juste au-dessus
+d'une entrée active (le bandeau de section reste), s'il ne contient aucune ligne `# drift-ignore:`, ne nomme aucun
+modèle qui reste, et si aucune entrée qui reste ne le partage (celle qui suit, au-delà des lignes vides et des
+instructions Jinja, a son propre commentaire, ou n'existe pas, ou part aussi). La pull request les liste sous
+« Commentaires supprimés avec elles ». Ce qui reste est listé sous « À relire », car une suppression a pu le rendre faux
+-- un commentaire d'entrée qu'il n'était pas sûr de retirer (il nomme un modèle qui reste, porte une ligne
+`# drift-ignore:`, ou précède une entrée qui reste sans commentaire à elle), la raison gardée au-dessus des entrées
 commentées qui restent d'un groupe dont certaines sont parties (elle peut les compter), l'en-tête
 d'une section restée sans entrée, toute ligne de commentaire qui cite un nom ou un identifiant
 supprimé, et toute ligne de `docs/ROUTING.md` ou des contrats qui nomme encore une entrée supprimée (la
 raison d'une autre ligne, un dernier recours). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
-personne de quoi relire, et la moitié environ des suppressions n'en laissent aucune. Elles partent,
-elles, sans que personne n'ait rien à faire.
+personne de quoi relire. Les autres partent, elles, sans que personne n'ait rien à faire.
 
 ## L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI
 
 Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver des règles, les placements faits à la main restant), l'ordre de chaque cascade et les lignes de la table `head` sont **calculés** par `.github/scripts/generate_cascade_order.py` à partir des contrats par routeur, de leurs `placements` et des chiffres de `docs/catalog_scores.json`, qui porte aussi le chiffre de chaque plancher (`floors`). La CI en refuse tout autre ordre, avec la commande à lancer.
 
 - **Ce que la veille écrit.** Quand une exécution rafraîchit les chiffres dans une pull request (suppressions, ajouts, fiches), elle y écrit aussi l'ordre qu'ils donnent : cascades, table `head` et lignes de `docs/ROUTING.md`, le catalogue étant généré depuis ce gabarit rangé. Si l'ordre ne peut pas être calculé (un placement qui ne tient plus, un membre d'un routeur sans contrat qui n'a pas de placement), l'exécution le dit sur la sortie d'erreur et pousse le gabarit tel quel, que la CI refuse.
-- **Ce que la fusion automatique accepte.** Les pull requests de suppressions et de fiches peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules) sont lus sur le fichier remis dans l'ordre de `main`.
+- **Ce que la fusion automatique accepte.** Les pull requests de suppressions, de fiches et d'ajouts prêts peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire, plus ceux qu'un ajout apporte), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules ; pour un ajout, cinq entrées actives, les commentées n'étant pas comptées) sont lus sur le fichier remis dans l'ordre de `main`. Un ajout prêt peut donc arriver en tête d'un routeur si ses chiffres l'y mettent : l'ancienne tête devient la deuxième, et rien n'est retiré. Le mainteneur l'a accepté le 2026-12-02 plutôt que de relire chaque nouvelle tête.
 - **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive.
+
+## Les sources de chaque routeur, et le rapprochement quotidien
+
+Chaque routeur dit, dans la section `ranked_by` de `.github/LiteLLM_router_contracts.yaml`, **le chiffre qui le classe et ses sources, par priorité**, et les mêmes règles valent partout.
+
+| Routeur | Chiffre | Sources, par priorité |
+| --- | --- | --- |
+| `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Fiction`, `Auto-Paid` | indice d'intelligence | Artificial Analysis, puis l'indice de capacités d'Epoch AI, puis LMArena |
+| `Auto-Code`, `Auto-Claude-Code` | position sur les épreuves de code | Epoch AI, puis estimée depuis l'indice |
+| `Auto-STT` | taux d'erreur de mots (`aa_wer_index`), le plus bas d'abord | Artificial Analysis, point d'accès gratuit `speech-to-text` |
+| `Auto-TTS` | note Elo (`elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-speech` |
+| `Auto-Image` | note Elo (`aa_image_elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-image`, puis LMArena, configuration `text_to_image`, convertie et dite estimée |
+| `Auto-Rerank`, `Auto-Decision`, `Auto-Extraction` | aucun | aucune source publique : les placements des contrats |
+
+- **Les sources se combinent par priorité, jamais par moyenne.** Le chiffre de la première source qui mesure le membre **au niveau où il est appelé** est pris tel quel ; à défaut, celui de la suivante, converti dans l'échelle de la première par une calibration monotone ajustée sur les entrées qui ont les deux (la droite de `fallback_index` pour Epoch AI, une droite ajustée par la veille pour LMArena), et dit « estimé » partout. Une moyenne déplacerait un modèle selon les sources qui le couvrent : seule Artificial Analysis mesure au niveau de réflexion exact, et LMArena mesure une préférence de votants, non une capacité.
+- **LMArena** est lu par le job de lecture seul, comme Artificial Analysis et Epoch AI, dans le jeu de données officiel `lmarena-ai/leaderboard-dataset` (configuration `text`, partie `latest`, catégorie `overall`), par l'API JSON de Hugging Face, sans clé et sans lecture de page, cent lignes à la fois jusqu'au total qu'elle annonce. Licence CC BY 4.0 : le classement est attribué à LMArena partout où un de ses chiffres est montré (`docs/CATALOG.md`, la colonne « Raison » de `docs/ROUTING.md`). Un nom qui porte un niveau (« Gemini 3.7 Flash (High) ») ne correspond qu'à une entrée de ce niveau, et un nom sans niveau est le niveau par défaut du fournisseur ; un nom que deux modèles épellent pareil, ou qui n'en épelle qu'un début, n'est jamais pris en silence. Le lien d'une entrée est la ligne `lmarena:` de sa correspondance dans les contrats, le nom d'affichage niveau compris.
+- **La voix** : Artificial Analysis publie le taux d'erreur de mots des modèles de transcription et la note Elo des modèles de synthèse vocale, lus avec la même clé et la même attribution. La table `speech:` des contrats relie chaque entrée à son modèle (`id` et `kind`). Un membre sans chiffre garde son placement, ou va en queue.
+- **Le rapprochement est relancé chaque jour** pour chaque entrée sans lien, dans chaque routeur : les lignes `no_record` datées (« Artificial Analysis lists no X on <date> »), les liens Epoch AI jamais cherchés, les entrées sans ligne de contrat. Une correspondance **certaine** (un seul nom, au bon niveau) est écrite dans les contrats, dans la pull request des fiches, qui fusionne seule sous son garde ; une correspondance douteuse (plusieurs noms possibles, un nom qui n'en épelle qu'un début, un nom sans niveau pour une entrée qui en fixe un) est **mise à trancher** : un commentaire par candidat sur la pull request des fiches, auquel 👍 ou 👎 répond (section suivante), jamais écrite d'elle-même. L'enregistrement d'Artificial Analysis relève du même rapprochement : une ligne `no_record` datée est remplacée par `slug`, `level` et `level_source` quand une seule famille épelle comme l'identifiant et qu'elle a l'enregistrement du niveau que l'entrée fixe (ou son seul enregistrement, sans niveau) ; une entrée qui ne fixe aucun niveau devant une famille de plusieurs ne reçoit rien, un enregistrement pris à un niveau inconnu ne décrivant rien. Les lignes `no_record` qui disent pourquoi aucun enregistrement ne peut décrire l'entrée (un routeur qui choisit un modèle par requête, une route virtuelle) ne sont jamais touchées.
+- **Ce que la fusion automatique accepte** de ces liens : le « garde des liens » (`linksProblem`, copié à l'identique dans les deux workflows, `check_drift_publish_guard.py` refusant deux copies qui diffèrent) lit les deux fichiers entiers : chaque ligne de `main` est dans la tête, dans son ordre, et chaque ligne ajoutée est de la forme que donne l'écrivain, là où il la met (une ligne `lmarena:` ou `eci:` sous l'en-tête d'une ligne de `models:`, une nouvelle ligne de quatre lignes en fin de `models:` pour une entrée du gabarit qui n'en avait pas, une ligne de `speech:`), dans une ligne qui ne dit pas pourquoi aucun enregistrement ne la décrit, et au plus `SHEETS_MAX_LINKS`. Une pull request qui ne porte que des liens, sans changement du gabarit (un lien qui ne déplace rien, parce qu'un enregistrement d'Artificial Analysis classe déjà l'entrée), ne liste que les contrats et les deux fichiers générés : la fusion lit alors le gabarit en entier, sur `main` et sur la tête, qui doit être le même texte, exige les deux fichiers générés réécrits et pose le même garde des liens et les mêmes plafonds. Comme un chiffre, un lien décide quel enregistrement décrit une entrée : fusionné sans relecture, il peut réordonner une cascade, têtes comprises, sans jamais ajouter, retirer ni modifier une entrée. Le mainteneur l'a accepté le 2026-12-02, avec le risque des chiffres.
 
 ## Ce qui se décide à la main
 
@@ -320,9 +343,9 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   d'une forme que le constructeur écrit n'y est ajouté ; une ligne changée ou déplacée la laisse à une personne, et une
 >   ligne retirée aussi, sauf une **réactivation** : le bloc d'une entrée que la veille a elle-même écrite comme « LiteLLM ne
 >   sait pas l'appeler » (sa ligne vide, son commentaire et l'entrée commentée, rien d'autre) s'en va quand la tête écrit à
->   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; elle compte parmi les cinq, et les
+>   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; elle compte parmi les cinq actives, et les
 >   comptes de lignes de GitHub doivent s'accorder avec les deux fichiers entiers ;
-> - **au plus cinq entrées** (`ADDITIONS_MAX_ENTRIES`, les entrées commentées comptent), **toutes d'un fournisseur que le
+> - **au plus cinq entrées actives** (`ADDITIONS_MAX_ENTRIES` ; les entrées commentées, qui n'acheminent rien, ne comptent pas, par décision du 2026-12-02), **toutes d'un fournisseur que le
 >   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
 >   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
 >   caractère (aucun nouveau fournisseur, aucun nouveau crédit, aucune nouvelle adresse) ; son groupe de type est celui
@@ -330,9 +353,10 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 > - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant ou que
 >   LiteLLM ne sait pas appeler**, et elle peut suivre une entrée active ou commentée du même fournisseur (jamais une
 >   entrée écrite comme inappelable) : elle n'est donc qu'un commentaire, dans aucune cascade, qui ne route rien ;
-> - **ses places de cascade sont en queue, et seulement pour ces entrées** : une place nomme une des nouvelles entrées
->   actives, une fois, au bout d'une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà ; une place
->   au milieu d'une cascade, sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
+> - **ses places de cascade sont seulement pour ces entrées** : une place nomme une des nouvelles entrées actives, une
+>   fois, dans une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà, au rang où ses chiffres la
+>   mettent, la tête comprise (le garde la lit en queue, sur la pull request remise dans l'ordre de `main`) ; une place
+>   sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
 >   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
 >   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
@@ -410,6 +434,15 @@ Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseu
 
 > [!NOTE]
 > Pour changer qui peut trancher, la liste `DECIDERS` est écrite à trois endroits que `check_drift_publish_guard.py` tient égaux : le script de la veille, l'étape du `gate` et le constructeur du job qui écrit.
+
+### Les liens douteux, tranchés de la même façon
+
+Le rapprochement quotidien met à trancher ce qu'il ne peut pas écrire seul, par le même mécanisme et les mêmes règles que les modèles à vérifier (mêmes fonctions du workflow, **la même liste `DECIDERS`**, la même lecture par le `gate`) : **un commentaire par candidat**, repéré par une première ligne cachée `LiteLLM-model-drift-decision: link/<entrée>~<lien>~<nom>`, posté par le workflow sur la **pull request des fiches**, réécrit seulement quand son texte change, réagi par tigerblue77 seul, après sa dernière modification.
+
+- **Pourquoi cette pull request** : elle porte déjà les liens sûrs, le jour d'une décision le lien décidé y passe avec eux, et elle fusionne seule sous le garde des liens. Sa limite : les commentaires n'existent que tant qu'elle est ouverte, c'est-à-dire un jour où une correction de fiche ou un lien sûr la fait ouvrir ; un jour sans l'un ni l'autre, les candidats restent dans le résumé de l'exécution.
+- **👍** : le lien est écrit comme un lien sûr (sa note dit qui l'a décidé et quand), dans la pull request des fiches du lendemain.
+- **👎** : le contrat de l'entrée reçoit une ligne `not_<lien>_<le nom>: "<nom>"` sous l'en-tête de sa ligne de `models:` (une entrée qui n'a pas de ligne en reçoit une). **C'est cette ligne qui est la trace** : le candidat n'est plus jamais proposé pour cette entrée, et elle passe par le même garde des liens que les liens, donc la pull request fusionne seule.
+- Le commentaire d'un candidat qui n'est plus douteux (lien écrit, rejet écrit, entrée supprimée) est réécrit sous un autre marqueur que le `gate` ne lit pas.
 
 ## Les fiches qui diffèrent du catalogue
 

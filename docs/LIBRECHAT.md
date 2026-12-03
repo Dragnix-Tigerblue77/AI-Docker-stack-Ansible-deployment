@@ -14,6 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 - [Ce que le rôle déploie](#ce-que-le-rôle-déploie)
 - [La recherche web par SearXNG](#la-recherche-web-par-searxng)
+- [Ce que LibreChat sait appeler, type de modèle par type de modèle](#ce-que-librechat-sait-appeler-type-de-modèle-par-type-de-modèle)
 
 ## Ce que le rôle déploie
 
@@ -92,3 +93,17 @@ rien ne change.
 > Firecrawl, Serper, Tavily ou Keenable --, et le stack n'en déploie aucun : chaque compte en choisit un dans la fenêtre
 > de la recherche web. Keenable fonctionne sans clé, et reçoit alors les adresses des pages trouvées. Le détail est dans
 > [« La recherche web par SearXNG »](OPEN_WEBUI.md#la-recherche-web-par-searxng).
+
+## Ce que LibreChat sait appeler, type de modèle par type de modèle
+
+La règle du dépôt : un client est branché, par la passerelle, à chaque type de modèle qu'elle sert et que ce client sait utiliser. Voici où en est LibreChat (documentation de LibreChat lue le 2026-12-02).
+
+| Type de modèle | Branché ? | Comment, ou pourquoi pas |
+| --- | --- | --- |
+| Conversation | oui | l'endpoint `LiteLLM Homelab` de `librechat.yaml` |
+| Images | oui | l'outil d'agent « OpenAI Image Tools » lit `IMAGE_GEN_OAI_BASEURL` (la passerelle) et `IMAGE_GEN_OAI_MODEL` (`Auto-Image`), posés par le gabarit ; `IMAGE_GEN_OAI_API_KEY` reste vide, de sorte que chaque compte saisit sa propre clé, la clé de la passerelle qu'il a déjà, quand il ajoute l'outil à un agent. La clé doit tenir `Auto-Image` et `Images` (`Artificial_Intelligence_LibreChat_gateway_key_models`). L'outil enverra des paramètres de modèles OpenAI (`size`, `quality`, `background`) que la passerelle laisse tomber (`drop_params`) quand le modèle ne les a pas : cela n'a pas été essayé |
+| Transcription et synthèse vocale | non, à décider | `speech.stt.openai` et `speech.tts.openai` de `librechat.yaml` acceptent une URL, mais leur `apiKey` est une clé du serveur (une variable d'environnement), sans équivalent de `user_provided` : la brancher demande une clé virtuelle partagée par tous les comptes, limitée aux groupes `STT` et `TTS`, ce que la règle « une identité par compte » du dépôt écarte pour le chat. À décider avec le mainteneur |
+| Reclassement | non | le seul reclasseur de LibreChat sert la recherche web (`webSearch.jinaApiUrl`, `rerankerType`), qui demande aussi un moteur de recherche et un extracteur de pages que la pile ne déploie pas ; le nom du modèle envoyé n'y est pas réglable |
+| Modération | non | `OPENAI_MODERATION_*` attend le format et le modèle de modération d'OpenAI ; les modèles de modération de la passerelle sont des classifieurs d'injection de prompt (Llama Prompt Guard), qui ne répondent pas ainsi |
+| OCR | non, à décider | `ocr:` de `librechat.yaml` accepte une adresse de base, mais sa clé est aussi une clé du serveur, comme pour la voix |
+| Décisions, extraction, temps réel, vidéo | non | LibreChat n'a pas de réglage pour des appels typés (`/v1/systemone`, `/v1/extraction`), ni de mode temps réel pour un endpoint personnalisé, ni de génération vidéo |

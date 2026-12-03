@@ -1165,12 +1165,15 @@ def check_agent_auto_mode_model_default(defaults, failures):
         )
 
 
-def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE):
+def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE,
+                                               images_required=True):
     """Hold the models of a chat interface's gateway key to the template's access groups and routers.
 
     A LibreChat account's and Open WebUI's: each lists what LiteLLM answers for its key, so the list is also its
     menu: the group of the text models, and the routers that group does not hold, since a router is in no group. The
-    router of the agent is left out of what the default must hold, and may be named."""
+    router of the agent is left out of what the default must hold, and may be named. The image router and its group
+    are held by the default of a key whose holder calls them whatever else it is given (LibreChat's account); Open
+    WebUI's key gets them from the role when its image model is set, and may list them all the same."""
     routers = {LITELLM_ROUTER_PUBLIC_NAMES[router] for router in LITELLM_ROUTERS}
     groups = set(LITELLM_ACCESS_GROUPS.values()) | {"LLM", LITELLM_AGENT_GROUP} | set(LITELLM_DATA_GROUP_NAMES)
     # The models kept apart in a group of their own are a group and a router of the template, so that a key may be
@@ -1180,9 +1183,13 @@ def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBR
         LITELLM_ROUTER_PUBLIC_NAMES[router] for router, (_, group) in LITELLM_KEPT_APART_ROUTERS.items() if group}
     text_apart = {LITELLM_ROUTER_PUBLIC_NAMES[router]
                   for router, (_, group) in LITELLM_KEPT_APART_ROUTERS.items() if not group}
+    # The image router and its group: the image tool of LibreChat calls the router with the account's own key, and a key
+    # that holds the router alone would have every fallback past its head skipped, LiteLLM checking the key before each.
+    images = {LITELLM_ROUTER_PUBLIC_NAMES["image"], LITELLM_ACCESS_GROUPS["image_generation"]}
     check_key_allow_list_default(
-        defaults, variable, routers | groups | kept_apart | text_apart,
-        {"LLM"} | (routers - {LITELLM_ROUTER_PUBLIC_NAMES["claude-code"]}) | text_apart, failures, "",
+        defaults, variable, routers | groups | kept_apart | text_apart | images,
+        {"LLM"} | (routers - {LITELLM_ROUTER_PUBLIC_NAMES["claude-code"]}) | text_apart | (images if images_required else set()),
+        failures, "",
         unknown_effect="is neither an access group nor a router of LiteLLM_config.yaml.j2: the key would list a name "
                        "that nothing serves",
         missing_effect="a LibreChat account could not pick it, and LiteLLM would only say that its key does not allow it",
@@ -2123,7 +2130,7 @@ AGENT_AUTO_MODE_MODEL_DEFAULT_CASES = [
 ]
 
 # (name, the parsed defaults, expected substring or None), for the models a LibreChat account's gateway key may call.
-_LIBRECHAT_KEY_DEFAULT = ["LLM", "Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Paid"]
+_LIBRECHAT_KEY_DEFAULT = ["LLM", "Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Paid", "Auto-Image", "Images"]
 LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES = [
     ("the group of text models and the five routers", {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT}, None),
     ("the router of the models paid from a credit forgotten",
@@ -2432,7 +2439,7 @@ LITELLM_ACCESS_GROUPS = {"audio_transcription": "STT", "audio_speech": "TTS", "e
                          "moderation": "Moderation", "ocr": "OCR"}
 # The modes of the kinds of model the gateway has no router for: an entry of one is reached by its own name and
 # is in no cascade, whichever it is, since a text request sent to it can only fail.
-LITELLM_UNROUTED_MODES = frozenset({"image_generation", "video_generation", "moderation", "ocr"})
+LITELLM_UNROUTED_MODES = frozenset({"video_generation", "moderation", "ocr"})
 # The modes whose output is only comparable with the same model's: the vectors of two embedding models are in two
 # spaces, so an entry of one is reached by its own name alone, in no cascade and behind no alias. A reranker is not
 # one: a call is answered whole by one model and what a caller uses is the order it returns, which is coherent
@@ -2448,10 +2455,6 @@ LITELLM_OWN_NAME_MODES = {"embedding": "vectors"}
 LITELLM_KINDS_WITHOUT_ROUTER = {
     "embedding": "the vectors of two models are in two spaces, so a fallback would change the space of a collection "
                  "already filled: an embedding model is reached by its own name alone",
-    "image_generation": "the members are community fine-tunes, each with its own style and its own content policy, and "
-                        "several are inpainting models that need a source image the route has no field for, so none "
-                        "stands in for another; the anonymous queue of the pool they run on can outlast the "
-                        "gateway's own limit, and none has been called for real",
     "moderation": "LiteLLM's router makes one attempt for a moderation call, with no retry and no fallback, so a "
                   "cascade would never be walked",
     "realtime": "LiteLLM's router makes one attempt for a realtime session, with no fallback, and a session is a "
@@ -2483,7 +2486,13 @@ LITELLM_MEDIA_ROUTERS = {
     "decision": (frozenset({"Cloudflare"}), "evaluation"),
     "extraction": (frozenset({"Cloudflare"}), "extraction"),
     "rerank": (frozenset({"Voyage_AI", "AxForge"}), "rerank"),
+    # Vercel's free tier is the one keyed provider whose image models it holds; the rest of its members need no key.
+    "image": (frozenset({"Vercel_AI_Gateway"}), "image_generation"),
 }
+# The media routers that also hold members needing no key (OmniRoute's AI Horde models, OVHcloud AI Endpoints), which
+# serve them whatever the keys: such a router is never absent, where the others exist exactly when a provider they
+# route to has a key.
+LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS = frozenset({"image"})
 # The name each router is published under, which is the one a client types and the key the rendered file
 # carries. The rules below reason on the short ids above, and "litellm_logical_document" translates a rendering
 # into them before any rule reads it: a failure that says 'claude-code' means "Auto-Claude-Code".
@@ -2511,6 +2520,7 @@ LITELLM_ROUTER_PUBLIC_NAMES = {
     "fiction": "Auto-Fiction",
     "paid": "Auto-Paid",
     "rerank": "Auto-Rerank",
+    "image": "Auto-Image",
 }
 # The names a router no longer goes by, each with the name that replaced it: the short ids and the "auto-*"
 # aliases that stood beside them. A router keeps one name, since two names for one router are two cascades to
@@ -2575,6 +2585,14 @@ LITELLM_CALLED_BY_NAME = {
     "whisper-large-v3-ovh": "a speech-to-text model on a keyless provider, untried: the speech router exists only when "
                             "a keyed provider can answer, which a keyless member would change",
     "whisper-large-v3-turbo-ovh": "the turbo version of the one above, for the same reason",
+    "omniroute-aihorde-a-zovya-rpg-inpainting": "an image-editing model that needs a source image and a mask, which a "
+                                                "generation request has no field for",
+    "omniroute-aihorde-anything-diffusion-inpainting": "an image-editing model, for the same reason as the first of them",
+    "omniroute-aihorde-deliberate-inpainting": "an image-editing model, for the same reason as the first of them",
+    "omniroute-aihorde-dreamshaper-inpainting": "an image-editing model, for the same reason as the first of them",
+    "omniroute-aihorde-epic-diffusion-inpainting": "an image-editing model, for the same reason as the first of them",
+    "omniroute-aihorde-realistic-vision-inpainting": "an image-editing model, for the same reason as the first of them",
+    "omniroute-aihorde-icomix-inpainting": "an image-editing model, for the same reason as the first of them",
     "nvr-tts-en-us-ovh": "a Riva voice with no French on a keyless provider, untried: the speech router exists only "
                          "when a keyed provider can answer, which a keyless member would change",
     "nvr-tts-es-es-ovh": "a Riva voice, for the same reason as the English one",
@@ -2974,7 +2992,12 @@ LITELLM_FREE_API_TIER = {
     "ZAI_API_KEY": (True, "free models, with limits shown in the account's console only", "docs.z.ai, 2026-11-22"),
     "REQUESTY_API_KEY": (True, "free models, 200 requests a day for a new organization", "Free models page of the Requesty docs, 2026-11-22"),
     "NVIDIA_NIM_API_KEY": (True, "the API trial, 40 requests a minute", "NVIDIA API Catalog account page, 2026-11-22"),
-    "CENT_AI_API_KEY": (True, "free for a stated period, with a spending limit that keeps a billed call from costing anything", "cent-ai.dev home page, 2026-11-22"),
+    "CENT_AI_API_KEY": (
+        False,
+        "every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until "
+        "Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes "
+        "every day and cannot be routed",
+        "cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02"),
     "AION_LABS_API_KEY": (True, "a free tier of 15 requests a minute and 20,000 tokens a day", "Rate Limits page of the Aion Labs documentation, 2026-11-23"),
     "VERCEL_AI_GATEWAY_API_KEY": (True, "a monthly included credit, 'not an expiring trial'", "vercel.com/docs/ai-gateway/pricing, 2026-11-24"),
     "ANTHROPIC_CONSOLE_API_KEY": (
@@ -3583,12 +3606,12 @@ def check_litellm_config(document, keys, failures, free_tier=None):
     modes = {entry.get("model_name"): mapping(entry, "model_info").get("mode") for entry in entries}
     media_modes = {mode for _, mode in LITELLM_MEDIA_ROUTERS.values()} | LITELLM_UNROUTED_MODES
     for router, (providers, mode) in LITELLM_MEDIA_ROUTERS.items():
-        expected = bool(keys & providers)
+        expected = router in LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS or bool(keys & providers)
         if (router in declared or router in aliases) != expected:
             failures.append(
                 f"[{state}] {router!r} is {'absent' if expected else 'served'}, although the keys "
                 f"{'allow' if expected else 'do not allow'} it: it is served exactly when a provider it routes to "
-                "has a key"
+                "has a key, or always when it also holds members that need none"
             )
     for name, members in orders.items():
         wanted = LITELLM_MEDIA_ROUTERS[name][1] if name in LITELLM_MEDIA_ROUTERS else None
@@ -4028,6 +4051,23 @@ def _without_head(name, members, aliases):
     """A router's cascade as the template renders it: without its head, the first of its members, when its alias
     calls that head."""
     return list(members[1:]) if members and aliases.get(name) == members[0] else list(members)
+
+
+def _with_served_image_router(document, case_name):
+    """A synthetic rendering with the image router added, which the real template serves whatever the keys (its members
+    need none), so that a case written about something else is not refused for lacking it. A case about the image
+    router itself is left as written."""
+    if "image router" in case_name:
+        return document
+    import copy
+    document = copy.deepcopy(document)
+    document.setdefault("router_settings", {})
+    document["model_list"].append({"model_name": "an-image-keyless", "litellm_params": {"model": "openai/an-image", "max_retries": 0,
+                                                      "api_base": LITELLM_KEYLESS_BASES["OVHcloud"], "api_key": "ovh-no-key-needed"},
+                                   "model_info": {"mode": "image_generation", "access_groups": ["Images", "Private-Data"]}})
+    document["router_settings"].setdefault("fallbacks", []).append({"image": []})
+    document["router_settings"].setdefault("model_group_alias", {})["image"] = "an-image-keyless"
+    return document
 
 
 def _litellm_document(entries, cascades, aliases):
@@ -4952,6 +4992,8 @@ LITELLM_CONFIG_CASES = [
     ("the rerank router served by a Gemini key alone", _RERANK_ROUTED, {"Gemini"}, "'rerank' is served"),
     ("the rerank router absent although Voyage has a key", _tts_document(), {"Gemini", "Voyage_AI"},
      "'rerank' is absent"),
+    ("the image router absent although its keyless members need no key", _tts_document(), {"Gemini"},
+     "'image' is absent"),
     ("the rerank router served by an AxForge key alone", _with_media(
         _tts_document(), "rerank", "AXFORGE_API_KEY", ("bge-a",)), {"Gemini", "AxForge"}, None),
     ("a rerank model in a text cascade",
@@ -5311,7 +5353,7 @@ def selftest():
     for name, document, keys, expected in LITELLM_CONFIG_CASES:
         failures = []
         try:
-            check_litellm_config(document, frozenset(keys), failures)
+            check_litellm_config(_with_served_image_router(document, name), frozenset(keys), failures)
         except Exception as error:  # noqa: BLE001 - a crash IS the finding here
             problems.append(f"{name!r}: raised {type(error).__name__}: {error}")
             continue
@@ -5473,7 +5515,8 @@ def selftest():
 
     for name, defaults, expected in OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES:
         failures = []
-        check_librechat_gateway_key_models_default(defaults, failures, OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE)
+        check_librechat_gateway_key_models_default(
+        defaults, failures, OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE, images_required=False)
         problems.extend(_verdict(name, failures, expected))
 
     for name, document, expected in NETWORK_MEMBER_CASES:
@@ -5719,7 +5762,8 @@ def main():
     check_agent_additional_models_default(defaults, failures)
     check_agent_auto_mode_model_default(defaults, failures)
     check_librechat_gateway_key_models_default(defaults, failures)
-    check_librechat_gateway_key_models_default(defaults, failures, OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE)
+    check_librechat_gateway_key_models_default(
+        defaults, failures, OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE, images_required=False)
     try:
         every_entry = yaml.safe_load(render_litellm_config(frozenset(LITELLM_PROVIDERS))).get("model_list") or []
     except Exception as error:  # noqa: BLE001 - the message is the whole point

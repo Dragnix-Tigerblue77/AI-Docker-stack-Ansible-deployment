@@ -586,6 +586,22 @@ Code agent. It is set only where the provider's honouring is verified and a high
 per request (the Gemini entries Artificial Analysis measures), and an entry per level a router keeps is named
 `<entry>-<level>`, the unsuffixed name carrying the level `Auto-Pro` keeps.
 
+**Every router is ranked on one figure, from sources taken by priority and never averaged.** The `ranked_by` section of
+`.github/LiteLLM_router_contracts.yaml` says, per router, the figure that ranks it and its sources in order: the
+intelligence index (Artificial Analysis, then Epoch AI's capabilities index, then LMArena's text leaderboard) for the chat
+routers, the code position (Epoch AI, then estimated from the index) for the code ones, the word error rate and the Elo of
+Artificial Analysis's speech endpoints for `Auto-STT` and `Auto-TTS`, the Elo of its text-to-image endpoint and then LMArena's text-to-image rating for `Auto-Image`, and none for the routers no public source ranks,
+which keep their placements. The first source that measures a member at the level it is called at gives its figure as it
+is; the next is converted to the first one's scale by a monotone calibration fitted on the entries that have both, and said
+"estimé" wherever it is shown. LMArena's figures are CC BY 4.0, so every place that shows one (`docs/CATALOG.md`, the
+reasons of `docs/ROUTING.md`) attributes them to LMArena. The daily run looks again for a link for every entry that has none,
+in every router, and writes the certain ones into the contracts in the pull request of the sheet corrections (a name that
+matches only one model at the level of the entry, and for a dated `no_record` the record of Artificial Analysis of the level the
+entry sets); a doubtful match is put up for a decision, one comment per candidate on that pull request, which a thumbs up
+(written like a sure link) or down (a `not_<kind>_<name>` line under the entry, so that it is not proposed again) settles by
+the same machinery and the same `DECIDERS` as a model to verify, and a `no_record` that says why no record can describe an
+entry is never touched. A source is read by the `read` job alone and is untrusted data.
+
 **`docs/CATALOG.md` is generated, after the order: a change to a figure, to the contracts or to a placement runs
 `python3 .github/scripts/generate_cascade_order.py` first, which rewrites the cascades, so a change to `templates/LiteLLM_config.yaml.j2`, to
 `.github/LiteLLM_router_contracts.yaml`, to `.github/LiteLLM_free_quotas.yaml` or to `docs/catalog_scores.json` regenerates it in the same commit**
@@ -604,7 +620,7 @@ count, rank or list of names joined on one line, which keeps a deletion's diff s
 are in `docs/ROUTING.md`, linked from the catalogue and never copied, and `--check` holds the heading it links to.
 
 **A router is published under one name, the one a client types: `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`,
-`Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`, `Auto-Rerank`.** It is the key of
+`Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`, `Auto-Rerank`, `Auto-Image`.** It is the key of
 its cascade and of its alias in `templates/LiteLLM_config.yaml.j2`, in the agent's defaults, in `docs/ROUTING.md`'s headings and in LibreChat's
 list, and no second name stands beside it: two names for one router are two cascades to keep level, and a
 client choosing between them chooses by luck. The short ids (`pro`, `flash`...) stay the vocabulary of the
@@ -621,10 +637,11 @@ sense only when LiteLLM's router really falls back for that call type (read its 
 `single_attempt` make one attempt with no fallback, as moderation and a realtime session do), when the members answer
 in the same shape so that one can stand in for another, and when two or more can be called. A kind for which none
 makes sense is written in `LITELLM_KINDS_WITHOUT_ROUTER` with its reason, which silences the notice and is read when
-the reason changes: embeddings (a vector space ties a collection to its model), image generation (community
-fine-tunes that are no stand-ins), moderation and realtime (no fallback in LiteLLM). Rerankers have a router,
-`Auto-Rerank`: a call is answered whole by one model and what a caller uses is the order, so only a caller that
-compares scores across calls names its model.
+the reason changes: embeddings (a vector space ties a collection to its model), moderation and realtime (no fallback in
+LiteLLM). Rerankers have a router, `Auto-Rerank`: a call is answered whole by one model and what a caller uses is the
+order, so only a caller that compares scores across calls names its model. Image generation has one too, `Auto-Image`,
+since a fallback is another picture of the same prompt, which is all a caller asks; it is ranked by `ranked_by`, on the
+text-to-image arenas, and the members no arena measures stand behind those they do.
 
 **`Auto` is the one name that is no router of that kind.** It is a model_list entry in the `LLM` group and in `Public-Data-Only`, since the routers it picks mix both data
 groups, built on
@@ -665,6 +682,13 @@ reserve, never as a free tier: the registry row says what the deposit buys, whet
 whether that is worth its price. Whether a provider cuts a key one day is not anticipated, and a lane reserved for
 sensitive data is refused: nearly everything the gateway handles carries a name or two. The registry in
 `docs/PROVIDERS.md` says which provider was read, what it offers and why it is in or out.
+
+**Every client of the stack is wired, through the gateway, to every kind of model the gateway serves that the client can
+use, without asking.** LibreChat, Open WebUI and the Claude Code agent each reach the gateway, and a kind of model the
+gateway serves (images, speech, transcription, reranking, extraction...) that a client has a setting for is wired to the
+gateway's router of that kind, or to the entry that serves it, in the same change that adds the kind. What a client
+cannot use is listed with the reason where the change lands, so that a later client or a later version of one is wired
+when it can. The maintainer set it on 2026-12-02.
 
 **A free tier that covers a whole account is recorded once per provider, and a new model of it is free unless the
 provider names it as excluded.** Cloudflare's pricing page states one allocation of Neurons for the whole account and
@@ -875,6 +899,8 @@ python3 .github/scripts/check_sign_off.py --selftest
 python3 .github/scripts/check_sign_off.py origin/main HEAD  # a pull request's range: exits 1 until the branch holds a commit
 python3 .github/scripts/check_required_checks.py --selftest
 python3 .github/scripts/check_required_checks.py
+python3 .github/scripts/check_workflow_installs.py --selftest
+python3 .github/scripts/check_workflow_installs.py
 python3 .github/scripts/check_drift_publish_guard.py --selftest
 python3 .github/scripts/check_drift_publish_guard.py
 python3 .github/scripts/check_auto_merge_gate.py --selftest   # needs node on the PATH
@@ -960,8 +986,8 @@ merges them, but only a deletion diff that adds no line to `templates/LiteLLM_co
 takes nothing out of `docs/ROUTING.md` and the router contracts but the rows of the entries it deletes,
 and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
-diff that only puts lines into the template, at most five whole entries each copied from an entry of the same
-provider that the file already holds, their cascade slots at the tail of a cascade, and the matching rows of
+diff that only puts lines into the template, at most five active whole entries, the commented-out ones not counted, each copied from an entry of the same
+provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
 `docs/ROUTING.md` and of the compose check, and leaves nothing for a person to read, each beside
 the catalogue and the figures file rewritten by any lines (the workflow's header lists the conditions),
 `sign-off` among the checks. The pull request of the additions to verify is a draft and stays a person's. Those pull requests are opened with a GitHub App's
@@ -1093,7 +1119,16 @@ the role.
    whole entry, a cascade slot of one deleted in the same diff, a comment or a blank line, a head
    that contains all of `main`, and every check the ruleset names, `sign-off` included. Loosen any of
    them and a compromised `read` job gets more of the file deleted: counting lines alone would let it
-   delete settings. The sheet-correction pull request is merged under the same frame, with other
+   delete settings. The links the daily relinking writes ride in the sheet-correction pull request and merge under a "links
+   guard" of the same frame (read in the two whole files of the router contracts: every line of `main` stays, in its order, and
+   each line added is one the writer gives, where it gives it: a link under a row of `models:` that does not say why no record
+   describes it, a record's three lines in place of a dated `no_record` line, a thumbs down's `not_<kind>_<name>` line, a four- or
+   five-line row for an entry of the template, a line of `speech:`; at most `SHEETS_MAX_LINKS`). A pull request that carries
+   only such links, the template unchanged, merges the same way: the gate reads the template on both sides as one text and
+   asks both generated files rewritten. Like a figure, a link decides which record describes an entry, so one merged
+   unread may reorder a cascade, heads included, and never adds, removes or changes an entry: the maintainer accepted
+   that on 2026-12-02 too, with the risk of the figures. The
+   sheet-correction pull request is merged under the same frame, with other
    lines to read: the two whole template files, on `main` and on its head, equal but for the value of at most
    ten sheet lines, each in the `model_info` of an entry, with the same key, indentation and comment
    (the patch alone shows too few lines to tell which entry a line is in). The function that asks it
@@ -1101,14 +1136,16 @@ the role.
    repository, and `check_drift_publish_guard.py` refuses two copies that differ. `check_auto_merge_gate.py`
    plays the step against made-up pull requests and breaks its script a guard at a time, so a guard
    that stops guarding fails CI instead of going unseen. The ready additions merge themselves too, and that
-   is a risk taken knowingly: an addition routes traffic to one more model nobody has read. What bounds it is
+   is a risk taken knowingly: an addition routes traffic to one more model nobody has read. Its figures may rank
+   it at the head of a router, the former head becoming the second and nothing removed: the maintainer accepted
+   that on 2026-12-02 rather than read every new head. What bounds it is
    the "additions guard" of the gate, read in the two whole template files and never in the body the workflow
    wrote: the head, put back in main's order with each new slot at the tail of its cascade and each new row at the end
    of its table (the order guard does that first, since the rules write the order and the number of a row of an addition
    as they do for every pull request, and it blanks the cells they write in a new row), is main with lines put in and
    none changed or moved, and none removed but the block of an
    entry the run itself wrote as uncallable, when the head writes the active entry of the same name and model in
-   its place (a re-activation, counted as an entry, whose line counts GitHub's must bear out); at most five entries, each a
+   its place (a re-activation, counted as an active entry, whose line counts GitHub's must bear out); at most five active entries, each a
    block the builder writes line for line, copied from the entry it follows (its prefix, `api_base`, key or
    credential, headers and data group are that entry's, so no new provider, address or credential can come in,
    and its type group is the one its mode gives), an active one under the free-tier comment and a
@@ -1117,9 +1154,10 @@ the role.
    template already uses, naming one of the new active entries once; and the rows of the routing document and of
    the compose check's table of unpublished windows, each naming such a slot and saying only what the builder
    says. A model that costs money is a commented-out entry in no cascade, so it routes nothing. A model of a
-   provider the file does not know, a changed line, a sixth entry, a member of the base written into another cascade
+   provider the file does not know, a changed line, a sixth active entry, a member of the base written into another cascade
    or a base member lost or moved under other conditions is a person's to merge. The gate carries its own tables of labels, cells and modes, which
-   `check_drift_publish_guard.py` holds to the builder's.
+   `check_drift_publish_guard.py` holds to the builder's. Commented-out entries route nothing, so the maintainer lifted
+the cap on them on 2026-12-02; active ones keep it, since only an active entry can route what a compromised `read` job writes.
 
    A model of the pull request to verify is settled by a reaction to its comment, never by a session, and the same frame
    holds it: the workflow posts one comment per model, the gate, which holds no key, reads a thumbs up or down of the

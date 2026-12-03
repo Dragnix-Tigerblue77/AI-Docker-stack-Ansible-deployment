@@ -20,6 +20,13 @@
 # since a deletion leaves it: the plain run prints a notice and the summary lists it as a stale row, to be removed by
 # a person, and the generator ignores a placement of an entry the template lost.
 #
+# The figure that ranks each router and its sources, by priority, are the "ranked_by" below, and the same rules hold for every
+# router: the sources are never averaged, the first one that measures a member at the level it is called at gives its figure as it
+# is, and the next one is converted to its scale and flagged estimated. A mapping's "lmarena" names the display name of the model of
+# LMArena's text leaderboard (level included) that an entry is; the "speech" table links the entries of the speech routers to the
+# models of Artificial Analysis's speech endpoints. The daily run links by itself the entries it finds one for, by a name that
+# matches only one model at the level of the entry, and writes the link here in the pull request of the sheet corrections.
+#
 # A router is named in this file, in the "head" table and in the script by its short id ("pro", "flash",
 # "flash-lite", "code", "claude-code", "fiction", "paid"). The template publishes it under the name a client types, "Auto-Pro",
 # "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Claude-Code", "Auto-Fiction" and "Auto-Paid", and the script reads one for the other.
@@ -375,7 +382,7 @@ routers:
 #   last: true       the member closes the cascade, behind the last resort tier, in the order the items list them.
 # A placed member is left out of the ranking: its figures are not read, so a placement is how a member no source ranks
 # gets its place (a virtual route, a model of a router with no leaderboard), and how the maintainer puts any member where
-# he wants it. A router with no contract above (transcription, speech, decision, extraction, reranking) is placed by
+# he wants it. A router with no contract above (decision, extraction, reranking) is placed by
 # placements alone, and every member of it has one. A placement that cannot hold (a rank another placement takes, an
 # "after" that a rank separates, an entry that is not in the cascade, a cycle) is a refusal that names it, and the
 # script never moves a placement to make room. A member that no figure places and that has no placement goes to the
@@ -387,6 +394,112 @@ routers:
 # The entries below say "placed by hand before the order was computed; to revisit" when the order the template had on
 # 2026-12-01 is the only thing that places them: nothing here says it is right, only that it is what was served, and a
 # placement is deleted the day a rule or a figure should place the member instead.
+# The figure that ranks each router, and the sources that give it, by priority. The rules are the same for every router, and
+# written once here: the sources are NEVER averaged. The first source that measures a member at the level it is called at gives its
+# figure as it is; where none does, the next source gives the member's place, converted to the first source's scale by a
+# monotone calibration fitted on the entries that have both, and the figure is flagged "estimé" wherever it is shown. A member
+# no source measures goes to the tail of the free members, and a placement below always comes before the computation.
+#   "intelligence": the intelligence index of Artificial Analysis at the level the entry is called at; then the capabilities
+#     index of Epoch AI (CC BY 4.0), converted by "fallback_index"; then the rating of LMArena's text leaderboard, category
+#     "overall" (CC BY 4.0, attribution to LMArena), converted by a line fitted on the entries of the figures file that have an
+#     index and a rating. A rating is read for the model a mapping's "lmarena" names, level included: a display name that carries
+#     a level, "(High)" for one, is the entry's only at that level, and a name with no level is the provider's default.
+#   "code_position": the position on Epoch AI's code benchmarks; then the one estimated from the intelligence index.
+#   "aa_wer_index": the word error rate of Artificial Analysis's speech-to-text endpoint, the lowest first; "aa_elo": the Elo of
+#     its text-to-speech endpoint, the highest first. The "speech" table below links each entry to the model the endpoint names.
+#   "aa_image_elo": the Elo of Artificial Analysis's text-to-image arena (its free endpoint /api/v2/media/text-to-image/models/free),
+#     the highest first; then the rating of LMArena's text-to-image leaderboard (CC BY 4.0, attribution to LMArena), category
+#     "overall", converted by a line fitted on the members that have both and flagged "estimé". An image member's "speech" link
+#     (kind "image") names its record at Artificial Analysis by "id" and, where LMArena has it, its leaderboard name by "lmarena".
+#   "none": no public source ranks the router, which is placed by the placements below until one exists.
+ranked_by:
+  pro:
+    figure: intelligence
+    sources: [artificial_analysis, epoch_eci, lmarena]
+    reason: "A reasoning router is ranked on general capability, which the intelligence index measures at the level of each entry; the capabilities index and the arena rating cover models the index does not."
+  flash:
+    figure: intelligence
+    sources: [artificial_analysis, epoch_eci, lmarena]
+    reason: "Same figure as pro: the router differs by its floor and its time, not by what ranks it."
+  flash-lite:
+    figure: intelligence
+    sources: [artificial_analysis, epoch_eci, lmarena]
+    reason: "The router is ordered by what a member is worth for the time it takes, which needs the index at the level called and a time; an estimate has no time, so the other sources only keep a member off the unmeasured tail where a time is known."
+  code:
+    figure: code_position
+    sources: [epoch_code, estimated_from_index]
+    reason: "Epoch AI's code benchmarks measure what the router is for; a member with none is placed by the position its index would give."
+  claude-code:
+    figure: code_position
+    sources: [epoch_code, estimated_from_index]
+    reason: "Ranked as code, among the members that take tool calls."
+  fiction:
+    figure: intelligence
+    sources: [artificial_analysis, epoch_eci, lmarena]
+    reason: "The router holds the models of one provider that no source measures yet; the figure is read for the day one does."
+  paid:
+    figure: intelligence
+    sources: [artificial_analysis, epoch_eci, lmarena]
+    reason: "The credit's models are ranked by the figure that covers all of them, and the capabilities index is the one that does."
+  stt:
+    figure: aa_wer_index
+    sources: [artificial_analysis_speech]
+    reason: "Artificial Analysis publishes a word error rate for speech-to-text models, and it is the only public measure of transcription read here."
+  tts:
+    figure: aa_elo
+    sources: [artificial_analysis_speech]
+    reason: "Artificial Analysis publishes an Elo for text-to-speech models, from votes on pairs of answers."
+  decision:
+    figure: none
+    sources: []
+    reason: "No public source ranks typed decisions."
+  extraction:
+    figure: none
+    sources: []
+    reason: "No public source ranks typed extraction."
+  rerank:
+    figure: none
+    sources: []
+    reason: "No public source ranks the rerankers the gateway can call and whose tokens are free: the score tables of the benchmarks read give no overall score and none for Voyage's models."
+  image:
+    figure: aa_image_elo
+    sources: [artificial_analysis_image, lmarena_image]
+    reason: "Artificial Analysis publishes an Elo for text-to-image models, from votes on pairs of pictures, and LMArena's text-to-image leaderboard publishes another on a scale of its own: the first measures a member where it can, and the second's rating, converted to the first one's scale by a monotone line fitted on the members that have both and said estimated, places the members only it measures. The models that edit a source image are not members."
+
+# The entries of the speech routers, linked to the model of Artificial Analysis's speech endpoints they are: its slug or name as
+# the endpoint gives it, and the endpoint's kind ("stt" or "tts"). An entry with no link has no figure and keeps its place by the
+# placements below, or goes to the tail. The daily run links the entries it finds one for, by a name that matches only one model.
+speech:
+  # This section holds the media links, of speech and of image entries (the kind says which), and keeps its first name.
+  # The image entries below were linked on 2026-12-02 by the names of Artificial Analysis's and LMArena's public leaderboards, matched
+  # to the entries by name and unverified: the daily run with the key reads the endpoint and says what it finds.
+  mai-image-2-7-vercel: {id: "MAI-Image-2.7", kind: image, lmarena: "MAI-Image-2.7"}
+  mai-image-2-6-vercel: {id: "MAI-Image-2.6", kind: image, lmarena: "MAI-Image-2.6"}
+  mai-image-2-7-flash-vercel: {id: "MAI-Image-2.7-Flash", kind: image}
+  mai-image-2-6-flash-vercel: {id: "MAI-Image-2.6-Flash", kind: image}
+  seedream-5-0-pro-vercel: {id: "Seedream 5.0 Pro", kind: image, lmarena: "Seedream 5.0 Pro"}
+  seedream-4-5-vercel: {id: "Seedream 4.5", kind: image, lmarena: "Seedream 4.5"}
+  seedream-5-0-lite-vercel: {id: "Seedream 5.0 Lite", kind: image, lmarena: "Seedream 5.0 Lite"}
+  seedream-4-0-vercel: {id: "Seedream 4.0", kind: image, lmarena: "Seedream 4.0 (fal)"}
+  flux-2-flex-vercel: {id: "FLUX.2 [flex]", kind: image, lmarena: "FLUX.2 [flex]"}
+  flux-2-max-vercel: {id: "FLUX.2 [max]", kind: image, lmarena: "FLUX.2 [max]"}
+  flux-2-pro-vercel: {id: "FLUX.2 [pro]", kind: image, lmarena: "FLUX.2 [pro]"}
+  flux-2-klein-9b-vercel: {id: "FLUX.2 [klein] 9B", kind: image, lmarena: "FLUX.2 [klein] 9B"}
+  flux-2-klein-4b-vercel: {id: "FLUX.2 [klein] 4B", kind: image, lmarena: "FLUX.2 [klein] 4B"}
+  flux-kontext-max-vercel: {id: "FLUX.1 Kontext [max]", kind: image, lmarena: "FLUX.1 Kontext [max]"}
+  flux-kontext-pro-vercel: {id: "FLUX.1 Kontext [pro]", kind: image, lmarena: "FLUX.1 Kontext [pro]"}
+  flux-pro-1-1-vercel: {id: "FLUX1.1 [pro]", kind: image, lmarena: "FLUX1.1 [pro]"}
+  flux-pro-1-1-ultra-vercel: {id: "FLUX1.1 [pro] Ultra", kind: image}
+  recraft-v4-1-utility-vercel: {id: "Recraft V4.1 Utility", kind: image}
+  recraft-v4-1-flash-vercel: {id: "Recraft V4.1 Flash", kind: image, lmarena: "Recraft V4.1 Flash"}
+  recraft-v4-1-flash-v2-vercel: {id: "Recraft V4.1 Flash V2", kind: image, lmarena: "Recraft V4.1 Flash V2"}
+  recraft-v4-vercel: {id: "Recraft V4", kind: image, lmarena: "Recraft V4"}
+  recraft-v3-vercel: {id: "Recraft V3", kind: image, lmarena: "Recraft V3"}
+  grok-imagine-image-vercel: {id: "grok-imagine-image", kind: image, lmarena: "Grok Imagine Image"}
+  omniroute-aihorde-krea2-turbo-fp8: {id: "Krea 2 Medium Turbo", kind: image, lmarena: "Krea 2 Turbo"}
+  omniroute-aihorde-z-image-turbo: {id: "Z-Image Turbo", kind: image, lmarena: "Z-Image-Turbo"}
+  omniroute-aihorde-flux-1-schnell-fp8-compact: {id: "FLUX.1 [schnell]", kind: image}
+
 placements:
   pro:
     - entry: gemini-3-7-flash
@@ -409,35 +522,10 @@ placements:
       reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."
       source: "The note of its mapping below, and the comment of the template that placed it, 2026-11-24"
   stt:
-    - entry: whisper-large-v3-groq
-      rank: 1
-      reason: "Placed by hand before the order was computed; to revisit. The order of the template's own comment: Groq's Whisper first, then its turbo model, which has a quota and a rate of its own, then Gemini's free transcription, behind Groq because of what its free tier does with the audio."
-      source: "The comment above the cascade of Auto-STT in the template, 2026-12-01"
-    - entry: whisper-large-v3-turbo-groq
-      rank: 2
-      reason: "Placed by hand before the order was computed; to revisit. The second Groq model, with a quota and a rate of its own."
-      source: "The comment above the cascade of Auto-STT in the template, 2026-12-01"
     - entry: gemini-3-5-transcribe
       rank: 3
-      reason: "Placed by hand before the order was computed; to revisit. Free, so ahead of any paid model, and behind Groq because of what Google's free tier does with the audio."
+      reason: "Free, so ahead of any paid model, and behind Groq's Whisper models because of what Google's free tier does with the audio, whatever its word error rate."
       source: "The comment above the cascade of Auto-STT in the template, 2026-12-01"
-  tts:
-    - entry: gemini-3-8-flash-tts
-      rank: 1
-      reason: "Placed by hand before the order was computed; to revisit. The fuller model comes first: no ranking of speech models is read."
-      source: "The comment above the cascade of Auto-TTS in the template, 2026-12-01"
-    - entry: gemini-3-8-flash-lite-tts
-      rank: 2
-      reason: "Placed by hand before the order was computed; to revisit. The lite model, a model of its own with a quota of its own if Google counts it per model."
-      source: "The comment above the cascade of Auto-TTS in the template, 2026-12-01"
-    - entry: gemini-2-5-flash-preview-tts
-      rank: 3
-      reason: "Placed by hand before the order was computed; to revisit. No ranking of speech models is read."
-      source: "The template, 2026-12-01"
-    - entry: gemini-3-1-flash-tts-preview
-      rank: 4
-      reason: "Placed by hand before the order was computed; to revisit. No ranking of speech models is read."
-      source: "The template, 2026-12-01"
   decision:
     - entry: clef-cloudflare
       rank: 1
@@ -505,6 +593,7 @@ placements:
 # the highest level the model could be called at by default.
 models:
   gemini-4-hydrogen:
+    lmarena: "Gemini 4 Hydrogen (High)"
     slug: gemini-4-hydrogen
     level: high
     level_source: "static reasoning_effort high in the template, a stopgap below the highest level ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives the model, because the gateway's LiteLLM refuses xhigh on a gemini/ model; LiteLLM sends it to Google as the thinking level (its source, read 2026-11-24)"
@@ -523,6 +612,7 @@ models:
     epoch:
       cursorbench_external: [gemini-4-hydrogen_low]
   gemini-3-8-flash:
+    lmarena: "Gemini 3.8 Flash (High)"
     slug: gemini-3-8-flash-medium
     level: high
     level_source: "static reasoning_effort high in the template, the highest level ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives the model, which LiteLLM sends to Google as the thinking level (its source, read 2026-11-24)"
@@ -550,6 +640,7 @@ models:
       deepswe_external: [gemini-3.7-flash_high, gemini-3.7-flash_low, gemini-3.7-flash_medium]
       ale_bench_external: [gemini-3.7-flash_high]
   gemini-3-6-flash:
+    lmarena: "Gemini 3.6 Flash (High)"
     slug: gemini-3-6-flash
     level: high
     level_source: "static reasoning_effort high in the template, the highest level ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives the model, whose default is medium"
@@ -631,6 +722,7 @@ models:
       ale_bench_external: [gemma-4-26b-a4b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gpt-oss-120b-groq:
+    lmarena: "gpt-oss-120b"
     slug: gpt-oss-120b
     level: medium
     level_source: "console.groq.com/docs/api-reference, read 2026-11-21: reasoning_effort 'medium' is the default of openai/gpt-oss-120b"
@@ -642,6 +734,7 @@ models:
       ale_bench_external: [gpt-oss-120b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gpt-oss-20b-groq:
+    lmarena: "gpt-oss-20b"
     slug: gpt-oss-20b
     level: medium
     level_source: "console.groq.com/docs/api-reference, read 2026-11-21: reasoning_effort 'medium' is the default of openai/gpt-oss-20b"
@@ -653,6 +746,7 @@ models:
       ale_bench_external: [gpt-oss-20b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   qwen3-8-27b-groq:
+    lmarena: "Qwen3.8-27B"
     slug: qwen3-8-27b-non-reasoning
     level: non-reasoning
     level_source: "console.groq.com/docs/api-reference, read 2026-11-21: the default reasoning_effort of qwen/qwen3.8-27b is none"
@@ -769,10 +863,12 @@ models:
     epoch:
       ale_bench_external: [deepseek-v4.1-flash-1017_max, deepseek-v4.1-flash_max]
   qwen3-5-397b-ovh:
+    lmarena: "Qwen3.5-397B-A17B"
     no_record: "No Artificial Analysis record was matched to Qwen3.5-397B-A17B on 2026-11-22"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   gpt-oss-120b-ovh:
+    lmarena: "gpt-oss-120b"
     slug: gpt-oss-120b
     level: unknown
     level_source: "unknown: the OVHcloud AI Endpoints catalogue card of gpt-oss-120b, read 2026-11-22, gives no default reasoning level"
@@ -784,6 +880,7 @@ models:
       ale_bench_external: [gpt-oss-120b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   qwen3-8-27b-cloudflare:
+    lmarena: "Qwen3.8-27B"
     slug: qwen3-8-27b
     level: xhigh
     level_source: "its model page on developers.cloudflare.com, read 2026-11-22: reasoning low, medium or xhigh, xhigh by default, and the template sets none"
@@ -791,6 +888,7 @@ models:
     tools: {support: "yes", source: "its model page on developers.cloudflare.com, read 2026-11-22: function calling"}
     epoch: unknown
   qwen3-8-27b-ovh:
+    lmarena: "Qwen3.8-27B"
     no_record: "No Artificial Analysis record was matched to Qwen3.8-27B at the level the endpoint calls it at on 2026-11-22"
     eci: "Qwen 3.8 27B"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
@@ -811,6 +909,7 @@ models:
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   gpt-oss-20b-ovh:
+    lmarena: "gpt-oss-20b"
     slug: gpt-oss-20b
     level: unknown
     level_source: "unknown: the OVHcloud AI Endpoints catalogue card of gpt-oss-20b, read 2026-11-22, gives no default reasoning level"
@@ -822,6 +921,7 @@ models:
       ale_bench_external: [gpt-oss-20b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemma-4-26b-ovh:
+    lmarena: "Gemma 4 26B A4B"
     slug: gemma-4-26b-a4b
     level: unknown
     level_source: "unknown: the OVHcloud AI Endpoints catalogue card of gemma-4-26b-a4b, read 2026-11-22, gives no default reasoning level"
@@ -847,6 +947,7 @@ models:
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   gpt-oss-120b-cloudflare:
+    lmarena: "gpt-oss-120b"
     slug: gpt-oss-120b
     level: medium
     level_source: "developers.cloudflare.com/workers-ai/models/gpt-oss-120b/, read 2026-11-22: reasoning 'medium' is the default"
@@ -858,6 +959,7 @@ models:
       ale_bench_external: [gpt-oss-120b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gpt-oss-20b-cloudflare:
+    lmarena: "gpt-oss-20b"
     slug: gpt-oss-20b
     level: medium
     level_source: "developers.cloudflare.com/workers-ai/models/gpt-oss-20b/, read 2026-11-22: reasoning 'medium' is the default"
@@ -886,6 +988,7 @@ models:
     tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
     epoch: unknown
   llama-4-scout-17b-16e-instruct-cloudflare:
+    lmarena: "Llama 4 Scout 17B 16E Instruct"
     slug: llama-4-scout
     level: n/a
     level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
@@ -913,6 +1016,7 @@ models:
     tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
     epoch: unknown
   glm-4-7-flash-cloudflare:
+    lmarena: "GLM-4.7-Flash"
     slug: glm-4-7-flash
     level: unknown
     level_source: "unknown: developers.cloudflare.com/workers-ai/models/glm-4.7-flash/, read 2026-11-22, says reasoning is supported and gives no level"
@@ -920,6 +1024,7 @@ models:
     tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
     epoch: unknown
   glm-4-7-flash-zai:
+    lmarena: "GLM-4.7-Flash"
     slug: glm-4-7-flash
     level: unknown
     level_source: "unknown: LiteLLM's model map says the model reasons (read 2026-11-22), and no page read gives the level it is called at by default"
@@ -1010,6 +1115,7 @@ models:
     tools: {support: "yes", source: "the model card of Nemotron 3.5 Bolt E4B on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
     epoch: unknown
   glm-5-3-flash-nvidia:
+    lmarena: "GLM-5.3-Flash"
     slug: glm-5-3-flash
     level: max
     level_source: "the model card of GLM-5.3-Flash on the NVIDIA API Catalog, read 2026-11-22: reasoning_effort accepts low, high or max and defaults to max"
@@ -1027,6 +1133,7 @@ models:
     tools: {support: "yes", source: "the model card of MiniMax-M3.1-Flash on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
     epoch: unknown
   step-5-preview-nvidia:
+    lmarena: "Step 5 Preview"
     slug: step-5
     level: unknown
     level_source: "unknown: the model card of Step 5 Preview on the NVIDIA API Catalog, read 2026-11-22, says its reported results use the High reasoning setting and gives no default"
@@ -1038,22 +1145,21 @@ models:
     tools: {support: "yes", source: "the model card of Laguna XS 2.1 on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
     epoch: unknown
   gemma-3-12b-nvidia:
+    lmarena: "Gemma 3 12B IT"
     slug: gemma-3-12b
     level: n/a
     level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
     tools: {support: "unknown", source: "no model card of Gemma 3 12B was found on the NVIDIA API Catalog (the address its pattern gives returned a page without one, read 2026-11-22), so nothing declares it"}
     epoch: unknown
   gemma-3-4b-nvidia:
+    lmarena: "Gemma 3 4B IT"
     slug: gemma-3-4b
     level: n/a
     level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
     tools: {support: "unknown", source: "no model card of Gemma 3 4B was found on the NVIDIA API Catalog (the address its pattern gives returned a page without one, read 2026-11-22), so nothing declares it"}
     epoch: unknown
-  hy4-flash-cent-ai:
-    no_record: "Artificial Analysis lists no Hy4 Flash on 2026-11-21: its one Tencent record, Tencent Hy4, is another model, and the capabilities index and the code benchmarks of Epoch AI hold none either"
-    tools: {support: "unknown", source: "nothing read declares it: the pages of Cent AI read on 2026-11-22 give no capability data for the model"}
-    epoch: unknown
   qwen3-8-27b-axforge:
+    lmarena: "Qwen3.8-27B"
     slug: qwen3-8-27b
     level: unknown
     level_source: "unknown: the model card of Qwen3.8 27B on axforge.ai, read 2026-11-24, says the model thinks by default and reasoning_effort takes medium or low, and nothing read says what AxForge sets; the record kept is the one of the highest level Artificial Analysis publishes"
@@ -1069,6 +1175,7 @@ models:
     tools: {support: "yes", source: "api.axforge.ai/v1/public/models, read 2026-11-24: \"tools\": true for this model, declared by the provider and not tried here"}
     epoch: unknown
   glm-5-3-flash-axforge:
+    lmarena: "GLM-5.3-Flash"
     slug: glm-5-3-flash
     level: unknown
     level_source: "unknown: the model card of GLM-5.3-Flash, read 2026-11-24, says reasoning_effort defaults to max, and AxForge's own page on the model, which tells how to set the effort, was not read for a default it sets"
@@ -1079,6 +1186,7 @@ models:
       deepswe_external: [glm-5.3-flash_max]
       ale_bench_external: [glm-5.3-flash_high]
   mimo-v2-6-flash-axforge:
+    lmarena: "MiMo-V2.6-Flash"
     slug: mimo-v2-6-flash
     level: unknown
     level_source: "unknown: nothing read on axforge.ai states a reasoning level for MiMo-V2.6-Flash (read 2026-11-24)"
@@ -1423,6 +1531,7 @@ models:
     epoch:
       ale_bench_external: [Muse-Spark-Open-816B-A42B_xhigh]
   inkling-2-small-vercel:
+    lmarena: "Inkling 2 Small"
     slug: inkling-2-small
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, minimal, low, medium, high, xhigh and max and gives no default"
@@ -1430,6 +1539,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   mimo-v2-6-flash-vercel:
+    lmarena: "MiMo-V2.6-Flash"
     slug: mimo-v2-6-flash
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, minimal, low, medium and high and gives no default"
@@ -1446,6 +1556,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   inkling-vercel:
+    lmarena: "Inkling"
     slug: inkling
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, minimal, low, medium, high, xhigh and max and gives no default"
@@ -1456,6 +1567,7 @@ models:
       ale_bench_external: [Inkling]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gpt-5-2-vercel:
+    lmarena: "GPT-5.2"
     slug: gpt-5-2
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, low, medium, high and xhigh and gives no default"
@@ -1506,6 +1618,7 @@ models:
     epoch:
       ale_bench_external: [o4-mini-2025-04-16_high]
   qwen3-6-plus-vercel:
+    lmarena: "Qwen3.6-Plus"
     slug: qwen3-6-plus
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, minimal, low, medium, high, xhigh and max and gives no default"
@@ -1575,6 +1688,7 @@ models:
       terminalbench_external: [Kimi-K2-Instruct]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   glm-4-7-vercel:
+    lmarena: "GLM-4.7"
     slug: glm-4-7
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, low, medium and high and gives no default"
@@ -1605,6 +1719,7 @@ models:
       ale_bench_external: [gemini-2.5-flash]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gpt-oss-120b-vercel:
+    lmarena: "gpt-oss-120b"
     slug: gpt-oss-120b
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
@@ -1616,6 +1731,7 @@ models:
       ale_bench_external: [gpt-oss-120b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gpt-oss-20b-vercel:
+    lmarena: "gpt-oss-20b"
     slug: gpt-oss-20b
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
@@ -1697,6 +1813,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   qwen-3-32b-vercel:
+    lmarena: "Qwen3-32B"
     no_record: "No Artificial Analysis record was matched to alibaba/qwen-3-32b on 2026-11-24"
     eci: "Qwen3-32B"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
@@ -1712,6 +1829,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   qwen3-next-80b-a3b-instruct-vercel:
+    lmarena: "Qwen3-Next-80B-A3B-Instruct"
     slug: qwen3-next-80b-a3b-instruct
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
@@ -1877,6 +1995,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   mistral-large-3-vercel:
+    lmarena: "Mistral Large 3"
     slug: mistral-large-3
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
@@ -2104,18 +2223,21 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   glm-4-5-air-vercel:
+    lmarena: "GLM-4.5-Air"
     slug: glm-4-5-air
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists a reasoning toggle and no default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   glm-4-5v-vercel:
+    lmarena: "GLM-4.5V"
     slug: glm-4-5v
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists a reasoning toggle and no default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   glm-4-7-flash-vercel:
+    lmarena: "GLM-4.7-Flash"
     slug: glm-4-7-flash
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, low, medium and high and gives no default"
@@ -2175,3 +2297,7 @@ models:
     epoch:
       cursorbench_external: [claude-haiku-5-5_high, claude-haiku-5-5_low, claude-haiku-5-5_max, claude-haiku-5-5_medium, claude-haiku-5-5_xhigh]
       ale_bench_external: [claude-haiku-5-5_high]
+  inkling-2-mini-vercel:
+    no_record: "Linked by the daily relinking on 2026-12-02: no Artificial Analysis record is matched yet"
+    lmarena: "Inkling 2 Mini"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
