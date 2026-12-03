@@ -25,6 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
   - [Décider et extraire : les routeurs `Auto-Decision` et `Auto-Extraction`](#décider-et-extraire--les-routeurs-auto-decision-et-auto-extraction)
   - [Reclasser : le routeur `Auto-Rerank`](#reclasser--le-routeur-auto-rerank)
   - [Générer des images : le routeur `Auto-Image`](#générer-des-images--le-routeur-auto-image)
+  - [Retoucher des images : le routeur `Auto-Image-Edit`](#retoucher-des-images--le-routeur-auto-image-edit)
   - [Les modèles de jeu de rôle : le routeur `Auto-Fiction` et le groupe `Fiction`](#les-modèles-de-jeu-de-rôle--le-routeur-auto-fiction-et-le-groupe-fiction)
   - [Les capacités sans routeur : ce qui a été lu, et pourquoi rien n'est routé](#les-capacités-sans-routeur--ce-qui-a-été-lu-et-pourquoi-rien-nest-routé)
   - [Les modèles d'embeddings, et pourquoi il n'y a ni routeur ni repli pour eux](#les-modèles-dembeddings-et-pourquoi-il-ny-a-ni-routeur-ni-repli-pour-eux)
@@ -278,6 +279,7 @@ Chaque entrée du `model_list` est dans **un groupe d'accès de type**, écrit d
 | `Decisions` | les modèles de décision de Cloudflare, Clef (`evaluation`), qu'atteint le routeur `Auto-Decision` |
 | `Extraction` | les modèles d'extraction de Cloudflare, Clairic (`extraction`), qu'atteint le routeur `Auto-Extraction` |
 | `Images` | les modèles de génération d'image (`image_generation`) : ceux d'AI Horde, de la formule gratuite de Vercel AI Gateway et d'OVHcloud ; qu'atteint le routeur `Auto-Image`, sauf les modèles d'édition, appelés par leur nom |
+| `Image-Edit` | les modèles d'édition d'image (`image_edit`), ceux de la formule gratuite de Vercel AI Gateway qui prennent une image source ; qu'atteint le routeur `Auto-Image-Edit`. Un groupe à part de `Images` : une clé peut recevoir l'édition sans la génération |
 | `Videos`, `Moderation`, `OCR` | les types de modèle pour lesquels la passerelle n'a ni routeur ni client (`video_generation`, `moderation`, `ocr`) : la veille de modèles en écrit une entrée quand le catalogue d'un fournisseur en liste un nouveau, dans aucune cascade, pour qu'une personne la garde ou l'écarte |
 | `Rerank` | les modèles de reclassement (`rerank`), qui rangent des passages selon une question : qu'atteint le routeur `Auto-Rerank` ; les scores de deux modèles ne sont pas sur la même échelle, donc qui les compare d'un appel à l'autre appelle son modèle par son nom |
 | `Private-Data` | les entrées des fournisseurs auxquels on peut envoyer des données privées, quel que soit leur type (verdict par fournisseur plus bas) |
@@ -634,6 +636,18 @@ Le routeur de la génération d'images, pour `POST /v1/images/generations` : on 
 **Comment les membres sont rangés.** Par `ranked_by`, comme les autres routeurs : l'Elo de l'arène text-to-image d'Artificial Analysis d'abord, la note de celle de LMArena ensuite, convertie dans l'échelle de la première et dite estimée, jamais de moyenne ; les membres qu'aucune ne mesure sont en queue. `docs/ROUTING.md` donne la table et la raison de chaque place, `docs/DRIFT.md` la lecture.
 
 **Ce qui n'est pas dedans.** Les modèles d'image de Cloudflare (FLUX, Leonardo) : LiteLLM ne sait pas générer d'images sous `cloudflare/`. Les sept modèles d'AI Horde dont le nom finit par `Inpainting` éditent une image source sous un masque, qu'une demande de génération ne porte pas : ils s'appellent par leur nom.
+
+### Retoucher des images : le routeur `Auto-Image-Edit`
+
+Le routeur de l'édition d'images, pour `POST /v1/images/edits` : on envoie une image et une consigne en texte, sans masque, on reçoit l'image modifiée. Il n'existe qu'avec la clé de Vercel AI Gateway, dont trois modèles de la formule gratuite le tiennent : `bfl/flux-kontext-pro`, `spacexai/grok-imagine-image` et `bfl/flux-kontext-max`. Le premier a répondu `200` avec l'image retouchée à un appel réel le 2026-12-02 ; les deux autres n'ont pas été appelés (le dernier n'est pas dans la liste des modèles à image d'entrée de Vercel, sa fiche dit qu'il édite comme le premier).
+
+**Comment Vercel est appelé.** Le fournisseur `openai/` de LiteLLM poste l'édition en multipart vers `<api_base>/images/edits`, que Vercel documente (`vercel.com/docs/ai-gateway/modalities/image-generation/openai`). Chaque entrée est `openai/<id>` sur `https://ai-gateway.vercel.sh/v1`, avec le crédit `vercel-ai-gateway`, en `model_info.mode: image_edit`. Une entrée n'ayant qu'un mode, chaque modèle a une entrée d'édition à côté de son entrée de génération (`*-edit-vercel`). Le crédit est celui des entrées d'`Auto-Image` et des modèles de texte : le même compteur.
+
+**Le groupe `Image-Edit`.** Il est distinct d'`Images` pour qu'une clé puisse recevoir la retouche sans la génération. LiteLLM contrôle la clé avant chaque repli : une clé qui tient `Auto-Image-Edit` doit donc tenir aussi `Image-Edit`, comme celle d'`Auto-Image` tient `Images`.
+
+**Qui l'appelle.** Open WebUI, par ses réglages d'édition. LibreChat n'a pas de réglage de modèle pour l'édition : ses retouches vont au modèle de génération, `Auto-Image` (voir `docs/LIBRECHAT.md`).
+
+**Comment les membres sont rangés.** Par `ranked_by`, sur l'arène d'édition d'images d'Artificial Analysis, puis celle de LMArena ; `docs/ROUTING.md` donne la table et ce qui n'est pas dedans (les modèles qui demandent un masque, les payants).
 
 ### Les modèles de jeu de rôle : le routeur `Auto-Fiction` et le groupe `Fiction`
 

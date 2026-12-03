@@ -474,7 +474,7 @@ Tête : `mai-image-2-7-vercel` (sans clé de Vercel, `omniroute-aihorde-krea2-tu
 
 **Le crédit de Vercel.** Les 25 entrées de Vercel dépensent le crédit mensuel que partagent les modèles de texte de Vercel (de 0,007 à 0,09 $ l'image) : une fois dépensé, les cascades de texte passent au fournisseur suivant et celle-ci aux membres qui ne demandent pas de clé. `bfl/flux-pro-1.0-fill`, le 26e modèle d'image de la formule gratuite, est laissé de côté : c'est un modèle d'inpainting, qui demande une image source et un masque.
 
-**Les modèles qui éditent une image** (sept modèles d'AI Horde dont le nom finit par `Inpainting`) ne sont pas membres : ils demandent une image source et un masque, qu'une demande de génération ne porte pas. Ils sont appelés par leur nom (section « [Entrées appelées par leur nom](#entrées-appelées-par-leur-nom) »).
+**Les modèles qui éditent une image** (sept modèles d'AI Horde dont le nom finit par `Inpainting`) ne sont pas membres : ils demandent une image source et un masque, qu'une demande de génération ne porte pas. Ils sont appelés par leur nom (section « [Entrées appelées par leur nom](#entrées-appelées-par-leur-nom) »). Les modèles qui éditent à partir d'un texte et d'une image, sans masque, ont leur routeur, `Auto-Image-Edit`, plus bas.
 
 **Ce qui n'est pas dedans.** Les modèles d'image de Cloudflare (FLUX, Leonardo) : LiteLLM ne sait pas générer d'images sous `cloudflare/`. Aucune image n'a été générée par la passerelle depuis la session qui a écrit ceci.
 
@@ -617,6 +617,24 @@ Tête : `mai-image-2-7-vercel` (sans clé de Vercel, `omniroute-aihorde-krea2-tu
 | 135 | `omniroute-aihorde-lawlas-s-yiff-mix` | ![OmniRoute][badge-OmniRoute] (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
 | 136 | `omniroute-aihorde-pony-diffusion-xl` | ![OmniRoute][badge-OmniRoute] (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
 | 137 | `omniroute-aihorde-yiffy` | ![OmniRoute][badge-OmniRoute] (AI Horde) | gratuit, file d'attente anonyme, limite non lue | non mesuré : en queue des gratuits |
+
+### `Auto-Image-Edit`
+
+Tête : `flux-kontext-pro-edit-vercel`. Les modèles d'édition d'image que la passerelle sait appeler et qui sont gratuits, pour `POST /v1/images/edits` : on envoie une image source et une consigne en texte (« mets-lui une écharpe rouge »), sans masque, on reçoit l'image modifiée. Le routeur existe dès que la clé de Vercel AI Gateway est donnée, qui est son seul fournisseur. Le code de LiteLLM replie pour un appel `aimage_edit` (lu le 2026-12-02, version 1.112.0), et une réponse est une image entière d'un seul modèle : un repli est une autre retouche de la même image, ce qu'un appelant demande.
+
+**Les membres.** Une entrée n'a qu'un mode, donc chaque modèle a ici une entrée d'édition (`*-edit-vercel`, `model_info.mode: image_edit`, groupe `Image-Edit`) à côté de son entrée de génération d'`Auto-Image` : une clé peut recevoir l'édition sans la génération. Vercel nomme, dans la documentation de son API de compatibilité OpenAI (`vercel.com/docs/ai-gateway/modalities/image-generation/openai`, lue le 2026-12-03), les modèles qui acceptent une image : `openai/gpt-image-2` et `google/gemini-3.1-flash-image` (payants), `bfl/flux-pro-1.0-fill` (inpainting, il demande un masque) et les deux qui sont de la formule gratuite, `bfl/flux-kontext-pro` et `spacexai/grok-imagine-image`. Un appel réel à `bfl/flux-kontext-pro` a répondu `200` avec l'image retouchée le 2026-12-02 ; les deux autres membres n'ont pas été appelés. `bfl/flux-kontext-max` n'est pas dans cette liste, mais sa fiche dit qu'il édite comme `bfl/flux-kontext-pro`, même famille sur la même route : il est en queue, non essayé, et sort le jour où un appel lui refuse une image.
+
+**Le classement.** `ranked_by` (contrats) range ce routeur sur l'Elo de l'arène d'édition d'images d'Artificial Analysis (point d'accès gratuit `/api/v2/media/image-editing/models/free`, lu chaque jour avec la clé de la veille), puis, en seconde source, sur la note de celle de LMArena (configuration `image_edit`, catégorie `overall`), convertie et dite estimée. Aucun de ces chiffres n'est encore dans `docs/catalog_scores.json` : le point d'accès d'Artificial Analysis n'a pas pu être lu sans la clé (il répond `401`, donc la route existe, sa réponse n'a pas été vue), et la note de LMArena est lue par la veille. Les membres sont donc, pour l'instant, dans l'ordre du template, derrière celui qu'un appel a vérifié, et la première veille avec la clé les range. LMArena listait le 2026-12-03 : `Grok Imagine Image` 1328, `FLUX.1 Kontext [max]` 1182, `FLUX.1 Kontext [pro]` 1177.
+
+**Les clients.** LibreChat n'a pas de réglage de modèle pour l'édition : son outil `image_edit_oai` lit le modèle de la génération, donc ses retouches vont à `Auto-Image`, dont les membres qui ne savent pas retoucher échouent avant d'atteindre un Kontext (voir `docs/LIBRECHAT.md`). Open WebUI a un réglage d'édition, qui est le client prévu de ce routeur.
+
+**Ce qui n'est pas dedans.** Les sept modèles d'AI Horde dont le nom finit par `Inpainting` et `bfl/flux-pro-1.0-fill` demandent un masque qu'aucun client n'envoie, et OmniRoute n'a pas de route d'édition pour AI Horde. Gemini et `openai/gpt-image-2` sont payants. Cloudflare : LiteLLM n'appelle pas ses modèles d'image.
+
+| Rang | Entrée | Fournisseur | Facturation | Raison |
+| --- | --- | --- | --- | --- |
+| 1 (tête) | `flux-kontext-pro-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,04 $ l'image (prix de génération) | non mesuré : en queue des gratuits |
+| 2 | `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,02 $ l'image (prix de génération) | non mesuré : en queue des gratuits |
+| 3 | `flux-kontext-max-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,08 $ l'image (prix de génération) | non mesuré : en queue des gratuits |
 
 ### Entrées appelées par leur nom
 

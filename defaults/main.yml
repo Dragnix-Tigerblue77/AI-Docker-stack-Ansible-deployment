@@ -836,6 +836,15 @@ Artificial_Intelligence_Open_WebUI_reranking_model: "bge-reranker-v2-m3-axforge"
 Artificial_Intelligence_Open_WebUI_image_model: "Auto-Image"
 Artificial_Intelligence_Open_WebUI_image_size: "1024x1024"
 
+# The router that edits an image from an instruction, which Open WebUI's image editing calls under the same key: "Auto-Image-Edit",
+# whose members take a source image and a prompt and no mask, in the "Image-Edit" access group the key holds with it (LiteLLM checks
+# the key before each fallback). A router and not an entry, for the reason of the image model above: a prompt and a picture
+# to edit are not documents, so the router's members in "Public-Data-Only" are fine. Only Vercel's free tier serves it, so the
+# router exists exactly when "Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key" is given, which the role checks while
+# this is the default. "false" leaves image editing off. Open WebUI keeps this setting as it does the others, so an instance that
+# has already started keeps its own (see "Artificial_Intelligence_Open_WebUI_enabled").
+Artificial_Intelligence_Open_WebUI_image_edit_model: "Auto-Image-Edit"
+
 # What Open WebUI transcribes a recording with, the "audio_transcription" entry its dictation and its audio files call,
 # through "/v1/audio/transcriptions". By name and not "Auto-STT", whose members include Groq's, in "Public-Data-Only":
 # a recording is what people say, and Open WebUI is where they talk about their documents. "gemini-3-5-transcribe" is the

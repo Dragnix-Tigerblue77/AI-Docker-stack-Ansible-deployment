@@ -317,15 +317,16 @@ FEATURES_ENABLED = {
 FEATURES_STATE = "Open WebUI, SearXNG and Docling enabled, every option given"
 FEATURES_MANDATORY_STATE = "Open WebUI, SearXNG and Docling enabled, nothing optional given"
 # What Open WebUI is wired to by default beyond its chat and embeddings, each switched off by setting its model to
-# "false": rendered once with all four off, so that the switch is judged as much as the default.
+# "false": rendered once with all of them off, so that the switch is judged as much as the default.
 FEATURES_UNWIRED = {
     **FEATURES_MANDATORY,
     "Artificial_Intelligence_Open_WebUI_reranking_model": False,
     "Artificial_Intelligence_Open_WebUI_image_model": False,
+    "Artificial_Intelligence_Open_WebUI_image_edit_model": False,
     "Artificial_Intelligence_Open_WebUI_transcription_model": False,
     "Artificial_Intelligence_Open_WebUI_speech_model": False,
 }
-FEATURES_UNWIRED_STATE = "Open WebUI, SearXNG and Docling enabled, no reranking, images or audio"
+FEATURES_UNWIRED_STATE = "Open WebUI, SearXNG and Docling enabled, no reranking, images, image editing or audio"
 # The address every client of the stack reaches the gateway's OpenAI-compatible API on.
 GATEWAY_BASE = "http://litellm:4000/v1"
 
@@ -352,6 +353,7 @@ FREE_FORM_WITH_A_DEFAULT = (
     "Artificial_Intelligence_Open_WebUI_embedding_model",
     "Artificial_Intelligence_Open_WebUI_reranking_model",
     "Artificial_Intelligence_Open_WebUI_image_model",
+    "Artificial_Intelligence_Open_WebUI_image_edit_model",
     "Artificial_Intelligence_Open_WebUI_image_size",
     "Artificial_Intelligence_Open_WebUI_transcription_model",
     "Artificial_Intelligence_Open_WebUI_speech_model",
@@ -903,6 +905,11 @@ OPEN_WEBUI_WIRING_ENVIRONMENT = {
         "fixed": (("ENABLE_IMAGE_GENERATION", "true"), ("IMAGE_GENERATION_ENGINE", "openai")),
         "named": ("IMAGE_GENERATION_MODEL", "IMAGE_SIZE"),
     },
+    "image_edit": {
+        "base": ("IMAGES_EDIT_OPENAI_API_BASE_URL",), "key": ("IMAGES_EDIT_OPENAI_API_KEY",),
+        "fixed": (("ENABLE_IMAGE_EDIT", "true"), ("IMAGE_EDIT_ENGINE", "openai")),
+        "named": ("IMAGE_EDIT_MODEL",),
+    },
     "reranker": {
         "base": (), "key": ("RAG_EXTERNAL_RERANKER_API_KEY",),
         "fixed": (("RAG_RERANKING_ENGINE", "external"), ("RAG_EXTERNAL_RERANKER_URL", GATEWAY_BASE + "/rerank"),
@@ -921,7 +928,7 @@ OPEN_WEBUI_WIRING_ENVIRONMENT = {
 
 
 def check_open_webui_environment(document, state, docling, searxng, reranker, failures,
-                                 images=False, transcription=False, speech=False):
+                                 images=False, transcription=False, speech=False, image_edit=False):
     """Hold Open WebUI's environment to what it has to say to reach the stack.
 
     Every model call goes to the gateway with Open WebUI's own key, and the embeddings too: Open WebUI derives the
@@ -933,7 +940,7 @@ def check_open_webui_environment(document, state, docling, searxng, reranker, fa
     """
     environment = mapping(mapping(mapping(document, "services"), OPEN_WEBUI_SERVICE), "environment")
     where = f"[{state}] {OPEN_WEBUI_SERVICE!r}"
-    wired = {"images": images, "reranker": reranker, "transcription": transcription, "speech": speech}
+    wired = {"images": images, "image_edit": image_edit, "reranker": reranker, "transcription": transcription, "speech": speech}
     bases = ["OPENAI_API_BASE_URL", "RAG_OPENAI_API_BASE_URL"]
     keys = ["RAG_OPENAI_API_KEY"]
     for kind, parts in OPEN_WEBUI_WIRING_ENVIRONMENT.items():
@@ -1324,19 +1331,21 @@ def check_librechat_speech(config, document, state, failures):
 OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE = "Artificial_Intelligence_Open_WebUI_embedding_model"
 OPEN_WEBUI_RERANKING_MODEL_VARIABLE = "Artificial_Intelligence_Open_WebUI_reranking_model"
 OPEN_WEBUI_IMAGE_MODEL_VARIABLE = "Artificial_Intelligence_Open_WebUI_image_model"
+OPEN_WEBUI_IMAGE_EDIT_MODEL_VARIABLE = "Artificial_Intelligence_Open_WebUI_image_edit_model"
 OPEN_WEBUI_TRANSCRIPTION_MODEL_VARIABLE = "Artificial_Intelligence_Open_WebUI_transcription_model"
 OPEN_WEBUI_SPEECH_MODEL_VARIABLE = "Artificial_Intelligence_Open_WebUI_speech_model"
 OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE = "Artificial_Intelligence_Open_WebUI_gateway_key_models"
 # The model each kind Open WebUI is wired to defaults to: (variable, the mode of an entry that serves it, whether what
 # it is sent is private, the router that may stand for an entry or None, whether "false" leaves the kind unwired).
 # What a document and a recording hold is private until shown otherwise; the prompt of an image is not a document, and
-# the router of images takes both data groups.
+# the router of images takes both data groups, and so does the router of edits, which holds a prompt and a picture.
 OPEN_WEBUI_MODEL_DEFAULTS = (
     (OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE, "embedding", True, None, False),
     (OPEN_WEBUI_RERANKING_MODEL_VARIABLE, "rerank", True, None, True),
     (OPEN_WEBUI_TRANSCRIPTION_MODEL_VARIABLE, "audio_transcription", True, None, True),
     (OPEN_WEBUI_SPEECH_MODEL_VARIABLE, "audio_speech", True, "tts", True),
     (OPEN_WEBUI_IMAGE_MODEL_VARIABLE, "image_generation", False, "image", True),
+    (OPEN_WEBUI_IMAGE_EDIT_MODEL_VARIABLE, "image_edit", False, "image_edit", True),
 )
 
 
@@ -1385,6 +1394,71 @@ def check_open_webui_model_defaults(defaults, entries, failures, cascades=None):
                 f"{variable} defaults to {value!r}, which is not in {LITELLM_DATA_PRIVATE!r}: Open WebUI sends it what "
                 "people upload or say"
             )
+
+
+OPEN_WEBUI_KEY_TASK_NAME = "Register Open WebUI's LiteLLM virtual key"
+# What the key's models carry for each kind Open WebUI is wired to by a router: the variable that names the model, and the
+# access group its members are in, which the key holds with it since LiteLLM checks the key before each fallback.
+OPEN_WEBUI_KEY_ROUTER_GROUPS = (
+    (OPEN_WEBUI_IMAGE_MODEL_VARIABLE, "Images"),
+    (OPEN_WEBUI_IMAGE_EDIT_MODEL_VARIABLE, "Image-Edit"),
+    (OPEN_WEBUI_SPEECH_MODEL_VARIABLE, "TTS"),
+)
+OPEN_WEBUI_KEY_MODEL_VARIABLES = (
+    OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE, OPEN_WEBUI_RERANKING_MODEL_VARIABLE, OPEN_WEBUI_TRANSCRIPTION_MODEL_VARIABLE,
+)
+
+
+def check_open_webui_key_expression(expression, failures):
+    """Hold the models Open WebUI's virtual key is registered with to what Open WebUI is wired to.
+
+    `expression` is the template of "Artificial_Intelligence_gateway_key_models" in the task that registers the key. A
+    model the key does not hold is a call LiteLLM refuses with nothing wrong in the render, so each wired model's variable
+    is in it, and for a router its access group too, beside the variable and under the same condition on it.
+    """
+    if not isinstance(expression, str):
+        failures.append(f"the task {OPEN_WEBUI_KEY_TASK_NAME!r} has no models expression to hold the key to")
+        return
+    for variable in OPEN_WEBUI_KEY_MODEL_VARIABLES:
+        if variable not in expression:
+            failures.append(f"Open WebUI's key is registered without {variable}: what it is wired to would be refused")
+    for variable, group in OPEN_WEBUI_KEY_ROUTER_GROUPS:
+        if variable not in expression:
+            failures.append(f"Open WebUI's key is registered without {variable}: what it is wired to would be refused")
+        elif f"'{group}'" not in expression:
+            failures.append(f"Open WebUI's key holds {variable} without the {group!r} group of its members: every "
+                            "fallback past the head of the router would be skipped")
+
+
+def open_webui_key_expression():
+    """The models expression of the task that registers Open WebUI's key, read from tasks/main.yml, or None."""
+    try:
+        tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    for task in tasks or []:
+        if isinstance(task, dict) and task.get("name") == OPEN_WEBUI_KEY_TASK_NAME:
+            return mapping(task, "vars").get("Artificial_Intelligence_gateway_key_models")
+    return None
+
+
+_KEY_EXPRESSION_FULL = (
+    "{{ (a + [Artificial_Intelligence_Open_WebUI_embedding_model] + [Artificial_Intelligence_Open_WebUI_reranking_model] "
+    "+ [Artificial_Intelligence_Open_WebUI_image_model, 'Images'] + [Artificial_Intelligence_Open_WebUI_image_edit_model, 'Image-Edit'] "
+    "+ [Artificial_Intelligence_Open_WebUI_transcription_model] + [Artificial_Intelligence_Open_WebUI_speech_model, 'TTS']) }}"
+)
+# (what it is, the expression, a fragment every run must report -- None when it must pass)
+OPEN_WEBUI_KEY_EXPRESSION_CASES = [
+    ("every wired model and group held", _KEY_EXPRESSION_FULL, None),
+    ("image editing forgotten",
+     _KEY_EXPRESSION_FULL.replace("Artificial_Intelligence_Open_WebUI_image_edit_model", "x"),
+     f"registered without {OPEN_WEBUI_IMAGE_EDIT_MODEL_VARIABLE}"),
+    ("image editing held without its group", _KEY_EXPRESSION_FULL.replace("'Image-Edit'", "'Images'"),
+     "without the 'Image-Edit' group"),
+    ("images held without their group", _KEY_EXPRESSION_FULL.replace("'Images'", "'Image-Edit'"),
+     "without the 'Images' group"),
+    ("no expression", None, "has no models expression"),
+]
 
 
 def dollar_sample(name, quotes=True):
@@ -2408,13 +2482,16 @@ _RERANKER = {"RAG_RERANKING_ENGINE": "external", "RAG_EXTERNAL_RERANKER_URL": GA
 _IMAGES = {"ENABLE_IMAGE_GENERATION": "true", "IMAGE_GENERATION_ENGINE": "openai",
            "IMAGES_OPENAI_API_BASE_URL": GATEWAY_BASE, "IMAGES_OPENAI_API_KEY": "sk-k",
            "IMAGE_GENERATION_MODEL": "Auto-Image", "IMAGE_SIZE": "1024x1024"}
+_IMAGE_EDIT = {"ENABLE_IMAGE_EDIT": "true", "IMAGE_EDIT_ENGINE": "openai",
+               "IMAGES_EDIT_OPENAI_API_BASE_URL": GATEWAY_BASE, "IMAGES_EDIT_OPENAI_API_KEY": "sk-k",
+               "IMAGE_EDIT_MODEL": "Auto-Image-Edit"}
 _TRANSCRIPTION = {"AUDIO_STT_ENGINE": "openai", "AUDIO_STT_OPENAI_API_BASE_URL": GATEWAY_BASE,
                   "AUDIO_STT_OPENAI_API_KEY": "sk-k", "AUDIO_STT_MODEL": "t"}
 _SPEECH = {"AUDIO_TTS_ENGINE": "openai", "AUDIO_TTS_OPENAI_API_BASE_URL": GATEWAY_BASE,
            "AUDIO_TTS_OPENAI_API_KEY": "sk-k", "AUDIO_TTS_MODEL": "Auto-TTS", "AUDIO_TTS_VOICE": "alloy"}
-_ALL_WIRED = {**_RERANKER, **_IMAGES, **_TRANSCRIPTION, **_SPEECH}
+_ALL_WIRED = {**_RERANKER, **_IMAGES, **_IMAGE_EDIT, **_TRANSCRIPTION, **_SPEECH}
 # (what it is, the document, docling, searxng, reranker, a fragment every run must report -- None when it must pass,
-# and the other kinds wired: images, transcription, speech, as the keywords of the check)
+# and the other kinds wired: images, image_edit, transcription, speech, as the keywords of the check)
 OPEN_WEBUI_ENVIRONMENT_CASES = [
     ("everything deployed", _open_webui_environment(), True, True, False, None),
     ("everything deployed and a reranker", _open_webui_environment(**_RERANKER), True, True, True, None),
@@ -2437,7 +2514,7 @@ OPEN_WEBUI_ENVIRONMENT_CASES = [
 ]
 
 
-_WIRED = dict(reranker=True, images=True, transcription=True, speech=True)
+_WIRED = dict(reranker=True, images=True, image_edit=True, transcription=True, speech=True)
 # (what it is, the document, the kinds wired as the keywords of the check, a fragment every run must report -- None when
 # it must pass)
 OPEN_WEBUI_WIRING_CASES = [
@@ -2449,6 +2526,19 @@ OPEN_WEBUI_WIRING_CASES = [
      "must carry the same key as OPENAI_API_KEY"),
     ("images left to OpenAI's own address", _open_webui_environment(**dict(_ALL_WIRED, IMAGES_OPENAI_API_BASE_URL=None)),
      _WIRED, "IMAGES_OPENAI_API_BASE_URL is None, expected"),
+    ("image editing under another key",
+     _open_webui_environment(**dict(_ALL_WIRED, IMAGES_EDIT_OPENAI_API_KEY="sk-x")), _WIRED,
+     "must carry the same key as OPENAI_API_KEY"),
+    ("image editing left to OpenAI's own address",
+     _open_webui_environment(**dict(_ALL_WIRED, IMAGES_EDIT_OPENAI_API_BASE_URL=None)), _WIRED,
+     "IMAGES_EDIT_OPENAI_API_BASE_URL is None, expected"),
+    ("image editing with no model", _open_webui_environment(**dict(_ALL_WIRED, IMAGE_EDIT_MODEL=None)), _WIRED,
+     "IMAGE_EDIT_MODEL is None: image_edit is wired and names nothing to call"),
+    ("image editing switched on but not given its engine",
+     _open_webui_environment(**dict(_ALL_WIRED, IMAGE_EDIT_ENGINE=None)), _WIRED,
+     "IMAGE_EDIT_ENGINE is None, expected 'openai'"),
+    ("image editing written although it is not wired",
+     _open_webui_environment(**_IMAGE_EDIT), {}, "ENABLE_IMAGE_EDIT is set although what it names is not deployed"),
     ("images with no model", _open_webui_environment(**dict(_ALL_WIRED, IMAGE_GENERATION_MODEL=None)), _WIRED,
      "IMAGE_GENERATION_MODEL is None: images is wired and names nothing to call"),
     ("transcription left to OpenAI's own address",
@@ -2557,11 +2647,12 @@ _MODEL_ENTRIES = [_entry("e-private", "embedding", "Private-Data"), _entry("e-pu
                   _entry("t-public", "audio_transcription", "Public-Data-Only"),
                   _entry("s-private", "audio_speech", "Private-Data"), _entry("s-other", "audio_speech", "Private-Data"),
                   _entry("s-public", "audio_speech", "Public-Data-Only"),
-                  _entry("i-public", "image_generation", "Public-Data-Only")]
+                  _entry("i-public", "image_generation", "Public-Data-Only"),
+                  _entry("ie-public", "image_edit", "Public-Data-Only")]
 # The cascades of the two routers a default may name: speech held to Private-Data, images to nothing.
-_MODEL_CASCADES = {"tts": ["s-private", "s-other"], "image": ["i-public"]}
+_MODEL_CASCADES = {"tts": ["s-private", "s-other"], "image": ["i-public"], "image_edit": ["ie-public"]}
 _OPEN_WEBUI_OFF = {OPEN_WEBUI_RERANKING_MODEL_VARIABLE: False, OPEN_WEBUI_IMAGE_MODEL_VARIABLE: False,
-                   OPEN_WEBUI_TRANSCRIPTION_MODEL_VARIABLE: False, OPEN_WEBUI_SPEECH_MODEL_VARIABLE: False}
+                   OPEN_WEBUI_IMAGE_EDIT_MODEL_VARIABLE: False, OPEN_WEBUI_TRANSCRIPTION_MODEL_VARIABLE: False, OPEN_WEBUI_SPEECH_MODEL_VARIABLE: False}
 # (what it is, the defaults, a fragment every run must report -- None when it must pass)
 OPEN_WEBUI_MODEL_DEFAULT_CASES = [
     ("a private embedding and nothing else",
@@ -2611,6 +2702,15 @@ OPEN_WEBUI_MODEL_DEFAULT_CASES = [
     ("a text model as the image model",
      {**_OPEN_WEBUI_OFF, OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "e-private", OPEN_WEBUI_IMAGE_MODEL_VARIABLE: "chat"},
      "whose mode is 'chat', not 'image_generation'"),
+    ("the router of edits, whose members hold a prompt and a picture",
+     {**_OPEN_WEBUI_OFF, OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "e-private", OPEN_WEBUI_IMAGE_EDIT_MODEL_VARIABLE: "Auto-Image-Edit"},
+     None),
+    ("the router of images as the image editing model",
+     {**_OPEN_WEBUI_OFF, OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "e-private", OPEN_WEBUI_IMAGE_EDIT_MODEL_VARIABLE: "Auto-Image"},
+     "defaults to 'Auto-Image', which is no entry of LiteLLM_config.yaml.j2"),
+    ("an image generation entry as the image editing model",
+     {**_OPEN_WEBUI_OFF, OPEN_WEBUI_EMBEDDING_MODEL_VARIABLE: "e-private", OPEN_WEBUI_IMAGE_EDIT_MODEL_VARIABLE: "i-public"},
+     "whose mode is 'image_generation', not 'image_edit'"),
 ]
 
 VOLUME_NAME_DEFAULT_CASES = [
@@ -2730,8 +2830,8 @@ LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai"
 # heads without a group of their own.
 LITELLM_ACCESS_GROUPS = {"audio_transcription": "STT", "audio_speech": "TTS", "embedding": "Embeddings",
                          "evaluation": "Decisions", "extraction": "Extraction",
-                         "image_generation": "Images", "video_generation": "Videos", "rerank": "Rerank",
-                         "moderation": "Moderation", "ocr": "OCR"}
+                         "image_generation": "Images", "image_edit": "Image-Edit", "video_generation": "Videos",
+                         "rerank": "Rerank", "moderation": "Moderation", "ocr": "OCR"}
 # The modes of the kinds of model the gateway has no router for: an entry of one is reached by its own name and
 # is in no cascade, whichever it is, since a text request sent to it can only fail.
 LITELLM_UNROUTED_MODES = frozenset({"video_generation", "moderation", "ocr"})
@@ -2783,6 +2883,8 @@ LITELLM_MEDIA_ROUTERS = {
     "rerank": (frozenset({"Voyage_AI", "AxForge"}), "rerank"),
     # Vercel's free tier is the one keyed provider whose image models it holds; the rest of its members need no key.
     "image": (frozenset({"Vercel_AI_Gateway"}), "image_generation"),
+    # The models of Vercel's free tier that take a source image, in their own mode and group so that a key can hold edits alone.
+    "image_edit": (frozenset({"Vercel_AI_Gateway"}), "image_edit"),
 }
 # The media routers that also hold members needing no key (OmniRoute's AI Horde models, OVHcloud AI Endpoints), which
 # serve them whatever the keys: such a router is never absent, where the others exist exactly when a provider they
@@ -2816,6 +2918,7 @@ LITELLM_ROUTER_PUBLIC_NAMES = {
     "paid": "Auto-Paid",
     "rerank": "Auto-Rerank",
     "image": "Auto-Image",
+    "image_edit": "Auto-Image-Edit",
 }
 # The names a router no longer goes by, each with the name that replaced it: the short ids and the "auto-*"
 # aliases that stood beside them. A router keeps one name, since two names for one router are two cascades to
@@ -5836,7 +5939,7 @@ def selftest():
     for name, document, wired, expected in OPEN_WEBUI_WIRING_CASES:
         failures = []
         check_open_webui_environment(document, "selftest", True, True, wired.get("reranker", False), failures,
-                                     **{kind: wired.get(kind, False) for kind in ("images", "transcription", "speech")})
+                                     **{kind: wired.get(kind, False) for kind in ("images", "image_edit", "transcription", "speech")})
         problems.extend(_verdict(name, failures, expected))
 
     for name, config, document, expected in LIBRECHAT_SPEECH_CASES:
@@ -5852,6 +5955,11 @@ def selftest():
     for name, document, published, expected in OPEN_WEBUI_PUBLICATION_CASES:
         failures = []
         check_open_webui_publication(document, "selftest", published, failures)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, expression, expected in OPEN_WEBUI_KEY_EXPRESSION_CASES:
+        failures = []
+        check_open_webui_key_expression(expression, failures)
         problems.extend(_verdict(name, failures, expected))
 
     for name, defaults, expected in OPEN_WEBUI_MODEL_DEFAULT_CASES:
@@ -6067,7 +6175,7 @@ def main():
         ), failures)
         check_open_webui_environment(
             documents[state], state, docling=True, searxng=True, reranker=wired, failures=failures,
-            images=wired, transcription=wired, speech=wired)
+            images=wired, image_edit=wired, transcription=wired, speech=wired)
     feature_names = {web_search, valkey_network, extraction, "SearXNG_settings", "SearXNG_limiter",
                      defaults["Artificial_Intelligence_Open_WebUI_data_Docker_volume_name"],
                      defaults["Artificial_Intelligence_SearXNG_cache_Docker_volume_name"]}
@@ -6083,6 +6191,7 @@ def main():
     check_librechat_gateway_key_models_default(
         defaults, failures, OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE, images_required=False)
     check_librechat_voice_key_models_default(defaults, failures)
+    check_open_webui_key_expression(open_webui_key_expression(), failures)
     try:
         librechat_config = yaml.safe_load(LIBRECHAT_CONFIG_FILE.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:

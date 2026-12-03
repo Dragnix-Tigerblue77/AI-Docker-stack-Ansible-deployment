@@ -504,6 +504,9 @@
       - >-
         Artificial_Intelligence_Open_WebUI_speech_model is sameas false
         or (Artificial_Intelligence_Open_WebUI_speech_model is string and Artificial_Intelligence_Open_WebUI_speech_model | length > 0)
+      - >-
+        Artificial_Intelligence_Open_WebUI_image_edit_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_image_edit_model is string and Artificial_Intelligence_Open_WebUI_image_edit_model | length > 0)
       - Artificial_Intelligence_Open_WebUI_image_size is string
       - Artificial_Intelligence_Open_WebUI_image_size is match('^[1-9][0-9]*x[1-9][0-9]*$')
       - Artificial_Intelligence_Open_WebUI_speech_voice is string
@@ -513,7 +516,7 @@
       "Artificial_Intelligence_Open_WebUI_gateway_key_models" must be a non-empty list of non-empty strings, since a
       key made with no list could call every model of the gateway; "Artificial_Intelligence_Open_WebUI_embedding_model"
       a non-empty string; "Artificial_Intelligence_Open_WebUI_reranking_model", "..._image_model",
-      "..._transcription_model" and "..._speech_model" false, which wires nothing, or a non-empty string;
+      "..._image_edit_model", "..._transcription_model" and "..._speech_model" false, which wires nothing, or a non-empty string;
       "Artificial_Intelligence_Open_WebUI_image_size" a width and a height such as "1024x1024"; and
       "Artificial_Intelligence_Open_WebUI_speech_voice" a non-empty string.
   when: Artificial_Intelligence_Open_WebUI_enabled
@@ -553,6 +556,21 @@
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
     - Artificial_Intelligence_Open_WebUI_reranking_model == "bge-reranker-v2-m3-axforge"
+
+# The default router of image editing is served only by Vercel's free tier: without its key the router is absent from the
+# gateway and every edit would fail with nothing said before. Refused here, as the Gemini and AxForge defaults above are.
+- name: "Check Open WebUI's default image editing router has the key that serves it"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key | length > 0
+    quiet: true
+    fail_msg: >-
+      Open WebUI edits images through "Auto-Image-Edit", which the gateway serves only with
+      "Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key". Give it, or set
+      "Artificial_Intelligence_Open_WebUI_image_edit_model" to false, which leaves image editing off.
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_image_edit_model == "Auto-Image-Edit"
 
 # Open WebUI's role is created by a script that runs as the superuser, beside LiteLLM's: the same name as either
 # would leave Open WebUI logging in as that role, and the same database as LiteLLM's would hand it LiteLLM's tables.
@@ -1146,7 +1164,7 @@
     - not ansible_check_mode
 
 # Open WebUI's, the same way: the list of a chat, and what it is wired to besides, which no group of that list holds:
-# the models it calls by name for its documents and its dictation, and the routers of images and of speech with the
+# the models it calls by name for its documents and its dictation, and the routers of images, of their editing and of speech with the
 # access group of their members, since LiteLLM checks the key before each fallback and a key that held a router alone
 # would have every member past its head skipped. A name listed twice is written once.
 - name: "Register Open WebUI's LiteLLM virtual key"
@@ -1158,6 +1176,7 @@
       {{ (Artificial_Intelligence_Open_WebUI_gateway_key_models + [Artificial_Intelligence_Open_WebUI_embedding_model]
       + ([Artificial_Intelligence_Open_WebUI_reranking_model] if Artificial_Intelligence_Open_WebUI_reranking_model is string else [])
       + ([Artificial_Intelligence_Open_WebUI_image_model, 'Images'] if Artificial_Intelligence_Open_WebUI_image_model is string else [])
+      + ([Artificial_Intelligence_Open_WebUI_image_edit_model, 'Image-Edit'] if Artificial_Intelligence_Open_WebUI_image_edit_model is string else [])
       + ([Artificial_Intelligence_Open_WebUI_transcription_model] if Artificial_Intelligence_Open_WebUI_transcription_model is string else [])
       + ([Artificial_Intelligence_Open_WebUI_speech_model, 'TTS'] if Artificial_Intelligence_Open_WebUI_speech_model is string else []))
       | unique | list }}

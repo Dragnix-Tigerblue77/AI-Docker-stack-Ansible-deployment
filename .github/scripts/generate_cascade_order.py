@@ -363,7 +363,7 @@ def speech_order(router, members, spec, entries, placements):
     free = [name for name in members if name not in placed]
     value = {name: entries[name][key] for name in free if drift.figure(entries.get(name, {}).get(key)) is not None}
     estimated = {}
-    if key == "aa_image_elo" and "lmarena_image" in spec.get("sources", ()):
+    if key == "aa_image_elo" and {"lmarena_image", "lmarena_image_edit"} & set(spec.get("sources", ())):
         pairs = [(figures["lmarena_rating"], figures[key]) for name, figures in entries.items()
                  if name in members and drift.figure(figures.get("lmarena_rating")) is not None
                  and drift.figure(figures.get(key)) is not None]

@@ -199,7 +199,7 @@
         # published network above, since it publishes no port, the name your reverse proxy serves it on, and three
         # secrets, its gateway key being a value YOU pick as the agent's is ("sk-", 16 characters at least, no ";").
         # SearXNG needs its secret; its published name is optional. Open WebUI is also wired, through the gateway, to
-        # reranking (AxForge's key), images, dictation and speech (Gemini's key): "false" to the model of one wires
+        # reranking (AxForge's key), images, image editing (Vercel's key), dictation and speech (Gemini's key): "false" to the model of one wires
         # none of that kind. See docs/OPEN_WEBUI.md.
         #
         # Artificial_Intelligence_Open_WebUI_enabled: true
@@ -209,6 +209,7 @@
         # Artificial_Intelligence_Open_WebUI_FQDN: "{{ Open_WebUI_FQDN }}"
         # Artificial_Intelligence_Open_WebUI_reverse_proxy_labels: "{{ Open_WebUI_reverse_proxy_labels }}"
         # Artificial_Intelligence_Open_WebUI_reranking_model: false   # no AxForge key: nothing to rerank with
+        # Artificial_Intelligence_Open_WebUI_image_edit_model: false   # no Vercel AI Gateway key: no router to edit images with
         # Artificial_Intelligence_SearXNG_enabled: true
         # Artificial_Intelligence_SearXNG_secret_key: "{{ vault_Artificial_Intelligence_SearXNG_secret_key }}"
         # Artificial_Intelligence_Docling_enabled: true

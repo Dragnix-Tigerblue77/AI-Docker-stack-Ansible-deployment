@@ -174,18 +174,19 @@ ligne.
 
 ## Les images, la dictée et la voix
 
-Les trois sont câblés par défaut quand Open WebUI est allumé, comme son embedding : chacun passe par la passerelle sous la
+Les quatre sont câblés par défaut quand Open WebUI est allumé, comme son embedding : chacun passe par la passerelle sous la
 clé d'Open WebUI, et `false` à son réglage ne câble rien de ce genre.
 
 | Genre | Variable | Défaut | Ce que le rôle écrit | Pourquoi ce modèle |
 | --- | --- | --- | --- | --- |
 | Images | `Artificial_Intelligence_Open_WebUI_image_model` · `..._image_size` | `Auto-Image` · `1024x1024` | `ENABLE_IMAGE_GENERATION`, `IMAGE_GENERATION_ENGINE=openai`, `IMAGES_OPENAI_API_BASE_URL`, `IMAGES_OPENAI_API_KEY`, `IMAGE_GENERATION_MODEL`, `IMAGE_SIZE` | Le routeur : c'est le nom que la passerelle donne à tous ses modèles d'image, et une invite d'image, à la différence d'un document, peut partir chez un fournisseur des deux groupes. `1024x1024` plutôt que le `512x512` d'Open WebUI, hérité de DALL-E ; aucun membre n'a été essayé à cette taille. |
+| Retouche d'images | `Artificial_Intelligence_Open_WebUI_image_edit_model` | `Auto-Image-Edit` | `ENABLE_IMAGE_EDIT`, `IMAGE_EDIT_ENGINE=openai`, `IMAGES_EDIT_OPENAI_API_BASE_URL`, `IMAGES_EDIT_OPENAI_API_KEY`, `IMAGE_EDIT_MODEL` | Le routeur de la retouche : une image source et une consigne, sans masque. Une invite et une image à retoucher ne sont pas des documents, donc les membres en `Public-Data-Only` conviennent. Seule la formule gratuite de Vercel AI Gateway le sert : sans sa clé le routeur n'existe pas, et le rôle s'arrête en le disant tant que c'est le défaut (`false` laisse la retouche éteinte). Pas de taille écrite : `IMAGE_EDIT_SIZE` vide laisse celle de l'image source. |
 | Transcription | `Artificial_Intelligence_Open_WebUI_transcription_model` | `gemini-3-5-transcribe` | `AUDIO_STT_ENGINE=openai`, `AUDIO_STT_OPENAI_API_BASE_URL`, `AUDIO_STT_OPENAI_API_KEY`, `AUDIO_STT_MODEL` | Par son nom : `Auto-STT` mêle Groq, en `Public-Data-Only`, à Gemini, et un enregistrement est ce que les gens disent. C'est la seule entrée de transcription à clé en `Private-Data`. Son entrée plafonne les requêtes par jour : au-delà, la passerelle répond une erreur jusqu'au lendemain. |
 | Voix | `Artificial_Intelligence_Open_WebUI_speech_model` · `..._speech_voice` | `Auto-TTS` · `alloy` | `AUDIO_TTS_ENGINE=openai`, `AUDIO_TTS_OPENAI_API_BASE_URL`, `AUDIO_TTS_OPENAI_API_KEY`, `AUDIO_TTS_MODEL`, `AUDIO_TTS_VOICE` | Le routeur, parce que tous ses membres sont des modèles de Gemini en `Private-Data` (`check_compose_template.py` tient chaque membre de sa cascade à ce groupe) et que leurs limites gratuites sont assez basses pour qu'un modèle seul refuse vite. `alloy` est un nom d'OpenAI que LiteLLM traduit en voix de Gemini (`Kore`) : lu dans son code, pas essayé. |
 
 Open WebUI tire les défauts de ces réglages de l'adresse d'OpenAI et de la clé qu'il y a, et non de la passerelle donnée à
 `OPENAI_API_BASE_URL` (`backend/open_webui/config.py` réaffecte cette variable avant de les lire) : le rôle écrit donc
-chaque adresse et chaque clé (`IMAGES_OPENAI_*`, `AUDIO_STT_OPENAI_*`, `AUDIO_TTS_OPENAI_*`), comme pour les embeddings.
+chaque adresse et chaque clé (`IMAGES_OPENAI_*`, `IMAGES_EDIT_OPENAI_*`, `AUDIO_STT_OPENAI_*`, `AUDIO_TTS_OPENAI_*`), comme pour les embeddings.
 Pour la voix, Open WebUI convertit lui-même en MP3 ce que la passerelle répond selon l'en-tête `Content-Type`, et son code
 nomme le PCM brut de Gemini TTS servi par LiteLLM (`backend/open_webui/routers/audio/__init__.py`, `transcode_audio_to_mp3`).
 
@@ -193,7 +194,6 @@ nomme le PCM brut de Gemini TTS servi par LiteLLM (`backend/open_webui/routers/a
 
 | Genre | Réglage d'Open WebUI | Pourquoi pas |
 | --- | --- | --- |
-| Édition d'images | `ENABLE_IMAGE_EDIT`, `IMAGE_EDIT_*` | Elle attend le routeur d'édition, construit à part ; une fois fusionné, Open WebUI le reçoit par une pull request de plus. `Auto-Image` ne tient aucun modèle d'édition. |
 | Génération de vidéo | `ENABLE_VIDEO_GENERATION` | La passerelle ne sert aucun modèle de vidéo : sa liste n'en a pas. |
 | Voix en temps réel | `AUDIO_REALTIME_*` | Open WebUI parle le protocole temps réel d'OpenAI sur une WebSocket ; les modèles temps réel de la passerelle sont appelés par leur nom, et aucun n'a été essayé avec lui. |
 | OCR | `MISTRAL_OCR_*`, `DOCUMENT_INTELLIGENCE_*` | Docling extrait déjà les documents ; l'OCR de Mistral est payant. |
@@ -209,6 +209,8 @@ nomme le PCM brut de Gemini TTS servi par LiteLLM (`backend/open_webui/routers/a
 > lignes ne sont pas effacées ; ou bien on les règle dans le panneau (Réglages, Audio ; Réglages, Images), avec l'adresse
 > `http://litellm:4000/v1` et la clé d'Open WebUI, dont la valeur est celle de `Artificial_Intelligence_Open_WebUI_virtual_key`.
 > L'effacement des lignes et la reconstruction de la connexion n'ont pas été essayés ici.
+>
+> **La retouche d'images** suit la règle générale : ses réglages sont les clés `images.edit.*` (`backend/open_webui/config.py`, lu le 2026-12-03 au commit `926f826eaef6179c092a936eede6c7363e425975`). Avec `ENABLE_PERSISTENT_CONFIG=true`, une instance qui n'a jamais enregistré ces clés les reçoit des variables au prochain démarrage, mais une instance où on les a réglées dans le panneau garde ses valeurs : changer ensuite `Artificial_Intelligence_Open_WebUI_image_edit_model` n'y change rien sans le panneau ou sans effacer ces lignes. Cela n'a pas été essayé, et je n'ai pas lu si Open WebUI en tire aussi une connexion comme pour la génération d'images.
 
 ## L'extraction par Docling
 
@@ -277,15 +279,16 @@ remplace la ligne, et une base importée apporte les siennes.
 > [!WARNING]
 > **Changer plus tard l'une de ces variables n'atteint une instance en service que par le panneau d'administration, ou
 > après avoir supprimé la ligne enregistrée de sa clé.** C'est le cas de la clé de la passerelle, du modèle d'embedding,
-> du reranker, des modèles d'image, de transcription et de voix, de l'interrupteur de Docling et de celui de SearXNG, et du
+> du reranker, des modèles d'image, de retouche d'image, de transcription et de voix, de l'interrupteur de Docling et de celui de SearXNG, et du
 > nom publié.
 
 | Variable du rôle | Ce qu'elle pose | Clé de la table `config` |
 | --- | --- | --- |
-| `Artificial_Intelligence_Open_WebUI_virtual_key` | `OPENAI_API_KEY`, `RAG_OPENAI_API_KEY`, `RAG_EXTERNAL_RERANKER_API_KEY`, `IMAGES_OPENAI_API_KEY`, `AUDIO_STT_OPENAI_API_KEY`, `AUDIO_TTS_OPENAI_API_KEY` | `openai.api_keys`, `rag.openai.api_key`, `rag.external_reranker_api_key`, `image_generation.openai.api_key`, `audio.stt.openai.api_key`, `audio.tts.openai.api_key` |
+| `Artificial_Intelligence_Open_WebUI_virtual_key` | `OPENAI_API_KEY`, `RAG_OPENAI_API_KEY`, `RAG_EXTERNAL_RERANKER_API_KEY`, `IMAGES_OPENAI_API_KEY`, `IMAGES_EDIT_OPENAI_API_KEY`, `AUDIO_STT_OPENAI_API_KEY`, `AUDIO_TTS_OPENAI_API_KEY` | `openai.api_keys`, `rag.openai.api_key`, `rag.external_reranker_api_key`, `image_generation.openai.api_key`, `images.edit.openai.api_key`, `audio.stt.openai.api_key`, `audio.tts.openai.api_key` |
 | `Artificial_Intelligence_Open_WebUI_embedding_model` | `RAG_EMBEDDING_MODEL` | `rag.embedding_model` |
 | `Artificial_Intelligence_Open_WebUI_reranking_model` | `ENABLE_RAG_HYBRID_SEARCH`, `RAG_RERANKING_ENGINE`, `RAG_RERANKING_MODEL`, `RAG_EXTERNAL_RERANKER_URL` | `rag.enable_hybrid_search`, `rag.reranking_engine`, `rag.reranking_model`, `rag.external_reranker_url` |
 | `Artificial_Intelligence_Open_WebUI_image_model` · `..._image_size` | `ENABLE_IMAGE_GENERATION`, `IMAGE_GENERATION_ENGINE`, `IMAGE_GENERATION_MODEL`, `IMAGE_SIZE`, `IMAGES_OPENAI_API_BASE_URL` | `image_generation.enable`, `image_generation.engine`, `image_generation.model`, `image_generation.size`, `image_generation.openai.api_base_url`, puis la connexion `images.connections` qui en est tirée une fois |
+| `Artificial_Intelligence_Open_WebUI_image_edit_model` | `ENABLE_IMAGE_EDIT`, `IMAGE_EDIT_ENGINE`, `IMAGE_EDIT_MODEL`, `IMAGES_EDIT_OPENAI_API_BASE_URL` | `images.edit.enable`, `images.edit.engine`, `images.edit.model`, `images.edit.openai.api_base_url` |
 | `Artificial_Intelligence_Open_WebUI_transcription_model` | `AUDIO_STT_ENGINE`, `AUDIO_STT_MODEL`, `AUDIO_STT_OPENAI_API_BASE_URL` | `audio.stt.engine`, `audio.stt.model`, `audio.stt.openai.api_base_url` |
 | `Artificial_Intelligence_Open_WebUI_speech_model` · `..._speech_voice` | `AUDIO_TTS_ENGINE`, `AUDIO_TTS_MODEL`, `AUDIO_TTS_VOICE`, `AUDIO_TTS_OPENAI_API_BASE_URL` | `audio.tts.engine`, `audio.tts.model`, `audio.tts.voice`, `audio.tts.openai.api_base_url` |
 | `Artificial_Intelligence_Docling_enabled` | `CONTENT_EXTRACTION_ENGINE`, `DOCLING_SERVER_URL` | `rag.content_extraction_engine`, `rag.docling_server_url` |

@@ -1869,6 +1869,7 @@ jobs:
               extraction: { mode: 'extraction', group: 'Extraction' },
               realtime: { mode: 'realtime', group: 'LLM' },
               image: { mode: 'image_generation', group: 'Images' },
+              image_edit: { mode: 'image_edit', group: 'Image-Edit' },
               video: { mode: 'video_generation', group: 'Videos' },
               rerank: { mode: 'rerank', group: 'Rerank' },
               moderation: { mode: 'moderation', group: 'Moderation' },
@@ -1894,8 +1895,9 @@ jobs:
               fiction: { name: 'Auto-Fiction', providers: ['aionlabs'] },
               paid: { name: 'Auto-Paid', providers: ['anthropic'] },
               image: { name: 'Auto-Image', providers: ['vercel'], keylessMembers: true },
+              image_edit: { name: 'Auto-Image-Edit', providers: ['vercel'] },
             };
-            const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcription: 'stt', decision: 'decision', extraction: 'extraction', rerank: 'rerank', image: 'image' };
+            const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcription: 'stt', decision: 'decision', extraction: 'extraction', rerank: 'rerank', image: 'image', image_edit: 'image_edit' };
             const ADDITION_SLOT_CONDITIONS = {
               gemini: 'has.Gemini', mistral: 'has.Mistral', groq: 'has.Groq', openrouter: 'has.OpenRouter', deepseek: 'has.DeepSeek',
               cloudflare: 'has.Cloudflare', zai: 'has.Zai', requesty: 'has.Requesty', nvidia: 'has.NVIDIA', centai: 'has.Cent_AI',
@@ -2089,7 +2091,7 @@ jobs:
                 if (hasUsage && (typeof item.usage !== 'string' || !Object.hasOwn(ADDITION_USAGES, item.usage))) return { problem: 'an item\'s usage is none the template has a mode for' };
                 const usage = hasUsage ? ADDITION_USAGES[item.usage] : null;
                 const embedsThroughEnv = provider === 'cloudflare' && item.usage === 'embeddings';
-                const imageThroughOpenAI = item.usage === 'image' && Object.hasOwn(ADDITION_IMAGE_ROUTES, provider);
+                const imageThroughOpenAI = (item.usage === 'image' || item.usage === 'image_edit') && Object.hasOwn(ADDITION_IMAGE_ROUTES, provider);
                 const prefix = embedsThroughEnv || imageThroughOpenAI ? 'openai/' : spec.prefix;
                 if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
                 if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };

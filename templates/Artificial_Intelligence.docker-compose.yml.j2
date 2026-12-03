@@ -839,7 +839,7 @@ services:
       ENABLE_OLLAMA_API: "false"
       # Every model call goes through the gateway, under this interface's own virtual key, which the role registers
       # with the allow-list "Artificial_Intelligence_Open_WebUI_gateway_key_models" and what Open WebUI is wired to
-      # below: embeddings, reranking, images, transcription and speech.
+      # below: embeddings, reranking, images and their editing, transcription and speech.
       OPENAI_API_BASE_URL: "http://litellm:4000/v1"
       OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
       VECTOR_DB: "qdrant"
@@ -862,6 +862,16 @@ services:
       IMAGES_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
       IMAGE_GENERATION_MODEL: {{ Artificial_Intelligence_Open_WebUI_image_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
       IMAGE_SIZE: {{ Artificial_Intelligence_Open_WebUI_image_size | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_image_edit_model is string %}
+      # Image editing through the gateway's router of edits, under the same key. It is a setting of its own in Open WebUI,
+      # with its own address and key, which default to OpenAI's and are written out as the images' are. No size is
+      # written: an empty one leaves the size of the source image to the model.
+      ENABLE_IMAGE_EDIT: "true"
+      IMAGE_EDIT_ENGINE: "openai"
+      IMAGES_EDIT_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      IMAGES_EDIT_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      IMAGE_EDIT_MODEL: {{ Artificial_Intelligence_Open_WebUI_image_edit_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
 {% endif %}
 {% if Artificial_Intelligence_Open_WebUI_reranking_model is string %}
       # Reranking happens in hybrid search only, so the one switches the other on. LiteLLM answers "/v1/rerank"
