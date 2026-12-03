@@ -9892,9 +9892,14 @@ def slot_keysets_problem(text, new_text, slotted, written):
         if set(alias_drift(after)) - set(alias_drift(before)):
             return "an alias calls a model its cascade holds too when only %s given" % given_text(given)
         # A slot whose entry renders is in a cascade, and a cascade that renders names entries that render.
-        for _, router, name in slotted:
+        for provider, router, name in slotted:
             if name in names_after and not any(name in members for key, members in lists_after.items()
                                                if key[1] == router):
+                # A member that is not the router's key (ROUTER_MEMBER_PROVIDERS) has no cascade of its own when only its key
+                # is given: the router exists through the head row, which a person completes, and the body says so.
+                if provider in ROUTER_MEMBER_PROVIDERS.get(router, ()) and not any(
+                        key[1] == router for key in lists_after):
+                    continue
                 return "the entry %s is in no cascade when only %s given" % (name, given_text(given))
     return None
 
@@ -10524,9 +10529,14 @@ def slot_sentence(provider, usage, name, commented):
                 "Aucune cascade : la passerelle n'a pas de routeur pour ce type de modèle, l'entrée s'appelle par "
                 "son nom.")
     condition = SLOT_CONDITIONS[provider]
-    return ("Cascade : en **queue** de `%s`%s, la place sûre, à déplacer à la relecture." % (
+    member = provider in ROUTER_MEMBER_PROVIDERS.get(router, ())
+    return ("Cascade : en **queue** de `%s`%s, la place sûre, à déplacer à la relecture.%s" % (
         ROUTER_NAMES[router], " sous `{%% if %s %%}`" % condition
-        if condition and ROUTER_PROVIDERS.get(router) != {provider} else ""))
+        if condition and ROUTER_PROVIDERS.get(router) != {provider} else "",
+        " Ce fournisseur est membre du routeur sans en être la clé : la ligne `head` du modèle de configuration, qui "
+        "nomme un membre de %s, est à compléter à la relecture pour que le routeur existe aussi avec sa seule clé, "
+        "faute de quoi les contrôles refusent l'entrée dans ce cas." % " ou de ".join(
+            PROVIDER_LABELS[each] for each in sorted(ROUTER_PROVIDERS[router])) if member else ""))
 
 
 def placing_lines(result, provider, identifier, usage=CHAT):
