@@ -801,6 +801,7 @@ python3 .github/scripts/check_routing_document.py
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
 [badge-AxForge]: https://img.shields.io/badge/AxForge-808080
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
+[badge-Cerebras]: https://img.shields.io/badge/Cerebras-808080
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE
 [badge-Gemini]: https://img.shields.io/badge/Google%20Gemini-3186FF
@@ -812,6 +813,7 @@ python3 .github/scripts/check_routing_document.py
 [badge-OmniRoute]: https://img.shields.io/badge/OmniRoute-E54D5E
 [badge-OpenRouter]: https://img.shields.io/badge/OpenRouter-7624F4
 [badge-Requesty]: https://img.shields.io/badge/Requesty-1677FF
+[badge-SambaNova]: https://img.shields.io/badge/SambaNova-808080
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
 [badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
 [badge-Zai]: https://img.shields.io/badge/Z%20AI-808080

@@ -1832,27 +1832,30 @@ jobs:
             // one whose models are kept out of "LLM" on purpose, and its entry is written in that group, whatever its mode. Every
             // provider has a "data" group, written after the first: what its terms do with the data sent to it
             // ("Private-Data", or "Public-Data-Only" where it is not read or not good enough). Returns { text } or { problem }. "check_drift_publish_guard.py" plays these functions, and holds
-            // them to the script's own build_additions; keep the markers.
+            // them to the script's own build_additions; keep the markers. The "cell" is how a row of docs/ROUTING.md shows the provider:
+            // its badge alone, labelled with the display name of PROVIDER_DISPLAY_NAMES in generate_catalog.py and
+            // referenced by the provider's key there, then what is not part of the name in parentheses (OpenRouter's models are all ":free").
+            // "label" is the name the prose uses.
             const ADDITION_PROVIDERS = {
-              openrouter: { prefix: 'openrouter/', label: 'OpenRouter', free: 'openrouter.ai/api/v1/models', freeSuffix: ':free', data: 'Public-Data-Only' },
-              cerebras: { prefix: 'cerebras/', label: 'Cerebras', data: 'Public-Data-Only' },
-              sambanova: { prefix: 'openai/', label: 'SambaNova', data: 'Public-Data-Only' },
-              gemini: { prefix: 'gemini/', label: 'Gemini', data: 'Private-Data' },
-              groq: { prefix: 'groq/', label: 'Groq', free: 'console.groq.com/docs/rate-limits', data: 'Public-Data-Only' },
-              mistral: { prefix: 'mistral/', label: 'Mistral', data: 'Private-Data' },
-              deepseek: { prefix: 'deepseek/', label: 'DeepSeek', data: 'Public-Data-Only' },
-              cloudflare: { prefix: 'cloudflare/', label: 'Cloudflare', free: 'developers.cloudflare.com/workers-ai/platform/pricing/', data: 'Private-Data' },
-              kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only' },
-              nvidia: { prefix: 'nvidia_nim/', label: 'NVIDIA', data: 'Public-Data-Only' },
-              ovhcloud: { prefix: 'openai/', label: 'OVHcloud', keyless: true, data: 'Private-Data' },
-              requesty: { prefix: 'openai/', label: 'Requesty', free: 'router.eu.requesty.ai/v1/models', data: 'Public-Data-Only' },
-              zai: { prefix: 'zai/', label: 'Z AI', free: 'docs.z.ai/guides/overview/pricing.md', data: 'Public-Data-Only' },
-              centai: { prefix: 'openai/', label: 'Cent AI', data: 'Public-Data-Only' },
-              aionlabs: { prefix: 'openai/', label: 'Aion Labs', group: 'Fiction', data: 'Private-Data' },
-              vercel: { prefix: 'vercel_ai_gateway/', label: 'Vercel AI Gateway', free: 'vercel.com/ai-gateway/models?freeTier=true', data: 'Public-Data-Only' },
-              anthropic: { prefix: 'anthropic/', label: 'Anthropic', data: 'Private-Data' },
-              voyageai: { prefix: 'voyage/', label: 'Voyage AI', data: 'Public-Data-Only' },
-              axforge: { prefix: 'openai/', label: 'AxForge', data: 'Private-Data' },
+              openrouter: { prefix: 'openrouter/', label: 'OpenRouter', free: 'openrouter.ai/api/v1/models', freeSuffix: ':free', data: 'Public-Data-Only', cell: '![OpenRouter][badge-OpenRouter] (:free)' },
+              cerebras: { prefix: 'cerebras/', label: 'Cerebras', data: 'Public-Data-Only', cell: '![Cerebras][badge-Cerebras]' },
+              sambanova: { prefix: 'openai/', label: 'SambaNova', data: 'Public-Data-Only', cell: '![SambaNova][badge-SambaNova]' },
+              gemini: { prefix: 'gemini/', label: 'Gemini', data: 'Private-Data', cell: '![Google Gemini][badge-Gemini]' },
+              groq: { prefix: 'groq/', label: 'Groq', free: 'console.groq.com/docs/rate-limits', data: 'Public-Data-Only', cell: '![Groq][badge-Groq]' },
+              mistral: { prefix: 'mistral/', label: 'Mistral', data: 'Private-Data', cell: '![Mistral][badge-Mistral]' },
+              deepseek: { prefix: 'deepseek/', label: 'DeepSeek', data: 'Public-Data-Only', cell: '![DeepSeek][badge-DeepSeek]' },
+              cloudflare: { prefix: 'cloudflare/', label: 'Cloudflare', free: 'developers.cloudflare.com/workers-ai/platform/pricing/', data: 'Private-Data', cell: '![Cloudflare Workers AI][badge-Cloudflare]' },
+              kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only', cell: '![Kilo Gateway][badge-Kilo]' },
+              nvidia: { prefix: 'nvidia_nim/', label: 'NVIDIA', data: 'Public-Data-Only', cell: '![NVIDIA][badge-NVIDIA]' },
+              ovhcloud: { prefix: 'openai/', label: 'OVHcloud', keyless: true, data: 'Private-Data', cell: '![OVHcloud AI Endpoints][badge-OVHcloud]' },
+              requesty: { prefix: 'openai/', label: 'Requesty', free: 'router.eu.requesty.ai/v1/models', data: 'Public-Data-Only', cell: '![Requesty][badge-Requesty]' },
+              zai: { prefix: 'zai/', label: 'Z AI', free: 'docs.z.ai/guides/overview/pricing.md', data: 'Public-Data-Only', cell: '![Z AI][badge-Zai]' },
+              centai: { prefix: 'openai/', label: 'Cent AI', data: 'Public-Data-Only', cell: '![Cent AI][badge-Cent_AI]' },
+              aionlabs: { prefix: 'openai/', label: 'Aion Labs', group: 'Fiction', data: 'Private-Data', cell: '![Aion Labs][badge-Aion_Labs]' },
+              vercel: { prefix: 'vercel_ai_gateway/', label: 'Vercel AI Gateway', free: 'vercel.com/ai-gateway/models?freeTier=true', data: 'Public-Data-Only', cell: '![Vercel AI Gateway][badge-Vercel_AI_Gateway]' },
+              anthropic: { prefix: 'anthropic/', label: 'Anthropic', data: 'Private-Data', cell: '![Anthropic][badge-Anthropic]' },
+              voyageai: { prefix: 'voyage/', label: 'Voyage AI', data: 'Public-Data-Only', cell: '![Voyage AI][badge-Voyage_AI]' },
+              axforge: { prefix: 'openai/', label: 'AxForge', data: 'Private-Data', cell: '![AxForge][badge-AxForge]' },
             };
             // The usages other than chat an item may carry, each with the "model_info.mode" and the access
             // group the template holds its entries to (check_compose_template.py). The first five are served
@@ -2225,7 +2228,7 @@ jobs:
                 }
                 const written = [];
                 for (const { provider, name, unmeasured, verified } of members) {
-                  const cells = { Rang: rank === null ? '—' : String(rank), Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].label, Niveau: ADDITION_LEVEL, Raison: ADDITION_REASON };
+                  const cells = { Rang: rank === null ? '—' : String(rank), Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].cell, Niveau: ADDITION_LEVEL, Raison: ADDITION_REASON };
                   if (kind === 'ready') {
                     Object.assign(cells, ADDITION_READY_CELLS);
                     if (verified) cells.Facturation = ADDITION_VERIFIED_BILLING;

@@ -5529,15 +5529,15 @@ def run_free_page_cases():
            "measures it; the row of one to verify still says 'à compléter'",
            first_wrong(
                (rows["ready"] == [
-                   "| 2 | `tail-free` | OpenRouter | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
+                   "| 2 | `tail-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
                    "non fixé : la veille ne règle aucun niveau | non mesuré | non mesuré | %s |" % drift.ROUTING_UNMEASURED_REASON,
-                   "| 3 | `gem-tail` | Gemini | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
+                   "| 3 | `gem-tail` | ![Google Gemini][badge-Gemini] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
                    "non fixé : la veille ne règle aucun niveau | voir la pull request | voir la pull request | %s |"
                    % drift.READY_ROW_CELLS["Raison"]], "ready rows: %r" % rows["ready"]),
                (rows["to_verify"] == [
-                   "| 2 | `tail-free` | OpenRouter | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
+                   "| 2 | `tail-free` | ![OpenRouter][badge-OpenRouter] (:free) | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
                    % drift.ROUTING_REASON,
-                   "| 3 | `gem-tail` | Gemini | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
+                   "| 3 | `gem-tail` | ![Google Gemini][badge-Gemini] | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
                    % drift.ROUTING_REASON], "rows to verify: %r" % rows["to_verify"])))
     return failures
 
@@ -11660,8 +11660,8 @@ def run_addition_companion_cases():
            "level not set and the rest to complete",
            first_wrong((why is None, why),
                         (routing_rows == [
-                            "| 3 | `tail-free` | OpenRouter | non fixé : à compléter | %s |" % drift.ROUTING_REASON,
-                            "| 4 | `gem-tail` | Gemini | non fixé : à compléter | %s |" % drift.ROUTING_REASON],
+                            "| 3 | `tail-free` | ![OpenRouter][badge-OpenRouter] (:free) | non fixé : à compléter | %s |" % drift.ROUTING_REASON,
+                            "| 4 | `gem-tail` | ![Google Gemini][badge-Gemini] | non fixé : à compléter | %s |" % drift.ROUTING_REASON],
                          routing_rows),
                         ((made or {}).get("routing", "").endswith("## Après\n"), "a row is not in the table")))
     judged("a member whose catalogue states no window is declared in LITELLM_WINDOW_UNPUBLISHED, and one that states it "

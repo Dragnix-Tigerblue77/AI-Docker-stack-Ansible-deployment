@@ -86,10 +86,10 @@ and of the deletions.
 
 The gate, "dependabot-auto-merge.yml", merges the pull request of the ready additions when its "additions guard",
 between the "BEGIN/END additions guard" markers, finds the head to be the template with lines put in, each of a shape
-the builder writes. It cannot load the builder, so it carries its own tables of provider labels, of the cells of a row of
+the builder writes. It cannot load the builder, so it carries its own tables of provider labels, of the provider cells, of the cells of a row of
 the routing document and of the modes, which this check compares with the builder's, and plays the guard on everything the
 builder writes for the ready models in the scenarios of the additions, which it must accept, template and files beside it,
-and on what it writes for the models to verify, which it must refuse. "--selftest" breaks the guard six ways and requires
+and on what it writes for the models to verify, which it must refuse. "--selftest" breaks the guard seven ways and requires
 a scenario to notice each. "check_auto_merge_gate.py" plays the guard's refusals.
 
 The workflow keeps an issue for one thing, a catalogue still unreadable at the day's last attempt, and
@@ -3265,7 +3265,7 @@ ADDITION_MUTATIONS = [
      "[\"${spec.group ?? (usage ? usage.group : 'LLM')}\", \"${spec.data}\"]",
      "[\"${spec.data}\", \"${spec.group ?? (usage ? usage.group : 'LLM')}\"]"),
     ("name every provider the script reads in the table of additions",
-     "  kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only' },\n", ""),
+     "  kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only', cell: '![Kilo Gateway][badge-Kilo]' },\n", ""),
     ("model an entry on an https base", "apiBase !== undefined && !ADDITION_BASE.test(apiBase)", "false"),
     ("follow the last active entry first", "find((entry) => !entry.commented)", "find(() => false)"),
     ("follow a commented-out entry after its run", "while (commented && at < end", "while (false && at < end"),
@@ -4011,10 +4011,11 @@ ADDITIONS_GUARD_CAP = 5
 ADDITIONS_GUARD_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING };')();
-const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_ROW_CELLS, ADD_MODES };')();
+const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES };')();
 const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
 const tables = [];
 if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.label), guard.ADD_LABELS)) tables.push('the labels of the providers');
+if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.cell), guard.ADD_PROVIDER_CELLS)) tables.push('the provider cells of a row of the routing document');
 const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDITION_REASON, ...Object.values(builder.ADDITION_READY_CELLS),
   builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON, builder.ADDITION_VERIFIED_BILLING];
 if (!same(cells, guard.ADD_ROW_CELLS)) tables.push('the cells of a row of the routing document');
@@ -4033,7 +4034,7 @@ const out = input.cases.map((c) => {
   }
   return result;
 });
-process.stdout.write(JSON.stringify({ tables, out }));
+process.stdout.write(JSON.stringify({ tables, out, cells: Object.fromEntries(Object.entries(builder.ADDITION_PROVIDERS).map(([name, each]) => [name, each.cell])) }));
 """
 
 
@@ -4079,6 +4080,8 @@ def additions_guard_wrong(guard=None, builder=None):
         "guard": guard, "builder": builder, "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
         "cases": [{"base": base, "date": date, "kind": kind, "items": items} for _, base, date, kind, items in played]})
     wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
+    if answer["cells"] != drift_module().PROVIDER_ROUTING_CELLS:
+        wrong.append(("the tables", "the builder's provider cells of a row of the routing document are not the drift script's"))
     ready = refused = 0
     for (name, _base, _date, kind, _items), got in zip(played, answer["out"]):
         if "skipped" in got:
@@ -4102,6 +4105,7 @@ def additions_guard_wrong(guard=None, builder=None):
 # What breaks in the guard, one at a time: (what it stops doing, its text, its replacement).
 ADDITIONS_GUARD_BREAKS = (
     ("hold its labels to the builder's", "'OVHcloud', 'Requesty',", "'Requesty',"),
+    ("hold its provider cells to the builder's", "'![Groq][badge-Groq]',", "'![Groq][badge-Groq!]',"),
     ("hold its row cells to the builder's", "'non mesuré',", "'non mesuré!',"),
     ("hold its modes to the builder's", "audio_speech: 'TTS',", "audio_speech: 'TTS2',"),
     ("accept the comment of a free model", "const ADD_NOTE_FREE = /^  # Proposed by", "const ADD_NOTE_FREE = /^  # Proposd by"),
