@@ -944,6 +944,60 @@ def order_scenarios():
     case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
     case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': 'gemini-4-hydrogen' if has.Zzz else 'beam-kilo',", 1),
          "does not declare")
+    # The extension of the head table an addition writes: a row ending in "false" gains a term for the first new slot of each provider
+    # its cascade has no term for, written before the "false", and nothing else moves.
+    d_first, d_last, d_members = blocks["decision"]
+    d_tail = lambda written: "\n".join(lines[:d_last] + written + lines[d_last:])
+    d_row = next(line for line in lines if line.startswith("  'decision':"))
+    e_row = next(line for line in lines if line.startswith("  'extraction':"))
+    assert d_row.endswith("else false,") and e_row.endswith("else false,")
+    entry = lambda *names: "\n" + "\n".join("  - model_name: %s" % name for name in names) + "\n"
+
+    def with_d(changed):
+        return "\n".join(lines[:d_first] + generator.cascade_lines(changed) + lines[d_last:])
+
+    def slotted(*pairs):
+        return d_members + [(name, (key,)) for name, key in pairs]
+
+    wrapped = lambda key, name: ["{% if has." + key + " %}", "        - " + name, "{% endif %}"]
+    extended = lambda terms: d_row[:-len("false,")] + "".join("'%s' if has.%s else " % each for each in terms) + "false,"
+    bison = ("new-bison", "Vercel_AI_Gateway")
+    judge = ("new-judge", "OpenRouter")
+    case("an addition: the row of a router gains the term of the first new slot of a provider",
+         with_d(slotted(bison)).replace(d_row, extended([bison])) + entry("new-bison"), None, additions=True,
+         rebuilt=d_tail(wrapped("Vercel_AI_Gateway", "new-bison")) + entry("new-bison"))
+    case("an addition: the row gains a term for each of two providers, in the order of the slots",
+         with_d(slotted(bison, judge)).replace(d_row, extended([bison, judge])) + entry("new-bison", "new-judge"), None, additions=True,
+         rebuilt=d_tail(wrapped("Vercel_AI_Gateway", "new-bison") + wrapped("OpenRouter", "new-judge")) + entry("new-bison", "new-judge"))
+    case("an addition: the row names the slot under another provider's condition",
+         with_d(slotted(bison)).replace(d_row, extended([("new-bison", "OpenRouter")])) + entry("new-bison"),
+         "not the first new slot of its cascade", additions=True)
+    case("an addition: the row names an entry of the base, no new slot",
+         with_d(slotted(bison)).replace(d_row, extended([("clef-omni-cloudflare", "OpenRouter")])) + entry("new-bison"),
+         "not the first new slot of its cascade", additions=True)
+    case("an addition: the row names the second new slot of its provider, not the first",
+         with_d(slotted(("new-first", "Vercel_AI_Gateway"), bison)).replace(d_row, extended([bison])) + entry("new-first", "new-bison"),
+         "not the first new slot of its cascade", additions=True)
+    case("an addition: the row gains two terms for one provider",
+         with_d(slotted(("new-first", "Vercel_AI_Gateway"), bison)).replace(d_row, extended([("new-first", "Vercel_AI_Gateway"), bison]))
+         + entry("new-first", "new-bison"), "gains two terms for one provider", additions=True)
+    case("an addition: the row changes the term the base had",
+         with_d(slotted(bison)).replace(d_row, d_row.replace("'clef-cloudflare'", "'clef-flash-cloudflare'").replace(
+             "else false", "else 'new-bison' if has.Vercel_AI_Gateway else false")) + entry("new-bison"),
+         "is not the base's, ending in \"false\"", additions=True)
+    case("an addition: the row ends in a model, not in false",
+         with_d(slotted(bison)).replace(d_row, extended([bison]).replace("else false", "else 'clef-cloudflare'")) + entry("new-bison"),
+         "is not the base's, ending in \"false\"", additions=True)
+    case("an addition: the term stands before the base's, not after",
+         with_d(slotted(bison)).replace(d_row, d_row.replace("'clef-cloudflare' if has.Cloudflare else ",
+                                                             "'new-bison' if has.Vercel_AI_Gateway else 'clef-cloudflare' if has.Cloudflare else ")) + entry("new-bison"),
+         "is not the base's, ending in \"false\"", additions=True)
+    case("an addition: a second row gains the term of a slot of another router's cascade",
+         with_d(slotted(bison)).replace(d_row, extended([bison])).replace(e_row, e_row.replace(
+             "else false", "else 'new-bison' if has.Vercel_AI_Gateway else false")) + entry("new-bison"),
+         "not the first new slot of its cascade", additions=True)
+    case("an addition: a term for a provider the template does not declare",
+         with_d(slotted(bison)).replace(d_row, extended([("new-bison", "Zzz")])) + entry("new-bison"), "does not declare", additions=True)
     case("a line added outside the cascades is left for the guard that follows", text + "\nevil: 1\n", None,
          rebuilt=text + "\nevil: 1\n")
     # The routing document: the rows of a table in another order, ranked again.
@@ -1060,6 +1114,17 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a head row that tests a provider the template does not declare",
      "if (term[2] !== undefined && !providers.has(term[2])) return", "if (false) return"),
     ("put the head rows back as the base has them", "rebuilt.push(original);", "rebuilt.push(line);"),
+    ("hold the rows of the head table written again, where an addition is asked", "if (additions) writtenRows.push(", "if (false) writtenRows.push("),
+    ("refuse a row that gains a term that is no new slot under its provider's key", "if (!found) return { problem: `the row of \"${written.router}\" gains the term",
+     "if (false) return { problem: `the row of \"${written.router}\" gains the term"),
+    ("refuse a term for the slot of another provider's condition", "where.split('\\u0000')[1] === key && ", ""),
+    ("refuse a term for the slot of another router's cascade", "routerOf(where.split('\\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-')", "true"),
+    ("name the first new slot of a provider, not a later one", "if (!firstFresh.has(where)) firstFresh.set(where, member.name);",
+     "firstFresh.set(where, member.name);"),
+    ("refuse two terms for one provider", "if (new Set(gained.map((term) => term[1])).size !== gained.length) return",
+     "if (false) return"),
+    ("refuse a row that changes or moves a term the base had", "|| JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))", ""),
+    ("refuse a row whose last alternative is no longer false", "if (was.last !== 'false' || now.last !== 'false' ||", "if ("),
     ("put the cascades back as the base writes them", "if (!member || seen.has(member[1])) rebuilt.push(line);", "rebuilt.push(line);"),
     ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return { problem: 'a template",
      "if (false) return { problem: 'a template"),
@@ -1763,6 +1828,23 @@ def builder_scenarios(real, drift):
          item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE),
          item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", uncallable=UNCALLABLE),
          item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
+    decision_row = "  'decision': 'clef-cloudflare' if has.Cloudflare else false,"
+    add("real template: decision models of providers that are not the router's own key are written under their key, and the row of "
+        "the head table gains a term for the first of each provider, a model a person kept included",
+        [item("vercel", "baseten/bison-1", "bison-1-vercel", "decision"),
+         item("openrouter", "vendor/judge-nine:free", "judge-nine-free", "decision"),
+         item("vercel", "baseten/elephant-1", "elephant-1-vercel", "decision"),
+         item("gemini", "gemini-decision-9", "gemini-decision-9", "decision", verified=KEPT)])
+    add("real template: a decision model of the provider the row already has a term for adds none",
+        [item("cloudflare", "@cf/vendor/judge-nine", "judge-nine-cloudflare", "decision")])
+    add("real template: a row of the head table that cannot be read is refused where it has to be completed",
+        [item("vercel", "baseten/bison-1", "bison-1-vercel", "decision")], "head table of the template cannot be read",
+        base=real.replace(decision_row, "  'decision': evil(),", 1))
+    add("real template: a head table with no row for the router is refused where it has to be completed",
+        [item("vercel", "baseten/bison-1", "bison-1-vercel", "decision")], "has no row for decision",
+        base=real.replace(decision_row + "\n", "", 1))
+    add("real template: a row that ends in a model needs no term, and the slot is written all the same",
+        [item("vercel", "vendor/chat-nine", "chat-nine-vercel")])
     add("real template: a model LiteLLM refuses is refused in the pull request to verify",
         [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE)],
         "ready pull request, and only there", kind="to_verify")
@@ -3119,6 +3201,15 @@ def additions_wrong(script=None, builder=None):
 
 # Breaks of the builder and of the step, one at a time: (what stops being done, text, replacement).
 ADDITION_MUTATIONS = [
+    ("complete the row of the head table for the first member of a provider", "if (fresh !== '') lines[row.line] =", "if (false) lines[row.line] ="),
+    ("write one term for a provider, not one for each of its members", "if (present.has(key)) continue;", ""),
+    ("leave a row that ends in a model as it is", "if (!row.chain.endsWith('false')) continue;", ""),
+    ("write a term under the key of its own provider", "fresh += `'${name}' if has.${key} else `;", "fresh += `'${name}' if has.Gemini else `;"),
+    ("refuse a head table that cannot be read where a row has to be completed", "if (unreadable || rows.size === 0) return { problem", "if (false) return { problem"),
+    ("refuse a head table with no row for the router", "if (!rows.has(router)) return { problem: `the head table of the template has no row for ${router}` };",
+     "if (!rows.has(router)) continue;"),
+    ("write the members of a router that has other providers under their key",
+     " && ADDITION_ROUTERS[router].members === undefined)) return [`        - ${name}`];", ")) return [`        - ${name}`];"),
     ("refuse a sheet that is no sheet", "if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return", "if (false) return"),
     ("refuse a sheet's count of thirteen digits", "sheet[field] <= 999999999999", "true"),
     ("refuse a sheet's count of zero", "sheet[field] >= 1 &&", ""),
@@ -3167,7 +3258,7 @@ ADDITION_MUTATIONS = [
     ("keep an uncallable addition to its usage and its reason", "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key))", "false"),
     ("refuse an uncallable reason that is no plain line", "!(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))", "false"),
     ("refuse the re-activation of an entry this run did not write", "!ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])", "false"),
-    ("take the re-activated entry out of the file", "if (!deleted.has(index)) out.push(line);", "out.push(line);"),
+    ("take the re-activated entry out of the file", "if (!deleted.has(index)) out.push(rowLines[index]);", "out.push(rowLines[index]);"),
     ("keep a re-activated model to the ready pull request", "item.reactivate !== true || kind !== 'ready'", "item.reactivate !== true"),
     ("keep a re-activated model to its usage",
      "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key))", "false"),
@@ -4012,6 +4103,8 @@ ADDITIONS_GUARD_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING };')();
 const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_ROW_CELLS, ADD_MODES };')();
+const order = new Function(input.order + '\nreturn { orderProblem };')();
+const HEAD = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
 const tables = [];
 if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.label), guard.ADD_LABELS)) tables.push('the labels of the providers');
@@ -4025,8 +4118,12 @@ const out = input.cases.map((c) => {
   if (built.problem) return { skipped: built.problem };
   const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind);
   if (companions.problem) return { skipped: companions.problem };
-  const found = guard.additionsProblem(c.base, built.text, input.cap);
-  const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length };
+  // The gate puts the head table back to the base's before it reads the additions: through its order guard where that reads the
+  // builder's text (its cascades written one slot to a condition, as the generator rewrites them), else by the table alone.
+  const ordered = order.orderProblem(c.base, built.text, false, true);
+  const text = ordered.problem ? built.text.replace(HEAD, () => HEAD.exec(c.base)[0]) : ordered.rebuilt;
+  const found = guard.additionsProblem(c.base, text, input.cap);
+  const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length, order: ordered.problem ?? null };
   if (!found.problem) {
     if (companions.routing !== input.routing) result.routing = guard.additionsCompanionProblem('docs/ROUTING.md', input.routing, companions.routing, found);
     if (companions.compose !== input.compose) result.compose = guard.additionsCompanionProblem('.github/scripts/check_compose_template.py', input.compose, companions.compose, found);
@@ -4076,7 +4173,7 @@ def additions_guard_wrong(guard=None, builder=None):
                            base, date, kind, items[start:start + ADDITIONS_GUARD_CAP]))
     routing, compose = companion_bases()
     answer = node(ADDITIONS_GUARD_HARNESS, {
-        "guard": guard, "builder": builder, "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
+        "guard": guard, "builder": builder, "order": load_gate_order_guard(), "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
         "cases": [{"base": base, "date": date, "kind": kind, "items": items} for _, base, date, kind, items in played]})
     wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
     ready = refused = 0
@@ -4085,6 +4182,9 @@ def additions_guard_wrong(guard=None, builder=None):
             continue
         if kind == "ready":
             ready += 1
+            # The decision models widen the row of their router: the order guard of the gate reads that row as it is, whole.
+            if name.startswith("real template: decision models") and got.get("order"):
+                wrong.append((name, "the order guard of the gate refuses the head row the builder writes: %s" % got["order"]))
             for where in ("template", "routing", "compose"):
                 if got.get(where):
                     wrong.append((name, "the gate refuses what the builder writes for a ready model (%s): %s" % (where, got[where])))

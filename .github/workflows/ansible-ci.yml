@@ -333,6 +333,8 @@ jobs:
             # The script they test, and the module that holds them.
             '^\.github/scripts/check_LiteLLM_model_drift\.py$'
             '^\.github/scripts/check_LiteLLM_model_drift_selftest\.py$'
+            # Loaded by a case, to hold the canaries and the call types the script asks to the probe's.
+            '^\.github/scripts/LiteLLM_dispatch_probe\.py$'
             # Loaded by a case, to hold the script's tables to the ones the template is checked against.
             '^\.github/scripts/check_compose_template\.py$'
             # Loaded by a case, to hold what the run writes of the order of the cascades to what the generator writes.

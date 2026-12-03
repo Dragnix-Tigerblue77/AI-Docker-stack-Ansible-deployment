@@ -2055,7 +2055,10 @@ def litellm_access_group(mode, reference=None):
 
 
 # The routers of an endpoint that is not chat, each with the providers whose models it routes to and the
-# "model_info.mode" its members carry, which no member of a text cascade may carry. They are aliases of their
+# "model_info.mode" its members carry, which no member of a text cascade may carry. A router is also served on the key of
+# any other provider whose entry its cascade holds ("litellm_member_providers"), Gemini's, OpenRouter's and Vercel's
+# decision models for "decision" for one, so those are not listed here: the head table must then have a term for the
+# provider, or the router is absent for that key and its member is in no cascade. They are aliases of their
 # cascade's head like the five above, but are kept apart from LITELLM_ROUTERS: that tuple is also the set of
 # names the Claude Code agent may be given, and the agent never asks for transcription, speech, decisions or
 # extraction.
@@ -2891,9 +2894,29 @@ def litellm_resolved_document(document, state, keys, failures):
     return resolved
 
 
-def check_litellm_config(document, keys, failures, free_tier=None):
+def litellm_member_providers():
+    """{router short id: the providers whose entries the cascade of that router holds, as the template writes it with every
+    key given}, which is what lets a router exist on the key of a provider that is not the one it is named for: a
+    provider that has a member of a cascade has a term in the router's row of the head table, and the router is then
+    served exactly when that provider's key is given too. Empty when the template's head table cannot be read, which
+    check_litellm_configs says."""
+    every = frozenset(LITELLM_PROVIDERS)
+    written = litellm_written_cascades(every)
+    if written is None:
+        return {}
+    document = yaml.safe_load(render_litellm_config(every))
+    credentials = {litellm_credential_for(variable): provider for provider, variable in LITELLM_PROVIDERS.items()}
+    owner = {entry.get("model_name"): credentials.get(mapping(entry, "litellm_params").get("litellm_credential_name"))
+             for entry in document.get("model_list") or [] if isinstance(entry, dict)}
+    return {router: frozenset(owner[member] for member in members if owner.get(member))
+            for router, members in written.items()}
+
+
+def check_litellm_config(document, keys, failures, free_tier=None, member_providers=None):
     """Hold one rendering of the routing configuration to what the keys it was rendered for allow. The
-    rendering is read with its routers under their short ids, "litellm_logical_document" having translated it."""
+    rendering is read with its routers under their short ids, "litellm_logical_document" having translated it.
+    "member_providers" is what litellm_member_providers gives: the providers beside those of LITELLM_MEDIA_ROUTERS
+    whose key serves a media router too, because its cascade holds one of their entries."""
     state = litellm_state(keys)
     free_tier = LITELLM_FREE_API_TIER if free_tier is None else free_tier
     router_settings = mapping(document, "router_settings")
@@ -3188,7 +3211,8 @@ def check_litellm_config(document, keys, failures, free_tier=None):
     modes = {entry.get("model_name"): mapping(entry, "model_info").get("mode") for entry in entries}
     media_modes = {mode for _, mode in LITELLM_MEDIA_ROUTERS.values()} | LITELLM_UNROUTED_MODES
     for router, (providers, mode) in LITELLM_MEDIA_ROUTERS.items():
-        expected = router in LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS or bool(keys & providers)
+        expected = router in LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS or bool(
+            keys & (providers | (member_providers or {}).get(router, frozenset())))
         if (router in declared or router in aliases) != expected:
             failures.append(
                 f"[{state}] {router!r} is {'absent' if expected else 'served'}, although the keys "
@@ -3521,6 +3545,7 @@ def check_litellm_configs(failures):
     rendered = 0
     named = set()
     router_settings = {}
+    member_providers = litellm_member_providers()
     try:
         key_sets, strength = litellm_key_sets(source)
     except KeySetRefusal as refusal:
@@ -3537,7 +3562,7 @@ def check_litellm_configs(failures):
         state = litellm_state(keys)
         resolved = litellm_resolved_document(document, state, keys, failures)
         logical = litellm_logical_document(resolved, state, failures)
-        check_litellm_config(logical, keys, failures)
+        check_litellm_config(logical, keys, failures, member_providers=member_providers)
         written = litellm_written_cascades(keys)
         if written is None:
             failures.append(f"[{state}] the head table of the template cannot be read, so the cascades as written "

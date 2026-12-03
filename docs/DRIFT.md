@@ -208,7 +208,7 @@ Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver
 
 - **Ce que la veille écrit.** Quand une exécution rafraîchit les chiffres dans une pull request (suppressions, ajouts, fiches), elle y écrit aussi l'ordre qu'ils donnent : cascades, table `head` et lignes de `docs/ROUTING.md`, le catalogue étant généré depuis ce gabarit rangé. Si l'ordre ne peut pas être calculé (un placement qui ne tient plus, un membre d'un routeur sans contrat qui n'a pas de placement), l'exécution le dit sur la sortie d'erreur et pousse le gabarit tel quel, que la CI refuse.
 - **Ce que la fusion automatique accepte.** Les pull requests de suppressions, de fiches et d'ajouts prêts peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire, plus ceux qu'un ajout apporte), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules ; pour un ajout, cinq entrées actives, les commentées n'étant pas comptées) sont lus sur le fichier remis dans l'ordre de `main`. Un ajout prêt peut donc arriver en tête d'un routeur si ses chiffres l'y mettent : l'ancienne tête devient la deuxième, et rien n'est retiré. Le mainteneur l'a accepté le 2026-12-02 plutôt que de relire chaque nouvelle tête.
-- **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive.
+- **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive. Il en va de même sur un routeur qu'aucune source ne classe (décision, extraction, reranking) : un membre que la veille y ajoute n'a pas de placement et se range à la queue, dans l'ordre où elle l'a écrit, sans geste d'une personne.
 
 ## Les sources de chaque routeur, et le rapprochement quotidien
 
@@ -358,6 +358,12 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   fois, dans une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà, au rang où ses chiffres la
 >   mettent, la tête comprise (le garde la lit en queue, sur la pull request remise dans l'ordre de `main`) ; une place
 >   sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
+> - **la ligne `head` d'un routeur n'est complétée que d'une façon** : quand le premier membre d'un fournisseur entre dans la
+>   cascade d'un routeur dont la ligne finit par `false`, elle gagne `'<entrée>' if has.<Clé> else`, juste avant ce `false`, pour
+>   le premier nouveau membre de la cascade sous exactement cette clé, un seul terme par fournisseur, et les termes de `main`
+>   restent, dans leur ordre. Un terme qui nomme une entrée qui n'est pas ce membre, un autre fournisseur ou la cascade d'un autre
+>   routeur, un terme de `main` changé ou déplacé, une ligne qui ne finit plus par `false` : la pull request attend une personne.
+>   Une ligne réécrite sans terme neuf (l'ordre que donnent les chiffres) reste tenue par ce que la CI dit de l'ordre ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
 >   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
 >   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
@@ -714,7 +720,10 @@ Le type d'un modèle se lit dans l'identifiant quand la page ou l'API du fournis
 `POST /v4/ai/speech-model`, route que LiteLLM n'appelle pas : l'identifiant décide avant le type de la page. `Auto-Decision`
 accepte, en plus de Cloudflare, les modèles de décision de Gemini, d'OpenRouter et de Vercel, que LiteLLM appelle
 (`get_provider_decisions_config`) ; ils en sont membres sans en être la clé, le routeur existant par la ligne `head` du modèle de
-configuration, que la première entrée d'un autre fournisseur fait demander à la relecture. Un modèle d'images de Vercel
+configuration, que le premier membre de chaque fournisseur complète d'un terme `'<entrée>' if has.<Clé> else` avant le `false` final
+(l'écriture est celle de `head_extension`, que le travail qui écrit reproduit à l'identique), de sorte que le routeur existe aussi
+quand seule la clé de ce fournisseur est donnée. Tous les membres de la cascade, ceux de Cloudflare compris, sont écrits sous la
+condition de leur clé, puisque le routeur n'existe plus par la seule clé de Cloudflare. Un modèle d'images de Vercel
 s'écrit `openai/<id>` avec la base `https://ai-gateway.vercel.sh/v1` (`OPENAI_IMAGE_ROUTES`), LiteLLM n'ayant aucune configuration
 d'images sous le préfixe `vercel_ai_gateway` ; un modèle d'images d'un fournisseur dont la sonde refuse le préfixe, et qui n'a
 pas de telle route, est écrit commenté, « LiteLLM cannot call it ».
@@ -800,6 +809,8 @@ qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier
 | Voix (`speech`) | `litellm.speech` |
 | Image | `litellm.image_generation` |
 | OCR | `litellm.ocr` |
+| Décision (`decision`) | `litellm.decisions` |
+| Session en direct (`realtime`) | `litellm._arealtime` |
 
 Trois réponses, et une seule fait avancer un modèle :
 
@@ -810,13 +821,22 @@ Trois réponses, et une seule fait avancer un modèle :
 | **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant |
 
 Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
-un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération, la
-vidéo et les sessions en direct n'ont pas de recherche (tous les fournisseurs y passent par le client
-générique) : leur route reste à vérifier.
+un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération et la
+vidéo n'ont pas de recherche (tous les fournisseurs y passent par le client générique) : leur route reste à vérifier.
 
-Deux cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé) accompagnent
-chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages, et **aucune réponse de l'exécution n'est
-prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un appel qui revient sans lever d'erreur, la prise de courant fermée, n'a atteint aucun traitement : la génération
+La décision et la session en direct ne se lisent pas en appelant une fonction, car LiteLLM n'y route pas par le préfixe du
+modèle. La décision se lit dans sa table : `ProviderConfigManager.get_provider_decisions_config` rend une configuration pour
+les fournisseurs qui la servent et rien pour les autres (refusé), le préfixe d'un fournisseur que LiteLLM ne connaît pas étant
+refusé aussi. La session en direct se lit dans deux endroits, la table `get_provider_realtime_config` puis les branches
+explicites de `litellm/realtime_api/main.py` (`_arealtime`), dont la sonde lit le source par son arbre syntaxique sans
+l'exécuter : un fournisseur que ni l'un ni l'autre ne nomme est refusé, et tout source qui n'a plus la forme attendue répond
+« inconnue », jamais « refusé ». Rien n'est écrit en dur dans le script : si LiteLLM ajoute une route, la lecture suivante la
+voit.
+
+Sept cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé ; la décision d'OpenRouter est
+prise en charge, celle de Groq est refusée ; la session en direct de Gemini et d'OpenAI est prise en charge, celle de Groq est
+refusée) accompagnent chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages ou son source, et **aucune réponse
+de l'exécution n'est prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un appel qui revient sans lever d'erreur, la prise de courant fermée, n'a atteint aucun traitement : la génération
 d'images de LiteLLM renvoie une réponse vide, sans erreur, pour un fournisseur qu'elle ne sait pas servir (Cloudflare,
 par exemple), et c'est une réponse **refusée**. Un modèle
 déjà servi par le fichier chez le même fournisseur garde sa route connue, et `UNCALLABLE_PAIRS` reste la table

@@ -1606,6 +1606,49 @@ def scenarios():
     add("additions: a slot at the tail of a cascade that a condition closes", "merged", addition(last))
     inside = with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Other", "        - g1")
     add("additions: a bare slot at the tail of a cascade that no condition wraps", "merged", addition(inside))
+    # A router that exists on the key of another of its providers has a row of the head table that names the first member of each
+    # provider: an addition of a member of a provider the row has no term for writes that term, before the row's "false", and the
+    # gate reads that row whole, so that nothing but the term the builder writes passes.
+    head_table = ["{% set has = {", "  'Gemini': 1,", "  'OpenRouter': 2,", "  'Groq': 3", "} %}", "{% set head = {",
+                  "  'flash-lite': 'g0' if has.Gemini else false,", "  'rerank': 'g0' if has.Gemini else false", "} %}"]
+    h_base = head_table + a_base
+    h_entry = with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry)))
+    h_slot = with_slots(head_table + h_entry, "Auto-Rerank", *wrapped_slot("g1", "has.OpenRouter"))
+    def headed(row, template=h_slot, flash_lite="  'flash-lite': 'g0' if has.Gemini else false,"):
+        return [row if line == "  'rerank': 'g0' if has.Gemini else false" else flash_lite if line == "  'flash-lite': 'g0' if has.Gemini else false," else line
+                for line in template]
+    extension = "  'rerank': 'g0' if has.Gemini else 'g1' if has.OpenRouter else false"
+    add("additions: a member of a provider the row of its router has no term for, with the term written before the row's false", "merged",
+        addition(headed(extension), base=h_base))
+    add("additions: the same member, the row left as the base has it", "merged", addition(h_slot, base=h_base))
+    wrong_row = lambda name, row, needle, **more: add("additions: " + name, "not merged", addition(headed(row, **more), base=h_base), needle=needle)
+    wrong_row("a term for a slot under another provider's key", "  'rerank': 'g0' if has.Gemini else 'g1' if has.Groq else false",
+              "not the first new slot of its cascade under exactly the condition")
+    wrong_row("a term that names an entry that is no new slot", "  'rerank': 'g0' if has.Gemini else 'k0' if has.OpenRouter else false",
+              "not the first new slot of its cascade under exactly the condition")
+    wrong_row("a term the base had, changed", "  'rerank': 'k0' if has.Gemini else 'g1' if has.OpenRouter else false",
+              "is not the base's, ending in \"false\"")
+    wrong_row("a row that ends in a model", "  'rerank': 'g0' if has.Gemini else 'g1' if has.OpenRouter else 'k0'",
+              "is not the base's, ending in \"false\"")
+    wrong_row("a new term written before the term the base had", "  'rerank': 'g1' if has.OpenRouter else 'g0' if has.Gemini else false",
+              "is not the base's, ending in \"false\"")
+    wrong_row("a term for a provider the template does not declare", "  'rerank': 'g0' if has.Gemini else 'g1' if has.Zzz else false",
+              "which the template does not declare")
+    wrong_row("a second row that gains the term of another router's slot", "  'rerank': 'g0' if has.Gemini else 'g1' if has.OpenRouter else false",
+              "not the first new slot of its cascade under exactly the condition",
+              flash_lite="  'flash-lite': 'g0' if has.Gemini else 'g1' if has.OpenRouter else false,")
+    ok_entry2 = a_entry("g2", "gemini/g2", credential="gemini")
+    h_two = with_slots(head_table + with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry) + a_block(FREE_NOTE, ok_entry2))), "Auto-Rerank",
+                       "{% if has.OpenRouter %}", "        - g1", "        - g2", "{% endif %}")
+    add("additions: two members of one provider, the row gaining the term of the first", "merged", addition(headed(extension, h_two), base=h_base))
+    add("additions: two members of one provider, the row gaining the term of the second", "not merged", addition(headed(
+        "  'rerank': 'g0' if has.Gemini else 'g2' if has.OpenRouter else false", h_two), base=h_base),
+        needle="not the first new slot of its cascade under exactly the condition")
+    add("additions: two members of one provider, the row gaining a term for each", "not merged", addition(headed(
+        "  'rerank': 'g0' if has.Gemini else 'g1' if has.OpenRouter else 'g2' if has.OpenRouter else false", h_two), base=h_base),
+        needle="gains two terms for one provider")
+    wrong_row("a term for a model that is no entry of the file", "  'rerank': 'g0' if has.Gemini else 'zz' if has.OpenRouter else false",
+              "which is no entry of the file")
     # What the reactions to the pull request to verify make of a model, brought into this one: an entry under the note that
     # says who kept it, or the one line that sets it aside where its entry would have gone.
     kept_note = "  # Verified by tigerblue77 on 2026-11-30: gemini/g1."
@@ -2477,6 +2520,17 @@ MUTATIONS = [
     ("a new member is taken for a slot whatever is asked", [
         ("if (additions && !under.has(member.name) && ORDER_SLOT.test", "if (!under.has(member.name) && ORDER_SLOT.test")]),
     ("a new member is left where the head wrote it", [("for (const member of fresh) rebuilt.push(...orderLines([member]));", "")]),
+    ("a row of the head table written again is not held to the extension the builder writes", [("if (additions) writtenRows.push(", "if (false) writtenRows.push(")]),
+    ("a row may gain a term for a model that is no new slot under its provider's key", [
+        ("if (!found) return { problem: `the row of \"${written.router}\" gains the term", "if (false) return { problem: `the row of \"${written.router}\" gains the term")]),
+    ("a row may gain the term of a slot under another provider's key", [("where.split('\\u0000')[1] === key && ", "")]),
+    ("a row may gain the term of a slot of another router's cascade", [
+        ("routerOf(where.split('\\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-')", "true")]),
+    ("a row may name a later new slot of its provider, not the first", [
+        ("if (!firstFresh.has(where)) firstFresh.set(where, member.name);", "firstFresh.set(where, member.name);")]),
+    ("a row may gain two terms for one provider", [("if (new Set(gained.map((term) => term[1])).size !== gained.length) return", "if (false) return")]),
+    ("a row may change or move a term the base had", [("|| JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))", "")]),
+    ("a row that gains a term may end in something else than false", [("if (was.last !== 'false' || now.last !== 'false' ||", "if (")]),
     ("a new row is taken for one whatever the slots are", [("fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&")]),
     ("a new row whose generated cell is markup passes", [("!/^[^{}<>\\[\\]]{0,1500}$/.test(cell)", "false")]),
     ("a new row's other cells are not the builder's but pass", [("ORDER_GENERATED.has(names[at]) ? ' à compléter ' : cell", "' à compléter '")]),

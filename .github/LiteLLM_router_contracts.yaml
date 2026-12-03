@@ -382,11 +382,11 @@ routers:
 #   last: true       the member closes the cascade, behind the last resort tier, in the order the items list them.
 # A placed member is left out of the ranking: its figures are not read, so a placement is how a member no source ranks
 # gets its place (a virtual route, a model of a router with no leaderboard), and how the maintainer puts any member where
-# he wants it. A router with no contract above (decision, extraction, reranking) is placed by
-# placements alone, and every member of it has one. A placement that cannot hold (a rank another placement takes, an
-# "after" that a rank separates, an entry that is not in the cascade, a cycle) is a refusal that names it, and the
-# script never moves a placement to make room. A member that no figure places and that has no placement goes to the
-# tail of the free members, in the order the template has it, and moves by itself the day it has a figure.
+# he wants it. A router with no contract above (decision, extraction, reranking) is placed by placements. A placement
+# that cannot hold (a rank another placement takes, an "after" that a rank separates, an entry that is not in the
+# cascade, a cycle) is a refusal that names it, and the script never moves a placement to make room. A member that no
+# figure places and that has no placement, on any router, goes to the tail of the free members, in the order the template
+# has it, and moves by itself the day it has a figure.
 #
 # Virtual routes (OmniRoute's, Kilo's and OpenRouter's automatic ones) close the cascades they are in through the
 # "last_resort" of their router and not through a placement: one fixed rule, "always last", for what has no record.

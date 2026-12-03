@@ -8071,9 +8071,11 @@ router_settings:
 {% if head['decision'] %}
 {% filter replace('    - Auto-Decision:\n        - ' ~ head['decision'] ~ '\n', '    - Auto-Decision: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Decision:
+{% if has.Cloudflare %}
         - clef-cloudflare
         - clef-omni-cloudflare
         - clef-flash-cloudflare
+{% endif %}
 {% endfilter %}
 {% endif %}
 
