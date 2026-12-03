@@ -359,7 +359,7 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   mettent, la tête comprise (le garde la lit en queue, sur la pull request remise dans l'ordre de `main`) ; une place
 >   sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
->   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
+>   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit, le fournisseur y étant sa pastille seule, comme dans toutes les autres lignes : `![Google Gemini][badge-Gemini]`, et `![OpenRouter][badge-OpenRouter] (:free)` pour OpenRouter, dont les modèles sont tous `:free`) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
 >   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
 >   ces deux fichiers ne perdent aucune ligne ;
 > - **son corps n'a pas de section « À relire »**, sa tête contient tout `main`, elle porte un seul commit du bot Actions, et chaque

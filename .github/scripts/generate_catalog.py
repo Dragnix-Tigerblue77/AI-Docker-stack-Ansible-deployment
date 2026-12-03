@@ -1265,6 +1265,31 @@ def badge_problems(texts):
     return found
 
 
+ROW_CELL = re.compile(r"!\[([^\]]+)\]\[badge-(\w+)\]( \([^()]+\))?")
+
+
+def routing_cell_problems(cells, text):
+    """One line for each provider cell the drift run writes in a router table that is not the form the document gives
+    every other row: the badge alone, labelled with the display name, referenced by the provider's key, with what is
+    not part of the name in parentheses, and whose reference the document defines. "cells" is the drift script's
+    PROVIDER_ROUTING_CELLS, "text" docs/ROUTING.md."""
+    found = []
+    for provider, cell in sorted(cells.items()):
+        read = ROW_CELL.fullmatch(cell)
+        if read is None:
+            found.append("the cell of %s, %r, is not a badge followed by what is not part of its name" % (provider, cell))
+        elif read.group(1) != provider_label(read.group(2)):
+            found.append("the cell of %s is labelled %r, and the display name of %s is %r"
+                         % (provider, read.group(1), read.group(2), provider_label(read.group(2))))
+        else:
+            defined = re.search(r"^\[badge-%s\]: https://img\.shields\.io/badge/\S+?-([0-9A-Fa-f]{6})$" % re.escape(read.group(2)), text, re.M)
+            if defined is None:
+                found.append("the cell of %s names the badge %s, which docs/ROUTING.md does not define" % (provider, read.group(2)))
+            elif read.group(2) not in PROVIDER_COLOURS and defined.group(1).upper() != NEUTRAL:
+                found.append("the badge %s of docs/ROUTING.md is not grey, and PROVIDER_COLOURS has no colour for it" % read.group(2))
+    return found
+
+
 def documents_linking():
     """{path: text} of the documents that point at the free capacity, read from this repository."""
     paths = (ROOT / "README.md", ROOT / "docs" / "PROVIDERS.md")
@@ -1475,6 +1500,14 @@ def selftest_cases():
          and badge_problems({"b.md": "![Gemini](https://img.shields.io/badge/Gemini-FF0000)"})[0].startswith("b.md:1: ")
          and len(badge_problems({"c.md": "[badge-Gemini]: https://img.shields.io/badge/Google%20Gemini-FF0000"})) == 1
          else "a wrong colour is not refused, or a right one, or a badge that is not a provider's, is"),
+        ("the provider cells the drift run writes are the badge alone, the display name, the key's reference and a defined one",
+         lambda: None if not routing_cell_problems({"gemini": "![Google Gemini][badge-Gemini]", "openrouter": "![OpenRouter][badge-OpenRouter] (:free)"},
+                                                   "[badge-Gemini]: https://img.shields.io/badge/Google%20Gemini-3186FF\n"
+                                                   "[badge-OpenRouter]: https://img.shields.io/badge/OpenRouter-7624F4\n")
+         and len(routing_cell_problems({"gemini": "Gemini", "groq": "![Groq][badge-Groq] Groq",
+                                        "mistral": "![Mistral AI][badge-Mistral]", "zai": "![Z AI][badge-Nowhere]",
+                                        "kilo": "![Kilo Gateway][badge-Kilo]"}, "")) == 5
+         else "a plain cell, a name written again, a wrong label, an unknown reference or an undefined one is let through"),
         ("a model and a member of a cascade carry the badge of their provider",
          lambda: expect(good, "| `alpha` | %s | `high` | tête, appelée par l'alias |" % provider_name("Gemini"),
                         "| `alpha` | %s | chat |" % provider_name("Gemini"))),
@@ -1818,6 +1851,15 @@ def main(argv=None):
         except (OSError, UnicodeDecodeError) as error:
             print("The README or a document of docs/ is unreadable (%s)." % error.__class__.__name__)
             return 2
+        try:
+            row_wrong = routing_cell_problems(drift.PROVIDER_ROUTING_CELLS, (ROOT / LIMITS_FILE).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError) as error:
+            print("docs/ROUTING.md is unreadable (%s)." % error.__class__.__name__)
+            return 2
+        if row_wrong:
+            print("A provider cell of the rows the drift run writes is not the form of the other rows:\n- %s"
+                  % "\n- ".join(row_wrong))
+            return 1
         if wrong:
             print("A provider badge has a colour that PROVIDER_COLOURS does not give it. Fix the badge, or the table if "
                   "the logo changed:\n- %s" % "\n- ".join(wrong))

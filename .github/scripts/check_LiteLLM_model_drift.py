@@ -7982,6 +7982,20 @@ PROVIDER_LABELS = {
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
     "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "voyageai": "Voyage AI", "axforge": "AxForge",
 }
+# How a row of docs/ROUTING.md shows a provider: its badge alone, labelled with the display name of PROVIDER_DISPLAY_NAMES
+# in generate_catalog.py and referenced by the provider's key there, then what is not part of the name in parentheses
+# (every OpenRouter model of a row is ":free"). generate_catalog.py holds this table to its own.
+PROVIDER_ROUTING_CELLS = {
+    "openrouter": "![OpenRouter][badge-OpenRouter] (:free)", "cerebras": "![Cerebras][badge-Cerebras]",
+    "sambanova": "![SambaNova][badge-SambaNova]", "gemini": "![Google Gemini][badge-Gemini]",
+    "groq": "![Groq][badge-Groq]", "mistral": "![Mistral][badge-Mistral]", "deepseek": "![DeepSeek][badge-DeepSeek]",
+    "cloudflare": "![Cloudflare Workers AI][badge-Cloudflare]", "kilo": "![Kilo Gateway][badge-Kilo]",
+    "nvidia": "![NVIDIA][badge-NVIDIA]", "ovhcloud": "![OVHcloud AI Endpoints][badge-OVHcloud]",
+    "requesty": "![Requesty][badge-Requesty]", "zai": "![Z AI][badge-Zai]", "centai": "![Cent AI][badge-Cent_AI]",
+    "aionlabs": "![Aion Labs][badge-Aion_Labs]", "vercel": "![Vercel AI Gateway][badge-Vercel_AI_Gateway]",
+    "anthropic": "![Anthropic][badge-Anthropic]", "voyageai": "![Voyage AI][badge-Voyage_AI]",
+    "axforge": "![AxForge][badge-AxForge]",
+}
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
 BODY_LIMIT = 60000
@@ -9839,7 +9853,7 @@ def routing_rows(routing_text, slotted, kind="to_verify"):
         written = []
         for provider, name, unmeasured, verified in members:
             cells = {"Rang": "—" if rank is None else str(rank), "Entrée": "`%s`" % name,
-                     "Fournisseur": PROVIDER_LABELS[provider], "Niveau": ROUTING_LEVEL, "Raison": ROUTING_REASON}
+                     "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Niveau": ROUTING_LEVEL, "Raison": ROUTING_REASON}
             if kind == "ready":
                 cells.update(READY_ROW_CELLS)
                 if verified:
