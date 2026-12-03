@@ -692,6 +692,10 @@ services:
       # identity. The tool reads the model name as it is written here, which is the router's.
       IMAGE_GEN_OAI_BASEURL: "http://litellm:4000/v1"
       IMAGE_GEN_OAI_MODEL: "Auto-Image"
+      # The key of LibreChat's own speech service, which "librechat.yaml" reads under this name for both directions:
+      # one for every account, since LibreChat takes it from its server configuration, and limited to the routers
+      # of transcription and speech ("Artificial_Intelligence_LibreChat_voice_key_models").
+      GATEWAY_SPEECH_API_KEY: {{ Artificial_Intelligence_LibreChat_voice_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
 
     configs:
       # A Docker config named after its content, for the reason on "litellm" above: LibreChat reads
@@ -834,7 +838,8 @@ services:
       ENABLE_SIGNUP: "false"
       ENABLE_OLLAMA_API: "false"
       # Every model call goes through the gateway, under this interface's own virtual key, which the role registers
-      # with the allow-list "Artificial_Intelligence_Open_WebUI_gateway_key_models" and the two models below.
+      # with the allow-list "Artificial_Intelligence_Open_WebUI_gateway_key_models" and what Open WebUI is wired to
+      # below: embeddings, reranking, images, transcription and speech.
       OPENAI_API_BASE_URL: "http://litellm:4000/v1"
       OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
       VECTOR_DB: "qdrant"
@@ -848,6 +853,16 @@ services:
       RAG_EMBEDDING_MODEL: {{ Artificial_Intelligence_Open_WebUI_embedding_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
       # Thirty-two pieces of a document to a request rather than one: a free tier counts requests.
       RAG_EMBEDDING_BATCH_SIZE: "32"
+{% if Artificial_Intelligence_Open_WebUI_image_model is string %}
+      # Image generation through the gateway's router of images, under the same key. The address and the key are
+      # written out, as the embeddings' are, since Open WebUI derives their defaults from OpenAI's own.
+      ENABLE_IMAGE_GENERATION: "true"
+      IMAGE_GENERATION_ENGINE: "openai"
+      IMAGES_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      IMAGES_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      IMAGE_GENERATION_MODEL: {{ Artificial_Intelligence_Open_WebUI_image_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      IMAGE_SIZE: {{ Artificial_Intelligence_Open_WebUI_image_size | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
 {% if Artificial_Intelligence_Open_WebUI_reranking_model is string %}
       # Reranking happens in hybrid search only, so the one switches the other on. LiteLLM answers "/v1/rerank"
       # in the shape Open WebUI's external reranker reads: "results", each with "index" and "relevance_score".
@@ -856,6 +871,23 @@ services:
       RAG_RERANKING_MODEL: {{ Artificial_Intelligence_Open_WebUI_reranking_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
       RAG_EXTERNAL_RERANKER_URL: "http://litellm:4000/v1/rerank"
       RAG_EXTERNAL_RERANKER_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_transcription_model is string %}
+      # Dictation and audio files, transcribed by the gateway under the same key: the address and the key are written
+      # out, since Open WebUI derives their defaults from OpenAI's own.
+      AUDIO_STT_ENGINE: "openai"
+      AUDIO_STT_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      AUDIO_STT_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      AUDIO_STT_MODEL: {{ Artificial_Intelligence_Open_WebUI_transcription_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_speech_model is string %}
+      # Answers read aloud, spoken by the gateway under the same key. Open WebUI turns what it answers, WAV or raw PCM
+      # for Gemini's speech models, into the MP3 it plays.
+      AUDIO_TTS_ENGINE: "openai"
+      AUDIO_TTS_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      AUDIO_TTS_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      AUDIO_TTS_MODEL: {{ Artificial_Intelligence_Open_WebUI_speech_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      AUDIO_TTS_VOICE: {{ Artificial_Intelligence_Open_WebUI_speech_voice | replace('$', '$$') | to_json(ensure_ascii=False) }}
 {% endif %}
 {% if Artificial_Intelligence_Docling_enabled %}
       CONTENT_EXTRACTION_ENGINE: "docling"

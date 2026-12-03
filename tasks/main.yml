@@ -284,6 +284,38 @@
       access groups and routers the gateway key of a LibreChat account may call. A key made with no list could
       call every model of the gateway, which is the opposite of what the list is for.
 
+# What LibreChat's speech key may call, with the same traps as the list above. Its value is checked like the other
+# keys the role registers: LiteLLM refuses a custom key that does not start with "sk-" or is shorter than 16 characters.
+- name: "Check the LibreChat speech key and its models"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_LibreChat_voice_key_models is sequence
+      - Artificial_Intelligence_LibreChat_voice_key_models is not string
+      - Artificial_Intelligence_LibreChat_voice_key_models is not mapping
+      - Artificial_Intelligence_LibreChat_voice_key_models | length > 0
+      - >-
+        Artificial_Intelligence_LibreChat_voice_key_models | select('string') | map('length')
+        | select('gt', 0) | list | length == Artificial_Intelligence_LibreChat_voice_key_models | length
+      - Artificial_Intelligence_LibreChat_voice_key is defined
+      - Artificial_Intelligence_LibreChat_voice_key is string
+      - Artificial_Intelligence_LibreChat_voice_key.startswith('sk-')
+      - Artificial_Intelligence_LibreChat_voice_key | length >= 16
+      - "';' not in Artificial_Intelligence_LibreChat_voice_key"
+      - Artificial_Intelligence_LibreChat_voice_key != Artificial_Intelligence_LiteLLM_master_key
+      - >-
+        not Artificial_Intelligence_Claude_code_enabled
+        or Artificial_Intelligence_LibreChat_voice_key != Artificial_Intelligence_Claude_code_virtual_key
+      - >-
+        not Artificial_Intelligence_Open_WebUI_enabled
+        or Artificial_Intelligence_LibreChat_voice_key != Artificial_Intelligence_Open_WebUI_virtual_key
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_LibreChat_voice_key_models" must be a non-empty list of non-empty strings, since a key
+      made with no list could call every model of the gateway. "Artificial_Intelligence_LibreChat_voice_key" must start
+      with "sk-", hold at least 16 characters and no ";", and differ from the master key, which is never handed to a
+      consumer, and from the keys of the agent and of Open WebUI, which carry other lists: two services holding one
+      value would have the role bring that one key to each list in turn.
+
 # Not any string: the role hands this exact value to LiteLLM as a custom key, which LiteLLM refuses
 # unless it starts with "sk-" and holds at least 16 characters (read in its source, "key_management_
 # endpoints.py"), and the failure would otherwise surface from a task whose output is hidden. It is
@@ -463,27 +495,64 @@
       - >-
         Artificial_Intelligence_Open_WebUI_reranking_model is sameas false
         or (Artificial_Intelligence_Open_WebUI_reranking_model is string and Artificial_Intelligence_Open_WebUI_reranking_model | length > 0)
+      - >-
+        Artificial_Intelligence_Open_WebUI_image_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_image_model is string and Artificial_Intelligence_Open_WebUI_image_model | length > 0)
+      - >-
+        Artificial_Intelligence_Open_WebUI_transcription_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_transcription_model is string and Artificial_Intelligence_Open_WebUI_transcription_model | length > 0)
+      - >-
+        Artificial_Intelligence_Open_WebUI_speech_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_speech_model is string and Artificial_Intelligence_Open_WebUI_speech_model | length > 0)
+      - Artificial_Intelligence_Open_WebUI_image_size is string
+      - Artificial_Intelligence_Open_WebUI_image_size is match('^[1-9][0-9]*x[1-9][0-9]*$')
+      - Artificial_Intelligence_Open_WebUI_speech_voice is string
+      - Artificial_Intelligence_Open_WebUI_speech_voice | length > 0
     quiet: true
     fail_msg: >-
       "Artificial_Intelligence_Open_WebUI_gateway_key_models" must be a non-empty list of non-empty strings, since a
       key made with no list could call every model of the gateway; "Artificial_Intelligence_Open_WebUI_embedding_model"
-      a non-empty string; and "Artificial_Intelligence_Open_WebUI_reranking_model" false or a non-empty string.
+      a non-empty string; "Artificial_Intelligence_Open_WebUI_reranking_model", "..._image_model",
+      "..._transcription_model" and "..._speech_model" false, which wires nothing, or a non-empty string;
+      "Artificial_Intelligence_Open_WebUI_image_size" a width and a height such as "1024x1024"; and
+      "Artificial_Intelligence_Open_WebUI_speech_voice" a non-empty string.
   when: Artificial_Intelligence_Open_WebUI_enabled
 
-# The default embedding model is a Gemini entry, which is absent from the gateway without the Gemini key: every
-# document would then fail to be indexed, with nothing said until someone uploads one.
-- name: "Check Open WebUI's embedding model has the key that serves it"
+# The default embedding, transcription and speech models are Gemini's, and the router of speech exists only where
+# there is a Gemini key to serve it: without the key each is absent from the gateway, and the failure would come
+# when someone uploads a document or presses the microphone, with nothing said before.
+- name: "Check Open WebUI's default Gemini models have the key that serves them"
   ansible.builtin.assert:
     that:
       - Artificial_Intelligence_LiteLLM_Gemini_API_key | length > 0
     quiet: true
     fail_msg: >-
-      Open WebUI embeds its documents with "gemini-embedding-001-gemini", which the gateway serves only with
-      "Artificial_Intelligence_LiteLLM_Gemini_API_key". Give it, or point "Artificial_Intelligence_Open_WebUI_embedding_model"
-      at an embedding entry of a key you give.
+      Open WebUI embeds its documents with "gemini-embedding-001-gemini", transcribes with "gemini-3-5-transcribe" and
+      reads aloud through "Auto-TTS", which the gateway serves only with "Artificial_Intelligence_LiteLLM_Gemini_API_key".
+      Give it, or point "Artificial_Intelligence_Open_WebUI_embedding_model" at an embedding entry of a key you give
+      and set "Artificial_Intelligence_Open_WebUI_transcription_model" and "Artificial_Intelligence_Open_WebUI_speech_model"
+      to another entry or to false.
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
-    - Artificial_Intelligence_Open_WebUI_embedding_model == "gemini-embedding-001-gemini"
+    - >-
+      Artificial_Intelligence_Open_WebUI_embedding_model == "gemini-embedding-001-gemini"
+      or Artificial_Intelligence_Open_WebUI_transcription_model == "gemini-3-5-transcribe"
+      or Artificial_Intelligence_Open_WebUI_speech_model == "Auto-TTS"
+
+# The default reranker is AxForge's, absent from the gateway without its key. A caller with no AxForge account turns
+# reranking off or names another entry: what is refused here is a search that fails at every question.
+- name: "Check Open WebUI's default reranker has the key that serves it"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0
+    quiet: true
+    fail_msg: >-
+      Open WebUI reranks the pieces of a document with "bge-reranker-v2-m3-axforge", which the gateway serves only with
+      "Artificial_Intelligence_LiteLLM_AxForge_API_key". Give it, or set "Artificial_Intelligence_Open_WebUI_reranking_model"
+      to false, which reranks nothing, or to another "rerank" entry in "Private-Data" of a key you give.
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_reranking_model == "bge-reranker-v2-m3-axforge"
 
 # Open WebUI's role is created by a script that runs as the superuser, beside LiteLLM's: the same name as either
 # would leave Open WebUI logging in as that role, and the same database as LiteLLM's would hand it LiteLLM's tables.
@@ -1076,8 +1145,10 @@
     - Artificial_Intelligence_Claude_code_enabled
     - not ansible_check_mode
 
-# Open WebUI's, the same way: the list of a chat, and the models it calls by name for its documents, which no group
-# of that list holds. A name listed twice is written once.
+# Open WebUI's, the same way: the list of a chat, and what it is wired to besides, which no group of that list holds:
+# the models it calls by name for its documents and its dictation, and the routers of images and of speech with the
+# access group of their members, since LiteLLM checks the key before each fallback and a key that held a router alone
+# would have every member past its head skipped. A name listed twice is written once.
 - name: "Register Open WebUI's LiteLLM virtual key"
   ansible.builtin.include_tasks: gateway_virtual_key.yml
   vars:
@@ -1085,11 +1156,24 @@
     Artificial_Intelligence_gateway_key_alias: "open_webui"
     Artificial_Intelligence_gateway_key_models: >-
       {{ (Artificial_Intelligence_Open_WebUI_gateway_key_models + [Artificial_Intelligence_Open_WebUI_embedding_model]
-      + ([Artificial_Intelligence_Open_WebUI_reranking_model] if Artificial_Intelligence_Open_WebUI_reranking_model is string else []))
+      + ([Artificial_Intelligence_Open_WebUI_reranking_model] if Artificial_Intelligence_Open_WebUI_reranking_model is string else [])
+      + ([Artificial_Intelligence_Open_WebUI_image_model, 'Images'] if Artificial_Intelligence_Open_WebUI_image_model is string else [])
+      + ([Artificial_Intelligence_Open_WebUI_transcription_model] if Artificial_Intelligence_Open_WebUI_transcription_model is string else [])
+      + ([Artificial_Intelligence_Open_WebUI_speech_model, 'TTS'] if Artificial_Intelligence_Open_WebUI_speech_model is string else []))
       | unique | list }}
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
     - not ansible_check_mode
+
+# The key of LibreChat's speech, the same way: one key for every account, since LibreChat reads it from its server
+# configuration, limited to the routers of transcription and speech and the groups of their members.
+- name: "Register LibreChat's speech LiteLLM virtual key"
+  ansible.builtin.include_tasks: gateway_virtual_key.yml
+  vars:
+    Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_LibreChat_voice_key }}"
+    Artificial_Intelligence_gateway_key_alias: "librechat_voice"
+    Artificial_Intelligence_gateway_key_models: "{{ Artificial_Intelligence_LibreChat_voice_key_models | unique | list }}"
+  when: not ansible_check_mode
 
 # The LibreChat accounts (#76), created BY THE ROLE once the stack it belongs to is actually
 # running -- everything below needs a live "librechat" container, which is why it comes after the

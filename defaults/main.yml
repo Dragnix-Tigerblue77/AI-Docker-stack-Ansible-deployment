@@ -638,6 +638,12 @@ Artificial_Intelligence_MongoDB_LibreChat_memory_limit: false
 # Artificial_Intelligence_LibreChat_JWT_secret:
 # Artificial_Intelligence_LibreChat_JWT_refresh_secret:
 
+# Also without a default and generated when not given: the VALUE of the gateway key that LibreChat's own speech
+# service holds (see "Artificial_Intelligence_LibreChat_voice_key_models" below), which the role registers in LiteLLM as
+# it does the agent's, so it starts with "sk-", holds at least 16 characters and differs from every other key of the
+# stack.
+# Artificial_Intelligence_LibreChat_voice_key:
+
 # Closed, not the image's own default: the port below is published on the LAN, and open registration
 # there would hand anyone on the network a seat on both accounts' quotas. The role's own
 # accounts are created with "docker exec ... npm run create-user", which works with registration
@@ -722,6 +728,18 @@ Artificial_Intelligence_LibreChat_gateway_key_models:
   - "Auto-Image"
   - "Images"
 
+# What the one key of LibreChat's speech may call: the routers of transcription and of speech, and the access groups of
+# their members. LibreChat reads this key from its server configuration, with no way for an account to bring its own, so
+# one key serves every account and the gateway cannot tell their uses of speech apart; the chat endpoint keeps a key per
+# account for that reason, and this one is limited to speech so that sharing it gives away nothing else. The groups are
+# named with the routers because LiteLLM checks the key before each fallback: a key that held a router alone would have
+# every member past its head skipped. The role brings the key to this list at every run.
+Artificial_Intelligence_LibreChat_voice_key_models:
+  - "Auto-STT"
+  - "STT"
+  - "Auto-TTS"
+  - "TTS"
+
 # NOT a setting: where the role's "uri" tasks reach LibreChat's own API, on the node that runs them, to give an
 # account its gateway key. Derived from the port LibreChat is published on, so that one place names it.
 Artificial_Intelligence_LibreChat_API_URL: "http://localhost:{{ Artificial_Intelligence_LibreChat_port_to_expose }}"
@@ -799,12 +817,42 @@ Artificial_Intelligence_Open_WebUI_gateway_key_models:
 Artificial_Intelligence_Open_WebUI_embedding_model: "gemini-embedding-001-gemini"
 
 # The rerank entry of "LiteLLM_config.yaml.j2" that orders the pieces of a document a search found, through the
-# gateway's "/v1/rerank"; giving one also turns hybrid search on, the only search Open WebUI reranks. "false", the
-# default, reranks nothing, so that Open WebUI needs no provider but its embedding's. Of the model list's rerank
-# entries, LiteLLM's rerank route calls AxForge's "bge-reranker-v2-m3-axforge", in the "Private-Data" group, within
-# an allowance no page read says covers reranking, and Voyage AI's, one-time quotas in "Public-Data-Only"; it refuses
-# OpenRouter's free "nemotron-3-5-rerank-8b-free" ("Unsupported provider: openrouter").
-Artificial_Intelligence_Open_WebUI_reranking_model: false
+# gateway's "/v1/rerank"; giving one also turns hybrid search on, the only search Open WebUI reranks. Called by its own
+# name and not through "Auto-Rerank", whose members include Voyage AI's, which is in "Public-Data-Only": the pieces are
+# parts of the documents people upload, which are private until shown otherwise. "bge-reranker-v2-m3-axforge" is the one
+# "Private-Data" entry LiteLLM's rerank route can call, and needs the AxForge key, which the role checks while this is
+# the default; no page read says that AxForge's free allowance covers reranking. Of the others, Voyage AI's two are
+# "Public-Data-Only", and LiteLLM refuses OpenRouter's free "nemotron-3-5-rerank-8b-free" ("Unsupported provider:
+# openrouter"). "false" reranks nothing, so that Open WebUI needs no provider but its embedding's.
+# "check_compose_template.py" holds a given default to a "rerank" entry in "Private-Data".
+Artificial_Intelligence_Open_WebUI_reranking_model: "bge-reranker-v2-m3-axforge"
+
+# The image router that "Auto-Image"'s members serve, which Open WebUI's image generation calls under its own key, and
+# the size it asks for. A router and not an entry: images are made from a prompt a person types, and the router
+# is the gateway's one name for every image model it can call, "Images" being the access group of its members, which the
+# key holds with it (LiteLLM checks the key before each fallback). Its members are in both data groups, which a
+# prompt, unlike a document, can take. "false" leaves image generation off. The size is the stock "512x512" of Open
+# WebUI raised to what current image models make natively; no member was tried with this size.
+Artificial_Intelligence_Open_WebUI_image_model: "Auto-Image"
+Artificial_Intelligence_Open_WebUI_image_size: "1024x1024"
+
+# What Open WebUI transcribes a recording with, the "audio_transcription" entry its dictation and its audio files call,
+# through "/v1/audio/transcriptions". By name and not "Auto-STT", whose members include Groq's, in "Public-Data-Only":
+# a recording is what people say, and Open WebUI is where they talk about their documents. "gemini-3-5-transcribe" is the
+# one keyed "Private-Data" entry of that kind, free, and its entry caps the requests a day: past that it answers an error
+# until the next day. Needs the Gemini key, which the role checks while this is the default. "false" leaves transcription
+# to the browser. "check_compose_template.py" holds a given default to an "audio_transcription" entry in "Private-Data".
+Artificial_Intelligence_Open_WebUI_transcription_model: "gemini-3-5-transcribe"
+
+# What Open WebUI reads an answer aloud with, the "audio_speech" model it calls through "/v1/audio/speech", and the voice.
+# The router and not an entry: "Auto-TTS" holds the Gemini speech models and nothing else, all in "Private-Data" (the
+# check holds the router to that, and a member added in another group fails it), and their free request limits are low
+# enough that one model alone would soon refuse; "TTS", the access group of the router's members, is on the key with it.
+# The voice is an OpenAI name, "alloy" for one, which LiteLLM maps to a Gemini voice ("Kore"; read in its source, not
+# tried), and any name of Gemini's own voices works as given. Open WebUI turns the WAV or PCM the gateway answers into
+# the MP3 it plays. "false" leaves speech to the browser.
+Artificial_Intelligence_Open_WebUI_speech_model: "Auto-TTS"
+Artificial_Intelligence_Open_WebUI_speech_voice: "alloy"
 
 # --------------------------------------------------------------------------------------------------
 # SearXNG and its Valkey -- the web search of Open WebUI and LibreChat

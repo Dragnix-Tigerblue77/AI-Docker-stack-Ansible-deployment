@@ -21,6 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [Les allumer](#les-allumer)
 - [La clé d'Open WebUI et ce qu'elle peut appeler](#la-clé-dopen-webui-et-ce-quelle-peut-appeler)
 - [Les embeddings et le reranking](#les-embeddings-et-le-reranking)
+- [Les images, la dictée et la voix](#les-images-la-dictée-et-la-voix)
 - [L'extraction par Docling](#lextraction-par-docling)
 - [La recherche web par SearXNG](#la-recherche-web-par-searxng)
 - [La base d'Open WebUI](#la-base-dopen-webui)
@@ -93,7 +94,10 @@ flowchart LR
 Les trois interrupteurs suffisent, au quickstart comme ailleurs : les secrets que l'appelant ne donne pas -- celui
 d'Open WebUI, le mot de passe de sa base, sa clé de la passerelle et celui de SearXNG -- sont générés une fois et rangés
 avec les autres secrets générés (voir [« Les secrets générés »](VARIABLES.md#les-secrets-générés)), et sans réseau
-publié Open WebUI s'ouvre sur `http://<hôte>:3000`. Le modèle d'embedding par défaut demande la clé Gemini.
+publié Open WebUI s'ouvre sur `http://<hôte>:3000`. Les modèles par défaut demandent deux clés de fournisseur : celle de
+Gemini (embedding, dictée et voix) et celle d'AxForge (reranking) ; le rôle s'arrête sur un message qui le dit plutôt que
+de laisser chaque envoi de document ou chaque dictée échouer. Un appelant qui n'a que la clé Gemini, comme au quickstart,
+ajoute `Artificial_Intelligence_Open_WebUI_reranking_model: false`.
 
 ```yaml
 Artificial_Intelligence_Open_WebUI_enabled: true
@@ -131,6 +135,9 @@ remet à sa liste à chaque passage (`tasks/gateway_virtual_key.yml`, partagé p
 | `Artificial_Intelligence_Open_WebUI_gateway_key_models`, par défaut la liste d'un compte LibreChat : `LLM`, `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Paid` | Open WebUI est une interface de discussion comme LibreChat, et la même liste lui donne le même menu : les modèles de texte, et les routeurs qu'un chat propose. `Auto-Claude-Code` reste à l'agent, `Fiction` et `Auto-Fiction` à qui les demande. |
 | Le modèle d'embedding, par son nom | Aucun groupe de la liste ne le contient, et un groupe entier (`Embeddings`) donnerait des modèles qu'Open WebUI n'appelle pas. |
 | Le modèle de reranking, par son nom, quand il y en a un | Même raison. |
+| Le modèle de transcription, par son nom, quand il y en a un | Même raison. |
+| `Auto-Image` et le groupe `Images`, quand la génération d'images est câblée | LiteLLM vérifie la clé avant chaque repli : une clé qui ne tiendrait que le routeur verrait chaque membre après sa tête refusé. |
+| `Auto-TTS` et le groupe `TTS`, quand la voix est câblée | Même raison. |
 
 > [!WARNING]
 > **Les groupes de données.** `LLM` mêle des fournisseurs `Private-Data` et `Public-Data-Only`, comme pour LibreChat :
@@ -144,25 +151,64 @@ remet à sa liste à chaque passage (`tasks/gateway_virtual_key.yml`, partagé p
 | Réglage | Défaut | Ce qu'il fait |
 | --- | --- | --- |
 | `Artificial_Intelligence_Open_WebUI_embedding_model` | `gemini-embedding-001-gemini` | Gratuit, sans fin annoncée avant 2028, chez Gemini, qui est `Private-Data`. Appelé par son nom seul, comme toute entrée d'embedding : deux modèles ne donnent pas des vecteurs comparables. Le rôle exige la clé Gemini tant que c'est le défaut. En changer impose de réindexer chaque document. |
-| `Artificial_Intelligence_Open_WebUI_reranking_model` | `false` | Aucun reranking. Une entrée `rerank` donnée allume aussi la recherche hybride, la seule qu'Open WebUI réordonne. |
+| `Artificial_Intelligence_Open_WebUI_reranking_model` | `bge-reranker-v2-m3-axforge` | Appelé par son nom, en `Private-Data` : ce sont des morceaux de documents, et `Auto-Rerank` mêle les deux groupes. Allume aussi la recherche hybride, la seule qu'Open WebUI réordonne. Le rôle exige la clé AxForge tant que c'est le défaut ; `false` ne réordonne rien. Le check tient un défaut à une entrée `rerank` en `Private-Data`. |
 
 Open WebUI envoie les morceaux de document par lots de 32 (`RAG_EMBEDDING_BATCH_SIZE`) plutôt qu'un par requête : un
 palier gratuit compte les requêtes.
 
 <details>
-<summary>Pourquoi aucun reranker par défaut</summary>
+<summary>Pourquoi ce reranker, et ce qui n'est pas établi</summary>
 
 Le reranker externe d'Open WebUI poste `model`, `query`, `documents` et `top_n` à l'adresse donnée et lit `results`,
 chacun avec `index` et `relevance_score` (`backend/open_webui/retrieval/models/external.py`) : c'est la forme de la route
-`/v1/rerank` de LiteLLM, qu'il atteint donc sans adaptateur. Mais le seul reranker gratuit de la liste de modèles,
+`/v1/rerank` de LiteLLM, qu'il atteint donc sans adaptateur. Le seul reranker gratuit de la liste de modèles,
 `nemotron-3-5-rerank-8b-free`, est d'OpenRouter, et LiteLLM refuse le reranking chez ce fournisseur : un appel répond
 `Unsupported provider: openrouter` avant de partir (LiteLLM 1.110.2, essayé, et la même branche dans son code au
-2026-11-29). Les rerankers que LiteLLM sait appeler sont `bge-reranker-v2-m3-axforge` (AxForge, `Private-Data`, dans une
-allocation mensuelle dont aucune page lue ne dit qu'elle couvre le reranking) et ceux de Voyage AI (des quotas uniques,
-`Public-Data-Only`). Le défaut ne dépend donc d'aucun fournisseur de plus ; un appelant qui a la clé d'AxForge donne
-`bge-reranker-v2-m3-axforge`.
+2026-11-29). Les rerankers que LiteLLM sait appeler sont `bge-reranker-v2-m3-axforge` (AxForge, `Private-Data`) et ceux
+de Voyage AI (des quotas uniques, `Public-Data-Only`) : les morceaux envoyés sont des parties des documents qu'on
+téléverse, donc le défaut est celui d'AxForge, appelé par son nom et non par `Auto-Rerank`. **Aucune page lue ne dit que
+l'allocation gratuite d'AxForge couvre le reranking** : le premier envoi d'un document le dira, et `false` s'écrit en une
+ligne.
 
 </details>
+
+## Les images, la dictée et la voix
+
+Les trois sont câblés par défaut quand Open WebUI est allumé, comme son embedding : chacun passe par la passerelle sous la
+clé d'Open WebUI, et `false` à son réglage ne câble rien de ce genre.
+
+| Genre | Variable | Défaut | Ce que le rôle écrit | Pourquoi ce modèle |
+| --- | --- | --- | --- | --- |
+| Images | `Artificial_Intelligence_Open_WebUI_image_model` · `..._image_size` | `Auto-Image` · `1024x1024` | `ENABLE_IMAGE_GENERATION`, `IMAGE_GENERATION_ENGINE=openai`, `IMAGES_OPENAI_API_BASE_URL`, `IMAGES_OPENAI_API_KEY`, `IMAGE_GENERATION_MODEL`, `IMAGE_SIZE` | Le routeur : c'est le nom que la passerelle donne à tous ses modèles d'image, et une invite d'image, à la différence d'un document, peut partir chez un fournisseur des deux groupes. `1024x1024` plutôt que le `512x512` d'Open WebUI, hérité de DALL-E ; aucun membre n'a été essayé à cette taille. |
+| Transcription | `Artificial_Intelligence_Open_WebUI_transcription_model` | `gemini-3-5-transcribe` | `AUDIO_STT_ENGINE=openai`, `AUDIO_STT_OPENAI_API_BASE_URL`, `AUDIO_STT_OPENAI_API_KEY`, `AUDIO_STT_MODEL` | Par son nom : `Auto-STT` mêle Groq, en `Public-Data-Only`, à Gemini, et un enregistrement est ce que les gens disent. C'est la seule entrée de transcription à clé en `Private-Data`. Son entrée plafonne les requêtes par jour : au-delà, la passerelle répond une erreur jusqu'au lendemain. |
+| Voix | `Artificial_Intelligence_Open_WebUI_speech_model` · `..._speech_voice` | `Auto-TTS` · `alloy` | `AUDIO_TTS_ENGINE=openai`, `AUDIO_TTS_OPENAI_API_BASE_URL`, `AUDIO_TTS_OPENAI_API_KEY`, `AUDIO_TTS_MODEL`, `AUDIO_TTS_VOICE` | Le routeur, parce que tous ses membres sont des modèles de Gemini en `Private-Data` (`check_compose_template.py` tient chaque membre de sa cascade à ce groupe) et que leurs limites gratuites sont assez basses pour qu'un modèle seul refuse vite. `alloy` est un nom d'OpenAI que LiteLLM traduit en voix de Gemini (`Kore`) : lu dans son code, pas essayé. |
+
+Open WebUI tire les défauts de ces réglages de l'adresse d'OpenAI et de la clé qu'il y a, et non de la passerelle donnée à
+`OPENAI_API_BASE_URL` (`backend/open_webui/config.py` réaffecte cette variable avant de les lire) : le rôle écrit donc
+chaque adresse et chaque clé (`IMAGES_OPENAI_*`, `AUDIO_STT_OPENAI_*`, `AUDIO_TTS_OPENAI_*`), comme pour les embeddings.
+Pour la voix, Open WebUI convertit lui-même en MP3 ce que la passerelle répond selon l'en-tête `Content-Type`, et son code
+nomme le PCM brut de Gemini TTS servi par LiteLLM (`backend/open_webui/routers/audio/__init__.py`, `transcode_audio_to_mp3`).
+
+**Ce qu'Open WebUI a un réglage pour utiliser et que le rôle ne câble pas, avec la raison** (`backend/open_webui/config.py`, lu le 2026-12-03) :
+
+| Genre | Réglage d'Open WebUI | Pourquoi pas |
+| --- | --- | --- |
+| Édition d'images | `ENABLE_IMAGE_EDIT`, `IMAGE_EDIT_*` | Elle attend le routeur d'édition, construit à part ; une fois fusionné, Open WebUI le reçoit par une pull request de plus. `Auto-Image` ne tient aucun modèle d'édition. |
+| Génération de vidéo | `ENABLE_VIDEO_GENERATION` | La passerelle ne sert aucun modèle de vidéo : sa liste n'en a pas. |
+| Voix en temps réel | `AUDIO_REALTIME_*` | Open WebUI parle le protocole temps réel d'OpenAI sur une WebSocket ; les modèles temps réel de la passerelle sont appelés par leur nom, et aucun n'a été essayé avec lui. |
+| OCR | `MISTRAL_OCR_*`, `DOCUMENT_INTELLIGENCE_*` | Docling extrait déjà les documents ; l'OCR de Mistral est payant. |
+| Modération, décisions, extraction typée | aucun | Open WebUI n'a pas de réglage pour ces appels. |
+
+> [!WARNING]
+> **Une instance qui a déjà démarré garde ses réglages.** Ces variables n'amorcent que les clés qui manquent (voir
+> [« Une variable du rôle contre un réglage enregistré »](#une-variable-du-rôle-contre-un-réglage-enregistré)), et les
+> images y ajoutent un détail : Open WebUI range la génération d'images dans une **connexion** (`images.connections`),
+> qu'il fabrique une seule fois à partir de ces réglages quand cette clé n'existe pas encore, et que le panneau
+> d'administration modifie ensuite (`backend/open_webui/utils/images/connections.py`, `migrate_legacy_image_config`). Une
+> instance importée ou déjà démarrée n'a donc ni la génération d'images, ni la dictée, ni la voix du rôle tant que ses
+> lignes ne sont pas effacées ; ou bien on les règle dans le panneau (Réglages, Audio ; Réglages, Images), avec l'adresse
+> `http://litellm:4000/v1` et la clé d'Open WebUI, dont la valeur est celle de `Artificial_Intelligence_Open_WebUI_virtual_key`.
+> L'effacement des lignes et la reconstruction de la connexion n'ont pas été essayés ici.
 
 ## L'extraction par Docling
 
@@ -231,19 +277,23 @@ remplace la ligne, et une base importée apporte les siennes.
 > [!WARNING]
 > **Changer plus tard l'une de ces variables n'atteint une instance en service que par le panneau d'administration, ou
 > après avoir supprimé la ligne enregistrée de sa clé.** C'est le cas de la clé de la passerelle, du modèle d'embedding,
-> du reranker, de l'interrupteur de Docling et de celui de SearXNG, et du nom publié.
+> du reranker, des modèles d'image, de transcription et de voix, de l'interrupteur de Docling et de celui de SearXNG, et du
+> nom publié.
 
 | Variable du rôle | Ce qu'elle pose | Clé de la table `config` |
 | --- | --- | --- |
-| `Artificial_Intelligence_Open_WebUI_virtual_key` | `OPENAI_API_KEY`, `RAG_OPENAI_API_KEY`, `RAG_EXTERNAL_RERANKER_API_KEY` | `openai.api_keys`, `rag.openai.api_key`, `rag.external_reranker_api_key` |
+| `Artificial_Intelligence_Open_WebUI_virtual_key` | `OPENAI_API_KEY`, `RAG_OPENAI_API_KEY`, `RAG_EXTERNAL_RERANKER_API_KEY`, `IMAGES_OPENAI_API_KEY`, `AUDIO_STT_OPENAI_API_KEY`, `AUDIO_TTS_OPENAI_API_KEY` | `openai.api_keys`, `rag.openai.api_key`, `rag.external_reranker_api_key`, `image_generation.openai.api_key`, `audio.stt.openai.api_key`, `audio.tts.openai.api_key` |
 | `Artificial_Intelligence_Open_WebUI_embedding_model` | `RAG_EMBEDDING_MODEL` | `rag.embedding_model` |
 | `Artificial_Intelligence_Open_WebUI_reranking_model` | `ENABLE_RAG_HYBRID_SEARCH`, `RAG_RERANKING_ENGINE`, `RAG_RERANKING_MODEL`, `RAG_EXTERNAL_RERANKER_URL` | `rag.enable_hybrid_search`, `rag.reranking_engine`, `rag.reranking_model`, `rag.external_reranker_url` |
+| `Artificial_Intelligence_Open_WebUI_image_model` · `..._image_size` | `ENABLE_IMAGE_GENERATION`, `IMAGE_GENERATION_ENGINE`, `IMAGE_GENERATION_MODEL`, `IMAGE_SIZE`, `IMAGES_OPENAI_API_BASE_URL` | `image_generation.enable`, `image_generation.engine`, `image_generation.model`, `image_generation.size`, `image_generation.openai.api_base_url`, puis la connexion `images.connections` qui en est tirée une fois |
+| `Artificial_Intelligence_Open_WebUI_transcription_model` | `AUDIO_STT_ENGINE`, `AUDIO_STT_MODEL`, `AUDIO_STT_OPENAI_API_BASE_URL` | `audio.stt.engine`, `audio.stt.model`, `audio.stt.openai.api_base_url` |
+| `Artificial_Intelligence_Open_WebUI_speech_model` · `..._speech_voice` | `AUDIO_TTS_ENGINE`, `AUDIO_TTS_MODEL`, `AUDIO_TTS_VOICE`, `AUDIO_TTS_OPENAI_API_BASE_URL` | `audio.tts.engine`, `audio.tts.model`, `audio.tts.voice`, `audio.tts.openai.api_base_url` |
 | `Artificial_Intelligence_Docling_enabled` | `CONTENT_EXTRACTION_ENGINE`, `DOCLING_SERVER_URL` | `rag.content_extraction_engine`, `rag.docling_server_url` |
 | `Artificial_Intelligence_SearXNG_enabled` | `ENABLE_WEB_SEARCH`, `WEB_SEARCH_ENGINE`, `SEARXNG_QUERY_URL` | `web.search.enable`, `web.search.engine`, `web.search.searxng_query_url` |
 | `Artificial_Intelligence_Open_WebUI_FQDN` | `WEBUI_URL` | `webui.url` |
 
 Les adresses de la passerelle (`openai.api_base_urls`, `rag.openai.api_base_url`) sont des clés comme les autres, qui
-ne bougent pas tant que personne ne les change. `VECTOR_DB`, `QDRANT_URI`, `QDRANT_API_KEY` et `DATABASE_URL` ne sont
+ne bougent pas tant que personne ne les change (`image_generation.openai.api_base_url`, `audio.stt.openai.api_base_url` et `audio.tts.openai.api_base_url` non plus). `VECTOR_DB`, `QDRANT_URI`, `QDRANT_API_KEY` et `DATABASE_URL` ne sont
 jamais enregistrés : leurs variables valent toujours. Pour rendre une clé à sa variable, supprimer sa ligne puis
 redémarrer Open WebUI, dont le démarrage l'écrit de nouveau depuis la variable ; par exemple, pour le modèle d'embedding, avec les noms du
 rôle par défaut :
@@ -272,7 +322,9 @@ docker exec "$OPEN_WEBUI" curl -s http://docling:5001/ready; echo
 
 Puis, dans le navigateur : envoyer un PDF dans une conversation et lui poser une question ; activer la recherche web
 dans une autre. Dans les journaux de `litellm`, les appels portent la clé `open_webui` et le modèle d'embedding ; dans
-ceux de `docling`, `POST /v1/convert/file/async` puis `Finished converting document`.
+ceux de `docling`, `POST /v1/convert/file/async` puis `Finished converting document`. Puis une image demandée dans une
+conversation (appel à `Auto-Image` dans `litellm`), une dictée (`gemini-3-5-transcribe`) et une réponse lue à voix haute
+(`Auto-TTS`), qui répondent chacune sous la clé `open_webui`.
 
 ## Importer une instance existante
 
