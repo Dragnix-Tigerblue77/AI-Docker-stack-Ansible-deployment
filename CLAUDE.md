@@ -759,6 +759,13 @@ holds. A wall of prose is no document. The reason is that a long page is not rea
 read is not kept true: the sentence that has gone stale sits in the part nobody opens. The maintainer
 asked for it on 2026-11-29.
 
+**A provider is shown as its badge alone, and the badge reads its whole name.** The picture already says
+the name, so the same name written again beside it is noise: the label of a badge is the provider's display
+name (`PROVIDER_DISPLAY_NAMES` in `generate_catalog.py`, "Google Gemini" and not "Gemini"), the alt text
+carries it for a reader who cannot see the picture, and only what is not part of the name follows the badge,
+in parentheses (`(:free)`, `(local)`). A badge's reference name (`badge-Gemini`) stays the provider's key.
+The maintainer asked for it on 2026-12-02.
+
 **Comments say why, once, and briefly.** A comment states what the code cannot, the reason, in a
 line or two; how it was found out belongs in the commit message and the issue, not above the line.
 The comment density of the surrounding code is not a reason to match it. The line

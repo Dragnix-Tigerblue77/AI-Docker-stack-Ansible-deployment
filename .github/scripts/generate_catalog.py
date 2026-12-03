@@ -287,8 +287,19 @@ def provider_of(entry):
     return None
 
 
+# The names a provider is not shown under by its key: its badge reads the whole name, so that nothing has to be written
+# beside the badge.
+PROVIDER_DISPLAY_NAMES = {
+    "Gemini": "Google Gemini",
+    "Cloudflare": "Cloudflare Workers AI",
+    "Kilo": "Kilo Gateway",
+    "OVHcloud": "OVHcloud AI Endpoints",
+    "Zai": "Z AI",
+}
+
+
 def provider_label(name):
-    return GATEWAY if name is None else name.replace("_", " ")
+    return GATEWAY if name is None else PROVIDER_DISPLAY_NAMES.get(name, name.replace("_", " "))
 
 
 def key_variable(name):
@@ -391,12 +402,12 @@ def badge(name):
 
 
 def provider_name(entry):
-    """The name a provider is shown under in a row: its badge and its name."""
-    return "%s %s" % (badge(entry), provider_label(entry))
+    """A provider as a row shows it: its badge alone, since the badge already reads its name."""
+    return badge(entry)
 
 
 def provider_cell(name):
-    """A provider as a table cell: its badge and its name, or the gateway's name where the entry calls no provider."""
+    """A provider as a table cell: its badge, or the gateway's name where the entry calls no provider."""
     return provider_label(None) if name is None else provider_name(name)
 
 
@@ -1445,10 +1456,12 @@ def selftest_cases():
                         "| %s | sans clé |" % provider_name("Kilo"), "### %s\n\n- Variable de la clé : `Arti" % provider_name("Gemini"),
                         "- Routeurs où il figure : `Auto-Pro`")),
         ("a provider is a badge in the colour of its logo, escaped the way the badge service reads a name",
-         lambda: expect(good, "![Gemini](https://img.shields.io/badge/Gemini-3186FF)",
-                        "![Kilo](https://img.shields.io/badge/Kilo-FFDD00)")
+         lambda: expect(good, "![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF)",
+                        "![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00)")
          or expect(badge("Aion_Labs"), "https://img.shields.io/badge/Aion%20Labs-061929")
-         or expect(badge("Somebody-New"), "/badge/Somebody--New-%s)" % NEUTRAL)),
+         or expect(badge("Somebody-New"), "/badge/Somebody--New-%s)" % NEUTRAL)
+         or (None if provider_name("Gemini") == badge("Gemini") and "Google Gemini" in badge("Gemini")
+             else "a provider is shown with something beside its badge, or a badge that does not read the whole name")),
         ("every provider the compose check knows has a colour, in six hexadecimal digits, or is grey on purpose",
          lambda: next((name for name in list(compose.LITELLM_PROVIDERS) + list(compose.LITELLM_KEYLESS_BASES) + ["OmniRoute"]
                        if not re.fullmatch(r"[0-9A-F]{6}", PROVIDER_COLOURS.get(name, ""))), None)),
@@ -1460,6 +1473,7 @@ def selftest_cases():
          and len(badge_problems({"b.md": "x\n![Gemini](https://img.shields.io/badge/Gemini-FF0000)\n"
                                          "[badge]: https://img.shields.io/badge/Cent%20AI-000000"})) == 2
          and badge_problems({"b.md": "![Gemini](https://img.shields.io/badge/Gemini-FF0000)"})[0].startswith("b.md:1: ")
+         and len(badge_problems({"c.md": "[badge-Gemini]: https://img.shields.io/badge/Google%20Gemini-FF0000"})) == 1
          else "a wrong colour is not refused, or a right one, or a badge that is not a provider's, is"),
         ("a model and a member of a cascade carry the badge of their provider",
          lambda: expect(good, "| `alpha` | %s | `high` | tête, appelée par l'alias |" % provider_name("Gemini"),
@@ -1664,7 +1678,7 @@ def capacity_cases():
          lambda: None if capacity(good, [])["rows"] == [] else "a provider with no entry has a row"),
         ("the section has its totals, the chart, the badges, a week and a month, and says it counts round the clock",
          lambda: expect(capacity_section(per_model), "xychart-beta", "bar [540]", "| Requêtes, jusqu'à | 540 | 3%s780 | %s |" % (
-             " ", number(16200)), "img.shields.io/badge/Gemini", "comme si la pile tournait 24 h sur 24")),
+             " ", number(16200)), "img.shields.io/badge/Google%20Gemini", "comme si la pile tournait 24 h sur 24")),
         ("a change of the free quotas makes the catalogue stale",
          lambda: None if check(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES,
                                build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS),
