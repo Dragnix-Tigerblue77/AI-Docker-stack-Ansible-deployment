@@ -287,7 +287,7 @@ def fr(value):
     return ("%.1f" % value).replace(".", ",")
 
 
-def explain_row(row, tag, floor, code, eci=None):
+def explain_row(row, tag, floor, code, eci=None, rating=None):
     """What placed a member the ranking placed, in the document's words: its figure and where it comes from, or that no
     figure places it, or that it is a last resort route. "tag" is how the order took the row: main, below, loose or tail."""
     if tag == "tail":
@@ -298,8 +298,10 @@ def explain_row(row, tag, floor, code, eci=None):
         figure = ("position de code estimée %d %% d'après l'indice %s" % (round(row["code_position"]), fr(row["intelligence"]))
                   if row["code_estimated"] else "position de code Epoch %d %%" % round(row["code_position"]))
     elif row["intelligence"] is not None:
-        figure = "indice AA %s" % fr(row["intelligence"]) if not row["estimated"] else ("indice estimé %s d'après l'ECI Epoch %s" % (fr(row["intelligence"]), fr(eci)) if eci is not None
-                                                      else "indice estimé %s (ECI Epoch)" % fr(row["intelligence"]))
+        figure = "indice AA %s" % fr(row["intelligence"]) if not row["estimated"] else (
+            "indice estimé %s d'après l'ECI Epoch %s" % (fr(row["intelligence"]), fr(eci)) if eci is not None
+            else "indice estimé %s d'après le score LMArena %s (%s)" % (fr(row["intelligence"]), fr(rating), drift.LMARENA_ATTRIBUTION)
+            if rating is not None else "indice estimé %s (ECI Epoch)" % fr(row["intelligence"]))
     else:
         figure = "aucun indice"
     if row["first_answer"] is not None:
@@ -326,8 +328,9 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
         quality = {name: {"positions": {}, "position": entries.get(name, {}).get("epoch_code_position"), "why": None}
                    for name in members}
     shared = drift.shared_quota_names(members, ranking, lists, active)
+    arena, _ = drift.arena_estimates(entries, members)
     all_rows = drift.router_rows(members, contract, mappings, by_slug, families, quality=quality, scale=scale,
-                                 points=points, shared=shared)
+                                 points=points, shared=shared, arena=arena)
     placed = {item["entry"] for item in placements_of(contracts, router)}
     rows = [row for row in all_rows if row["name"] not in placed]
     last_resort = contract["last_resort"]["members"]
@@ -340,9 +343,29 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
     tags = {row["name"]: "main" for row in main} | {row["name"]: "below" for row in below} \
         | {name: "loose" for name in loose} | {name: "tail" for name in tail}
     code = quality is not None
-    info = {row["name"]: {"row": row, "why": explain_row(row, tags[row["name"]], floor, code, entries.get(row["name"], {}).get("epoch_eci")) if row["name"] in tags else None}
+    info = {row["name"]: {"row": row, "why": explain_row(row, tags[row["name"]], floor, code, entries.get(row["name"], {}).get("epoch_eci"),
+                                                                   None if row["name"] not in arena else entries[row["name"]].get("lmarena_rating")) if row["name"] in tags else None}
             for row in all_rows}
     return order, info
+
+
+SPEECH_FIGURES = ("aa_wer_index", "aa_elo")
+
+
+def speech_order(router, members, spec, entries, placements):
+    """(the order of the members nobody placed, {name: {"row": None, "why": sentence}}) of a router ranked on a speech figure of
+    Artificial Analysis: the members that have it, the best first (the lowest word error rate, the highest Elo), then the members
+    that have none, in the order the template has them. A member a placement holds takes no part."""
+    key, lower = spec["figure"], spec["figure"] == "aa_wer_index"
+    placed = {item["entry"] for item in placements}
+    free = [name for name in members if name not in placed]
+    measured = [name for name in free if drift.figure(entries.get(name, {}).get(key)) is not None]
+    ordered = sorted(measured, key=lambda name: ((1 if lower else -1) * entries[name][key], members.index(name)))
+    loose = [name for name in free if name not in measured]
+    label = "taux d'erreur AA %s %%" if lower else "Elo AA %s"
+    info = {name: {"row": None, "why": label % fr(entries[name][key])} for name in measured}
+    info.update({name: {"row": None, "why": "non mesuré : en queue des gratuits"} for name in loose})
+    return ordered + loose, info
 
 
 def cascade_orders(text, contracts, scores, explain=None):
@@ -355,6 +378,7 @@ def cascade_orders(text, contracts, scores, explain=None):
     lists = drift.router_orders(template["document"])
     active = {entry["name"]: entry for entry in template["active"] if isinstance(entry["name"], str)}
     entries = figures_of(scores)
+    ranked_by = contracts.get("ranked_by") if isinstance(contracts.get("ranked_by"), dict) else {}
     orders = {}
     for router in drift.ROUTER_PUBLIC_NAMES:
         members = lists.get((drift.CONTRACT_FALLBACKS, router))
@@ -364,7 +388,13 @@ def cascade_orders(text, contracts, scores, explain=None):
         # as it leaves the mapping of the entry, for a person to remove.
         placements = [item for item in placements_of(contracts, router) if item["entry"] in members]
         mapped = {item["entry"] for item in placements}
-        if router in (contracts.get("routers") or {}):
+        spec = ranked_by.get(router)
+        if not isinstance(spec, dict):
+            raise OrderError('the contracts state no figure for "%s", which has a cascade: "ranked_by" gives the figure that ranks each '
+                             "router and its sources, by priority" % router)
+        if spec.get("figure") in SPEECH_FIGURES:
+            base, info = speech_order(router, members, spec, entries, placements)
+        elif router in (contracts.get("routers") or {}):
             base, info = ranked_order(router, members, contracts, entries, scores, lists, active)
         else:
             base, info = [], {}
@@ -635,6 +665,9 @@ SELFTEST_CONTRACTS = {
         "level_gain": {"min_points_per_second": 0.2, "reason": "x"},
         "ranking": {"criterion": "intelligence", "tie_margin_points": 2, "reason": "x"},
         "last_resort": {"members": ["omni"], "reason": "x"}}},
+    "ranked_by": {
+        "pro": {"figure": "intelligence", "sources": ["artificial_analysis", "epoch_eci", "lmarena"], "reason": "x"},
+        "stt": {"figure": "none", "sources": [], "reason": "x"}},
     "models": {name: {"slug": name, "level": "unknown", "level_source": "x", "tools": {"support": "yes", "source": "x"},
                       "epoch": "unknown"} for name in ("alpha", "beta", "gamma", "delta", "epsilon", "zeta")}
     | {name: {"no_record": "x", "tools": {"support": "yes", "source": "x"}} for name in ("omni", "one", "two")},
@@ -686,7 +719,44 @@ def selftest_cases():
              + "\n".join("| %d | `%s` | Acme | 0 | 0 | à la main |" % (number, name) for number, name in enumerate(
                  ["alpha", "zeta", "beta", "gamma", "delta", "epsilon", "omni"], 1)) + "\n")
     rewritten = ordered_routing(table, {"pro": ["alpha", "zeta", "beta", "gamma", "delta", "epsilon", "omni"]}, explain=explain)
+    speech = selftest_contracts()
+    speech["ranked_by"]["stt"] = {"figure": "aa_wer_index", "sources": ["artificial_analysis_speech"], "reason": "x"}
+    del speech["placements"]["stt"]
+
+    def speech_of(entries, **placements):
+        contracts = copy.deepcopy(speech)
+        if placements:
+            contracts["placements"]["stt"] = [dict(item, reason="x", source="x") for item in placements["stt"]]
+        scores = copy.deepcopy(SELFTEST_SCORES)
+        scores["entries"].update(entries)
+        return cascade_orders(SELFTEST_TEMPLATE, contracts, scores)["stt"]
+
+    pairs = copy.deepcopy(SELFTEST_SCORES)
+    pairs["entries"].update({"alpha": {"aa_index": 40.0, "lmarena_rating": 1300.0}, "beta": {"aa_index": 30.0, "lmarena_rating": 1240.0},
+                             "gamma": {"aa_index": 30.5, "lmarena_rating": 1250.0}, "delta": {"aa_index": 5.0, "lmarena_rating": 1000.0},
+                             "zeta": {"lmarena_rating": 1280.0}, "epsilon": {"lmarena_rating": 900.0}})
+    saved, drift.ARENA_MIN_PAIRS = drift.ARENA_MIN_PAIRS, 4
+    try:
+        arena_order = selftest_orders(scores=pairs)["pro"]
+        arena_alone = selftest_orders(scores=dict(pairs, entries={**pairs["entries"], "alpha": {"aa_index": 40.0}}))["pro"]
+        arena_explained = {}
+        cascade_orders(SELFTEST_TEMPLATE, selftest_contracts(), pairs, arena_explained)
+    finally:
+        drift.ARENA_MIN_PAIRS = saved
     return [
+        ("a speech router is ranked on its figure, the lowest word error rate first", speech_of(
+            {"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 3.0}}) == ["two", "one"]),
+        ("a speech member with no figure goes after those that have one", speech_of({"two": {"aa_wer_index": 3.0}}) == ["two", "one"]
+         and speech_of({"one": {"aa_wer_index": 9.0}}) == ["one", "two"]),
+        ("a speech router with no figure keeps the order of the template", speech_of({}) == ["one", "two"]),
+        ("a placement wins over a speech figure", speech_of({"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 3.0}},
+                                                          stt=[{"entry": "one", "rank": 1}]) == ["one", "two"]),
+        ("a rating of LMArena places a member no other source measures, between the members whose index brackets it",
+         arena_order.index("alpha") < arena_order.index("zeta") < arena_order.index("beta")),
+        ("a member LMArena rates far below the others goes behind them", arena_order.index("epsilon") > arena_order.index("beta")),
+        ("too few pairs for a calibration leave a rating no place", arena_alone.index("zeta") > arena_alone.index("delta")),
+        ("the reason of a member placed by a rating says whose it is", "LMArena" in (arena_explained["pro"]["zeta"]["why"] or "")
+         and "estimé" in arena_explained["pro"]["zeta"]["why"]),
         ("a member's reason is its figure and where it comes from", wording["alpha"] == "indice AA 40,0, 10,0 s avant le premier mot"),
         ("a member under the floor says so", wording["delta"].startswith("sous le plancher de 10,0 : après ceux qui le respectent")),
         ("a member no figure places says it is unmeasured and at the tail of the free ones",

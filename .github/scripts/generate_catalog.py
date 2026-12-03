@@ -135,7 +135,7 @@ UNFIGURED_LINK = "CATALOG.md#%s" % "niveaux-fixés-sans-délai-mesuré"
 SECTION_PROVIDERS = "Les fournisseurs"
 SECTION_MODELS = "Les modèles"
 NAMED_FALLBACKS = "Les entrées qui ont un repli"
-SCORES_TITLE = "Les scores d'Artificial Analysis et d'Epoch AI"
+SCORES_TITLE = "Les scores d'Artificial Analysis, d'Epoch AI et de LMArena"
 # Where the free limits of every provider are written once, with the page read and its day: the catalogue links to
 # it and keeps no copy. "--check" holds the heading to be there, so that the link cannot die unseen.
 LIMITS_FILE = "docs/ROUTING.md"
@@ -614,7 +614,9 @@ def scores_section(entries, contracts, scores):
         name = entry.get("model_name")
         mapping = contract_models.get(name) if isinstance(contract_models.get(name), dict) else {}
         got = figures.get(name, {})
-        if not got and not mapping.get("slug") and not isinstance(mapping.get("eci"), str):
+        speech = contracts.get("speech") if isinstance(contracts.get("speech"), dict) else {}
+        if not got and not mapping.get("slug") and not isinstance(mapping.get("eci"), str) and not isinstance(
+                mapping.get("lmarena"), str) and name not in speech:
             continue
         record = NO_VALUE
         if isinstance(mapping.get("slug"), str):
@@ -629,13 +631,18 @@ def scores_section(entries, contracts, scores):
             "`%s`" % mapping["eci"] if isinstance(mapping.get("eci"), str) else NO_VALUE,
             decimal(got["epoch_eci"]) if "epoch_eci" in got else NO_VALUE,
             decimal(got["epoch_code_position"]) if "epoch_code_position" in got else NO_VALUE,
+            "`%s`" % mapping["lmarena"] if isinstance(mapping.get("lmarena"), str) else NO_VALUE,
+            decimal(got["lmarena_rating"]) if "lmarena_rating" in got else NO_VALUE,
+            decimal(got["aa_wer_index"]) if "aa_wer_index" in got else NO_VALUE,
+            decimal(got["aa_elo"]) if "aa_elo" in got else NO_VALUE,
         ))
     read = [(label, scores[key]) for label, key in (("Artificial Analysis", "artificial_analysis_read"),
-                                                    ("Epoch AI", "epoch_read"))]
+                                                    ("Epoch AI", "epoch_read"), ("LMArena", "lmarena_read"),
+                                                    ("la voix d'Artificial Analysis", "artificial_analysis_speech_read"))]
     text = (
-        "Les chiffres sont ceux d'Artificial Analysis et d'Epoch AI : l'enregistrement et le niveau d'Artificial "
-        "Analysis, et le modèle d'Epoch AI, sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La "
-        "CI ne peut lire aucun de ces deux sites : la vérification quotidienne des modèles les lit et réécrit "
+        "Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enregistrement et le niveau d'Artificial "
+        "Analysis, le modèle d'Epoch AI et le nom au classement de LMArena sont ceux que dit "
+        "`.github/LiteLLM_router_contracts.yaml` de l'entrée. La CI ne peut lire aucun de ces sites : la vérification quotidienne des modèles les lit et réécrit "
         "[`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce "
         "fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. "
         "Jours de lecture : %s. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est "
@@ -646,12 +653,20 @@ def scores_section(entries, contracts, scores):
         "réflexion compte.\n"
         "- **ECI Epoch** : l'indice de capacités du modèle, plus haut est meilleur.\n"
         "- **Position de code Epoch** : la médiane, en pour cent, de la position du modèle dans les benchmarks de "
-        "code où il a un score, deux au moins, où 100 est le dernier : plus petit est meilleur.\n\n"
-        "Sources : Artificial Analysis (artificialanalysis.ai) et %s.\n\n"
-        % (", ".join("%s le %s" % (label, day or "jamais") for label, day in read), drift.EPOCH_ATTRIBUTION)
+        "code où il a un score, deux au moins, où 100 est le dernier : plus petit est meilleur.\n"
+        "- **Score LMArena** : la note du modèle au classement de texte de LMArena, catégorie générale, au niveau que dit "
+        "son nom : plus haut est meilleur. Une préférence de votants, jamais une moyenne avec les autres sources : elle "
+        "ne sert qu'à un membre que ni Artificial Analysis ni Epoch AI ne mesure, converti à l'échelle de l'indice et "
+        "dit « estimé ».\n"
+        "- **Taux d'erreur AA** et **Elo AA** : les chiffres des modèles de voix d'Artificial Analysis, le taux d'erreur "
+        "de mots d'une transcription (plus petit est meilleur) et la note Elo d'une synthèse vocale (plus haut est "
+        "meilleur).\n\n"
+        "Sources : Artificial Analysis (artificialanalysis.ai), %s et %s.\n\n"
+        % (", ".join("%s le %s" % (label, day or "jamais") for label, day in read), drift.EPOCH_ATTRIBUTION,
+           drift.LMARENA_ATTRIBUTION)
         + folded("Le tableau des scores (%d entrées)" % len(rows),
                  table(("Entrée", "Enregistrement AA", "Indice AA", "Premier mot AA (s)", "Modèle Epoch", "ECI Epoch",
-                        "Position de code Epoch (%)"), rows))
+                        "Position de code Epoch (%)", "Nom LMArena", "Score LMArena", "Taux d'erreur AA (%)", "Elo AA"), rows))
     )
     return text
 
@@ -689,7 +704,7 @@ def models_section(document, entries, contracts, scores):
         "le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, "
         "des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune "
         "source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur "
-        "entier sont dans [le tableau de %s](%s). Les scores d'Artificial Analysis et d'Epoch AI sont dans la section "
+        "entier sont dans [le tableau de %s](%s). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section "
         "qui suit.\n\n" % (LIMITS_NAME, LIMITS_LINK)
         + folded("Le tableau des modèles (%d entrées)" % len(rows),
                  table(("Entrée", "Fournisseur", "Type", "Groupes", "Routeurs", "Niveau", "Contexte", "Sortie max",
@@ -1316,7 +1331,8 @@ SELFTEST_CONTRACTS = {
     "models": {"bravo": {"level": "medium", "slug": "bravo-medium"},
                "alpha": {"slug": "alpha", "level": "high", "eci": "Alpha 1"}},
 }
-SELFTEST_SCORES = {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-23",
+SELFTEST_SCORES = {"artificial_analysis_read": "2026-11-24", "epoch_read": "2026-11-23", "lmarena_read": None,
+                   "artificial_analysis_speech_read": None,
                    "entries": {"alpha": {"aa_index": 53.9, "aa_first_answer_seconds": 47.4, "epoch_eci": 166.81,
                                          "epoch_code_position": 9.37},
                                "bravo": {"aa_index": 12.5}}}
@@ -1398,7 +1414,7 @@ def selftest_cases():
          else "no SPDX header at the top"),
         ("a table of contents and a way back to the top after each section",
          lambda: expect(good, "- [Les routeurs](#les-routeurs)", "  - [`Auto-Pro`](#auto-pro)",
-                        "  - [Les scores d'Artificial Analysis et d'Epoch AI](#les-scores-dartificial-analysis-et-depoch-ai)",
+                        "  - [Les scores d'Artificial Analysis, d'Epoch AI et de LMArena](#les-scores-dartificial-analysis-depoch-ai-et-de-lmarena)",
                         "[↑ Retour en haut](#catalogue-de-la-passerelle-litellm)")
          if good.count("[↑ Retour en haut]") == 6 else "not one way back to the top per section"),
         ("the groups come from the code that maps a mode to its group, the kept apart one included",
@@ -1461,9 +1477,9 @@ def selftest_cases():
                         "| `whisper` | %s | `audio_transcription` | `STT` | `Auto-TTS` | — | — | — | — | — | — |"
                         % provider_name("Groq"))),
         ("the scores of an entry are its figures with the record and the model the contracts map, a dash where none",
-         lambda: expect(good, "| `alpha` | `alpha` (`high`) | 53,9 | 47,4 | `Alpha 1` | 166,81 | 9,37 |",
-                        "| `bravo` | `bravo-medium` (`medium`) | 12,5 | — | — | — | — |",
-                        "Artificial Analysis le 2026-11-24, Epoch AI le 2026-11-23")),
+         lambda: expect(good, "| `alpha` | `alpha` (`high`) | 53,9 | 47,4 | `Alpha 1` | 166,81 | 9,37 | — | — | — | — |",
+                        "| `bravo` | `bravo-medium` (`medium`) | 12,5 | — | — | — | — | — | — | — | — |",
+                        "Artificial Analysis le 2026-11-24, Epoch AI le 2026-11-23, LMArena le jamais")),
         ("an entry with no mapping and no figure has no row of scores",
          lambda: None if "| `whisper` | `" not in good.split("Position de code Epoch (%)")[-1] else "it has a row"),
         ("a source never read is said so", lambda: expect(build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, dict(
@@ -1486,7 +1502,8 @@ def selftest_cases():
                          scores=with_figure("aa_index", 54.1))),
         ("the figures file as the drift run writes it is accepted, and so is one with nothing read yet",
          lambda: scores_verdict(SELFTEST_SCORES) or scores_verdict(
-             {"artificial_analysis_read": None, "epoch_read": None, "entries": {}})),
+             {"artificial_analysis_read": None, "epoch_read": None, "lmarena_read": None,
+              "artificial_analysis_speech_read": None, "entries": {}})),
         ("a figures file with a figure that is no number is refused: text, a boolean, null, a list, NaN",
          lambda: next((wrong for wrong in (scores_refused(drift.render_scores(with_figure("aa_index", value)),
                                                  phrase="aa_index") for value in ("53.9", True, None, [53.9], float("nan"))) if wrong), None)),
@@ -1500,7 +1517,7 @@ def selftest_cases():
         ("a kind of figure that is not one of the four is refused",
          lambda: scores_refused(written.replace('"aa_index"', '"note"'), phrase="no kind of figure")),
         ("an entry with no figure is refused", lambda: scores_refused(
-            '{\n "artificial_analysis_read": "2026-11-24",\n "epoch_read": null,\n "entries": {\n  "alpha": {}\n }\n}\n',
+            '{\n "artificial_analysis_read": "2026-11-24",\n "epoch_read": null,\n "lmarena_read": null,\n "artificial_analysis_speech_read": null,\n "entries": {\n  "alpha": {}\n }\n}\n',
             phrase="holds no figure")),
         ("a day that is no day is refused, and a figure of a source never read",
          lambda: scores_refused(written.replace("2026-11-24", "2026-13-45"), phrase="artificial_analysis_read")
@@ -1514,6 +1531,7 @@ def selftest_cases():
          lambda: scores_refused(written.replace(" ", "  "), phrase="the way the generator writes")
          or scores_refused(written.rstrip("\n"), phrase="the way the generator writes")
          or scores_refused(drift.json.dumps({"entries": SELFTEST_SCORES["entries"], "epoch_read": "2026-11-23",
+                                             "lmarena_read": None, "artificial_analysis_speech_read": None,
                                              "artificial_analysis_read": "2026-11-24"}, indent=1) + "\n",
                            phrase="the way the generator writes")),
         ("a figures file that is absent is refused", lambda: None if drift.read_scores(
@@ -1521,13 +1539,14 @@ def selftest_cases():
         ("the figures file of the repository is the one a run writes, for the entries of the real template",
          lambda: "; ".join(drift.read_scores(SCORES, entry_names(real_sources()[0]))[1]) or None),
         ("a template and an output file can be given, each once, and nothing else is a command line",
-         lambda: None if (parse_arguments(["--template", "a", "--output", "b"]) == ("write", Path("a"), Path("b"), SCORES)
-                          and parse_arguments(["--output", "b"]) == ("write", TEMPLATE, Path("b"), SCORES)
-                          and parse_arguments(["--scores", "c"]) == ("write", TEMPLATE, CATALOG, Path("c"))
-                          and parse_arguments([]) == ("write", TEMPLATE, CATALOG, SCORES)
+         lambda: None if (parse_arguments(["--template", "a", "--output", "b"]) == ("write", Path("a"), Path("b"), SCORES, CONTRACTS)
+                          and parse_arguments(["--output", "b"]) == ("write", TEMPLATE, Path("b"), SCORES, CONTRACTS)
+                          and parse_arguments(["--scores", "c"]) == ("write", TEMPLATE, CATALOG, Path("c"), CONTRACTS)
+                          and parse_arguments(["--contracts", "d"]) == ("write", TEMPLATE, CATALOG, SCORES, Path("d"))
+                          and parse_arguments([]) == ("write", TEMPLATE, CATALOG, SCORES, CONTRACTS)
                           and all(parse_arguments(each) is None for each in (
                               ["--template"], ["--template", "a", "--template", "b"], ["--check", "x"], ["a"],
-                              ["--scores", "a", "--scores", "b"])))
+                              ["--scores", "a", "--scores", "b"], ["--contracts", "a", "--contracts", "b"])))
          else "the arguments are not read as they should be"),
         ("a catalogue that is not there is refused", lambda: verdict(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, None, 1, "does not exist")),
         ("a template that does not render cannot be read", lambda: verdict("model_list: [", SELFTEST_CONTRACTS, good, 2)),
@@ -1712,22 +1731,23 @@ def real_sources():
     return read_sources()
 
 
-def read_sources(template=TEMPLATE):
+def read_sources(template=TEMPLATE, contracts_path=CONTRACTS):
     template_text = template.read_bytes().decode("utf-8")
-    contracts, problems = drift.load_contracts(CONTRACTS)
+    contracts, problems = drift.load_contracts(contracts_path)
     if problems:
         raise ValueError(problems[0])
     return template_text, contracts
 
 
 def parse_arguments(arguments):
-    """(mode, template, output, scores): "check", "selftest" or "write", and for a write the template to read, the
-    file to write and the figures file to read, or None when the arguments are none of those."""
+    """(mode, template, output, scores, contracts): "check", "selftest" or "write", and for a write the template to read, the
+    file to write, the figures file to read and the router contracts to read (the pull request that links entries hands over
+    its own), or None when the arguments are none of those."""
     if arguments == ["--selftest"]:
-        return "selftest", TEMPLATE, CATALOG, SCORES
+        return "selftest", TEMPLATE, CATALOG, SCORES, CONTRACTS
     if arguments == ["--check"]:
-        return "check", TEMPLATE, CATALOG, SCORES
-    paths = {"--template": TEMPLATE, "--output": CATALOG, "--scores": SCORES}
+        return "check", TEMPLATE, CATALOG, SCORES, CONTRACTS
+    paths = {"--template": TEMPLATE, "--output": CATALOG, "--scores": SCORES, "--contracts": CONTRACTS}
     wanted = list(paths)
     while arguments:
         if len(arguments) < 2 or arguments[0] not in wanted:
@@ -1735,19 +1755,19 @@ def parse_arguments(arguments):
         paths[arguments[0]] = Path(arguments[1])
         wanted.remove(arguments[0])
         arguments = arguments[2:]
-    return "write", paths["--template"], paths["--output"], paths["--scores"]
+    return "write", paths["--template"], paths["--output"], paths["--scores"], paths["--contracts"]
 
 
 def main(argv=None):
     parsed = parse_arguments(list(sys.argv[1:] if argv is None else argv))
     if parsed is None:
-        print("usage: generate_catalog.py [--check | --selftest | [--template FILE] [--output FILE] [--scores FILE]]")
+        print("usage: generate_catalog.py [--check | --selftest | [--template FILE] [--output FILE] [--scores FILE] [--contracts FILE]]")
         return 2
-    mode, template, output, scores_path = parsed
+    mode, template, output, scores_path, contracts_path = parsed
     if mode == "selftest":
         return run_selftest()
     try:
-        template_text, contracts = read_sources(template)
+        template_text, contracts = read_sources(template, contracts_path)
         names = entry_names(template_text)
     except (OSError, UnicodeDecodeError, ValueError, drift.RenderError, yaml.YAMLError) as error:
         print("The template or the router contracts are unreadable (%s)." % error.__class__.__name__)
