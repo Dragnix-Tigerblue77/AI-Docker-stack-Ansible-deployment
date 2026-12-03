@@ -881,6 +881,11 @@ jobs:
           ok=true
           python3 .github/scripts/generate_catalog.py || ok=false
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          # The proposals and the sheet corrections are built on main's files, so their catalogue reads main's
+          # contracts: the checkout's have lost the mappings of the entries the deletions took out, which those
+          # pull requests still hold, and the catalogue generated from them would not be the one the check expects.
+          main_contracts="$RUNNER_TEMP/main_LiteLLM_router_contracts.yaml"
+          git show HEAD:.github/LiteLLM_router_contracts.yaml > "$main_contracts" || rm -f "$main_contracts"
           # The catalogue of a template the script built beside its figures, in the folder it wrote
           # them to, under the prefix it named them by. One whose catalogue could not be generated is
           # left without one, which the job that writes refuses for that pull request alone.
@@ -893,7 +898,7 @@ jobs:
                 template="$1/$2_template_ordered.j2"
               fi
               # With the contracts the pull request hands over, where it hands some over: the links it writes show in the catalogue.
-              contracts=.github/LiteLLM_router_contracts.yaml
+              contracts="$main_contracts"
               if [ -f "$1/$2_contracts.yaml" ]; then
                 contracts="$1/$2_contracts.yaml"
               fi
