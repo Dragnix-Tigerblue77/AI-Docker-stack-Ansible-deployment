@@ -589,6 +589,28 @@ def groq_page(free_rows, key="freeRows", decoys=True):
     return "<!DOCTYPE html><html><body><p>\"freeRows\":[[\"vendor/groq-markup\"]]</p>%s</body></html>" % scripts
 
 
+def ovhcloud_page(models):
+    """The HTML of OVHcloud's catalogue page the way Next.js streams it: chunks of a script that push a piece of text,
+    which together are a line of RSC data holding the list of models under "models" (split in two chunks in the middle).
+    A model is (name, category, [(price unit, price in USD)]); one with no price has an empty list."""
+    records = [{"available": True, "category": category, "id": name.lower(), "name": name,
+                "metadata": {"usage_information": {"pricing": [{"price_unit": unit, "price_usd": price}
+                                                               for unit, price in prices]}}}
+               for name, category, prices in models]
+    text = 'a:"nothing"\n18:["$","main",null,{"children":["$","$L18",null,{"models":%s}]}]\n' % json.dumps(records)
+    cut = len(text) // 2
+    scripts = "".join("<script>self.__next_f.push([1,%s])</script>" % json.dumps(chunk) for chunk in (text[:cut], text[cut:]))
+    return "<!DOCTYPE html><html><body><p>\"models\":[]</p>%s</body></html>" % scripts
+
+
+def ovhcloud_page_of(answer):
+    """The catalogue page that goes with a canned answer of OVHcloud's API when a case serves none of its own: every model of
+    it, a chat one and priced in no unit, and one paid model nobody knows, so that a page of an API that lists nothing
+    still has a price, which a page with none is refused for."""
+    return ovhcloud_page([(model["id"], "Large Language Models (LLM)", []) for model in answer.get("data", [])]
+                         + [("vendor/ovh-selftest-paid", "Large Language Models (LLM)", [("million_input_tokens", 1.0)])])
+
+
 GROQ_DEFAULT_ROWS = (("vendor/groq-selftest-unrelated", "30", "1K", "8K", "200K", "-", "-"),)
 
 
@@ -853,6 +875,12 @@ def canned_opener(answers, calls):
             # Groq's rate-limits page: a case serves one in "answers", and the others get a page that lists one model
             # nobody knows, so that none of their models is free.
             answer = answers.get("groq_page") or groq_page(GROQ_DEFAULT_ROWS)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else answer.encode()
+        if url == drift.OVHCLOUD_PAGE:
+            # OVHcloud's catalogue page: a case serves one in "answers", and the others get the page of their API's answer.
+            answer = answers.get("ovhcloud_page") or ovhcloud_page_of(answers["ovhcloud"])
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else answer.encode()
@@ -4960,6 +4988,7 @@ def usage_answers():
     answers["gemini"][0]["models"] += [
         {"name": "models/text-embedding-10", "supportedGenerationMethods": ["embedContent"]},
         {"name": "models/aqa-9", "supportedGenerationMethods": ["generateAnswer"]},
+        {"name": "models/gemini-decision-11", "supportedGenerationMethods": ["countTokens"]},
         {"name": "models/gem-session-11", "supportedGenerationMethods": ["bidiGenerateContent", "countTokens"]},
         {"name": "models/gem-11-native-audio-preview", "supportedGenerationMethods": ["generateContent", "bidiGenerateContent"]},
         {"name": "models/deep-research-11-preview", "supportedGenerationMethods": ["generateContent"]}]
@@ -5002,6 +5031,7 @@ def run_usage_cases():
         ("openrouter", "vendor/voice-10:free"): "speech",
         ("gemini", "text-embedding-10"): "embeddings",
         ("gemini", "aqa-9"): "unclassified",
+        ("gemini", "gemini-decision-11"): "decision",
         ("mistral", "voxtral-mini-10"): "audio",
         ("mistral", "mystery-9"): "unclassified",
         ("openrouter", "vendor/fresh:free"): "chat",
@@ -5020,16 +5050,17 @@ def run_usage_cases():
     }
     # Every kind of model the run can tell is written, with the mode of its usage; one it cannot tell is not.
     modes = {"transcription": "audio_transcription", "speech": "audio_speech", "embeddings": "embedding",
-             "image": "image_generation", "moderation": "moderation", "rerank": "rerank", "realtime": "realtime"}
+             "image": "image_generation", "moderation": "moderation", "rerank": "rerank", "realtime": "realtime",
+             "decision": "evaluation"}
     # An agent is a kind the run tells and writes no entry for, like one it cannot tell.
     unknown = {("gemini", "aqa-9"), ("mistral", "mystery-9"), ("cloudflare", "@cf/vendor/see-10"),
                ("gemini", "deep-research-11-preview")}
     # The router of their mode does not route to their provider, so no slot can be written for them.
     slotless = {("openrouter", "vendor/voice-10:free"), ("openrouter", "fish-audio/voice-11:free"),
-                ("openrouter", "vendor/hear-11:free"), ("openrouter", "vendor/decide-11:free")}
+                ("openrouter", "vendor/hear-11:free")}
     chat_like = {("mistral", "voxtral-mini-10"), ("openrouter", "vendor/talk-11:free")}
     # A kind LiteLLM cannot call for their provider (UNCALLABLE_PAIRS): told, and no entry written.
-    uncallable = {("openrouter", "vendor/rank-11:free")}
+    uncallable = {("openrouter", "vendor/rank-11:free"), ("cloudflare", "@cf/vendor/guard-10")}
     answers = usage_answers()
     result, proposals = proposal_run(SELFTEST_TEMPLATE, answers)
     ready, to_verify = proposals["ready"], proposals["to_verify"]
@@ -5209,7 +5240,7 @@ def run_usage_cases():
                        (built is not None and "        - gem-vector" not in built, "the embedding is in a cascade"),
                        (built is not None and drift.addition_problem(cascaded, built, chosen) is None,
                         "the file does not read back: %s" % (built and drift.addition_problem(cascaded, built, chosen)))))
-    for usage, provider, identifier in (("speech", "openrouter", "vendor/say:free"), ("decision", "gemini", "gem-decide")):
+    for usage, provider, identifier in (("speech", "openrouter", "vendor/say:free"), ("extraction", "gemini", "gem-extract")):
         _, refused = drift.build_additions(cascaded, "2026-11-24", "to_verify",
                                            [{"provider": provider, "id": identifier, "name": "x-1", "usage": usage}])
         judged("a %s model of %s is refused: the router of its mode does not route to it" % (usage, provider),
@@ -12122,6 +12153,7 @@ def run_litellm_route_cases():
                              ("APIConnectionError: Connection error.", "unknown"),
                              ("InternalServerError: GroqException - Connection error.", "unknown"),
                              ("BadRequestError: Cohere Parse cannot read this document", "unknown"),
+                             (probe.RETURNED, "unsupported"),
                              ("", "unknown"))]))
 
     class Stand:
@@ -12135,11 +12167,13 @@ def run_litellm_route_cases():
                     raise self.error
             return function
 
-    judged("the probe turns what a dispatch raises into its text, and a call that raises nothing into none",
+    judged("the probe turns what a dispatch raises into its text, and a call that raises nothing into the mark that no handler "
+           "was reached, which is a refusal: a handler would have hit the shut socket",
            first_wrong((probe.call(Stand(ValueError("Unsupported provider: x")), "rerank", "x")
                         == "ValueError: Unsupported provider: x", "text"),
-                       (probe.call(Stand(None), "embeddings", "x") == "", "a call that raised nothing is not empty"),
-                       (probe.classify(probe.call(Stand(None), "image", "x")) == "unknown", "nothing raised is not unknown"),
+                       (probe.call(Stand(None), "embeddings", "x") == probe.RETURNED, "a call that raised nothing has no mark"),
+                       (probe.classify(probe.call(Stand(None), "image", "x")) == "unsupported",
+                        "image generation that returns an empty response for a provider it has no branch for is not unsupported"),
                        (probe.classify(probe.call(Stand(None), "moderation", "x")) == "unknown", "a kind not asked is not unknown")))
 
     # What the report says of the run.
@@ -12155,6 +12189,185 @@ def run_litellm_route_cases():
                         "read: %r" % lines["read"]),
                        ("non lues" in lines["none"] and "reste à vérifier" in lines["none"], "none: %r" % lines["none"]),
                        (lines["read"] in summary, "the summary does not say it")))
+    return failures
+
+
+
+def run_ovhcloud_page_cases():
+    """What OVHcloud's catalogue page says of a model, read once for the whole catalogue: its kind from its category and
+    its price in the unit it is billed in, a price of 0 never taken for a free model, a page that cannot be read leaving
+    the models as the API alone gives them. And what a pull request to verify cites of a provider whose page does not
+    list a model free: nothing."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    def ids(part):
+        return [(item["provider"], item["id"]) for item in part["items"]]
+
+    models = [("clef-sample", "Decision", [("million_input_tokens", 0.04)]),
+              ("hear-sample", "Speech To Text", [("audio_duration_seconds", 0.00021911)]),
+              ("paint-sample", "Image Generation", [("per_image", 0)]),
+              ("say-sample", "Text To Speech", [("million_input_chars", 0)]),
+              ("chat-free-sample", "Reasoning LLM", [("million_input_tokens", 0), ("million_output_tokens", 0)]),
+              ("chat-paid-sample", "Visual LLM", [("million_input_tokens", 0.6), ("million_output_tokens", 3.6)]),
+              ("odd-unit-sample", "Reasoning LLM", [("per_widget", 0)])]
+    page = ovhcloud_page(models)
+    read = drift.read_ovhcloud_page(page)
+    judged("OVHcloud's catalogue page is read for each model's kind, by its category, and its prices, each with its unit",
+           first_wrong(
+               (read["clef-sample"] == {"usage": "decision", "prices": [("million_input_tokens", 0.04)]}, "read %r" % read),
+               (read["hear-sample"]["usage"] == "transcription" and read["paint-sample"]["usage"] == "image"
+                and read["say-sample"]["usage"] == "speech", "the kinds: %r" % read),
+               (read["chat-free-sample"]["usage"] is None and read["odd-unit-sample"]["usage"] is None,
+                "a category of language models says nothing of the kind, which the id gives"),
+               (read["chat-paid-sample"]["prices"] == [("million_input_tokens", 0.6), ("million_output_tokens", 3.6)],
+                "the prices of a model with two"),
+               (len(read) == len(models), "%d models read" % len(read))))
+    for label, bad, why in (
+            ("a page with no list of models", "<html>nothing here</html>", "no list of models"),
+            ("a page whose payload is no JSON",
+             "<script>self.__next_f.push([1,%s])</script>" % json.dumps('5:{"models":[{"name": "cut'), "not JSON"),
+            ("a page whose models carry no price", ovhcloud_page([(name, "Decision", []) for name, _, _ in models]),
+             "no price")):
+        try:
+            drift.read_ovhcloud_page(bad)
+            judged("%s is not one this check reads" % label, "it was read")
+        except FetchError as error:
+            judged("%s is not one this check reads" % label, None if why in str(error) else "refused for %r" % str(error))
+
+    # The run: what the page says is what makes a model paid, and the API's 0 is never a free tier.
+    answers = coverage_answers()
+    answers["ovhcloud"]["data"] += [{"id": name, "pricing": {"prompt": "0", "completion": "0"}} for name, _, _ in models]
+    answers["ovhcloud_page"] = page
+    result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
+    ready, to_verify = proposals["ready"], proposals["to_verify"]
+    report = next(each for each in result["providers"] if each["name"] == "ovhcloud")
+    findings = {finding["id"]: finding for finding in report["findings"] if finding["kind"] == "new"}
+    items = {item["id"]: item for part in (ready, to_verify) for item in part["items"]}
+    judged("an OVHcloud model takes the kind its category names, and none is free, whatever the API says of its price",
+           first_wrong(
+               (report["status"] == "read", "the status is %r: %r" % (report["status"], report.get("error"))),
+               ({key: findings[key]["usage"] for key in ("clef-sample", "hear-sample", "paint-sample", "say-sample",
+                                                         "chat-free-sample", "odd-unit-sample")}
+                == {"clef-sample": "decision", "hear-sample": "transcription", "paint-sample": "image",
+                    "say-sample": "speech", "chat-free-sample": "chat", "odd-unit-sample": "chat"},
+                "the kinds: %r" % {key: finding["usage"] for key, finding in findings.items()}),
+               (not any(finding["free"] for finding in findings.values()), "a model was free"),
+               ({key for key, finding in findings.items() if finding["priced"]}
+                == {"clef-sample", "hear-sample", "chat-paid-sample"}, "priced: %r" % {
+                    key for key, finding in findings.items() if finding["priced"]})))
+    judged("a model the page prices is written as a paid one, commented out, whatever its kind and whether or not its router "
+           "routes to OVHcloud; one it prices at 0 stays to verify, with its free tier the thing that is missing",
+           first_wrong(
+               (sorted(ids(ready)) == [("ovhcloud", "chat-paid-sample"), ("ovhcloud", "clef-sample"),
+                                       ("ovhcloud", "hear-sample")], "ready: %r" % ids(ready)),
+               (all("OVHcloud prices it on its pricing page (www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, "
+                    "2026-01-01)" == items[key].get("paid") for key in ("clef-sample", "hear-sample", "chat-paid-sample")),
+                "the reasons: %r" % {key: items[key].get("paid") for key in items}),
+               ("  # - model_name: clef-sample-ovh\n  #   model_info:\n  #     mode: evaluation\n" in ready["text"],
+                "the decision model is not written commented out in its mode"),
+               ("  # - model_name: hear-sample-ovh\n  #   model_info:\n  #     mode: audio_transcription\n" in ready["text"],
+                "the transcription model is not written commented out in its mode"),
+               ("clef-sample-ovh" not in ready["text"].split("\nrouter_settings:")[1], "a paid model is in a cascade"),
+               (addition_problem(COVERAGE_TEMPLATE, ready["text"], ready["items"]) is None, "the ready file does not read back"),
+               (("ovhcloud", "paint-sample") in ids(to_verify) and items["paint-sample"].get("usage") == "image"
+                and "      mode: image_generation\n      access_groups: [\"Images\", \"Private-Data\"]\n" in to_verify["text"],
+                "the image model is not proposed to verify in its mode and its group: %r" % ids(to_verify)),
+               (("ovhcloud", "chat-free-sample") in ids(to_verify) and ("ovhcloud", "odd-unit-sample") in ids(to_verify)
+                and ("ovhcloud", "chat-free-sample") not in ids(ready), "a model priced at 0 is not to verify"),
+               ("free" in [what for what, _ in findings["chat-free-sample"]["missing"]]
+                and "free" in [what for what, _ in findings["paint-sample"]["missing"]],
+                "the free tier is not what is missing"),
+               (addition_problem(COVERAGE_TEMPLATE, to_verify["text"], to_verify["items"]) is None,
+                "the file to verify does not read back")))
+
+    # A page that cannot be read: the API alone is what the run has, and nothing is paid on a guess.
+    for label, bad in (("an HTTP error", http_error(503)), ("a page that is not the list", b"<html>moved</html>")):
+        answers["ovhcloud_page"] = bad
+        result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
+        report = next(each for each in result["providers"] if each["name"] == "ovhcloud")
+        findings = {finding["id"]: finding for finding in report["findings"] if finding["kind"] == "new"}
+        judged("a catalogue page that is %s is the provider's error, and its models keep the kind their id gives, never paid" % label,
+               first_wrong(
+                   (report["status"] == "error" and "its catalogue page" in report["error"], "status %r" % report["status"]),
+                   (findings["clef-sample"]["usage"] == "chat" and not any(f["priced"] for f in findings.values()),
+                    "the page was used: %r" % findings["clef-sample"]),
+                   (ids(proposals["ready"]) == [], "ready: %r" % ids(proposals["ready"]))))
+
+    # What a pull request to verify cites. Z AI's pricing page lists no model that the API leaves out of its free rows,
+    # and the entry of one the page does not list, written to be verified, must not say the page lists it free.
+    answers = coverage_answers()
+    answers["zai"]["data"] += [{"id": "glm-9-new"}]
+    result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
+    text = proposals["to_verify"]["text"]
+    note = text.split("  - model_name: glm-9-new-zai\n")[0].rstrip("\n").split("\n")[-1] if "glm-9-new-zai" in text else ""
+    judged("the entry of a model of Z AI that its pricing page does not list free, written to be verified, does not say it is "
+           "listed free",
+           first_wrong(
+               (("zai", "glm-9-new") in ids(proposals["to_verify"]), "to verify: %r" % ids(proposals["to_verify"])),
+               (note == "  # Proposed by the drift run on 2026-01-01: its free tier on Z AI is not verified yet.",
+                "the comment is %r" % note),
+               ("listed free by \"docs.z.ai" not in text, "the page is cited as listing it free")))
+    # The kinds the run could not tell: a decision model of Gemini is told by its id, and a decision model is written in the
+    # router of its kind whichever provider of those LiteLLM calls it for, a Cloudflare one or not; music is not speech.
+    judged("a decision model is told by its id where its provider's catalogue says nothing of it, and a music or sound-effects "
+           "model is neither speech nor a chat model, by its id before the type Vercel's page gives it",
+           first_wrong(
+               (usage_of_id("gemini-decision-1") == "decision", "the id of a Gemini decision model"),
+               (drift.vercel_usage("elevenlabs/music-v2.5", "speech") == "music", "music typed as speech"),
+               (drift.vercel_usage("elevenlabs/sound-effects-v2", "speech") == "music", "sound effects typed as speech"),
+               (drift.vercel_usage("elevenlabs/eleven-v3", "speech") == "speech", "a voice is no more speech"),
+               (drift.vercel_usage("vendor/painter", "image") == "image", "an image is no more an image"),
+               (drift.slot_refusal("gemini", "decision") is None and drift.slot_refusal("openrouter", "decision") is None
+                and drift.slot_refusal("vercel", "decision") is None and drift.slot_refusal("cloudflare", "decision") is None,
+                "a provider LiteLLM calls for decisions is refused a slot"),
+               (drift.slot_refusal("groq", "decision") is not None, "a provider LiteLLM has no decision route for has a slot"),
+               (drift.slot_lines("gemini", "decision", "x") == ["{% if has.Gemini %}", "        - x", "{% endif %}"],
+                "the slot of a Gemini decision model is not under its key")))
+    # An image model of a provider whose LiteLLM prefix has no image configuration goes through the "openai/" route its
+    # provider documents, and one of a provider with no such route is written as a model LiteLLM cannot call.
+    built, problem = drift.build_additions(COVERAGE_TEMPLATE, "2026-01-01", "to_verify",
+                                           [{"provider": "vercel", "id": "bfl/flux-9", "name": "flux-9-vercel", "usage": "image"}])
+    refusing = drift.LiteLLMLookup({("image", "vercel_ai_gateway"): "unsupported", ("image", "openai"): "unknown",
+                                    ("image", "cloudflare"): "unsupported"}, "9.9.9")
+    judged("a Vercel image model is written as an \"openai/\" entry on Vercel's base, in its mode and group, attributed to Vercel, "
+           "and LiteLLM's refusal of Vercel's own prefix does not set it aside; Cloudflare's, which has no such route, does",
+           first_wrong(
+               (problem is None, "refused: %s" % problem),
+               (built is not None and '    model_info:\n      mode: image_generation\n      access_groups: ["Images", "Public-Data-Only"]\n'
+                '    litellm_params:\n      model: openai/bfl/flux-9\n      max_retries: 0\n'
+                '      api_base: "https://ai-gateway.vercel.sh/v1"\n      litellm_credential_name: "vercel-ai-gateway"\n' in built,
+                "the entry: %s" % (built or "").split("flux-9-vercel")[-1][:400]),
+               (attribute("openai/bfl/flux-9", "https://ai-gateway.vercel.sh/v1") == ("vercel", "bfl/flux-9"), "the attribution"),
+               (drift.addition_model("vercel", "vendor/chat", "chat") == "vercel_ai_gateway/vendor/chat"
+                and drift.addition_model("openrouter", "vendor/painter", "image") == "openrouter/vendor/painter",
+                "another entry changed its model"),
+               (drift.litellm_prefix("vercel", "image") == "openai" and drift.litellm_prefix("vercel") == "vercel_ai_gateway",
+                "the prefix the dispatch sees"),
+               (refusing.verdict("image", "vercel") is None, "Vercel's image model is set aside by its own prefix's refusal"),
+               (refusing.verdict("image", "cloudflare") == "unsupported", "Cloudflare's image model is not refused")))
+    judged("an addition of a provider's decision model is accepted, and the router of its kind has more members than keys",
+           first_wrong(
+               (drift.ROUTER_PROVIDERS["decision"] == {"cloudflare"}, "the keys that serve the router changed"),
+               (drift.ROUTER_MEMBER_PROVIDERS["decision"] == {"gemini", "openrouter", "vercel"}, "the members")))
+    answers = coverage_answers()
+    result, proposals = groq_run(extra=("vendor/dev-only-9",))
+    text = proposals["to_verify"]["text"]
+    judged("the same holds of a model of Groq its Free plan does not list, while a model it lists keeps its citation",
+           first_wrong(
+               ("listed free by \"console.groq.com" not in text, "the page is cited as listing a model free in the file to verify"),
+               ('listed free by "console.groq.com/docs/rate-limits" that day.' in proposals["ready"]["text"],
+                "the ready file no more cites the page")))
     return failures
 
 
@@ -12330,6 +12543,7 @@ GROUPS_OF_THE_PARTS = (
         run_comment_only_block_cases,
         run_free_page_cases,
         run_litellm_route_cases,
+        run_ovhcloud_page_cases,
     ),
     (
         run_contract_cases,

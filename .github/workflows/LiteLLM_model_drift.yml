@@ -1878,6 +1878,8 @@ jobs:
             // An "api_base" read whole from the environment, which only Cloudflare's embeddings carry: they go
             // through its OpenAI-compatible endpoint, whose address holds the account's identifier.
             const ADDITION_ENV_BASES = { 'os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE': 'cloudflare' };
+            // The providers whose image models are called through LiteLLM's "openai/" route, with the base their documentation gives.
+            const ADDITION_IMAGE_ROUTES = { vercel: 'https://ai-gateway.vercel.sh/v1' };
             // The cascade an active entry is given a slot in, at its tail: an entry whose mode has a router is in
             // a cascade, or the template fails its checks. A text entry goes to "Auto-Flash-Lite", Aion Labs' and
             // Anthropic's to the router of their own, a typed one to the router of its mode; embeddings and the kinds the gateway
@@ -1887,7 +1889,7 @@ jobs:
               'flash-lite': { name: 'Auto-Flash-Lite' },
               stt: { name: 'Auto-STT', providers: ['groq', 'gemini'] },
               tts: { name: 'Auto-TTS', providers: ['gemini'] },
-              decision: { name: 'Auto-Decision', providers: ['cloudflare'] },
+              decision: { name: 'Auto-Decision', providers: ['cloudflare'], members: ['gemini', 'openrouter', 'vercel'] },
               extraction: { name: 'Auto-Extraction', providers: ['cloudflare'] },
               rerank: { name: 'Auto-Rerank', providers: ['voyageai', 'axforge'] },
               fiction: { name: 'Auto-Fiction', providers: ['aionlabs'] },
@@ -1910,7 +1912,7 @@ jobs:
               const router = slotRouter(provider, usage);
               if (router === null) return null;
               const providers = ADDITION_ROUTERS[router].providers;
-              if (providers !== undefined && !ADDITION_ROUTERS[router].keylessMembers && !providers.includes(provider)) return `${provider} is not one of the providers of the ${ADDITION_ROUTERS[router].name} router, which exists only when one of them has a key`;
+              if (providers !== undefined && !ADDITION_ROUTERS[router].keylessMembers && !providers.includes(provider) && !(ADDITION_ROUTERS[router].members ?? []).includes(provider)) return `${provider} is not one of the providers of the ${ADDITION_ROUTERS[router].name} router, which exists only when one of them has a key`;
               if (!Object.hasOwn(ADDITION_SLOT_CONDITIONS, provider)) return `${provider} has no key variable to write a slot under`;
               return null;
             };
@@ -2022,6 +2024,7 @@ jobs:
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.cent-ai.dev')) return 'centai';
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.aionlabs.ai')) return 'aionlabs';
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.axforge.ai')) return 'axforge';
+              if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
               return null;
             };
             const additionEntries = (lines) => {
@@ -2088,7 +2091,8 @@ jobs:
                 if (hasUsage && (typeof item.usage !== 'string' || !Object.hasOwn(ADDITION_USAGES, item.usage))) return { problem: 'an item\'s usage is none the template has a mode for' };
                 const usage = hasUsage ? ADDITION_USAGES[item.usage] : null;
                 const embedsThroughEnv = provider === 'cloudflare' && item.usage === 'embeddings';
-                const prefix = embedsThroughEnv ? 'openai/' : spec.prefix;
+                const imageThroughOpenAI = (item.usage === 'image' || item.usage === 'image_edit') && Object.hasOwn(ADDITION_IMAGE_ROUTES, provider);
+                const prefix = embedsThroughEnv || imageThroughOpenAI ? 'openai/' : spec.prefix;
                 if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
                 if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };
                 if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
@@ -2118,6 +2122,7 @@ jobs:
                   if (envBase === undefined || !Object.hasOwn(ADDITION_ENV_BASES, envBase)) return { problem: 'the template has no embedding entry of cloudflare to model one on' };
                   apiBase = undefined;
                 }
+                if (imageThroughOpenAI) apiBase = ADDITION_IMAGE_ROUTES[provider];
                 const credential = anchor.fields.litellm_credential_name;
                 if (spec.keyless) {
                   if (typeof key !== 'string' || !ADDITION_MARKER.test(key)) return { problem: `the key of the entry ${anchor.name} is not a plain marker, as a keyless gateway's is` };
@@ -2135,7 +2140,7 @@ jobs:
                 else if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
                 else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
                 else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
-                else if (spec.free !== undefined) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
+                else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
                 else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
                 const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
                 if (usage) block.push(`${lead}    mode: ${usage.mode}`);
