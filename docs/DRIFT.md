@@ -643,7 +643,7 @@ d'autres routeurs, en sont exemptés.
 | ![Cloudflare][badge-Cloudflare] Cloudflare Workers AI | `api.cloudflare.com/client/v4/accounts/<compte>/ai/models/search` | `MODEL_DRIFT_CLOUDFLARE_API_KEY` et `MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID` | rien |
 | ![Kilo][badge-Kilo] Kilo Gateway | `ai-gateway.kilo.ai/api/v1/models` | aucun | le drapeau `isFree` |
 | ![NVIDIA][badge-NVIDIA] NVIDIA | `integrate.api.nvidia.com/v1/models` | aucun | rien |
-| ![OVHcloud][badge-OVHcloud] OVHcloud | `oai.endpoints.kepler.ai.cloud.ovh.net/v1/models` | aucun | un prix par jeton, qui ne dit rien de l'accès sans clé des entrées : rien |
+| ![OVHcloud][badge-OVHcloud] OVHcloud | `oai.endpoints.kepler.ai.cloud.ovh.net/v1/models`, puis la page du catalogue `www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/` | aucun | rien dans l'API, dont le prix est à 0 pour toute unité qui n'est pas le jeton (une heure d'audio, par exemple) ; la page porte, pour chaque modèle, sa catégorie (qui dit son type : décision, transcription, voix, image, vecteurs) et ses prix avec leur unité (`price_unit`), lus dans les données que Next.js envoie au navigateur, en une seule requête pour tout le catalogue. Un modèle à plus de 0 est écrit payant, commenté ; un prix à 0 ne fait jamais un modèle gratuit, l'accès sans clé des entrées n'étant décrit nulle part : il reste à vérifier |
 | ![Requesty][badge-Requesty] Requesty | `router.eu.requesty.ai/v1/models` | aucun | `input_price` et `output_price` à 0 |
 | ![Zai][badge-Zai] Z AI | `api.z.ai/api/paas/v4/models`, puis la page des prix `docs.z.ai/guides/overview/pricing.md` | `MODEL_DRIFT_ZAI_API_KEY` | rien dans l'API ; la page dit « Free » en entrée et en sortie pour un modèle gratuit, et ce modèle est alors gratuit |
 | ![Cent AI][badge-Cent_AI] Cent AI | `api.cent-ai.dev/v1/models` | `MODEL_DRIFT_CENT_AI_API_KEY` | rien |
@@ -703,6 +703,20 @@ documentation de Z AI sert en Markdown (<https://docs.z.ai/guides/overview/prici
 n'est pas une gratuité lue dans l'API : la page nomme les modèles par leur nom d'affichage (l'identifiant est ce nom en minuscules), et sa
 mise en page peut changer. Une page sans tableau de prix lisible est l'erreur de ce fournisseur, jamais un retrait ; la clé n'est pas
 envoyée à cette page, qui est publique.
+Seule la pull request des modèles prêts écrit au-dessus d'une entrée « listed free by » suivi de la page : le commentaire
+d'une entrée de la pull request à vérifier dit que sa gratuité n'est pas vérifiée, car un modèle que la page ne liste pas
+gratuit n'y est justement que pour cela.
+
+Le type d'un modèle se lit dans l'identifiant quand la page ou l'API du fournisseur le contredit ou n'en dit rien :
+`decision` (le `gemini-decision-1` de Gemini, que ses méthodes de génération ne classent pas) donne un modèle de décision, et
+`music` ou `sound-effect` un modèle de musique ou d'effets sonores, que Vercel type « speech » alors qu'il le sert sur
+`POST /v4/ai/speech-model`, route que LiteLLM n'appelle pas : l'identifiant décide avant le type de la page. `Auto-Decision`
+accepte, en plus de Cloudflare, les modèles de décision de Gemini, d'OpenRouter et de Vercel, que LiteLLM appelle
+(`get_provider_decisions_config`) ; ils en sont membres sans en être la clé, le routeur existant par la ligne `head` du modèle de
+configuration, que la première entrée d'un autre fournisseur fait demander à la relecture. Un modèle d'images de Vercel
+s'écrit `openai/<id>` avec la base `https://ai-gateway.vercel.sh/v1` (`OPENAI_IMAGE_ROUTES`), LiteLLM n'ayant aucune configuration
+d'images sous le préfixe `vercel_ai_gateway` ; un modèle d'images d'un fournisseur dont la sonde refuse le préfixe, et qui n'a
+pas de telle route, est écrit commenté, « LiteLLM cannot call it ».
 
 La réponse du catalogue de Cloudflare n'est pas documentée par son API, qui type chaque modèle « unknown » : le
 contrôle lit la forme que lisent la documentation de ses modèles et son outil en ligne de commande, et aucune
@@ -801,10 +815,14 @@ générique) : leur route reste à vérifier.
 
 Deux cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé) accompagnent
 chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages, et **aucune réponse de l'exécution n'est
-prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un modèle
+prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un appel qui revient sans lever d'erreur, la prise de courant fermée, n'a atteint aucun traitement : la génération
+d'images de LiteLLM renvoie une réponse vide, sans erreur, pour un fournisseur qu'elle ne sait pas servir (Cloudflare,
+par exemple), et c'est une réponse **refusée**. Un modèle
 déjà servi par le fichier chez le même fournisseur garde sa route connue, et `UNCALLABLE_PAIRS` reste la table
 tenue à la main des paires que LiteLLM ne sait pas appeler : elle ne grossit pas avec la recherche, qui refait sa
-réponse à chaque exécution. Le jour où LiteLLM sait appeler la paire, l'exécution la
+réponse à chaque exécution. Elle porte ce que la recherche ne peut pas dire : la modération passe par le client
+générique, qui appelle une route `/moderations` que seul le fournisseur peut dire qu'il expose, et celle de Cloudflare
+n'existe pas ; ses modèles de garde ne sont donc pas écrits. Le jour où LiteLLM sait appeler la paire, l'exécution la
 réactive d'elle-même (voir plus bas), de sorte qu'une raison écrite ne peut pas rester vraie à tort.
 
 ### Les entrées écartées sont relues à chaque exécution
