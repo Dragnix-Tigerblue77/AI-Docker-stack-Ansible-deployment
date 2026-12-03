@@ -706,6 +706,17 @@ Seule la pull request des modèles prêts écrit au-dessus d'une entrée « list
 d'une entrée de la pull request à vérifier dit que sa gratuité n'est pas vérifiée, car un modèle que la page ne liste pas
 gratuit n'y est justement que pour cela.
 
+Le type d'un modèle se lit dans l'identifiant quand la page ou l'API du fournisseur le contredit ou n'en dit rien :
+`decision` (le `gemini-decision-1` de Gemini, que ses méthodes de génération ne classent pas) donne un modèle de décision, et
+`music` ou `sound-effect` un modèle de musique ou d'effets sonores, que Vercel type « speech » alors qu'il le sert sur
+`POST /v4/ai/speech-model`, route que LiteLLM n'appelle pas : l'identifiant décide avant le type de la page. `Auto-Decision`
+accepte, en plus de Cloudflare, les modèles de décision de Gemini, d'OpenRouter et de Vercel, que LiteLLM appelle
+(`get_provider_decisions_config`) ; ils en sont membres sans en être la clé, le routeur existant par la ligne `head` du modèle de
+configuration, que la première entrée d'un autre fournisseur fait demander à la relecture. Un modèle d'images de Vercel
+s'écrit `openai/<id>` avec la base `https://ai-gateway.vercel.sh/v1` (`OPENAI_IMAGE_ROUTES`), LiteLLM n'ayant aucune configuration
+d'images sous le préfixe `vercel_ai_gateway` ; un modèle d'images d'un fournisseur dont la sonde refuse le préfixe, et qui n'a
+pas de telle route, est écrit commenté, « LiteLLM cannot call it ».
+
 La réponse du catalogue de Cloudflare n'est pas documentée par son API, qui type chaque modèle « unknown » : le
 contrôle lit la forme que lisent la documentation de ses modèles et son outil en ligne de commande, et aucune
 exécution n'a lu la réponse réelle. Un modèle est retiré quand il a quitté la liste, demandée avec les modèles
