@@ -24,6 +24,7 @@ SPDX-License-Identifier: AGPL-3.0-only
   - [La synthèse vocale : le routeur `Auto-TTS`](#la-synthèse-vocale--le-routeur-auto-tts)
   - [Décider et extraire : les routeurs `Auto-Decision` et `Auto-Extraction`](#décider-et-extraire--les-routeurs-auto-decision-et-auto-extraction)
   - [Reclasser : le routeur `Auto-Rerank`](#reclasser--le-routeur-auto-rerank)
+  - [Générer des images : le routeur `Auto-Image`](#générer-des-images--le-routeur-auto-image)
   - [Les modèles de jeu de rôle : le routeur `Auto-Fiction` et le groupe `Fiction`](#les-modèles-de-jeu-de-rôle--le-routeur-auto-fiction-et-le-groupe-fiction)
   - [Les capacités sans routeur : ce qui a été lu, et pourquoi rien n'est routé](#les-capacités-sans-routeur--ce-qui-a-été-lu-et-pourquoi-rien-nest-routé)
   - [Les modèles d'embeddings, et pourquoi il n'y a ni routeur ni repli pour eux](#les-modèles-dembeddings-et-pourquoi-il-ny-a-ni-routeur-ni-repli-pour-eux)
@@ -276,7 +277,8 @@ Chaque entrée du `model_list` est dans **un groupe d'accès de type**, écrit d
 | `Embeddings` | les modèles de vecteurs (`embedding`) |
 | `Decisions` | les modèles de décision de Cloudflare, Clef (`evaluation`), qu'atteint le routeur `Auto-Decision` |
 | `Extraction` | les modèles d'extraction de Cloudflare, Clairic (`extraction`), qu'atteint le routeur `Auto-Extraction` |
-| `Images`, `Videos`, `Moderation`, `OCR` | les types de modèle pour lesquels la passerelle n'a ni routeur ni client (`image_generation`, `video_generation`, `moderation`, `ocr`) : les seules entrées du fichier sont les modèles d'image d'AI Horde, `Images`, appelés par leur nom ; la veille de modèles en écrit une quand le catalogue d'un fournisseur en liste un nouveau, dans aucune cascade, pour qu'une personne la garde ou l'écarte |
+| `Images` | les modèles de génération d'image (`image_generation`) : ceux d'AI Horde, de la formule gratuite de Vercel AI Gateway et d'OVHcloud ; qu'atteint le routeur `Auto-Image`, sauf les modèles d'édition, appelés par leur nom |
+| `Videos`, `Moderation`, `OCR` | les types de modèle pour lesquels la passerelle n'a ni routeur ni client (`video_generation`, `moderation`, `ocr`) : la veille de modèles en écrit une entrée quand le catalogue d'un fournisseur en liste un nouveau, dans aucune cascade, pour qu'une personne la garde ou l'écarte |
 | `Rerank` | les modèles de reclassement (`rerank`), qui rangent des passages selon une question : qu'atteint le routeur `Auto-Rerank` ; les scores de deux modèles ne sont pas sur la même échelle, donc qui les compare d'un appel à l'autre appelle son modèle par son nom |
 | `Private-Data` | les entrées des fournisseurs auxquels on peut envoyer des données privées, quel que soit leur type (verdict par fournisseur plus bas) |
 | `Public-Data-Only` | toutes les autres : ce que leurs conditions permettent (entraînement, journalisation, relecture humaine, exploitant inconnu, juridiction sans équivalence) ne les rend bonnes que pour des données qu'on accepterait de voir publiées |
@@ -620,6 +622,18 @@ Le routeur du reclassement, pour `POST /v1/rerank` : on envoie une question et d
 **Pourquoi un routeur ici et pas pour les embeddings.** Les vecteurs de deux modèles ne se mélangent pas dans une collection. Un reclasseur, lui, n'écrit rien : un appel est servi en entier par un seul modèle, et l'ordre qu'il rend est cohérent quel que soit le membre qui répond. Seuls les scores changent d'échelle d'un modèle à l'autre ; qui les compare d'un appel à l'autre, ou applique un seuil absolu, appelle son modèle par son nom.
 
 **Ce que le code de LiteLLM dit des replis, par type d'appel** (lu le 2026-11-30, dans la dernière version stable) : `arerank`, `aimage_generation`, `atranscription` et `aspeech` passent par la machinerie de repli ; `amoderation` et `_arealtime` sont des plans à `single_attempt`, « no retries and no fallbacks », et ne replient jamais. C'est pourquoi la modération et le temps réel n'ont pas de routeur, quel que soit le nombre de leurs membres. La CI le rappelle : `check_compose_template.py` affiche une `NOTICE` pour tout type de modèle qui a au moins deux entrées gratuites et appelables et ni routeur ni raison écrite dans `LITELLM_KINDS_WITHOUT_ROUTER`.
+
+### Générer des images : le routeur `Auto-Image`
+
+Le routeur de la génération d'images, pour `POST /v1/images/generations` : on envoie un texte, on reçoit une image (en `b64_json` chez Vercel et chez OVHcloud). Il est servi **quelles que soient les clés**, parce que deux de ses fournisseurs n'en demandent pas : OVHcloud AI Endpoints (par le relais, `stable-diffusion-xl-base-v10`, « Pricing Free » sur sa page, une réponse `200` avec une image sans clé le 2026-12-02, 2 requêtes par minute) et AI Horde (par OmniRoute, 111 modèles). La clé de Vercel AI Gateway ajoute 25 modèles de sa formule gratuite (`availableToFreeTier`, page `vercel.com/ai-gateway/models?freeTier=true`, lue le 2026-12-02) : MAI-Image de Microsoft, Seedream de ByteDance, FLUX de Black Forest Labs, Recraft et Grok Imagine. Le code de LiteLLM replie pour un appel `aimage_generation` ; le mainteneur a décidé le 2026-12-02 de les mettre ensemble : un repli donne une autre image du même texte, ce que l'appelant demande.
+
+**Comment Vercel est appelé.** LiteLLM n'a pas de configuration d'image pour `vercel_ai_gateway/`, mais son fournisseur `openai/` appelle `<api_base>/images/generations`, que Vercel documente pour les modèles d'image seuls (`vercel.com/docs/ai-gateway/modalities/image-generation/openai`). Chaque entrée est donc `openai/<id>` sur `https://ai-gateway.vercel.sh/v1`, avec le crédit `vercel-ai-gateway` que les modèles de texte lisent déjà. Aucune image n'a été générée par la passerelle depuis la session qui a écrit ceci.
+
+**Le crédit de Vercel est commun.** Chaque image coûte de 0,007 à 0,09 $ sur le crédit mensuel que partagent les modèles de texte de Vercel : une fois dépensé, les cascades de texte passent à leur fournisseur suivant et `Auto-Image` à ses membres sans clé (OVHcloud, AI Horde). `bfl/flux-pro-1.0-fill`, le 26e modèle d'image de la formule gratuite, est laissé de côté : c'est un modèle d'inpainting, qui demande une image source et un masque. La liste complète est tenue par la veille, qui lit la page chaque jour.
+
+**Comment les membres sont rangés.** Par `ranked_by`, comme les autres routeurs : l'Elo de l'arène text-to-image d'Artificial Analysis d'abord, la note de celle de LMArena ensuite, convertie dans l'échelle de la première et dite estimée, jamais de moyenne ; les membres qu'aucune ne mesure sont en queue. `docs/ROUTING.md` donne la table et la raison de chaque place, `docs/DRIFT.md` la lecture.
+
+**Ce qui n'est pas dedans.** Les modèles d'image de Cloudflare (FLUX, Leonardo) : LiteLLM ne sait pas générer d'images sous `cloudflare/`. Les sept modèles d'AI Horde dont le nom finit par `Inpainting` éditent une image source sous un masque, qu'une demande de génération ne porte pas : ils s'appellent par leur nom.
 
 ### Les modèles de jeu de rôle : le routeur `Auto-Fiction` et le groupe `Fiction`
 

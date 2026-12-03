@@ -642,10 +642,12 @@ def scores_section(entries, contracts, scores):
             "`%s`" % mapping["eci"] if isinstance(mapping.get("eci"), str) else NO_VALUE,
             decimal(got["epoch_eci"]) if "epoch_eci" in got else NO_VALUE,
             decimal(got["epoch_code_position"]) if "epoch_code_position" in got else NO_VALUE,
-            "`%s`" % mapping["lmarena"] if isinstance(mapping.get("lmarena"), str) else NO_VALUE,
+            "`%s`" % mapping["lmarena"] if isinstance(mapping.get("lmarena"), str)
+            else "`%s`" % speech[name]["lmarena"] if isinstance(speech.get(name), dict) and isinstance(speech[name].get("lmarena"), str)
+            else NO_VALUE,
             decimal(got["lmarena_rating"]) if "lmarena_rating" in got else NO_VALUE,
             decimal(got["aa_wer_index"]) if "aa_wer_index" in got else NO_VALUE,
-            decimal(got["aa_elo"]) if "aa_elo" in got else NO_VALUE,
+            decimal(got["aa_elo"]) if "aa_elo" in got else decimal(got["aa_image_elo"]) if "aa_image_elo" in got else NO_VALUE,
         ))
     read = [(label, scores[key]) for label, key in (("Artificial Analysis", "artificial_analysis_read"),
                                                     ("Epoch AI", "epoch_read"), ("LMArena", "lmarena_read"),
@@ -670,7 +672,7 @@ def scores_section(entries, contracts, scores):
         "ne sert qu'à un membre que ni Artificial Analysis ni Epoch AI ne mesure, converti à l'échelle de l'indice et "
         "dit « estimé ».\n"
         "- **Taux d'erreur AA** et **Elo AA** : les chiffres des modèles de voix d'Artificial Analysis, le taux d'erreur "
-        "de mots d'une transcription (plus petit est meilleur) et la note Elo d'une synthèse vocale (plus haut est "
+        "de mots d'une transcription (plus petit est meilleur) et la note Elo d'une synthèse vocale ou d'une image (plus haut est "
         "meilleur).\n\n"
         "Sources : Artificial Analysis (artificialanalysis.ai), %s et %s.\n\n"
         % (", ".join("%s le %s" % (label, day or "jamais") for label, day in read), drift.EPOCH_ATTRIBUTION,

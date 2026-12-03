@@ -30,6 +30,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
   - [`Auto-Fiction`](#auto-fiction)
   - [`Auto-Paid`](#auto-paid)
   - [`Auto-Rerank`](#auto-rerank)
+  - [`Auto-Image`](#auto-image)
 - [Niveaux fixés sans délai mesuré](#niveaux-fixés-sans-délai-mesuré)
 - [Les fournisseurs](#les-fournisseurs)
 - [Les modèles](#les-modèles)
@@ -37,7 +38,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
 
 ## Capacité gratuite
 
-Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile donne accès jusqu'à 238 575 requêtes par jour (dont 143 975 garanties ; 7 157 250 par mois, dont 4 319 250 garanties) et 2 294 473 866 jetons par jour (dont 936 552 746 garantis) ; à part : sans limite annoncée : OmniRoute ; chiffre inconnu : Vercel AI Gateway, Z AI, Voyage AI ; par mois : 3 000 000 jetons par mois de AxForge.
+Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 29/11/2026, la pile donne accès jusqu'à 241 455 requêtes par jour (dont 146 855 garanties ; 7 243 650 par mois, dont 4 405 650 garanties) et 2 294 473 866 jetons par jour (dont 936 552 746 garantis) ; à part : sans limite annoncée : OmniRoute ; chiffre inconnu : Vercel AI Gateway, Z AI, Voyage AI ; par mois : 3 000 000 jetons par mois de AxForge.
 
 La pile donne accès jusqu'à ces totaux, et chaque chiffre dit s'il est garanti ou variable. **Garanti** veut dire connu avec une bonne certitude, sauf changement du fournisseur : ce n'est pas un engagement de sa part. C'est toute limite que le fournisseur énonce pour notre compte, sur une page publique ou sur celle du compte, y compris un débit par minute ou par heure ramené à 24 h (la capacité est là, seul son usage suppose que la pile tourne sans arrêt), une limite par adresse IP (la pile n'en a qu'une) et une offre temporaire, dont les chiffres d'aujourd'hui sont repris et mis à jour plus tard. **Variable** ne vaut que dans trois cas : un fournisseur qui dit lui-même que sa limite change selon le modèle ou la charge, la part d'un débit de jetons que les requêtes du même modèle empêchent d'atteindre (seules les requêtes par jour × la fenêtre de contexte du modèle sont garanties), et un chiffre dont sa propre source dit qu'il peut ne pas être le nôtre. La raison de chacun est dans la colonne « Garanti ou variable, pourquoi ».
 
@@ -45,8 +46,8 @@ Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par
 
 | Mesure | Par jour | Par semaine (× 7) | Par mois (× 30) |
 | --- | --- | --- | --- |
-| Requêtes, jusqu'à | 238 575 | 1 670 025 | 7 157 250 |
-| dont requêtes garanties | 143 975 | 1 007 825 | 4 319 250 |
+| Requêtes, jusqu'à | 241 455 | 1 690 185 | 7 243 650 |
+| dont requêtes garanties | 146 855 | 1 027 985 | 4 405 650 |
 | Jetons, jusqu'à | 2 294 473 866 | 16 061 317 062 | 68 834 215 980 |
 | dont jetons garantis | 936 552 746 | 6 555 869 222 | 28 096 582 380 |
 
@@ -55,7 +56,7 @@ xychart-beta
     title "Requêtes gratuites par jour et par fournisseur, au maximum"
     x-axis ["OVHcloud AI Endpoints", "NVIDIA", "Groq", "Google Gemini", "Aion Labs", "Kilo Gateway", "Requesty", "OpenRouter"]
     y-axis "requêtes par jour" 0 --> 90000
-    bar [86400, 57600, 37000, 30925, 21600, 4800, 200, 50]
+    bar [89280, 57600, 37000, 30925, 21600, 4800, 200, 50]
 ```
 
 | Fournisseur | Compteur | Requêtes par jour garanties | Requêtes par jour variables | Jetons par jour garantis | Jetons par jour variables | Garanti ou variable, pourquoi | Calcul | À part, non additionné | Lu le | Page |
@@ -68,7 +69,7 @@ xychart-beta
 | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | compte | 21 600 | 0 | 20 000 | 0 | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h ; jetons : quota par jour que le fournisseur énonce |  | la page ne dit pas si c'est par compte ou par modèle : le registre lit un compteur de compte (conditions du 2026-11-23) | 29/11/2026 | [www.aionlabs.ai](https://www.aionlabs.ai/docs/rate-limits/) |
 | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | compte | 0 | 57 600 | — | — | requêtes : NVIDIA dit que sa limite varie selon le modèle et la charge ; 40 par minute est le chiffre de la page du compte |  | 40 est le chiffre de la page du compte ; NVIDIA dit que la limite varie par modèle et ne la publie pas, aucune page publique ne la donne | 22/11/2026 | [registre](PROVIDERS.md#nvidia--un-service-dessai-des-limites-inconnues-et-une-place-dans-chaque-cascade) |
 | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | adresse IP | 4 800 | 0 | — | — | requêtes : débit par heure que le fournisseur énonce, ramené à 24 h |  | tous les modèles gratuits ensemble, par adresse IP | 29/11/2026 | [kilo.ai](https://kilo.ai/docs/gateway/authentication) |
-| ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | modèle | 86 400 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h | 30 modèles routés | par adresse IP et par modèle, sans clé ; 400 par minute avec une clé, mais un moyen de paiement est alors exigé | 29/11/2026 | [docs.ovhcloud.com](https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started) |
+| ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | modèle | 89 280 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h | 31 modèles routés | par adresse IP et par modèle, sans clé ; 400 par minute avec une clé, mais un moyen de paiement est alors exigé | 29/11/2026 | [docs.ovhcloud.com](https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started) |
 | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | compte | — | — | — | — | — |  | limite inconnue ; crédit mensuel gratuit commun, dont ni la page des tarifs ni celle des limites ne donne le montant ; limites par modèle non chiffrées | 29/11/2026 | [vercel.com](https://vercel.com/docs/ai-gateway/pricing) |
 | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | compte | — | — | — | — | — |  | limite inconnue ; trois modèles gratuits, aucune limite écrite sur la page | 29/11/2026 | [docs.z.ai](https://docs.z.ai/guides/overview/pricing) |
 | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) | modèle | — | — | — | — | — | 11 modèles routés | limite inconnue ; un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour la plupart des modèles courants, 50 millions pour les modèles de domaine plus anciens ; la page ne le donne pas par période, donc aucun chiffre n'est compté | 24/11/2026 | [docs.voyageai.com](https://docs.voyageai.com/docs/pricing) |
@@ -106,6 +107,7 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 | `Private-Data` | `Embeddings` |
 | `Private-Data` | `Extraction` |
 | `Private-Data` | `Fiction` |
+| `Private-Data` | `Images` |
 | `Private-Data` | `LLM` |
 | `Private-Data` | `Rerank` |
 | `Private-Data` | `STT` |
@@ -140,6 +142,7 @@ Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie le
 | `Auto-Fiction` | The role-play and fiction models of Aion Labs, and only those | `aion-3-5-aion-labs` |
 | `Auto-Paid` | The models paid from a credit, Anthropic's, and only those | `claude-fable-5-2-anthropic` |
 | `Auto-Rerank` | Rerankers, for "/v1/rerank" | `rerank-3-voyage` |
+| `Auto-Image` | Image generation, for "/v1/images/generations" | `mai-image-2-7-vercel` |
 
 ### `Auto`
 
@@ -518,6 +521,149 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `rerank-3-lite-voyage` | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) | — | — |
 | `bge-reranker-v2-m3-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
 
+### `Auto-Image`
+
+
+| Entrée | Fournisseur | Niveau | Remarque |
+| --- | --- | --- | --- |
+| `mai-image-2-7-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | tête, appelée par l'alias |
+| `mai-image-2-6-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `mai-image-2-7-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `mai-image-2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `seedream-5-0-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `seedream-4-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `flux-2-flex-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `recraft-v4-1-utility-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `grok-imagine-image-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `flux-2-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `omniroute-aihorde-krea2-turbo-fp8` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `seedream-5-0-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `flux-2-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `recraft-v4-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `seedream-4-0-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `recraft-v4-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `omniroute-aihorde-z-image-turbo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `flux-2-klein-9b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `flux-kontext-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `flux-kontext-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `flux-pro-1-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `flux-pro-1-1-ultra-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `recraft-v3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `flux-2-klein-4b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `stable-diffusion-xl-base-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — |
+| `recraft-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `recraft-v4-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `omniroute-aihorde-albedobase-xl-sdxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-albedobase-xl-3-1` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-analog-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-deliberate` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-deliberate-3-0` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-dreamlike-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-epic-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-experience` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-faetastic` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-sd-silicon` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-sci-fi-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-stable-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-anima-turbo-v1-1` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-moss-image-sft` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-moss-image-base` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-absolutereality` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-analog-madness` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-cheese-daddys-landscape-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-edge-of-realism` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-hrl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-icbinp-i-can-t-believe-it-s-not-photography` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-juggernaut-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-liberty` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-movie-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-neurogen` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-ppp` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-photon` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-real-dos-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-realbiter` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-realistic-vision` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-reliberate` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-urpm` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-woop-woop-photo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-zeipher-female-model` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-majicmix-realistic` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-babes` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-bweshmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-comic-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-dan-mumford-style` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-double-exposure-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-dreamlikesamkuvshinov` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-dreamshaper` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-dungeons-and-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-dungeons-n-waifus` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-ether-real-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-expmix-line` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-gta5-artwork-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-inkpunk-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-jim-eidomode` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-lyriel` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-meinamix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-midjourney-paintart` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-modernart-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-neverending-dream` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-nova-flat-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-pretty-2-5d` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-project-unreal-engine-5` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-rpg` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-unstable-ink-dream` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-western-animation-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-icomix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-aio-pixel-art` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-app-icon-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-art-of-mtg` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-fantasy-card-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-moonmix-fantasy` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-526mix-animated` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-acertainthing` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-abyss-orangemix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-abyssorangemix-afterdark` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-anime-pencil-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-anylora` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-anything-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-anything-v3` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-anything-v5` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-aurora` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-camelliamix-2-5d` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-cetus-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-counterfeit` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-cyriousmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-duchaiten` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-duchaiten-classic-anime` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-eimis-anime-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-elysium-anime` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-flat-2d-animerge` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-galena-redux` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-ghibli-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-ghostmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-grapefruit-hentai` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-healy-s-anime-blend` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-hentai-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-nova-anime-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-pastel-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-perfect-world` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-rag-illustrious-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-rev-animated` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-something` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-toonyou` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-uhmami` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-wai-ani-nsfw-ponyxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-wai-cute-pony` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-wai-nsfw-illustrious-sdxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-waifu-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-bb95-furry-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-bb95-furry-mix-v14` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-lawlas-s-yiff-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-pony-diffusion-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+| `omniroute-aihorde-yiffy` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — |
+
 [↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
 ## Niveaux fixés sans délai mesuré
@@ -599,7 +745,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Image`
 
 ### ![Anthropic](https://img.shields.io/badge/Anthropic-D97757)
 
@@ -624,12 +770,12 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C)
 
 - Variable de la clé : aucune, il est sans clé
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Image`
 
 ### ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E)
 
 - Variable de la clé : aucune, il est sans clé
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Image`
 
 [↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
@@ -638,7 +784,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (479 entrées)</summary>
+<summary>Le tableau des modèles (505 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -762,6 +908,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nvr-tts-es-es-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
 | `nvr-tts-it-it-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
 | `nvr-tts-de-de-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | `audio_speech` | `TTS`, `Private-Data` | — | — | — | — | — | — | — |
+| `stable-diffusion-xl-base-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | `image_generation` | `Images`, `Private-Data` | `Auto-Image` | — | — | — | — | — | — |
 | `nemotron-ultra-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | `max` | 1 048 576 | 65 536 | — | — | — |
 | `nemotron-reasoning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | `max` | 131 072 | 20 480 | — | — | — |
 | `nemotron-lightning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 65 536 | — | — | — |
@@ -952,6 +1099,31 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `voyage-code-3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `voyage-finance-2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `voyage-law-2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `flux-2-flex-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-2-klein-4b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-2-klein-9b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-2-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-2-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-kontext-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-kontext-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-pro-1-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `flux-pro-1-1-ultra-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `seedream-4-0-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `seedream-4-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `seedream-5-0-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `seedream-5-0-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `mai-image-2-6-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `mai-image-2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `mai-image-2-7-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `mai-image-2-7-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `recraft-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `recraft-v3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `recraft-v4-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `recraft-v4-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `recraft-v4-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `recraft-v4-1-utility-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `grok-imagine-image-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `claude-fable-5-2-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : high | 1 000 000 | 128 000 | — | — | — |
 | `claude-opus-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : medium | 1 000 000 | 128 000 | — | — | — |
 | `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : high | 1 000 000 | 128 000 | — | — | — |
@@ -1002,143 +1174,143 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `omniroute-ddgw-mistral-small-2603` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `omniroute-ddgw-tinfoil-gemma4-31b` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `omniroute-ddgw-tinfoil-gpt-oss-120b` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-526mix-animated` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `omniroute-aihorde-526mix-animated` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `omniroute-aihorde-a-zovya-rpg-inpainting` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-acertainthing` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-aio-pixel-art` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-absolutereality` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-abyss-orangemix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-abyssorangemix-afterdark` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-albedobase-xl-sdxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-albedobase-xl-3-1` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-analog-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-analog-madness` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-anima-turbo-v1-1` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-anime-pencil-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-anylora` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-anything-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `omniroute-aihorde-acertainthing` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-aio-pixel-art` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-absolutereality` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-abyss-orangemix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-abyssorangemix-afterdark` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-albedobase-xl-sdxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-albedobase-xl-3-1` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-analog-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-analog-madness` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-anima-turbo-v1-1` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-anime-pencil-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-anylora` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-anything-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `omniroute-aihorde-anything-diffusion-inpainting` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-anything-v3` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-anything-v5` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-app-icon-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-art-of-mtg` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-aurora` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-bb95-furry-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-bb95-furry-mix-v14` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-babes` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-bweshmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-camelliamix-2-5d` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-cetus-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-cheese-daddys-landscape-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-comic-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-counterfeit` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-cyriousmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-dan-mumford-style` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-deliberate` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-deliberate-3-0` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `omniroute-aihorde-anything-v3` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-anything-v5` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-app-icon-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-art-of-mtg` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-aurora` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-bb95-furry-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-bb95-furry-mix-v14` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-babes` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-bweshmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-camelliamix-2-5d` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-cetus-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-cheese-daddys-landscape-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-comic-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-counterfeit` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-cyriousmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-dan-mumford-style` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-deliberate` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-deliberate-3-0` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `omniroute-aihorde-deliberate-inpainting` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-double-exposure-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-dreamlikesamkuvshinov` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `omniroute-aihorde-double-exposure-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-dreamlikesamkuvshinov` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `omniroute-aihorde-dreamshaper-inpainting` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-dreamlike-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-dreamshaper` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-duchaiten` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-duchaiten-classic-anime` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-dungeons-and-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-dungeons-n-waifus` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-edge-of-realism` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-eimis-anime-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-elysium-anime` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-epic-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `omniroute-aihorde-dreamlike-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-dreamshaper` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-duchaiten` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-duchaiten-classic-anime` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-dungeons-and-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-dungeons-n-waifus` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-edge-of-realism` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-eimis-anime-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-elysium-anime` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-epic-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `omniroute-aihorde-epic-diffusion-inpainting` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-ether-real-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-expmix-line` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-experience` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-faetastic` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-fantasy-card-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-flat-2d-animerge` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-gta5-artwork-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-galena-redux` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-ghibli-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-ghostmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-grapefruit-hentai` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-hrl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-healy-s-anime-blend` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-hentai-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-icbinp-i-can-t-believe-it-s-not-photography` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-inkpunk-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-jim-eidomode` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-juggernaut-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-krea2-turbo-fp8` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-lawlas-s-yiff-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-liberty` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-lyriel` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-moss-image-sft` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-meinamix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-midjourney-paintart` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-modernart-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-moonmix-fantasy` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-moss-image-base` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-movie-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-neurogen` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-neverending-dream` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-nova-anime-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-nova-flat-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-ppp` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-pastel-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-perfect-world` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-photon` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-pony-diffusion-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-pretty-2-5d` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-project-unreal-engine-5` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-rpg` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-rag-illustrious-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-real-dos-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-realbiter` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-realistic-vision` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `omniroute-aihorde-ether-real-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-expmix-line` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-experience` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-faetastic` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-fantasy-card-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-flat-2d-animerge` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-gta5-artwork-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-galena-redux` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-ghibli-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-ghostmix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-grapefruit-hentai` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-hrl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-healy-s-anime-blend` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-hentai-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-icbinp-i-can-t-believe-it-s-not-photography` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-inkpunk-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-jim-eidomode` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-juggernaut-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-krea2-turbo-fp8` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-lawlas-s-yiff-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-liberty` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-lyriel` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-moss-image-sft` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-meinamix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-midjourney-paintart` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-modernart-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-moonmix-fantasy` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-moss-image-base` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-movie-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-neurogen` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-neverending-dream` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-nova-anime-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-nova-flat-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-ppp` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-pastel-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-perfect-world` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-photon` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-pony-diffusion-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-pretty-2-5d` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-project-unreal-engine-5` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-rpg` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-rag-illustrious-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-real-dos-mix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-realbiter` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-realistic-vision` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `omniroute-aihorde-realistic-vision-inpainting` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-reliberate` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-rev-animated` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-sd-silicon` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-sci-fi-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-something` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-toonyou` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-urpm` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-uhmami` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-unstable-ink-dream` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-wai-ani-nsfw-ponyxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-wai-cute-pony` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-wai-nsfw-illustrious-sdxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-western-animation-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-woop-woop-photo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-yiffy` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-z-image-turbo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-zeipher-female-model` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-icomix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `omniroute-aihorde-reliberate` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-rev-animated` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-sd-silicon` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-sci-fi-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-something` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-toonyou` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-urpm` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-uhmami` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-unstable-ink-dream` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-wai-ani-nsfw-ponyxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-wai-cute-pony` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-wai-nsfw-illustrious-sdxl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-western-animation-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-woop-woop-photo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-yiffy` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-z-image-turbo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-zeipher-female-model` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-icomix` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `omniroute-aihorde-icomix-inpainting` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-majicmix-realistic` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-stable-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `omniroute-aihorde-waifu-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `omniroute-aihorde-majicmix-realistic` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-stable-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
+| `omniroute-aihorde-waifu-diffusion` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | `image_generation` | `Images`, `Public-Data-Only` | `Auto-Image` | — | — | — | — | — | — |
 | `Auto` | LiteLLM | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
 
 </details>
 
 ### Les scores d'Artificial Analysis, d'Epoch AI et de LMArena
 
-Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enregistrement et le niveau d'Artificial Analysis, le modèle d'Epoch AI et le nom au classement de LMArena sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La CI ne peut lire aucun de ces sites : la vérification quotidienne des modèles les lit et réécrit [`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. Jours de lecture : Artificial Analysis le 2026-12-01, Epoch AI le 2026-12-01, LMArena le 2026-12-02, la voix d'Artificial Analysis le jamais. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est introuvable ou n'est pas celui du niveau où l'entrée est appelée, le modèle n'est pas à l'indice d'Epoch AI, ou moins de deux de ses benchmarks de code ont un score pour lui.
+Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enregistrement et le niveau d'Artificial Analysis, le modèle d'Epoch AI et le nom au classement de LMArena sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La CI ne peut lire aucun de ces sites : la vérification quotidienne des modèles les lit et réécrit [`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. Jours de lecture : Artificial Analysis le 2026-12-01, Epoch AI le 2026-12-01, LMArena le 2026-12-02, la voix d'Artificial Analysis le 2026-12-02. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est introuvable ou n'est pas celui du niveau où l'entrée est appelée, le modèle n'est pas à l'indice d'Epoch AI, ou moins de deux de ses benchmarks de code ont un score pour lui.
 
 - **Indice AA** : l'indice d'intelligence de l'enregistrement, plus haut est meilleur.
 - **Premier mot AA** : le temps moyen jusqu'au premier jeton de la réponse, en secondes, que le temps de réflexion compte.
 - **ECI Epoch** : l'indice de capacités du modèle, plus haut est meilleur.
 - **Position de code Epoch** : la médiane, en pour cent, de la position du modèle dans les benchmarks de code où il a un score, deux au moins, où 100 est le dernier : plus petit est meilleur.
 - **Score LMArena** : la note du modèle au classement de texte de LMArena, catégorie générale, au niveau que dit son nom : plus haut est meilleur. Une préférence de votants, jamais une moyenne avec les autres sources : elle ne sert qu'à un membre que ni Artificial Analysis ni Epoch AI ne mesure, converti à l'échelle de l'indice et dit « estimé ».
-- **Taux d'erreur AA** et **Elo AA** : les chiffres des modèles de voix d'Artificial Analysis, le taux d'erreur de mots d'une transcription (plus petit est meilleur) et la note Elo d'une synthèse vocale (plus haut est meilleur).
+- **Taux d'erreur AA** et **Elo AA** : les chiffres des modèles de voix d'Artificial Analysis, le taux d'erreur de mots d'une transcription (plus petit est meilleur) et la note Elo d'une synthèse vocale ou d'une image (plus haut est meilleur).
 
 Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data, CC BY 4.0 et LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0.
 
 <details>
-<summary>Le tableau des scores (150 entrées)</summary>
+<summary>Le tableau des scores (176 entrées)</summary>
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) | Nom LMArena | Score LMArena | Taux d'erreur AA (%) | Elo AA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1282,6 +1454,29 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `glm-5v-turbo-vercel` | `glm-5v-turbo` | — | — | — | — | — | — | — | — | — |
 | `mistral-small-vercel` | `mistral-small-4` | — | — | — | — | — | — | — | — | — |
 | `inkling-2-mini-vercel` | — | — | — | — | — | — | `Inkling 2 Mini` | 1343,68 | — | — |
+| `flux-2-flex-vercel` | — | — | — | — | — | — | `FLUX.2 [flex]` | 1156,29 | — | 1026 |
+| `flux-2-klein-4b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 4B` | 1029,86 | — | 838 |
+| `flux-2-klein-9b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 9B` | 1070,14 | — | 931 |
+| `flux-2-max-vercel` | — | — | — | — | — | — | `FLUX.2 [max]` | 1160,86 | — | 1021 |
+| `flux-2-pro-vercel` | — | — | — | — | — | — | `FLUX.2 [pro]` | 1152,49 | — | 1003 |
+| `flux-kontext-max-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [max]` | 1074,96 | — | 931 |
+| `flux-kontext-pro-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [pro]` | 1058,79 | — | 927 |
+| `flux-pro-1-1-vercel` | — | — | — | — | — | — | `FLUX1.1 [pro]` | 1015,62 | — | 871 |
+| `flux-pro-1-1-ultra-vercel` | — | — | — | — | — | — | — | — | — | 855 |
+| `seedream-4-0-vercel` | — | — | — | — | — | — | `Seedream 4.0 (fal)` | 1115,74 | — | — |
+| `seedream-4-5-vercel` | — | — | — | — | — | — | `Seedream 4.5` | 1147,63 | — | 1031 |
+| `seedream-5-0-lite-vercel` | — | — | — | — | — | — | `Seedream 5.0 Lite` | 1141,77 | — | 1017 |
+| `seedream-5-0-pro-vercel` | — | — | — | — | — | — | `Seedream 5.0 Pro` | 1247,47 | — | 1103 |
+| `mai-image-2-6-vercel` | — | — | — | — | — | — | `MAI-Image-2.6` | 1328,86 | — | 1167 |
+| `mai-image-2-6-flash-vercel` | — | — | — | — | — | — | — | — | — | 1123 |
+| `mai-image-2-7-vercel` | — | — | — | — | — | — | `MAI-Image-2.7` | 1377,95 | — | 1215 |
+| `mai-image-2-7-flash-vercel` | — | — | — | — | — | — | — | — | — | 1161 |
+| `recraft-v3-vercel` | — | — | — | — | — | — | `Recraft V3` | 1021,89 | — | — |
+| `recraft-v4-vercel` | — | — | — | — | — | — | `Recraft V4` | 1116,64 | — | — |
+| `recraft-v4-1-flash-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash` | 1099,03 | — | 947 |
+| `recraft-v4-1-flash-v2-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash V2` | 1098,69 | — | — |
+| `recraft-v4-1-utility-vercel` | — | — | — | — | — | — | — | — | — | 1025 |
+| `grok-imagine-image-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1168,82 | — | 1023 |
 | `claude-fable-5-2-anthropic` | `claude-fable-5-2-high` (`high`) | 61,9 | 23,92 | `Claude Fable 5.2` | 173,16 | 7,08 | — | — | — | — |
 | `claude-opus-5-5-anthropic` | `claude-opus-5-5-medium` (`medium`) | 48,3 | 14,61 | `Claude Opus 5.5` | 168,51 | 11,6 | — | — | — | — |
 | `claude-sonnet-5-5-anthropic` | `claude-sonnet-5-5-high` (`high`) | 41,5 | 10,97 | `Claude Sonnet 5.5` | 166,43 | 23,13 | — | — | — | — |
@@ -1292,6 +1487,9 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `omniroute-cfp-llama-3-3-70b` | `llama-3-3-instruct-70b` | — | 1,65 | `Llama 3.3 70B` | 126,18 | — | — | — | — | — |
 | `omniroute-cfp-llama-4-scout` | `llama-4-scout` | — | 1,16 | `Llama 4 Scout` | 127,69 | — | — | — | — | — |
 | `omniroute-cfp-glm-4-7-flash` | `glm-4-7-flash` | — | — | — | — | — | — | — | — | — |
+| `omniroute-aihorde-flux-1-schnell-fp8-compact` | — | — | — | — | — | — | — | — | — | 741 |
+| `omniroute-aihorde-krea2-turbo-fp8` | — | — | — | — | — | — | `Krea 2 Turbo` | 1114,86 | — | 1018 |
+| `omniroute-aihorde-z-image-turbo` | — | — | — | — | — | — | `Z-Image-Turbo` | 1081,64 | — | 936 |
 
 </details>
 

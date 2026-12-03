@@ -590,7 +590,7 @@ per request (the Gemini entries Artificial Analysis measures), and an entry per 
 `.github/LiteLLM_router_contracts.yaml` says, per router, the figure that ranks it and its sources in order: the
 intelligence index (Artificial Analysis, then Epoch AI's capabilities index, then LMArena's text leaderboard) for the chat
 routers, the code position (Epoch AI, then estimated from the index) for the code ones, the word error rate and the Elo of
-Artificial Analysis's speech endpoints for `Auto-STT` and `Auto-TTS`, and none for the routers no public source ranks,
+Artificial Analysis's speech endpoints for `Auto-STT` and `Auto-TTS`, the Elo of its text-to-image endpoint and then LMArena's text-to-image rating for `Auto-Image`, and none for the routers no public source ranks,
 which keep their placements. The first source that measures a member at the level it is called at gives its figure as it
 is; the next is converted to the first one's scale by a monotone calibration fitted on the entries that have both, and said
 "estimé" wherever it is shown. LMArena's figures are CC BY 4.0, so every place that shows one (`docs/CATALOG.md`, the
@@ -620,7 +620,7 @@ count, rank or list of names joined on one line, which keeps a deletion's diff s
 are in `docs/ROUTING.md`, linked from the catalogue and never copied, and `--check` holds the heading it links to.
 
 **A router is published under one name, the one a client types: `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`,
-`Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`, `Auto-Rerank`.** It is the key of
+`Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`, `Auto-Rerank`, `Auto-Image`.** It is the key of
 its cascade and of its alias in `templates/LiteLLM_config.yaml.j2`, in the agent's defaults, in `docs/ROUTING.md`'s headings and in LibreChat's
 list, and no second name stands beside it: two names for one router are two cascades to keep level, and a
 client choosing between them chooses by luck. The short ids (`pro`, `flash`...) stay the vocabulary of the
@@ -637,10 +637,11 @@ sense only when LiteLLM's router really falls back for that call type (read its 
 `single_attempt` make one attempt with no fallback, as moderation and a realtime session do), when the members answer
 in the same shape so that one can stand in for another, and when two or more can be called. A kind for which none
 makes sense is written in `LITELLM_KINDS_WITHOUT_ROUTER` with its reason, which silences the notice and is read when
-the reason changes: embeddings (a vector space ties a collection to its model), image generation (community
-fine-tunes that are no stand-ins), moderation and realtime (no fallback in LiteLLM). Rerankers have a router,
-`Auto-Rerank`: a call is answered whole by one model and what a caller uses is the order, so only a caller that
-compares scores across calls names its model.
+the reason changes: embeddings (a vector space ties a collection to its model), moderation and realtime (no fallback in
+LiteLLM). Rerankers have a router, `Auto-Rerank`: a call is answered whole by one model and what a caller uses is the
+order, so only a caller that compares scores across calls names its model. Image generation has one too, `Auto-Image`,
+since a fallback is another picture of the same prompt, which is all a caller asks; it is ranked by `ranked_by`, on the
+text-to-image arenas, and the members no arena measures stand behind those they do.
 
 **`Auto` is the one name that is no router of that kind.** It is a model_list entry in the `LLM` group and in `Public-Data-Only`, since the routers it picks mix both data
 groups, built on
@@ -681,6 +682,13 @@ reserve, never as a free tier: the registry row says what the deposit buys, whet
 whether that is worth its price. Whether a provider cuts a key one day is not anticipated, and a lane reserved for
 sensitive data is refused: nearly everything the gateway handles carries a name or two. The registry in
 `docs/PROVIDERS.md` says which provider was read, what it offers and why it is in or out.
+
+**Every client of the stack is wired, through the gateway, to every kind of model the gateway serves that the client can
+use, without asking.** LibreChat, Open WebUI and the Claude Code agent each reach the gateway, and a kind of model the
+gateway serves (images, speech, transcription, reranking, extraction...) that a client has a setting for is wired to the
+gateway's router of that kind, or to the entry that serves it, in the same change that adds the kind. What a client
+cannot use is listed with the reason where the change lands, so that a later client or a later version of one is wired
+when it can. The maintainer set it on 2026-12-02.
 
 **A free tier that covers a whole account is recorded once per provider, and a new model of it is free unless the
 provider names it as excluded.** Cloudflare's pricing page states one allocation of Neurons for the whole account and

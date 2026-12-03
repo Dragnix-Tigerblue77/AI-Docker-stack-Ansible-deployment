@@ -1836,13 +1836,44 @@ def builder_scenarios(real, drift):
     add("miniature: a speech model of a provider with commented-out entries only is followed commented out",
         [item("cerebras", "cb-voice", "cb-voice-cerebras", "speech")], base=miniature, kind="to_verify")
     for usage, provider, identifier, router in (
-            ("decision", "gemini", "gemini-9-decide", "Auto-Decision"), ("extraction", "groq", "vendor/extract-9", "Auto-Extraction"),
+            ("decision", "groq", "vendor/decide-9", "Auto-Decision"), ("extraction", "groq", "vendor/extract-9", "Auto-Extraction"),
             ("speech", "cloudflare", "@cf/vendor/say-9", "Auto-TTS"), ("speech", "groq", "vendor/say-9", "Auto-TTS"),
             ("speech", "openrouter", "vendor/say-9:free", "Auto-TTS"),
             ("transcription", "cloudflare", "@cf/vendor/hear-9", "Auto-STT")):
         add("a %s model of %s is refused: the %s router does not route to it" % (usage, provider, router),
             [item(provider, identifier, "fresh-" + provider, usage)], "is not one of the providers of the %s router" % router,
             kind="to_verify")
+    add("a Gemini decision model is written at the tail of the decision router, which holds it without Gemini being its key",
+        [item("gemini", "gemini-9-decide", "gemini-9-decide", "decision")], kind="to_verify")
+    add("a Vercel image model is written through the openai/ route on Vercel's base",
+        [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")], kind="to_verify")
+
+    def without_entries(text, needles):
+        """The template with every entry holding all of "needles" taken out, its comments and slots left."""
+        out, block = [], None
+
+        def flush():
+            if block is not None and not all(any(needle in line for line in block) for needle in needles):
+                out.extend(block)
+
+        for line in text.split("\n"):
+            if line.startswith("  - model_name: "):
+                flush()
+                block = [line]
+            elif block is not None and line.startswith("    "):
+                block.append(line)
+            else:
+                flush()
+                block = None
+                out.append(line)
+        flush()
+        return "\n".join(out)
+
+    # With no image entry of Vercel to follow, the base comes from the route Vercel documents, not from a text entry.
+    add("a Vercel image model with no image entry of Vercel to follow is written on Vercel's OpenAI-compatible base",
+        [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")],
+        base=without_entries(real, ('api_base: "https://ai-gateway.vercel.sh/v1"', "mode: image_generation")),
+        kind="to_verify")
     add("a typed model of Aion Labs with no router is written in the group of its own",
         [item("aionlabs", "aion-labs/embed-9", "embed-9-aion-labs", "embeddings")], kind="to_verify")
     cascaded = miniature.replace("    - flash:\n", "    - Auto-Flash-Lite:\n")
@@ -3172,13 +3203,18 @@ ADDITION_MUTATIONS = [
      "const anchor = lastOf(usable);"),
     ("model a text entry on an entry of no mode first", "lastOf(modeless.length > 0 ? modeless : usable)", "lastOf(usable)"),
     ("write Cloudflare's embeddings through its OpenAI-compatible endpoint",
-     "const prefix = embedsThroughEnv ? 'openai/' : spec.prefix;", "const prefix = spec.prefix;"),
+     "const prefix = embedsThroughEnv || imageThroughOpenAI ? 'openai/' : spec.prefix;", "const prefix = spec.prefix;"),
+    ("write a Vercel image model on the OpenAI-compatible base its documentation gives",
+     "if (imageThroughOpenAI) apiBase = ADDITION_IMAGE_ROUTES[provider];", ""),
     ("refuse an embedding of Cloudflare with no entry to read its base from",
      "!Object.hasOwn(ADDITION_ENV_BASES, envBase)", "false"),
     ("attribute the entries whose base is read from the environment to Cloudflare",
      "Object.hasOwn(ADDITION_ENV_BASES, apiBase)) return ADDITION_ENV_BASES[apiBase];", "false) return null;"),
     ("refuse a provider that the router of the mode does not route to",
-     "if (providers !== undefined && !providers.includes(provider)) return `", "if (false) return `"),
+     "if (providers !== undefined && !ADDITION_ROUTERS[router].keylessMembers && !providers.includes(provider) && !(ADDITION_ROUTERS[router].members ?? []).includes(provider)) return `",
+     "if (false) return `"),
+    ("let a provider that LiteLLM calls for the kind be a member of the router without being its key",
+     "&& !(ADDITION_ROUTERS[router].members ?? []).includes(provider)) return `", ") return `"),
     ("give an entry a slot at the tail of its router", "if (tail !== null) slotsBefore.set(tail, written);", ""),
     ("write a slot under the key of its provider",
      "return [`{% if ${condition} %}`, `        - ${name}`, '{% endif %}'];", "return [`        - ${name}`];"),
