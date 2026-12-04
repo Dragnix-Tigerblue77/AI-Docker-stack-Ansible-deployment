@@ -365,7 +365,7 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   routeur, un terme de `main` changé ou déplacé, une ligne qui ne finit plus par `false` : la pull request attend une personne.
 >   Une ligne réécrite sans terme neuf (l'ordre que donnent les chiffres) reste tenue par ce que la CI dit de l'ordre ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
->   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
+>   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit, le fournisseur y étant sa pastille seule, comme dans toutes les autres lignes : `![Google Gemini][badge-Gemini]`, et `![OpenRouter][badge-OpenRouter] (:free)` pour OpenRouter, dont les modèles sont tous `:free`) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
 >   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
 >   ces deux fichiers ne perdent aucune ligne ;
 > - **son corps n'a pas de section « À relire »**, sa tête contient tout `main`, elle porte un seul commit du bot Actions, et chaque

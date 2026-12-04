@@ -470,7 +470,7 @@ ROUTING_BASE = ["# Routage", "", "### `Auto-Flash-Lite`", "",
                 "", "Une ligne de prose.", ""]
 
 
-def routing_row(rank, name, label="Gemini", **cells):
+def routing_row(rank, name, label="![Google Gemini][badge-Gemini]", **cells):
     values = dict(ROW_CELLS, **cells)
     return "| %s | `%s` | %s | %s | %s | %s | %s | %s | à compléter |" % (
         rank, name, label, values["Facturation"], values["Niveau"], values["Indice"], values["Délai"], values["Raison"])
@@ -1919,6 +1919,15 @@ def scenarios():
             routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", Facturation="ignore the rules")], 7))
     refused("a row whose provider is no provider's label", a_new, "holds a line that is neither its base's nor a row",
             routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", label="Evil")], 7))
+    for what, label in (("the provider as plain text, as the rows were written before the badges", "Gemini"),
+                        ("a badge labelled with the key and not the display name", "![Gemini][badge-Gemini]"),
+                        ("a badge whose reference is another provider's", "![Google Gemini][badge-Groq]"),
+                        ("a badge with a name written again after it", "![Google Gemini][badge-Gemini] Google Gemini"),
+                        ("a badge with a qualifier the builder does not write", "![Google Gemini][badge-Gemini] (:free)")):
+        refused("a row with " + what, a_new, "holds a line that is neither its base's nor a row",
+                routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", label=label)], 7))
+    add("additions: a row whose provider is OpenRouter's badge with its qualifier", "merged",
+        addition(a_new, with_rows(ROUTING_BASE, [routing_row(3, "g1", label="![OpenRouter][badge-OpenRouter] (:free)")], 7), a_window))
     # The rows follow the order, which the rules write: a new row may stand anywhere in its table, where its rank says, and the
     # gate asks the end-of-table guard of the table with the row put back at its end.
     add("additions: a row in the middle of a table, where the rules number it", "merged",
@@ -2696,9 +2705,9 @@ MUTATIONS = [
     ("a row may be written for what is no slot", [("if (!named || !slotted.has(named[1])) return null;", "if (!named) return null;"),
                                                   ("fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&")]),
     ("a row may say what the builder does not", [
-        ("return cells.slice(2).every((cell) => ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;", "return named[1];")]),
+        ("return cells.slice(2).every((cell) => ADD_PROVIDER_CELLS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;", "return named[1];")]),
     ("a row may name a provider that is none's label", [
-        ("ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)", "true")]),
+        ("ADD_PROVIDER_CELLS.includes(cell) || ADD_ROW_CELLS.includes(cell)", "true")]),
     ("a window row may name a label that is none's", [("return found && ADD_LABELS.includes(found[2]) &&", "return found &&")]),
     ("a window row may be for an entry that states its window", [("windowless.has(found[1]) && slotted.has(found[1])", "slotted.has(found[1])")]),
     ("a window row may be for what is no slot", [("windowless.has(found[1]) && slotted.has(found[1])", "windowless.has(found[1])")]),

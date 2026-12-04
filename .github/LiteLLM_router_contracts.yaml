@@ -848,19 +848,6 @@ models:
     note: "Artificial Analysis publishes one record, named LFM3-1.7B"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
-  beam-kilo:
-    slug: reflection-beam
-    level: unknown
-    level_source: "unknown: the Kilo gateway catalogue, read 2026-11-22, says nothing of a reasoning default for reflection/beam-free"
-    eci: "Beam 1.0"
-    note: "Artificial Analysis publishes one record, named Beam 1.0, matched by its name"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch:
-      ale_bench_external: [beam-1.0_max]
-  flint-kilo:
-    no_record: "Artificial Analysis lists no Flint on 2026-11-21"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch: unknown
   glyph-cluster-kilo:
     no_record: "Artificial Analysis lists no Glyph Cluster on 2026-11-21"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
@@ -1232,10 +1219,6 @@ models:
   omniroute-free-fast:
     no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
     tools: {support: "unknown", source: "no capability declared: a local router"}
-  flint-free:
-    no_record: "No Artificial Analysis record was matched to Flint on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-24"}
-    epoch: unknown
   omniroute-cfp-gpt-oss-120b:
     slug: gpt-oss-120b
     level: medium
@@ -2195,10 +2178,6 @@ models:
     epoch: unknown
   arrow-2-telos-vercel:
     no_record: "No Artificial Analysis record was matched to quiverai/arrow-2-telos on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
-  flint-v1-0-vercel:
-    no_record: "No Artificial Analysis record was matched to recursive/flint-v1.0 on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   scaledown-summarize-1-vercel:

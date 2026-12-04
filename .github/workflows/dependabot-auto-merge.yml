@@ -859,6 +859,29 @@ jobs:
               'OpenRouter', 'Cerebras', 'SambaNova', 'Gemini', 'Groq', 'Mistral', 'DeepSeek', 'Cloudflare', 'Kilo Gateway', 'NVIDIA',
               'OVHcloud', 'Requesty', 'Z AI', 'Cent AI', 'Aion Labs', 'Vercel AI Gateway', 'Anthropic', 'Voyage AI', 'AxForge',
             ];
+            // How a row of docs/ROUTING.md shows the provider: its badge alone, then what is not part of the name in
+            // parentheses, as every other row of the document does.
+            const ADD_PROVIDER_CELLS = [
+              '![OpenRouter][badge-OpenRouter] (:free)',
+              '![Cerebras][badge-Cerebras]',
+              '![SambaNova][badge-SambaNova]',
+              '![Google Gemini][badge-Gemini]',
+              '![Groq][badge-Groq]',
+              '![Mistral][badge-Mistral]',
+              '![DeepSeek][badge-DeepSeek]',
+              '![Cloudflare Workers AI][badge-Cloudflare]',
+              '![Kilo Gateway][badge-Kilo]',
+              '![NVIDIA][badge-NVIDIA]',
+              '![OVHcloud AI Endpoints][badge-OVHcloud]',
+              '![Requesty][badge-Requesty]',
+              '![Z AI][badge-Zai]',
+              '![Cent AI][badge-Cent_AI]',
+              '![Aion Labs][badge-Aion_Labs]',
+              '![Vercel AI Gateway][badge-Vercel_AI_Gateway]',
+              '![Anthropic][badge-Anthropic]',
+              '![Voyage AI][badge-Voyage_AI]',
+              '![AxForge][badge-AxForge]',
+            ];
             const ADD_ROW_CELLS = [
               'à compléter', 'non fixé : à compléter', 'proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne',
               'gratuit, lu par la veille sur la page ou dans l\'API de son fournisseur', 'non fixé : la veille ne règle aucun niveau', 'voir la pull request',
@@ -1108,7 +1131,7 @@ jobs:
                 if (!cells || cells.length < 3 || !/^(?:[0-9]{1,4}|—)$/.test(cells[0])) return null;
                 const named = /^`([a-z0-9]+(?:-[a-z0-9]+)*)`$/.exec(cells[1]);
                 if (!named || !slotted.has(named[1])) return null;
-                return cells.slice(2).every((cell) => ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;
+                return cells.slice(2).every((cell) => ADD_PROVIDER_CELLS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;
               };
               for (let index = 0; index < after.length; index += 1) {
                 const line = after[index];
