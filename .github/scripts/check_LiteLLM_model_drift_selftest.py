@@ -12421,28 +12421,35 @@ def run_ovhcloud_page_cases():
                        (drift.head_extension(head.replace("'b': 'y'", "'b': evil()"), {"a": [("L", "n")]})[1]
                         == "the head table of the template cannot be read, where a row has to be completed for a provider's first member",
                         "a row that cannot be read was not refused")))
-    real_text = CONFIG.read_text(encoding="utf-8")
-    decision_row = "  'decision': 'clef-cloudflare' if has.Cloudflare else false,"
-    decisions = [{"provider": "vercel", "id": "baseten/bison-1", "name": "bison-1-vercel", "usage": "decision"},
+    # The real template with the row of "Auto-Decision" cut back to its first term, as it stood before the run routed any other
+    # provider there, so that the cases hold whatever the run has added to the router since; the models are made up, never ones
+    # a provider lists, which the run would add for real and the case would then find already written.
+    real_line = next(line for line in CONFIG.read_text(encoding="utf-8").split("\n") if line.startswith("  'decision':"))
+    head_term = re.match(r"^  'decision': '([^']+)' if has\.(\w+) else ", real_line)
+    decision_row = "  'decision': '%s' if has.%s else false," % head_term.groups() if head_term else real_line
+    real_text = CONFIG.read_text(encoding="utf-8").replace(real_line, decision_row, 1)
+    decisions = [{"provider": "vercel", "id": "baseten/bison-9", "name": "bison-9-vercel", "usage": "decision"},
                  {"provider": "openrouter", "id": "vendor/judge-nine:free", "name": "judge-nine-free", "usage": "decision"},
-                 {"provider": "vercel", "id": "baseten/elephant-1", "name": "elephant-1-vercel", "usage": "decision"},
+                 {"provider": "vercel", "id": "baseten/elephant-9", "name": "elephant-9-vercel", "usage": "decision"},
                  {"provider": "gemini", "id": "gemini-decision-9", "name": "gemini-decision-9", "usage": "decision",
                   "verified": {"by": "tigerblue77", "on": "2026-01-01"}}]
     built, problem = drift.build_additions(real_text, "2026-01-01", "ready", decisions)
     built_lines = (built or "").split("\n")
     judged("decision models of three providers that are not the router's own key are written under their keys, and its row of the head "
            "table gains a term for the first of each, a model a person kept included",
-           first_wrong((problem is None, "refused: %s" % problem),
-                       (decision_row in real_text.split("\n"), "the row of the real template changed: the case must follow"),
-                       ("  'decision': 'clef-cloudflare' if has.Cloudflare else 'bison-1-vercel' if has.Vercel_AI_Gateway else "
+           first_wrong((head_term is not None and head_term.group(2) not in ("Vercel_AI_Gateway", "OpenRouter", "Gemini"),
+                        "the row of the real template no longer opens on another provider's key: the case must follow"),
+                       (problem is None, "refused: %s" % problem),
+                       (decision_row[:-len("false,")] + "'bison-9-vercel' if has.Vercel_AI_Gateway else "
                         "'judge-nine-free' if has.OpenRouter else 'gemini-decision-9' if has.Gemini else false," in built_lines,
                         "the row: %r" % [line for line in built_lines if line.startswith("  'decision':")]),
-                       (built is not None and "{% if has.Vercel_AI_Gateway %}\n        - bison-1-vercel\n{% endif %}\n"
+                       (built is not None and "{% if has.Vercel_AI_Gateway %}\n        - bison-9-vercel\n{% endif %}\n"
                         "{% if has.OpenRouter %}\n        - judge-nine-free\n{% endif %}\n{% if has.Vercel_AI_Gateway %}\n"
-                        "        - elephant-1-vercel\n{% endif %}\n{% if has.Gemini %}\n        - gemini-decision-9\n{% endif %}\n"
+                        "        - elephant-9-vercel\n{% endif %}\n{% if has.Gemini %}\n        - gemini-decision-9\n{% endif %}\n"
                         "{% endfilter %}" in built, "the slots at the tail of the cascade"),
-                       (built is not None and "{% if has.Cloudflare %}\n        - clef-cloudflare\n" in built,
-                        "the router's own key is written bare in its cascade")))
+                       (built is not None and head_term is not None and
+                        "{%% if has.%s %%}\n        - %s\n" % (head_term.group(2), head_term.group(1)) in built,
+                        "the head of the router is not written under its own key in its cascade")))
     # The members the builder adds to a router that no source ranks have no placement, and the generator that every pull
     # request runs must put them at the tail of the free members, which is where the builder wrote them.
     import generate_cascade_order as generator
@@ -12450,17 +12457,17 @@ def run_ovhcloud_page_cases():
     scores, scores_problems = drift.parse_scores(drift.SCORES.read_text(encoding="utf-8"))
     try:
         ordered = generator.cascade_orders(built, held, scores)["decision"]
+        before = generator.cascade_orders(real_text, held, scores)["decision"]
         refusal = None
     except generator.OrderError as error:
-        ordered, refusal = [], str(error)
+        ordered, before, refusal = [], [], str(error)
     judged("the decision models the builder adds have no placement and are put at the tail of the free members by the generator, "
            "in the order the builder wrote them",
            first_wrong((not contract_problems and not scores_problems and built is not None, "the contracts or the figures cannot be read"),
                        (refusal is None, "refused: %s" % refusal),
-                       (ordered[-4:] == ["bison-1-vercel", "judge-nine-free", "elephant-1-vercel", "gemini-decision-9"],
+                       (ordered[-4:] == ["bison-9-vercel", "judge-nine-free", "elephant-9-vercel", "gemini-decision-9"],
                         "the decision cascade ends with %r" % ordered[-4:]),
-                       (ordered[:3] == ["clef-cloudflare", "clef-omni-cloudflare", "clef-flash-cloudflare"],
-                        "the placed members do not stand first: %r" % ordered[:3])))
+                       (ordered[:-4] == before, "the members the template had moved: %r, and before %r" % (ordered[:-4], before))))
     answers = coverage_answers()
     result, proposals = groq_run(extra=("vendor/dev-only-9",))
     text = proposals["to_verify"]["text"]
