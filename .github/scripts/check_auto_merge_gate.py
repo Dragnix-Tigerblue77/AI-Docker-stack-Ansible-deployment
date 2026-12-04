@@ -2208,12 +2208,13 @@ def scenarios():
         linked_sheets(sheet_new, with_link((2, ['  m3: {id: "whisper-large-v3", kind: stt}']))))
     # A link that moves nothing (an entry a record of Artificial Analysis already ranks) leaves the template as it is: the pull request
     # holds the contracts and the two generated files, and the gate asks the template to be the same text on both sides.
-    def links_only(contracts_head=one_link, template_head=None, generated=(True, True), extra=(), **overrides):
+    def links_only(contracts_head=one_link, template_head=None, generated=(True, True), extra=(), contracts_base=None, **overrides):
+        contracts_base = links_base if contracts_base is None else contracts_base
         files = ([catalog_file(add=["| 4 | `g1` | Gemini |"])] if generated[0] else []) + (
             [scores_file(add=['  "g1": {', '   "aa_index": 1', "  }"])] if generated[1] else []) + [
-            file_between(contracts_name, links_base, contracts_head)] + list(extra)
+            file_between(contracts_name, contracts_base, contracts_head)] + list(extra)
         texts = {"byPath": {DRIFT_FILE: {"base": "\n".join(sheeted_order), "head": "\n".join(template_head or sheeted_order)},
-                            contracts_name: {"base": "\n".join(links_base), "head": "\n".join(contracts_head)}}}
+                            contracts_name: {"base": "\n".join(contracts_base), "head": "\n".join(contracts_head)}}}
         scenario = sheets(sheeted_order, sheeted_order, files=files, texts=texts, **overrides)
         return scenario
 
@@ -2228,7 +2229,7 @@ def scenarios():
         links_only(extra=[{"filename": "tasks/main.yml", "status": "modified", "additions": 1, "deletions": 0, "changes": 1, "patch": "@@ -1 +1,2 @@\n x\n+y"}]),
         needle="is not a rewrite of sheet values in")
     add("links, sheets: links alone and a line of the contracts changed", "not merged",
-        links_only([line.replace("level: high", "level: low") for line in one_link]), needle="otherwise than by taking lines out")
+        links_only([line.replace("level: high", "level: low") for line in one_link]), needle="more than the links of the entries it relinks")
     add("links, sheets: the catalogue and the figures alone, with no contracts", "not merged",
         sheets(sheeted_order, sheeted_order, files=[catalog_file(add=["| 4 | `g1` | Gemini |"]), scores_file(add=['  "g1": {', '   "aa_index": 1', "  }"])],
                texts={"byPath": {DRIFT_FILE: {"base": "\n".join(sheeted_order), "head": "\n".join(sheeted_order)}}}),
@@ -2237,9 +2238,9 @@ def scenarios():
     add("links, sheets: a link in a row that says why no record describes it", "not merged",
         linked_sheets(sheet_new, with_link((10, ['    lmarena: "Some Model"']))), needle="says why no record describes it")
     add("links, sheets: a link beside another line of the contracts changed", "not merged",
-        linked_sheets(sheet_new, [line.replace("level: high", "level: low") for line in one_link]), needle="otherwise than by taking lines out")
+        linked_sheets(sheet_new, [line.replace("level: high", "level: low") for line in one_link]), needle="more than the links of the entries it relinks")
     add("links, sheets: a line of the contracts taken out beside a link", "not merged",
-        linked_sheets(sheet_new, [line for line in one_link if line != "    level: high"]), needle="otherwise than by taking lines out")
+        linked_sheets(sheet_new, [line for line in one_link if line != "    level: high"]), needle="more than the links of the entries it relinks")
     add("links, sheets: two links, which the step's own cap allows", "merged",
         linked_sheets(sheet_new, with_link((7, ['    lmarena: "Some Model (High)"', '    eci: "Some Model"']))))
     add("links, sheets: more links than the step's cap", "not merged",
@@ -2250,6 +2251,22 @@ def scenarios():
     add("links, sheets: GitHub counts a line taken out of the contracts that the whole files do not show", "not merged",
         dict(linked_sheets(sheet_new, one_link), files=[file_between(DRIFT_FILE, sheeted_order, sheet_new),
                                                          file_between(contracts_name, links_base, one_link, deletions=1, changes=2)]),
+        needle="which the two files do not bear out")
+    # A record found for an entry the relinking had linked with no record: its three lines take the place of the dated
+    # "no_record" line, so the contracts lose a line beside the ones they gain.
+    record = ['    slug: "some-model"', "    level: n/a",
+              '    level_source: "the family has a single record with no level; the record was linked by the daily relinking"']
+    relinked_base = links_base[:-1] + link_row + [""]
+    relinked = links_base[:-1] + [link_row[0], '    eci: "Some Model"'] + record + link_row[2:] + [""]
+    add("links, sheets: a record takes the place of the note of the relinking, beside a link and a sheet value", "merged",
+        linked_sheets(sheet_new, relinked, base_contracts=relinked_base))
+    add("links, sheets: a record takes the place of the note of the relinking, the template unchanged", "merged",
+        links_only(relinked, contracts_base=relinked_base))
+    why_not = links_base.index('    no_record: "A router that picks a model per request: no Artificial Analysis record describes it"')
+    add("links, sheets: a record in place of the line that says why no record describes the entry", "not merged",
+        linked_sheets(sheet_new, links_base[:why_not] + record + links_base[why_not + 1:]), needle="more than the links of the entries it relinks")
+    add("links, sheets: a line of the contracts taken out with no record in its place", "not merged",
+        linked_sheets(sheet_new, [line for line in relinked_base if line != link_row[1]], base_contracts=relinked_base),
         needle="otherwise than by taking lines out")
     two_links = with_link((7, ['    lmarena: "Some Model (High)"', '    eci: "Some Model"']))
     add("links, sheets: GitHub counts fewer lines put into the contracts than the whole files hold", "not merged",
@@ -2558,8 +2575,8 @@ MUTATIONS = [
     ("the links of the contracts are not read", [
         ("const written = linksProblem(baseText, headText, companionNames(headTemplate), Number(process.env.SHEETS_MAX_LINKS));",
          "const written = {};")]),
-    ("the contracts of the sheets may lose lines", [
-        ("each.additions >= 1 && each.deletions === 0 : each.additions === 0", "each.additions >= 1 : each.additions === 0")]),
+    ("the contracts of the sheets need gain no line", [
+        ("contractsLinked(each) ? each.additions >= 1 : each.additions === 0", "contractsLinked(each) ? true : each.additions === 0")]),
     ("GitHub's account of the contracts is not asked", [
         ("if (each.additions - each.deletions !== headText.split('\\n').length", "if (false && each.additions - each.deletions !== headText.split('\\n').length")]),
     ("a sheet pull request with links may rewrite no value", [("(taken <= 0 && !companions.some(contractsLinked))", "(taken <= 0)")]),

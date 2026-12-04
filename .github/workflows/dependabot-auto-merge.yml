@@ -1435,11 +1435,12 @@ jobs:
                 return;
               }
               const reordered = (each) => each.filename === process.env.DRIFT_ROUTING_FILE;
-              // The router contracts: a deletion takes lines out of them, and the sheet corrections put links into them, lines
-              // gained and none lost, read in the whole files below.
+              // The router contracts: a deletion takes lines out of them, and the sheet corrections put links into them, read in the
+              // whole files below. A link may take the place of the dated "no_record" line it answers, so the sheet corrections may
+              // lose lines too, and the links guard is what says which.
               if ((!adds && companions.some((each) => !(each.status === 'modified' &&
                     (reordered(each) ? each.changes >= 1
-                      : contractsLinked(each) ? each.additions >= 1 && each.deletions === 0 : each.additions === 0 && each.deletions >= 1)))) ||
+                      : contractsLinked(each) ? each.additions >= 1 : each.additions === 0 && each.deletions >= 1)))) ||
                   new Set(companions.map((each) => each.filename)).size !== companions.length) {
                 core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of the contracts (a deletion), putting links into them (the sheet corrections) or writing the rows of the routing document in another order. It is waiting for a human.`);
                 return;
@@ -1582,7 +1583,7 @@ jobs:
                     if (headText === baseText) continue;
                   }
                   if (contractsLinked(each)) {
-                    // The links the daily relinking writes: lines gained and none lost, each of the shape its writer gives.
+                    // The links the daily relinking writes, each of the shape its writer gives, and the "no_record" lines records replace.
                     if (each.additions - each.deletions !== headText.split('\n').length - baseText.split('\n').length) {
                       core.notice(`${label} puts in ${each.additions} and takes out ${each.deletions} line(s) of ${each.filename} according to GitHub, which the two files do not bear out. It is waiting for a human.`);
                       return;
