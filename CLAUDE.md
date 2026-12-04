@@ -553,7 +553,8 @@ member no figure places goes to the tail of the free members and moves by itself
 members of a router's `last_resort` (the virtual routes, which have no record) close it. A **placement** is the
 maintainer's own word: an entry, one place (`rank`, `after` or `last`), a reason and a source, always respected
 and never overridden by a figure; a router with no contract (speech, transcription, decision, extraction,
-reranking) is placed by placements alone, and a placement the generator cannot hold is a refusal that names it,
+reranking) is placed by placements, a member of it that has none going to the tail of the free members like any
+other the sources do not rank, and a placement the generator cannot hold is a refusal that names it,
 never a quiet move. Writing a placement where only the order of the template said so is the way to keep a member
 where it stood, with the reason "placed by hand before the order was computed; to revisit". The order of a
 cascade is therefore never edited by hand: change a figure, a contract or a placement, run the generator, commit

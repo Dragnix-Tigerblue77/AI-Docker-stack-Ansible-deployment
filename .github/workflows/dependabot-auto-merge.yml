@@ -99,7 +99,12 @@ name: Dependabot auto-merge
 #     not hold, one under other conditions, one twice, a line in a cascade that is no member, a cascade not
 #     written the way the generator writes it, and a "head" row that names what is no entry or tests a
 #     provider the template does not declare. Every guard of this list is then asked of that file, put back,
-#     so that none of them reads a line that only moved;
+#     so that none of them reads a line that only moved. Where an addition is asked, one row of the "head" table
+#     may also gain terms: for the first new slot of a provider the row has no term for, "'name' if has.Key else"
+#     before the row's last alternative, which is "false" on the base and after; the term names the first new slot
+#     of the cascade of that router under exactly that key, one term to a provider, and the terms of the base stay as
+#     they were, in their order. Any other form of a changed row is refused, a row written again with no new term
+#     excepted: the order the figures give is held by the check every pull request runs;
 #   * beside the template, it may take out of "docs/ROUTING.md" and ".github/LiteLLM_router_contracts.yaml"
 #     the rows of the entries it deletes, which both checks would otherwise only notice: the contracts
 #     exist, gain no line and lose at least one, and, read whole at the merge base and at the head,
@@ -630,6 +635,11 @@ jobs:
               const providers = new Set(hasBlock ? [...hasBlock[1].matchAll(/^[ \t]*'(\w+)'[ \t]*:/gm)].map((m) => m[1]) : []);
               const names = new Set([...newText.matchAll(/^[ \t]*-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
               const rebuilt = [];
+              // Where "additions" is asked: the first new slot of each cascade under each condition, as "router\u0000condition":
+              // name, and the rows of the head table that were written again, held to them once every cascade is read (the table
+              // stands above the cascades).
+              const firstFresh = new Map();
+              const writtenRows = [];
               let region = 0;
               for (let index = 0; index < after.length; index += 1) {
                 if (region < now.length && index === now[region].first) {
@@ -647,6 +657,8 @@ jobs:
                     seen.add(member.name);
                     if (additions && !under.has(member.name) && ORDER_SLOT.test(member.name) && member.name.length <= 80 && member.conditions.length <= 1) {
                       fresh.push(member);
+                      const where = `${head.router}\u0000${member.conditions.join(',')}`;
+                      if (!firstFresh.has(where)) firstFresh.set(where, member.name);
                       continue;
                     }
                     if (under.get(member.name) !== member.conditions.join(',')) {
@@ -676,9 +688,42 @@ jobs:
                     if (!names.has(term[1])) return { problem: `the row of "${row[2]}" names "${term[1]}", which is no entry of the file` };
                     if (term[2] !== undefined && !providers.has(term[2])) return { problem: `the row of "${row[2]}" tests the provider "${term[2]}", which the template does not declare` };
                   }
+                  if (additions) writtenRows.push({ router: row[2], chain: row[3], was: ORDER_HEAD_ROW.exec(original)[3] });
                   rebuilt.push(original);
                 } else {
                   rebuilt.push(line);
+                }
+              }
+              // A row that gains a term for a provider the base's row has none for is the one extension the builder writes, and is held
+              // to it whole: each such term stands directly before the row's last alternative, which is the base's, names the first
+              // new slot of its router's cascade under exactly that provider's condition, and is the only one for its provider; the
+              // terms the base had stay as they were, in their order. A row written again that gains no such term (the order the
+              // figures give) is only held to naming entries of the file, as above, and to what the check of every pull request
+              // says of the order.
+              const KEYED = /'([^']+)'[ \t]+if[ \t]+has\.(\w+)[ \t]+else[ \t]+/g;
+              const splitChain = (chain) => {
+                const keyed = [];
+                let end = 0;
+                for (const m of chain.matchAll(KEYED)) {
+                  keyed.push([m[1], m[2]]);
+                  end = m.index + m[0].length;
+                }
+                return { keyed, last: chain.slice(end) };
+              };
+              const routerOf = (name) => name.replace(/^Auto-/, '').toLowerCase().replace(/_/g, '-');
+              for (const written of writtenRows) {
+                const was = splitChain(written.was);
+                const now = splitChain(written.chain);
+                const wasKeys = new Set(was.keyed.map((term) => term[1]));
+                const gained = now.keyed.filter((term) => !wasKeys.has(term[1]));
+                if (gained.length === 0) continue;
+                if (new Set(gained.map((term) => term[1])).size !== gained.length) return { problem: `the row of "${written.router}" gains two terms for one provider` };
+                if (was.last !== 'false' || now.last !== 'false' || JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))) {
+                  return { problem: `the row of "${written.router}" is not the base's, ending in "false", with a term for each new provider written before it` };
+                }
+                for (const [name, key] of gained) {
+                  const found = [...firstFresh].some(([where, first]) => first === name && where.split('\u0000')[1] === key && routerOf(where.split('\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-'));
+                  if (!found) return { problem: `the row of "${written.router}" gains the term "${name}", which is not the first new slot of its cascade under exactly the condition of its provider` };
                 }
               }
               const text = rebuilt.join('\n');

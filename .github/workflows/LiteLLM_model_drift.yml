@@ -333,7 +333,10 @@ name: LiteLLM model drift
 # like the others), and Live API sessions, called by name in the group of the text models).
 # A model that is no chat one has no ranking: it is ready when its API or page states its free tier and the file
 # already serves the usage through that provider. An active entry whose mode has a router is written with a slot at
-# the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade); the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges the ready one, under the conditions of its header (an
+# the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade), and,
+# where the router exists through a row of its "head" table that ends in "false", the first member of each provider the row
+# has no term for adds the term "'name' if has.Key else" before that "false", so that the router exists on that provider's
+# key alone; the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges the ready one, under the conditions of its header (an
 # "additions guard" over the whole files, "check_auto_merge_gate.py" playing them), and never the one to verify, a draft that waits
 # for a person to answer what is missing. A person's
 # commit on either means somebody is deciding, so the open pull request is left as it is, with no
@@ -732,7 +735,7 @@ jobs:
         run: pip install "$(grep -E '^PyYAML==' requirements.txt)" "$(grep -E '^Jinja2==' requirements.txt)"
 
       # What the "routes" job found out of LiteLLM's dispatch, taken as data: the file is validated by the script
-      # (a size, a version, only the pairs it asked and one of three verdicts each, the two canaries as they must be)
+      # (a size, a version, only the pairs it asked and one of three verdicts each, the canaries as they must be)
       # and ignored whole if it is anything else. Nothing of LiteLLM is installed or run in this job, which holds the keys.
       # No artifact, or one that does not download, costs the answers and not the run: the routes of the new models
       # then stay to be verified, as they were, and the report says so.
@@ -1524,6 +1527,11 @@ jobs:
               const providers = new Set(hasBlock ? [...hasBlock[1].matchAll(/^[ \t]*'(\w+)'[ \t]*:/gm)].map((m) => m[1]) : []);
               const names = new Set([...newText.matchAll(/^[ \t]*-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
               const rebuilt = [];
+              // Where "additions" is asked: the first new slot of each cascade under each condition, as "router\u0000condition":
+              // name, and the rows of the head table that were written again, held to them once every cascade is read (the table
+              // stands above the cascades).
+              const firstFresh = new Map();
+              const writtenRows = [];
               let region = 0;
               for (let index = 0; index < after.length; index += 1) {
                 if (region < now.length && index === now[region].first) {
@@ -1541,6 +1549,8 @@ jobs:
                     seen.add(member.name);
                     if (additions && !under.has(member.name) && ORDER_SLOT.test(member.name) && member.name.length <= 80 && member.conditions.length <= 1) {
                       fresh.push(member);
+                      const where = `${head.router}\u0000${member.conditions.join(',')}`;
+                      if (!firstFresh.has(where)) firstFresh.set(where, member.name);
                       continue;
                     }
                     if (under.get(member.name) !== member.conditions.join(',')) {
@@ -1570,9 +1580,42 @@ jobs:
                     if (!names.has(term[1])) return { problem: `the row of "${row[2]}" names "${term[1]}", which is no entry of the file` };
                     if (term[2] !== undefined && !providers.has(term[2])) return { problem: `the row of "${row[2]}" tests the provider "${term[2]}", which the template does not declare` };
                   }
+                  if (additions) writtenRows.push({ router: row[2], chain: row[3], was: ORDER_HEAD_ROW.exec(original)[3] });
                   rebuilt.push(original);
                 } else {
                   rebuilt.push(line);
+                }
+              }
+              // A row that gains a term for a provider the base's row has none for is the one extension the builder writes, and is held
+              // to it whole: each such term stands directly before the row's last alternative, which is the base's, names the first
+              // new slot of its router's cascade under exactly that provider's condition, and is the only one for its provider; the
+              // terms the base had stay as they were, in their order. A row written again that gains no such term (the order the
+              // figures give) is only held to naming entries of the file, as above, and to what the check of every pull request
+              // says of the order.
+              const KEYED = /'([^']+)'[ \t]+if[ \t]+has\.(\w+)[ \t]+else[ \t]+/g;
+              const splitChain = (chain) => {
+                const keyed = [];
+                let end = 0;
+                for (const m of chain.matchAll(KEYED)) {
+                  keyed.push([m[1], m[2]]);
+                  end = m.index + m[0].length;
+                }
+                return { keyed, last: chain.slice(end) };
+              };
+              const routerOf = (name) => name.replace(/^Auto-/, '').toLowerCase().replace(/_/g, '-');
+              for (const written of writtenRows) {
+                const was = splitChain(written.was);
+                const now = splitChain(written.chain);
+                const wasKeys = new Set(was.keyed.map((term) => term[1]));
+                const gained = now.keyed.filter((term) => !wasKeys.has(term[1]));
+                if (gained.length === 0) continue;
+                if (new Set(gained.map((term) => term[1])).size !== gained.length) return { problem: `the row of "${written.router}" gains two terms for one provider` };
+                if (was.last !== 'false' || now.last !== 'false' || JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))) {
+                  return { problem: `the row of "${written.router}" is not the base's, ending in "false", with a term for each new provider written before it` };
+                }
+                for (const [name, key] of gained) {
+                  const found = [...firstFresh].some(([where, first]) => first === name && where.split('\u0000')[1] === key && routerOf(where.split('\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-'));
+                  if (!found) return { problem: `the row of "${written.router}" gains the term "${name}", which is not the first new slot of its cascade under exactly the condition of its provider` };
                 }
               }
               const text = rebuilt.join('\n');
@@ -1927,8 +1970,43 @@ jobs:
             const slotLines = (provider, router, name) => {
               const condition = ADDITION_SLOT_CONDITIONS[provider];
               const providers = ADDITION_ROUTERS[router].providers;
-              if (condition === null || (providers !== undefined && providers.length === 1 && providers[0] === provider && !ADDITION_ROUTERS[router].keylessMembers)) return [`        - ${name}`];
+              if (condition === null || (providers !== undefined && providers.length === 1 && providers[0] === provider && !ADDITION_ROUTERS[router].keylessMembers && ADDITION_ROUTERS[router].members === undefined)) return [`        - ${name}`];
               return [`{% if ${condition} %}`, `        - ${name}`, '{% endif %}'];
+            };
+            // The row of a router in the template's "head" table, completed for the providers that have a member of its cascade:
+            // the first member of a provider the row has no term for is written with "'name' if has.Key else", before the row's
+            // last alternative, which must be "false" (a row that ends in a model needs none: the router exists whatever the
+            // keys); a file with no head table has nothing to complete. "terms" is { router: [[key, name]] } in the order the slots were written. Returns { text } or { problem }.
+            const ADDITION_HEAD_BLOCK = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
+            const ADDITION_HEAD_ROW = /^([ \t]*)'([^']+)'[ \t]*:[ \t]*((?:'[^']+'[ \t]+if[ \t]+has\.\w+[ \t]+else[ \t]+)*(?:'[^']+'|false))(,?)[ \t]*$/;
+            const additionHeadExtension = (text, terms) => {
+              const block = ADDITION_HEAD_BLOCK.exec(text);
+              if (terms.size === 0 || !block) return { text };
+              const lines = text.split('\n');
+              const first = text.slice(0, block.index + block[0].indexOf('{', block[0].indexOf('=')) + 1).split('\n').length - 1;
+              const rows = new Map();
+              let unreadable = false;
+              block[1].split('\n').forEach((line, offset) => {
+                if (line.trim() === '') return;
+                const row = ADDITION_HEAD_ROW.exec(line);
+                if (row === null) unreadable = true;
+                else rows.set(row[2], { line: first + offset, lead: row[1], chain: row[3], comma: row[4] });
+              });
+              if (unreadable || rows.size === 0) return { problem: "the head table of the template cannot be read, where a row has to be completed for a provider's first member" };
+              for (const [router, written] of terms) {
+                if (!rows.has(router)) return { problem: `the head table of the template has no row for ${router}` };
+                const row = rows.get(router);
+                if (!row.chain.endsWith('false')) continue;
+                const present = new Set([...row.chain.matchAll(/'[^']+'[ \t]+if[ \t]+has\.(\w+)[ \t]+else[ \t]+/g)].map((m) => m[1]));
+                let fresh = '';
+                for (const [key, name] of written) {
+                  if (present.has(key)) continue;
+                  present.add(key);
+                  fresh += `'${name}' if has.${key} else `;
+                }
+                if (fresh !== '') lines[row.line] = `${row.lead}'${router}': ${row.chain.slice(0, -'false'.length)}${fresh}false${row.comma}`;
+              }
+              return { text: lines.join('\n') };
             };
             // The index of the line a slot at the tail of a router's cascade is written before: the "endif"
             // that closes the router's own block, or the first line that is no member. null without such a
@@ -2078,6 +2156,7 @@ jobs:
               const names = new Set();
               const after = new Map();
               const slots = new Map();
+              const terms = new Map();
               const slotted = [];
               const deleted = new Set();
               for (const item of items) {
@@ -2176,11 +2255,15 @@ jobs:
                   const router = slotRouter(provider, hasUsage ? item.usage : 'chat');
                   if (router !== null) {
                     slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
+                    if (ADDITION_SLOT_CONDITIONS[provider] !== null && cascadeTail(lines, router) !== null) terms.set(router, (terms.get(router) ?? []).concat([[ADDITION_SLOT_CONDITIONS[provider].slice('has.'.length), name]]));
                     const windowless = ADDITION_TABLE_ROUTERS.includes(router) && !(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'));
                     slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured'), verified: Object.hasOwn(item, 'verified') });
                   }
                 }
               }
+              const headed = additionHeadExtension(baseText, terms);
+              if (headed.problem !== undefined) return { problem: headed.problem };
+              const rowLines = headed.text.split('\n');
               const slotsBefore = new Map();
               for (const [router, written] of slots) {
                 const tail = cascadeTail(lines, router);
@@ -2193,7 +2276,7 @@ jobs:
               const notes = [];
               lines.forEach((line, index) => {
                 if (index > 0) out.push(...(slotsBefore.get(index) ?? []));
-                if (!deleted.has(index)) out.push(line);
+                if (!deleted.has(index)) out.push(rowLines[index]);
                 for (const block of after.get(index) ?? []) {
                   notes.push(out.length + 1);
                   out.push(...block);

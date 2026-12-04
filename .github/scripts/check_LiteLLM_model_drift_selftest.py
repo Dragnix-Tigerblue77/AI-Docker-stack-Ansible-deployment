@@ -12039,6 +12039,24 @@ def run_litellm_route_cases():
                        (route_missing("groq", "rerank", None), "no lookup said supported"),
                        (route_missing("groq", "speech", stand_in({("speech", "groq"): "supported"}, error="x")),
                         "a failed lookup said supported")))
+    routes = stand_in({("decision", "openrouter"): "supported", ("decision", "vercel_ai_gateway"): "supported",
+                       ("decision", "gemini"): "supported", ("decision", "groq"): "unsupported",
+                       ("realtime", "gemini"): "supported", ("realtime", "vercel_ai_gateway"): "unsupported",
+                       ("realtime", "openrouter"): "unknown"})
+    judged("the decision and the live session are kinds LiteLLM's dispatch is asked about: a route it has is not missing, one it has "
+           "not is, and one it does not say stays to be verified",
+           first_wrong((set(drift.LITELLM_DISPATCH) >= {"decision", "realtime"}, "a kind has no lookup"),
+                       (not route_missing("openrouter", "decision", routes) and not route_missing("vercel", "decision", routes)
+                        and not route_missing("gemini", "decision", routes), "a decision route LiteLLM has is missing"),
+                       (route_missing("groq", "decision", routes), "a provider LiteLLM has no decision route for is not missing it"),
+                       (not route_missing("gemini", "realtime", routes), "a live route LiteLLM has is missing"),
+                       (route_missing("vercel", "realtime", routes), "a provider LiteLLM has no live route for is not missing it"),
+                       (route_missing("openrouter", "realtime", routes), "a verdict that is unknown said supported"),
+                       (drift.litellm_verdict("vercel", "realtime", entries, routes) == "unsupported", "the refusal is not read"),
+                       (drift.litellm_uncallable("vercel", "realtime", entries, routes, "2026-01-01")
+                        == "litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-01-01)", "the reason of the refusal"),
+                       (drift.litellm_uncallable("vercel", "decision", entries, routes, "2026-01-01") is None,
+                        "a decision route LiteLLM has is said refused")))
     served = [entry for entry in entries if entry["fields"].get("mode") in drift.USAGE_MODES.values()]
     entry = served[0] if served else None
     provider_served = (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] if entry else None
@@ -12057,13 +12075,15 @@ def run_litellm_route_cases():
                        (drift.litellm_prefix("gemini") == "gemini", drift.litellm_prefix("gemini"))))
     judged("the call types asked are modes the template has, and the probe asks the same ones",
            first_wrong((set(drift.LITELLM_DISPATCH) <= set(drift.USAGE_MODES), "a call type has no mode"),
-                       (set(probe.CALLS) == set(drift.LITELLM_DISPATCH), "the probe asks %r" % sorted(probe.CALLS)),
+                       (set(probe.CALLS) | set(probe.READ_TYPES) == set(drift.LITELLM_DISPATCH),
+                        "the probe asks %r" % sorted(set(probe.CALLS) | set(probe.READ_TYPES))),
                        ("moderation" not in drift.LITELLM_DISPATCH, "moderation has no lookup")))
 
     # parse(): what the file of the probe job becomes. It is data from a job that ran a package nobody here reviewed, so
     # whatever is not exactly what the probe writes is refused whole.
     answers = {"rerank cohere": "supported", "rerank openrouter": "unsupported", "image openrouter": "supported",
-               "speech groq": "unknown"}
+               "speech groq": "unknown", "decision openrouter": "supported", "decision groq": "unsupported",
+               "realtime gemini": "supported", "realtime openai": "supported", "realtime groq": "unsupported"}
     good_said = {"version": "9.9.9", "canaries": True, "answers": answers}
     good = json.dumps(good_said)
     read = drift.LiteLLMLookup.parse(good)
@@ -12072,6 +12092,10 @@ def run_litellm_route_cases():
                        (read.verdict("rerank", "openrouter") == "unsupported", "rerank"),
                        (read.verdict("image", "openrouter") == "supported", "image"),
                        (read.verdict("speech", "groq") is None, "unknown said something"),
+                       (read.verdict("decision", "openrouter") == "supported" and read.verdict("decision", "groq") == "unsupported",
+                        "decision"),
+                       (read.verdict("realtime", "gemini") == "supported" and read.verdict("realtime", "groq") == "unsupported",
+                        "realtime"),
                        (read.verdict("transcription", "groq") is None, "an unasked pair said something"),
                        (read.verdict("moderation", "groq") is None, "a kind with no lookup said something")))
 
@@ -12104,7 +12128,20 @@ def run_litellm_route_cases():
             ("the first canary is missing", without("rerank cohere"), "cas témoins"),
             ("the second canary is missing", without("rerank openrouter"), "cas témoins"),
             ("the first canary says the wrong thing", with_(answers=dict(answers, **{"rerank cohere": "unsupported"})), "cas témoins"),
-            ("the second canary says the wrong thing", with_(answers=dict(answers, **{"rerank openrouter": "supported"})), "cas témoins")):
+            ("the second canary says the wrong thing", with_(answers=dict(answers, **{"rerank openrouter": "supported"})), "cas témoins"),
+            ("a decision canary is missing", without("decision openrouter"), "cas témoins"),
+            ("the decision canary of a provider with no route is missing", without("decision groq"), "cas témoins"),
+            ("a realtime canary is missing", without("realtime gemini"), "cas témoins"),
+            ("a realtime canary of an explicit branch is missing", without("realtime openai"), "cas témoins"),
+            ("the realtime canary of a provider with no route is missing", without("realtime groq"), "cas témoins"),
+            ("a decision canary says the wrong thing", with_(answers=dict(answers, **{"decision openrouter": "unsupported"})), "cas témoins"),
+            ("the decision canary of a provider with no route says supported", with_(answers=dict(answers, **{"decision groq": "supported"})),
+             "cas témoins"),
+            ("a realtime canary says the wrong thing", with_(answers=dict(answers, **{"realtime gemini": "unsupported"})), "cas témoins"),
+            ("a realtime canary of an explicit branch says unknown", with_(answers=dict(answers, **{"realtime openai": "unknown"})),
+             "cas témoins"),
+            ("the realtime canary of a provider with no route says supported", with_(answers=dict(answers, **{"realtime groq": "supported"})),
+             "cas témoins")):
         lookup = drift.LiteLLMLookup.parse(text)
         judged("a file where %s answers nothing, and says why" % purpose,
                first_wrong((lookup.error is not None and said in lookup.error, "error %r" % lookup.error),
@@ -12175,6 +12212,13 @@ def run_litellm_route_cases():
                        (probe.classify(probe.call(Stand(None), "image", "x")) == "unsupported",
                         "image generation that returns an empty response for a provider it has no branch for is not unsupported"),
                        (probe.classify(probe.call(Stand(None), "moderation", "x")) == "unknown", "a kind not asked is not unknown")))
+
+    probe_said = io.StringIO()
+    with contextlib.redirect_stdout(probe_said):
+        probe_failed = probe.selftest()
+    judged("the probe's own cases hold: the source of the function that opens a session read as a shape it knows or not at all, "
+           "and the verdicts read from the tables of a LiteLLM that is made up",
+           None if probe_failed == 0 else probe_said.getvalue()[-400:])
 
     # What the report says of the run.
     result = run_online(SELFTEST_TEMPLATE, RANKING_KEYS, canned_opener(usage_answers(), []), "2026-01-01")
@@ -12360,6 +12404,63 @@ def run_ovhcloud_page_cases():
            first_wrong(
                (drift.ROUTER_PROVIDERS["decision"] == {"cloudflare"}, "the keys that serve the router changed"),
                (drift.ROUTER_MEMBER_PROVIDERS["decision"] == {"gemini", "openrouter", "vercel"}, "the members")))
+    # The row of a router in the head table, which gains a term for the first member of each provider it has none for.
+    head = "{% set head = {\n  'a': 'x' if has.K else false,\n  'b': 'y',\n  'c': false\n} %}\n"
+    done, why = drift.head_extension(head, {"a": [("K", "n1"), ("L", "n2"), ("L", "n3"), ("M", "n4")]})
+    judged("the row of a router that ends in false gains one term for each provider it has none for, the first member's, in the "
+           "order the slots were written, and keeps its comma",
+           first_wrong((why is None and done == head.replace("else false,\n  'b'", "else 'n2' if has.L else 'n4' if has.M else false,\n  'b'"),
+                        "the row: %r %r" % (done, why)),
+                       (drift.head_extension(head, {"b": [("L", "n")]}) == (head, None), "a row that ends in a model changed"),
+                       (drift.head_extension(head, {"a": [("K", "n")]}) == (head, None), "a term the row has was written again"),
+                       (drift.head_extension(head, {})[0] == head, "no slot changed the table"),
+                       (drift.head_extension("no table here\n", {"a": [("L", "n")]}) == ("no table here\n", None),
+                        "a file with no head table was refused"),
+                       (drift.head_extension(head, {"zz": [("L", "n")]})[1] == "the head table of the template has no row for zz",
+                        "a router with no row was not refused"),
+                       (drift.head_extension(head.replace("'b': 'y'", "'b': evil()"), {"a": [("L", "n")]})[1]
+                        == "the head table of the template cannot be read, where a row has to be completed for a provider's first member",
+                        "a row that cannot be read was not refused")))
+    real_text = CONFIG.read_text(encoding="utf-8")
+    decision_row = "  'decision': 'clef-cloudflare' if has.Cloudflare else false,"
+    decisions = [{"provider": "vercel", "id": "baseten/bison-1", "name": "bison-1-vercel", "usage": "decision"},
+                 {"provider": "openrouter", "id": "vendor/judge-nine:free", "name": "judge-nine-free", "usage": "decision"},
+                 {"provider": "vercel", "id": "baseten/elephant-1", "name": "elephant-1-vercel", "usage": "decision"},
+                 {"provider": "gemini", "id": "gemini-decision-9", "name": "gemini-decision-9", "usage": "decision",
+                  "verified": {"by": "tigerblue77", "on": "2026-01-01"}}]
+    built, problem = drift.build_additions(real_text, "2026-01-01", "ready", decisions)
+    built_lines = (built or "").split("\n")
+    judged("decision models of three providers that are not the router's own key are written under their keys, and its row of the head "
+           "table gains a term for the first of each, a model a person kept included",
+           first_wrong((problem is None, "refused: %s" % problem),
+                       (decision_row in real_text.split("\n"), "the row of the real template changed: the case must follow"),
+                       ("  'decision': 'clef-cloudflare' if has.Cloudflare else 'bison-1-vercel' if has.Vercel_AI_Gateway else "
+                        "'judge-nine-free' if has.OpenRouter else 'gemini-decision-9' if has.Gemini else false," in built_lines,
+                        "the row: %r" % [line for line in built_lines if line.startswith("  'decision':")]),
+                       (built is not None and "{% if has.Vercel_AI_Gateway %}\n        - bison-1-vercel\n{% endif %}\n"
+                        "{% if has.OpenRouter %}\n        - judge-nine-free\n{% endif %}\n{% if has.Vercel_AI_Gateway %}\n"
+                        "        - elephant-1-vercel\n{% endif %}\n{% if has.Gemini %}\n        - gemini-decision-9\n{% endif %}\n"
+                        "{% endfilter %}" in built, "the slots at the tail of the cascade"),
+                       (built is not None and "{% if has.Cloudflare %}\n        - clef-cloudflare\n" in built,
+                        "the router's own key is written bare in its cascade")))
+    # The members the builder adds to a router that no source ranks have no placement, and the generator that every pull
+    # request runs must put them at the tail of the free members, which is where the builder wrote them.
+    import generate_cascade_order as generator
+    held, contract_problems = drift.load_contracts(drift.CONTRACTS)
+    scores, scores_problems = drift.parse_scores(drift.SCORES.read_text(encoding="utf-8"))
+    try:
+        ordered = generator.cascade_orders(built, held, scores)["decision"]
+        refusal = None
+    except generator.OrderError as error:
+        ordered, refusal = [], str(error)
+    judged("the decision models the builder adds have no placement and are put at the tail of the free members by the generator, "
+           "in the order the builder wrote them",
+           first_wrong((not contract_problems and not scores_problems and built is not None, "the contracts or the figures cannot be read"),
+                       (refusal is None, "refused: %s" % refusal),
+                       (ordered[-4:] == ["bison-1-vercel", "judge-nine-free", "elephant-1-vercel", "gemini-decision-9"],
+                        "the decision cascade ends with %r" % ordered[-4:]),
+                       (ordered[:3] == ["clef-cloudflare", "clef-omni-cloudflare", "clef-flash-cloudflare"],
+                        "the placed members do not stand first: %r" % ordered[:3])))
     answers = coverage_answers()
     result, proposals = groq_run(extra=("vendor/dev-only-9",))
     text = proposals["to_verify"]["text"]

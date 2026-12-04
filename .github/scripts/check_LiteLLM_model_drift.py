@@ -1185,10 +1185,15 @@ UNCALLABLE_PAIRS = {
 # model of it stays to be verified.
 LITELLM_DISPATCH = {"rerank": "litellm.rerank", "embeddings": "litellm.embedding",
                     "transcription": "litellm.transcription", "speech": "litellm.speech",
-                    "image": "litellm.image_generation", "ocr": "litellm.ocr"}
-# Two pairs whose answer is known and different, which the probe always asks: a provider LiteLLM routes and one it
-# refuses. A file that does not give both as they are is not taken, whatever else it says.
-LITELLM_CANARIES = {("rerank", "cohere"): "supported", ("rerank", "openrouter"): "unsupported"}
+                    "image": "litellm.image_generation", "ocr": "litellm.ocr",
+                    "decision": "litellm.decisions", "realtime": "litellm._arealtime"}
+# The pairs whose answer is known, which the probe always asks: a provider LiteLLM routes and one it refuses for a call
+# type driven by calling it, and one of each for every other way a verdict is read (the probe's docstring says which).
+# A file that does not give them as they are is not taken, whatever else it says.
+LITELLM_CANARIES = {("rerank", "cohere"): "supported", ("rerank", "openrouter"): "unsupported",
+                    ("decision", "openrouter"): "supported", ("decision", "groq"): "unsupported",
+                    ("realtime", "gemini"): "supported", ("realtime", "openai"): "supported",
+                    ("realtime", "groq"): "unsupported"}
 # What the file of answers may be: a small text, a version of the shape of LiteLLM's releases, and one verdict of three
 # for each pair asked and no other.
 LITELLM_ROUTES_LIMIT = 65536
@@ -1279,7 +1284,7 @@ def litellm_report_line(state):
         return ("Routes de LiteLLM : **non lues** à cette exécution (%s), donc la route de chaque nouveau modèle qui n'est "
                 "pas du chat reste à vérifier." % state["error"])
     return ("Routes de LiteLLM : lues dans le code de LiteLLM %s, sans IA, pour %s ; les autres types de modèle "
-            "(modération, vidéo, session en direct) n'ont pas de recherche et restent à vérifier."
+            "(modération, vidéo) n'ont pas de recherche et restent à vérifier."
             % (state["version"], ", ".join("`%s` (`%s`)" % pair for pair in LITELLM_DISPATCH.items())))
 
 
@@ -5578,8 +5583,8 @@ def placement_problems(placements, routers, lists, problems):
     """The shape of "placements", the places the maintainer gives by hand to members of cascades: under the short id of a
     router that has a cascade, a list of items, each with an "entry", exactly one place ("rank", a whole number from 1;
     "after", another entry; "last", true) and a "reason" and a "source" in words. Whether the places can all be held
-    is "generate_cascade_order.py"'s to say, since it needs the cascade. A router with no contract is placed by placements
-    alone, and the generator says which member has none."""
+    is "generate_cascade_order.py"'s to say, since it needs the cascade. A member of a router with no contract that has
+    none goes to the tail of the free members."""
     if placements is None:
         return
     if not isinstance(placements, dict):
@@ -6791,6 +6796,20 @@ def repoint_aliases(document, gone, slots):
                 if headless and left[0] in members:
                     members.remove(left[0])
     return fixed
+
+
+def alias_targets(document):
+    """{router's short id: the model its alias calls} of a parsed file."""
+    found = {}
+    if not isinstance(document, dict):
+        return found
+    for section_name in SETTINGS_SECTIONS:
+        section = document.get(section_name)
+        aliases = section.get("model_group_alias") if isinstance(section, dict) else None
+        for alias, target in (aliases.items() if isinstance(aliases, dict) else []):
+            if isinstance(target, str):
+                found[router_id(alias)] = target
+    return found
 
 
 def alias_drift(document):
@@ -9499,10 +9518,10 @@ ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"
                     "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
                     "paid": {"anthropic"}, "image": {"vercel"}, "image_edit": {"vercel"}}
 # The providers beside those whose models a router also holds, which LiteLLM calls for that kind and the gateway has a key
-# of, but whose key alone does not serve the router: the router exists through the head row of the template, which
-# names a member of one of ROUTER_PROVIDERS, so a member of these is written under its key's condition and the head row
-# is the one thing a person adds along with the first of them when no key of ROUTER_PROVIDERS is given (the rendering
-# for that key set otherwise holds a member of no cascade, which the template's own checks refuse).
+# of. The router exists through its row of the template's head table, which has a term for each provider that has a
+# member of its cascade: the first member of such a provider is written together with that term (head_extension), so that
+# the router exists on that provider's key alone, and every member of the router, ROUTER_PROVIDERS' included, is written
+# under its key's condition, since the router no longer exists only when its own key is given.
 ROUTER_MEMBER_PROVIDERS = {"decision": {"gemini", "openrouter", "vercel"}}
 # The routers that also hold members needing no key, which stay served whatever the keys: they take a member of any
 # provider, written under its key's condition where it needs one, since the router exists in every rendering.
@@ -9540,13 +9559,55 @@ def slot_refusal(provider, usage):
     return None
 
 
-def slot_lines(provider, router, name):
-    """The lines that put "name" at the tail of a cascade: under its provider's key, unless the router has
-    that provider alone, in which case the template writes its members bare."""
+def slot_condition(provider, router):
+    """The condition the slot of a member of this provider is written under in the cascade of this router, or None when it is
+    written bare: for a provider that needs no key, and for the one provider of a router that exists only when its key is
+    given, which has no other provider's member beside it."""
     condition = SLOT_CONDITIONS[provider]
-    if condition is None or (ROUTER_PROVIDERS.get(router) == {provider} and router not in ROUTER_KEYLESS_MEMBERS):
+    if condition is None or (ROUTER_PROVIDERS.get(router) == {provider} and router not in ROUTER_KEYLESS_MEMBERS
+                             and router not in ROUTER_MEMBER_PROVIDERS):
+        return None
+    return condition
+
+
+def slot_lines(provider, router, name):
+    """The lines that put "name" at the tail of a cascade: under its provider's key, unless slot_condition says bare."""
+    condition = slot_condition(provider, router)
+    if condition is None:
         return [SLOT_INDENT + name]
     return ["{%% if %s %%}" % condition, SLOT_INDENT + name, "{% endif %}"]
+
+
+HEAD_TERM = re.compile(r"'(?P<name>[^']+)'[ \t]+if[ \t]+has\.(?P<key>\w+)[ \t]+else[ \t]+")
+
+
+def head_extension(text, terms):
+    """The text with the row of each router in "terms" ({router: [(key, name)]}, in the order the slots were written) completed
+    for the keys it has no term for: one "'name' if has.Key else" before its last alternative, which must be "false", for the
+    first member the same change writes for that key. A row whose last alternative is a model needs none: the router exists
+    whatever the keys, and its first member is that model. A file with no head table has nothing to complete. (the text, None), or
+    (None, why) for a row that cannot be written."""
+    if not terms or not HEAD_STATEMENT.search(text):
+        return text, None
+    rows = read_head(text)
+    if rows is None:
+        return None, "the head table of the template cannot be read, where a row has to be completed for a provider's first member"
+    lines = text.split("\n")
+    for router, written in terms.items():
+        if router not in rows:
+            return None, "the head table of the template has no row for %s" % router
+        row = rows[router]
+        if not row["chain"].endswith("false"):
+            continue
+        present = {each.group("key") for each in HEAD_TERM.finditer(row["chain"])}
+        fresh = []
+        for key, name in written:
+            if key not in present:
+                present.add(key)
+                fresh.append("'%s' if has.%s else " % (name, key))
+        if fresh:
+            lines[row["line"]] = head_row_text(router, row, row["chain"][:-len("false")] + "".join(fresh) + "false")
+    return "\n".join(lines), None
 
 
 def cascade_tail(lines, router):
@@ -9652,6 +9713,7 @@ def build_additions(text, date, kind, items):
     names = set()
     after = {}
     slots = {}
+    terms = {}
     deleted = set()
     for item in items:
         if not isinstance(item, dict) or not {"id", "name", "provider"} <= set(item) <= ITEM_KEYS or (
@@ -9749,6 +9811,12 @@ def build_additions(text, date, kind, items):
         router = slot_router(provider, usage)
         if router and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
+            if SLOT_CONDITIONS[provider] and cascade_tail(lines, router) is not None:
+                terms.setdefault(router, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
+    text, problem = head_extension(text, terms)
+    if problem:
+        return None, problem
+    lines = text.split("\n")
     before = {}
     for router, written in slots.items():
         tail = cascade_tail(lines, router)
@@ -9953,19 +10021,21 @@ def slot_keysets_problem(text, new_text, slotted, written):
                                 and key[0].endswith(".fallbacks")]
             if lists_after.get(key) != wanted:
                 return "%s is not what it was plus the slots when only %s given" % (place(key), given_text(given))
-        if set(lists_after) != set(lists_before):
+        # A router the keys did not serve appears when the row of the head table gained a term for the key given: its
+        # head, the first slot that renders, is the alias, and its cascade is the other slots, as the template renders it.
+        for key in set(lists_after) - set(lists_before):
+            slots_rendered = [name for _, router, name in slotted if key[1] == router and name in names_after]
+            if not key[0].endswith(".fallbacks") or lists_after[key] != slots_rendered[1:]:
+                return "a cascade appears or disappears when only %s given" % given_text(given)
+        if set(lists_before) - set(lists_after):
             return "a cascade appears or disappears when only %s given" % given_text(given)
         if set(alias_drift(after)) - set(alias_drift(before)):
             return "an alias calls a model its cascade holds too when only %s given" % given_text(given)
         # A slot whose entry renders is in a cascade, and a cascade that renders names entries that render.
-        for provider, router, name in slotted:
+        targets = alias_targets(after)
+        for _, router, name in slotted:
             if name in names_after and not any(name in members for key, members in lists_after.items()
-                                               if key[1] == router):
-                # A member that is not the router's key (ROUTER_MEMBER_PROVIDERS) has no cascade of its own when only its key
-                # is given: the router exists through the head row, which a person completes, and the body says so.
-                if provider in ROUTER_MEMBER_PROVIDERS.get(router, ()) and not any(
-                        key[1] == router for key in lists_after):
-                    continue
+                                               if key[1] == router) and targets.get(router) != name:
                 return "the entry %s is in no cascade when only %s given" % (name, given_text(given))
     return None
 
@@ -10594,15 +10664,13 @@ def slot_sentence(provider, usage, name, commented):
                 "Aucune cascade : une session de l'API Live s'appelle par son nom." if usage == "realtime" else
                 "Aucune cascade : la passerelle n'a pas de routeur pour ce type de modèle, l'entrée s'appelle par "
                 "son nom.")
-    condition = SLOT_CONDITIONS[provider]
+    condition = slot_condition(provider, router)
     member = provider in ROUTER_MEMBER_PROVIDERS.get(router, ())
     return ("Cascade : en **queue** de `%s`%s, la place sûre, à déplacer à la relecture.%s" % (
-        ROUTER_NAMES[router], " sous `{%% if %s %%}`" % condition
-        if condition and (ROUTER_PROVIDERS.get(router) != {provider} or router in ROUTER_KEYLESS_MEMBERS) else "",
-        " Ce fournisseur est membre du routeur sans en être la clé : la ligne `head` du modèle de configuration, qui "
-        "nomme un membre de %s, est à compléter à la relecture pour que le routeur existe aussi avec sa seule clé, "
-        "faute de quoi les contrôles refusent l'entrée dans ce cas." % " ou de ".join(
-            PROVIDER_LABELS[each] for each in sorted(ROUTER_PROVIDERS[router])) if member else ""))
+        ROUTER_NAMES[router], " sous `{%% if %s %%}`" % condition if condition else "",
+        " Ce fournisseur est membre du routeur sans en être la clé : la ligne `head` du modèle de configuration reçoit "
+        "un terme `if %s` pour son premier membre (s'il n'en a pas déjà un), de sorte que le routeur existe aussi avec "
+        "sa seule clé." % condition if member and condition else ""))
 
 
 def placing_lines(result, provider, identifier, usage=CHAT):
@@ -11563,7 +11631,7 @@ def order_writer(arguments, contracts_file, contracts_text=None, contracts=None)
     """A function of (the text of a template, the text of docs/ROUTING.md or None, the text of the figures file) that returns
     the first two in the order the rules give ("generate_cascade_order.py": the cascades and the "head" table of the template,
     the rows of the routing document), or None when they cannot be computed: no contracts, or a refusal of the generator
-    (a placement that cannot hold, a member of a router with no contract that has none), which it says on the error stream
+    (a placement that cannot hold), which it says on the error stream
     and which the check every pull request runs says again, so that a pull request is never pushed with a quiet half of
     the work. None as well where nothing is written ("--scores" not given), since the order is computed from the figures
     that go with the template. With "contracts_text", the order reads that text rather than the file as it is when the order
