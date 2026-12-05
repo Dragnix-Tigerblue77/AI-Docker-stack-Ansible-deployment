@@ -435,7 +435,7 @@ Une réaction, un commentaire : tout ce qui n'est pas le fait de tigerblue77 sur
 - Le workflow réécrit son commentaire plutôt que d'en poster un autre, et seulement quand son texte change ; il ne le réécrit pas à chaque exécution, ce qui ferait tomber les réactions.
 - Le jour d'une décision est celui de la réaction, lu dans les données de GitHub.
 - Ce que la réaction provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
-- La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot. Le commentaire du modèle, lui, est réécrit sous un autre marqueur, que le `gate` ne lit pas, quand le modèle n'est plus à vérifier.
+- La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot. Le commentaire du modèle, lui, est supprimé quand le modèle n'est plus à vérifier : ce qui a été décidé vit dans le modèle de la branche des ajouts prêts, et un commentaire laissé en place ne ferait que noyer ceux qui attendent encore une réaction.
 
 Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseur dont toutes les entrées sont commentées, une route que le fichier ne sert pas) reste à vérifier, et « Décisions lues » en donne la raison.
 
@@ -449,7 +449,7 @@ Le rapprochement quotidien met à trancher ce qu'il ne peut pas écrire seul, pa
 - **Pourquoi cette pull request** : elle porte déjà les liens sûrs, le jour d'une décision le lien décidé y passe avec eux, et elle fusionne seule sous le garde des liens. Sa limite : les commentaires n'existent que tant qu'elle est ouverte, c'est-à-dire un jour où une correction de fiche ou un lien sûr la fait ouvrir ; un jour sans l'un ni l'autre, les candidats restent dans le résumé de l'exécution.
 - **👍** : le lien est écrit comme un lien sûr (sa note dit qui l'a décidé et quand), dans la pull request des fiches du lendemain.
 - **👎** : le contrat de l'entrée reçoit une ligne `not_<lien>_<le nom>: "<nom>"` sous l'en-tête de sa ligne de `models:` (une entrée qui n'a pas de ligne en reçoit une). **C'est cette ligne qui est la trace** : le candidat n'est plus jamais proposé pour cette entrée, et elle passe par le même garde des liens que les liens, donc la pull request fusionne seule.
-- Le commentaire d'un candidat qui n'est plus douteux (lien écrit, rejet écrit, entrée supprimée) est réécrit sous un autre marqueur que le `gate` ne lit pas.
+- Le commentaire d'un candidat qui n'est plus douteux (lien écrit, rejet écrit, entrée supprimée) est supprimé.
 
 ## Les fiches qui diffèrent du catalogue
 

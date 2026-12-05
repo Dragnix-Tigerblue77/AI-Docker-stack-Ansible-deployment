@@ -1517,6 +1517,7 @@ async function play(scenario) {
       },
       listComments: async (args) => { record('issues.listComments', args); return { data: JSON.parse(JSON.stringify(scenario.comments ?? [])) }; },
       updateComment: async (args) => { record('issues.updateComment', args); return { data: {} }; },
+      deleteComment: async (args) => { record('issues.deleteComment', args); return { data: {} }; },
     },
     git: {
       getRef: async (args) => {
@@ -2498,11 +2499,12 @@ def step_scenarios(real, drift, folder):
                   == [wanted_comment(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"])], "the model did not get its own comment")),
              refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
              comments=[posted(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"], login="mallory", number=100)] + all_comments[1:])
-    scenario("the comment of a model that is no longer to verify says so, under a marker the gate does not read",
+    scenario("the comment of a model that is no longer to verify is deleted, and so is one an older run closed, never somebody else's",
              lambda r: first(
                  (not r["failures"], "it failed: %s" % r["failures"][:1]),
-                 ([(args["comment_id"], args["body"]) for args in calls(r, "issues.updateComment")]
-                  == [(300, wanted_comment("gemini", "gone-9", False))], "the comment was not closed, or another one was"),
+                 (sorted(args["comment_id"] for args in calls(r, "issues.deleteComment")) == [300, 301],
+                  "the comments were not deleted, or another one was"),
+                 (not calls(r, "issues.updateComment"), "a comment was rewritten"),
                  (not calls(r, "issues.createDecisionComment"), "a comment was posted")),
              refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
              comments=all_comments + [posted("gemini", "gone-9", number=300), posted("gemini", "older-9", active=False, number=301),
@@ -3075,10 +3077,10 @@ def step_scenarios(real, drift, folder):
                              (not calls(r, "issues.createDecisionComment") and not calls(r, "issues.updateComment"), "a comment was written again")),
              parts=empty_parts, sheets=doubt_state, sheet_files=link_files, refs=sheet_refs(real), pulls=[sheet_pull(7)],
              comments=[posted("link", doubt["id"], number=400, text=doubt_comment)])
-    scenario("the sheet corrections: the comment of a link that is no longer doubtful says so, under a marker the gate does not read",
+    scenario("the sheet corrections: the comment of a link that is no longer doubtful is deleted",
              lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
-                             ([(args["comment_id"], args["body"]) for args in calls(r, "issues.updateComment")]
-                              == [(400, comment_js("link", doubt["id"], False))], "the comment was not closed"),
+                             ([args["comment_id"] for args in calls(r, "issues.deleteComment")] == [400], "the comment was not deleted"),
+                             (not calls(r, "issues.updateComment"), "the comment was rewritten"),
                              (not calls(r, "issues.createDecisionComment"), "a comment was posted")),
              parts=empty_parts, sheets=link_state, sheet_files=link_files, refs=sheet_refs(real), pulls=[sheet_pull(7)],
              comments=[posted("link", doubt["id"], number=400, text=doubt_comment)])
@@ -3433,6 +3435,8 @@ ADDITION_MUTATIONS = [
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
     ("post the comment of a model to verify", "await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
     ("rewrite a comment of a model only when its text changed", "} else if (found.body !== text) {", "} else {"),
+    ("delete only the comments of a model that is no longer to verify",
+     "if (!wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment(", "await github.rest.issues.deleteComment("),
     ("post the comment of each doubtful link", "if (sheetPull) await syncDecisionComments(sheetPull, linkItems(sheets.decisions));", ""),
     ("refuse a doubtful link whose id is not its entry, kind and name",
      "id !== `${entry}~${key}~${name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80)}`) return null;", "false) return null;"),
@@ -3443,7 +3447,8 @@ ADDITION_MUTATIONS = [
     ("refuse more than forty doubtful links", "if (!Array.isArray(list) || list.length > 40) return null;", "if (!Array.isArray(list)) return null;"),
     ("refuse sheets whose doubtful links are refused", "|| linkItems(sheets.decisions) === null) {", ") {"),
     ("find the comments of the workflow's own bots only", "bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? '')", "DECISION_MARKER.test(comment.body ?? '')"),
-    ("close the comment of a model that is no longer to verify", "if (state === 'decision' && !wanted.has(", "if (false && !wanted.has("),
+    ("delete the comment of a model that is no longer to verify", "if (!wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment(",
+     "if (false && !wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment("),
     ("refuse a decision of a person who may not decide", "DECIDERS.includes(verified.by) &&", ""),
     ("refuse a decision with a day that is no day", "&& isDay(verified.on) &&", "&&"),
     ("refuse an item set aside that carries more than the mark", "Object.keys(item).length === 4 &&", ""),
@@ -4276,7 +4281,7 @@ COMMENT_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
 const make = new Function('DECIDERS', 'github', 'owner', 'repo', 'process', input.block + '\nreturn decisionComment;');
 const decisionComment = make(['tigerblue77'], null, 'o', 'r', { env: {} });
-process.stdout.write(JSON.stringify(input.cases.map(([provider, id, active, item]) => decisionComment(provider, id, active, item))));
+process.stdout.write(JSON.stringify(input.cases.map(([provider, id, item]) => decisionComment(provider, id, item))));
 """
 
 
@@ -4289,13 +4294,19 @@ def decision_comment_block():
 
 
 def decision_comment_functions():
-    """A function (provider, id, active) -> the text of the comment the step posts, as the step's own code writes it."""
+    """A function (provider, id, active) -> the text of the comment the step posts, as the step's own code writes it.
+
+    An inactive one is the text older runs left on a model no longer to verify, under the "decided" marker, which the step
+    now deletes and the gate never read."""
     cache = {}
 
     def comment(provider, identifier, active=True, item=None):
-        key = (provider, identifier, active, json.dumps(item, sort_keys=True))
+        if not active:
+            return "<!-- LiteLLM-model-drift-decided: %s/%s -->\n\n**`%s/%s`** : ce modèle n'est plus à vérifier ici.\n" % (
+                provider, identifier, provider, identifier)
+        key = (provider, identifier, json.dumps(item, sort_keys=True))
         if key not in cache:
-            cache[key] = node(COMMENT_HARNESS, {"block": decision_comment_block(), "cases": [[provider, identifier, active, item]]})[0]
+            cache[key] = node(COMMENT_HARNESS, {"block": decision_comment_block(), "cases": [[provider, identifier, item]]})[0]
         return cache[key]
     return comment
 
@@ -4474,7 +4485,7 @@ def decisions_scenarios():
     case("with no App slug, the App's bot is nobody's",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          comments=[comment(10, full, login="drift-app[bot]")], reactions={"10": [react("tigerblue77", "+1")]})
-    case("a comment that no longer asks, because the model is decided, is not read",
+    case("a comment an older run closed, under the marker of a decided model, is not read",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          comments=[comment(10, full, active=False)], reactions={"10": [react("tigerblue77", "+1")]})
     for label, text in (("with the marker after another line", "hello\n" + comment_text(BOX_PROVIDER, BOX_ID, True)),
@@ -4510,7 +4521,7 @@ def decisions_scenarios():
     case("a comment of a doubtful link that somebody else wrote decides nothing",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full, login="mallory")], reactions={"20": [react("tigerblue77", "+1")]})
-    case("the comment of a link that no longer asks decides nothing",
+    case("the comment of a link an older run closed decides nothing",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full, active=False)], reactions={"20": [react("tigerblue77", "+1")]})
 
