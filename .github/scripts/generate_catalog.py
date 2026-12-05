@@ -127,7 +127,7 @@ TITLE = "Catalogue de la passerelle LiteLLM"
 # The way to the other documents, the same line as at the head of each of them, this document in bold.
 NAVIGATION = ("[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · "
               "[Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · **Catalogue** · [Veille](DRIFT.md) · "
-              "[LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)")
+              "[LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)")
 SECTION_GROUPS = "Les groupes d'accès et les types de LiteLLM"
 SECTION_ROUTERS = "Les routeurs"
 SECTION_UNFIGURED = "Niveaux fixés sans délai mesuré"

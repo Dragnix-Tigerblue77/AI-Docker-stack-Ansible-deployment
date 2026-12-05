@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Exploitation : migrations et points qui attendent la bascule Swarm
 
-[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · **Exploitation**
+[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · **Exploitation**
 
 > [!WARNING]
 > Ces procédures touchent des données : sauvegarder avant, et lire la procédure en entier avant de lancer la première commande.
@@ -14,6 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 - [Un volume créé avant le rôle dédié de LiteLLM](#un-volume-créé-avant-le-rôle-dédié-de-litellm)
 - [Monter PostgreSQL d'un majeur](#monter-postgresql-dun-majeur)
+- [Importer une instance Open WebUI existante](#importer-une-instance-open-webui-existante)
 - [Un point qui attend la bascule Swarm, et un qui ne l'attend plus](#un-point-qui-attend-la-bascule-swarm-et-un-qui-ne-lattend-plus)
 
 ## Un volume créé avant le rôle dédié de LiteLLM
@@ -73,6 +74,145 @@ binaires des deux majeurs dans un même conteneur, ce que l'image officielle ne 
 base de cette taille, l'export est le plus simple des deux. Une tentative refusée, volume monté sur
 `/var/lib/postgresql`, laisse un répertoire vide `18/docker` à la racine de l'ancien cluster : 17
 redémarre dessus sans le voir.
+
+## Importer une instance Open WebUI existante
+
+Ce qui passe d'une ancienne instance à celle du stack : sa base (comptes, conversations, fichiers, bases de
+connaissances, réglages), et les fichiers envoyés, sous `uploads/` de son répertoire de données. Ce qui ne passe
+**pas** : ses vecteurs. Faits par l'embedding local d'Open WebUI, rangés par défaut dans son répertoire de données, ils
+n'ont ni la dimension ni l'espace de `gemini-embedding-001-gemini`, et Qdrant part vide : chaque fichier est
+**réindexé** à la fin, ce qui refait son extraction (par Docling s'il est déployé) et ses vecteurs.
+
+> [!IMPORTANT]
+> **Les réglages globaux de l'ancienne instance sont effacés** (étape 4). Open WebUI les range dans la table `config`
+> de sa base, qu'il ne complète depuis les variables du rôle que pour les clés qui lui manquent : importés, l'ancienne
+> connexion directe à Google, l'ancien embedding local, les anciens réglages de recherche web gagneraient sur le
+> branchement du stack à la passerelle, à SearXNG et à Docling. Les comptes, les conversations, les fichiers et les
+> bases de connaissances sont dans d'autres tables et passent tous : on se connecte avec son ancien compte. Ce qui avait
+> été réglé à la main dans l'ancien panneau d'administration est à refaire dans le nouveau.
+
+Ce qu'il faut avant de commencer : le stack déployé une fois avec `Artificial_Intelligence_Open_WebUI_enabled`, sur la
+même machine que l'ancienne instance, la clé Gemini donnée, et l'ancienne base sur le même majeur de PostgreSQL ou un
+plus ancien. Les commandes se lancent sur l'hôte, dans un répertoire où l'export peut être écrit.
+
+```bash
+# Les noms que l'ancien déploiement a choisis : ses conteneurs, le rôle et la base de son PostgreSQL, son volume de données.
+ANCIEN_POSTGRES=<conteneur PostgreSQL de l'ancien Open WebUI>
+ANCIEN_ROLE=<rôle PostgreSQL de l'ancien Open WebUI>
+ANCIENNE_BASE=<base de l'ancien Open WebUI>
+ANCIEN_VOLUME=<volume monté sur /app/backend/data par l'ancien Open WebUI>
+# Ceux du stack, aux défauts du rôle : à changer seulement si l'appel du rôle les change.
+PILE=Artificial_Intelligence
+SUPERUTILISATEUR=postgres
+ROLE_OPEN_WEBUI=open_webui
+BASE_OPEN_WEBUI=open_webui
+POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=postgres)
+NOUVEAU_VOLUME=$(docker volume ls -q --filter name=_Open_WebUI_data)
+echo "postgres : $POSTGRES ; volume : $NOUVEAU_VOLUME"   # un identifiant et un nom, sinon s'arrêter là
+```
+
+**1. Arrêter les deux Open WebUI**, pour que plus rien n'écrive : l'ancien (`docker stop <son conteneur>` sous Compose,
+`docker service scale <son service>=0` sous Swarm) et celui du stack :
+
+```bash
+# Sous Compose
+docker stop "$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)"
+# Sous Swarm
+docker service scale "${PILE}_open_webui=0"
+```
+
+**2. Exporter l'ancienne base**, avec son propre rôle :
+
+```bash
+docker exec "$ANCIEN_POSTGRES" pg_dump -U "$ANCIEN_ROLE" --format=custom --no-owner --no-privileges "$ANCIENNE_BASE" > open_webui.dump
+ls -l open_webui.dump
+```
+
+**3. Repartir d'une base vide**, puis la recréer avec le fichier même du rôle, qui la donne au rôle d'Open WebUI et en
+retire `PUBLIC` :
+
+```bash
+docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE \"$BASE_OPEN_WEBUI\""
+docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP=1 --file=/docker-entrypoint-initdb.d/20_Open_WebUI_database.sql
+```
+
+**4. Restaurer en tant que rôle d'Open WebUI**, qui possède ainsi tout ce qu'il restaure, puis effacer les réglages
+importés :
+
+```bash
+docker exec -i "$POSTGRES" pg_restore -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" --no-owner --no-privileges --exit-on-error < open_webui.dump && echo restauré
+```
+
+Puis **effacer les réglages globaux importés**, avant le premier démarrage d'Open WebUI sur cette base. Ancienne ou
+récente, la table s'appelle `config` : une version d'Open WebUI d'avant ses réglages par clé y tient un seul document,
+que la migration du premier démarrage éclaterait en une ligne par réglage ; une version récente y tient déjà ces lignes.
+Vidée, elle est remplie au démarrage depuis les variables du rôle :
+
+```bash
+docker exec "$POSTGRES" psql -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" -v ON_ERROR_STOP=1 -c 'DELETE FROM config'
+```
+
+> [!NOTE]
+> La procédure suppose des vecteurs qui ne sont pas dans PostgreSQL : ceux d'Open WebUI vont par défaut dans son répertoire
+> de données. Une ancienne instance réglée sur `VECTOR_DB=pgvector` a l'extension `vector` dans son export, que le rôle
+> d'Open WebUI ne peut pas créer, et la restauration s'arrête sur elle : ce cas n'est ni couvert ni essayé ici.
+
+**5. Copier les fichiers envoyés** d'un volume à l'autre, par un conteneur jetable de l'image d'Open WebUI ; le nombre
+affiché est celui des fichiers copiés :
+
+```bash
+docker run --rm -v "$ANCIEN_VOLUME":/ancien:ro -v "$NOUVEAU_VOLUME":/nouveau --entrypoint sh ghcr.io/open-webui/open-webui \
+  -c 'mkdir -p /nouveau/uploads && cp -a /ancien/uploads/. /nouveau/uploads/ && ls /nouveau/uploads | wc -l'
+```
+
+Chaque fichier est enregistré dans la base sous son chemin dans le conteneur, `/app/backend/data/uploads/…`, que le
+volume du stack monte au même endroit : rien n'est à réécrire.
+
+**6. Relancer Open WebUI** (`docker start <son conteneur>` sous Compose, `docker service scale "${PILE}_open_webui=1"`
+sous Swarm) : il migre la base importée jusqu'à sa version, écrit ses réglages depuis les variables du rôle, puis
+devient `healthy`. Vérifier ce qui est passé (le dernier nombre est celui des réglages qu'il vient d'écrire) :
+
+```bash
+docker exec "$POSTGRES" psql -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" -Atc 'SELECT (SELECT count(*) FROM "user") AS comptes, (SELECT count(*) FROM chat) AS conversations, (SELECT count(*) FROM file) AS fichiers, (SELECT count(*) FROM knowledge) AS connaissances, (SELECT count(*) FROM config) AS reglages'
+```
+
+**7. Réindexer chaque fichier**, en administrateur, par l'API d'Open WebUI (`POST /api/v1/retrieval/process/file`). La
+commande demande l'adresse de connexion et le mot de passe d'un administrateur de l'ancienne instance, sans les
+afficher ni les écrire nulle part, et range le résultat dans `reindexation.log`, une ligne par fichier :
+
+```bash
+OPEN_WEBUI=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)
+read -rp "Adresse de connexion d'un administrateur d'Open WebUI : " COURRIEL
+read -rsp "Son mot de passe : " MOT_DE_PASSE; echo
+{ printf '%s\n%s\n' "$COURRIEL" "$MOT_DE_PASSE"
+  docker exec "$POSTGRES" psql -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" -Atc 'SELECT id FROM file ORDER BY created_at'
+} | docker exec -i "$OPEN_WEBUI" python3 -c '
+import json, sys, urllib.error, urllib.request
+email, password, *files = sys.stdin.read().splitlines()
+def call(path, body, token=None):
+    headers = {"Content-Type": "application/json"} | ({"Authorization": "Bearer " + token} if token else {})
+    request = urllib.request.Request("http://127.0.0.1:8080" + path, data=json.dumps(body).encode(), headers=headers)
+    with urllib.request.urlopen(request, timeout=3600) as response:
+        return json.load(response)
+token = call("/api/v1/auths/signin", {"email": email, "password": password})["token"]
+for file_id in filter(None, files):
+    try:
+        call("/api/v1/retrieval/process/file", {"file_id": file_id}, token)
+        print("200", file_id, flush=True)
+    except urllib.error.HTTPError as error:
+        print(error.code, file_id, error.read().decode()[:300], flush=True)
+' > reindexation.log
+echo "Fichiers réindexés : $(grep -c '^200 ' reindexation.log)"; grep -v '^200 ' reindexation.log
+```
+
+Un fichier en échec y figure avec la réponse d'Open WebUI : une image ou un son sans texte à extraire, le plus
+souvent, ou un quota de l'embedding atteint, auquel cas relancer la même commande plus tard réindexe tout de
+nouveau sans rien dupliquer. Une **base de connaissances** se réindexe à part, depuis le panneau d'administration
+(*Réglages*, *Documents*, réindexer les bases de connaissances).
+
+**8. Garder l'ancienne instance arrêtée** le temps de vérifier, dans le navigateur, une ancienne conversation et une
+question posée sur un de ses fichiers. La supprimer, son volume et sa base compris, est une décision à part, qui ne
+se défait pas.
 
 ## Un point qui attend la bascule Swarm, et un qui ne l'attend plus
 

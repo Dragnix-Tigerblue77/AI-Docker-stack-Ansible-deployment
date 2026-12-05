@@ -15,7 +15,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </p>
 
 <p align="center">
-  <a href="docs/SERVICES.md">Services</a> · <a href="docs/VARIABLES.md">Variables</a> · <a href="docs/GATEWAY.md">Gateway</a> · <a href="docs/ROUTING.md">Routing</a> · <a href="docs/PROVIDERS.md">Providers</a> · <a href="docs/CATALOG.md">Catalogue</a> · <a href="docs/DRIFT.md">Model watch</a> · <a href="docs/LIBRECHAT.md">LibreChat</a> · <a href="docs/CLAUDE_CODE.md">Claude Code</a> · <a href="docs/OPERATIONS.md">Operations</a> · <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="docs/SERVICES.md">Services</a> · <a href="docs/VARIABLES.md">Variables</a> · <a href="docs/GATEWAY.md">Gateway</a> · <a href="docs/ROUTING.md">Routing</a> · <a href="docs/PROVIDERS.md">Providers</a> · <a href="docs/CATALOG.md">Catalogue</a> · <a href="docs/DRIFT.md">Model watch</a> · <a href="docs/LIBRECHAT.md">LibreChat</a> · <a href="docs/OPEN_WEBUI.md">Open WebUI</a> · <a href="docs/CLAUDE_CODE.md">Claude Code</a> · <a href="docs/OPERATIONS.md">Operations</a> · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 > [!NOTE]
@@ -68,6 +68,7 @@ No domain, no reverse proxy and no vault: the playbook runs against `localhost`,
 | `qdrant` | The vector engine | [Services](docs/SERVICES.md#qdrant----déployé-pas-encore-rempli) |
 | `librechat`, `librechat_mongodb` | The chat interface and its database | [LibreChat](docs/LIBRECHAT.md) |
 | `claude_code` | The Claude Code agent, optional | [Claude Code](docs/CLAUDE_CODE.md) |
+| `open_webui`, `searxng`, `searxng_valkey`, `docling` | A second chat interface that reads documents and searches the web, with its web search and its document extraction; off by default | [Open WebUI](docs/OPEN_WEBUI.md) |
 
 What the stack offers for free, added up provider by provider, is in the [free capacity of the catalogue](docs/CATALOG.md#capacité-gratuite). Dependencies, networks and published ports are in [docs/SERVICES.md](docs/SERVICES.md).
 

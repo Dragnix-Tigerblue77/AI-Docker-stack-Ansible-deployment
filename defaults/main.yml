@@ -638,6 +638,12 @@ Artificial_Intelligence_MongoDB_LibreChat_memory_limit: false
 # Artificial_Intelligence_LibreChat_JWT_secret:
 # Artificial_Intelligence_LibreChat_JWT_refresh_secret:
 
+# Also without a default and generated when not given: the VALUE of the gateway key that LibreChat's own speech
+# service holds (see "Artificial_Intelligence_LibreChat_voice_key_models" below), which the role registers in LiteLLM as
+# it does the agent's, so it starts with "sk-", holds at least 16 characters and differs from every other key of the
+# stack.
+# Artificial_Intelligence_LibreChat_voice_key:
+
 # Closed, not the image's own default: the port below is published on the LAN, and open registration
 # there would hand anyone on the network a seat on both accounts' quotas. The role's own
 # accounts are created with "docker exec ... npm run create-user", which works with registration
@@ -722,6 +728,200 @@ Artificial_Intelligence_LibreChat_gateway_key_models:
   - "Auto-Image"
   - "Images"
 
+# What the one key of LibreChat's speech may call: the routers of transcription and of speech, and the access groups of
+# their members. LibreChat reads this key from its server configuration, with no way for an account to bring its own, so
+# one key serves every account and the gateway cannot tell their uses of speech apart; the chat endpoint keeps a key per
+# account for that reason, and this one is limited to speech so that sharing it gives away nothing else. The groups are
+# named with the routers because LiteLLM checks the key before each fallback: a key that held a router alone would have
+# every member past its head skipped. The role brings the key to this list at every run.
+Artificial_Intelligence_LibreChat_voice_key_models:
+  - "Auto-STT"
+  - "STT"
+  - "Auto-TTS"
+  - "TTS"
+
 # NOT a setting: where the role's "uri" tasks reach LibreChat's own API, on the node that runs them, to give an
 # account its gateway key. Derived from the port LibreChat is published on, so that one place names it.
 Artificial_Intelligence_LibreChat_API_URL: "http://localhost:{{ Artificial_Intelligence_LibreChat_port_to_expose }}"
+
+# --------------------------------------------------------------------------------------------------
+# Open WebUI -- a second chat interface, with documents and web search, on the same gateway
+# --------------------------------------------------------------------------------------------------
+
+# Off by default, and so are SearXNG and Docling below. Each needs what a caller has to decide or provide -- a
+# name its reverse proxy serves, secrets, several gigabytes of images -- and LibreChat is already the stack's
+# chat interface: on by default, the next run of every caller would stop on variables it never heard of. Off, the
+# rendered file is the one the stack had without them. "true" deploys the service, its database and the
+# registration of its gateway key.
+#
+# ! What this role gives Open WebUI only SEEDS its settings: every start writes into the "config" table of its database
+# each setting the table lacks, from these variables, and the table wins from then on, the admin panel's changes and an
+# imported database's rows included. So changing later the key, the embedding model, the reranker, the switch of Docling
+# or SearXNG, or the published name reaches a running instance only through the admin panel, or once its row is deleted
+# ("DELETE FROM config WHERE key = '...'" in its database, then a restart, which writes it again from the variable).
+# docs/OPEN_WEBUI.md lists the keys each variable sets.
+Artificial_Intelligence_Open_WebUI_enabled: false
+
+# Needed while it is enabled, and without a default, all three: a default secret is a published one. One the caller
+# does not give is generated once and kept with the stack's other generated secrets (see "vars/main.yml").
+# "secret_key" signs its sessions ("WEBUI_SECRET_KEY"): changing it signs every account out. "virtual_key" is the
+# VALUE of its gateway key, which the role registers in LiteLLM itself, as it does the Claude Code agent's: it
+# starts with "sk-", holds at least 16 characters and no ";" (Open WebUI splits its keys on that character), and
+# differs from the master key and from the agent's. "PostgreSQL_password" is its database role's.
+# Artificial_Intelligence_Open_WebUI_secret_key:
+# Artificial_Intelligence_Open_WebUI_virtual_key:
+# Artificial_Intelligence_Open_WebUI_PostgreSQL_password:
+
+# OPTIONAL: the name the caller's reverse proxy serves it on, over HTTPS, which Open WebUI builds its links on and
+# answers a browser from. "false" leaves both to Open WebUI, which takes the address it is opened on.
+Artificial_Intelligence_Open_WebUI_FQDN: false
+
+# Where it is reached: over the published network at the top of this file when the caller sets one, its reverse
+# proxy routing on the labels below; otherwise on this port of the host, as LibreChat is, which is the quickstart's
+# case. 3000 is the port Open WebUI's own documentation publishes it on.
+Artificial_Intelligence_Open_WebUI_port_to_expose: 3000
+
+# The labels the caller's reverse proxy routes on, a mapping of name to value, written on Open WebUI's containers
+# and on its Swarm service. Empty by default, which writes none: a reverse proxy configured elsewhere needs none.
+Artificial_Intelligence_Open_WebUI_reverse_proxy_labels: {}
+
+# Its role and database in the stack's PostgreSQL: LOGIN and owner of that database, nothing else, as LiteLLM's.
+# The database name is held to the same characters as LiteLLM's, since it is written into a connection string.
+# Read when the role or the database is CREATED only: renaming one afterwards leaves the old one in place.
+Artificial_Intelligence_Open_WebUI_PostgreSQL_user: "open_webui"
+Artificial_Intelligence_Open_WebUI_PostgreSQL_database: "open_webui"
+
+# Its data directory, "/app/backend/data": the uploaded files, under the path its database records for each.
+Artificial_Intelligence_Open_WebUI_data_Docker_volume_name: "Open_WebUI_data"
+
+# Unlimited by default (for example "2g").
+Artificial_Intelligence_Open_WebUI_memory_limit: false
+
+# What its gateway key may call for a conversation, the same list as a LibreChat account's and for the same
+# reasons (see "Artificial_Intelligence_LibreChat_gateway_key_models" above): the "LLM" group and the routers a
+# chat offers. The two models below are added to the key whatever this says. The role brings the key to this list
+# at every run. "check_compose_template.py" holds the names to the template's groups and routers.
+Artificial_Intelligence_Open_WebUI_gateway_key_models:
+  - "LLM"
+  - "Auto-Pro"
+  - "Auto-Flash"
+  - "Auto-Flash-Lite"
+  - "Auto-Code"
+  - "Auto-Paid"
+
+# The embedding model of its documents, an entry of "LiteLLM_config.yaml.j2" called by its own name, since the
+# vectors of two models cannot be compared: a fallback would change the space of a collection already filled.
+# "gemini-embedding-001-gemini" because it is free with no end date announced before 2028, and Gemini is in the
+# "Private-Data" group, which the documents people upload call for. Needs the Gemini key, which the role checks
+# while this is the default. Changing it later means indexing every document again.
+Artificial_Intelligence_Open_WebUI_embedding_model: "gemini-embedding-001-gemini"
+
+# The rerank entry of "LiteLLM_config.yaml.j2" that orders the pieces of a document a search found, through the
+# gateway's "/v1/rerank"; giving one also turns hybrid search on, the only search Open WebUI reranks. Called by its own
+# name and not through "Auto-Rerank", whose members include Voyage AI's, which is in "Public-Data-Only": the pieces are
+# parts of the documents people upload, which are private until shown otherwise. "bge-reranker-v2-m3-axforge" is the one
+# "Private-Data" entry LiteLLM's rerank route can call, and needs the AxForge key, which the role checks while this is
+# the default; no page read says that AxForge's free allowance covers reranking. Of the others, Voyage AI's two are
+# "Public-Data-Only", and LiteLLM refuses OpenRouter's free "nemotron-3-5-rerank-8b-free" ("Unsupported provider:
+# openrouter"). "false" reranks nothing, so that Open WebUI needs no provider but its embedding's.
+# "check_compose_template.py" holds a given default to a "rerank" entry in "Private-Data".
+Artificial_Intelligence_Open_WebUI_reranking_model: "bge-reranker-v2-m3-axforge"
+
+# The image router that "Auto-Image"'s members serve, which Open WebUI's image generation calls under its own key, and
+# the size it asks for. A router and not an entry: images are made from a prompt a person types, and the router
+# is the gateway's one name for every image model it can call, "Images" being the access group of its members, which the
+# key holds with it (LiteLLM checks the key before each fallback). Its members are in both data groups, which a
+# prompt, unlike a document, can take. "false" leaves image generation off. The size is the stock "512x512" of Open
+# WebUI raised to what current image models make natively; no member was tried with this size.
+Artificial_Intelligence_Open_WebUI_image_model: "Auto-Image"
+Artificial_Intelligence_Open_WebUI_image_size: "1024x1024"
+
+# The router that edits an image from an instruction, which Open WebUI's image editing calls under the same key: "Auto-Image-Edit",
+# whose members take a source image and a prompt and no mask, in the "Image-Edit" access group the key holds with it (LiteLLM checks
+# the key before each fallback). A router and not an entry, for the reason of the image model above: a prompt and a picture
+# to edit are not documents, so the router's members in "Public-Data-Only" are fine. Only Vercel's free tier serves it, so the
+# router exists exactly when "Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key" is given, which the role checks while
+# this is the default. "false" leaves image editing off. Open WebUI keeps this setting as it does the others, so an instance that
+# has already started keeps its own (see "Artificial_Intelligence_Open_WebUI_enabled").
+Artificial_Intelligence_Open_WebUI_image_edit_model: "Auto-Image-Edit"
+
+# What Open WebUI transcribes a recording with, the "audio_transcription" entry its dictation and its audio files call,
+# through "/v1/audio/transcriptions". By name and not "Auto-STT", whose members include Groq's, in "Public-Data-Only":
+# a recording is what people say, and Open WebUI is where they talk about their documents. "gemini-3-5-transcribe" is the
+# one keyed "Private-Data" entry of that kind, free, and its entry caps the requests a day: past that it answers an error
+# until the next day. Needs the Gemini key, which the role checks while this is the default. "false" leaves transcription
+# to the browser. "check_compose_template.py" holds a given default to an "audio_transcription" entry in "Private-Data".
+Artificial_Intelligence_Open_WebUI_transcription_model: "gemini-3-5-transcribe"
+
+# What Open WebUI reads an answer aloud with, the "audio_speech" model it calls through "/v1/audio/speech", and the voice.
+# The router and not an entry: "Auto-TTS" holds the Gemini speech models and nothing else, all in "Private-Data" (the
+# check holds the router to that, and a member added in another group fails it), and their free request limits are low
+# enough that one model alone would soon refuse; "TTS", the access group of the router's members, is on the key with it.
+# The voice is an OpenAI name, "alloy" for one, which LiteLLM maps to a Gemini voice ("Kore"; read in its source, not
+# tried), and any name of Gemini's own voices works as given. Open WebUI turns the WAV or PCM the gateway answers into
+# the MP3 it plays. "false" leaves speech to the browser.
+Artificial_Intelligence_Open_WebUI_speech_model: "Auto-TTS"
+Artificial_Intelligence_Open_WebUI_speech_voice: "alloy"
+
+# --------------------------------------------------------------------------------------------------
+# SearXNG and its Valkey -- the web search of Open WebUI and LibreChat
+# --------------------------------------------------------------------------------------------------
+
+# Off by default; see "Artificial_Intelligence_Open_WebUI_enabled" for why. On, Open WebUI searches through it
+# when it is deployed too, and LibreChat finds it as its search provider.
+Artificial_Intelligence_SearXNG_enabled: false
+
+# Needed while it is enabled, and without a default: "SEARXNG_SECRET", the key SearXNG signs what it hands a browser
+# with. Generated once when the caller gives none, as Open WebUI's secrets are.
+# Artificial_Intelligence_SearXNG_secret_key:
+
+# OPTIONAL: the name the caller's reverse proxy serves SearXNG on, over HTTPS, for a person to search with it.
+# "false", the default, publishes nothing: only Open WebUI and LibreChat reach it. Given, it needs the published
+# network at the top of this file, and SearXNG's limiter, which counts what each address asks and needs Valkey,
+# then guards it; the stack's own clients and the private networks pass it untouched (see
+# "files/searxng/limiter.toml").
+Artificial_Intelligence_SearXNG_FQDN: false
+
+# The labels of its reverse proxy, as Open WebUI's; written only when the name above is given.
+Artificial_Intelligence_SearXNG_reverse_proxy_labels: {}
+
+# Its cache directory, which the image declares a volume.
+Artificial_Intelligence_SearXNG_cache_Docker_volume_name: "SearXNG_cache"
+
+# Unlimited by default (for example "512m" and "128m").
+Artificial_Intelligence_SearXNG_memory_limit: false
+Artificial_Intelligence_SearXNG_Valkey_memory_limit: false
+
+# Its two configuration files, copied from "files/searxng/" since nothing in them varies -- the secret, Valkey's
+# address and the published name reach it as environment variables -- and mounted as Docker configs named after
+# their content, as the gateway's are (see "Artificial_Intelligence_LiteLLM_config_Docker_name"). The checksums
+# are NOT settings.
+Artificial_Intelligence_SearXNG_settings_file_name: "SearXNG_settings.yml"
+Artificial_Intelligence_SearXNG_settings_file_destination_path: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}{{ Artificial_Intelligence_SearXNG_settings_file_name }}"
+Artificial_Intelligence_SearXNG_settings_checksum: false
+Artificial_Intelligence_SearXNG_settings_Docker_name: "SearXNG_settings{{ ('-' ~ Artificial_Intelligence_SearXNG_settings_checksum[:8]) if Artificial_Intelligence_SearXNG_settings_checksum is string else '' }}"
+Artificial_Intelligence_SearXNG_limiter_file_name: "SearXNG_limiter.toml"
+Artificial_Intelligence_SearXNG_limiter_file_destination_path: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}{{ Artificial_Intelligence_SearXNG_limiter_file_name }}"
+Artificial_Intelligence_SearXNG_limiter_checksum: false
+Artificial_Intelligence_SearXNG_limiter_Docker_name: "SearXNG_limiter{{ ('-' ~ Artificial_Intelligence_SearXNG_limiter_checksum[:8]) if Artificial_Intelligence_SearXNG_limiter_checksum is string else '' }}"
+
+# The two networks SearXNG is on, instead of the internal one: the first with its clients, Open WebUI and
+# LibreChat, the second with its Valkey alone, so that a client of SearXNG never reaches Valkey. Written without
+# the stack's prefix, which Compose and Swarm add, as for the volumes.
+Artificial_Intelligence_web_search_Docker_network_name: "Web_search"
+Artificial_Intelligence_SearXNG_Valkey_Docker_network_name: "SearXNG_Valkey"
+
+# --------------------------------------------------------------------------------------------------
+# Docling -- the text, layout and tables of the documents given to Open WebUI
+# --------------------------------------------------------------------------------------------------
+
+# Off by default; see "Artificial_Intelligence_Open_WebUI_enabled" for why. Its CPU image weighs about eight
+# gigabytes, and Open WebUI is its only client: deployed alone, nothing reaches it. Open WebUI without it
+# extracts text with its own default loaders.
+Artificial_Intelligence_Docling_enabled: false
+
+# Unlimited by default. It loads its layout, table and OCR models in memory, once per worker (for example "6g").
+Artificial_Intelligence_Docling_memory_limit: false
+
+# The network Docling shares with Open WebUI and nothing else.
+Artificial_Intelligence_document_extraction_Docker_network_name: "Document_extraction"

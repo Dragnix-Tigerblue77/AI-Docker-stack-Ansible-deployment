@@ -213,6 +213,12 @@ ALLOWED_ADDRESSES = {
     "255.255.255.255": "broadcast",
     "::1": "IPv6 loopback",
     "127.0.0.11": "the embedded DNS server of Docker, at the same address in every container on a user-defined network, which the OVHcloud relay's nginx configuration names as its resolver",
+    # The private ranges of RFC 1918 and RFC 4193, written as their first address: each names every private network
+    # at once and no machine, which is what SearXNG's limiter is told to trust and let pass.
+    "10.0.0.0": "the private range 10.0.0.0/8, which SearXNG's limiter lets pass",
+    "172.16.0.0": "the private range 172.16.0.0/12, which SearXNG's limiter lets pass",
+    "192.168.0.0": "the private range 192.168.0.0/16, which SearXNG's limiter lets pass",
+    "fd00::": "the unique local range fd00::/8, which SearXNG's limiter lets pass",
 }
 
 # Deliberately short: see the docstring. Every file extension used in this repository is kept out of
@@ -428,6 +434,8 @@ SELFTEST_CASES = (
     ("  boucle: 127.0.0.1", 0, "the loopback stays allowed"),
     ("  resolveur: 127.0.0.11", 0, "Docker's embedded DNS server stays allowed"),
     ("  resolveur: 127.0.0.12", 1, "another address of the loopback block is not allowed with it"),
+    ("  pass_ip = ['10.0.0.0/8', 'fd00::/8']", 0, "a private range, written as its first address, names no machine"),
+    ("  pass_ip = ['10.0.0.1/8']", 1, "an address inside a private range is a machine's"),
     ("  hote: 2001:0db8:85a3:0000:0000:8a2e:0370:7334", 1, "a full IPv6 is refused"),
     ("  abrege: fe80::1ff:fe23:4567", 1, "an abbreviated IPv6 is refused"),
     ("  heure: 20:25:30", 0, "a time of day is not an IPv6"),

@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Les variables du rôle et le déploiement
 
-[README](../README.md) · [Services](SERVICES.md) · **Variables** · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
+[README](../README.md) · [Services](SERVICES.md) · **Variables** · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
 > Chaque variable du rôle, son défaut et ce qu'elle règle, puis ce que doit faire le rôle de déploiement d'un appelant qui ne se sert pas du déployeur intégré.
@@ -29,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 > construit jamais ici : aucun service ne porte de clé `build:`, et `check_compose_template.py` en refuse une.
 
 Le stack porte déjà plusieurs services -- la passerelle et sa base, Redis, OmniRoute, le relais OVHcloud, Qdrant, LibreChat
-et sa base, l'agent Claude Code -- chacun arrivé par sa propre
+et sa base, l'agent Claude Code, et, quand l'appelant les allume, Open WebUI, SearXNG et son Valkey, Docling -- chacun arrivé par sa propre
 issue de service, avec son bloc et ses variables. Ce que ce rôle apporte reste la forme plutôt que le
 contenu : un rôle qui ne présuppose ni machine, ni domaine, ni compte, ni orchestrateur, et un template
 dont les conventions sont écrites à l'endroit où on les oublie.
@@ -202,6 +202,73 @@ Et celles de LibreChat et de sa base :
 | `Artificial_Intelligence_LibreChat_memory_limit` · `Artificial_Intelligence_MongoDB_LibreChat_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`1g`) limite le service à cette taille, `false` n'en pose aucune. / `512m` en exemple. |
 | `Artificial_Intelligence_LibreChat_users` | aucun (`[]`) | **Obligatoire.** Liste de comptes LibreChat à créer, un dictionnaire par compte : `email`, `name`, `username`, `password` (chaînes non vides) et `admin` (booléen, `false` si absent) ; `admin: true` promeut le compte `ADMIN`. `gateway_key: true` (booléen, `false` si absent) donne au compte une clé de la passerelle à lui, faite et rangée par le rôle : voir « Une clé de la passerelle par compte LibreChat ». Voir plus bas. |
 | `Artificial_Intelligence_LibreChat_gateway_key_models` | `[LLM, Auto-Pro, Auto-Flash, Auto-Flash-Lite, Auto-Code, Auto-Paid, Auto-Image, Images]` | Ce que la clé de la passerelle d'un compte LibreChat peut appeler, et donc ce que LibreChat liste pour ce compte : LiteLLM répond à `/v1/models` par la liste de la clé, un groupe d'accès étant remplacé par ses membres. `LLM` est le groupe des modèles de texte (ni transcription, ni voix, ni vecteurs), et un routeur n'étant dans aucun groupe, ceux qu'un chat doit proposer sont nommés ; `Auto-Claude-Code` est laissé à l'agent, et `Fiction` comme `Auto-Fiction` (les modèles de jeu de rôle d'Aion Labs) n'y sont pas : pour qu'un compte les atteigne, ajouter `Fiction` ou `Auto-Fiction` à cette liste, qui vaut pour la clé de chaque compte LibreChat. `Auto-Paid` y est, ses modèles étant dans `LLM` : chaque compte LibreChat dépense le crédit Anthropic de la passerelle, routeur ou modèle nommé ; le retirer de la liste ne retire pas les modèles, qui restent dans `LLM`. `Auto`, entrée du groupe `LLM`, est listée avec lui sans être nommée. Une liste non vide de chaînes non vides ; `check_compose_template.py` tient le défaut aux groupes et aux routeurs du template. Le rôle l'applique à **chaque** passage, à la clé qu'un compte a déjà comme à une nouvelle : changer la liste atteint donc une clé déployée sans la supprimer. `Auto-Image` et `Images`, le routeur de la génération d'images et le groupe de ses membres, sont nommés pour l'outil d'image de LibreChat, qui appelle le routeur avec la clé du compte : une clé qui ne tiendrait que le routeur se verrait refuser chaque repli après la tête, LiteLLM vérifiant la clé avant chacun. Le prix en est que la liste des modèles de LibreChat montre aussi les modèles d'image. |
+| `Artificial_Intelligence_LibreChat_voice_key` | aucun | **Obligatoire, générée si elle n'est pas donnée** (`sk-` suivi de lettres et de chiffres). La **valeur** de la clé de la passerelle que la voix de LibreChat tient : LibreChat la lit dans sa configuration de serveur (`speech:` de `librechat.yaml`, par `GATEWAY_SPEECH_API_KEY`) et n'a pas de moyen d'en laisser chaque compte apporter une, donc **une seule clé sert tous les comptes** et la passerelle ne distingue pas leurs usages de la voix. Le rôle l'enregistre dans LiteLLM sous l'alias `librechat_voice`, la remet à la liste ci-dessous à chaque passage, et exige qu'elle diffère de la clé maîtresse et de celles de l'agent et d'Open WebUI. |
+| `Artificial_Intelligence_LibreChat_voice_key_models` | `[Auto-STT, STT, Auto-TTS, TTS]` | Ce que cette clé peut appeler : les routeurs de la transcription et de la synthèse vocale, et les groupes de leurs membres. Les groupes sont nommés avec les routeurs parce que LiteLLM vérifie la clé avant chaque repli : une clé qui ne tiendrait que le routeur verrait chaque membre après sa tête refusé. C'est ce qui rend le partage de la clé sans autre conséquence : elle n'atteint rien d'autre que la voix. `check_compose_template.py` tient le défaut à ces quatre noms. |
+
+</details>
+
+Et celles d'Open WebUI, de SearXNG et de Docling -- **éteints par défaut** tous les trois, pour les raisons que donne
+[« Open WebUI »](OPEN_WEBUI.md#ce-que-le-rôle-déploie) ; éteints, le fichier rendu est celui que le stack avait sans eux :
+
+<details>
+<summary><strong>Open WebUI</strong> : 13 variables</summary>
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `Artificial_Intelligence_Open_WebUI_enabled` | `false` | Déploie Open WebUI, crée son rôle et sa base dans PostgreSQL et enregistre sa clé dans LiteLLM. Un booléen. |
+| `Artificial_Intelligence_Open_WebUI_secret_key` | aucun | **Obligatoire si activé, généré s'il n'est pas donné.** `WEBUI_SECRET_KEY`, qui signe les sessions : la changer déconnecte tous les comptes. |
+| `Artificial_Intelligence_Open_WebUI_virtual_key` | aucun | **Obligatoire si activé, générée si elle n'est pas donnée** (`sk-` suivi de lettres et de chiffres). La **valeur** de la clé virtuelle d'Open WebUI, que le rôle enregistre lui-même dans LiteLLM sous l'alias `open_webui`. Commence par `sk-`, au moins 16 caractères, aucun `;` (Open WebUI coupe ses clés sur ce caractère), ni la clé maîtresse ni celle de l'agent. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_password` | aucun | **Obligatoire si activé, généré s'il n'est pas donné.** Le mot de passe de son rôle PostgreSQL, différent de ceux du superutilisateur et de LiteLLM. |
+| `Artificial_Intelligence_Open_WebUI_FQDN` | `false` | **Facultatif.** Le nom que le proxy inverse de l'appelant sert en HTTPS, sur lequel Open WebUI bâtit ses liens et n'accepte que lui comme origine. `false` : Open WebUI prend l'adresse sur laquelle on l'ouvre. |
+| `Artificial_Intelligence_Open_WebUI_port_to_expose` | `3000` | Le port de l'hôte où Open WebUI est publié quand l'appelant ne donne **pas** de réseau publié, comme LibreChat : le cas du quickstart. Avec un réseau publié, son proxy inverse le joint par ce réseau et aucun port n'est publié. |
+| `Artificial_Intelligence_Open_WebUI_reverse_proxy_labels` | `{}` | Les étiquettes du proxy inverse, un dictionnaire nom → valeur, écrites sur les conteneurs et sur le service Swarm. Vide, aucune. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_user` · `Artificial_Intelligence_Open_WebUI_PostgreSQL_database` | `open_webui` · `open_webui` | Son rôle et sa base dans le PostgreSQL du stack, distincts de ceux de LiteLLM et du superutilisateur ; le nom de la base est tenu aux mêmes caractères que celui de LiteLLM. Lus à la **création** seulement. |
+| `Artificial_Intelligence_Open_WebUI_data_Docker_volume_name` | `Open_WebUI_data` | Le volume nommé de `/app/backend/data`, où sont les fichiers envoyés. |
+| `Artificial_Intelligence_Open_WebUI_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`2g`) limite le service à cette taille. |
+| `Artificial_Intelligence_Open_WebUI_gateway_key_models` | `[LLM, Auto-Pro, Auto-Flash, Auto-Flash-Lite, Auto-Code, Auto-Paid]` | Ce que sa clé peut appeler pour une conversation : la liste d'un compte LibreChat, pour les mêmes raisons. Les modèles qu'Open WebUI appelle par son nom pour ses documents, ses enregistrements et ses images, et les routeurs de ses images, de leur retouche et de sa voix avec le groupe de leurs membres (`Images`, `Image-Edit`, `TTS`), s'y ajoutent quoi qu'elle dise : chacun avec le réglage qui le demande. Le rôle remet la clé à cette liste à chaque passage ; `check_compose_template.py` tient le défaut aux groupes et aux routeurs du template. |
+| `Artificial_Intelligence_Open_WebUI_embedding_model` | `gemini-embedding-001-gemini` | L'entrée d'embedding de ses documents, appelée par son nom. Gratuite, en `Private-Data` ; le rôle exige la clé Gemini tant que c'est le défaut. En changer impose de réindexer chaque document, et n'atteint une instance déjà démarrée qu'une fois la ligne `rag.embedding_model` de sa table `config` supprimée (voir la note ci-dessous). |
+| `Artificial_Intelligence_Open_WebUI_reranking_model` | `bge-reranker-v2-m3-axforge` | L'entrée `rerank` qui réordonne ce qu'une recherche a trouvé, et qui allume la recherche hybride, la seule qu'Open WebUI réordonne. Appelée par son nom, en `Private-Data` : ce sont des morceaux de documents, et `Auto-Rerank` mêle les deux groupes. Le rôle exige la clé AxForge tant que c'est le défaut ; aucune page lue ne dit que l'allocation gratuite d'AxForge couvre le reranking. `false` : aucun reranking. `check_compose_template.py` tient un défaut à une entrée `rerank` en `Private-Data` ([détail](OPEN_WEBUI.md#les-embeddings-et-le-reranking)). |
+| `Artificial_Intelligence_Open_WebUI_image_edit_model` | `Auto-Image-Edit` | Le routeur de retouche d'images qu'appelle l'édition d'images d'Open WebUI (`ENABLE_IMAGE_EDIT`, `IMAGE_EDIT_*`, `IMAGES_EDIT_OPENAI_*`) : une image source et une consigne. Un routeur et non une entrée, et une invite avec son image n'est pas un document, donc `Auto-Image-Edit` va chez des fournisseurs en `Public-Data-Only`. Il n'existe que si la clé de Vercel AI Gateway est donnée : le rôle s'arrête sinon, en nommant le correctif, tant que c'est le défaut. `false` : pas de retouche d'images. La clé reçoit `Auto-Image-Edit` et `Image-Edit`. |
+| `Artificial_Intelligence_Open_WebUI_image_model` · `Artificial_Intelligence_Open_WebUI_image_size` | `Auto-Image` · `1024x1024` | Le routeur d'images qu'appelle la génération d'images d'Open WebUI (`ENABLE_IMAGE_GENERATION`, `IMAGES_OPENAI_*`), et la taille demandée. Un routeur et non une entrée : une invite d'image n'est pas un document, et `Auto-Image` tient les deux groupes de données. `false` : pas de génération d'images. La clé reçoit `Auto-Image` et `Images`. |
+| `Artificial_Intelligence_Open_WebUI_transcription_model` | `gemini-3-5-transcribe` | L'entrée `audio_transcription` qui transcrit la dictée et les fichiers audio, par son nom : un enregistrement est ce que les gens disent, et `Auto-STT` mêle les deux groupes (Groq est en `Public-Data-Only`). Gratuite, plafonnée en requêtes par jour par son entrée ; le rôle exige la clé Gemini tant que c'est le défaut. `false` : pas de transcription par la passerelle. |
+| `Artificial_Intelligence_Open_WebUI_speech_model` · `Artificial_Intelligence_Open_WebUI_speech_voice` | `Auto-TTS` · `alloy` | Le modèle `audio_speech` qui lit les réponses à voix haute, et la voix. Le routeur, parce que ses membres sont tous des modèles de Gemini en `Private-Data` (le check le tient, et un membre d'un autre groupe le fait échouer) et que leurs limites gratuites sont basses ; la clé reçoit `Auto-TTS` et `TTS`. `alloy` est un nom d'OpenAI que LiteLLM traduit en voix de Gemini (`Kore`), lu dans son code et non essayé. `false` : pas de synthèse par la passerelle. |
+
+</details>
+
+> [!WARNING]
+> **Une variable du rôle ne fait qu'amorcer un réglage d'Open WebUI.** Le rôle écrit `ENABLE_PERSISTENT_CONFIG=true` :
+> les réglages du panneau d'administration survivent aux redémarrages, rangés dans la table `config` de sa base, une
+> ligne par clé, que chaque démarrage complète depuis les variables pour les clés qui lui manquent, et qui fait foi
+> ensuite. Changer plus tard la clé de la passerelle, le modèle d'embedding, le reranker, le modèle de retouche d'images, l'interrupteur de Docling ou
+> de SearXNG ou le nom publié n'atteint donc une instance en service que par le panneau, ou après avoir supprimé la
+> ligne de sa clé (`DELETE FROM config WHERE key = '…'`, puis un redémarrage, qui la réécrit depuis la variable). Les clés de chaque variable et la commande sont dans
+> [« Une variable du rôle contre un réglage enregistré »](OPEN_WEBUI.md#une-variable-du-rôle-contre-un-réglage-enregistré).
+
+<details>
+<summary><strong>SearXNG et son Valkey</strong> : 9 variables</summary>
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `Artificial_Intelligence_SearXNG_enabled` | `false` | Déploie SearXNG et son Valkey ; Open WebUI cherche alors par lui, et LibreChat le trouve comme fournisseur de recherche. Un booléen. |
+| `Artificial_Intelligence_SearXNG_secret_key` | aucun | **Obligatoire si activé, généré s'il n'est pas donné.** `SEARXNG_SECRET`. |
+| `Artificial_Intelligence_SearXNG_FQDN` | `false` | **Facultatif.** Le nom que le proxy inverse sert en HTTPS, pour qu'une personne cherche avec lui ; il demande le réseau publié. `false` : SearXNG n'est joint que par Open WebUI et LibreChat. |
+| `Artificial_Intelligence_SearXNG_reverse_proxy_labels` | `{}` | Comme celles d'Open WebUI, écrites seulement quand le nom ci-dessus est donné. |
+| `Artificial_Intelligence_SearXNG_cache_Docker_volume_name` | `SearXNG_cache` | Le volume nommé de `/var/cache/searxng`, que l'image déclare. |
+| `Artificial_Intelligence_SearXNG_memory_limit` · `Artificial_Intelligence_SearXNG_Valkey_memory_limit` | `false` | Aucune limite par défaut. |
+| `Artificial_Intelligence_SearXNG_settings_file_name` · `Artificial_Intelligence_SearXNG_limiter_file_name` | `SearXNG_settings.yml` · `SearXNG_limiter.toml` | Les deux fichiers copiés de `files/searxng/` sur le nœud et montés comme configurations Docker nommées d'après leur contenu ; leurs chemins, sommes de contrôle et noms Docker en dérivent. |
+| `Artificial_Intelligence_web_search_Docker_network_name` | `Web_search` | Le réseau de SearXNG et de ses clients, Open WebUI et LibreChat. |
+| `Artificial_Intelligence_SearXNG_Valkey_Docker_network_name` | `SearXNG_Valkey` | Le réseau de SearXNG et de son Valkey, et de rien d'autre. |
+
+</details>
+
+<details>
+<summary><strong>Docling</strong> : 3 variables</summary>
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `Artificial_Intelligence_Docling_enabled` | `false` | Déploie Docling ; Open WebUI lui confie alors l'extraction de ses documents. Son image pèse environ 8 Go, et Open WebUI est son seul client. Un booléen. |
+| `Artificial_Intelligence_Docling_memory_limit` | `false` | Aucune limite par défaut. Il charge ses modèles en mémoire, une fois par processus de travail (`6g` en exemple). |
+| `Artificial_Intelligence_document_extraction_Docker_network_name` | `Document_extraction` | Le réseau de Docling et d'Open WebUI, et de rien d'autre. |
 
 </details>
 
@@ -210,7 +277,7 @@ Et celles de LibreChat et de sa base :
 > ansible-core 2.19 refuse un test de vérité sur autre chose qu'un booléen, donc « renseigné » s'écrit
 > `is string`.
 
-Les secrets qui doivent différer entre eux (le mot de passe du superutilisateur et celui du rôle de LiteLLM, la clé de sel et la clé maîtresse, la clé virtuelle de l'agent et la clé maîtresse) sont comparés après que chacun a été reconnu comme fourni, et **pas avec `--check`** : un appelant dont la récupération des secrets ne peut pas lire le vault pendant un essai à blanc met un même substitut à la place de tous, et ces substituts sont alors égaux sans qu'aucun secret ne soit faux. Que chacun soit fourni, lui, est vérifié aussi avec `--check`.
+Les secrets qui doivent différer entre eux (le mot de passe du superutilisateur et celui du rôle de LiteLLM, la clé de sel et la clé maîtresse, la clé virtuelle de l'agent et la clé maîtresse, la clé d'Open WebUI et ces deux clés, le mot de passe d'Open WebUI et ceux de PostgreSQL) sont comparés après que chacun a été reconnu comme fourni, et **pas avec `--check`** : un appelant dont la récupération des secrets ne peut pas lire le vault pendant un essai à blanc met un même substitut à la place de tous, et ces substituts sont alors égaux sans qu'aucun secret ne soit faux. Que chacun soit fourni, lui, est vérifié aussi avec `--check`.
 
 > [!WARNING]
 > Les deux réseaux se renseignent **ensemble ou pas du tout**, et le rôle le refuse autrement : n'en donner qu'un
@@ -221,8 +288,8 @@ Les secrets qui doivent différer entre eux (le mot de passe du superutilisateur
 > Trois ports hôte apparaissent dans ce rôle : le `4000` de LiteLLM, le `20128` d'OmniRoute et
 > le `3080` de LibreChat, chacun sous mot de passe ou compte nominatif -- voir [pourquoi](GATEWAY.md#la-passerelle-et-sa-base)
 > chacun est une exception plutôt qu'une habitude. Les autres services internes se joignent par le réseau
-> du stack, et les rares interfaces web pensées pour passer par un reverse proxy le feront par celui de
-> l'appelant. Le jour où un autre port devra malgré tout être publié, il faudra qu'il esquive la liste
+> du stack, et les interfaces web pensées pour passer par un reverse proxy, Open WebUI et SearXNG, le font par
+> celui de l'appelant. Le jour où un autre port devra malgré tout être publié, il faudra qu'il esquive la liste
 > `kRestrictedPorts` de Chromium -- un port restreint est refusé *dans* le navigateur, avant que la
 > connexion ne le quitte, donc le service reste sain et ses journaux restent vides.
 
@@ -238,7 +305,11 @@ Un secret du stack que l'appelant ne donne pas est généré, une fois, par `ans
 | `..._LiteLLM_UI_password` · `..._OmniRoute_dashboard_password` | 24 caractères : ce sont ceux qu'une personne saisit |
 | `..._LibreChat_creds_key` · `..._LibreChat_creds_IV` | 64 et 32 chiffres hexadécimaux, les 32 et 16 octets que LibreChat lit |
 | `..._LibreChat_JWT_secret` · `..._LibreChat_JWT_refresh_secret` | 64 caractères |
+| `..._LibreChat_voice_key` | `sk-` et 40 caractères : LiteLLM refuse une clé virtuelle qui ne commence pas ainsi |
 | `..._Claude_code_virtual_key` | `sk-` et 40 caractères, **agent activé seulement** : LiteLLM refuse une clé virtuelle qui ne commence pas ainsi |
+| `..._Open_WebUI_virtual_key` | `sk-` et 40 caractères, **Open WebUI activé seulement**, pour la même raison |
+| `..._Open_WebUI_secret_key` · `..._Open_WebUI_PostgreSQL_password` | 64 et 32 caractères, **Open WebUI activé seulement** |
+| `..._SearXNG_secret_key` | 64 caractères, **SearXNG activé seulement** |
 
 * **Une valeur donnée l'emporte, d'où qu'elle vienne** (vault, inventaire, paramètre du rôle) : le rôle ne génère que ce qui n'est pas défini, et ne touche pas à une valeur que l'appelant a laissée vide, que les vérifications du rôle refusent comme avant.
 * **Les clés des fournisseurs n'en font pas partie** : seul l'appelant peut en obtenir une.

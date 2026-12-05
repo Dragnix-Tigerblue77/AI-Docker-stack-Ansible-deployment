@@ -284,6 +284,38 @@
       access groups and routers the gateway key of a LibreChat account may call. A key made with no list could
       call every model of the gateway, which is the opposite of what the list is for.
 
+# What LibreChat's speech key may call, with the same traps as the list above. Its value is checked like the other
+# keys the role registers: LiteLLM refuses a custom key that does not start with "sk-" or is shorter than 16 characters.
+- name: "Check the LibreChat speech key and its models"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_LibreChat_voice_key_models is sequence
+      - Artificial_Intelligence_LibreChat_voice_key_models is not string
+      - Artificial_Intelligence_LibreChat_voice_key_models is not mapping
+      - Artificial_Intelligence_LibreChat_voice_key_models | length > 0
+      - >-
+        Artificial_Intelligence_LibreChat_voice_key_models | select('string') | map('length')
+        | select('gt', 0) | list | length == Artificial_Intelligence_LibreChat_voice_key_models | length
+      - Artificial_Intelligence_LibreChat_voice_key is defined
+      - Artificial_Intelligence_LibreChat_voice_key is string
+      - Artificial_Intelligence_LibreChat_voice_key.startswith('sk-')
+      - Artificial_Intelligence_LibreChat_voice_key | length >= 16
+      - "';' not in Artificial_Intelligence_LibreChat_voice_key"
+      - Artificial_Intelligence_LibreChat_voice_key != Artificial_Intelligence_LiteLLM_master_key
+      - >-
+        not Artificial_Intelligence_Claude_code_enabled
+        or Artificial_Intelligence_LibreChat_voice_key != Artificial_Intelligence_Claude_code_virtual_key
+      - >-
+        not Artificial_Intelligence_Open_WebUI_enabled
+        or Artificial_Intelligence_LibreChat_voice_key != Artificial_Intelligence_Open_WebUI_virtual_key
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_LibreChat_voice_key_models" must be a non-empty list of non-empty strings, since a key
+      made with no list could call every model of the gateway. "Artificial_Intelligence_LibreChat_voice_key" must start
+      with "sk-", hold at least 16 characters and no ";", and differ from the master key, which is never handed to a
+      consumer, and from the keys of the agent and of Open WebUI, which carry other lists: two services holding one
+      value would have the role bring that one key to each list in turn.
+
 # Not any string: the role hands this exact value to LiteLLM as a custom key, which LiteLLM refuses
 # unless it starts with "sk-" and holds at least 16 characters (read in its source, "key_management_
 # endpoints.py"), and the failure would otherwise surface from a task whose output is hidden. It is
@@ -407,6 +439,180 @@
   loop_control:
     label: "{{ item.username | default('?') if item is mapping else '?' }}"
 
+# A string such as "false" is true to the template's tests, and would deploy a service nobody asked for.
+- name: "Check the switches of Open WebUI, SearXNG and Docling are booleans"
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.vars', item) is boolean
+    quiet: true
+    fail_msg: >-
+      "{{ item }}" must be true or false, not a string: the compose template reads a string as true.
+  loop:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_SearXNG_enabled
+    - Artificial_Intelligence_Docling_enabled
+
+- name: "Check the Open WebUI parameters are provided"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_Open_WebUI_secret_key is defined
+      - Artificial_Intelligence_Open_WebUI_secret_key is string
+      - Artificial_Intelligence_Open_WebUI_secret_key | length > 0
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_password is defined
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_password is string
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_password | length > 0
+      - Artificial_Intelligence_Open_WebUI_virtual_key is defined
+      - Artificial_Intelligence_Open_WebUI_virtual_key is string
+      - Artificial_Intelligence_Open_WebUI_virtual_key.startswith('sk-')
+      - Artificial_Intelligence_Open_WebUI_virtual_key | length >= 16
+      - "';' not in Artificial_Intelligence_Open_WebUI_virtual_key"
+      - >-
+        Artificial_Intelligence_Open_WebUI_FQDN is sameas false
+        or (Artificial_Intelligence_Open_WebUI_FQDN is string and Artificial_Intelligence_Open_WebUI_FQDN | length > 0)
+      - Artificial_Intelligence_Open_WebUI_reverse_proxy_labels is mapping
+    quiet: true
+    fail_msg: >-
+      Open WebUI is switched on, and "Artificial_Intelligence_Open_WebUI_secret_key",
+      "Artificial_Intelligence_Open_WebUI_PostgreSQL_password" and "Artificial_Intelligence_Open_WebUI_virtual_key"
+      must be non-empty strings when given (the role generates the ones that are not), the last one starting with
+      "sk-", holding at least 16 characters and no ";" (Open WebUI splits its keys on it);
+      "Artificial_Intelligence_Open_WebUI_FQDN" is false or the non-empty name the caller's reverse proxy serves it
+      on; and its labels are a mapping, empty for a reverse proxy that reads none.
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
+- name: "Check the models Open WebUI calls"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_Open_WebUI_gateway_key_models is sequence
+      - Artificial_Intelligence_Open_WebUI_gateway_key_models is not string
+      - Artificial_Intelligence_Open_WebUI_gateway_key_models is not mapping
+      - Artificial_Intelligence_Open_WebUI_gateway_key_models | length > 0
+      - >-
+        Artificial_Intelligence_Open_WebUI_gateway_key_models | select('string') | map('length')
+        | select('gt', 0) | list | length == Artificial_Intelligence_Open_WebUI_gateway_key_models | length
+      - Artificial_Intelligence_Open_WebUI_embedding_model is string
+      - Artificial_Intelligence_Open_WebUI_embedding_model | length > 0
+      - >-
+        Artificial_Intelligence_Open_WebUI_reranking_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_reranking_model is string and Artificial_Intelligence_Open_WebUI_reranking_model | length > 0)
+      - >-
+        Artificial_Intelligence_Open_WebUI_image_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_image_model is string and Artificial_Intelligence_Open_WebUI_image_model | length > 0)
+      - >-
+        Artificial_Intelligence_Open_WebUI_transcription_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_transcription_model is string and Artificial_Intelligence_Open_WebUI_transcription_model | length > 0)
+      - >-
+        Artificial_Intelligence_Open_WebUI_speech_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_speech_model is string and Artificial_Intelligence_Open_WebUI_speech_model | length > 0)
+      - >-
+        Artificial_Intelligence_Open_WebUI_image_edit_model is sameas false
+        or (Artificial_Intelligence_Open_WebUI_image_edit_model is string and Artificial_Intelligence_Open_WebUI_image_edit_model | length > 0)
+      - Artificial_Intelligence_Open_WebUI_image_size is string
+      - Artificial_Intelligence_Open_WebUI_image_size is match('^[1-9][0-9]*x[1-9][0-9]*$')
+      - Artificial_Intelligence_Open_WebUI_speech_voice is string
+      - Artificial_Intelligence_Open_WebUI_speech_voice | length > 0
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_Open_WebUI_gateway_key_models" must be a non-empty list of non-empty strings, since a
+      key made with no list could call every model of the gateway; "Artificial_Intelligence_Open_WebUI_embedding_model"
+      a non-empty string; "Artificial_Intelligence_Open_WebUI_reranking_model", "..._image_model",
+      "..._image_edit_model", "..._transcription_model" and "..._speech_model" false, which wires nothing, or a non-empty string;
+      "Artificial_Intelligence_Open_WebUI_image_size" a width and a height such as "1024x1024"; and
+      "Artificial_Intelligence_Open_WebUI_speech_voice" a non-empty string.
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
+# The default embedding, transcription and speech models are Gemini's, and the router of speech exists only where
+# there is a Gemini key to serve it: without the key each is absent from the gateway, and the failure would come
+# when someone uploads a document or presses the microphone, with nothing said before.
+- name: "Check Open WebUI's default Gemini models have the key that serves them"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_LiteLLM_Gemini_API_key | length > 0
+    quiet: true
+    fail_msg: >-
+      Open WebUI embeds its documents with "gemini-embedding-001-gemini", transcribes with "gemini-3-5-transcribe" and
+      reads aloud through "Auto-TTS", which the gateway serves only with "Artificial_Intelligence_LiteLLM_Gemini_API_key".
+      Give it, or point "Artificial_Intelligence_Open_WebUI_embedding_model" at an embedding entry of a key you give
+      and set "Artificial_Intelligence_Open_WebUI_transcription_model" and "Artificial_Intelligence_Open_WebUI_speech_model"
+      to another entry or to false.
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - >-
+      Artificial_Intelligence_Open_WebUI_embedding_model == "gemini-embedding-001-gemini"
+      or Artificial_Intelligence_Open_WebUI_transcription_model == "gemini-3-5-transcribe"
+      or Artificial_Intelligence_Open_WebUI_speech_model == "Auto-TTS"
+
+# The default reranker is AxForge's, absent from the gateway without its key. A caller with no AxForge account turns
+# reranking off or names another entry: what is refused here is a search that fails at every question.
+- name: "Check Open WebUI's default reranker has the key that serves it"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0
+    quiet: true
+    fail_msg: >-
+      Open WebUI reranks the pieces of a document with "bge-reranker-v2-m3-axforge", which the gateway serves only with
+      "Artificial_Intelligence_LiteLLM_AxForge_API_key". Give it, or set "Artificial_Intelligence_Open_WebUI_reranking_model"
+      to false, which reranks nothing, or to another "rerank" entry in "Private-Data" of a key you give.
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_reranking_model == "bge-reranker-v2-m3-axforge"
+
+# The default router of image editing is served only by Vercel's free tier: without its key the router is absent from the
+# gateway and every edit would fail with nothing said before. Refused here, as the Gemini and AxForge defaults above are.
+- name: "Check Open WebUI's default image editing router has the key that serves it"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key | length > 0
+    quiet: true
+    fail_msg: >-
+      Open WebUI edits images through "Auto-Image-Edit", which the gateway serves only with
+      "Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key". Give it, or set
+      "Artificial_Intelligence_Open_WebUI_image_edit_model" to false, which leaves image editing off.
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_image_edit_model == "Auto-Image-Edit"
+
+# Open WebUI's role is created by a script that runs as the superuser, beside LiteLLM's: the same name as either
+# would leave Open WebUI logging in as that role, and the same database as LiteLLM's would hand it LiteLLM's tables.
+# The database name is written into Open WebUI's connection string as LiteLLM's is, so it is held to the same
+# characters.
+- name: "Check Open WebUI's database is its own"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_user is string
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_user | length > 0
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_user not in [Artificial_Intelligence_PostgreSQL_user, Artificial_Intelligence_PostgreSQL_superuser]
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_database is string
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_database | length > 0
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_database | regex_replace('[A-Za-z0-9._~$-]', '') | length == 0
+      - Artificial_Intelligence_Open_WebUI_PostgreSQL_database not in [Artificial_Intelligence_PostgreSQL_database, 'postgres', 'template0', 'template1']
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_Open_WebUI_PostgreSQL_user" must differ from LiteLLM's role and from the superuser,
+      and "Artificial_Intelligence_Open_WebUI_PostgreSQL_database" from LiteLLM's database and from PostgreSQL's own,
+      and may hold only ASCII letters, digits, "-", ".", "_", "~" and "$", the characters a connection string carries
+      without encoding them.
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
+- name: "Check the SearXNG parameters are provided"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_SearXNG_secret_key is defined
+      - Artificial_Intelligence_SearXNG_secret_key is string
+      - Artificial_Intelligence_SearXNG_secret_key | length > 0
+      - >-
+        Artificial_Intelligence_SearXNG_FQDN is sameas false
+        or (Artificial_Intelligence_SearXNG_FQDN is string and Artificial_Intelligence_SearXNG_FQDN | length > 0
+        and Artificial_Intelligence_published_Docker_network_name is string)
+      - Artificial_Intelligence_SearXNG_reverse_proxy_labels is mapping
+    quiet: true
+    fail_msg: >-
+      SearXNG is switched on, and "Artificial_Intelligence_SearXNG_secret_key" must be a non-empty string when given
+      (the role generates it when it is not).
+      "Artificial_Intelligence_SearXNG_FQDN" is false, or the non-empty name the caller's reverse proxy publishes it
+      on, which also needs the published network; its labels are a mapping, empty for a reverse proxy that reads none.
+  when: Artificial_Intelligence_SearXNG_enabled
+
 # Secrets that must differ from each other, compared HERE and not in the tasks that check each one is
 # provided, so that every operand has been refused when undefined before it is read. Not in check mode:
 # a caller whose secret retrieval cannot read the vault in a dry run stands one placeholder in for every
@@ -435,6 +641,24 @@
           "Artificial_Intelligence_LiteLLM_salt_key" must differ from
           "Artificial_Intelligence_LiteLLM_master_key" (#164): with the same value, rotating the master
           key makes every credential stored from "/ui" unreadable.
+
+    - name: "Check Open WebUI's secrets differ from the others they could be mistaken for"
+      ansible.builtin.assert:
+        that:
+          - Artificial_Intelligence_Open_WebUI_virtual_key != Artificial_Intelligence_LiteLLM_master_key
+          - >-
+            not Artificial_Intelligence_Claude_code_enabled
+            or Artificial_Intelligence_Open_WebUI_virtual_key != Artificial_Intelligence_Claude_code_virtual_key
+          - >-
+            Artificial_Intelligence_Open_WebUI_PostgreSQL_password
+            not in [Artificial_Intelligence_PostgreSQL_superuser_password, Artificial_Intelligence_PostgreSQL_password]
+        quiet: true
+        fail_msg: >-
+          "Artificial_Intelligence_Open_WebUI_virtual_key" must differ from the master key, which is never handed to a
+          consumer, and from the Claude Code agent's key, which carries another list; and
+          "Artificial_Intelligence_Open_WebUI_PostgreSQL_password" from the superuser's and from LiteLLM's, or Open
+          WebUI's environment would hold another role's login.
+      when: Artificial_Intelligence_Open_WebUI_enabled
 
     - name: "Check the Claude Code agent virtual key differs from the master key"
       ansible.builtin.assert:
@@ -589,6 +813,24 @@
     mode: "0644"
   register: Artificial_Intelligence_OVHcloud_relay_config_deployment
 
+# SearXNG's two files, copied as they are for the same reason, and only while SearXNG is deployed.
+- name: "Deploy the SearXNG configurations"
+  ansible.builtin.copy:
+    src: "searxng/{{ item.source }}"
+    dest: "{{ item.destination }}"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  loop:
+    - source: "settings.yml"
+      destination: "{{ Artificial_Intelligence_SearXNG_settings_file_destination_path }}"
+    - source: "limiter.toml"
+      destination: "{{ Artificial_Intelligence_SearXNG_limiter_file_destination_path }}"
+  loop_control:
+    label: "{{ item.source }}"
+  register: Artificial_Intelligence_SearXNG_config_deployment
+  when: Artificial_Intelligence_SearXNG_enabled
+
 # The caller's deployment role when it names one, and this very role's own Compose deployer when it does not:
 # the same call, the same parameters and the same wait either way, so that what the role does after it cannot
 # tell which one ran. "role_path" and not the role's name, since a caller that vendors this repository may
@@ -616,6 +858,9 @@
     Artificial_Intelligence_LiteLLM_config_checksum: "{{ Artificial_Intelligence_LiteLLM_config_rendering.checksum | default(false) }}"
     Artificial_Intelligence_LibreChat_config_checksum: "{{ Artificial_Intelligence_LibreChat_config_deployment.checksum | default(false) }}"
     Artificial_Intelligence_OVHcloud_relay_config_checksum: "{{ Artificial_Intelligence_OVHcloud_relay_config_deployment.checksum | default(false) }}"
+    # A loop's results, in the order it copies them; a skipped one has no "checksum" either.
+    Artificial_Intelligence_SearXNG_settings_checksum: "{{ (Artificial_Intelligence_SearXNG_config_deployment.results | default([{}, {}]))[0].checksum | default(false) }}"
+    Artificial_Intelligence_SearXNG_limiter_checksum: "{{ (Artificial_Intelligence_SearXNG_config_deployment.results | default([{}, {}]))[1].checksum | default(false) }}"
 
     # Back only once the stack has CONVERGED, for a deployer that can wait: every service running, and
     # healthy where a healthcheck says so. Everything below talks to what this has just deployed --
@@ -629,8 +874,44 @@
     Docker_stack_deployment_detached: false
     Docker_stack_deployment_timeout_in_seconds: "{{ Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds }}"
 
+# Open WebUI's role and database on a PostgreSQL volume initialised before Open WebUI was switched on, where the
+# image never runs its init scripts: the very file "postgres" writes at every start, run again as the superuser over
+# the container's own socket. It checks before it creates, so on a volume that has both it changes nothing. Found by
+# the label the compose file gives the container, and SINGLE-NODE ONLY, as the LibreChat accounts below: a container
+# this node does not run is not found, the creation is skipped, and Open WebUI restarts until its database exists.
+- name: "Find the running postgres container"
+  community.docker.docker_host_info:
+    containers: true
+    containers_filters:
+      label:
+        - "artificial_intelligence.stack={{ Artificial_Intelligence_Docker_stack_name }}"
+        - "artificial_intelligence.service=postgres"
+  register: Artificial_Intelligence_PostgreSQL_container_lookup
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
+- name: "Create Open WebUI's role and database where they are missing"
+  community.docker.docker_container_exec:
+    container: "{{ Artificial_Intelligence_PostgreSQL_container_lookup.containers[0].Id }}"
+    argv:
+      - psql
+      - --no-psqlrc
+      - --set=ON_ERROR_STOP=1
+      - "--username={{ Artificial_Intelligence_PostgreSQL_superuser }}"
+      - --dbname=postgres
+      - --file=/docker-entrypoint-initdb.d/20_Open_WebUI_database.sql
+  register: Artificial_Intelligence_Open_WebUI_database_creation
+  # A container just recreated may still be starting its server.
+  until: Artificial_Intelligence_Open_WebUI_database_creation.rc == 0
+  retries: 24
+  delay: 5
+  changed_when: "'CREATE' in Artificial_Intelligence_Open_WebUI_database_creation.stdout"
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - not ansible_check_mode
+    - Artificial_Intelligence_PostgreSQL_container_lookup.containers | default([]) | length > 0
+
 # The one wait for the gateway, before the tasks that call its admin API: the creation of the
-# internal users and the administrators and the registration of the Claude Code agent's key. "/health/readiness" tests the
+# internal users and the administrators and the registration of the Claude Code agent's and Open WebUI's keys. "/health/readiness" tests the
 # database connection and calls no model. About 45 s were measured between the container's recreation and
 # the first answer of the admin API on a first start (161 Prisma migrations, LiteLLM 1.100.0, 4 workers),
 # so three minutes leave four times that. A deployer that waits for convergence (above) has normally got
@@ -651,6 +932,7 @@
       (Artificial_Intelligence_LiteLLM_internal_users | length > 0)
       or (Artificial_Intelligence_LiteLLM_admin_users | length > 0)
       or Artificial_Intelligence_Claude_code_enabled
+      or Artificial_Intelligence_Open_WebUI_enabled
 
 # Every "Artificial_Intelligence_LiteLLM_internal_users" entry, and every administrator, created against the gateway's own admin API --
 # never against "/ui" by hand, which would not be idempotent or repeatable across a fresh machine.
@@ -866,75 +1148,51 @@
 # falls back only to models the agent can drive. The alias comes first and a name listed twice is
 # written once.
 #
-# Idempotent by LOOKING FIRST rather than by trusting "/key/generate" on a repeat: "/key/info" answers
-# 404 for a key it has never seen and 200 for one it has, and it takes the key's SHA-256 (what LiteLLM
-# stores) so that the secret stays out of the URL. A key LiteLLM reports as "deleted" is registered
-# again. A key that exists with another list is brought to this one through "/key/update", which takes
-# the same SHA-256, and a run that finds it level changes nothing. Rotating the key means deleting the
-# old one from "/ui" first -- its alias is unique, so "/key/generate" would refuse the new one while the
-# old stays -- and then deploying.
-#
-# Skipped in "--check": the stack is only rendered then, and there is no LiteLLM to ask.
-#
-# "no_log" everywhere the key or the master key could be printed, so a failure there is silent about
-# its cause: the wait for the gateway above, which carries no secret, is the task that names an
-# unreachable one.
+# Registered by "gateway_virtual_key.yml", which says how it stays idempotent and how a key is rotated, and which
+# Open WebUI's key goes through as well. Skipped in "--check": the stack is only rendered then, and there is no
+# LiteLLM to ask.
 - name: "Register the Claude Code agent's LiteLLM virtual key"
+  ansible.builtin.include_tasks: gateway_virtual_key.yml
+  vars:
+    Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_Claude_code_virtual_key }}"
+    Artificial_Intelligence_gateway_key_alias: "claude_code"
+    Artificial_Intelligence_gateway_key_models: >-
+      {{ ([Artificial_Intelligence_Claude_code_model] + Artificial_Intelligence_Claude_code_additional_models
+      + [Artificial_Intelligence_Claude_code_auto_mode_model, 'Claude-Code']) | unique | list }}
   when:
     - Artificial_Intelligence_Claude_code_enabled
     - not ansible_check_mode
+
+# Open WebUI's, the same way: the list of a chat, and what it is wired to besides, which no group of that list holds:
+# the models it calls by name for its documents and its dictation, and the routers of images, of their editing and of speech with the
+# access group of their members, since LiteLLM checks the key before each fallback and a key that held a router alone
+# would have every member past its head skipped. A name listed twice is written once.
+- name: "Register Open WebUI's LiteLLM virtual key"
+  ansible.builtin.include_tasks: gateway_virtual_key.yml
   vars:
-    Artificial_Intelligence_Claude_code_key_models: >-
-      {{ ([Artificial_Intelligence_Claude_code_model] + Artificial_Intelligence_Claude_code_additional_models
-      + [Artificial_Intelligence_Claude_code_auto_mode_model, 'Claude-Code']) | unique | list }}
-  block:
-    - name: "Look up the Claude Code agent's LiteLLM virtual key"
-      ansible.builtin.uri:
-        url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/key/info?key={{ Artificial_Intelligence_Claude_code_virtual_key | hash('sha256') }}"
-        headers:
-          Authorization: "Bearer {{ Artificial_Intelligence_LiteLLM_master_key }}"
-        status_code: [200, 404]
-      register: Artificial_Intelligence_Claude_code_key_lookup
-      no_log: true
-      changed_when: false
+    Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_Open_WebUI_virtual_key }}"
+    Artificial_Intelligence_gateway_key_alias: "open_webui"
+    Artificial_Intelligence_gateway_key_models: >-
+      {{ (Artificial_Intelligence_Open_WebUI_gateway_key_models + [Artificial_Intelligence_Open_WebUI_embedding_model]
+      + ([Artificial_Intelligence_Open_WebUI_reranking_model] if Artificial_Intelligence_Open_WebUI_reranking_model is string else [])
+      + ([Artificial_Intelligence_Open_WebUI_image_model, 'Images'] if Artificial_Intelligence_Open_WebUI_image_model is string else [])
+      + ([Artificial_Intelligence_Open_WebUI_image_edit_model, 'Image-Edit'] if Artificial_Intelligence_Open_WebUI_image_edit_model is string else [])
+      + ([Artificial_Intelligence_Open_WebUI_transcription_model] if Artificial_Intelligence_Open_WebUI_transcription_model is string else [])
+      + ([Artificial_Intelligence_Open_WebUI_speech_model, 'TTS'] if Artificial_Intelligence_Open_WebUI_speech_model is string else []))
+      | unique | list }}
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - not ansible_check_mode
 
-    - name: "Bring the models of the Claude Code agent's LiteLLM virtual key to its list"
-      ansible.builtin.uri:
-        url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/key/update"
-        method: POST
-        headers:
-          Authorization: "Bearer {{ Artificial_Intelligence_LiteLLM_master_key }}"
-        body_format: json
-        body:
-          key: "{{ Artificial_Intelligence_Claude_code_virtual_key | hash('sha256') }}"
-          models: "{{ Artificial_Intelligence_Claude_code_key_models }}"
-        status_code: [200]
-      no_log: true
-      changed_when: true
-      when:
-        - Artificial_Intelligence_Claude_code_key_lookup.status == 200
-        - Artificial_Intelligence_Claude_code_key_lookup.json.info.status | default('') != 'deleted'
-        - >-
-          (Artificial_Intelligence_Claude_code_key_lookup.json.info.models | default([]) | sort)
-          != (Artificial_Intelligence_Claude_code_key_models | sort)
-
-    - name: "Register the Claude Code agent's LiteLLM virtual key where it is missing"
-      ansible.builtin.uri:
-        url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/key/generate"
-        method: POST
-        headers:
-          Authorization: "Bearer {{ Artificial_Intelligence_LiteLLM_master_key }}"
-        body_format: json
-        body:
-          key: "{{ Artificial_Intelligence_Claude_code_virtual_key }}"
-          key_alias: "claude_code"
-          models: "{{ Artificial_Intelligence_Claude_code_key_models }}"
-        status_code: [200]
-      no_log: true
-      changed_when: true
-      when: >-
-        Artificial_Intelligence_Claude_code_key_lookup.status == 404
-        or Artificial_Intelligence_Claude_code_key_lookup.json.info.status | default('') == 'deleted'
+# The key of LibreChat's speech, the same way: one key for every account, since LibreChat reads it from its server
+# configuration, limited to the routers of transcription and speech and the groups of their members.
+- name: "Register LibreChat's speech LiteLLM virtual key"
+  ansible.builtin.include_tasks: gateway_virtual_key.yml
+  vars:
+    Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_LibreChat_voice_key }}"
+    Artificial_Intelligence_gateway_key_alias: "librechat_voice"
+    Artificial_Intelligence_gateway_key_models: "{{ Artificial_Intelligence_LibreChat_voice_key_models | unique | list }}"
+  when: not ansible_check_mode
 
 # The LibreChat accounts (#76), created BY THE ROLE once the stack it belongs to is actually
 # running -- everything below needs a live "librechat" container, which is why it comes after the
