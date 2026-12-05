@@ -3332,15 +3332,6 @@ model_list:
   # above. They are priced per token like the chat models (0.008 euro per million input tokens for the vectors, 0.01 for the
   # reranker), and the allowance is counted in "serverless tokens" of the account: no page read says it covers them, and no
   # call was made. With no balance bought nothing can be billed, since a call is refused with a 402 once the allowance is used.
-  - model_name: qwen3-embed-axforge
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Private-Data"]
-    litellm_params:
-      model: openai/qwen3-embed
-      max_retries: 0
-      api_base: "https://api.axforge.ai/v1"
-      litellm_credential_name: "axforge"
 
   # LiteLLM's "openai/" provider has no rerank route, and its "cohere/" one, given this base, posts to "/v1/v2/rerank". Its
   # "jina_ai/" provider posts a "query", "documents" and "top_n" to "<api_base>/rerank", which is the shape AxForge's reference
