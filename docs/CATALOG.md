@@ -62,7 +62,7 @@ xychart-beta
 
 | Fournisseur | Compteur | Requêtes par jour garanties | Requêtes par jour variables | Jetons par jour garantis | Jetons par jour variables | Garanti ou variable, pourquoi | Calcul | À part, non additionné | Lu le | Page |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | modèle | 30 925 | 0 | 936 366 080 | 1 356 113 920 | requêtes : quota par jour que le fournisseur énonce ; jetons : débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, variable au-delà ; jetons : débit par minute que le fournisseur énonce, ramené à 24 h | 25 modèles routés, dont 13 sans chiffre | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle | 22/11/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
+| ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | modèle | 30 925 | 0 | 936 366 080 | 1 356 113 920 | requêtes : quota par jour que le fournisseur énonce ; jetons : débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, variable au-delà ; jetons : débit par minute que le fournisseur énonce, ramené à 24 h | 28 modèles routés, dont 16 sans chiffre | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle | 22/11/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
 | ![Groq](https://img.shields.io/badge/Groq-F43E01) | modèle | 0 | 37 000 | 0 | 1 807 200 | requêtes et jetons : les chiffres lus sont les limites de base du palier Developer, et le registre ne confirme pas qu'elles valent pour le palier gratuit | 10 modèles routés | la page donne les limites de base du palier Developer et renvoie à la console du compte pour le palier gratuit : à confirmer ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons | 29/11/2026 | [console.groq.com](https://console.groq.com/docs/rate-limits) |
 | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | compte | — | — | 166 666 | 0 | jetons : quota par jour que le fournisseur énonce | 10 000 « neurons » au prix d'entrée de `@cf/qwen/qwen2.5-coder-32b-instruct`, le plus cher des 13 modèles routés qui en ont un (60 000 par million de jetons) | 10 000 « neurons » par jour ; 300 requêtes par minute pour le texte, non comptées : les neurons plafonnent bien avant ; un modèle routé sans prix à la page n'entre pas dans la conversion | 29/11/2026 | [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | compte | 50 | 0 | — | — | requêtes : quota par jour que le fournisseur énonce |  | 1 000 par jour une fois 10 crédits achetés, ce que le compte n'a pas fait | 29/11/2026 | [openrouter.ai](https://openrouter.ai/docs/api_reference/limits) |
@@ -115,6 +115,7 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 | `Private-Data` | `STT` |
 | `Private-Data` | `TTS` |
 | `Claude-Code` | `LLM` |
+| `Public-Data-Only` | `Decisions` |
 | `Public-Data-Only` | `Embeddings` |
 | `Public-Data-Only` | `Image-Edit` |
 | `Public-Data-Only` | `Images` |
@@ -398,6 +399,12 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `flint-v1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
 | `particle-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — |
 | `flint-v1-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — |
+| `inkling-2-small-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
+| `deepseek-v4-1-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
+| `inkling-2-mini-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
+| `qwen4-35b-a3b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
+| `beam-contributor-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — |
+| `tinsel-alpha-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — |
 | `omniroute-free-fast` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | dernier recours |
 
 ### `Auto-Code`
@@ -485,6 +492,11 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `clef-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | tête, appelée par l'alias |
 | `clef-omni-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — |
 | `clef-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — |
+| `gemini-decision-1` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — |
+| `lingdt-decision-fast-1-0-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
+| `pplx-decider-flash-v1-3-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
+| `pplx-decider-v1-3-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
+| `span-01-lite-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
 
 ### `Auto-Extraction`
 
@@ -717,7 +729,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Gemini_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`
 
 ### ![Groq](https://img.shields.io/badge/Groq-F43E01)
 
@@ -727,7 +739,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_OpenRouter_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Decision`
 
 ### ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220)
 
@@ -772,7 +784,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![AxForge](https://img.shields.io/badge/AxForge-808080)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_AxForge_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code`, `Auto-Rerank`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-Rerank`
 
 ### ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00)
 
@@ -796,7 +808,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (507 entrées)</summary>
+<summary>Le tableau des modèles (521 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -813,6 +825,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemma-4-26b-gemini` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 262 144 | — | 30 | 16 000 | 14 400 |
 | `gemini-flash-latest` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-flash-lite-latest` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
+| `gemini-decision-1` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `evaluation` | `Decisions`, `Private-Data` | `Auto-Decision` | — | — | — | — | — | — |
 | `gemini-3-8-live` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-8-live-extended-thinking` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-1-flash-live-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
@@ -820,6 +833,8 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemini-2-5-flash-native-audio-preview-12-2025` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-5-transcribe-live` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-robotics-er-2-streaming-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
+| `gemini-4-live` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
+| `gemini-4-live-translate` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-embedding-2` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | 100 | 30 000 | 1 000 |
 | `gemini-embedding-001-gemini` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-8-flash-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | 3 | 10 000 | 10 |
@@ -848,6 +863,10 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `lfm-3-1-7b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 8 192 | — | — | — |
 | `particle-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 943 718 | — | — | — |
 | `flint-v1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 235 929 | — | — | — |
+| `lingdt-decision-fast-1-0-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `evaluation` | `Decisions`, `Public-Data-Only` | `Auto-Decision` | — | — | — | — | — | — |
+| `pplx-decider-flash-v1-3-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `evaluation` | `Decisions`, `Public-Data-Only` | `Auto-Decision` | — | — | — | — | — | — |
+| `pplx-decider-v1-3-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `evaluation` | `Decisions`, `Public-Data-Only` | `Auto-Decision` | — | — | — | — | — | — |
+| `span-01-lite-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `evaluation` | `Decisions`, `Public-Data-Only` | `Auto-Decision` | — | — | — | — | — | — |
 | `nemotron-3-embed-1b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nemotron-3-5-embed-1b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nemotron-3-5-embed-8b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
@@ -891,6 +910,8 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `kilo-openrouter-free` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 200 000 | — | — | — | — |
 | `particle-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 943 718 | — | — | — |
 | `flint-v1-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 235 929 | — | — | — |
+| `beam-contributor-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 131 072 | — | — | — |
+| `tinsel-alpha-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 943 718 | — | — | — |
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash`, `Auto-Code` | — | 1 048 576 | 262 144 | — | — | — |
 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash`, `Auto-Code` | — | 262 144 | 262 144 | — | — | — |
 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash`, `Auto-Code` | — | 131 072 | 131 072 | — | — | — |
@@ -945,6 +966,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nemoguard-topic-control-8b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nemotron-safety-guard-8b-v3-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nemotron-3-5-content-safety-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `inkling-2-small-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | — | — | — | — | — |
 | `embed-qa-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nemoretriever-1b-vlm-embed-v1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nv-embedqa-1b-v1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
@@ -957,6 +979,10 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 500 000 | 65 536 | — | — | — |
 | `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 500 000 | 65 536 | — | — | — |
 | `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 262 144 | 65 536 | — | — | — |
+| `deepseek-v4-1-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | — | — | — | — | — |
+| `inkling-2-mini-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | — | — | — | — | — |
+| `qwen3-embedding-0-6b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
+| `qwen4-35b-a3b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | — | — | — | — | — |
 | `bge-reranker-v2-m3-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | `rerank` | `Rerank`, `Private-Data` | `Auto-Rerank` | — | — | — | — | — | — |
 | `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
@@ -1312,7 +1338,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 
 ### Les scores d'Artificial Analysis, d'Epoch AI et de LMArena
 
-Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enregistrement et le niveau d'Artificial Analysis, le modèle d'Epoch AI et le nom au classement de LMArena sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La CI ne peut lire aucun de ces sites : la vérification quotidienne des modèles les lit et réécrit [`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. Jours de lecture : Artificial Analysis le 2026-12-05, Epoch AI le 2026-12-05, LMArena le 2026-12-04, la voix d'Artificial Analysis le 2026-12-05. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est introuvable ou n'est pas celui du niveau où l'entrée est appelée, le modèle n'est pas à l'indice d'Epoch AI, ou moins de deux de ses benchmarks de code ont un score pour lui.
+Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enregistrement et le niveau d'Artificial Analysis, le modèle d'Epoch AI et le nom au classement de LMArena sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La CI ne peut lire aucun de ces sites : la vérification quotidienne des modèles les lit et réécrit [`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. Jours de lecture : Artificial Analysis le 2026-12-05, Epoch AI le 2026-12-05, LMArena le 2026-12-05, la voix d'Artificial Analysis le 2026-12-05. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est introuvable ou n'est pas celui du niveau où l'entrée est appelée, le modèle n'est pas à l'indice d'Epoch AI, ou moins de deux de ses benchmarks de code ont un score pour lui.
 
 - **Indice AA** : l'indice d'intelligence de l'enregistrement, plus haut est meilleur.
 - **Premier mot AA** : le temps moyen jusqu'au premier jeton de la réponse, en secondes, que le temps de réflexion compte.
