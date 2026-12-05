@@ -510,6 +510,9 @@ speech:
   flux-kontext-pro-edit-vercel: {id: "FLUX.1 Kontext [pro]", kind: image_edit, lmarena: "FLUX.1 Kontext [pro]"}
   flux-kontext-max-edit-vercel: {id: "FLUX.1 Kontext [max]", kind: image_edit, lmarena: "FLUX.1 Kontext [max]"}
   grok-imagine-image-edit-vercel: {id: "grok-imagine-image", kind: image_edit, lmarena: "Grok Imagine Image"}
+  gemini-3-5-transcribe: {id: "Gemini 3.5 Transcribe", kind: stt}
+  gemini-3-8-flash-lite-tts: {id: "gemini-3-8-flash-lite-tts", kind: tts}
+  gemini-3-8-flash-tts: {id: "gemini-3-8-flash-tts", kind: tts}
 
 placements:
   pro:
@@ -861,6 +864,7 @@ models:
     epoch:
       ale_bench_external: [deepseek-v4.1-flash-1017_max, deepseek-v4.1-flash_max]
   qwen3-5-397b-ovh:
+    eci: "Qwen3.5 397B-A17B"
     lmarena: "Qwen3.5-397B-A17B"
     no_record: "No Artificial Analysis record was matched to Qwen3.5-397B-A17B on 2026-11-22"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
@@ -892,6 +896,7 @@ models:
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   qwen3-6-35b-ovh:
+    eci: "Qwen 3.6 35B-A3B"
     no_record: "No Artificial Analysis record was matched to qwen3.6-35b-a3b on 2026-11-22"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
@@ -933,6 +938,7 @@ models:
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   qwen3-5-9b-ovh:
+    eci: "Qwen3.5-9B"
     no_record: "No Artificial Analysis record was matched to Qwen3.5-9B on 2026-11-22"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
@@ -1954,6 +1960,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   muse-ember-vercel:
+    eci: "Muse Ember"
     slug: muse-ember
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts minimal, low, medium, high, xhigh and max and gives no default"
@@ -2288,6 +2295,9 @@ models:
       cursorbench_external: [claude-haiku-5-5_high, claude-haiku-5-5_low, claude-haiku-5-5_max, claude-haiku-5-5_medium, claude-haiku-5-5_xhigh]
       ale_bench_external: [claude-haiku-5-5_high]
   inkling-2-mini-vercel:
-    no_record: "Linked by the daily relinking on 2026-12-02: no Artificial Analysis record is matched yet"
+    eci: "Inkling 2 Mini"
+    slug: "inkling-2-mini"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     lmarena: "Inkling 2 Mini"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
