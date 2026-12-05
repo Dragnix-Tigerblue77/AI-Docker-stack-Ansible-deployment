@@ -54,7 +54,7 @@
   'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-zai' if has.Zai else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
-  'decision': 'clef-cloudflare' if has.Cloudflare else false,
+  'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
   'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
@@ -538,6 +538,15 @@ model_list:
       model: gemini/gemini-flash-lite-latest
       litellm_credential_name: "gemini"
 
+  # Proposed by the drift run on 2026-12-05: its free tier on Gemini is not verified yet.
+  - model_name: gemini-decision-1
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-decision-1
+      litellm_credential_name: "gemini"
+
   # The Live API models, added 2026-11-24, in no cascade and behind no alias: a live session is a socket held
   # open, not a request a cascade could replay on another member. "ai.google.dev/gemini-api/docs/pricing", read that day,
   # gives "Free of charge" in the Free Tier column for input and output of "gemini-3.8-live" (the low-latency default)
@@ -607,6 +616,24 @@ model_list:
       access_groups: ["LLM", "Private-Data"]
     litellm_params:
       model: gemini/gemini-robotics-er-2-streaming-preview
+      litellm_credential_name: "gemini"
+
+  # Proposed by the drift run on 2026-12-05: its free tier on Gemini is not verified yet.
+  - model_name: gemini-4-live
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-4-live
+      litellm_credential_name: "gemini"
+
+  # Proposed by the drift run on 2026-12-05: its free tier on Gemini is not verified yet.
+  - model_name: gemini-4-live-translate
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-4-live-translate
       litellm_credential_name: "gemini"
 
   # An embedding model, added 2026-11-22, in no cascade and behind no alias, reached by its own name
@@ -2156,6 +2183,16 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
+  # Proposed by the drift run on 2026-12-05: its free tier on Z AI is not verified yet.
+  - model_name: glm-5-turbo-zai
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: zai/glm-5-turbo
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
+      litellm_credential_name: "zai"
+
 {% endif %}
   # ============================================================================
   # Kilo Gateway -- anonymous, keyless, free models only (see the note at the top of this file).
@@ -3132,6 +3169,26 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
+  # Proposed by the drift run on 2026-12-05: its free tier on NVIDIA is not verified yet.
+  - model_name: starcoder2-15b-nvidia
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: nvidia_nim/bigcode/starcoder2-15b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
+      litellm_credential_name: "nvidia-nim"
+
+  # Proposed by the drift run on 2026-12-05: its free tier on NVIDIA is not verified yet.
+  - model_name: inkling-2-small-nvidia
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: nvidia_nim/thinkingmachines/inkling-2-small
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
+      litellm_credential_name: "nvidia-nim"
+
   # The embedding models of the catalogue, for the reason given at "gemini-embedding-2" above: in no cascade and behind
   # no alias. LiteLLM's "nvidia_nim/" provider takes the "input_type" these retrieval models ask for ("query" or
   # "passage") from the caller, who must also create the collection from the length of a first answer, no size being
@@ -3325,6 +3382,36 @@ model_list:
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
 
+  # Proposed by the drift run on 2026-12-05: its free tier on AxForge is not verified yet.
+  - model_name: deepseek-v4-1-flash-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/deepseek-v4.1-flash
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Proposed by the drift run on 2026-12-05: its free tier on AxForge is not verified yet.
+  - model_name: inkling-2-mini-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/inkling-2-mini
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Proposed by the drift run on 2026-12-05: its free tier on AxForge is not verified yet.
+  - model_name: qwen4-35b-a3b-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/qwen4-35b-a3b
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
   # An embedding model, in no cascade and behind no alias, reached by its own name alone, for the reason given at
   # "gemini-embedding-2" above, and a reranker, a member of "Auto-Rerank" and still reached by its own name. Both are on AxForge's public catalogue ("api.axforge.ai/v1/public/models",
   # read 2026-11-24), with 32,768 and 4,096 tokens of context, and the models page and the "llms-full.txt" of its
@@ -3338,6 +3425,17 @@ model_list:
       access_groups: ["Embeddings", "Private-Data"]
     litellm_params:
       model: openai/qwen3-embed
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Proposed by the drift run on 2026-12-05: its free tier on AxForge is not verified yet.
+  - model_name: qwen3-embedding-0-6b-axforge
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Private-Data"]
+    litellm_params:
+      model: openai/qwen3-embedding-0.6b
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
@@ -7955,11 +8053,6 @@ router_settings:
         - nemotron-lightning-vercel
 {% endif %}
         - nemotron-lightning-kilo
-{% if has.Vercel_AI_Gateway %}
-        - llama-4-maverick-vercel
-        - gpt-4-1-nano-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
-{% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
 {% endif %}
@@ -7968,6 +8061,9 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
+        - llama-4-maverick-vercel
+        - gpt-4-1-nano-vercel
+        - qwen3-next-80b-a3b-instruct-vercel
         - nova-micro-vercel
         - qwen3-coder-next-vercel
 {% endif %}
@@ -7985,12 +8081,14 @@ router_settings:
         - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
@@ -7998,16 +8096,14 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - nova-pro-vercel
         - mistral-large-3-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - ling-3-0-flash-vercel
         - command-a-vercel
         - gpt-5-1-codex-vercel
         - deepseek-r1-vercel
         - gpt-5-1-codex-mini-vercel
         - step-3-7-flash-vercel
-        - minimax-m2-5-vercel
         - glm-4-5-air-vercel
+        - minimax-m2-5-vercel
         - minimax-m2-7-vercel
         - hy3-vercel
 {% endif %}
@@ -8078,6 +8174,18 @@ router_settings:
 {% endif %}
         - particle-1-kilo
         - flint-v1-1-kilo
+{% if has.NVIDIA %}
+        - starcoder2-15b-nvidia
+        - inkling-2-small-nvidia
+{% endif %}
+{% if has.Zai %}
+        - glm-5-turbo-zai
+{% endif %}
+{% if has.AxForge %}
+        - deepseek-v4-1-flash-axforge
+        - inkling-2-mini-axforge
+        - qwen4-35b-a3b-axforge
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -8260,6 +8368,9 @@ router_settings:
         - clef-cloudflare
         - clef-omni-cloudflare
         - clef-flash-cloudflare
+{% endif %}
+{% if has.Gemini %}
+        - gemini-decision-1
 {% endif %}
 {% endfilter %}
 {% endif %}
