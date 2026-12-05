@@ -946,15 +946,23 @@ def order_scenarios():
          "does not declare")
     # The extension of the head table an addition writes: a row ending in "false" gains a term for the first new slot of each provider
     # its cascade has no term for, written before the "false", and nothing else moves.
+    # The rows of "Auto-Decision" and "Auto-Extraction" are cut back to their first term, as they stood before the run routed any
+    # other provider there, so that the cases hold whatever the run has added since; the line count, and so every index, is kept.
+    first_term = lambda line: re.sub(r"^(  '[a-z-]+': '[^']+' if has\.\w+ else ).*$", r"\1false,", line)
+    d_real = next(line for line in lines if line.startswith("  'decision':"))
+    e_real = next(line for line in lines if line.startswith("  'extraction':"))
+    d_row, e_row = first_term(d_real), first_term(e_real)
+    d_text = real.replace(d_real, d_row, 1).replace(e_real, e_row, 1)
+    d_lines = d_text.split("\n")
     d_first, d_last, d_members = blocks["decision"]
-    d_tail = lambda written: "\n".join(lines[:d_last] + written + lines[d_last:])
-    d_row = next(line for line in lines if line.startswith("  'decision':"))
-    e_row = next(line for line in lines if line.startswith("  'extraction':"))
-    assert d_row.endswith("else false,") and e_row.endswith("else false,")
+    d_tail = lambda written: "\n".join(d_lines[:d_last] + written + d_lines[d_last:])
+    d_head, d_key = re.match(r"^  'decision': '([^']+)' if has\.(\w+) else false,$", d_row).groups()
+    d_other = next(name for name, keys in d_members if keys == (d_key,) and name != d_head)
+    assert d_row.endswith("else false,") and e_row.endswith("else false,") and d_key not in ("Vercel_AI_Gateway", "OpenRouter")
     entry = lambda *names: "\n" + "\n".join("  - model_name: %s" % name for name in names) + "\n"
 
     def with_d(changed):
-        return "\n".join(lines[:d_first] + generator.cascade_lines(changed) + lines[d_last:])
+        return "\n".join(d_lines[:d_first] + generator.cascade_lines(changed) + d_lines[d_last:])
 
     def slotted(*pairs):
         return d_members + [(name, (key,)) for name, key in pairs]
@@ -964,40 +972,40 @@ def order_scenarios():
     bison = ("new-bison", "Vercel_AI_Gateway")
     judge = ("new-judge", "OpenRouter")
     case("an addition: the row of a router gains the term of the first new slot of a provider",
-         with_d(slotted(bison)).replace(d_row, extended([bison])) + entry("new-bison"), None, additions=True,
+         with_d(slotted(bison)).replace(d_row, extended([bison])) + entry("new-bison"), None, additions=True, base=d_text,
          rebuilt=d_tail(wrapped("Vercel_AI_Gateway", "new-bison")) + entry("new-bison"))
     case("an addition: the row gains a term for each of two providers, in the order of the slots",
-         with_d(slotted(bison, judge)).replace(d_row, extended([bison, judge])) + entry("new-bison", "new-judge"), None, additions=True,
+         with_d(slotted(bison, judge)).replace(d_row, extended([bison, judge])) + entry("new-bison", "new-judge"), None, additions=True, base=d_text,
          rebuilt=d_tail(wrapped("Vercel_AI_Gateway", "new-bison") + wrapped("OpenRouter", "new-judge")) + entry("new-bison", "new-judge"))
     case("an addition: the row names the slot under another provider's condition",
          with_d(slotted(bison)).replace(d_row, extended([("new-bison", "OpenRouter")])) + entry("new-bison"),
-         "not the first new slot of its cascade", additions=True)
+         "not the first new slot of its cascade", additions=True, base=d_text)
     case("an addition: the row names an entry of the base, no new slot",
-         with_d(slotted(bison)).replace(d_row, extended([("clef-omni-cloudflare", "OpenRouter")])) + entry("new-bison"),
-         "not the first new slot of its cascade", additions=True)
+         with_d(slotted(bison)).replace(d_row, extended([(d_other, "OpenRouter")])) + entry("new-bison"),
+         "not the first new slot of its cascade", additions=True, base=d_text)
     case("an addition: the row names the second new slot of its provider, not the first",
          with_d(slotted(("new-first", "Vercel_AI_Gateway"), bison)).replace(d_row, extended([bison])) + entry("new-first", "new-bison"),
-         "not the first new slot of its cascade", additions=True)
+         "not the first new slot of its cascade", additions=True, base=d_text)
     case("an addition: the row gains two terms for one provider",
          with_d(slotted(("new-first", "Vercel_AI_Gateway"), bison)).replace(d_row, extended([("new-first", "Vercel_AI_Gateway"), bison]))
-         + entry("new-first", "new-bison"), "gains two terms for one provider", additions=True)
+         + entry("new-first", "new-bison"), "gains two terms for one provider", additions=True, base=d_text)
     case("an addition: the row changes the term the base had",
-         with_d(slotted(bison)).replace(d_row, d_row.replace("'clef-cloudflare'", "'clef-flash-cloudflare'").replace(
+         with_d(slotted(bison)).replace(d_row, d_row.replace("'%s'" % d_head, "'%s'" % d_other).replace(
              "else false", "else 'new-bison' if has.Vercel_AI_Gateway else false")) + entry("new-bison"),
-         "is not the base's, ending in \"false\"", additions=True)
+         "is not the base's, ending in \"false\"", additions=True, base=d_text)
     case("an addition: the row ends in a model, not in false",
-         with_d(slotted(bison)).replace(d_row, extended([bison]).replace("else false", "else 'clef-cloudflare'")) + entry("new-bison"),
-         "is not the base's, ending in \"false\"", additions=True)
+         with_d(slotted(bison)).replace(d_row, extended([bison]).replace("else false", "else '%s'" % d_head)) + entry("new-bison"),
+         "is not the base's, ending in \"false\"", additions=True, base=d_text)
     case("an addition: the term stands before the base's, not after",
-         with_d(slotted(bison)).replace(d_row, d_row.replace("'clef-cloudflare' if has.Cloudflare else ",
-                                                             "'new-bison' if has.Vercel_AI_Gateway else 'clef-cloudflare' if has.Cloudflare else ")) + entry("new-bison"),
-         "is not the base's, ending in \"false\"", additions=True)
+         with_d(slotted(bison)).replace(d_row, d_row.replace("'%s' if has.%s else " % (d_head, d_key),
+                                                             "'new-bison' if has.Vercel_AI_Gateway else '%s' if has.%s else " % (d_head, d_key))) + entry("new-bison"),
+         "is not the base's, ending in \"false\"", additions=True, base=d_text)
     case("an addition: a second row gains the term of a slot of another router's cascade",
          with_d(slotted(bison)).replace(d_row, extended([bison])).replace(e_row, e_row.replace(
              "else false", "else 'new-bison' if has.Vercel_AI_Gateway else false")) + entry("new-bison"),
-         "not the first new slot of its cascade", additions=True)
+         "not the first new slot of its cascade", additions=True, base=d_text)
     case("an addition: a term for a provider the template does not declare",
-         with_d(slotted(bison)).replace(d_row, extended([("new-bison", "Zzz")])) + entry("new-bison"), "does not declare", additions=True)
+         with_d(slotted(bison)).replace(d_row, extended([("new-bison", "Zzz")])) + entry("new-bison"), "does not declare", additions=True, base=d_text)
     case("a line added outside the cascades is left for the guard that follows", text + "\nevil: 1\n", None,
          rebuilt=text + "\nevil: 1\n")
     # The routing document: the rows of a table in another order, ranked again.
@@ -1828,21 +1836,36 @@ def builder_scenarios(real, drift):
          item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE),
          item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", uncallable=UNCALLABLE),
          item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
-    decision_row = "  'decision': 'clef-cloudflare' if has.Cloudflare else false,"
+    # The row of "Auto-Decision" cut back to its first term and its cascade to the members of that term's key, as they stood
+    # before the run routed any other provider there, and made-up names: the cases hold whatever decision models the run has
+    # added to the template since.
+    real_lines = real.split("\n")
+    real_row = next(line for line in real_lines if line.startswith("  'decision':"))
+    decision_row = re.sub(r"^(  'decision': '[^']+' if has\.\w+ else ).*$", r"\1false,", real_row)
+    decision_key = re.match(r"^  'decision': '[^']+' if has\.(\w+) else false,$", decision_row).group(1)
+    assert decision_key == "Cloudflare", decision_row
+    cascade_first = real_lines.index("    - Auto-Decision:") + 1
+    cascade_last = real_lines.index("{% endfilter %}", cascade_first)
+    opened = real_lines.index("{%% if has.%s %%}" % decision_key, cascade_first)
+    closed = real_lines.index("{% endif %}", opened)
+    assert cascade_first <= opened < closed < cascade_last and all(
+        line.startswith("        - ") for line in real_lines[opened + 1:closed]), real_lines[cascade_first:cascade_last]
+    decision_base = "\n".join(real_lines[:cascade_first] + real_lines[opened:closed + 1] + real_lines[cascade_last:]).replace(
+        real_row, decision_row, 1)
     add("real template: decision models of providers that are not the router's own key are written under their key, and the row of "
         "the head table gains a term for the first of each provider, a model a person kept included",
-        [item("vercel", "baseten/bison-1", "bison-1-vercel", "decision"),
+        [item("vercel", "baseten/bison-9", "bison-9-vercel", "decision"),
          item("openrouter", "vendor/judge-nine:free", "judge-nine-free", "decision"),
-         item("vercel", "baseten/elephant-1", "elephant-1-vercel", "decision"),
-         item("gemini", "gemini-decision-9", "gemini-decision-9", "decision", verified=KEPT)])
+         item("vercel", "baseten/elephant-9", "elephant-9-vercel", "decision"),
+         item("gemini", "gemini-decision-9", "gemini-decision-9", "decision", verified=KEPT)], base=decision_base)
     add("real template: a decision model of the provider the row already has a term for adds none",
-        [item("cloudflare", "@cf/vendor/judge-nine", "judge-nine-cloudflare", "decision")])
+        [item("cloudflare", "@cf/vendor/judge-nine", "judge-nine-cloudflare", "decision")], base=decision_base)
     add("real template: a row of the head table that cannot be read is refused where it has to be completed",
-        [item("vercel", "baseten/bison-1", "bison-1-vercel", "decision")], "head table of the template cannot be read",
-        base=real.replace(decision_row, "  'decision': evil(),", 1))
+        [item("vercel", "baseten/bison-9", "bison-9-vercel", "decision")], "head table of the template cannot be read",
+        base=decision_base.replace(decision_row, "  'decision': evil(),", 1))
     add("real template: a head table with no row for the router is refused where it has to be completed",
-        [item("vercel", "baseten/bison-1", "bison-1-vercel", "decision")], "has no row for decision",
-        base=real.replace(decision_row + "\n", "", 1))
+        [item("vercel", "baseten/bison-9", "bison-9-vercel", "decision")], "has no row for decision",
+        base=decision_base.replace(decision_row + "\n", "", 1))
     add("real template: a row that ends in a model needs no term, and the slot is written all the same",
         [item("vercel", "vendor/chat-nine", "chat-nine-vercel")])
     add("real template: a model LiteLLM refuses is refused in the pull request to verify",
