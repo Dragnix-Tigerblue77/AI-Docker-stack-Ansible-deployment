@@ -640,9 +640,11 @@ services:
 
     networks:
       - {{ Artificial_Intelligence_internal_Docker_network_name }}
+{% if Artificial_Intelligence_LibreChat_enabled %}
 
   # ------------------------------------------------------------------------------------------------
-  # LibreChat -- the Artificial Intelligence stack's human-facing chat interface (#76).
+  # LibreChat -- the Artificial Intelligence stack's human-facing chat interface (#76). On unless the
+  # caller switches it off; see "Artificial_Intelligence_LibreChat_enabled".
   # ------------------------------------------------------------------------------------------------
   librechat:
     # Floating, with no tag at all (no tag IS "latest"): it keeps no state of its own, which lives in
@@ -798,6 +800,7 @@ services:
 
     networks:
       - {{ Artificial_Intelligence_internal_Docker_network_name }}
+{% endif %}
 {% if Artificial_Intelligence_Open_WebUI_enabled %}
 
   # ------------------------------------------------------------------------------------------------
@@ -1378,8 +1381,10 @@ configs:
   # the service. "file" is the path of the rendered file on the host the stack is deployed from.
   {{ Artificial_Intelligence_LiteLLM_config_Docker_name }}:
     file: {{ Artificial_Intelligence_LiteLLM_config_file_destination_path | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% if Artificial_Intelligence_LibreChat_enabled %}
   {{ Artificial_Intelligence_LibreChat_config_Docker_name }}:
     file: {{ Artificial_Intelligence_LibreChat_config_file_destination_path | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
   {{ Artificial_Intelligence_OVHcloud_relay_config_Docker_name }}:
     file: {{ Artificial_Intelligence_OVHcloud_relay_config_file_destination_path | replace('$', '$$') | to_json(ensure_ascii=False) }}
 {% if Artificial_Intelligence_SearXNG_enabled %}
@@ -1397,10 +1402,12 @@ volumes:
   {{ Artificial_Intelligence_OmniRoute_data_Docker_volume_name }}:
   # Qdrant's storage (#3). Named, so it survives a container recreation.
   {{ Artificial_Intelligence_Qdrant_data_Docker_volume_name }}:
+{% if Artificial_Intelligence_LibreChat_enabled %}
   # LibreChat's uploaded attachments and its MongoDB store (#76). Named, so both survive a container
   # recreation.
   {{ Artificial_Intelligence_LibreChat_uploads_Docker_volume_name }}:
   {{ Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name }}:
+{% endif %}
 {% if Artificial_Intelligence_Claude_code_enabled %}
   # The Claude Code agent's WHOLE home directory (#13) -- not only "~/.claude". See the note in
   # "defaults/main.yml" on why the two cannot be split without losing the session on every recreation.

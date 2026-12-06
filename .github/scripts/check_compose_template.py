@@ -327,6 +327,13 @@ FEATURES_UNWIRED = {
     "Artificial_Intelligence_Open_WebUI_speech_model": False,
 }
 FEATURES_UNWIRED_STATE = "Open WebUI, SearXNG and Docling enabled, no reranking, images, image editing or audio"
+# LibreChat is on by default, so every state above renders it, and its "{% if %}" is judged only switched off: on the
+# defaults, and beside Open WebUI, SearXNG and Docling, the way a caller that serves its people through Open WebUI
+# alone runs the stack. Each is compared with the same state LibreChat on, of which it must be the exact rest.
+LIBRECHAT_SERVICES = ("librechat", "librechat_mongodb")
+LIBRECHAT_DISABLED = {"Artificial_Intelligence_LibreChat_enabled": False}
+LIBRECHAT_OFF_STATE = "LibreChat disabled"
+FEATURES_LIBRECHAT_OFF_STATE = "Open WebUI, SearXNG and Docling enabled, LibreChat disabled"
 # The address every client of the stack reaches the gateway's OpenAI-compatible API on.
 GATEWAY_BASE = "http://litellm:4000/v1"
 
@@ -894,6 +901,46 @@ def check_features_off(document, state, names, failures):
         failures.append(f"[{state}] {variable} is in an environment although the service it is for is switched off")
     if "labels" in mapping(services, "postgres"):
         failures.append(f"[{state}] 'postgres' carries labels, which only Open WebUI's database creation reads")
+
+
+def check_librechat_off(on, off, state, names, failures):
+    """Hold a render with LibreChat switched off to being the render with it on, less LibreChat's own.
+
+    `on` is the same state with LibreChat on, and `names` the base names of its config and volumes. A service of
+    LibreChat's left rendered starts with no configuration and no secret; a volume left declared is created empty on
+    every node; a service that still names LibreChat in its "depends_on" is refused; and anything else that differs
+    is an "{% if %}" that took more than LibreChat with it, or left something of it behind.
+    """
+    def owned(name):
+        return any(name == base or name.startswith(base + "-") for base in names)
+
+    off = off if isinstance(off, dict) else {}
+    services = mapping(off, "services")
+    for name in LIBRECHAT_SERVICES:
+        if name in services:
+            failures.append(f"[{state}] service {name!r} is rendered although LibreChat is switched off")
+    for section in ("volumes", "configs"):
+        for name in sorted(filter(owned, mapping(off, section))):
+            failures.append(f"[{state}] {name!r} is declared although LibreChat is switched off")
+    for name, block in sorted(services.items()):
+        depends = (block if isinstance(block, dict) else {}).get("depends_on") or []
+        for dependency in sorted(set(depends) & set(LIBRECHAT_SERVICES)):
+            failures.append(f"[{state}] service {name!r} depends on {dependency!r}, which is switched off")
+    expected = copy.deepcopy(on) if isinstance(on, dict) else {}
+    for name in LIBRECHAT_SERVICES:
+        mapping(expected, "services").pop(name, None)
+    for section in ("volumes", "configs"):
+        for name in list(filter(owned, mapping(expected, section))):
+            expected[section].pop(name)
+    for key in sorted(set(expected) | set(off), key=str):
+        if expected.get(key) == off.get(key):
+            continue
+        if key == "services":
+            for name in sorted(set(mapping(expected, key)) | set(services)):
+                if mapping(expected, key).get(name) != services.get(name):
+                    failures.append(f"[{state}] service {name!r} differs from the render with LibreChat on")
+        else:
+            failures.append(f"[{state}] {key!r} differs from the render with LibreChat on, beyond LibreChat's own")
 
 
 OPEN_WEBUI_WIRING_ENVIRONMENT = {
@@ -2464,6 +2511,50 @@ FEATURES_OFF_CASES = [
     ("SearXNG's address left in LibreChat",
      {"services": {"librechat": {"environment": {"SEARXNG_INSTANCE_URL": "x"}}}}, "SEARXNG_INSTANCE_URL is in an environment"),
     ("labels left on PostgreSQL", {"services": {"postgres": {"labels": {"a": "b"}}}}, "'postgres' carries labels"),
+]
+
+_LIBRECHAT_ON = {
+    "services": {"litellm": {"depends_on": ["postgres"]}, "librechat": {"depends_on": ["librechat_mongodb"]},
+                 "librechat_mongodb": {}, "postgres": {}},
+    "configs": {"LiteLLM_config": {"file": "/srv/config.yaml"}, "LibreChat_config-fedcba98": {"file": "/srv/l.yaml"}},
+    "volumes": {"PostgreSQL_data": None, "LibreChat_uploads": None, "MongoDB_LibreChat_data": None},
+}
+_LIBRECHAT_OFF = {
+    "services": {"litellm": {"depends_on": ["postgres"]}, "postgres": {}},
+    "configs": {"LiteLLM_config": {"file": "/srv/config.yaml"}},
+    "volumes": {"PostgreSQL_data": None},
+}
+_LIBRECHAT_NAMES = {"LibreChat_config", "LibreChat_uploads", "MongoDB_LibreChat_data"}
+
+
+def _librechat_off(change):
+    document = copy.deepcopy(_LIBRECHAT_OFF)
+    change(document)
+    return document
+
+
+# (what it is, the render with LibreChat on, the one with it off, a fragment every run must report -- None when it
+# must pass)
+LIBRECHAT_OFF_CASES = [
+    ("LibreChat's own taken away and nothing else", _LIBRECHAT_ON, _LIBRECHAT_OFF, None),
+    ("its database left rendered", _LIBRECHAT_ON,
+     _librechat_off(lambda document: document["services"].update(librechat_mongodb={})),
+     "service 'librechat_mongodb' is rendered although LibreChat is switched off"),
+    ("its configuration left declared, with its suffix", _LIBRECHAT_ON,
+     _librechat_off(lambda document: document["configs"].update({"LibreChat_config-fedcba98": {"file": "/srv/l.yaml"}})),
+     "'LibreChat_config-fedcba98' is declared although LibreChat is switched off"),
+    ("its uploads volume left declared", _LIBRECHAT_ON,
+     _librechat_off(lambda document: document["volumes"].update(LibreChat_uploads=None)),
+     "'LibreChat_uploads' is declared although LibreChat is switched off"),
+    ("a service still waiting for it", _LIBRECHAT_ON,
+     _librechat_off(lambda document: document["services"]["litellm"].update(depends_on=["postgres", "librechat"])),
+     "service 'litellm' depends on 'librechat', which is switched off"),
+    ("another service taken away with it", _LIBRECHAT_ON,
+     _librechat_off(lambda document: document["services"].pop("postgres")),
+     "service 'postgres' differs from the render with LibreChat on"),
+    ("another volume taken away with it", _LIBRECHAT_ON,
+     _librechat_off(lambda document: document["volumes"].pop("PostgreSQL_data")),
+     "'volumes' differs from the render with LibreChat on, beyond LibreChat's own"),
 ]
 
 
@@ -5956,6 +6047,11 @@ def selftest():
         check_features_off(document, "selftest", _FEATURE_NAMES, failures)
         problems.extend(_verdict(name, failures, expected))
 
+    for name, on, off, expected in LIBRECHAT_OFF_CASES:
+        failures = []
+        check_librechat_off(on, off, "selftest", _LIBRECHAT_NAMES, failures)
+        problems.extend(_verdict(name, failures, expected))
+
     for name, document, docling, searxng, reranker, expected in OPEN_WEBUI_ENVIRONMENT_CASES:
         failures = []
         check_open_webui_environment(document, "selftest", docling, searxng, reranker, failures)
@@ -6090,7 +6186,8 @@ def selftest():
         f"case(s), {len(LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES)} LibreChat gateway key models default "
         f"case(s), {len(OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES)} Open WebUI gateway key models default "
         f"case(s), {len(NETWORK_MEMBER_CASES)} network member case(s), {len(REACH_CASES)} reachability case(s), "
-        f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(OPEN_WEBUI_ENVIRONMENT_CASES)} Open WebUI environment "
+        f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(LIBRECHAT_OFF_CASES)} LibreChat switched-off case(s), "
+        f"{len(OPEN_WEBUI_ENVIRONMENT_CASES)} Open WebUI environment "
         f"case(s), {len(LIBRECHAT_SPEECH_CASES)} LibreChat speech case(s), "
         f"{len(LIBRECHAT_VOICE_KEY_MODELS_DEFAULT_CASES)} LibreChat voice key models default case(s), {len(OPEN_WEBUI_WIRING_CASES)} Open WebUI wiring case(s), {len(OPEN_WEBUI_PUBLICATION_CASES)} Open WebUI publication "
         f"case(s), {len(OPEN_WEBUI_MODEL_DEFAULT_CASES)} Open WebUI model default "
@@ -6150,6 +6247,8 @@ def main():
         (FEATURES_STATE, FEATURES_ENABLED),
         (FEATURES_MANDATORY_STATE, FEATURES_MANDATORY),
         (FEATURES_UNWIRED_STATE, FEATURES_UNWIRED),
+        (LIBRECHAT_OFF_STATE, LIBRECHAT_DISABLED),
+        (FEATURES_LIBRECHAT_OFF_STATE, {**FEATURES_ENABLED, **LIBRECHAT_DISABLED}),
         # With the services that mount the two SearXNG files rendered, so that every mounted file is judged.
         ("mounted configuration checksums set", {**FEATURES_ENABLED, **MOUNTED_CONFIG_CHECKSUMS}),
     ):
@@ -6176,15 +6275,16 @@ def main():
     web_search = defaults["Artificial_Intelligence_web_search_Docker_network_name"]
     valkey_network = defaults["Artificial_Intelligence_SearXNG_Valkey_Docker_network_name"]
     extraction = defaults["Artificial_Intelligence_document_extraction_Docker_network_name"]
-    for state, with_options, wired in (
-        (FEATURES_STATE, True, True), (FEATURES_MANDATORY_STATE, False, True), (FEATURES_UNWIRED_STATE, False, False),
+    for state, with_options, wired, librechat in (
+        (FEATURES_STATE, True, True, True), (FEATURES_MANDATORY_STATE, False, True, True),
+        (FEATURES_UNWIRED_STATE, False, False, True), (FEATURES_LIBRECHAT_OFF_STATE, True, True, False),
     ):
         if state not in documents:
             continue
         check_network_members(
             documents[state], state,
             {
-                web_search: {SEARXNG_SERVICE, OPEN_WEBUI_SERVICE, "librechat"},
+                web_search: {SEARXNG_SERVICE, OPEN_WEBUI_SERVICE} | ({"librechat"} if librechat else set()),
                 valkey_network: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE},
                 extraction: {DOCLING_SERVICE, OPEN_WEBUI_SERVICE},
                 **({published: {OPEN_WEBUI_SERVICE, SEARXNG_SERVICE}} if with_options else {}),
@@ -6195,8 +6295,8 @@ def main():
         check_open_webui_publication(documents[state], state, published if with_options else None, failures)
         check_reaches(documents[state], state, (
             (OPEN_WEBUI_SERVICE, "litellm"), (OPEN_WEBUI_SERVICE, "postgres"), (OPEN_WEBUI_SERVICE, "qdrant"),
-            (OPEN_WEBUI_SERVICE, DOCLING_SERVICE), (OPEN_WEBUI_SERVICE, SEARXNG_SERVICE), ("librechat", SEARXNG_SERVICE),
-            (SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE),
+            (OPEN_WEBUI_SERVICE, DOCLING_SERVICE), (OPEN_WEBUI_SERVICE, SEARXNG_SERVICE),
+            (SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE), *((("librechat", SEARXNG_SERVICE),) if librechat else ()),
         ), failures)
         check_open_webui_environment(
             documents[state], state, docling=True, searxng=True, reranker=wired, failures=failures,
@@ -6204,9 +6304,15 @@ def main():
     feature_names = {web_search, valkey_network, extraction, "SearXNG_settings", "SearXNG_limiter",
                      defaults["Artificial_Intelligence_Open_WebUI_data_Docker_volume_name"],
                      defaults["Artificial_Intelligence_SearXNG_cache_Docker_volume_name"]}
-    for state in ("published network unset", "published network set", CLAUDE_CODE_STATE):
+    for state in ("published network unset", "published network set", CLAUDE_CODE_STATE, LIBRECHAT_OFF_STATE):
         if state in documents:
             check_features_off(documents[state], state, feature_names, failures)
+    librechat_names = {"LibreChat_config", defaults["Artificial_Intelligence_LibreChat_uploads_Docker_volume_name"],
+                       defaults["Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name"]}
+    for on_state, off_state in (("published network unset", LIBRECHAT_OFF_STATE),
+                                (FEATURES_STATE, FEATURES_LIBRECHAT_OFF_STATE)):
+        if on_state in documents and off_state in documents:
+            check_librechat_off(documents[on_state], documents[off_state], off_state, librechat_names, failures)
 
     check_no_healthcheck_table(list(documents.values()), failures)
     check_agent_token_default(defaults, failures)
