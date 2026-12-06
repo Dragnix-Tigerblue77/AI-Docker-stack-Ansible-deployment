@@ -38,7 +38,7 @@
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
 # by the way the names are built (the proxy accepts a name only if it is a model_list entry or an alias, so a
 # router that exists as a cascade alone would be refused). A router is left out when no model of its cascade
-# has a key or needs none, which "Auto-Claude-Code" and the two audio routers can come to. The cascade of a router is
+# has a key or needs none, which "Auto-Code-Agent" and the two audio routers can come to. The cascade of a router is
 # written head first and rendered without its head, for the reason given above "fallbacks". "check_compose_template.py"
 # renders the file for sets of keys that cover every case of the keys one condition reads, and holds each alias to the
 # first member of its cascade as written, and the cascade it renders to the others. The table below, like the order of
@@ -51,7 +51,7 @@
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else false,
+  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else false,
@@ -177,7 +177,7 @@ credential_list:
   #   credential_values:
   #     api_key: "os.environ/SAMBANOVA_API_KEY"
 # A router is published under one name only, the one a client types: "Auto-Pro", "Auto-Flash", "Auto-Flash-Lite",
-# "Auto-Code", "Auto-Claude-Code", "Auto-STT", "Auto-TTS", "Auto-Decision", "Auto-Extraction", "Auto-Fiction", "Auto-Paid", "Auto-Rerank", "Auto-Image" and "Auto-Image-Edit". It has, under that name, the router's cascade:
+# "Auto-Code", "Auto-Code-Agent", "Auto-STT", "Auto-TTS", "Auto-Decision", "Auto-Extraction", "Auto-Fiction", "Auto-Paid", "Auto-Rerank", "Auto-Image" and "Auto-Image-Edit". It has, under that name, the router's cascade:
 # LiteLLM looks for fallbacks under the name that was ASKED for, so a name that is an alias and has no cascade
 # of its own would not fall back at all. The name of this file's own variable ("head") is the
 # short one the checks and the routing document use, and the checks translate between the two. There is no
@@ -217,7 +217,7 @@ credential_list:
 # other group is a label and no key is ever given it. The routers are in no group and their cascades mix
 # both, so such a key must not be given a router. The provider decides it, in "check_compose_template.py", with the
 # reason and the page read.
-# The members of "Auto-Claude-Code", its head included, are also in "Claude-Code", written last, after their data
+# The members of "Auto-Code-Agent", its head included, are also in "Code-Agent", written last, after their data
 # group, and no other entry is: the agent's key holds that group, since LiteLLM checks the calling key before each fallback and skips a member it does not allow, and the
 # cascade's members are the models that take strict tool calls on enough context, which the agent cannot do without.
 # An "openai/" entry also sets "max_retries: 0", which "check_compose_template.py" requires. The OpenAI client under
@@ -273,7 +273,7 @@ model_list:
   # before the router's (its source, read 2026-11-24).
   - model_name: gemini-4-hydrogen
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data", "Code-Agent"]
       max_input_tokens: 1048576
       max_output_tokens: 65536
       supports_vision: true
@@ -313,7 +313,7 @@ model_list:
   # the router's timeouts.
   - model_name: gemini-3-8-flash
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data", "Code-Agent"]
       max_input_tokens: 1048576
       max_output_tokens: 65536
       supports_vision: true
@@ -351,7 +351,7 @@ model_list:
   # is the one of Gemini 3.8 Flash, delete the entry.
   - model_name: gemini-3-7-flash
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data", "Code-Agent"]
       max_input_tokens: 1048576
       max_output_tokens: 65536
       supports_vision: true
@@ -363,7 +363,7 @@ model_list:
   # Artificial Analysis ranks it at, 12.6 s to the first answer token (read 2026-11-21): the router's timeouts hold.
   - model_name: gemini-3-6-flash
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data", "Code-Agent"]
       max_input_tokens: 1048576
       max_output_tokens: 65536
       supports_vision: true
@@ -786,7 +786,7 @@ model_list:
   # ============================================================================
   # - model_name: codestral
   #   model_info:
-  #     access_groups: ["LLM", "Private-Data", "Claude-Code"]
+  #     access_groups: ["LLM", "Private-Data", "Code-Agent"]
   #     max_input_tokens: 256000
   #     supports_vision: false
   #   litellm_params:
@@ -795,7 +795,7 @@ model_list:
   #
   # - model_name: codestral-2508
   #   model_info:
-  #     access_groups: ["LLM", "Private-Data", "Claude-Code"]
+  #     access_groups: ["LLM", "Private-Data", "Code-Agent"]
   #     max_input_tokens: 256000
   #     supports_vision: false
   #   litellm_params:
@@ -1115,7 +1115,7 @@ model_list:
   # audit.
   - model_name: qwen3-8-27b-groq
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       max_input_tokens: 131072
       max_output_tokens: 16384
       supports_vision: true
@@ -1287,7 +1287,7 @@ model_list:
   # ============================================================================
   # - model_name: deepseek-v4-pro-direct
   #   model_info:
-  #     access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+  #     access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
   #     max_input_tokens: 1048576
   #     max_output_tokens: 393216
   #     supports_vision: false
@@ -1356,7 +1356,7 @@ model_list:
   # "tool_choice" among its supported parameters. Artificial Analysis's intelligence index gives it 13.6
   # (read 2026-11-02, matched by its id, to be checked), under every ranked member of "Auto-Pro" and
   # "Auto-Flash", and it is in no other cascade. "Auto-Code" ranks by
-  # coding benchmarks and the index has none for it (null); "Auto-Claude-Code" holds no OpenRouter entry; and
+  # coding benchmarks and the index has none for it (null); "Auto-Code-Agent" holds no OpenRouter entry; and
   # nothing shows it meets the sub-300 ms profile of "Auto-Flash-Lite".
   - model_name: nemotron-super-vl-free
     model_info:
@@ -1408,7 +1408,7 @@ model_list:
   # from). The estimate is that 33, less whatever its shorter reasoning costs on the index's harder tests,
   # which nothing measures. It is in "Auto-Flash" and nowhere else: not in "Auto-Pro", because its adapter
   # exists to shorten reasoning, the one thing the estimate does not cover; not in "Auto-Code" or
-  # "Auto-Claude-Code", which rank by coding leaderboards and have only Particle's own Terminal-Bench and
+  # "Auto-Code-Agent", which rank by coding leaderboards and have only Particle's own Terminal-Bench and
   # DeepSWE figures to go on. Neither its page nor OpenRouter's says how long the free access lasts or
   # whether prompts are retained. Tried by hand on 2026-11-21, nine requests: all but one answered (the
   # other was refused with a 429 by the shared upstream), the first answer token came in about 0.5 s, and
@@ -1697,7 +1697,7 @@ model_list:
   # New to the gateway, and in "Auto-Flash-Lite" only: 24,000 tokens of context
   # in LiteLLM's model map and on its page (read 2026-11-22), and no reasoning phase to wait for. Epoch AI's capabilities index puts it at 126.2 (read 2026-11-21), under every
   # member of that cascade that it measures. Its context is far under the 128,000 tokens
-  # "Auto-Claude-Code" asks, so "Auto-Code" has no place for it either. Free status unconfirmed.
+  # "Auto-Code-Agent" asks, so "Auto-Code" has no place for it either. Free status unconfirmed.
   - model_name: llama-3-3-70b-cloudflare
     model_info:
       access_groups: ["LLM", "Private-Data"]
@@ -1708,13 +1708,13 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_tokens: 8192
 
-  # New to the gateway, and in "Auto-Code" and "Auto-Claude-Code" only: 131,072 tokens and function calling in LiteLLM's model map and on its page (read
+  # New to the gateway, and in "Auto-Code" and "Auto-Code-Agent" only: 131,072 tokens and function calling in LiteLLM's model map and on its page (read
   # 2026-11-22), which describes it as made for "multi-turn tool calling". Neither Artificial Analysis's
   # index nor Epoch AI's capabilities index nor its coding benchmarks measure it (read 2026-11-21), so
   # no figure ranks it. Free status unconfirmed, and tool calls through this endpoint not tried.
   - model_name: glm-4-7-flash-cloudflare
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data", "Code-Agent"]
       max_input_tokens: 131072
       supports_vision: false
     litellm_params:
@@ -1865,7 +1865,7 @@ model_list:
   # Mistral 7B Instruct v0.2 with LoRA adapter support, added 2026-11-24 and in "Auto-Flash-Lite" only: its model page, read 2026-11-24, gives a
   # 15,000-token context, zero data retention and no function calling, and no figure measures this version. A window
   # is no reason to keep a model out of a cascade: the router's pre-call checks skip it, without a call, for a request
-  # it does not fit, and the cascade moves on. It has no tools, so "Auto-Claude-Code" and "Auto-Code" have no place
+  # it does not fit, and the cascade moves on. It has no tools, so "Auto-Code-Agent" and "Auto-Code" have no place
   # for it. It is not among the models the pricing page (developers.cloudflare.com/workers-ai/platform/pricing/, read
   # 2026-11-24) says need a paid billing method, so free within the account's daily allowance as far as that page
   # tells; that page gives it no price in neurons.
@@ -1899,7 +1899,7 @@ model_list:
   # (developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-22) says need a paid billing
   # method, so free within the account's daily allowance as far as that page tells.
   # Only Epoch AI's capabilities index scores it, at 118.7 (read 2026-11-22); its context is far under what "Auto-Code" and
-  # "Auto-Claude-Code" ask.
+  # "Auto-Code-Agent" ask.
   - model_name: qwen2-5-coder-32b-instruct-cloudflare
     model_info:
       access_groups: ["LLM", "Private-Data"]
@@ -1916,11 +1916,11 @@ model_list:
   # method. It is absent from LiteLLM's model map, and its default reasoning level is Xhigh, which nothing
   # here lowers: Artificial Analysis times that level at 135 s to the first answer token (read 2026-11-22),
   # over the routers' patience, and its output costs more neurons than any other Cloudflare entry. So it
-  # is in "Auto-Flash" and "Auto-Code", one more fallback for when its twins fail, and in "Auto-Claude-Code", and out of "Auto-Flash-Lite", whose Groq twin is there for answering
+  # is in "Auto-Flash" and "Auto-Code", one more fallback for when its twins fail, and in "Auto-Code-Agent", and out of "Auto-Flash-Lite", whose Groq twin is there for answering
   # without a thinking phase.
   - model_name: qwen3-8-27b-cloudflare
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data", "Code-Agent"]
       max_input_tokens: 262144
       supports_vision: true
     litellm_params:
@@ -2167,7 +2167,7 @@ model_list:
   # output of GLM-4.7-Flash, GLM-4.5-Flash and GLM-4.6V-Flash. All three are routed: a second model on an account
   # whose limit is shared is still a second model, and it answers when the first is refused for a reason of its own.
   # ============================================================================
-  # New to the gateway, and in "Auto-Code" and "Auto-Claude-Code" only: 200,000 tokens of context, function calling and tool choice in LiteLLM's model map
+  # New to the gateway, and in "Auto-Code" and "Auto-Code-Agent" only: 200,000 tokens of context, function calling and tool choice in LiteLLM's model map
   # (read 2026-11-22, zero price), the 200K context of its page "GLM-4.7" of docs.z.ai, which lists function
   # calling for the family and not per model. Neither Artificial Analysis's index nor Epoch AI's
   # capabilities index nor its coding benchmarks measure it (read 2026-11-21), so no figure ranks it. It reasons before it
@@ -2175,7 +2175,7 @@ model_list:
   # reasoning record (read 2026-11-21). Tool calls through this endpoint were not tried.
   - model_name: glm-4-7-flash-zai
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       max_input_tokens: 200000
       max_output_tokens: 128000
       supports_vision: false
@@ -2186,12 +2186,12 @@ model_list:
       litellm_credential_name: "zai"
 
   # Added 2026-11-24, free per the same page: in LiteLLM's model map at 128,000 tokens with function calling (read
-  # 2026-11-22), the context "Auto-Claude-Code" asks for at its least. Neither Artificial Analysis nor Epoch AI measures
+  # 2026-11-22), the context "Auto-Code-Agent" asks for at its least. Neither Artificial Analysis nor Epoch AI measures
   # it (read 2026-11-21), so it is in "Auto-Code" and
-  # "Auto-Claude-Code", as its sibling is. Same account and same unpublished limit as the entry above.
+  # "Auto-Code-Agent", as its sibling is. Same account and same unpublished limit as the entry above.
   - model_name: glm-4-5-flash-zai
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       max_input_tokens: 128000
       max_output_tokens: 96000
       supports_vision: false
@@ -3030,7 +3030,7 @@ model_list:
   # read 2026-11-24), so each model thinks at the endpoint's default.
   #
   # Ranked by the same figures as the other entries: Artificial Analysis's index (read 2026-11-21) and, for
-  # "Auto-Code" and "Auto-Claude-Code", Epoch AI's coding benchmarks where it has them. The Nemotron and Gemma entries are
+  # "Auto-Code" and "Auto-Code-Agent", Epoch AI's coding benchmarks where it has them. The Nemotron and Gemma entries are
   # further sources of models reached through another key. The same day's list also
   # holds models that no cascade takes, called by their own name below: a vision model, a quantum calibration model
   # and a translation model whose cards list no function calling, the safety filters, the embedding models and a CLIP
@@ -3043,7 +3043,7 @@ model_list:
   # before it answers.
   - model_name: kimi-k3-1-pro-nvidia
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       max_input_tokens: 1048576
       supports_vision: true
     litellm_params:
@@ -3057,7 +3057,7 @@ model_list:
   # confirmed to use; 71 s to the first answer token.
   - model_name: mistral-large-4-nvidia
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       max_input_tokens: 1048576
       supports_vision: true
     litellm_params:
@@ -3114,7 +3114,7 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
-  # A 65,536-token context, under what "Auto-Claude-Code" requires, and the one record Artificial Analysis has is for a
+  # A 65,536-token context, under what "Auto-Code-Agent" requires, and the one record Artificial Analysis has is for a
   # 4GB build, with neither an index nor a timing: no figure measures it, so it is in
   # "Auto-Flash-Lite" and in no other router.
   - model_name: nemotron-bolt-e4b-nvidia
@@ -3134,7 +3134,7 @@ model_list:
   # 2026-11-29).
   - model_name: glm-5-3-flash-nvidia
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       supports_vision: true
     litellm_params:
       model: nvidia_nim/z-ai/glm-5.3-flash
@@ -3147,7 +3147,7 @@ model_list:
   # which is another model, so nothing places it by coding.
   - model_name: minimax-m3-1-flash-nvidia
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       max_input_tokens: 1000000
       supports_vision: true
     litellm_params:
@@ -3160,7 +3160,7 @@ model_list:
   # name.
   - model_name: step-5-preview-nvidia
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       max_input_tokens: 1000000
       max_output_tokens: 1000000
       supports_vision: true
@@ -3171,11 +3171,11 @@ model_list:
       litellm_credential_name: "nvidia-nim"
 
   # Poolside's model for agentic coding, with a 262,144-token context. Neither Artificial Analysis nor Epoch AI
-  # lists it (read 2026-11-21), so no figure measures it: it is in "Auto-Code" and "Auto-Claude-Code",
+  # lists it (read 2026-11-21), so no figure measures it: it is in "Auto-Code" and "Auto-Code-Agent",
   # the two routers its purpose fits, and in no other.
   - model_name: laguna-xs-2-1-nvidia
     model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Claude-Code"]
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
       max_input_tokens: 262144
       supports_vision: false
     litellm_params:
@@ -3430,10 +3430,10 @@ model_list:
   # thinks by default on the model's own card, and what AxForge sets was not read, so the level is unknown. Artificial
   # Analysis measures it at several levels (read 2026-11-21): 10 non-reasoning in 5.1 s, 15.7 low, 17.5 medium, 20.1
   # xhigh in 135.4 s, so on that record it is worth more than its Groq twin, which is called at the non-reasoning level. It is in
-  # "Auto-Flash", "Auto-Code" and "Auto-Claude-Code".
+  # "Auto-Flash", "Auto-Code" and "Auto-Code-Agent".
   - model_name: qwen3-8-27b-axforge
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data", "Code-Agent"]
       max_input_tokens: 262144
       max_output_tokens: 65536
       supports_vision: true
@@ -3463,7 +3463,7 @@ model_list:
   # says "reasoning_effort" defaults to "max", which AxForge's own page on the model was not read to change.
   - model_name: glm-5-3-flash-axforge
     model_info:
-      access_groups: ["LLM", "Private-Data", "Claude-Code"]
+      access_groups: ["LLM", "Private-Data", "Code-Agent"]
       max_input_tokens: 500000
       max_output_tokens: 65536
       supports_vision: true
@@ -3912,7 +3912,7 @@ model_list:
   # Each is a chat model on the models page filtered to the free tier ("vercel.com/ai-gateway/models?freeTier=true",
   # read that day) that a figure places: an Artificial Analysis index, or Epoch AI's capabilities index where that has
   # none, which the contracts of the routers give with their day. They are in "Auto-Pro", "Auto-Flash" and
-  # "Auto-Flash-Lite", and in neither "Auto-Code" nor "Auto-Claude-Code": tool calls through the gateway are untried,
+  # "Auto-Flash-Lite", and in neither "Auto-Code" nor "Auto-Code-Agent": tool calls through the gateway are untried,
   # and an agent would spend the credit in no time. Every chat model of the free tier that the catalogue lists is
   # here, each carrying its figure where one applies and none where there is none or the level of the one there is was never
   # verified (the records of Muse Ember and Mistral Small, say, which are at levels the catalogue does not say it
@@ -6461,7 +6461,7 @@ model_list:
       api_key: "omniroute-no-key-needed"
 
   # GLM 4.7 Flash, 131,072 tokens of context and function calling (its model page, read 2026-11-24). In "Auto-Code",
-  # and not "Auto-Claude-Code", which is reserved for keyed providers, a twin of its keyed twins
+  # and not "Auto-Code-Agent", which is reserved for keyed providers, a twin of its keyed twins
   # "glm-4-7-flash-cloudflare" and "glm-4-7-flash-zai".
   - model_name: omniroute-cfp-glm-4-7-flash
     model_info:
@@ -7854,11 +7854,11 @@ router_settings:
     # (".github/LiteLLM_router_contracts.yaml"), their placements and the figures of "docs/catalog_scores.json", and refused
     # by the CI where it is not what that script writes. Capability first, most capable to least -- the intelligence
     # index for "Auto-Pro" and "Auto-Flash", what a member is worth for its time for "Auto-Flash-Lite", the code position
-    # for "Auto-Code" and "Auto-Claude-Code" -- with speed only a secondary tie-breaker and cost barely entering the
+    # for "Auto-Code" and "Auto-Code-Agent" -- with speed only a secondary tie-breaker and cost barely entering the
     # comparison at all, since almost every entry here is free; the members under the router's floor, then those no figure
     # places, then the virtual routes close it. A model's ELIGIBILITY for a cascade is a separate question from its rank
     # inside it: it must first fit that cascade's own purpose profile (Auto-Flash-Lite is for simple, short asks,
-    # Auto-Claude-Code additionally requires confirmed structured tool/function-calling support) before its capability
+    # Auto-Code-Agent additionally requires confirmed structured tool/function-calling support) before its capability
     # earns it a slot there. A member a person wants somewhere no figure puts it is a placement of the contracts, which
     # the script never overrides.
     #
@@ -8394,9 +8394,9 @@ router_settings:
     # structured tool support (e.g. mistral-vibe-cli). This is what the
     # Claude Code agent asks for: whatever it resolves to must never be an Anthropic model reached through
     # a subscription's own login, and never an entry of "Auto-Paid", whose credit does not cover Claude Code.
-{% if head['claude-code'] %}
-{% filter replace('    - Auto-Claude-Code:\n        - ' ~ head['claude-code'] ~ '\n', '    - Auto-Claude-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
-    - Auto-Claude-Code:
+{% if head['code-agent'] %}
+{% filter replace('    - Auto-Code-Agent:\n        - ' ~ head['code-agent'] ~ '\n', '    - Auto-Code-Agent: []\n') | replace(': []\n        - ', ':\n        - ') %}
+    - Auto-Code-Agent:
 {% if has.Gemini %}
         - gemini-4-hydrogen
 {% endif %}
@@ -8760,8 +8760,8 @@ router_settings:
 {% if head['code'] %}
     "Auto-Code": "{{ head['code'] }}"
 {% endif %}
-{% if head['claude-code'] %}
-    "Auto-Claude-Code": "{{ head['claude-code'] }}"
+{% if head['code-agent'] %}
+    "Auto-Code-Agent": "{{ head['code-agent'] }}"
 {% endif %}
 {% if head['stt'] %}
     "Auto-STT": "{{ head['stt'] }}"

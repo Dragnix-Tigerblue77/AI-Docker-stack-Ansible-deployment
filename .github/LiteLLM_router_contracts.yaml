@@ -28,8 +28,8 @@
 # matches only one model at the level of the entry, and writes the link here in the pull request of the sheet corrections.
 #
 # A router is named in this file, in the "head" table and in the script by its short id ("pro", "flash",
-# "flash-lite", "code", "claude-code", "fiction", "paid"). The template publishes it under the name a client types, "Auto-Pro",
-# "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Claude-Code", "Auto-Fiction" and "Auto-Paid", and the script reads one for the other.
+# "flash-lite", "code", "code-agent", "fiction", "paid"). The template publishes it under the name a client types, "Auto-Pro",
+# "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Code-Agent", "Auto-Fiction" and "Auto-Paid", and the script reads one for the other.
 # "Auto", which picks one of three of these routers for each request by the complexity of the request, has no row below:
 # it has no member of its own to hold to a floor, and the router it picks is held to its own.
 #
@@ -58,7 +58,7 @@
 #
 # NO TIME BUDGET. The goal is to use as many free models as possible, so a slow model is never
 # disqualified for being slow. A member is eligible for a router if it reaches the router's
-# floor (and, for "claude-code", takes tool calls), and for nothing else. Time is an
+# floor (and, for "code-agent", takes tool calls), and for nothing else. Time is an
 # ordering key: "pro", "flash" and "code" put the best quality first, and the time decides only between
 # two members whose quality differs by less than the router's "tie_margin_points"; "flash-lite" values
 # time, and orders its members by what they are worth for the time they take (below). The report keeps
@@ -135,7 +135,7 @@
 # past that. "pro" and "flash" have 2, which is also what their "tie_margin_points" takes for two
 # members not to be told apart. The report says the margin wherever it says the floor.
 #
-# On the code scale (smaller is better), which "code" and so "claude-code" are held to, an anchor is a
+# On the code scale (smaller is better), which "code" and so "code-agent" are held to, an anchor is a
 # "code_epoch": the model versions of Epoch AI's benchmark files that stand for the model, per file
 # (at least two files), with the "name" the report shows. The scale is the CODE POSITION. In a
 # benchmark file, the position of a score is (1 + the number of models of the file whose score is
@@ -151,12 +151,12 @@
 # of its scale worth comparing, and the report shows the outcome of each side by side so that the
 # choice is made on what each one does to the cascade.
 #
-# "claude-code" exists for one reason, tool calls, so it is "code" without the models that cannot take
+# "code-agent" exists for one reason, tool calls, so it is "code" without the models that cannot take
 # them: it derives from "code", is ranked exactly as "code" is, and its cascade is the cascade of
 # "code" with the members that do not support tools taken out, in the same order. The report checks
 # that on the template and lists the differences.
 #
-# "code" (and so "claude-code") is ranked on the code position above, read from Epoch AI's benchmark
+# "code" (and so "code-agent") is ranked on the code position above, read from Epoch AI's benchmark
 # data (benchmark_data.zip of epoch.ai/benchmarks, free, no key, CC BY 4.0 with attribution, updated
 # daily) by the online run, which cites it with the day it was read. Artificial Analysis
 # publishes no coding or agentic index on any tier any more. Five files are read (DeepSWE,
@@ -341,7 +341,7 @@ routers:
     last_resort:
       members: [omniroute-free-code]
       reason: "The keyless local entry closes the cascade by design, and it has no record."
-  claude-code:
+  code-agent:
     derives_from: code
     requires: [tools]
     reason: "The router exists for tool calls: it is code without the models that cannot take them, ranked as code is, in the same order."
@@ -432,7 +432,7 @@ ranked_by:
     figure: code_position
     sources: [epoch_code, estimated_from_index]
     reason: "Epoch AI's code benchmarks measure what the router is for; a member with none is placed by the position its index would give."
-  claude-code:
+  code-agent:
     figure: code_position
     sources: [epoch_code, estimated_from_index]
     reason: "Ranked as code, among the members that take tool calls."
@@ -530,7 +530,7 @@ placements:
       after: gemini-3-8-flash
       reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."
       source: "The note of its mapping below, and the comment of the template that placed it, 2026-11-24"
-  claude-code:
+  code-agent:
     - entry: gemini-3-7-flash
       after: gemini-3-8-flash
       reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."

@@ -62,14 +62,14 @@ inconnue (404) ou signalée supprimée, la crée par `POST /key/generate` avec c
 `key_alias` `claude_code` et pour liste blanche l'alias du modèle
 (`Artificial_Intelligence_Claude_code_model`), les routeurs de
 `Artificial_Intelligence_Claude_code_additional_models`, celui du mode automatique
-(`Artificial_Intelligence_Claude_code_auto_mode_model`) et le groupe `Claude-Code`. Les appels s'authentifient
+(`Artificial_Intelligence_Claude_code_auto_mode_model`) et le groupe `Code-Agent`. Les appels s'authentifient
 avec la clé maîtresse, que l'agent ne détient jamais, et leurs tâches sont en `no_log`.
 
-**Le groupe `Claude-Code` est ce qui fait fonctionner les cascades.** Avant chaque secours, LiteLLM vérifie que la
+**Le groupe `Code-Agent` est ce qui fait fonctionner les cascades.** Avant chaque secours, LiteLLM vérifie que la
 clé qui appelle a le droit d'appeler le modèle suivant, et saute celui qu'elle n'autorise pas (lu dans son code,
 `litellm/router_utils/fallback_event_handlers.py`). Une clé limitée aux noms
 des routeurs n'atteint donc que la tête de chaque cascade : quand elle échoue, l'erreur revient à l'agent sans
-qu'aucun autre modèle soit essayé. Le groupe réunit les membres de la cascade de `Auto-Claude-Code`, et eux seuls :
+qu'aucun autre modèle soit essayé. Le groupe réunit les membres de la cascade de `Auto-Code-Agent`, et eux seuls :
 les modèles qui acceptent des appels d'outils stricts sur 128 000 jetons de contexte au moins, sans lesquels
 l'agent ne peut rien faire. `check_compose_template.py` tient chaque membre de cette cascade dans le groupe, et
 aucune autre entrée. Le groupe `LLM`, que tiennent les clés LibreChat, serait trop large ici : il contient aussi des
@@ -136,7 +136,7 @@ plutôt que d'être ignorée en silence. `false`, sa valeur par défaut, veut di
 
 **Le modèle est un alias, jamais un nom de modèle Anthropic littéral.** `ANTHROPIC_BASE_URL` pointe sur
 la passerelle interne (`litellm:4000`), jamais sur l'API Anthropic, et `ANTHROPIC_MODEL` porte
-l'alias `Auto-Claude-Code` que LiteLLM résout. Quoi que cet alias résolve, ce ne doit jamais être un modèle
+l'alias `Auto-Code-Agent` que LiteLLM résout. Quoi que cet alias résolve, ce ne doit jamais être un modèle
 Anthropic atteint par la connexion d'un abonnement, ni un membre de `Auto-Paid` : les modèles d'Anthropic que
 la passerelle sert sont payés par la clé d'une organisation de la Claude Console, souvent sur le crédit d'un forfait
 Claude, qui ne couvre pas Claude Code. Ils ne sont que dans `Auto-Paid`, que ni l'alias ni les routeurs que la
@@ -169,7 +169,7 @@ coupe chaque requête du classificateur au bout de 60 secondes, sans nouvel essa
 du routeur (un 429) est retentée sur le même nom, jamais sur l'alias, puis l'action est refusée de même. Le bloc du
 service pose donc `CLAUDE_CODE_AUTO_MODE_MODEL` sur cette variable, `Auto-Flash-Lite` par défaut, classé sur le délai,
 et le rôle ajoute ce nom à la liste blanche de la clé quelle que soit `Artificial_Intelligence_Claude_code_additional_models`.
-La clé n'atteint que la tête de ce routeur, ses autres membres n'étant pas du groupe `Claude-Code` : une fois le
+La clé n'atteint que la tête de ce routeur, ses autres membres n'étant pas du groupe `Code-Agent` : une fois le
 quota gratuit de cette tête épuisé, les actions à juger sont refusées jusqu'à ce qu'il revienne, jamais lancées sans
 avis. Ce n'est pas un modèle Claude, le seul genre qu'Anthropic prend en charge pour ce rôle, et il juge moins finement.
 Le bloc pose aussi `CLAUDE_CODE_AUTO_MODE_SERVER` à `"0"`. Derrière une passerelle, Claude Code demande d'abord au serveur de
@@ -181,13 +181,13 @@ volume du répertoire personnel. Avec `"0"`, ni champ `safeguards` ni avis : cha
 Ces comportements ont été mesurés avec Claude Code 2.1.326 face à une passerelle simulée, pas face à LiteLLM ni à un
 vrai modèle.
 
-**Choisir son routeur depuis Claude Code.** Sans rien faire, le conteneur demande `Auto-Claude-Code`. Pour un autre
+**Choisir son routeur depuis Claude Code.** Sans rien faire, le conteneur demande `Auto-Code-Agent`. Pour un autre
 routeur, on le nomme : `/model Auto-Flash` en session, ou `claude --model Auto-Flash` au lancement. Claude Code envoie alors ce
 nom tel quel (mesuré avec `--model` sur la version 2.1.316 ; la saisie `/model` n'a pas été mesurée), et la passerelle
 l'accepte parce que la clé de l'agent l'autorise : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite` et `Auto-Code` par défaut
 (`Artificial_Intelligence_Claude_code_additional_models`), les autres routeurs du `model_list`, adossés aux modèles
 du compte par défaut et à ceux, sans compte, d'OmniRoute, de Kilo Gateway et d'OVHcloud -- l'agent n'atteint donc le quota d'aucun
-autre compte, mais ceux, anonymes et par adresse IP, de Kilo et d'OVHcloud, que `Auto-Claude-Code` ne sert pas. Un nom hors de
+autre compte, mais ceux, anonymes et par adresse IP, de Kilo et d'OVHcloud, que `Auto-Code-Agent` ne sert pas. Un nom hors de
 la liste, celui d'un modèle d'un autre compte compris, reste refusé, et `Auto-Paid` comme les modèles d'Anthropic en
 sont, pour la raison du paragraphe précédent. Les paliers du CLI (`opus`, `sonnet`, `haiku`) ne
 choisissent pas de routeur : leurs variables restent sur l'alias. Un routeur dont aucun membre n'a de clé ni n'en demande n'existe pas dans la

@@ -147,7 +147,7 @@
       strings: the endpoint LiteLLM calls is built from the account's identifier, and it is the token that
       authorises the call. Leave both empty not to use Cloudflare Workers AI.
 
-# The agent asks for "Auto-Claude-Code" by default, a router whose cascade is held to strict tool calls and a
+# The agent asks for "Auto-Code-Agent" by default, a router whose cascade is held to strict tool calls and a
 # 128k context (see its comment in "LiteLLM_config.yaml.j2") and holds, today, models of Gemini, Groq,
 # Cloudflare, Z AI, NVIDIA and AxForge only: Mistral and DeepSeek are paid and not routed. Without one of those keys the router does not exist
 # and the agent's every request would be refused.
@@ -165,7 +165,7 @@
         ] | select('string') | map('length') | select('gt', 0) | list | length > 0
     quiet: true
     fail_msg: >-
-      The Claude Code agent asks for the model "Auto-Claude-Code", whose cascade routes to Gemini, Groq,
+      The Claude Code agent asks for the model "Auto-Code-Agent", whose cascade routes to Gemini, Groq,
       Cloudflare, Z AI, NVIDIA and AxForge only: it needs at least one of
       "Artificial_Intelligence_LiteLLM_Gemini_API_key", "Artificial_Intelligence_LiteLLM_Groq_API_key",
       "Artificial_Intelligence_LiteLLM_Cloudflare_API_key", "Artificial_Intelligence_LiteLLM_Zai_API_key",
@@ -174,7 +174,7 @@
       have do serve, or set "Artificial_Intelligence_Claude_code_enabled" to false.
   when:
     - Artificial_Intelligence_Claude_code_enabled
-    - Artificial_Intelligence_Claude_code_model == "Auto-Claude-Code"
+    - Artificial_Intelligence_Claude_code_model == "Auto-Code-Agent"
 
 - name: "Check the Redis password is provided"
   ansible.builtin.assert:
@@ -1170,7 +1170,7 @@
 #
 # The master key authenticates the calls and is never what the agent holds. The allow-list is the
 # model alias the agent asks for, the routers it may also be told to use, the one its auto mode asks
-# whether an action may run and "Claude-Code", the access group of the members of the alias's cascade:
+# whether an action may run and "Code-Agent", the access group of the members of the alias's cascade:
 # LiteLLM checks the calling key before each fallback and skips a member the key does not allow, so a
 # key holding the routers' names alone reaches the head of each cascade and nothing behind it. The group holds the models that take strict
 # tool calls on enough context and no other, so a router the agent asks for by name keeps its head and
@@ -1187,7 +1187,7 @@
     Artificial_Intelligence_gateway_key_alias: "claude_code"
     Artificial_Intelligence_gateway_key_models: >-
       {{ ([Artificial_Intelligence_Claude_code_model] + Artificial_Intelligence_Claude_code_additional_models
-      + [Artificial_Intelligence_Claude_code_auto_mode_model, 'Claude-Code']) | unique | list }}
+      + [Artificial_Intelligence_Claude_code_auto_mode_model, 'Code-Agent']) | unique | list }}
   when:
     - Artificial_Intelligence_Claude_code_enabled
     - not ansible_check_mode

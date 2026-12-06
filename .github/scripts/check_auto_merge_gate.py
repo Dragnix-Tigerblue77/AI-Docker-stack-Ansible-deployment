@@ -861,12 +861,12 @@ def scenarios():
     private = [line.replace('"Public-Data-Only"', '"Private-Data"') for line in base]
     add("deletion: an entry of a provider that is Private-Data", "merged",
         removals(deletion(private, set(block_of(private, "m1")))[0]))
-    agent = [line.replace('["LLM", "Public-Data-Only"]', '["LLM", "Public-Data-Only", "Claude-Code"]') for line in base]
+    agent = [line.replace('["LLM", "Public-Data-Only"]', '["LLM", "Public-Data-Only", "Code-Agent"]') for line in base]
     add("deletion: an entry of the agent's cascade, in its three groups", "merged",
         removals(deletion(agent, set(block_of(agent, "m1")))[0]))
     for what, groups in (("with no data group", '["LLM"]'),
-                         ("with its agent group before its data group", '["LLM", "Claude-Code", "Public-Data-Only"]'),
-                         ("with its agent group and no data group", '["LLM", "Claude-Code"]'), ("with a data group of its own making", '["LLM", "Public"]'),
+                         ("with its agent group before its data group", '["LLM", "Code-Agent", "Public-Data-Only"]'),
+                         ("with its agent group and no data group", '["LLM", "Code-Agent"]'), ("with a data group of its own making", '["LLM", "Public"]'),
                          ("with its data group first", '["Public-Data-Only", "LLM"]'),
                          ("with both data groups", '["LLM", "Private-Data", "Public-Data-Only"]')):
         odd = [line.replace('["LLM", "Public-Data-Only"]', groups) for line in base]
@@ -1745,7 +1745,7 @@ def scenarios():
             "another data group than the entry it follows")
     refused("a type group that is not its mode's", one(a_entry("m1", "gemini/m1", groups='"STT", "Private-Data"')),
             "a type group its mode does not give")
-    refused("a third group, the agent's", one(a_entry("m1", "gemini/m1", groups='"LLM", "Private-Data", "Claude-Code"')),
+    refused("a third group, the agent's", one(a_entry("m1", "gemini/m1", groups='"LLM", "Private-Data", "Code-Agent"')),
             "no access_groups of exactly a type group and a data group")
     refused("a mode the template does not know", one(a_entry("m1", "gemini/m1", mode="chat")), "a mode the template does not know")
     refused("an entry commented out after an active one, under the comment of a free model", one(a_entry("m1", "gemini/m1", commented=True)),

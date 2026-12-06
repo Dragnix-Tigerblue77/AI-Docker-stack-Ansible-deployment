@@ -692,7 +692,7 @@ in the "x-api-key" header, 100 requests per 24 hours, one made per page of the a
 MAX_PAGES per run) and the summary gains a table of each
 NEW chat model's intelligence index, coding index, output speed and blended price, then a suggested place
 per router: before the first member of that router's order (its head, then its cascade) the ranking scores lower on the figure
-that decides it (intelligence for "pro", "flash" and "claude-code", coding for "code", speed for
+that decides it (intelligence for "pro", "flash" and "code-agent", coding for "code", speed for
 "flash-lite"), or after the last one. The source is named in the summary with its day, as the terms of
 use of that API ask, and the figures are shown as published.
 
@@ -725,7 +725,7 @@ use of that API ask, and the figures are shown as published.
   speed is unknown (or against which no member has a speed) is said not evaluated. A speed of zero or
   less is read as unknown, since the real answer gave 0.0 to models that serve (an inference from what
   was observed: the API's reference does not say what it sends for a speed it did not measure). It says
-  nothing of the rest of what makes a model eligible (tool calls and context for "claude-code", the
+  nothing of the rest of what makes a model eligible (tool calls and context for "code-agent", the
   free tier, the reasoning-effort variant a match can land on) nor of how a cascade also groups its
   models by provider.
 * The answer is untrusted text like a catalogue's: names are cut to plain words, a figure that is
@@ -881,7 +881,7 @@ members are ordered, the members exempt from the floor on purpose (the last reso
 of the template, the Artificial Analysis record that describes it at the reasoning level the entry is
 called at, with the page that gives that level, or "unknown". There is NO time budget: the goal is to use
 as many free models as possible, so a slow model is never ineligible. A member is eligible for a router if
-it reaches the floor (and, for "claude-code", takes tool calls), and time only orders: "flash-lite" puts the
+it reaches the floor (and, for "code-agent", takes tool calls), and time only orders: "flash-lite" puts the
 shortest mean time to the first answer token first, and the other routers put the best quality first, the
 time deciding between members whose quality is less than the router's "tie_margin_points" apart.
 
@@ -890,7 +890,7 @@ suffix of its name. The level a router keeps for a model is found by walking up 
 index from the lowest, and climbing to the next only while each extra second of the time to the first
 answer token buys at least "min_points_per_second" points of index (a router that values time asks more
 points per second; a step that is no slower is taken when it buys points, a step that buys none or whose
-time is unknown is not taken). "claude-code" derives from "code": it is ranked as
+time is unknown is not taken). "code-agent" derives from "code": it is ranked as
 "code" is, and its cascade is the cascade of "code" without the members that cannot take tools, which the
 report checks and whose differences it lists. The file carries a "status", provisional until the
 maintainer validates it and validated after, which the summary says.
@@ -922,7 +922,7 @@ the file, as a percentage: a smaller figure is better, and every version of the 
 variants included. The position of a member in a file is that of the best score among the versions its
 entry lists for that file, and its code position is the median of its positions over the files where it
 has one, two at least: with fewer it has none, which is not the same as a bad one. A position belongs to
-the member alone and depends on no cascade, so "claude-code", which derives from "code", is ranked as
+the member alone and depends on no cascade, so "code-agent", which derives from "code", is ranked as
 "code" is. A floor on this scale is an anchor "code_epoch" naming, per file (two at least), the versions
 that stand for a model, with the "name" the report shows; its position is computed exactly as a member's,
 and a member conforms while its position is no more than the floor's plus the margin, which "code" has
@@ -1678,7 +1678,7 @@ ROUTER_PUBLIC_NAMES = {
     "flash": "Auto-Flash",
     "flash-lite": "Auto-Flash-Lite",
     "code": "Auto-Code",
-    "claude-code": "Auto-Claude-Code",
+    "code-agent": "Auto-Code-Agent",
     "stt": "Auto-STT",
     "tts": "Auto-TTS",
     "decision": "Auto-Decision",
@@ -3642,12 +3642,12 @@ def diff(provider, catalogue, active, commented, ignored):
 RANKING_KEY = "MODEL_DRIFT_ARTIFICIAL_ANALYSIS_API_KEY"
 RANKING_URL = "https://artificialanalysis.ai/api/v2/language/models/free"
 RANKING_SITE = "https://artificialanalysis.ai/"
-# The router and the figure that decides its place. "claude-code" is held to strict tool calls and
+# The router and the figure that decides its place. "code-agent" is held to strict tool calls and
 # a long context besides, which a score does not say: the report says so, and nothing here applies. "fiction"
 # has a contract and a table in the document of the routes like the others, but none of its members has a
 # figure, so no new model is ever placed in it and its report lists them unranked. "paid" is ranked like "pro".
 RANKING_ROUTERS = (("pro", "intelligence"), ("flash", "intelligence"), ("flash-lite", "speed"),
-                   ("code", "coding"), ("claude-code", "intelligence"), ("fiction", "intelligence"),
+                   ("code", "coding"), ("code-agent", "intelligence"), ("fiction", "intelligence"),
                    ("paid", "intelligence"))
 # The routers whose cascade is chosen for its speed: a model slower than the slowest of the members
 # the ranking knows is not placed there, however high it would rank on the figure above. The template's
@@ -4519,7 +4519,7 @@ def match_arena(identifier, level, models):
 LINKABLE_NO_RECORD = re.compile(
     r"^(?:Artificial Analysis lists no .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}|No Artificial Analysis record was matched to .+ on [0-9]{4}-[0-9]{2}-[0-9]{2}"
     r"|Linked by the daily relinking.*)$")
-RELINK_CHAT_ROUTERS = ("pro", "flash", "flash-lite", "code", "claude-code", "fiction", "paid")
+RELINK_CHAT_ROUTERS = ("pro", "flash", "flash-lite", "code", "code-agent", "fiction", "paid")
 RELINK_TOOLS = '{support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}'
 RELINK_KEYS = ("lmarena", "eci", "slug")
 RELINK_LIMIT = 40  # doubtful candidates a run puts up for a decision: one comment each
@@ -6376,7 +6376,7 @@ def contracts_section(result):
             "d'Artificial Analysis lus le %s (<%s>)%s. **C'est un rapport** : rien ne change une cascade, une "
             "entrée ni une ligne `head`, et un écart n'est qu'une information : un membre dit inclassable ou "
             "sous le plancher n'est retiré d'aucune cascade. Aucun délai ne rend un membre inéligible : la "
-            "seule borne est le plancher (et les appels d'outils pour `claude-code`), le délai "
+            "seule borne est le plancher (et les appels d'outils pour `code-agent`), le délai "
             "moyen avant le premier jeton de la réponse ne sert qu'à ordonner. Le niveau retenu pour un "
             "modèle s'obtient en montant de niveau tant que chaque seconde de plus avant la première réponse "
             "rapporte au moins le nombre de points d'indice que le routeur demande. Un membre sous le plancher "
@@ -8606,12 +8606,12 @@ def ranking_caveat(ranking):
             "ses « Terms of Use » et « Data Platform Terms » s'appliquent). Le rapprochement entre "
             "l'identifiant du fournisseur et le nom du classement est **approximatif** : chaque ligne "
             "est à vérifier avant d'en tirer une place. La place suggérée compare le chiffre "
-            "qui compte pour le routeur (indice d'intelligence pour `pro`, `flash` et `claude-code`, "
+            "qui compte pour le routeur (indice d'intelligence pour `pro`, `flash` et `code-agent`, "
             "indice de code pour `code`, vitesse pour `flash-lite`) à celui des membres déjà classés "
             "de sa liste. Pour `flash` et `flash-lite`, un modèle plus lent que le plus lent de ces "
             "membres n'a pas de place suggérée, et un modèle dont la vitesse est inconnue n'est pas "
             "évalué : une vitesse nulle est lue comme non mesurée. Elle ne juge pas le reste de "
-            "l'éligibilité (la gratuité, les appels d'outils et le contexte pour `claude-code`, la "
+            "l'éligibilité (la gratuité, les appels d'outils et le contexte pour `code-agent`, la "
             "variante d'effort de raisonnement sur laquelle un rapprochement peut tomber, comme "
             "« Gemini 4 Argon (High) ») ni la façon dont la liste regroupe aussi les modèles par "
             "fournisseur : ce n'est jamais une décision, et rien ne l'applique."

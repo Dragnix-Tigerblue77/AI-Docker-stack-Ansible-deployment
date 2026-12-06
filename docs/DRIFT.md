@@ -217,7 +217,7 @@ Chaque routeur dit, dans la section `ranked_by` de `.github/LiteLLM_router_contr
 | Routeur | Chiffre | Sources, par priorité |
 | --- | --- | --- |
 | `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Fiction`, `Auto-Paid` | indice d'intelligence | Artificial Analysis, puis l'indice de capacités d'Epoch AI, puis LMArena |
-| `Auto-Code`, `Auto-Claude-Code` | position sur les épreuves de code | Epoch AI, puis estimée depuis l'indice |
+| `Auto-Code`, `Auto-Code-Agent` | position sur les épreuves de code | Epoch AI, puis estimée depuis l'indice |
 | `Auto-STT` | taux d'erreur de mots (`aa_wer_index`), le plus bas d'abord | Artificial Analysis, point d'accès gratuit `speech-to-text` |
 | `Auto-TTS` | note Elo (`elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-speech` |
 | `Auto-Image` | note Elo (`aa_image_elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-image`, puis LMArena, configuration `text_to_image`, convertie et dite estimée |
@@ -350,7 +350,7 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
 >   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
 >   caractère (aucun nouveau fournisseur, aucun nouveau crédit, aucune nouvelle adresse) ; son groupe de type est celui
->   que son `mode` donne, jamais `Claude-Code` ni un autre ; son nom n'est aucun mot du fichier, et aucune autre entrée
+>   que son `mode` donne, jamais `Code-Agent` ni un autre ; son nom n'est aucun mot du fichier, et aucune autre entrée
 >   n'appelle son modèle à son adresse ;
 > - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant ou que
 >   LiteLLM ne sait pas appeler**, et elle peut suivre une entrée active ou commentée du même fournisseur (jamais une
@@ -510,13 +510,13 @@ modèle son indice d'intelligence, son indice de code, sa vitesse de sortie et s
 gratuite d'Artificial Analysis (<https://artificialanalysis.ai/>, la source est citée avec le jour de la lecture,
 comme ses conditions d'utilisation le demandent), puis
 une **place suggérée** par routeur : avant le premier membre de la cascade que le classement note plus bas sur le
-chiffre qui compte (intelligence pour `Auto-Pro`, `Auto-Flash` et `Auto-Claude-Code`, code pour `Auto-Code`, vitesse pour
+chiffre qui compte (intelligence pour `Auto-Pro`, `Auto-Flash` et `Auto-Code-Agent`, code pour `Auto-Code`, vitesse pour
 `Auto-Flash-Lite`), sinon après le dernier. Pour `Auto-Flash` et `Auto-Flash-Lite`, dont la cascade est choisie pour sa
 rapidité, un modèle plus lent que le plus lent des membres dont la vitesse est connue n'a pas de place
 suggérée, et un modèle dont la vitesse est inconnue est dit « pas évalué » ; une vitesse de 0 est lue comme
 non mesurée (déduit des réponses observées : l'API ne documente pas ce qu'elle envoie dans ce cas). Ce n'est
 qu'une suggestion, que rien n'applique : elle ne juge pas le reste de l'éligibilité (appels d'outils et contexte
-pour `Auto-Claude-Code`, gratuité, variante d'effort de raisonnement sur laquelle un rapprochement peut tomber),
+pour `Auto-Code-Agent`, gratuité, variante d'effort de raisonnement sur laquelle un rapprochement peut tomber),
 ni le regroupement par fournisseur que la cascade garde aussi. Le rapprochement entre l'identifiant du fournisseur et le nom du classement est une
 **supposition** -- l'identifiant, puis le nom du fournisseur, doivent s'écrire comme exactement une entrée du
 classement, à la casse et à la ponctuation près, au moins quatre caractères -- et chaque ligne est marquée
@@ -540,7 +540,7 @@ chaque entrée, et les points ouverts. Seuls l'ordre des membres et les niveaux 
 dans le fichier), sur l'une de deux échelles, ou aucun plancher. Sur l'indice d'intelligence (plus il est grand,
 meilleur c'est), l'ancre nomme soit une entrée du modèle de configuration, lue dans le classement d'Artificial Analysis,
 soit un modèle de l'indice de capacités d'Epoch AI. Sur l'échelle de code (plus la position est petite, meilleur c'est),
-qui est celle de `Auto-Code` et de `Auto-Claude-Code`, l'ancre nomme les versions de modèle des benchmarks d'Epoch AI qui
+qui est celle de `Auto-Code` et de `Auto-Code-Agent`, l'ancre nomme les versions de modèle des benchmarks d'Epoch AI qui
 représentent un modèle (`code_epoch`). Un plancher sur l'indice peut porter une `margin`, en points d'indice (0 si elle
 est omise) : un membre est conforme tant que son chiffre n'est pas plus de la marge sous le plancher, et le rapport dit
 la marge partout où il dit le plancher. Le fichier dit aussi le gain d'indice qu'un niveau de raisonnement de plus doit
@@ -550,13 +550,13 @@ plancher à dessein (le « dernier recours »), et, pour chaque entrée du modè
 d'Artificial Analysis qui la décrit au niveau de raisonnement où elle est appelée, avec la page du fournisseur qui donne
 ce niveau, ou « unknown ». **Il n'y a aucun budget de temps** : le but est d'utiliser au maximum les modèles gratuits,
 un modèle lent n'est donc jamais écarté parce qu'il est lent. L'éligibilité tient au plancher (et aux appels d'outils
-pour `Auto-Claude-Code`) ; le délai moyen avant le premier jeton de la réponse ne sert qu'à ordonner : `Auto-Flash-Lite` classe ses
+pour `Auto-Code-Agent`) ; le délai moyen avant le premier jeton de la réponse ne sert qu'à ordonner : `Auto-Flash-Lite` classe ses
 membres par leur indice moins `min_points_per_second` fois ce délai (les membres sans indice après ceux qui ont les deux,
 le plus rapide d'abord, et ceux qui partagent leur quota avec un membre de `Auto-Pro` ou de `Auto-Flash` après tous les autres), les
 autres routeurs la meilleure qualité, et le délai départage deux membres dont la qualité diffère de moins de la marge du
 routeur (`tie_margin_points`). L'unité de routage est « modèle + niveau » : on monte les niveaux
 d'un modèle depuis le plus bas, et on passe au suivant tant qu'il apporte au moins `min_points_per_second` points
-d'indice par seconde de plus (un routeur qui tient au temps en demande plus). `Auto-Claude-Code` dérive de `Auto-Code` (même
+d'indice par seconde de plus (un routeur qui tient au temps en demande plus). `Auto-Code-Agent` dérive de `Auto-Code` (même
 classement, sa cascade est celle de `Auto-Code` sans les membres qui ne prennent pas d'outils). `Auto-Code` se classe sur la
 **position de code**, lue par l'exécution en ligne dans les données d'Epoch AI (`benchmark_data.zip`,
 <https://epoch.ai/benchmarks>, CC BY 4.0, citées dans le résumé avec le jour de la lecture), sans WebDev Arena : la
@@ -582,7 +582,7 @@ pente du dernier segment et jamais sous 0). Tout chiffre ainsi obtenu est une **
 partout. Les planchers de `Auto-Pro` et de `Auto-Flash` y sont ancrés : `Auto-Pro` doit être au moins aussi bon que Gemini 3 Pro et
 `Auto-Flash` que Gemini 2.5 Flash, avec une marge de 2 points, parce que l'indice ne donne qu'un chiffre par modèle, avec un
 intervalle d'environ deux points, si bien qu'un modèle à moins de cette marge du plancher ne s'en distingue pas. `Auto-Code`
-et `Auto-Claude-Code` ont pour plancher la position de code de Gemini 2.5 Flash, sans marge, et `Auto-Flash-Lite` n'a aucun
+et `Auto-Code-Agent` ont pour plancher la position de code de Gemini 2.5 Flash, sans marge, et `Auto-Flash-Lite` n'a aucun
 plancher (tout membre qui répond est admis, et l'indice moins le délai pondéré ordonne). Un membre pour lequel
 le classement n'a pas d'indice au niveau où il est appelé est placé sur l'estimation du modèle que nomme son entrée
 (`eci`) ; l'indice du classement l'emporte partout où il existe, et un routeur qui tient au temps n'utilise aucune
@@ -591,7 +591,7 @@ le dit ; un nom que l'indice ne contient plus est listé comme périmé, sans ja
 **validé** le fichier le 2026-11-22 (son champ `status`) ; le quota et la disponibilité des fournisseurs y restent
 déclarés sans rien imposer. Le résumé de chaque run porte une section « Contrats par routeur » : par routeur, un tableau
 des membres (chiffres, niveau appelé, niveau retenu, verdict), l'ordre que le contrat donnerait comparé à l'ordre
-actuel, pour `Auto-Code` et `Auto-Claude-Code` la position de chaque membre dans chaque benchmark et sa position de code (« 18 %
+actuel, pour `Auto-Code` et `Auto-Code-Agent` la position de chaque membre dans chaque benchmark et sa position de code (« 18 %
 », ou « 56 % (estimé) »), l'effet de chaque plancher proposé (un membre sous le plancher passe au dernier recours, il
 n'est pas retiré), puis les entrées sans correspondance, celles sans enregistrement, les correspondances dont
 l'enregistrement a disparu et celles appelées à un niveau que le classement ne couvre pas. C'est un rapport : il ne

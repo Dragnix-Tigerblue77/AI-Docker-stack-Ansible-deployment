@@ -99,7 +99,7 @@ refuses a placeholder (403), and serves only a request with no such header: Lite
 entries go through the relay of the compose file, which drops it, and carry no header of their own. An entry
 on OVHcloud's own address, or one that still sets the header, is refused with that said; the relay's
 configuration is held to dropping the header, verifying the upstream's certificate and waiting for an answer
-at least as long as the router does. None of the keyless entries may be a member of "claude-code", which is
+at least as long as the router does. None of the keyless entries may be a member of "code-agent", which is
 reserved for keyed providers.
 A text entry of Cloudflare or Groq states the length of its answer, as "max_tokens" or "max_completion_tokens":
 both cut an answer that names no limit short, at 256 tokens on most Cloudflare models and at 2,048 or 3,072 on Groq.
@@ -1299,7 +1299,7 @@ def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBR
     images = {LITELLM_ROUTER_PUBLIC_NAMES["image"], LITELLM_ACCESS_GROUPS["image_generation"]}
     check_key_allow_list_default(
         defaults, variable, routers | groups | kept_apart | text_apart | images,
-        {"LLM"} | (routers - {LITELLM_ROUTER_PUBLIC_NAMES["claude-code"]}) | text_apart | (images if images_required else set()),
+        {"LLM"} | (routers - {LITELLM_ROUTER_PUBLIC_NAMES["code-agent"]}) | text_apart | (images if images_required else set()),
         failures, "",
         unknown_effect="is neither an access group nor a router of LiteLLM_config.yaml.j2: the key would list a name "
                        "that nothing serves",
@@ -2350,35 +2350,35 @@ AGENT_TOKEN_DEFAULT_CASES = [
 ]
 
 # (name, the parsed defaults, expected substring or None). The router names are the ones the check holds
-# the LiteLLM render to serving, "Auto-Claude-Code" being the alias the agent asks for by default.
+# the LiteLLM render to serving, "Auto-Code-Agent" being the alias the agent asks for by default.
 _ROUTERS_BESIDES_THE_ALIAS = ["Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code"]
 AGENT_ADDITIONAL_MODELS_DEFAULT_CASES = [
     ("every router but the alias",
-     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code", CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: _ROUTERS_BESIDES_THE_ALIAS},
+     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent", CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: _ROUTERS_BESIDES_THE_ALIAS},
      None),
     ("the alias listed too is accepted, the key writing it once",
-     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code",
-      CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: ["Auto-Claude-Code"] + _ROUTERS_BESIDES_THE_ALIAS}, None),
+     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent",
+      CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: ["Auto-Code-Agent"] + _ROUTERS_BESIDES_THE_ALIAS}, None),
     ("a router forgotten",
-     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code", CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: ["Auto-Pro", "Auto-Flash", "Auto-Code"]},
+     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent", CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: ["Auto-Pro", "Auto-Flash", "Auto-Code"]},
      "leaves out 'Auto-Flash-Lite'"),
     ("a name that is no router",
-     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code",
+     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent",
       CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: _ROUTERS_BESIDES_THE_ALIAS + ["auto"]},
      "lists 'auto', which is no router"),
     ("a router listed by its short id, which is no name a client types",
-     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code",
+     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent",
       CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: ["pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code"]},
      "lists 'pro', which is no router"),
     ("a name twice",
-     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code",
+     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent",
       CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: _ROUTERS_BESIDES_THE_ALIAS + ["Auto-Pro"]}, "lists a name twice"),
     ("a bare string, which Ansible would read as characters",
-     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code", CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: "Auto-Pro"},
+     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent", CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: "Auto-Pro"},
      "must default to a list of strings, the key's allow-list (#307), not str"),
-    ("no default at all", {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code"}, "it has no default"),
+    ("no default at all", {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent"}, "it has no default"),
     ("the router of the models paid from a credit among the routers",
-     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Claude-Code",
+     {CLAUDE_CODE_MODEL_VARIABLE: "Auto-Code-Agent",
       CLAUDE_CODE_ADDITIONAL_MODELS_VARIABLE: _ROUTERS_BESIDES_THE_ALIAS + ["Auto-Paid"]},
      "does not cover Claude Code"),
     ("the router of the models paid from a credit as the agent's model",
@@ -2389,7 +2389,7 @@ AGENT_ADDITIONAL_MODELS_DEFAULT_CASES = [
 # (name, the parsed defaults, expected substring or None), for the router auto mode asks.
 AGENT_AUTO_MODE_MODEL_DEFAULT_CASES = [
     ("the fastest router", {CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE: "Auto-Flash-Lite"}, None),
-    ("the alias itself is a router the agent may be given", {CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE: "Auto-Claude-Code"},
+    ("the alias itself is a router the agent may be given", {CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE: "Auto-Code-Agent"},
      None),
     ("the router of the models paid from a credit", {CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE: "Auto-Paid"},
      "defaults to 'Auto-Paid', which is none of the routers"),
@@ -2408,7 +2408,7 @@ LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES = [
      {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: [name for name in _LIBRECHAT_KEY_DEFAULT if name != "Auto-Paid"]},
      "leaves out 'Auto-Paid'"),
     ("the router of the agent too is accepted",
-     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["Auto-Claude-Code"]}, None),
+     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["Auto-Code-Agent"]}, None),
     ("another group too is accepted",
      {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["Embeddings"]}, None),
     ("a data group too is accepted",
@@ -2835,7 +2835,7 @@ def _agent_models(**changes):
 
 
 # (name, document, the alias, expected substring or None).
-_AGENT_ALIAS = "claude-code"
+_AGENT_ALIAS = "code-agent"
 _AGENT_MODELS = {key: _AGENT_ALIAS for key in CLAUDE_CODE_MODEL_ENVIRONMENT}
 AGENT_MODEL_CASES = [
     ("every model variable carries the alias", _agent_models(), _AGENT_ALIAS, None),
@@ -2873,7 +2873,7 @@ AGENT_AUTO_MODE_MODEL_CASES = [
      "CLAUDE_CODE_AUTO_MODE_MODEL is missing"),
     ("the alias written instead",
      agent({**_AGENT_ENVIRONMENT, **_AGENT_AUTO_MODE, CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: _AGENT_ALIAS}),
-     _AGENT_AUTO_MODE_MODEL, "CLAUDE_CODE_AUTO_MODE_MODEL is 'claude-code'"),
+     _AGENT_AUTO_MODE_MODEL, "CLAUDE_CODE_AUTO_MODE_MODEL is 'code-agent'"),
     ("a '$' arrived single",
      agent({**_AGENT_ENVIRONMENT, **_AGENT_AUTO_MODE, CLAUDE_CODE_AUTO_MODE_MODEL_ENVIRONMENT: "a$b"}), "a$$b",
      "CLAUDE_CODE_AUTO_MODE_MODEL is 'a$b'"),
@@ -2912,9 +2912,9 @@ LITELLM_PROVIDERS = {
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
 # model list: no provider is first by construction.
-LITELLM_ROUTERS = ("pro", "flash", "flash-lite", "code", "claude-code")
-# The only providers whose models "claude-code" routes to, and so the ones its existence depends on.
-LITELLM_CLAUDE_CODE_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA", "AxForge"})
+LITELLM_ROUTERS = ("pro", "flash", "flash-lite", "code", "code-agent")
+# The only providers whose models "code-agent" routes to, and so the ones its existence depends on.
+LITELLM_CODE_AGENT_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA", "AxForge"})
 # The access group each entry of the model list is in, which is what lets a virtual key be limited to a type of
 # models in "/ui": by "model_info.mode" -- an entry with none is a text model. A router is an alias of its head, and
 # LiteLLM lets a key call an alias when the entry it resolves to is in an allowed group, so the routers follow their
@@ -2952,7 +2952,7 @@ LITELLM_KEPT_APART_GROUPS = {"AION_LABS_API_KEY": "Fiction"}
 # The group the agent's key holds besides its routers: the members of the agent's own cascade carry it, written last,
 # after their type group and their data group, and no other entry does, so that the key reaches the models that take strict tool calls and nothing
 # else, fallbacks included, which LiteLLM skips when the key does not allow the member.
-LITELLM_AGENT_GROUP = "Claude-Code"
+LITELLM_AGENT_GROUP = "Code-Agent"
 
 
 def litellm_access_group(mode, reference=None):
@@ -2986,7 +2986,7 @@ LITELLM_MEDIA_ROUTERS = {
 LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS = frozenset({"image"})
 # The name each router is published under, which is the one a client types and the key the rendered file
 # carries. The rules below reason on the short ids above, and "litellm_logical_document" translates a rendering
-# into them before any rule reads it: a failure that says 'claude-code' means "Auto-Claude-Code".
+# into them before any rule reads it: a failure that says 'code-agent' means "Auto-Code-Agent".
 # The routers of the models kept apart: each with the providers whose models it holds, which are the only ones its
 # cascade may hold and which no other cascade may hold, and the group those are in where it is a group of their own,
 # the only group its cascade may hold and the only cascade that may hold that group. "paid" has none: Anthropic's
@@ -3003,7 +3003,7 @@ LITELLM_ROUTER_PUBLIC_NAMES = {
     "flash": "Auto-Flash",
     "flash-lite": "Auto-Flash-Lite",
     "code": "Auto-Code",
-    "claude-code": "Auto-Claude-Code",
+    "code-agent": "Auto-Code-Agent",
     "stt": "Auto-STT",
     "tts": "Auto-TTS",
     "decision": "Auto-Decision",
@@ -3014,9 +3014,10 @@ LITELLM_ROUTER_PUBLIC_NAMES = {
     "image": "Auto-Image",
     "image_edit": "Auto-Image-Edit",
 }
-# The names a router no longer goes by, each with the name that replaced it: the short ids and the "auto-*"
-# aliases that stood beside them. A router keeps one name, since two names for one router are two cascades to
-# keep level and a client choosing between them chooses by luck.
+# The names a router no longer goes by, each with the name that replaced it: the short ids, the "auto-*"
+# aliases that stood beside them, and the public and short names of a router since renamed. A router keeps one
+# name, since two names for one router are two cascades to keep level and a client choosing between them chooses
+# by luck.
 LITELLM_ROUTER_RETIRED_NAMES = {
     **{short: public for short, public in LITELLM_ROUTER_PUBLIC_NAMES.items()},
     "auto": "Auto-Flash",
@@ -3026,12 +3027,14 @@ LITELLM_ROUTER_RETIRED_NAMES = {
     "auto-flash-lite": "Auto-Flash-Lite",
     "auto-code": "Auto-Code",
     "auto-tts": "Auto-TTS",
+    "Auto-Claude-Code": "Auto-Code-Agent",
+    "claude-code": "Auto-Code-Agent",
 }
-# The members of "code" that "claude-code" leaves out: its calls must be strict tool calls on at least
+# The members of "code" that "code-agent" leaves out: its calls must be strict tool calls on at least
 # 128k of context, and nothing says that of the model OmniRoute's free combo picks, nor that the anonymous AI
 # Playground serves tool calls the way its model page lists them. The entries on a keyless base below are left
 # out too, whatever they are: that router is reserved for keyed providers.
-LITELLM_CLAUDE_CODE_LEAVES_OUT = frozenset({"omniroute-free-code", "omniroute-cfp-glm-4-7-flash"})
+LITELLM_CODE_AGENT_LEAVES_OUT = frozenset({"omniroute-free-code", "omniroute-cfp-glm-4-7-flash"})
 # The one entry that is neither a model nor an alias of a router: it picks one of the text routers by the complexity of
 # the request and has no cascade of its own, since the router it picks has one. It is a model_list entry under the
 # name a client types, served exactly when the three routers its tiers name are, and its configuration is held to
@@ -3841,9 +3844,9 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
 
     # The agent's key calls the router's head through its alias, then the members of its cascade: every one of them
     # carries the group the key holds.
-    agent_cascade = [aliases["claude-code"]] if "claude-code" in aliases else []
+    agent_cascade = [aliases["code-agent"]] if "code-agent" in aliases else []
     agent_cascade += next((members for item in router_settings.get("fallbacks") or [] if isinstance(item, dict)
-                           for name, members in item.items() if name == "claude-code" and isinstance(members, list)), [])
+                           for name, members in item.items() if name == "code-agent" and isinstance(members, list)), [])
     for entry in entries:
         info = mapping(entry, "model_info")
         parameters = mapping(entry, "litellm_params")
@@ -4219,19 +4222,19 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
                     "its reason, or put it in the router of the models paid from a credit"
                 )
     check_litellm_tier_router(entries, declared, aliases, cascades, state, failures)
-    claude_code_expected = bool(keys & LITELLM_CLAUDE_CODE_PROVIDERS)
-    if ("claude-code" in declared or "claude-code" in aliases) != claude_code_expected:
+    code_agent_expected = bool(keys & LITELLM_CODE_AGENT_PROVIDERS)
+    if ("code-agent" in declared or "code-agent" in aliases) != code_agent_expected:
         failures.append(
-            f"[{state}] 'claude-code' is {'absent' if claude_code_expected else 'served'}, although the keys "
-            f"{'allow' if claude_code_expected else 'do not allow'} it: the agent's assert in tasks/main.yml "
+            f"[{state}] 'code-agent' is {'absent' if code_agent_expected else 'served'}, although the keys "
+            f"{'allow' if code_agent_expected else 'do not allow'} it: the agent's assert in tasks/main.yml "
             "rests on exactly that"
         )
-    if "claude-code" in orders and "code" in orders:
-        left_out = LITELLM_CLAUDE_CODE_LEAVES_OUT | keyless
+    if "code-agent" in orders and "code" in orders:
+        left_out = LITELLM_CODE_AGENT_LEAVES_OUT | keyless
         wanted = [member for member in orders["code"] if member not in left_out]
-        if orders["claude-code"] != wanted:
+        if orders["code-agent"] != wanted:
             failures.append(
-                f"[{state}] the cascade of 'claude-code' is {orders['claude-code']!r}, head first, where the cascade of "
+                f"[{state}] the cascade of 'code-agent' is {orders['code-agent']!r}, head first, where the cascade of "
                 f"'code' without {sorted(left_out)} is {wanted!r}: the two lists are written by hand "
                 "side by side and have drifted apart"
             )
@@ -4600,7 +4603,7 @@ def _litellm_document(entries, cascades, aliases):
             {"model_name": name, "litellm_params": {"model": "x/" + name, "api_key": key},
              "model_info": {**({"mode": mode[0]} if mode else {"max_input_tokens": 131072}),
                             "access_groups": litellm_access_groups(mode[0] if mode else None, key)
-                            + ([LITELLM_AGENT_GROUP] if name in dict(cascades).get("claude-code", []) else [])}}
+                            + ([LITELLM_AGENT_GROUP] if name in dict(cascades).get("code-agent", []) else [])}}
             for name, key, *mode in entries
         ],
         "router_settings": {"fallbacks": [{name: _without_head(name, members, aliases)} for name, members in cascades],
@@ -4613,8 +4616,8 @@ def _uncallable_document(model, mode):
     """A document with one entry of this mode on this model, in no cascade, by its own name alone."""
     document = _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                                   ("a-" + mode, "os.environ/GEMINI_API_KEY", mode)],
-                                 [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
-                                 {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"})
+                                 [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
+                                 {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"})
     document["model_list"][1]["litellm_params"]["model"] = model
     return document
 
@@ -4687,20 +4690,20 @@ def _window_document(name="a-member", info=None, parameters=None, in_cascade=Tru
 
 
 def _with_head_again():
-    """The stand-in-provider-only rendering with the head of "claude-code" put back at the top of its cascade, the shape the
+    """The stand-in-provider-only rendering with the head of "code-agent" put back at the top of its cascade, the shape the
     template had before it rendered each cascade without its head."""
     document = _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY"), ("codestral", "os.environ/GROQ_API_KEY")],
-                                 [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "mistral-large"})
-    document["router_settings"]["fallbacks"][0]["claude-code"].insert(0, "mistral-large")
+                                 [("code-agent", ["mistral-large", "codestral"])], {"code-agent": "mistral-large"})
+    document["router_settings"]["fallbacks"][0]["code-agent"].insert(0, "mistral-large")
     return document
 
 
 def _keyless_member_document(gateway, left_out):
-    """A keyed member and a keyless one, both in "code", and "claude-code" with or without the keyless one."""
+    """A keyed member and a keyless one, both in "code", and "code-agent" with or without the keyless one."""
     document = _litellm_document(
         [("a", "os.environ/GROQ_API_KEY"), ("b-keyless", "no-key-needed")],
-        [("code", ["a", "b-keyless"]), ("claude-code", ["a"] if left_out else ["a", "b-keyless"])],
-        {"code": "a", "claude-code": "a"},
+        [("code", ["a", "b-keyless"]), ("code-agent", ["a"] if left_out else ["a", "b-keyless"])],
+        {"code": "a", "code-agent": "a"},
     )
     document["model_list"][1]["litellm_params"].update(api_base=LITELLM_KEYLESS_BASES[gateway])
     if gateway in LITELLM_BLANKED_AUTHORIZATION:
@@ -4735,10 +4738,10 @@ def _with_tts(document, variable="GEMINI_API_KEY", entries=("a-tts",), **faults)
 
 
 def _cloudflare_document(decision=True, extraction=True, **faults):
-    """A Cloudflare-only rendering: its "claude-code" router, and the decision and extraction routers its key
+    """A Cloudflare-only rendering: its "code-agent" router, and the decision and extraction routers its key
     serves, the one a case leaves out missing and the faults it asks for on the decision router."""
-    document = _litellm_document([("glm", "os.environ/CLOUDFLARE_API_KEY")], [("claude-code", ["glm"])],
-                                 {"claude-code": "glm"})
+    document = _litellm_document([("glm", "os.environ/CLOUDFLARE_API_KEY")], [("code-agent", ["glm"])],
+                                 {"code-agent": "glm"})
     if decision:
         document = _with_media(document, "decision", "CLOUDFLARE_API_KEY", ("clef-a", "clef-b"), **faults)
     if extraction:
@@ -4753,16 +4756,16 @@ def _decision_chat_member():
 
 
 def _stt_document(**faults):
-    """A Groq-only rendering with its "claude-code" router and a "stt" router, the faults a case asks for."""
-    document = _litellm_document([("qwen", "os.environ/GROQ_API_KEY")], [("claude-code", ["qwen"])],
-                                 {"claude-code": "qwen"})
+    """A Groq-only rendering with its "code-agent" router and a "stt" router, the faults a case asks for."""
+    document = _litellm_document([("qwen", "os.environ/GROQ_API_KEY")], [("code-agent", ["qwen"])],
+                                 {"code-agent": "qwen"})
     return _with_stt(document, **faults)
 
 
 _FREE_STAND_IN_ONLY = _with_stt(_litellm_document(
     [("mistral-large", "os.environ/GROQ_API_KEY")],
-    [("claude-code", ["mistral-large"]), ("code", ["mistral-large"])],
-    {"claude-code": "mistral-large", "code": "mistral-large"},
+    [("code-agent", ["mistral-large"]), ("code", ["mistral-large"])],
+    {"code-agent": "mistral-large", "code": "mistral-large"},
 ), "GROQ_API_KEY")
 
 def _stt_alias_off_head():
@@ -4781,40 +4784,40 @@ def _stt_entry():
 
 
 def _entry_without_group():
-    document = _litellm_document([("a", "os.environ/GEMINI_API_KEY")], [("claude-code", ["a"])], {"claude-code": "a"})
+    document = _litellm_document([("a", "os.environ/GEMINI_API_KEY")], [("code-agent", ["a"])], {"code-agent": "a"})
     del document["model_list"][0]["model_info"]["access_groups"]
     return document
 
 
 def _agent_member_without_its_group():
-    document = _litellm_document([("a", "os.environ/GEMINI_API_KEY")], [("claude-code", ["a"])], {"claude-code": "a"})
+    document = _litellm_document([("a", "os.environ/GEMINI_API_KEY")], [("code-agent", ["a"])], {"code-agent": "a"})
     document["model_list"][0]["model_info"]["access_groups"] = ["LLM", LITELLM_DATA_PRIVATE]
     return _with_stt(document, "GEMINI_API_KEY")
 
 
 def _agent_group_before_the_data_group():
-    document = _litellm_document([("a", "os.environ/GEMINI_API_KEY")], [("claude-code", ["a"])], {"claude-code": "a"})
+    document = _litellm_document([("a", "os.environ/GEMINI_API_KEY")], [("code-agent", ["a"])], {"code-agent": "a"})
     document["model_list"][0]["model_info"]["access_groups"] = ["LLM", LITELLM_AGENT_GROUP, LITELLM_DATA_PRIVATE]
     return _with_stt(document, "GEMINI_API_KEY")
 
 
 def _agent_group_outside_the_cascade():
     document = _litellm_document([("a", "os.environ/GEMINI_API_KEY"), ("b", "os.environ/GEMINI_API_KEY")],
-                                 [("claude-code", ["a"]), ("flash", ["b", "a"])], {"claude-code": "a", "flash": "b"})
+                                 [("code-agent", ["a"]), ("flash", ["b", "a"])], {"code-agent": "a", "flash": "b"})
     document["model_list"][1]["model_info"]["access_groups"] = ["LLM", LITELLM_DATA_PRIVATE, LITELLM_AGENT_GROUP]
     return _with_stt(document, "GEMINI_API_KEY")
 
 
 def _entry_in_the_wrong_group():
     document = _litellm_document([("a", "os.environ/GEMINI_API_KEY"), ("vectors", "os.environ/GEMINI_API_KEY", "embedding")],
-                                 [("claude-code", ["a"])], {"claude-code": "a"})
+                                 [("code-agent", ["a"])], {"code-agent": "a"})
     document["model_list"][1]["model_info"]["access_groups"] = ["LLM", LITELLM_DATA_PRIVATE]
     return document
 
 
 def _rerank_in_the_wrong_group():
     document = _litellm_document([("a", "os.environ/GEMINI_API_KEY"), ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
-                                 [("claude-code", ["a"])], {"claude-code": "a"})
+                                 [("code-agent", ["a"])], {"code-agent": "a"})
     document["model_list"][1]["model_info"]["access_groups"] = ["Embeddings"]
     return document
 
@@ -4835,8 +4838,8 @@ def _stt_in_chat_cascade():
 def _tts_document(**faults):
     """A Gemini-only rendering: its chat router, the transcription router its key also serves, and the speech
     router with its alias, the faults a case asks for."""
-    document = _with_stt(_litellm_document([("chat", "os.environ/GEMINI_API_KEY")], [("claude-code", ["chat"])],
-                                           {"claude-code": "chat"}), variable="GEMINI_API_KEY")
+    document = _with_stt(_litellm_document([("chat", "os.environ/GEMINI_API_KEY")], [("code-agent", ["chat"])],
+                                           {"code-agent": "chat"}), variable="GEMINI_API_KEY")
     return _with_tts(document, **faults)
 
 
@@ -4921,7 +4924,7 @@ def _paid_fault(fault):
     if fault == "in-text-cascade":
         fallbacks.append({"flash": ["claude-a"]})
     elif fault == "in-agent-cascade":
-        fallbacks.append({"claude-code": ["claude-a"]})
+        fallbacks.append({"code-agent": ["claude-a"]})
         document["model_list"][-1]["model_info"]["access_groups"].append(LITELLM_AGENT_GROUP)
         document["model_list"][0]["model_info"]["access_groups"].append(LITELLM_AGENT_GROUP)
     else:
@@ -4930,7 +4933,7 @@ def _paid_fault(fault):
             fallbacks[0]["paid"].append("chat")
     aliases.setdefault("flash", "chat")
     if fault == "in-agent-cascade":
-        aliases["claude-code"] = "chat"
+        aliases["code-agent"] = "chat"
     return document
 
 
@@ -5168,67 +5171,67 @@ LITELLM_CONFIG_CASES = [
     ("a model paid from a credit in a free cascade", _paid_fault("in-text-cascade"), {"Anthropic", "OpenRouter"},
      "a model of Anthropic, which is kept apart in 'paid'"),
     ("a model paid from a credit in the agent's cascade", _paid_fault("in-agent-cascade"), {"Anthropic", "OpenRouter"},
-     "the cascade of 'claude-code' names 'claude-a', a model of Anthropic"),
+     "the cascade of 'code-agent' names 'claude-a', a model of Anthropic"),
     ("a free model in the router of the models paid from a credit", _paid_fault("other-member"), {"Anthropic", "OpenRouter"},
      "the cascade of 'paid' names 'chat', which is no model of Anthropic"),
     ("an alias with no cascade of its own",
-     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [("claude-code", ["mistral-large"])],
-                       {"claude-code": "mistral-large", "code": "mistral-large"}),
+     _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [("code-agent", ["mistral-large"])],
+                       {"code-agent": "mistral-large", "code": "mistral-large"}),
      {"Groq"}, "has no cascade under its own name"),
     ("an alias that is no router",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
-                       [("claude-code", ["mistral-large"]), ("extra", ["mistral-large"])],
-                       {"claude-code": "mistral-large", "extra": "mistral-large"}),
+                       [("code-agent", ["mistral-large"]), ("extra", ["mistral-large"])],
+                       {"code-agent": "mistral-large", "extra": "mistral-large"}),
      {"Groq"}, "is no router"),
     ("an entry reading a key nobody gave",
      _litellm_document([("a", "os.environ/OPENROUTER_API_KEY"), ("mistral-large", "os.environ/GROQ_API_KEY")],
-                       [("claude-code", ["mistral-large"])], {"claude-code": "mistral-large"}),
+                       [("code-agent", ["mistral-large"])], {"code-agent": "mistral-large"}),
      {"Groq"}, "whose key was not given"),
     ("a key given and read by no entry",
-     _litellm_document([("mistral-large", "os.environ/ZAI_API_KEY")], [("claude-code", ["mistral-large"])],
-                       {"claude-code": "mistral-large"}),
+     _litellm_document([("mistral-large", "os.environ/ZAI_API_KEY")], [("code-agent", ["mistral-large"])],
+                       {"code-agent": "mistral-large"}),
      {"Zai", "Groq"}, "no entry reads GROQ_API_KEY"),
     ("a cascade naming a model that is not listed",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
-                       [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "mistral-large"}),
+                       [("code-agent", ["mistral-large", "codestral"])], {"code-agent": "mistral-large"}),
      {"Groq"}, "names 'codestral'"),
     ("a cascade keyed on a name the proxy does not know",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
-                       [("claude-code", ["mistral-large"]), ("flash", ["mistral-large"])],
-                       {"claude-code": "mistral-large"}),
+                       [("code-agent", ["mistral-large"]), ("flash", ["mistral-large"])],
+                       {"code-agent": "mistral-large"}),
      {"Groq"}, "neither a model_list entry nor an alias"),
     ("an alias of an alias", _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
-                                               [("claude-code", ["mistral-large"])],
-                                               {"claude-code": "mistral-large", "flash": "claude-code"}),
+                                               [("code-agent", ["mistral-large"])],
+                                               {"code-agent": "mistral-large", "flash": "code-agent"}),
      {"Groq"}, "resolves an alias once"),
     ("an alias on the second member of its cascade, which the cascade still holds",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY"), ("codestral", "os.environ/GROQ_API_KEY")],
-                       [("claude-code", ["mistral-large", "codestral"])], {"claude-code": "codestral"}),
+                       [("code-agent", ["mistral-large", "codestral"])], {"code-agent": "codestral"}),
      {"Groq"}, "the model its alias already calls"),
     ("a cascade that starts again with the head its alias calls", _with_head_again(), {"Groq"},
      "holds 'mistral-large', the model its alias already calls"),
     ("a cascade listed twice",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
-                       [("claude-code", ["mistral-large"]), ("claude-code", ["mistral-large"])],
-                       {"claude-code": "mistral-large"}),
+                       [("code-agent", ["mistral-large"]), ("code-agent", ["mistral-large"])],
+                       {"code-agent": "mistral-large"}),
      {"Groq"}, "twice"),
     ("a router whose head is its only member, its cascade left empty",
-     _with_stt(_litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [("claude-code", ["mistral-large"])],
-                                 {"claude-code": "mistral-large"}), "GROQ_API_KEY"),
+     _with_stt(_litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [("code-agent", ["mistral-large"])],
+                                 {"code-agent": "mistral-large"}), "GROQ_API_KEY"),
      {"Groq"}, None),
     ("an empty cascade under an entry's own name",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")],
-                       [("claude-code", ["mistral-large"]), ("mistral-large", [])], {"claude-code": "mistral-large"}),
+                       [("code-agent", ["mistral-large"]), ("mistral-large", [])], {"code-agent": "mistral-large"}),
      {"Groq"}, "is empty"),
-    ("claude-code missing although Groq has a key",
+    ("code-agent missing although Groq has a key",
      _litellm_document([("mistral-large", "os.environ/GROQ_API_KEY")], [], {}),
-     {"Groq"}, "'claude-code' is absent"),
-    ("claude-code served by an OpenRouter key alone",
-     _litellm_document([("gpt", "os.environ/OPENROUTER_API_KEY")], [("claude-code", ["gpt"])], {"claude-code": "gpt"}),
-     {"OpenRouter"}, "'claude-code' is served"),
-    ("claude-code served by a Groq key",
+     {"Groq"}, "'code-agent' is absent"),
+    ("code-agent served by an OpenRouter key alone",
+     _litellm_document([("gpt", "os.environ/OPENROUTER_API_KEY")], [("code-agent", ["gpt"])], {"code-agent": "gpt"}),
+     {"OpenRouter"}, "'code-agent' is served"),
+    ("code-agent served by a Groq key",
      _stt_document(), {"Groq"}, None),
-    ("claude-code served by a Cloudflare key",
+    ("code-agent served by a Cloudflare key",
      _cloudflare_document(), {"Cloudflare"}, None),
     ("the decision router absent although Cloudflare has a key",
      _cloudflare_document(decision=False), {"Cloudflare"}, "'decision' is absent"),
@@ -5238,51 +5241,51 @@ LITELLM_CONFIG_CASES = [
      _cloudflare_document(head=False), {"Cloudflare"}, "'decision'"),
     ("a chat model in the decision router",
      _decision_chat_member(), {"Cloudflare"}, "'glm'"),
-    ("claude-code missing although Cloudflare has a key",
+    ("code-agent missing although Cloudflare has a key",
      _litellm_document([("glm", "os.environ/CLOUDFLARE_API_KEY")], [], {}),
-     {"Cloudflare"}, "'claude-code' is absent"),
-    ("claude-code served by a Z AI key",
-     _litellm_document([("glm", "os.environ/ZAI_API_KEY")], [("claude-code", ["glm"])], {"claude-code": "glm"}),
+     {"Cloudflare"}, "'code-agent' is absent"),
+    ("code-agent served by a Z AI key",
+     _litellm_document([("glm", "os.environ/ZAI_API_KEY")], [("code-agent", ["glm"])], {"code-agent": "glm"}),
      {"Zai"}, None),
-    ("claude-code missing although Z AI has a key",
+    ("code-agent missing although Z AI has a key",
      _litellm_document([("glm", "os.environ/ZAI_API_KEY")], [], {}),
-     {"Zai"}, "'claude-code' is absent"),
-    ("claude-code served by an NVIDIA key",
-     _litellm_document([("glm", "os.environ/NVIDIA_NIM_API_KEY")], [("claude-code", ["glm"])], {"claude-code": "glm"}),
+     {"Zai"}, "'code-agent' is absent"),
+    ("code-agent served by an NVIDIA key",
+     _litellm_document([("glm", "os.environ/NVIDIA_NIM_API_KEY")], [("code-agent", ["glm"])], {"code-agent": "glm"}),
      {"NVIDIA"}, None),
-    ("claude-code missing although NVIDIA has a key",
+    ("code-agent missing although NVIDIA has a key",
      _litellm_document([("glm", "os.environ/NVIDIA_NIM_API_KEY")], [], {}),
-     {"NVIDIA"}, "'claude-code' is absent"),
-    ("claude-code as the cascade of code without the member it leaves out",
+     {"NVIDIA"}, "'code-agent' is absent"),
+    ("code-agent as the cascade of code without the member it leaves out",
      _with_stt(_with_omniroute(_litellm_document(
          [("a", "os.environ/GROQ_API_KEY"), ("b", "os.environ/GROQ_API_KEY"),
           ("omniroute-free-code", "omniroute-no-key-needed")],
-         [("code", ["a", "b", "omniroute-free-code"]), ("claude-code", ["a", "b"])],
-         {"code": "a", "claude-code": "a"}), "omniroute-free-code"), "GROQ_API_KEY"),
+         [("code", ["a", "b", "omniroute-free-code"]), ("code-agent", ["a", "b"])],
+         {"code": "a", "code-agent": "a"}), "omniroute-free-code"), "GROQ_API_KEY"),
      {"Groq"}, None),
-    ("claude-code missing a member that code has",
+    ("code-agent missing a member that code has",
      _litellm_document([("a", "os.environ/GROQ_API_KEY"), ("b", "os.environ/GROQ_API_KEY")],
-                       [("code", ["a", "b"]), ("claude-code", ["a"])], {"code": "a", "claude-code": "a"}),
+                       [("code", ["a", "b"]), ("code-agent", ["a"])], {"code": "a", "code-agent": "a"}),
      {"Groq"}, "have drifted apart"),
-    ("claude-code holding a member that code lacks",
+    ("code-agent holding a member that code lacks",
      _litellm_document([("a", "os.environ/GROQ_API_KEY"), ("b", "os.environ/GROQ_API_KEY")],
-                       [("code", ["a"]), ("claude-code", ["a", "b"])], {"code": "a", "claude-code": "a"}),
+                       [("code", ["a"]), ("code-agent", ["a", "b"])], {"code": "a", "code-agent": "a"}),
      {"Groq"}, "have drifted apart"),
-    ("claude-code in another order than code",
+    ("code-agent in another order than code",
      _litellm_document([("a", "os.environ/GROQ_API_KEY"), ("b", "os.environ/GROQ_API_KEY")],
-                       [("code", ["a", "b"]), ("claude-code", ["b", "a"])], {"code": "a", "claude-code": "b"}),
+                       [("code", ["a", "b"]), ("code-agent", ["b", "a"])], {"code": "a", "code-agent": "b"}),
      {"Groq"}, "have drifted apart"),
-    ("claude-code holding the member it must leave out",
+    ("code-agent holding the member it must leave out",
      _with_omniroute(_litellm_document([("a", "os.environ/GROQ_API_KEY"),
                                         ("omniroute-free-code", "omniroute-no-key-needed")],
                                        [("code", ["a", "omniroute-free-code"]),
-                                        ("claude-code", ["a", "omniroute-free-code"])],
-                                       {"code": "a", "claude-code": "a"}), "omniroute-free-code"),
+                                        ("code-agent", ["a", "omniroute-free-code"])],
+                                       {"code": "a", "code-agent": "a"}), "omniroute-free-code"),
      {"Groq"}, "have drifted apart"),
     ("a router served as an alias by its cascade's head, Gemini having a key",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY")],
-                                           [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
-                                           {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                                           [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
+                                           {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
                          "GEMINI_API_KEY")),
      {"Gemini"}, None),
     *[case for gateway in LITELLM_KEYLESS_BASES for case in (
@@ -5291,9 +5294,9 @@ LITELLM_CONFIG_CASES = [
          "does not carry a literal marker"),
         (f"an entry of {gateway}, one with no api_key", _keyless_document(gateway, api_key=None), set(),
          "does not carry a literal marker"),
-        (f"claude-code leaving out a member of {gateway} that code holds", _keyless_member_document(gateway, True),
+        (f"code-agent leaving out a member of {gateway} that code holds", _keyless_member_document(gateway, True),
          {"Groq"}, None),
-        (f"claude-code holding a member of {gateway} that code holds", _keyless_member_document(gateway, False),
+        (f"code-agent holding a member of {gateway} that code holds", _keyless_member_document(gateway, False),
          {"Groq"}, "have drifted apart"),
     )],
     *[case for gateway in LITELLM_BLANKED_AUTHORIZATION for case in (
@@ -5409,14 +5412,14 @@ LITELLM_CONFIG_CASES = [
      _with_stt(_litellm_document([("g", "os.environ/OPENROUTER_API_KEY")], [], {}), "GROQ_API_KEY"),
      {"OpenRouter"}, "'stt' is served"),
     ("a transcription router served by a Gemini key alone",
-     _with_tts(_with_stt(_litellm_document([("g", "os.environ/GEMINI_API_KEY")], [("claude-code", ["g"])],
-                                           {"claude-code": "g"}), "GEMINI_API_KEY")),
+     _with_tts(_with_stt(_litellm_document([("g", "os.environ/GEMINI_API_KEY")], [("code-agent", ["g"])],
+                                           {"code-agent": "g"}), "GEMINI_API_KEY")),
      {"Gemini"}, None),
     ("a transcription router missing although Gemini has a key",
-     _litellm_document([("g", "os.environ/GEMINI_API_KEY")], [("claude-code", ["g"])], {"claude-code": "g"}),
+     _litellm_document([("g", "os.environ/GEMINI_API_KEY")], [("code-agent", ["g"])], {"code-agent": "g"}),
      {"Gemini"}, "'stt' is absent"),
     ("a transcription router missing although Groq has a key",
-     _litellm_document([("qwen", "os.environ/GROQ_API_KEY")], [("claude-code", ["qwen"])], {"claude-code": "qwen"}),
+     _litellm_document([("qwen", "os.environ/GROQ_API_KEY")], [("code-agent", ["qwen"])], {"code-agent": "qwen"}),
      {"Groq"}, "'stt' is absent"),
     ("a transcription router whose alias is not its cascade's head",
      _stt_alias_off_head(), {"Groq"}, "the model its alias already calls"),
@@ -5430,63 +5433,63 @@ LITELLM_CONFIG_CASES = [
     ("a member of the agent's cascade outside the agent's group", _agent_member_without_its_group(), {"Gemini"},
      "'Private-Data' and a member of the agent's cascade"),
     ("a member of the agent's cascade with the agent's group before its data group",
-     _agent_group_before_the_data_group(), {"Gemini"}, "are also in 'Claude-Code', written last"),
+     _agent_group_before_the_data_group(), {"Gemini"}, "are also in 'Code-Agent', written last"),
     ("the agent's group on an entry outside the agent's cascade", _agent_group_outside_the_cascade(), {"Gemini"},
-     "is in the access groups ['LLM', 'Private-Data', 'Claude-Code']"),
+     "is in the access groups ['LLM', 'Private-Data', 'Code-Agent']"),
     ("a chat cascade holding an audio model", _stt_in_chat_cascade(), {"Groq"}, "a member of a non-chat router"),
     ("a router written as an entry of the model list",
      _litellm_document([("pro", "os.environ/GEMINI_API_KEY"), ("gemini-3-8-flash", "os.environ/GEMINI_API_KEY")],
-                       [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
-                       {"claude-code": "gemini-3-8-flash"}),
+                       [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
+                       {"code-agent": "gemini-3-8-flash"}),
      {"Gemini"}, "'pro' is a model_list entry"),
     ("an embedding model served by its own name alone",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                                             ("gemini-embedding-2", "os.environ/GEMINI_API_KEY", "embedding")],
-                                           [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
-                                           {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                                           [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
+                                           {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
                          "GEMINI_API_KEY")),
      {"Gemini"}, None),
     ("an embedding model in a cascade",
      _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                         ("gemini-embedding-2", "os.environ/GEMINI_API_KEY", "embedding")],
-                       [("pro", ["gemini-3-8-flash", "gemini-embedding-2"]), ("claude-code", ["gemini-3-8-flash"])],
-                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                       [("pro", ["gemini-3-8-flash", "gemini-embedding-2"]), ("code-agent", ["gemini-3-8-flash"])],
+                       {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
      {"Gemini"}, "holds the embedding model 'gemini-embedding-2'"),
     ("an embedding model with a cascade of its own",
      _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                         ("gemini-embedding-2", "os.environ/GEMINI_API_KEY", "embedding")],
-                       [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"]),
+                       [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"]),
                         ("gemini-embedding-2", ["gemini-3-8-flash"])],
-                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                       {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
      {"Gemini"}, "has a cascade of its own"),
     ("an alias that resolves to an embedding model",
      _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                         ("gemini-embedding-2", "os.environ/GEMINI_API_KEY", "embedding")],
-                       [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"]),
+                       [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"]),
                         ("embed", ["gemini-3-8-flash"])],
-                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash", "embed": "gemini-embedding-2"}),
+                       {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash", "embed": "gemini-embedding-2"}),
      {"Gemini"}, "involves the embedding model 'gemini-embedding-2'"),
     # The kinds of model the gateway has no router for are entries in a group of their own, reached by name.
     *[(f"a {mode} model in no cascade, in the group {group!r} that a key can be limited to",
        _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                                               ("a-" + mode, "os.environ/GEMINI_API_KEY", mode)],
-                                             [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
-                                             {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                                             [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
+                                             {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
                            "GEMINI_API_KEY")),
        {"Gemini"}, None)
       for mode, group in LITELLM_ACCESS_GROUPS.items() if mode in LITELLM_UNROUTED_MODES],
     *[(f"a {mode} model in a text cascade",
        _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                           ("a-" + mode, "os.environ/GEMINI_API_KEY", mode)],
-                         [("pro", ["gemini-3-8-flash", "a-" + mode]), ("claude-code", ["gemini-3-8-flash"])],
-                         {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                         [("pro", ["gemini-3-8-flash", "a-" + mode]), ("code-agent", ["gemini-3-8-flash"])],
+                         {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
        {"Gemini"}, "a member of a non-chat router")
       for mode in sorted(LITELLM_UNROUTED_MODES)],
     *[(f"a {mode} entry in the text group",
        dict(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                                ("a-" + mode, "os.environ/GEMINI_API_KEY", mode)],
-                              [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
-                              {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                              [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
+                              {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
             model_list=[{"model_name": "gemini-3-8-flash", "litellm_params": {"model": "x/g",
                                                                                   "api_key": "os.environ/GEMINI_API_KEY"},
                          "model_info": {"access_groups": ["LLM"]}},
@@ -5505,8 +5508,8 @@ LITELLM_CONFIG_CASES = [
     ("a rerank model in no cascade, which no router reaches",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                                             ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
-                                           [("pro", ["gemini-3-8-flash"]), ("claude-code", ["gemini-3-8-flash"])],
-                                           {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                                           [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
+                                           {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
                          "GEMINI_API_KEY")),
      {"Gemini"}, "the entry 'reranker' is in no cascade and behind no alias"),
     ("the rerank router served as an alias by its cascade's head", _RERANK_ROUTED, {"Gemini", "Voyage_AI"}, None),
@@ -5520,8 +5523,8 @@ LITELLM_CONFIG_CASES = [
     ("a rerank model in a text cascade",
      _litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"),
                         ("reranker", "os.environ/GEMINI_API_KEY", "rerank")],
-                       [("pro", ["gemini-3-8-flash", "reranker"]), ("claude-code", ["gemini-3-8-flash"])],
-                       {"pro": "gemini-3-8-flash", "claude-code": "gemini-3-8-flash"}),
+                       [("pro", ["gemini-3-8-flash", "reranker"]), ("code-agent", ["gemini-3-8-flash"])],
+                       {"pro": "gemini-3-8-flash", "code-agent": "gemini-3-8-flash"}),
      {"Gemini"}, "a member of a non-chat router"),
     ("a text model in the rerank cascade", _rerank_document(entries=("rerank-a", "rerank-b")) | {
         "router_settings": {**_RERANK_ROUTED["router_settings"],
@@ -5693,14 +5696,18 @@ LITELLM_PUBLIC_NAME_CASES = [
      (["m"], ["m"], [])),
     ("a cascade under the short id", _named_document(cascades=("pro",)), "a cascade is keyed on 'pro', a name no router goes by",
      (["m"], ["pro"], ["pro"])),
-    ("an alias under the short id", _named_document(aliases=("claude-code",)),
-     "an alias is named 'claude-code', a name no router goes by", (["m"], ["pro"], ["claude-code"])),
+    ("an alias under the short id", _named_document(aliases=("code-agent",)),
+     "an alias is named 'code-agent', a name no router goes by", (["m"], ["pro"], ["code-agent"])),
     ("the alias that stood beside a router", _named_document(aliases=("Auto-Pro", "auto-pro")),
      "an alias is named 'auto-pro', a name no router goes by", (["m"], ["pro"], ["pro", "auto-pro"])),
     ("the alias that stood beside the speech router", _named_document(cascades=("Auto-TTS", "auto-tts")),
      "a cascade is keyed on 'auto-tts', a name no router goes by", (["m"], ["tts", "auto-tts"], ["pro"])),
     ("the bare alias", _named_document(aliases=("auto",)), "an alias is named 'auto', a name no router goes by",
      (["m"], ["pro"], ["auto"])),
+    ("the name the agents' router went by before it was renamed", _named_document(cascades=("Auto-Claude-Code",)),
+     "a cascade is keyed on 'Auto-Claude-Code', a name no router goes by", (["m"], ["Auto-Claude-Code"], ["pro"])),
+    ("the short id it went by", _named_document(aliases=("claude-code",)),
+     "an alias is named 'claude-code', a name no router goes by", (["m"], ["pro"], ["claude-code"])),
     ("an entry named as a retired name", _named_document(entries=("m", "flash")),
      "the model_list has an entry named 'flash', a name no router goes by", (["m", "flash"], ["pro"], ["pro"])),
     ("an entry named as a router's public name is read as the router", _named_document(entries=("m", "Auto-Pro")), None,
