@@ -911,11 +911,13 @@
     - Artificial_Intelligence_PostgreSQL_container_lookup.containers | default([]) | length > 0
 
 # The one wait for the gateway, before the tasks that call its admin API: the creation of the
-# internal users and the administrators and the registration of the Claude Code agent's and Open WebUI's keys. "/health/readiness" tests the
+# internal users and the administrators, and the registration of the virtual keys, LibreChat's speech key among them,
+# which every deployment registers. "/health/readiness" tests the
 # database connection and calls no model. About 45 s were measured between the container's recreation and
 # the first answer of the admin API on a first start (161 Prisma migrations, LiteLLM 1.100.0, 4 workers),
 # so three minutes leave four times that. A deployer that waits for convergence (above) has normally got
-# the gateway running already; this covers one that cannot. Skipped in "--check" and when neither task runs.
+# the gateway running already; this covers one that cannot. Skipped in "--check" only, since that key is registered
+# on every other run.
 - name: "Wait for the LiteLLM gateway to answer"
   ansible.builtin.uri:
     url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/health/readiness"
@@ -926,13 +928,7 @@
   retries: 36
   delay: 5
   changed_when: false
-  when:
-    - not ansible_check_mode
-    - >-
-      (Artificial_Intelligence_LiteLLM_internal_users | length > 0)
-      or (Artificial_Intelligence_LiteLLM_admin_users | length > 0)
-      or Artificial_Intelligence_Claude_code_enabled
-      or Artificial_Intelligence_Open_WebUI_enabled
+  when: not ansible_check_mode
 
 # Every "Artificial_Intelligence_LiteLLM_internal_users" entry, and every administrator, created against the gateway's own admin API --
 # never against "/ui" by hand, which would not be idempotent or repeatable across a fresh machine.

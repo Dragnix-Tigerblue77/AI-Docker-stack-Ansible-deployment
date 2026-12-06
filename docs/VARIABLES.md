@@ -373,5 +373,5 @@ et `Docker_stack_deployment_state`.
 **Le rôle attend ensuite lui-même la passerelle**, une seule fois, avant d'appeler son API
 d'administration : il interroge `/health/readiness`, qui ne teste que la connexion à la base et n'appelle
 aucun modèle, pendant trois minutes au plus (36 essais, 5 secondes d'écart). Un premier démarrage a été
-mesuré à environ 45 secondes, le temps des migrations de Prisma. L'attente est sautée en `--check`, et quand
-ni les comptes internes ni l'agent Claude Code n'appellent la passerelle.
+mesuré à environ 45 secondes, le temps des migrations de Prisma. L'attente n'est sautée qu'en `--check` :
+chaque déploiement appelle la passerelle, ne serait-ce que pour enregistrer la clé vocale de LibreChat.
