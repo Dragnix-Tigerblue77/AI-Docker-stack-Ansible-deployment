@@ -548,7 +548,7 @@ jobs:
             const DAY = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
             const ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
             const MARKER = /^<!-- LiteLLM-model-drift-decision: ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
-            const VERIFIED = new RegExp(`^  # Verified by a person on (${DAY}): ([a-z][a-z0-9]{0,30})\\/(\\S+)\\.$`);
+            const VERIFIED = new RegExp(`^  # Verified by (?:a person|(\\S+)) on (${DAY}): ([a-z][a-z0-9]{0,30})\\/(\\S+)\\.$`);
             const DROPPED = new RegExp(`^  # drift-ignore: ([a-z][a-z0-9]{0,30})\\/(\\S+) -- set aside by a person on (${DAY})$`);
             const LIMIT = 50;
             const bots = ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
@@ -580,10 +580,10 @@ jobs:
                     for (const line of onBranch.split('\n')) {
                       if (old.has(line)) continue;
                       // Neither line names anyone, the template being no place for a person's name: the persons who may decide
-                      // are the one it was written for.
+                      // are the one it was written for. A note a branch carries from before names its author, who must be one of them.
                       let found = VERIFIED.exec(line);
-                      if (found && ID.test(found[3])) {
-                        decisions.set(`${found[2]}/${found[3]}`, { action: 'keep', provider: found[2], id: found[3], by: DECIDERS[0], on: found[1] });
+                      if (found && (found[1] === undefined || DECIDERS.includes(found[1])) && ID.test(found[4])) {
+                        decisions.set(`${found[3]}/${found[4]}`, { action: 'keep', provider: found[3], id: found[4], by: found[1] ?? DECIDERS[0], on: found[2] });
                         continue;
                       }
                       found = DROPPED.exec(line);

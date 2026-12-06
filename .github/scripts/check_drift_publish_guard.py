@@ -4548,10 +4548,14 @@ def decisions_scenarios():
          lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(hidden=1), pulls=[])
     case("a line of the branch that main has too is no decision of this branch",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])), refs=branch(), main=branch_text, pulls=[])
-    case("a note that names somebody, or an id that is no id, is not carried",
+    case("a note a branch carries from before notes named no one is carried when it names one who may decide",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", provider="gemini", id="gemini-9-flash", by="tigerblue77",
+                                                           on="2026-11-28")], "decided %s" % r["outputs"])), pulls=[],
+         refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-flash.\n"))
+    case("a note of somebody who may not decide, or an id that is no id, is not carried",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])), pulls=[],
          refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by mallory on 2026-11-28: gemini/gemini-9-pro.\n"
-                     "  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-flash.\n"
+                     "  # Verified by tigerblue77 on 2026-11-28: gemini/a//b.\n"
                      "  # Verified by a person on 2026-11-28: gemini/a//b.\n  # Verified by a person on yesterday: gemini/x.\n"
                      "  # drift-ignore: groq/a//b -- set aside by a person on 2026-11-27\n"
                      "  # drift-ignore: groq/x -- not free\n  # Verified by a person on 2026-11-28: gemini/y. \n"))
@@ -4649,7 +4653,8 @@ DECISION_MUTATIONS = [
      "true"),
     ("carry on only a branch whose commits were all read", "comparison.total_commits === comparison.commits.length &&", ""),
     ("carry on only a line the branch adds", "if (old.has(line)) continue;", ""),
-    ("carry on only a note of those who may decide", "if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {", "if (found && ID.test(found[4])) {"),
+    ("carry on only a note of those who may decide", "(found[1] === undefined || DECIDERS.includes(found[1])) && ", ""),
+    ("carry on only a kept id that is spelt like one", "&& ID.test(found[4])) {", ") {"),
     ("carry on only an id that is spelt like one", "if (found && ID.test(found[2])) decisions.set", "if (found) decisions.set"),
     ("hand over at most fifty decisions", "decisions.values()].slice(0, LIMIT)", "decisions.values()]"),
     ("decide nothing when the reading fails", "decisions.clear();", ""),
