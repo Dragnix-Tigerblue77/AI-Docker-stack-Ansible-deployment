@@ -1,0 +1,23 @@
+# SearXNG's limiter, read at start beside "settings.yml". Only what differs from SearXNG's own defaults is written.
+
+[botdetection]
+# A request that reaches SearXNG from a private address is taken to come through a proxy, and the client's own
+# address is read from "X-Forwarded-For": the caller's reverse proxy sits on a network of the stack, whose
+# addresses are private, and which ones the caller picks is not known here.
+trusted_proxies = [
+  '10.0.0.0/8',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
+  'fd00::/8',
+]
+
+[botdetection.ip_lists]
+# Open WebUI and LibreChat call SearXNG over a network of the stack, from a private address and without the
+# headers of a browser, which the limiter would refuse; a person on a private network searches through the
+# reverse proxy. Both pass. What the limiter is left to judge is an address on the Internet.
+pass_ip = [
+  '10.0.0.0/8',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
+  'fd00::/8',
+]

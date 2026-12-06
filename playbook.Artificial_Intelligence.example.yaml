@@ -158,6 +158,9 @@
         Artificial_Intelligence_LibreChat_creds_IV: "{{ vault_Artificial_Intelligence_LibreChat_creds_IV }}"
         Artificial_Intelligence_LibreChat_JWT_secret: "{{ vault_Artificial_Intelligence_LibreChat_JWT_secret }}"
         Artificial_Intelligence_LibreChat_JWT_refresh_secret: "{{ vault_Artificial_Intelligence_LibreChat_JWT_refresh_secret }}"
+        # The key of LibreChat's speech, one for every account, limited to the routers of transcription and speech: generated
+        # and kept with the other generated secrets when not given, "sk-" and 16 characters at least, no ";" when it is.
+        # Artificial_Intelligence_LibreChat_voice_key: "{{ vault_Artificial_Intelligence_LibreChat_voice_key }}"
 
         # MANDATORY since #76, without a default: the LibreChat accounts the role creates, "admin: true"
         # granting the ADMIN role. See "Utiliser son propre déployeur" in docs/VARIABLES.md for why
@@ -191,3 +194,22 @@
         #
         # Artificial_Intelligence_Claude_code_workspace_directory: "/srv/Artificial_Intelligence/workspace/claude_code"
         # Artificial_Intelligence_Claude_code_GitHub_token: "{{ vault_Artificial_Intelligence_Claude_code_GitHub_token }}"
+
+        # Open WebUI, SearXNG and Docling are OFF by default, each switched on by its own boolean. Open WebUI needs the
+        # published network above, since it publishes no port, the name your reverse proxy serves it on, and three
+        # secrets, its gateway key being a value YOU pick as the agent's is ("sk-", 16 characters at least, no ";").
+        # SearXNG needs its secret; its published name is optional. Open WebUI is also wired, through the gateway, to
+        # reranking (AxForge's key), images, image editing (Vercel's key), dictation and speech (Gemini's key): "false" to the model of one wires
+        # none of that kind. See docs/OPEN_WEBUI.md.
+        #
+        # Artificial_Intelligence_Open_WebUI_enabled: true
+        # Artificial_Intelligence_Open_WebUI_secret_key: "{{ vault_Artificial_Intelligence_Open_WebUI_secret_key }}"
+        # Artificial_Intelligence_Open_WebUI_virtual_key: "{{ vault_Artificial_Intelligence_Open_WebUI_virtual_key }}"
+        # Artificial_Intelligence_Open_WebUI_PostgreSQL_password: "{{ vault_Artificial_Intelligence_Open_WebUI_PostgreSQL_password }}"
+        # Artificial_Intelligence_Open_WebUI_FQDN: "{{ Open_WebUI_FQDN }}"
+        # Artificial_Intelligence_Open_WebUI_reverse_proxy_labels: "{{ Open_WebUI_reverse_proxy_labels }}"
+        # Artificial_Intelligence_Open_WebUI_reranking_model: false   # no AxForge key: nothing to rerank with
+        # Artificial_Intelligence_Open_WebUI_image_edit_model: false   # no Vercel AI Gateway key: no router to edit images with
+        # Artificial_Intelligence_SearXNG_enabled: true
+        # Artificial_Intelligence_SearXNG_secret_key: "{{ vault_Artificial_Intelligence_SearXNG_secret_key }}"
+        # Artificial_Intelligence_Docling_enabled: true

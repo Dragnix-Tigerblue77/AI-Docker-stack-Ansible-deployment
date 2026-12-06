@@ -612,10 +612,9 @@ model_list:
   # an input limit of 8,192 tokens, no "task_type" for this model (the task goes in the prompt) and
   # truncated vectors renormalised by Google, and says the spaces of "gemini-embedding-001" and
   # "gemini-embedding-2" are incompatible, so a switch re-embeds everything.
-  # The free tier is the wrong place for private documents: its terms, known from a summary of the
-  # pricing page and not read verbatim, let Google use the content to improve its products and forbid
-  # personal or confidential data, and the corpus this estate routes includes third-party legal
-  # documents. Embed those through a paid key, or not through this entry.
+  # Whether its free tier fits private documents depends on where the account is: the terms read for the
+  # Gemini key ("LITELLM_DATA_GROUPS" of "check_compose_template.py") give unpaid quota the terms of Paid
+  # Services in the EEA, Switzerland and the UK, and let Google use the content to improve its products elsewhere.
   - model_name: gemini-embedding-2
     litellm_params:
       model: gemini/gemini-embedding-2

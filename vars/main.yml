@@ -44,9 +44,25 @@ Artificial_Intelligence_generated_secrets_table:
     length: 64
   - variable: Artificial_Intelligence_LibreChat_JWT_refresh_secret
     length: 64
+  - variable: Artificial_Intelligence_LibreChat_voice_key
+    length: 40
+    prefix: "sk-"
 
 # The one secret the role asks for only with the Claude Code agent on.
 Artificial_Intelligence_generated_secrets_agent_table:
   - variable: Artificial_Intelligence_Claude_code_virtual_key
     length: 40
     prefix: "sk-"
+
+# The secrets the role asks for only with Open WebUI on, its gateway key shaped as the agent's, and only with SearXNG on.
+Artificial_Intelligence_generated_secrets_open_webui_table:
+  - variable: Artificial_Intelligence_Open_WebUI_secret_key
+    length: 64
+  - variable: Artificial_Intelligence_Open_WebUI_PostgreSQL_password
+    length: 32
+  - variable: Artificial_Intelligence_Open_WebUI_virtual_key
+    length: 40
+    prefix: "sk-"
+Artificial_Intelligence_generated_secrets_searxng_table:
+  - variable: Artificial_Intelligence_SearXNG_secret_key
+    length: 64

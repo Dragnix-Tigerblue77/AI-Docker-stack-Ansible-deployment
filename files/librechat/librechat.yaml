@@ -29,3 +29,35 @@ endpoints:
       # return nothing: "Auto-Flash-Lite" is the router whose members answer fast and think least.
       titleModel: "Auto-Flash-Lite"
       dropParams: ["stop"]
+
+# The stack's SearXNG, when the role deploys it: its address reaches LibreChat as "SEARXNG_INSTANCE_URL", the
+# variable LibreChat reads it from by default, and LibreChat refuses an address on a private network unless it is
+# named here, as a "host:port" pair. Deployed without SearXNG, the variable is not set and nothing here applies.
+# No scraper is deployed: LibreChat asks each account to choose one before its web search answers.
+webSearch:
+  allowedAddresses:
+    - "searxng:8080"
+
+# Speech, read aloud and dictation, through the gateway's two routers. LibreChat takes the key of its speech from its
+# server configuration -- an account has no way to bring its own -- so one key serves every account: the role
+# registers it limited to the routers of transcription and speech and the groups of their members, and the gateway cannot
+# tell the accounts' uses of speech apart. The "url" of each is the whole route, not a base the way the endpoint's
+# "baseURL" is, and LibreChat refuses an address on a private network unless it is named, as a "host:port" pair, in the
+# "allowedAddresses" of its section. The voices are OpenAI's names, which LiteLLM maps to Gemini's: a name outside
+# this list is refused by LibreChat before any request leaves, and a name of Gemini's own works if it is added here.
+speech:
+  tts:
+    allowedAddresses:
+      - "litellm:4000"
+    openai:
+      url: "http://litellm:4000/v1/audio/speech"
+      apiKey: "${GATEWAY_SPEECH_API_KEY}"
+      model: "Auto-TTS"
+      voices: ["alloy", "ash", "ballad", "cedar", "coral", "echo", "fable", "marin", "onyx", "sage", "shimmer", "verse"]
+  stt:
+    allowedAddresses:
+      - "litellm:4000"
+    openai:
+      url: "http://litellm:4000/v1/audio/transcriptions"
+      apiKey: "${GATEWAY_SPEECH_API_KEY}"
+      model: "Auto-STT"

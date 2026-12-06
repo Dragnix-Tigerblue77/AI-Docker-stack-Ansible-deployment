@@ -37,6 +37,14 @@
 # "DOLLAR_LEFT_TO_OTHER_PULL_REQUESTS" and "QUOTES_LEFT_TO_OTHER_PULL_REQUESTS" name the pull
 # request that is rewriting that line.
 
+{# The labels a caller gives its reverse proxy for a service, as the list both Compose and Swarm read: "name=value",
+   each written like any other caller value. A Jinja comment, since the macro leaves nothing in the rendered file. #}
+{% macro reverse_proxy_labels(labels, indent='      ') %}
+{% for name, value in labels | dictsort %}
+{{ indent }}- {{ (name ~ '=' ~ value) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endfor %}
+{% endmacro %}
+
 # Each service issue adds its block here, on the commented model below, and its variables in
 # "defaults/main.yml".
 services:
@@ -53,6 +61,13 @@ services:
     # on the Debian image: the Alpine variant sorts text with another C library, so it would be one more
     # thing to keep unchanged on a volume for no gain.
     image: postgres:18
+{% if Artificial_Intelligence_Open_WebUI_enabled %}
+    # The handle "tasks/main.yml" finds this container by to create Open WebUI's database on a volume that
+    # already exists: see the note on the "librechat" service for why a label of this file's own.
+    labels:
+      artificial_intelligence.stack: "{{ Artificial_Intelligence_Docker_stack_name }}"
+      artificial_intelligence.service: "postgres"
+{% endif %}
 
     # LiteLLM is NOT this cluster's superuser (#159). The image makes "POSTGRES_USER" the bootstrap
     # superuser, and that role can never lose the attribute ("The bootstrap superuser must have the
@@ -89,6 +104,10 @@ services:
     # Measured on a Swarm: idle through the service address, a connection survived 600 s and was lost
     # at 960 s; idle straight to the task, it survived 960 s. Under Compose there is no IPVS, and the
     # setting costs a probe every five minutes on an idle connection.
+    #
+    # Open WebUI's database and role are created the same way, by a second script, and only while Open WebUI is
+    # deployed. That script checks before it creates, so "tasks/main.yml" runs the very same file again, with
+    # "docker exec", on a volume initialised without it: the image would never run it there.
     command:
       - "sh"
       - "-c"
@@ -100,6 +119,16 @@ services:
         CREATE ROLE :"role" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'password';
         ALTER DATABASE :"database" OWNER TO :"role";
         EOF
+{% if Artificial_Intelligence_Open_WebUI_enabled %}
+        cat > /docker-entrypoint-initdb.d/20_Open_WebUI_database.sql <<'EOF'
+        \getenv role POSTGRES_OPEN_WEBUI_USER
+        \getenv password POSTGRES_OPEN_WEBUI_PASSWORD
+        \getenv database POSTGRES_OPEN_WEBUI_DB
+        SELECT format('CREATE ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L', :'role', :'password') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \gexec
+        SELECT format('CREATE DATABASE %I OWNER %I', :'database', :'role') WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') \gexec
+        REVOKE ALL ON DATABASE :"database" FROM PUBLIC;
+        EOF
+{% endif %}
         exec docker-entrypoint.sh postgres -c tcp_keepalives_idle=300
 
     environment:
@@ -122,6 +151,14 @@ services:
       # there: the entrypoint unsets every "POSTGRES_*" before it starts the server.
       POSTGRES_LITELLM_USER: {{ Artificial_Intelligence_PostgreSQL_user | replace('$', '$$') | to_json(ensure_ascii=False) }}
       POSTGRES_LITELLM_PASSWORD: {{ Artificial_Intelligence_PostgreSQL_password | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% if Artificial_Intelligence_Open_WebUI_enabled %}
+      # Open WebUI's, read by the second init script, and by the same file when the role runs it again: "docker
+      # exec" starts from the environment this file gives the container, whatever the entrypoint unsets for the
+      # server, so the script finds them there too.
+      POSTGRES_OPEN_WEBUI_USER: {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_user | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      POSTGRES_OPEN_WEBUI_PASSWORD: {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_password | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      POSTGRES_OPEN_WEBUI_DB: {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_database | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
 
     volumes:
       # A NAMED volume, not a bind mount: surviving a container recreation is an acceptance criterion
@@ -643,12 +680,22 @@ services:
       CREDS_IV: {{ Artificial_Intelligence_LibreChat_creds_IV | replace('$', '$$') | to_json(ensure_ascii=False) }}
       JWT_SECRET: {{ Artificial_Intelligence_LibreChat_JWT_secret | replace('$', '$$') | to_json(ensure_ascii=False) }}
       JWT_REFRESH_SECRET: {{ Artificial_Intelligence_LibreChat_JWT_refresh_secret | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% if Artificial_Intelligence_SearXNG_enabled %}
+      # The search provider of LibreChat's web search, which "librechat.yaml" reads under this name and exempts
+      # from its guard against private addresses. Web search still asks each account for a scraper: none is
+      # deployed here.
+      SEARXNG_INSTANCE_URL: "http://searxng:8080"
+{% endif %}
       # Image generation through the gateway's router of images, by LibreChat's "OpenAI Image Tools" (an agent tool). The
       # tool's key is left unset, so that each account is asked for its own, the gateway key it already uses for the chat
       # endpoint ("librechat.yaml" says why no key is shared): a key written here would make every account draw under one
       # identity. The tool reads the model name as it is written here, which is the router's.
       IMAGE_GEN_OAI_BASEURL: "http://litellm:4000/v1"
       IMAGE_GEN_OAI_MODEL: "Auto-Image"
+      # The key of LibreChat's own speech service, which "librechat.yaml" reads under this name for both directions:
+      # one for every account, since LibreChat takes it from its server configuration, and limited to the routers
+      # of transcription and speech ("Artificial_Intelligence_LibreChat_voice_key_models").
+      GATEWAY_SPEECH_API_KEY: {{ Artificial_Intelligence_LibreChat_voice_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
 
     configs:
       # A Docker config named after its content, for the reason on "litellm" above: LibreChat reads
@@ -706,6 +753,9 @@ services:
 
     networks:
       - {{ Artificial_Intelligence_internal_Docker_network_name }}
+{% if Artificial_Intelligence_SearXNG_enabled %}
+      - {{ Artificial_Intelligence_web_search_Docker_network_name }}
+{% endif %}
 
   # ------------------------------------------------------------------------------------------------
   # MongoDB -- LibreChat's own store (#76). Reached only by LibreChat, over the internal network.
@@ -748,6 +798,357 @@ services:
 
     networks:
       - {{ Artificial_Intelligence_internal_Docker_network_name }}
+{% if Artificial_Intelligence_Open_WebUI_enabled %}
+
+  # ------------------------------------------------------------------------------------------------
+  # Open WebUI -- a second chat interface, with documents and web search, on the same gateway. Off
+  # unless the caller switches it on; see "Artificial_Intelligence_Open_WebUI_enabled".
+  # ------------------------------------------------------------------------------------------------
+  open_webui:
+    # Floating, with no tag at all: its state is in PostgreSQL, in Qdrant and in its data volume, and its own
+    # migrations run at start. The vendor's own registry, the one its documentation pulls from.
+    image: ghcr.io/open-webui/open-webui
+    # The handle a person finds this container by to import an instance, see the note on the "librechat" service;
+    # and the caller's reverse proxy labels, on the containers for a proxy that reads those and on the service below
+    # for one that reads Swarm's: this file presupposes neither.
+    labels:
+      - "artificial_intelligence.stack={{ Artificial_Intelligence_Docker_stack_name }}"
+      - "artificial_intelligence.service=open_webui"
+{{ reverse_proxy_labels(Artificial_Intelligence_Open_WebUI_reverse_proxy_labels) }}
+
+    environment:
+      TZ: "{{ Artificial_Intelligence_server_time_zone }}"
+{% if Artificial_Intelligence_Open_WebUI_FQDN is string %}
+      # The address its links and redirections are built on, and the one origin its API answers a browser from.
+      WEBUI_URL: {{ ('https://' ~ Artificial_Intelligence_Open_WebUI_FQDN) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      CORS_ALLOW_ORIGIN: {{ ('https://' ~ Artificial_Intelligence_Open_WebUI_FQDN) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+      WEBUI_SECRET_KEY: {{ Artificial_Intelligence_Open_WebUI_secret_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      # Its own role and database in the stack's PostgreSQL, created by the init script of "postgres". The user
+      # and the password are percent-encoded for the reason given at LiteLLM's "DATABASE_URL"; SQLAlchemy decodes
+      # them, Alembic included.
+      DATABASE_URL: {{ ('postgresql://' ~ (Artificial_Intelligence_Open_WebUI_PostgreSQL_user | urlencode | replace('/', '%2F')) ~ ':' ~ (Artificial_Intelligence_Open_WebUI_PostgreSQL_password | urlencode | replace('/', '%2F')) ~ '@postgres:5432/' ~ Artificial_Intelligence_Open_WebUI_PostgreSQL_database) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      # Written out, so that the admin panel's settings outlast a restart whatever the image's default. The price:
+      # each value below that Open WebUI keeps as a setting only seeds its "config" table, which every start fills
+      # with the keys it lacks and reads from then on, and an imported database brings its own keys. Changing such a
+      # variable later reaches nothing until its key is deleted from that table.
+      ENABLE_PERSISTENT_CONFIG: "true"
+      # The first account made on an empty database becomes the administrator whatever this says; every other
+      # account is made by that administrator.
+      ENABLE_SIGNUP: "false"
+      ENABLE_OLLAMA_API: "false"
+      # Every model call goes through the gateway, under this interface's own virtual key, which the role registers
+      # with the allow-list "Artificial_Intelligence_Open_WebUI_gateway_key_models" and what Open WebUI is wired to
+      # below: embeddings, reranking, images and their editing, transcription and speech.
+      OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      VECTOR_DB: "qdrant"
+      QDRANT_URI: "http://qdrant:6333"
+      QDRANT_API_KEY: {{ Artificial_Intelligence_Qdrant_API_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      # The embeddings go through the gateway too, and both values are written out: Open WebUI derives their
+      # defaults from OpenAI's own address, not from the two above.
+      RAG_EMBEDDING_ENGINE: "openai"
+      RAG_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      RAG_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      RAG_EMBEDDING_MODEL: {{ Artificial_Intelligence_Open_WebUI_embedding_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      # Thirty-two pieces of a document to a request rather than one: a free tier counts requests.
+      RAG_EMBEDDING_BATCH_SIZE: "32"
+{% if Artificial_Intelligence_Open_WebUI_image_model is string %}
+      # Image generation through the gateway's router of images, under the same key. The address and the key are
+      # written out, as the embeddings' are, since Open WebUI derives their defaults from OpenAI's own.
+      ENABLE_IMAGE_GENERATION: "true"
+      IMAGE_GENERATION_ENGINE: "openai"
+      IMAGES_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      IMAGES_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      IMAGE_GENERATION_MODEL: {{ Artificial_Intelligence_Open_WebUI_image_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      IMAGE_SIZE: {{ Artificial_Intelligence_Open_WebUI_image_size | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_image_edit_model is string %}
+      # Image editing through the gateway's router of edits, under the same key. It is a setting of its own in Open WebUI,
+      # with its own address and key, which default to OpenAI's and are written out as the images' are. No size is
+      # written: an empty one leaves the size of the source image to the model.
+      ENABLE_IMAGE_EDIT: "true"
+      IMAGE_EDIT_ENGINE: "openai"
+      IMAGES_EDIT_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      IMAGES_EDIT_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      IMAGE_EDIT_MODEL: {{ Artificial_Intelligence_Open_WebUI_image_edit_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_reranking_model is string %}
+      # Reranking happens in hybrid search only, so the one switches the other on. LiteLLM answers "/v1/rerank"
+      # in the shape Open WebUI's external reranker reads: "results", each with "index" and "relevance_score".
+      ENABLE_RAG_HYBRID_SEARCH: "true"
+      RAG_RERANKING_ENGINE: "external"
+      RAG_RERANKING_MODEL: {{ Artificial_Intelligence_Open_WebUI_reranking_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      RAG_EXTERNAL_RERANKER_URL: "http://litellm:4000/v1/rerank"
+      RAG_EXTERNAL_RERANKER_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_transcription_model is string %}
+      # Dictation and audio files, transcribed by the gateway under the same key: the address and the key are written
+      # out, since Open WebUI derives their defaults from OpenAI's own.
+      AUDIO_STT_ENGINE: "openai"
+      AUDIO_STT_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      AUDIO_STT_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      AUDIO_STT_MODEL: {{ Artificial_Intelligence_Open_WebUI_transcription_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_speech_model is string %}
+      # Answers read aloud, spoken by the gateway under the same key. Open WebUI turns what it answers, WAV or raw PCM
+      # for Gemini's speech models, into the MP3 it plays.
+      AUDIO_TTS_ENGINE: "openai"
+      AUDIO_TTS_OPENAI_API_BASE_URL: "http://litellm:4000/v1"
+      AUDIO_TTS_OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      AUDIO_TTS_MODEL: {{ Artificial_Intelligence_Open_WebUI_speech_model | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      AUDIO_TTS_VOICE: {{ Artificial_Intelligence_Open_WebUI_speech_voice | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Docling_enabled %}
+      CONTENT_EXTRACTION_ENGINE: "docling"
+      DOCLING_SERVER_URL: "http://docling:5001"
+{% endif %}
+{% if Artificial_Intelligence_SearXNG_enabled %}
+      ENABLE_WEB_SEARCH: "true"
+      WEB_SEARCH_ENGINE: "searxng"
+      # Open WebUI adds the query and asks for JSON itself.
+      SEARXNG_QUERY_URL: "http://searxng:8080/search"
+      WEB_SEARCH_RESULT_COUNT: "3"
+      WEB_SEARCH_CONCURRENT_REQUESTS: "10"
+{% endif %}
+
+    volumes:
+      # Uploaded files, under the path the database records for each, and what the image keeps there.
+      - "{{ Artificial_Intelligence_Open_WebUI_data_Docker_volume_name }}:/app/backend/data:rw"
+
+{% if Artificial_Intelligence_published_Docker_network_name is not string %}
+    # Published on the host only for a caller with no reverse proxy, the quickstart's case, as LibreChat is: one with
+    # a published network reaches it through that network below, and publishes no port.
+    ports:
+      - "{{ Artificial_Intelligence_Open_WebUI_port_to_expose }}:8080"
+{% endif %}
+
+    healthcheck:
+      # The image's own probe, "curl" and "jq" on "/health", which it ships with no "start_period": the first start
+      # runs Open WebUI's migrations, an imported database's included, before it answers.
+      test: ["CMD-SHELL", "curl --silent --fail http://127.0.0.1:8080/health | jq -ne 'input.status == true'"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+
+    # Short form only -- see the note on "litellm"'s "depends_on" for why the long one is refused.
+    depends_on:
+      - postgres
+      - litellm
+      - qdrant
+{% if Artificial_Intelligence_Docling_enabled %}
+      - docling
+{% endif %}
+{% if Artificial_Intelligence_SearXNG_enabled %}
+      - searxng
+{% endif %}
+
+    deploy:
+{% if Artificial_Intelligence_Open_WebUI_reverse_proxy_labels | length > 0 %}
+      labels:
+{{ reverse_proxy_labels(Artificial_Intelligence_Open_WebUI_reverse_proxy_labels, '        ') }}
+{% endif %}
+      restart_policy:
+        condition: any
+      update_config:
+        # Swarm only: see the note on "postgres".
+        failure_action: rollback
+{% if Artificial_Intelligence_Open_WebUI_memory_limit is string %}
+      resources:
+        limits:
+          memory: "{{ Artificial_Intelligence_Open_WebUI_memory_limit }}"
+{% endif %}
+
+    networks:
+      # The internal network for the gateway, PostgreSQL and Qdrant, and one network per other service it calls.
+      - {{ Artificial_Intelligence_internal_Docker_network_name }}
+{% if Artificial_Intelligence_Docling_enabled %}
+      - {{ Artificial_Intelligence_document_extraction_Docker_network_name }}
+{% endif %}
+{% if Artificial_Intelligence_SearXNG_enabled %}
+      - {{ Artificial_Intelligence_web_search_Docker_network_name }}
+{% endif %}
+{% if Artificial_Intelligence_published_Docker_network_name is string %}
+      # How the caller's reverse proxy reaches it, in place of the host port above.
+      - {{ Artificial_Intelligence_published_Docker_network_name }}
+{% endif %}
+{% endif %}
+{% if Artificial_Intelligence_SearXNG_enabled %}
+
+  # ------------------------------------------------------------------------------------------------
+  # SearXNG -- the web search of Open WebUI and LibreChat, and its Valkey. Off unless the caller
+  # switches it on; see "Artificial_Intelligence_SearXNG_enabled".
+  # ------------------------------------------------------------------------------------------------
+  searxng:
+    # Floating, with no tag at all: what it keeps is a cache.
+    image: searxng/searxng
+{% if Artificial_Intelligence_SearXNG_FQDN is string and Artificial_Intelligence_SearXNG_reverse_proxy_labels | length > 0 %}
+    # Same reason as on "open_webui".
+    labels:
+{{ reverse_proxy_labels(Artificial_Intelligence_SearXNG_reverse_proxy_labels) }}
+{% endif %}
+
+    environment:
+      TZ: "{{ Artificial_Intelligence_server_time_zone }}"
+      # Read instead of "server.secret_key", which is why "settings.yml" holds no secret and is no more than a file
+      # to copy.
+      SEARXNG_SECRET: {{ Artificial_Intelligence_SearXNG_secret_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      # The limiter keeps its counts here; nothing else reaches this Valkey.
+      SEARXNG_VALKEY_URL: "valkey://searxng_valkey:6379/0"
+{% if Artificial_Intelligence_SearXNG_FQDN is string %}
+      SEARXNG_BASE_URL: {{ ('https://' ~ Artificial_Intelligence_SearXNG_FQDN ~ '/') | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+      # The image starts as root and, by default, hands every file under its configuration directory to its own
+      # user, the configurations mounted below included: a bind mount under Compose, whose owner on the host would
+      # change. They only need reading, which they allow.
+      FORCE_OWNERSHIP: "false"
+      # The image listens on "::", which a host without IPv6 refuses ("Address family not supported by protocol")
+      # and the networks of this file do not use.
+      GRANIAN_HOST: "0.0.0.0"
+
+    configs:
+      # Docker configs named after their content, as the gateway's: SearXNG reads both at start only.
+      - source: "{{ Artificial_Intelligence_SearXNG_settings_Docker_name }}"
+        target: /etc/searxng/settings.yml
+      - source: "{{ Artificial_Intelligence_SearXNG_limiter_Docker_name }}"
+        target: /etc/searxng/limiter.toml
+
+    volumes:
+      # The image declares it a volume: named, so that a recreation does not leave an anonymous one behind.
+      - "{{ Artificial_Intelligence_SearXNG_cache_Docker_volume_name }}:/var/cache/searxng:rw"
+
+    # No "ports:": Open WebUI and LibreChat reach it under its service name, and a person through the caller's
+    # reverse proxy when "Artificial_Intelligence_SearXNG_FQDN" is given.
+
+    healthcheck:
+      # "/healthz" answers before the limiter looks at anything. The image ships "wget" and no "curl".
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+    # Short form only -- see the note on "litellm"'s "depends_on" for why the long one is refused.
+    depends_on:
+      - searxng_valkey
+
+    deploy:
+{% if Artificial_Intelligence_SearXNG_FQDN is string and Artificial_Intelligence_SearXNG_reverse_proxy_labels | length > 0 %}
+      labels:
+{{ reverse_proxy_labels(Artificial_Intelligence_SearXNG_reverse_proxy_labels, '        ') }}
+{% endif %}
+      restart_policy:
+        condition: any
+      update_config:
+        # Swarm only: see the note on "postgres".
+        failure_action: rollback
+{% if Artificial_Intelligence_SearXNG_memory_limit is string %}
+      resources:
+        limits:
+          memory: "{{ Artificial_Intelligence_SearXNG_memory_limit }}"
+{% endif %}
+
+    # Not the internal network: its clients reach it over the network of web search, and only it reaches Valkey.
+    networks:
+      - {{ Artificial_Intelligence_web_search_Docker_network_name }}
+      - {{ Artificial_Intelligence_SearXNG_Valkey_Docker_network_name }}
+{% if Artificial_Intelligence_SearXNG_FQDN is string %}
+      - {{ Artificial_Intelligence_published_Docker_network_name }}
+{% endif %}
+
+  # ------------------------------------------------------------------------------------------------
+  # Valkey -- SearXNG's own, on a network the two of them share and nothing else joins.
+  # ------------------------------------------------------------------------------------------------
+  searxng_valkey:
+    # Floating, with no tag at all: it holds the limiter's counts, which start again from nothing at no cost.
+    image: valkey/valkey
+
+    # Nothing kept on disk, for the same reason, so no volume. No password either: no other container can reach it.
+    command:
+      - "valkey-server"
+      - "--save"
+      - ""
+      - "--appendonly"
+      - "no"
+      - "--loglevel"
+      - "warning"
+
+    healthcheck:
+      # "valkey-cli" ships with the image.
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+    deploy:
+      restart_policy:
+        condition: any
+      update_config:
+        # Swarm only: see the note on "postgres".
+        failure_action: rollback
+{% if Artificial_Intelligence_SearXNG_Valkey_memory_limit is string %}
+      resources:
+        limits:
+          memory: "{{ Artificial_Intelligence_SearXNG_Valkey_memory_limit }}"
+{% endif %}
+
+    networks:
+      - {{ Artificial_Intelligence_SearXNG_Valkey_Docker_network_name }}
+{% endif %}
+{% if Artificial_Intelligence_Docling_enabled %}
+
+  # ------------------------------------------------------------------------------------------------
+  # Docling -- turns the documents given to Open WebUI into text, layout and tables included. Off
+  # unless the caller switches it on; see "Artificial_Intelligence_Docling_enabled".
+  # ------------------------------------------------------------------------------------------------
+  docling:
+    # Floating, with no tag at all: it keeps nothing. The CPU image, its models inside, which is why it weighs
+    # several gigabytes.
+    image: ghcr.io/docling-project/docling-serve-cpu
+
+    environment:
+      TZ: "{{ Artificial_Intelligence_server_time_zone }}"
+      # Open WebUI asks for a conversion and polls for its end, so the time a document takes on a processor is
+      # bounded by "DOCLING_SERVE_MAX_DOCUMENT_TIMEOUT", left at its default of seven days. This is the wait of a
+      # caller of the SYNCHRONOUS route, two minutes by default, which seven pages already took on a processor:
+      # half an hour leaves room for a document ten times as long.
+      DOCLING_SERVE_MAX_SYNC_WAIT: "1800"
+      # A request may otherwise name an address the server calls back when it is done: nothing here asks for one,
+      # and a server that calls whatever a request names is one more way into the networks it sits on.
+      DOCLING_SERVE_ENABLE_CALLBACKS: "false"
+
+    # No "ports:", no reverse proxy: Open WebUI alone reaches it, over the network the two of them share.
+
+    healthcheck:
+      # The image's own Python, its "/ready" answering only once the models are loaded and the queue runs, which
+      # is what a conversion needs. The models load at start, hence the long first window.
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/ready').read()"
+      interval: 30s
+      timeout: 10s
+      start_period: 180s
+      retries: 3
+
+    deploy:
+      restart_policy:
+        condition: any
+      update_config:
+        # Swarm only: see the note on "postgres".
+        failure_action: rollback
+{% if Artificial_Intelligence_Docling_memory_limit is string %}
+      resources:
+        limits:
+          memory: "{{ Artificial_Intelligence_Docling_memory_limit }}"
+{% endif %}
+
+    networks:
+      - {{ Artificial_Intelligence_document_extraction_Docker_network_name }}
+{% endif %}
 {% if Artificial_Intelligence_Claude_code_enabled %}
 
   # ------------------------------------------------------------------------------------------------
@@ -981,6 +1382,12 @@ configs:
     file: {{ Artificial_Intelligence_LibreChat_config_file_destination_path | replace('$', '$$') | to_json(ensure_ascii=False) }}
   {{ Artificial_Intelligence_OVHcloud_relay_config_Docker_name }}:
     file: {{ Artificial_Intelligence_OVHcloud_relay_config_file_destination_path | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% if Artificial_Intelligence_SearXNG_enabled %}
+  {{ Artificial_Intelligence_SearXNG_settings_Docker_name }}:
+    file: {{ Artificial_Intelligence_SearXNG_settings_file_destination_path | replace('$', '$$') | to_json(ensure_ascii=False) }}
+  {{ Artificial_Intelligence_SearXNG_limiter_Docker_name }}:
+    file: {{ Artificial_Intelligence_SearXNG_limiter_file_destination_path | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
 
 volumes:
   # The gateway's store. Named, so it survives a container recreation -- which #1 makes an acceptance
@@ -1006,15 +1413,35 @@ volumes:
 
   # Redis's own persistence (#71) -- "--save 60 1" above is worthless without a volume behind it.
   {{ Artificial_Intelligence_Redis_data_Docker_volume_name }}:
+{% if Artificial_Intelligence_Open_WebUI_enabled %}
+  # Open WebUI's uploaded files. Named, so they survive a container recreation.
+  {{ Artificial_Intelligence_Open_WebUI_data_Docker_volume_name }}:
+{% endif %}
+{% if Artificial_Intelligence_SearXNG_enabled %}
+  # SearXNG's cache, named only so that a recreation leaves no anonymous volume behind.
+  {{ Artificial_Intelligence_SearXNG_cache_Docker_volume_name }}:
+{% endif %}
 
 networks:
   # Internal to the stack: created and destroyed with it, reachable from nowhere else. It is what
   # lets a service publish no port.
   {{ Artificial_Intelligence_internal_Docker_network_name }}:
+{% if Artificial_Intelligence_SearXNG_enabled %}
+
+  # SearXNG and its clients, and SearXNG and its Valkey: two networks and not one, so that no client of SearXNG
+  # reaches the Valkey, and neither shares the internal network, which SearXNG has no reason to reach.
+  {{ Artificial_Intelligence_web_search_Docker_network_name }}:
+  {{ Artificial_Intelligence_SearXNG_Valkey_Docker_network_name }}:
+{% endif %}
+{% if Artificial_Intelligence_Docling_enabled %}
+
+  # Docling and Open WebUI, its one client, and nothing else.
+  {{ Artificial_Intelligence_document_extraction_Docker_network_name }}:
+{% endif %}
 {% if Artificial_Intelligence_published_Docker_network_definition is string %}
 
   # The published network belongs to the caller, not to this stack: they create it, name it, and
   # attach their reverse proxy to it. We only hook onto it, hence the "external: true" its definition
-  # carries. Nothing attaches to it until a service has a web interface.
+  # carries. Open WebUI attaches to it, and SearXNG when it is given a name to be published on.
   {{ Artificial_Intelligence_published_Docker_network_definition }}
 {% endif %}
