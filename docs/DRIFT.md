@@ -422,7 +422,7 @@ Sur la pull request des ajouts à vérifier, le workflow poste **un commentaire 
 
 | Réaction de tigerblue77 | Ce que l'exécution écrit | Où |
 | --- | --- | --- |
-| 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by a person on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
 | 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by a person on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
 | Les deux, ou aucune | Rien : le modèle reste tel quel, et le corps le dit sous « Décisions lues » quand les deux sont là | |
 
