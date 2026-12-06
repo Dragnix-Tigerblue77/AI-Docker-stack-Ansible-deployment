@@ -1770,6 +1770,17 @@ def scenarios():
     refused("a name that is no name of the file's spelling", with_entries(a_base, ("g0", a_block(FREE_NOTE, a_entry("G1", "gemini/g1")))),
             "neither a line of the base")
     refused("a model that is already an entry", one(a_entry("g1", "gemini/g0")), "is already an entry")
+    # The providers reached through one OpenAI-compatible prefix share their ids, and differ by their address alone.
+    gateway = lambda name, model: a_entry(name, model, credential="gateway", retries=True, api_base="https://gateway.invalid/v1",
+                                          groups='"LLM", "Public-Data-Only"')
+    g_base = with_entries(a_base, ("k0", ["", "  # A second gateway."] + gateway("c0", "openai/c0")))
+    add("additions: a model another gateway's entry holds at its own address", "merged", addition(with_slots(with_entries(
+        g_base, ("c0", a_block(FREE_NOTE, gateway("c1", "openai/k0")))), "Auto-Flash-Lite", "        - c1"), base=g_base))
+    refused("a model an entry holds at the same address", with_slots(with_entries(
+        g_base, ("c0", a_block(FREE_NOTE, gateway("c1", "openai/c0")))), "Auto-Flash-Lite", "        - c1"), "is already an entry", base=g_base)
+    refused("a model added twice at the same address", with_slots(with_entries(
+        g_base, ("c0", a_block(FREE_NOTE, gateway("c1", "openai/c9")) + a_block(FREE_NOTE, gateway("c2", "openai/c9")))),
+        "Auto-Flash-Lite", "        - c1", "        - c2"), "is already an entry", base=g_base)
     refused("an id of another spelling than the file's", one(a_entry("m1", "gemini/a//b")), "not an id under the prefix of the entry it follows")
     refused("a retry setting the prefix does not call for", one(a_entry("m1", "gemini/m1", retries=True)), "a retry setting the builder does not write")
     refused("a retry setting missing where the prefix calls for it", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
@@ -2685,7 +2696,10 @@ MUTATIONS = [
     ("an addition may have an id of any spelling", [
         ("if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return", "if (!prefix || prefix !== anchorPrefix) return")]),
     ("an addition may have a model that is already an entry", [
-        ("if ((old === null && baseModels.has(model[1])) || entries.some((each) => each.model === model[1])) return", "if (false) return")]),
+        ("if ((old === null && baseModels.has(`${model[1]}\\u0000${address}`)) || entries.some((each) => each.model === model[1] && each.address === address)) return",
+         "if (false) return")]),
+    ("an addition may have a model an entry of the base holds at the same address", [
+        ("(old === null && baseModels.has(`${model[1]}\\u0000${address}`))", "false")]),
     ("an addition may carry retry settings of its own", [
         ("if (Boolean(retries) !== ['openai/', 'nvidia_nim/', 'zai/'].includes(prefix) || Boolean(allowed) !== ['nvidia_nim/', 'zai/'].includes(prefix)) {", "if (false) {")]),
     ("an addition may have another address than the entry it follows", [

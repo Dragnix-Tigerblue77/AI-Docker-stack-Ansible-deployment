@@ -2119,6 +2119,11 @@ def builder_scenarios(real, drift):
         "is already an entry")
     add("an OVHcloud id already an entry is refused", [item("ovhcloud", "gpt-oss-120b", "fresh-ovh")],
         "is already an entry", kind="to_verify")
+    add("an id OVHcloud's entry holds behind the same OpenAI prefix is built for AxForge, at AxForge's address",
+        [item("axforge", "gemma-4-26b-a4b", "fresh-gemma-axforge")], kind="to_verify")
+    add("the same id twice for one provider is refused", [item("axforge", "fresh-nine", "fresh-nine-axforge"),
+                                                          item("axforge", "fresh-nine", "fresh-nine-axforge-two")],
+        "is already an entry", kind="to_verify")
     add("an NVIDIA id already an entry is refused", [item("nvidia", "moonshotai/kimi-k3.1-pro", "fresh-nvidia")],
         "is already an entry", kind="to_verify")
     add("a Requesty id already an entry is refused", [item("requesty", "nvidia/nemotron-3-ultra-550b-a55b", "fresh-requesty")],
@@ -3335,7 +3340,9 @@ ADDITION_MUTATIONS = [
     ("write a slot only for an active entry",
      "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {\n      const refusal",
      "if (true) {\n      const refusal"),
-    ("refuse an id already an entry", "if (old === null && known.has(prefix + id))", "if (false)"),
+    ("refuse an id already an entry", "if (old === null && (known.has(`${prefix}${id}\\u0000${provider}`) || known.has(`${prefix}${id}\\u0000`)))", "if (false)"),
+    ("refuse an id an entry of the same provider holds", "known.has(`${prefix}${id}\\u0000${provider}`) || ", ""),
+    ("refuse an id a second item of the same provider takes", "known.add(`${prefix}${id}\\u0000${provider}`);", ""),
     ("refuse an id set aside by drift-ignore", "if (ignored.has(`${provider}/${id}`))", "if (false)"),
     ("model an entry on a credential", "!ADDITION_CREDENTIAL.test(credential)", "false"),
     ("model a keyless gateway's entry on a plain marker", "!ADDITION_MARKER.test(key)", "false"),

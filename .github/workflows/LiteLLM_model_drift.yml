@@ -2155,7 +2155,9 @@ jobs:
               if (!entries) return { problem: 'the base template has no "model_list:" line' };
               const words = new Set(baseText.match(/[A-Za-z0-9_.-]+/g) ?? []);
               const ignored = new Set([...baseText.matchAll(/^\s*#\s*drift-ignore\s*:\s*(\S+)\s+--/gm)].map((m) => m[1]));
-              const known = new Set(entries.map((entry) => entry.fields.model).filter(Boolean));
+              // The providers reached through one OpenAI-compatible prefix share their ids and differ by their address alone, so a
+              // model is already an entry only where an entry of the same provider, or of none this reads, holds it.
+              const known = new Set(entries.filter((entry) => entry.fields.model).map((entry) => `${entry.fields.model}\u0000${providerOf(entry.fields.model, entry.fields.api_base) ?? ''}`));
               const names = new Set();
               const after = new Map();
               const slots = new Map();
@@ -2196,7 +2198,8 @@ jobs:
                   for (let at = old.start - 2; at <= old.end; at++) deleted.add(at);
                 } else if (words.has(name) || names.has(name)) return { problem: `the name ${name} is already a word of the template or another item's` };
                 names.add(name);
-                if (old === null && known.has(prefix + id)) return { problem: `${provider}/${id} is already an entry` };
+                if (old === null && (known.has(`${prefix}${id}\u0000${provider}`) || known.has(`${prefix}${id}\u0000`))) return { problem: `${provider}/${id} is already an entry` };
+                known.add(`${prefix}${id}\u0000${provider}`);
                 if (ignored.has(`${provider}/${id}`)) return { problem: `${provider}/${id} is set aside by a drift-ignore line` };
                 const own = entries.filter((entry) => entry !== old && !entry.uncallable).filter((entry) => providerOf(entry.fields.model, entry.fields.api_base) === provider);
                 const lastOf = (pool) => [...pool].reverse().find((entry) => !entry.commented) ?? pool[pool.length - 1];
