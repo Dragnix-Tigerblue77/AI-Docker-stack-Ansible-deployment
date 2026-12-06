@@ -189,8 +189,8 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflo
               -- Bearer
   kilo        ai-gateway.kilo.ai/api/v1/models         "isFree" true
               -- no key
-  nvidia      integrate.api.nvidia.com/v1/models       every model
-              -- no key
+  nvidia      integrate.api.nvidia.com/v1/models       every model; "supported_endpoints" gives the kind
+              -- no key                                of one that does not answer on the chat route
   ovhcloud    oai.endpoints.kepler.ai.cloud.ovh.net/   every model; its catalogue page
               v1/models -- no key                      (OVHCLOUD_PAGE) gives the kind and the price
   requesty    router.eu.requesty.ai/v1/models          "input_price" and "output_price" both 0
@@ -3023,6 +3023,28 @@ def read_plain(pages):
     return catalogue
 
 
+# NVIDIA's list names, for a model that does not answer on the chat route, the routes it does answer on, in
+# "supported_endpoints" (read 2026-12-06: "/v1/decisions" and "/v1/systemone" for a decision model, and no such key on
+# a chat model). Such a model is of the usage of the first of its routes this table knows, and of none the run knows
+# otherwise: never a chat model, which every call of a chat cascade would fail on.
+NVIDIA_CHAT_ROUTE = "/v1/chat/completions"
+NVIDIA_ROUTE_USAGES = {"/v1/decisions": "decision", "/v1/systemone": "decision"}
+
+
+def read_nvidia(pages):
+    """NVIDIA: the plain list, a model that lists its routes and not the chat one being of the usage they say."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        catalogue["members"].add(model["id"])
+        routes = model.get("supported_endpoints")
+        usage = usage_of_id(model["id"])
+        if isinstance(routes, list) and routes and NVIDIA_CHAT_ROUTE not in routes:
+            usage = next((NVIDIA_ROUTE_USAGES[route] for route in routes
+                          if isinstance(route, str) and route in NVIDIA_ROUTE_USAGES), UNCLASSIFIED)
+        offer(catalogue, model["id"], usage=usage)
+    return catalogue
+
+
 def read_deepseek(pages):
     """DeepSeek: the plain list, and its sheet: "context_window", "max_output_tokens" and the "input_modalities"."""
     catalogue = read_plain(pages)
@@ -3173,7 +3195,7 @@ PROVIDERS = (
     # NVIDIA's, OVHcloud's and Requesty's catalogues are public. Requesty's is the European one the entries'
     # "api_base" names, and lists the same models as its other address. Z AI's and Cent AI's need a key, and
     # their answer is read as the OpenAI-style list they document, which the drift run first read on 2026-11-24.
-    ("nvidia", "https://integrate.api.nvidia.com/v1/models", None, None, read_plain, None),
+    ("nvidia", "https://integrate.api.nvidia.com/v1/models", None, None, read_nvidia, None),
     ("ovhcloud", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models", None, None, read_ovhcloud, None),
     ("requesty", "https://router.eu.requesty.ai/v1/models", None, None, read_requesty, None),
     ("zai", "https://api.z.ai/api/paas/v4/models", "MODEL_DRIFT_ZAI_API_KEY", bearer, read_plain, None),
