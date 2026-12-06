@@ -699,7 +699,7 @@ def companion_scenarios():
     case("the line under a mapping taken without its head", real, one, CONTRACTS_PATH, contracts,
          "\n".join(mapping[:deleted_head + 1] + mapping[deleted_head + 2:]), "is no line of the whole mapping")
     case("a router's contract taken out", real, one, CONTRACTS_PATH, contracts,
-         contracts.replace("  claude-code:\n    derives_from: code\n", "", 1), "is no line of the whole mapping")
+         contracts.replace("  code-agent:\n    derives_from: code\n", "", 1), "is no line of the whole mapping")
     case("a line of the header comment taken out", real, one, CONTRACTS_PATH, contracts,
          "\n".join(mapping[:5] + mapping[6:]), "is no line of the whole mapping")
     case("a file that is neither of the two", real, one, ".github/scripts/check_compose_template.py",
@@ -2763,7 +2763,7 @@ def step_scenarios(real, drift, folder):
              dict(with_companions, **{"ROUTING.md": taken["routing"].replace(kept_row + "\n", "", 1)})),
             ("a routing document with a line added", dict(with_companions, **{"ROUTING.md": taken["routing"] + "\nx"})),
             ("contracts that lose a router", dict(with_companions, **{"LiteLLM_router_contracts.yaml": taken["contracts"].replace(
-                "  claude-code:\n    derives_from: code\n", "", 1)}))):
+                "  code-agent:\n    derives_from: code\n", "", 1)}))):
         scenario("the deletions: %s is not pushed, nor anything else" % what,
                  lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
                                  (any("nothing is pushed" in failure for failure in r["failures"]), "it did not fail")),

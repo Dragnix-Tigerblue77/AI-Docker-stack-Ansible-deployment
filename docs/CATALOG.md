@@ -22,7 +22,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
   - [`Auto-Flash`](#auto-flash)
   - [`Auto-Flash-Lite`](#auto-flash-lite)
   - [`Auto-Code`](#auto-code)
-  - [`Auto-Claude-Code`](#auto-claude-code)
+  - [`Auto-Code-Agent`](#auto-code-agent)
   - [`Auto-STT`](#auto-stt)
   - [`Auto-TTS`](#auto-tts)
   - [`Auto-Decision`](#auto-decision)
@@ -114,7 +114,7 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 | `Private-Data` | `Rerank` |
 | `Private-Data` | `STT` |
 | `Private-Data` | `TTS` |
-| `Claude-Code` | `LLM` |
+| `Code-Agent` | `LLM` |
 | `Public-Data-Only` | `Decisions` |
 | `Public-Data-Only` | `Embeddings` |
 | `Public-Data-Only` | `Image-Edit` |
@@ -138,7 +138,7 @@ Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie le
 | `Auto-Flash` | Balanced daily driver | `gemini-4-hydrogen` |
 | `Auto-Flash-Lite` | Simple, short asks | `gemini-3-5-flash-lite` |
 | `Auto-Code` | Refactoring, Ansible playbooks, Bash/Python scripts | `gemini-4-hydrogen` |
-| `Auto-Claude-Code` | 100% agentic CLI (strict tool/function calling, 128k+ context) | `gemini-4-hydrogen` |
+| `Auto-Code-Agent` | — | `gemini-4-hydrogen` |
 | `Auto-STT` | Speech to text, for "/audio/transcriptions" | `whisper-large-v3-groq` |
 | `Auto-TTS` | Text to speech, for /audio/speech | `gemini-3-8-flash-tts` |
 | `Auto-Decision` | Clef's typed decisions, for "/v1/systemone" and "/v1/decisions" | `clef-cloudflare` |
@@ -443,7 +443,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `laguna-xs-2-1-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — |
 | `omniroute-free-code` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | dernier recours |
 
-### `Auto-Claude-Code`
+### `Auto-Code-Agent`
 
 - Dérive de : `Auto-Code`, ordonné de la même façon, sans les membres qui ne répondent pas aux exigences ci-dessous
 - Exige des membres : les appels d'outils
@@ -732,12 +732,12 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Gemini_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Code-Agent`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`
 
 ### ![Groq](https://img.shields.io/badge/Groq-F43E01)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Groq_API_key`
-- Routeurs où il figure : `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-STT`
+- Routeurs où il figure : `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Code-Agent`, `Auto-STT`
 
 ### ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4)
 
@@ -747,12 +747,12 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Cloudflare_API_key`
-- Routeurs où il figure : `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-Decision`, `Auto-Extraction`
+- Routeurs où il figure : `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Code-Agent`, `Auto-Decision`, `Auto-Extraction`
 
 ### ![Z AI](https://img.shields.io/badge/Z%20AI-808080)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Zai_API_key`
-- Routeurs où il figure : `Auto-Code`, `Auto-Claude-Code`
+- Routeurs où il figure : `Auto-Code`, `Auto-Code-Agent`
 
 ### ![Requesty](https://img.shields.io/badge/Requesty-1677FF)
 
@@ -762,7 +762,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_NVIDIA_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Code-Agent`
 
 ### ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929)
 
@@ -787,7 +787,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 ### ![AxForge](https://img.shields.io/badge/AxForge-808080)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_AxForge_API_key`
-- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code`, `Auto-Rerank`
+- Routeurs où il figure : `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Code-Agent`, `Auto-Rerank`
 
 ### ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00)
 
@@ -815,12 +815,12 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `xhigh` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | `xhigh` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-4-hydrogen-low` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | `low` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
-| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
+| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-3-8-flash-low` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | `low` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
-| `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code` | — | 1 048 576 | 65 536 | — | — | — |
-| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
+| `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Code-Agent` | — | 1 048 576 | 65 536 | — | — | — |
+| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-3-5-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | défaut : minimal | 1 048 576 | 65 536 | 15 | 250 000 | 500 |
 | `gemini-3-1-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | défaut : minimal | 1 048 576 | 65 536 | 15 | 250 000 | 500 |
 | `gemini-3-flash-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
@@ -847,7 +847,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemini-3-5-transcribe` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `audio_transcription` | `STT`, `Private-Data` | `Auto-STT` | — | — | — | 3 | 10 000 | 25 |
 | `gpt-oss-120b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | défaut : medium | 131 072 | 65 536 | 30 | 8 000 | 1 000 |
 | `gpt-oss-20b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | défaut : medium | 131 072 | 65 536 | 30 | 8 000 | 1 000 |
-| `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Claude-Code` | défaut : non-reasoning | 131 072 | 16 384 | 30 | 8 000 | 1 000 |
+| `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Code-Agent` | défaut : non-reasoning | 131 072 | 16 384 | 30 | 8 000 | 1 000 |
 | `llama-prompt-guard-2-22m-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | 30 | 15 000 | 14 400 |
 | `llama-prompt-guard-2-86m-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | 30 | 15 000 | 14 400 |
 | `gpt-oss-safeguard-20b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | chat | `LLM`, `Public-Data-Only` | — | — | 131 072 | 65 536 | 3 | 2 000 | 1 000 |
@@ -877,7 +877,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gpt-oss-20b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | défaut : medium | 128 000 | — | — | — | — |
 | `gemma-4-26b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 256 000 | — | — | — | — |
 | `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 24 000 | — | — | — | — |
-| `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 131 072 | — | — | — | — |
+| `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Code`, `Auto-Code-Agent` | — | 131 072 | — | — | — | — |
 | `phonellm-mini-alpha-2-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data` | — | — | 262 140 | — | — | — | — |
 | `gemma-sea-lion-v4-27b-it-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data` | — | — | 128 000 | — | — | — | — |
 | `clef-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | `evaluation` | `Decisions`, `Private-Data` | `Auto-Decision` | — | — | — | — | — | — |
@@ -891,7 +891,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `mistral-7b-instruct-v0-2-lora-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 15 000 | — | — | — | — |
 | `mistral-small-3-1-24b-instruct-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 128 000 | — | — | — | — |
 | `qwen2-5-coder-32b-instruct-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | 32 768 | — | — | — | — |
-| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | défaut : xhigh | 262 144 | — | — | — | — |
+| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | défaut : xhigh | 262 144 | — | — | — | — |
 | `bge-m3-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `embeddinggemma-2-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `qwen3-embedding-0-6b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
@@ -899,8 +899,8 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `bge-small-en-v1-5-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `bge-base-en-v1-5-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `bge-large-en-v1-5-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
-| `glm-4-7-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 200 000 | 128 000 | — | — | — |
-| `glm-4-5-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 128 000 | 96 000 | — | — | — |
+| `glm-4-7-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Code`, `Auto-Code-Agent` | — | 200 000 | 128 000 | — | — | — |
+| `glm-4-5-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Code`, `Auto-Code-Agent` | — | 128 000 | 96 000 | — | — | — |
 | `glm-4-6v-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nemotron-ultra-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | `high` | 1 000 000 | 65 536 | — | — | — |
 | `nemotron-reasoning-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 256 000 | 65 536 | — | — | — |
@@ -950,17 +950,17 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nemotron-reasoning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | `max` | 131 072 | 20 480 | — | — | — |
 | `nemotron-lightning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 65 536 | — | — | — |
 | `gemma-4-31b-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | `high` | 262 144 | 8 192 | — | — | — |
-| `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 1 048 576 | — | — | — | — |
-| `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | défaut : high | 1 048 576 | — | — | — | — |
+| `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | — | 1 048 576 | — | — | — | — |
+| `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | défaut : high | 1 048 576 | — | — | — | — |
 | `nemotron-ultra-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 1 048 576 | — | — | — | — |
 | `nemotron-reasoning-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | `Auto-Pro` | — | 262 144 | — | — | — | — |
 | `nemotron-lightning-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | — | — | — | — |
 | `nemotron-super-vl-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | `Auto-Pro`, `Auto-Flash` | — | 1 048 576 | — | — | — | — |
 | `nemotron-bolt-e4b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 65 536 | — | — | — | — |
-| `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | défaut : max | — | — | — | — | — |
-| `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 1 000 000 | — | — | — | — |
-| `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 1 000 000 | 1 000 000 | — | — | — |
-| `laguna-xs-2-1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Claude-Code` | `Auto-Code`, `Auto-Claude-Code` | — | 262 144 | — | — | — | — |
+| `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | défaut : max | — | — | — | — | — |
+| `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | — | 1 000 000 | — | — | — | — |
+| `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | — | 1 000 000 | 1 000 000 | — | — | — |
+| `laguna-xs-2-1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Code`, `Auto-Code-Agent` | — | 262 144 | — | — | — | — |
 | `gemma-3-12b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | — | — | — | — | — |
 | `gemma-3-4b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | — | — | — | — | — |
 | `cosmos-reason2-8b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
@@ -978,9 +978,9 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nv-embedqa-mistral-7b-v2-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `arctic-embed-l-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nvclip-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 262 144 | 65 536 | — | — | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | — | 262 144 | 65 536 | — | — | — |
 | `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 500 000 | 65 536 | — | — | — |
-| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | — | 500 000 | 65 536 | — | — | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | — | 500 000 | 65 536 | — | — | — |
 | `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 262 144 | 65 536 | — | — | — |
 | `deepseek-v4-1-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | — | — | — | — | — |
 | `gemma-4-26b-a4b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | — | — | — | — | — |

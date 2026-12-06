@@ -17,7 +17,7 @@ WHAT IT CHECKS
 --------------
 The template is rendered with every provider key given, the way "check_LiteLLM_model_drift.py" renders
 it, and each of its text routers ("Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code",
-"Auto-Claude-Code") is read as its order: the model its alias calls, its head, which the template renders
+"Auto-Code-Agent") is read as its order: the model its alias calls, its head, which the template renders
 out of its cascade so that LiteLLM does not call it twice when it fails, and then "router_settings.fallbacks".
 The document has, for each of them, a
 section headed "### `Auto-Pro`" (the router's published name) with a table whose columns include "Rang",

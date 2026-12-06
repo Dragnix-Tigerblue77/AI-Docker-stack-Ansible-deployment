@@ -2640,7 +2640,7 @@ def run_ranking_cases():
     section = body.split("## Classement des nouveaux modèles")[1] if "## Classement des nouveaux modèles" in body else ""
     judged("a model below every ranked member goes after the last of them, and a router without a ranked member is left out",
            first_wrong(("`flash` : après `free-low`, le dernier classé" in section, "flash is not placed last: %s" % section[-600:]),
-                       ("`claude-code` :" not in section, "claude-code has no cascade here and was placed")))
+                       ("`code-agent` :" not in section, "code-agent has no cascade here and was placed")))
 
     # A member the ranking does not know is left out of the count, and the count is said.
     partial = ranking_answers(top, mid, fresh, openrouter_extra=[extra[0]])
@@ -7385,7 +7385,7 @@ router_settings:
     - flash: [bravo, kilo, lima, hotel, golf, mike, papa, romeo]
     - flash-lite: [kilo, india, bravo, lima, quebec]
     - code: [alpha, delta, november, oscar, sierra]
-    - claude-code: [alpha, echo, november, delta, quebec]
+    - code-agent: [alpha, echo, november, delta, quebec]
     - fiction: [papa, romeo]
     - paid: [sierra]
   model_group_alias:
@@ -7393,7 +7393,7 @@ router_settings:
     "flash": "bravo"
     "flash-lite": "kilo"
     "code": "alpha"
-    "claude-code": "alpha"
+    "code-agent": "alpha"
     "fiction": "papa"
     "paid": "sierra"
 """
@@ -7443,7 +7443,7 @@ def contract_document():
                                ranking={"criterion": "intelligence_for_time", "shared_quota_with": ["pro"], "reason": "selftest"}),
             "code": contract_router(code_anchor("Alpha code", deepswe_external=["alpha_medium"],
                                                 swe_bench_verified=["alpha_medium"]), 0.2, criterion="code_quality"),
-            "claude-code": {"derives_from": "code", "requires": ["tools"], "reason": "selftest"},
+            "code-agent": {"derives_from": "code", "requires": ["tools"], "reason": "selftest"},
             "fiction": {"intelligence_floor": {"none": True, "reason": "selftest"},
                         "level_gain": {"min_points_per_second": 0, "reason": "selftest"},
                         "ranking": {"criterion": "intelligence", "tie_margin_points": 0, "reason": "selftest"},
@@ -7630,7 +7630,7 @@ def run_contract_cases():
     flash, flash_order = contract_rows(report, "flash")
     lite, lite_order = contract_rows(report, "flash-lite")
     code, code_order = contract_rows(report, "code")
-    claude, claude_order = contract_rows(report, "claude-code")
+    claude, claude_order = contract_rows(report, "code-agent")
 
     judged("a member that reaches the floor conforms whatever its time, with its figures, the level it is called at and the level the router would keep",
            first_wrong(
@@ -7658,7 +7658,7 @@ def run_contract_cases():
                (lite["quebec"]["kind"] == "unrankable" and lite["quebec"]["verdict"] == "inclassable : pas de délai",
                 "quebec in flash-lite: %r" % lite["quebec"]["verdict"]),
                (claude["quebec"]["kind"] == "conforming" and claude["quebec"]["verdict"] == "conforme ; appels d'outils inconnus",
-                "quebec in claude-code, whose order does not need its time: %r" % claude["quebec"]["verdict"]),
+                "quebec in code-agent, whose order does not need its time: %r" % claude["quebec"]["verdict"]),
                (claude["quebec"]["kept"]["slug"] == "quebec", "the level of a record with no time was lost")))
     judged("the last resort is exempt from the floor",
            first_wrong(
@@ -7690,7 +7690,7 @@ def run_contract_cases():
                (wrong_slug["record"]["slug"] == "lima-high" and wrong_slug["unverified"] is None, "the record of the slug was kept: %r" % wrong_slug["record"]["slug"]),
                (alone["unverified"] == "uncovered" and not alone["unstated"], "a single record that states High covers medium"),
                (mixed["unverified"] == "uncovered" and not mixed["unstated"], "an unlabeled record among others covers medium")))
-    fewer = contracts_report(read_template(CONTRACT_TEMPLATE.replace("    - claude-code: [alpha, echo, november, delta, quebec]\n", ""))[0],
+    fewer = contracts_report(read_template(CONTRACT_TEMPLATE.replace("    - code-agent: [alpha, echo, november, delta, quebec]\n", ""))[0],
                              contract_ranking(), document)
     without_lite = contract_document()
     del without_lite["routers"]["flash-lite"]
@@ -7698,7 +7698,7 @@ def run_contract_cases():
            first_wrong(
                ([entry["name"] for entry in fewer["routers"]] == ["pro", "flash", "flash-lite", "code", "fiction", "paid"], "no cascade: %r" % [e["name"] for e in fewer["routers"]]),
                ([entry["name"] for entry in contracts_report(template, contract_ranking(), without_lite)["routers"]]
-                == ["pro", "flash", "code", "claude-code", "fiction", "paid"], "no contract")))
+                == ["pro", "flash", "code", "code-agent", "fiction", "paid"], "no contract")))
     routed_template = read_template(CONTRACT_TEMPLATE.replace("router_settings:\n", COMPLEXITY_ROUTER_ENTRY + "router_settings:\n", 1))[0]
     judged("the entry that picks a router by complexity has no mapping to ask for: it is no model of any ranking",
            first_wrong(
@@ -7735,7 +7735,7 @@ def run_contract_cases():
                (lite_order["proposed"] == ["bravo", "kilo", "lima", "india"],
                 "flash-lite goes by worth for its time (6, 4.5, -75) and ends with india, which shares pro's quota: %r" % lite_order["proposed"]),
                (code_order["proposed"] == ["oscar", "alpha", "sierra"], "code: %r" % code_order["proposed"]),
-               (claude_order["proposed"] == ["alpha", "quebec"], "claude-code: %r" % claude_order["proposed"]),
+               (claude_order["proposed"] == ["alpha", "quebec"], "code-agent: %r" % claude_order["proposed"]),
                (flash_order["current"] == ["bravo", "kilo", "lima", "hotel", "golf", "mike", "papa", "romeo"], "the current order moved"),
                (report["provisional"] and report["version"] == 5.0 and report["wanted_version"] == 5.0, "the header facts")))
     def played(order):
@@ -7894,7 +7894,7 @@ def run_contract_cases():
          'has a "shared_quota_with" that is not a list of other routers'),
         ("a shared quota with a router that does not exist", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), ["ghost"]),
          'has a "shared_quota_with" that is not a list of other routers'),
-        ("a shared quota with a router that derives from another", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), ["claude-code"]),
+        ("a shared quota with a router that derives from another", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), ["code-agent"]),
          'has a "shared_quota_with" that is not a list of other routers'),
         ("a shared quota that is no list", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), "pro"),
          'has a "shared_quota_with" that is not a list of other routers'),
@@ -7903,19 +7903,19 @@ def run_contract_cases():
         ("code quality with no source status", drop("routers", "code", "ranking", "source_status"), 'must say its "source", its "source_status"'),
         ("code quality with no stand-in", drop("routers", "code", "ranking", "stand_in"), 'a "stand_in" among: intelligence'),
         ("code quality with a stand-in nobody knows", set_in(("routers", "code", "ranking", "stand_in"), "vibes"), 'a "stand_in" among: intelligence'),
-        ("a router derived from one that does not exist", set_in(("routers", "claude-code", "derives_from"), "ghost"),
+        ("a router derived from one that does not exist", set_in(("routers", "code-agent", "derives_from"), "ghost"),
          'derives from "ghost", which is no router with a contract of its own'),
-        ("a router derived from itself", set_in(("routers", "claude-code", "derives_from"), "claude-code"),
-         'derives from "claude-code", which is no router with a contract of its own'),
+        ("a router derived from itself", set_in(("routers", "code-agent", "derives_from"), "code-agent"),
+         'derives from "code-agent", which is no router with a contract of its own'),
         ("a router derived from a derived one", set_in(("routers", "code"), {"derives_from": "pro", "requires": [], "reason": "x"}),
          'derives from "code", which is no router with a contract of its own'),
-        ("a derived router requiring what nobody knows", set_in(("routers", "claude-code", "requires"), ["telepathy"]),
+        ("a derived router requiring what nobody knows", set_in(("routers", "code-agent", "requires"), ["telepathy"]),
          'must list what it "requires" among: tools'),
-        ("a derived router whose requirements are no list", set_in(("routers", "claude-code", "requires"), "tools"),
+        ("a derived router whose requirements are no list", set_in(("routers", "code-agent", "requires"), "tools"),
          'must list what it "requires" among: tools'),
-        ("a derived router requiring one thing known and one not", set_in(("routers", "claude-code", "requires"), ["tools", "telepathy"]),
+        ("a derived router requiring one thing known and one not", set_in(("routers", "code-agent", "requires"), ["tools", "telepathy"]),
          'must list what it "requires" among: tools'),
-        ("a derived router with no reason", drop("routers", "claude-code", "reason"), 'router "claude-code" has no "reason"'),
+        ("a derived router with no reason", drop("routers", "code-agent", "reason"), 'router "code-agent" has no "reason"'),
         ("a status that is neither", set_in(("status",), "draft"), '"status" must be one of provisional, validated'),
         ("an index version that is no number", set_in(("index_version",), "5"), '"index_version" must be a number'),
         ("a file that is not a mapping", None, "the router contracts file is not a mapping"),
@@ -8019,7 +8019,7 @@ def run_contract_cases():
         judged("with the ranking read, the summary carries a section of contracts: a table per router, the two orders, the floors side by side and what the mapping does not cover, and nothing else changes",
                first_wrong(
                    (status == 0 and "Aucune dérive." in body, "the section changed the status or the drift: %d" % status),
-                   ("### `pro`" in section and "### `flash-lite`" in section and "### `claude-code`" in section, "a router has no table"),
+                   ("### `pro`" in section and "### `flash-lite`" in section and "### `code-agent`" in section, "a router has no table"),
                    ("Plancher 20 (Alpha (Low)), un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par l'indice d'intelligence, "
                     "le délai départageant deux membres à moins de 2 points d'écart." in section, "pro's contract is not said"),
                    ("Plancher 8 (India), un niveau de plus tant qu'il rapporte au moins 1.5 points d'indice par seconde de plus, classé par l'indice d'intelligence moins 1.5 points par seconde de délai moyen avant le premier jeton de la réponse, le plus grand en tête ; un membre qui a un délai et pas d'indice vient après ceux qui ont les deux, le plus rapide d'abord ; un membre qui est le même modèle chez le même fournisseur qu'un membre de `pro`, donc sur le même quota, passe après tous les autres, dans le même ordre." in section,
@@ -8041,7 +8041,7 @@ def run_contract_cases():
                    ("| `foxtrot` (dernier recours) | — | — | — | — | — | — | sans enregistrement |" in section, "an entry with no record has no row"),
                    ("| `november` | — | — | — | — | — | — | sans appels d'outils |" in section, "a member without tools has no row"),
                    ("| `quebec` | Quebec | sans niveau | 30.0 | — | 100.0 | niveau unique (indice 30.0) | "
-                    "conforme ; appels d'outils inconnus |" in section, "quebec's row in claude-code is wrong"),
+                    "conforme ; appels d'outils inconnus |" in section, "quebec's row in code-agent is wrong"),
                    ("| `quebec` | Quebec | sans niveau | 30.0 | — | 100.0 | niveau unique (indice 30.0) | "
                     "inclassable : pas de délai |" in section, "quebec's row in flash-lite is wrong"),
                    ("| `bravo` | Bravo" in section and "sans niveau" in section, "a level that does not apply is not said"),
@@ -8052,10 +8052,10 @@ def run_contract_cases():
                     and "| 20 (Alpha (Low)) (proposé) | `alpha` | `india`, `juliet`, `foxtrot` |" in section
                     and "| 40 (Alpha (High)) | — | `alpha`, `india`, `juliet`, `foxtrot` |" in section, "the floors are not played side by side"),
                    (section.count("Effet de chaque plancher :") == 2, "a table of floors for a contract that proposes one floor"),
-                   ("La cascade de `claude-code` n'est **pas** la cascade de `code` sans les membres sans outils, dans le même ordre." in section
-                    and "- dans `claude-code` mais pas dans `code` : `echo`, `quebec`" in section
-                    and "- sans appels d'outils déclarés, pourtant dans `claude-code` : `november`" in section
-                    and "- avec appels d'outils, dans `code` mais pas dans `claude-code` : `sierra`" in section
+                   ("La cascade de `code-agent` n'est **pas** la cascade de `code` sans les membres sans outils, dans le même ordre." in section
+                    and "- dans `code-agent` mais pas dans `code` : `echo`, `quebec`" in section
+                    and "- sans appels d'outils déclarés, pourtant dans `code-agent` : `november`" in section
+                    and "- avec appels d'outils, dans `code` mais pas dans `code-agent` : `sierra`" in section
                     and "- l'ordre des membres communs n'est pas celui de `code`" in section
                     and "- appels d'outils inconnus (ni exigés ni refusés, à vérifier) : `oscar`" in section,
                     "the derivation is not reported: %s" % section[-1800:]),
@@ -8181,10 +8181,10 @@ model_list:
 router_settings:
   fallbacks:
     - code: [p, q, r, s, t, u, v, z]
-    - claude-code: [p, q, s, t, y]
+    - code-agent: [p, q, s, t, y]
   model_group_alias:
     "code": "p"
-    "claude-code": "p"
+    "code-agent": "p"
 """
 
 # The scores of the made-up archive, by benchmark file, and the positions they give (one more than the number
@@ -8276,14 +8276,14 @@ def epoch_archive(scores=None, eci=None):
 
 
 def epoch_document():
-    """The contracts of "code" and of "claude-code" over the cascades of EPOCH_TEMPLATE: a floor at the code
+    """The contracts of "code" and of "code-agent" over the cascades of EPOCH_TEMPLATE: a floor at the code
     position of EPOCH_FLOOR (and two other anchors to compare), z exempt from it, the made-up model versions
     of EPOCH_IDS, and a conversion that gives 70 at an index of 10 and 14 from an index of 20 up."""
     document = {"routers": {"code": contract_router(
                     EPOCH_FLOOR, 0.2, criterion="code_quality", last_resort=("z",),
                     candidates=(EPOCH_FLOOR, code_anchor("Pee Code", deepswe_external=["p_high"], swe_bench_verified=["p_high"]),
                                 code_anchor("Vee Code", deepswe_external=["v_high"], ale_bench_external=["v_high"]))),
-                            "claude-code": {"derives_from": "code", "requires": ["tools"], "reason": "selftest"}},
+                            "code-agent": {"derives_from": "code", "requires": ["tools"], "reason": "selftest"}},
                 "models": {name: contract_mapping(name, "n/a") for name in "pqrstuvwyz"},
                 "code_fallback": {"source": "Epoch selftest code", "status": "read", "flag": "estimated", "method": "selftest",
                                   "uncertainty": "selftest", "points": [[0, 100], [10, 70], [20, 14]]},
@@ -8518,7 +8518,7 @@ def run_epoch_cases():
     document, ranking = epoch_document(), epoch_ranking()
     report = contracts_report(template, ranking, document, archive)
     code, code_order = contract_rows(report, "code")
-    claude, claude_order = contract_rows(report, "claude-code")
+    claude, claude_order = contract_rows(report, "code-agent")
     judged("code is ordered by code position: the members that have one, measured or estimated, smallest first, then the last resort and the members past the floor in the order of the cascade",
            first_wrong((code_order["proposed"] == ["v", "s", "t", "r", "p", "q", "u", "z"], "code: %r" % code_order["proposed"]),
                        (code_order["contract"]["intelligence_floor"]["value"] == 50 and code_order["contract"]["intelligence_floor"]["scale"] == "code",
@@ -8540,8 +8540,8 @@ def run_epoch_cases():
            first_wrong((code_order["proposed"].index("s") < code_order["proposed"].index("t") < code_order["proposed"].index("r"),
                         "t, estimated at 42, is not between s at 35 and r at 50"),
                        (code["t"]["first_answer"] is None and code["s"]["first_answer"] == 3, "t: %r s: %r" % (code["t"]["first_answer"], code["s"]["first_answer"]))))
-    judged("claude-code is ranked as code is, on the positions of its own members: the same positions, the same floor, the order of the members they share",
-           first_wrong((claude_order["proposed"] == ["s", "t", "y", "p", "q"], "claude-code: %r" % claude_order["proposed"]),
+    judged("code-agent is ranked as code is, on the positions of its own members: the same positions, the same floor, the order of the members they share",
+           first_wrong((claude_order["proposed"] == ["s", "t", "y", "p", "q"], "code-agent: %r" % claude_order["proposed"]),
                        (claude["y"]["code_estimated"] and abs(claude["y"]["code_position"] - 47.6) < 1e-9 and claude["y"]["verdict"] == "conforme (estimé)",
                         "y, in one file, is estimated from its index: %r" % claude["y"]["code_position"]),
                        ([name for name in claude_order["proposed"] if name in code_order["proposed"]]
@@ -8650,10 +8650,10 @@ def run_epoch_cases():
     stand_in = contracts_report(template, ranking, document)
     failed_read = contracts_report(template, ranking, document, {"status": "error", "date": "2026-01-02", "error": "HTTP 404"})
     stand_code, stand_order = contract_rows(stand_in, "code")
-    judged("without the archive, read or failed, code and claude-code keep the intelligence index as their order, with no quality on any row and a floor that is not found",
+    judged("without the archive, read or failed, code and code-agent keep the intelligence index as their order, with no quality on any row and a floor that is not found",
            first_wrong((stand_order["proposed"] == ["q", "p", "r", "s", "t", "u", "v", "z"], "code: %r" % stand_order["proposed"]),
-                       (contract_rows(stand_in, "claude-code")[1]["proposed"] == ["q", "p", "s", "y", "t"],
-                        "claude-code: %r" % contract_rows(stand_in, "claude-code")[1]["proposed"]),
+                       (contract_rows(stand_in, "code-agent")[1]["proposed"] == ["q", "p", "s", "y", "t"],
+                        "code-agent: %r" % contract_rows(stand_in, "code-agent")[1]["proposed"]),
                        (all(row["quality"] is None and row["code_position"] is None for row in stand_code.values()) and stand_order["quality"] is None,
                         "a quality without the archive"),
                        (stand_order["contract"]["intelligence_floor"]["value"] is None
@@ -8710,9 +8710,9 @@ def run_epoch_cases():
 
     # The summary.
     section = "\n".join(contracts_section({"contracts": report}))
-    code_block = section.split("### `code`")[1].split("### `claude-code`")[0]
-    claude_block = section.split("### `claude-code`")[1]
-    judged("the summary says, for code and claude-code, the position of each member in each benchmark, its code position, the place it gives, which members are placed on an estimate, with the attribution and the day of the reading",
+    code_block = section.split("### `code`")[1].split("### `code-agent`")[0]
+    claude_block = section.split("### `code-agent`")[1]
+    judged("the summary says, for code and code-agent, the position of each member in each benchmark, its code position, the place it gives, which members are placed on an estimate, with the attribution and the day of the reading",
            first_wrong(
                ("Position de code, d'après Epoch AI, benchmark data, CC BY 4.0 (<https://epoch.ai/benchmarks>, archive lue le 2026-01-02)." in code_block
                 and "Position de code, d'après Epoch AI, benchmark data, CC BY 4.0" in claude_block, "the attribution or the day is missing"),
@@ -8775,8 +8775,8 @@ def run_epoch_cases():
            first_wrong(("Le fichier ne déclare aucune conversion de l'indice en position : un membre sans position de code mesurée n'est pas placé." in no_fallback_section,
                         "the absence of a conversion is not said"),
                        ("Inclassables, faute de position de code (mesurée, ou estimée d'après un indice d'intelligence), donc non placés : `t`, `u`."
-                        in no_fallback_section.split("### `claude-code`")[0], "the unplaced are not listed: %s" % no_fallback_section[-1500:]),
-                       ("| `t` | — | — | — | — | — | — | inclassable : pas de position de code |" in no_fallback_section.split("### `claude-code`")[0],
+                        in no_fallback_section.split("### `code-agent`")[0], "the unplaced are not listed: %s" % no_fallback_section[-1500:]),
+                       ("| `t` | — | — | — | — | — | — | inclassable : pas de position de code |" in no_fallback_section.split("### `code-agent`")[0],
                         "the place of an unplaced member")))
 
     # The run: the archive is read by the online run that has the contracts, after the ranking, and by no other.
@@ -9049,15 +9049,15 @@ def run_eci_cases():
                         "echo was estimated in flash-lite: %r" % floored["echo"]["verdict"]),
                        (free["echo"]["estimated"] is False and free["echo"]["intelligence"] is None, "echo was estimated with no floor")))
 
-    # claude-code follows code, estimates included: members with no code position are placed on the one their index gives.
+    # code-agent follows code, estimates included: members with no code position are placed on the one their index gives.
     floor_archive = epoch_archive({"deepswe_external": {"alpha_medium": 0.5, "f1": 0.9, "f2": 0.8, "f3": 0.1},
                                    "swe_bench_verified": {"alpha_medium": 0.5, "g1": 0.9, "g2": 0.1, "g3": 0.05}}, EPOCH_ECI)
     estimates = contracts_report(template, ranking, document, floor_archive)
     code, code_order = contract_rows(estimates, "code")
-    claude, claude_order = contract_rows(estimates, "claude-code")
-    judged("claude-code is ordered as code is on the estimates too: the same floor, the same figures, the same order for the members they share",
+    claude, claude_order = contract_rows(estimates, "code-agent")
+    judged("code-agent is ordered as code is on the estimates too: the same floor, the same figures, the same order for the members they share",
            first_wrong((code_order["proposed"] == ["oscar", "alpha", "delta", "sierra"], "code: %r" % code_order["proposed"]),
-                       (claude_order["proposed"] == ["echo", "alpha", "quebec", "delta"], "claude-code: %r" % claude_order["proposed"]),
+                       (claude_order["proposed"] == ["echo", "alpha", "quebec", "delta"], "code-agent: %r" % claude_order["proposed"]),
                        (claude["echo"]["code_estimated"] and claude["echo"]["code_position"] == 20 and claude["echo"]["verdict"] == "conforme (estimé)",
                         "echo, whose index is itself estimated from the capabilities index: %r" % claude["echo"]["verdict"]),
                        (claude["delta"]["verdict"] == "sous le plancher (66 % estimé contre 62.5 %) : dernier recours"

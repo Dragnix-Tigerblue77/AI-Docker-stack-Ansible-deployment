@@ -1333,7 +1333,7 @@ model_list:
     model_info: {access_groups: ["LLM"], max_input_tokens: 1048576, max_output_tokens: 65536}
     litellm_params: {model: gemini/alpha, litellm_credential_name: gemini, reasoning_effort: high, rpm: 5, tpm: 250000, rpd: 20}
   - model_name: bravo
-    model_info: {access_groups: ["LLM", "Claude-Code"], max_input_tokens: 131072}
+    model_info: {access_groups: ["LLM", "Code-Agent"], max_input_tokens: 131072}
     litellm_params: {model: openai/bravo, api_base: "https://ai-gateway.kilo.ai/api/v1", api_key: kilo-no-key-needed}
   - model_name: whisper
     model_info: {mode: audio_transcription, access_groups: ["STT"]}
@@ -1460,7 +1460,7 @@ def selftest_cases():
          lambda: expect(good, "| `LLM` | chat (aucun `mode`) |", "| `STT` | `audio_transcription` |",
                         "| `Decisions` | `evaluation` |", "| `Fiction` | chat (aucun `mode`) |", "clé de Aion Labs")),
         ("a group in addition to the type group is listed as such, with the types it sits on",
-         lambda: expect(good, "| Groupe supplémentaire | Groupe de type |", "| `Claude-Code` | `LLM` |")),
+         lambda: expect(good, "| Groupe supplémentaire | Groupe de type |", "| `Code-Agent` | `LLM` |")),
         ("a router has its head, its purpose (the first sentence of its comment), its ranking and its last resort",
          lambda: expect(good, "| `Auto-Pro` | Pure reasoning, multi-step logic | `alpha` |",
                         "- Classement : indice d'intelligence", "- Derniers recours : `bravo`",

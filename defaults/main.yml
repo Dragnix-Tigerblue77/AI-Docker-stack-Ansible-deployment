@@ -583,7 +583,7 @@ Artificial_Intelligence_Claude_code_workspace_Docker_volume_name: "Claude_code_w
 # subscription may ever sit behind it. Every model variable of the agent's container carries it (#287):
 # the key allows this alias, the routers below and the models of the alias's cascade, so a request under
 # any other model name would be refused.
-Artificial_Intelligence_Claude_code_model: "Auto-Claude-Code"
+Artificial_Intelligence_Claude_code_model: "Auto-Code-Agent"
 
 # The routers the agent may ALSO ask for by name, typing "/model flash" for one (#307), besides the alias
 # above, which stays what the container asks for when nobody chooses. They go into the key's allow-list
@@ -713,7 +713,7 @@ Artificial_Intelligence_LibreChat_users: []
 # What the gateway key of a LibreChat account may call, and so what LibreChat lists under it: LiteLLM answers
 # "/v1/models" with the key's own list, an access group expanded into its members. "LLM" is the access group of
 # the text models, which leaves out transcription, speech and vectors a chat has no use for, and a router is in
-# no group (it is an alias of the head of its cascade), so the ones a chat should offer are named. "Auto-Claude-Code"
+# no group (it is an alias of the head of its cascade), so the ones a chat should offer are named. "Auto-Code-Agent"
 # is left out: its cascade is held to strict tool calls and belongs to the agent. "Auto", which picks one of the
 # routers above for each request, is an entry of the "LLM" group and so is listed with it, without being named.
 # "Fiction" and "Auto-Fiction", the access group and the router of the role-play models, are left out, so that no

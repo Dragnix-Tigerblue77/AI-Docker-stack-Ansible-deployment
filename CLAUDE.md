@@ -503,7 +503,7 @@ apart: it goes by its figure, at the tail of the free members, or by name. Being
 leaving the general cascades, and only those (below); being redundant is no ground for anything.
 
 **A specialised model stays out of the general cascades, and in the list.** "Auto-Pro", "Auto-Flash",
-"Auto-Flash-Lite", "Auto-Code" and "Auto-Claude-Code" serve any request, and a model made for one task or one
+"Auto-Flash-Lite", "Auto-Code" and "Auto-Code-Agent" serve any request, and a model made for one task or one
 domain answers one badly, or not as a conversation model does. A specialised model is, by what its provider's
 card says and not by its name: a voice-agent model, a translator, a safety or guard classifier, a code-apply or
 edit model, an extractor, an SVG or image-description generator, a summariser, a domain or language fine-tune, a
@@ -540,7 +540,7 @@ back to the next member when one model fails for a reason of its own, which `doc
 set it on 2026-11-25, and the comparison with every newer version on 2026-11-26.
 
 The routers' contracts live in `.github/LiteLLM_router_contracts.yaml`: per router a floor (on the
-intelligence index, or on a code scale for `code` and `claude-code`, or none), the gain in index points an
+intelligence index, or on a code scale for `code` and `code-agent`, or none), the gain in index points an
 extra reasoning level must buy, how its members are ordered and the members exempt from the floor on
 purpose, plus the explicit mapping from each entry to the Artificial Analysis record, and the reasoning
 level, that describes it. **No router has a time budget**: a slow free model is never ineligible, time only
@@ -623,7 +623,7 @@ count, rank or list of names joined on one line, which keeps a deletion's diff s
 are in `docs/ROUTING.md`, linked from the catalogue and never copied, and `--check` holds the heading it links to.
 
 **A router is published under one name, the one a client types: `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`,
-`Auto-Code`, `Auto-Claude-Code`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`, `Auto-Rerank`, `Auto-Image`, `Auto-Image-Edit`.** It is the key of
+`Auto-Code`, `Auto-Code-Agent`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`, `Auto-Rerank`, `Auto-Image`, `Auto-Image-Edit`.** It is the key of
 its cascade and of its alias in `templates/LiteLLM_config.yaml.j2`, in the agent's defaults, in `docs/ROUTING.md`'s headings and in LibreChat's
 list, and no second name stands beside it: two names for one router are two cascades to keep level, and a
 client choosing between them chooses by luck. The short ids (`pro`, `flash`...) stay the vocabulary of the
@@ -668,9 +668,9 @@ given `Private-Data` by name and no router, whose cascades mix both groups; `Pub
 given. The verdicts, each with its reason and the page read, are `LITELLM_DATA_GROUPS` in `check_compose_template.py`,
 which holds every rendered entry to its provider's row; the drift script's table and the workflow's table of additions
 carry the same verdicts, and a new provider gets its row in the commit that adds its entries. A verdict is reread when
-the provider's terms change, and an entry is never moved to `Private-Data` to make a key work. The members of the `Auto-Claude-Code` cascade, and
-no other entry, carry a third group after those two, `Claude-Code`, the one the agent's key holds: an entry's groups
-are `[<type group>, <data group>]`, with `Claude-Code` written last on those members, and `check_compose_template.py`
+the provider's terms change, and an entry is never moved to `Private-Data` to make a key work. The members of the `Auto-Code-Agent` cascade, and
+no other entry, carry a third group after those two, `Code-Agent`, the one the key of a code agent holds: an entry's groups
+are `[<type group>, <data group>]`, with `Code-Agent` written last on those members, and `check_compose_template.py`
 requires exactly that shape and no other.
 
 **Every free tier that lasts is taken, whether or not it beats what is already routed.** The gateway
