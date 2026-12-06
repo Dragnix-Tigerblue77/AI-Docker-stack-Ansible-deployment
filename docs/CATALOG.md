@@ -166,7 +166,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | tête, appelée par l'alias |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | tête, appelée par l'alias |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | — |
@@ -209,7 +209,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | tête, appelée par l'alias |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | tête, appelée par l'alias |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | — |
@@ -407,7 +407,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | tête, appelée par l'alias |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | tête, appelée par l'alias |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | — |
 | `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — |
@@ -440,7 +440,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Remarque |
 | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | tête, appelée par l'alias |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | tête, appelée par l'alias |
 | `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | — |
 | `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — |
@@ -800,7 +800,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `xhigh` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-4-hydrogen-low` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | `low` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data`, `Claude-Code` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Claude-Code` | `high` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
 | `gemini-3-8-flash-low` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | `low` | 1 048 576 | 65 536 | 5 | 250 000 | 20 |
@@ -1328,7 +1328,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) | Nom LMArena | Score LMArena | Taux d'erreur AA (%) | Elo AA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | `gemini-4-hydrogen` (`high`) | 51 | 17,24 | `Gemini 4 Hydrogen` | 166,29 | 10,53 | `Gemini 4 Hydrogen (High)` | 1502,15 | — | — |
+| `gemini-4-hydrogen` | `gemini-4-hydrogen` (`xhigh`) | 51 | 17,24 | `Gemini 4 Hydrogen` | 166,29 | 10,53 | — | 1502,15 | — | — |
 | `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` (`low`) | 27 | 5,84 | `Gemini 4 Hydrogen` | 166,29 | — | — | — | — | — |
 | `gemini-3-8-flash` | `gemini-3-8-flash-medium` (`high`) | 31 | 21,17 | `Gemini 3.8 Flash` | 158,6 | 18 | `Gemini 3.8 Flash (High)` | 1500,88 | — | — |
 | `gemini-3-8-flash-low` | `gemini-3-8-flash-low` (`low`) | 22 | 6,48 | `Gemini 3.8 Flash` | 158,6 | — | — | — | — | — |
