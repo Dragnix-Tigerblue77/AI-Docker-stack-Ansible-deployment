@@ -1738,12 +1738,46 @@ def entries_to_model_on(real, drift):
                          "modelled on: take its items out of READY_ITEMS, TO_VERIFY and USAGE_ITEMS" % ", ".join(missing))
 
 
+def held_identifiers(real, drift):
+    """{provider: the ids it holds}, read off the real template, active and commented-out entries alike.
+
+    The scenarios about an id the real template holds, or does not, take it from here rather than from a list written
+    in this file: the daily run deletes the models their providers retire and adds the new ones, and a written id is
+    made false by the next of its pull requests, whose own check then fails on the template and not on the builder.
+    """
+    template, _ = drift.read_template(real)
+    held = {}
+    for entry in (template["active"] + template["commented"]) if template else []:
+        attributed = drift.attribute(entry["model"], entry["api_base"])
+        if attributed:
+            held.setdefault(attributed[0], set()).add(attributed[1])
+    return held
+
+
+def held_identifier(held, provider, unheld_by=None, spelt=lambda identifier: True):
+    """The first id, in sorted order, that `provider` holds, that `unheld_by` does not and that `spelt` accepts.
+
+    Refused when there is none, as "entries_to_model_on" refuses a provider with no entry, since the scenario would
+    then judge nothing.
+    """
+    candidates = sorted(identifier for identifier in held.get(provider, set()) - held.get(unheld_by, set())
+                        if spelt(identifier))
+    if not candidates:
+        raise SystemExit("the real template holds no id of %s%s that a scenario about one can take: take the scenario out"
+                         % (provider, " that %s does not hold too" % unheld_by if unheld_by else ""))
+    return candidates[0]
+
+
 def builder_scenarios(real, drift):
     """[(name, base, date, kind, items, expected)], "expected" None for a file both builders must write
     alike, or a text the step's reason for refusing contains (the script must refuse it too)."""
     out = []
     date = "2026-11-23"
     miniature = drift_selftest_module().ADDITIONS_TEMPLATE
+    held = held_identifiers(real, drift)
+
+    def free(identifier):
+        return identifier.endswith(":free")
 
     def add(name, items, expected=None, base=real, kind="ready", day=date):
         out.append((name, base, day, kind, items, expected))
@@ -2106,28 +2140,29 @@ def builder_scenarios(real, drift):
         add("a Cloudflare id spelt otherwise is refused: %r" % identifier,
             [item("cloudflare", identifier, "model-9-cloudflare")], "an id is not spelt like one", kind="to_verify")
     add("a Cloudflare id that is already an entry is refused",
-        [item("cloudflare", "@cf/openai/gpt-oss-120b", "fresh-cloudflare")], "is already an entry", kind="to_verify")
+        [item("cloudflare", held_identifier(held, "cloudflare", spelt=lambda identifier: identifier.startswith("@cf/")),
+              "fresh-cloudflare")], "is already an entry", kind="to_verify")
     add("an OpenRouter model to verify, a fact of it missing, is built alike",
         [item("openrouter", "vendor/a:free", "a-free"), item("gemini", "gemini-9", "gemini-9")], kind="to_verify")
     add('an OpenRouter id without ":free" is refused when ready', [item("openrouter", "vendor/a", "a-free")],
         'does not end in ":free"')
     add('an OpenRouter id without ":free" is refused when to verify too', [item("openrouter", "vendor/a", "a-free")],
         'does not end in ":free"', kind="to_verify")
-    add("an id already an entry is refused", [item("openrouter", "google/gemma-4-31b-it:free", "fresh-free")],
+    add("an id already an entry is refused",
+        [item("openrouter", held_identifier(held, "openrouter", spelt=free), "fresh-free")], "is already an entry")
+    add("a Kilo id already an entry is refused", [item("kilo", held_identifier(held, "kilo", spelt=free), "fresh-kilo")],
         "is already an entry")
-    add("a Kilo id already an entry is refused", [item("kilo", "nvidia/nemotron-3-ultra-550b-a55b:free", "fresh-kilo")],
-        "is already an entry")
-    add("an OVHcloud id already an entry is refused", [item("ovhcloud", "gpt-oss-120b", "fresh-ovh")],
+    add("an OVHcloud id already an entry is refused", [item("ovhcloud", held_identifier(held, "ovhcloud"), "fresh-ovh")],
         "is already an entry", kind="to_verify")
     add("an id OVHcloud's entry holds behind the same OpenAI prefix is built for AxForge, at AxForge's address",
-        [item("axforge", "gemma-4-26b-a4b", "fresh-gemma-axforge")], kind="to_verify")
+        [item("axforge", held_identifier(held, "ovhcloud", unheld_by="axforge"), "fresh-shared-axforge")], kind="to_verify")
     add("the same id twice for one provider is refused", [item("axforge", "fresh-nine", "fresh-nine-axforge"),
                                                           item("axforge", "fresh-nine", "fresh-nine-axforge-two")],
         "is already an entry", kind="to_verify")
-    add("an NVIDIA id already an entry is refused", [item("nvidia", "moonshotai/kimi-k3.1-pro", "fresh-nvidia")],
+    add("an NVIDIA id already an entry is refused", [item("nvidia", held_identifier(held, "nvidia"), "fresh-nvidia")],
         "is already an entry", kind="to_verify")
-    add("a Requesty id already an entry is refused", [item("requesty", "nvidia/nemotron-3-ultra-550b-a55b", "fresh-requesty")],
-        "is already an entry")
+    add("a Requesty id already an entry is refused",
+        [item("requesty", held_identifier(held, "requesty"), "fresh-requesty")], "is already an entry")
     add("a ready model of a provider whose API states a price and no free tier is refused",
         [item("ovhcloud", "Fresh-Eight.1", "fresh-eight-1-ovh")], "free tier, and only")
     add("a ready model of a provider that states nothing is refused",
