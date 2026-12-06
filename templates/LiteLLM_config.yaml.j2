@@ -54,7 +54,7 @@
   'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
-  'decision': 'clef-cloudflare' if has.Cloudflare else false,
+  'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
   'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
@@ -532,6 +532,15 @@ model_list:
       model: gemini/gemini-flash-lite-latest
       litellm_credential_name: "gemini"
 
+  # Verified by tigerblue77 on 2026-12-05: gemini/gemini-decision-1.
+  - model_name: gemini-decision-1
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-decision-1
+      litellm_credential_name: "gemini"
+
   # The Live API models, added 2026-11-24, in no cascade and behind no alias: a live session is a socket held
   # open, not a request a cascade could replay on another member. "ai.google.dev/gemini-api/docs/pricing", read that day,
   # gives "Free of charge" in the Free Tier column for input and output of "gemini-3.8-live" (the low-latency default)
@@ -601,6 +610,24 @@ model_list:
       access_groups: ["LLM", "Private-Data"]
     litellm_params:
       model: gemini/gemini-robotics-er-2-streaming-preview
+      litellm_credential_name: "gemini"
+
+  # Verified by tigerblue77 on 2026-12-05: gemini/gemini-4-live.
+  - model_name: gemini-4-live
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-4-live
+      litellm_credential_name: "gemini"
+
+  # Verified by tigerblue77 on 2026-12-05: gemini/gemini-4-live-translate.
+  - model_name: gemini-4-live-translate
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-4-live-translate
       litellm_credential_name: "gemini"
 
   # An embedding model, added 2026-11-22, in no cascade and behind no alias, reached by its own name
@@ -1483,6 +1510,42 @@ model_list:
       model: openrouter/recursive/flint-v1.1:free
       litellm_credential_name: "openrouter"
 
+  # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: lingdt-decision-fast-1-0-free
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: openrouter/antdigital/lingdt-decision-fast-1.0:free
+      litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: pplx-decider-flash-v1-3-free
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: openrouter/perplexity/pplx-decider-flash-v1.3:free
+      litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: pplx-decider-v1-3-free
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: openrouter/perplexity/pplx-decider-v1.3:free
+      litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: span-01-lite-free
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: openrouter/respan/span-01-lite:free
+      litellm_credential_name: "openrouter"
+
   # Added 2026-11-23. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 512,000-token context, text and image in and text out, and "tools" and "tool_choice" among its supported
   # parameters. Its listing calls it an open-weight mixture of experts with 16B active parameters out of 280B,
@@ -2150,6 +2213,38 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
+  # drift-ignore: zai/glm-5-turbo -- set aside by tigerblue77 on 2026-12-05
+
+  # Not routed to: proposed by the drift run on 2026-12-06, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-06).
+  # - model_name: glm-4-5-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-4.5
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-06, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-06).
+  # - model_name: glm-4-5-air-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-4.5-air
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-06, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-06).
+  # - model_name: glm-4-6-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-4.6
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
 {% endif %}
   # ============================================================================
   # Kilo Gateway -- anonymous, keyless, free models only (see the note at the top of this file).
@@ -2354,6 +2449,36 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/recursive/flint-v1.1:free
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-06: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: beam-contributor-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/reflection/beam-contributor
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-06: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: tinsel-alpha-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: true
+    litellm_params:
+      model: openai/stealth/tinsel-alpha
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -2656,6 +2781,17 @@ model_list:
       api_base: "http://ovhcloud_relay:8080/v1"
       api_key: "ovh-no-key-needed"
 
+  # Not routed to: proposed by the drift run on 2026-12-06, paid: OVHcloud prices it on its pricing page (www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, 2026-12-06).
+  # - model_name: clef-flash-ovh
+  #   model_info:
+  #     mode: evaluation
+  #     access_groups: ["Decisions", "Private-Data"]
+  #   litellm_params:
+  #     model: openai/clef-flash
+  #     max_retries: 0
+  #     api_base: "http://ovhcloud_relay:8080/v1"
+  #     api_key: "ovh-no-key-needed"
+
   # Embedding models, for the reason given at "gemini-embedding-2" above: in no cascade and behind no alias. Each answered
   # an "/embeddings" call on 2026-11-24 with a vector of 1,024 values for "bge-m3", 3,584 for
   # "bge-multilingual-gemma2" and 4,096 for "Qwen3-Embedding-8B". The per-model limit described in the header of this section applies to each.
@@ -2712,6 +2848,17 @@ model_list:
     model_info:
       mode: audio_transcription
       access_groups: ["STT", "Private-Data"]
+
+  # Not routed to: proposed by the drift run on 2026-12-06, paid: OVHcloud prices it on its pricing page (www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, 2026-12-06).
+  # - model_name: solaria-3-ovh
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: openai/solaria-3
+  #     max_retries: 0
+  #     api_base: "http://ovhcloud_relay:8080/v1"
+  #     api_key: "ovh-no-key-needed"
 
   - model_name: nvr-tts-en-us-ovh
     litellm_params:
@@ -3126,6 +3273,29 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
+  # drift-ignore: nvidia/bigcode/starcoder2-15b -- set aside by tigerblue77 on 2026-12-05
+
+  # Verified by tigerblue77 on 2026-12-05: nvidia/thinkingmachines/inkling-2-small.
+  - model_name: inkling-2-small-nvidia
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: nvidia_nim/thinkingmachines/inkling-2-small
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
+      litellm_credential_name: "nvidia-nim"
+
+  # Not routed to: proposed by the drift run on 2026-12-06, LiteLLM cannot call it: litellm.decisions refuses the nvidia_nim prefix (read 2026-12-06).
+  # - model_name: pplx-decider-v1-3-nvidia
+  #   model_info:
+  #     mode: evaluation
+  #     access_groups: ["Decisions", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: nvidia_nim/perplexity-ai/pplx-decider-v1.3
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "nvidia-nim"
+
   # The embedding models of the catalogue, for the reason given at "gemini-embedding-2" above: in no cascade and behind
   # no alias. LiteLLM's "nvidia_nim/" provider takes the "input_type" these retrieval models ask for ("query" or
   # "passage") from the caller, who must also create the collection from the length of a first answer, no size being
@@ -3315,6 +3485,77 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/mimo-v2.6-flash
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Verified by tigerblue77 on 2026-12-05: axforge/deepseek-v4.1-flash.
+  - model_name: deepseek-v4-1-flash-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/deepseek-v4.1-flash
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Verified by tigerblue77 on 2026-12-06: axforge/gemma-4-26b-a4b.
+  - model_name: gemma-4-26b-a4b-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/gemma-4-26b-a4b
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Verified by tigerblue77 on 2026-12-05: axforge/inkling-2-mini.
+  - model_name: inkling-2-mini-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/inkling-2-mini
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Verified by tigerblue77 on 2026-12-06: axforge/nemotron-3.5-lightning.
+  - model_name: nemotron-3-5-lightning-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/nemotron-3.5-lightning
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Verified by tigerblue77 on 2026-12-06: axforge/phi-4.
+  - model_name: phi-4-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/phi-4
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Verified by tigerblue77 on 2026-12-05: axforge/qwen3-embedding-0.6b.
+  - model_name: qwen3-embedding-0-6b-axforge
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Private-Data"]
+    litellm_params:
+      model: openai/qwen3-embedding-0.6b
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Verified by tigerblue77 on 2026-12-05: axforge/qwen4-35b-a3b.
+  - model_name: qwen4-35b-a3b-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/qwen4-35b-a3b
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
@@ -7953,11 +8194,17 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
-        - llama-4-maverick-vercel
         - gpt-4-1-nano-vercel
+        - llama-4-maverick-vercel
         - qwen3-next-80b-a3b-instruct-vercel
         - nova-micro-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - qwen3-coder-next-vercel
+        - nova-lite-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -7967,36 +8214,30 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
-        - nova-lite-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - gpt-4o-fast-vercel
-        - gpt-4o-vercel
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
+        - gpt-4o-fast-vercel
+        - gpt-4o-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
         - nova-pro-vercel
         - mistral-large-3-vercel
         - ling-3-0-flash-vercel
         - command-a-vercel
         - gpt-5-1-codex-vercel
-        - deepseek-r1-vercel
         - gpt-5-1-codex-mini-vercel
-        - step-3-7-flash-vercel
-        - glm-4-5-air-vercel
-        - minimax-m2-5-vercel
+        - deepseek-r1-vercel
         - minimax-m2-7-vercel
+        - step-3-7-flash-vercel
+        - minimax-m2-5-vercel
+        - glm-4-5-air-vercel
         - hy3-vercel
 {% endif %}
 {% if has.Gemini %}
@@ -8063,6 +8304,19 @@ router_settings:
 {% endif %}
         - particle-1-kilo
         - flint-v1-1-kilo
+{% if has.NVIDIA %}
+        - inkling-2-small-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - deepseek-v4-1-flash-axforge
+        - gemma-4-26b-a4b-axforge
+        - inkling-2-mini-axforge
+        - nemotron-3-5-lightning-axforge
+        - phi-4-axforge
+        - qwen4-35b-a3b-axforge
+{% endif %}
+        - beam-contributor-kilo
+        - tinsel-alpha-kilo
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -8241,6 +8495,15 @@ router_settings:
         - clef-cloudflare
         - clef-omni-cloudflare
         - clef-flash-cloudflare
+{% endif %}
+{% if has.Gemini %}
+        - gemini-decision-1
+{% endif %}
+{% if has.OpenRouter %}
+        - lingdt-decision-fast-1-0-free
+        - pplx-decider-flash-v1-3-free
+        - pplx-decider-v1-3-free
+        - span-01-lite-free
 {% endif %}
 {% endfilter %}
 {% endif %}
