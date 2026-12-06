@@ -549,7 +549,7 @@ jobs:
             const ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
             const MARKER = /^<!-- LiteLLM-model-drift-decision: ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
             const VERIFIED = new RegExp(`^  # Verified by (\\S+) on (${DAY}): ([a-z][a-z0-9]{0,30})\\/(\\S+)\\.$`);
-            const DROPPED = new RegExp(`^  # drift-ignore: ([a-z][a-z0-9]{0,30})\\/(\\S+) -- set aside by a person on (${DAY})$`);
+            const DROPPED = new RegExp(`^  # drift-ignore: ([a-z][a-z0-9]{0,30})\\/(\\S+) -- set aside by (?:a person|(\\S+)) on (${DAY})$`);
             const LIMIT = 50;
             const bots = ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
             const decisions = new Map();
@@ -585,8 +585,10 @@ jobs:
                         continue;
                       }
                       found = DROPPED.exec(line);
-                      // A line of a model set aside names no one: the persons who may decide are the one it was written for.
-                      if (found && ID.test(found[2])) decisions.set(`${found[1]}/${found[2]}`, { action: 'drop', provider: found[1], id: found[2], by: DECIDERS[0], on: found[3] });
+                      // A line of a model set aside names who decided; one written before it did is the one person who could.
+                      if (found && (found[3] === undefined || DECIDERS.includes(found[3])) && ID.test(found[2])) {
+                        decisions.set(`${found[1]}/${found[2]}`, { action: 'drop', provider: found[1], id: found[2], by: found[3] ?? DECIDERS[0], on: found[4] });
+                      }
                     }
                   }
                 }
@@ -2063,8 +2065,8 @@ jobs:
             const limitsFit = (limits) => limits !== null && typeof limits === 'object' && !Array.isArray(limits) &&
               Object.keys(limits).length > 0 && Object.keys(limits).every((field) => ADDITION_LIMIT_FIELDS.includes(field) &&
                 Number.isInteger(limits[field]) && limits[field] >= 1 && limits[field] <= 999999999999);
-            // The "verified" of an item is { by, on }, by one of DECIDERS and on a day, and its "dropped" is { on }, which is all
-            // an item set aside carries beside its provider, its id and its name. The one excludes the other.
+            // The "verified" and the "dropped" of an item are { by, on }, by one of DECIDERS and on a day; the "dropped" is all an
+            // item set aside carries beside its provider, its id and its name. The one excludes the other.
             const isDay = (value) => typeof value === 'string' && ADDITION_DATE.test(value);
             const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
             const decisionFits = (item) => {
@@ -2076,7 +2078,7 @@ jobs:
               }
               if (Object.hasOwn(item, 'dropped')) {
                 const { dropped } = item;
-                return isPlain(dropped) && Object.keys(dropped).length === 1 && isDay(dropped.on) &&
+                return isPlain(dropped) && Object.keys(dropped).length === 2 && DECIDERS.includes(dropped.by) && isDay(dropped.on) &&
                   Object.keys(item).length === 4 && ['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key));
               }
               return true;
@@ -2218,7 +2220,7 @@ jobs:
                 if (apiBase !== undefined && !ADDITION_BASE.test(apiBase)) return { problem: `the api_base of the entry ${anchor.name} is not a plain https address, nor the relay's` };
                 if (Object.hasOwn(item, 'dropped')) {
                   // The model is set aside: the one line that says so, where its entry would have gone, and nothing else.
-                  after.set(anchor.last, (after.get(anchor.last) ?? []).concat([['', `  # drift-ignore: ${provider}/${id} -- set aside by a person on ${item.dropped.on}`]]));
+                  after.set(anchor.last, (after.get(anchor.last) ?? []).concat([['', `  # drift-ignore: ${provider}/${id} -- set aside by ${item.dropped.by} on ${item.dropped.on}`]]));
                   continue;
                 }
                 if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable')) return { problem: 'a ready addition follows an active entry' };
@@ -2727,7 +2729,7 @@ jobs:
                 if (choice === null) continue;
                 const said = attested.get(`${item.provider}/${item.id}`);
                 const stated = choice === 'keep' ? item.verified : item.dropped;
-                if (!said || said.action !== choice || !isPlain(stated) || said.on !== stated.on || (choice === 'keep' && said.by !== stated.by)) {
+                if (!said || said.action !== choice || !isPlain(stated) || said.on !== stated.on || said.by !== stated.by) {
                   core.setFailed(`The proposals say a person decided ${item.provider}/${item.id}, which the gate job did not attest: nothing is pushed for ${spec.branch}.`);
                   return;
                 }

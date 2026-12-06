@@ -1667,7 +1667,7 @@ def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasu
 
 # What a person's decision on a model to verify makes of its item: kept, by the maintainer on a day, or set aside on a day.
 KEPT = {"by": "tigerblue77", "on": "2026-11-30"}
-SET_ASIDE = {"on": "2026-11-30"}
+SET_ASIDE = {"by": "tigerblue77", "on": "2026-11-30"}
 
 
 # What a row of LITELLM_FREE_API_TIER becomes in the comment above the entry of a model of a provider with no free tier.
@@ -1808,9 +1808,9 @@ def builder_scenarios(real, drift):
                        ("a list", [KEPT])):
         add("a model kept is refused with a decision of %s" % label, [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=bad)],
             "decision is not one a person of DECIDERS")
-    for label, bad in (("a day that is no day", {"on": "30/11/2026"}), ("the author, which a line of a model set aside does not name",
-                                                                       {"by": "tigerblue77", "on": "2026-11-30"}), ("nothing", {}),
-                       ("a text", "2026-11-30")):
+    for label, bad in (("a day that is no day", {"by": "tigerblue77", "on": "30/11/2026"}), ("no author", {"on": "2026-11-30"}),
+                       ("somebody else", {"by": "mallory", "on": "2026-11-30"}), ("nothing", {}), ("a text", "2026-11-30"),
+                       ("a field more", {"by": "tigerblue77", "on": "2026-11-30", "why": "x"})):
         add("a model set aside is refused with a decision of %s" % label, [item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=bad)],
             "decision is not one a person of DECIDERS")
     add("a model both kept and set aside is refused",
@@ -3449,7 +3449,7 @@ ADDITION_MUTATIONS = [
     ("refuse a model both kept and set aside", "if (Object.hasOwn(item, 'verified') && Object.hasOwn(item, 'dropped')) return false;", ""),
     ("keep a decided addition in the ready pull request", "(kind !== 'ready' || Object.hasOwn(item, 'paid'))", "false"),
     ("write the note that says who verified a model", "if (Object.hasOwn(item, 'verified')) note =", "if (false) note ="),
-    ("write the line that sets a model aside as the script does", "-- set aside by a person on ${item.dropped.on}", "-- set aside on ${item.dropped.on}"),
+    ("write the line that sets a model aside as the script does", "-- set aside by ${item.dropped.by} on ${item.dropped.on}", "-- set aside by a person on ${item.dropped.on}"),
     ("need no free tier to write a model a person decided", " && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return", ") return"),
     ("refuse a decided item the gate did not attest", "if (!said || said.action !== choice", "if (said.action !== choice"),
     ("refuse a decision attested for the other choice", "said.action !== choice ||", ""),
@@ -4521,7 +4521,7 @@ def decisions_scenarios():
 
     # What the branch of the ready pull request already says is carried on, when the Actions bot wrote all of it.
     kept_line = "  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-pro."
-    set_aside = "  # drift-ignore: groq/vendor/fast-9 -- set aside by a person on 2026-11-27"
+    set_aside = "  # drift-ignore: groq/vendor/fast-9 -- set aside by tigerblue77 on 2026-11-27"
     branch_text = MAIN_TEMPLATE + "\n" + kept_line + "\n  - model_name: x\n\n" + set_aside + "\n"
     bots = [{"author": bot, "parents": ["p"]}]
 
@@ -4532,6 +4532,9 @@ def decisions_scenarios():
                dict(action="drop", provider="groq", id="vendor/fast-9", by="tigerblue77", on="2026-11-27")]
     case("a decision written on the branch of the ready pull request by the bot is carried on",
          lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])), refs=branch(), pulls=[])
+    case("a line of a model set aside written before it named the person is carried as the first decider's",
+         lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])), pulls=[],
+         refs=branch(text=branch_text.replace("set aside by tigerblue77 on", "set aside by a person on")))
     case("a merge commit of the branch is the bot's too",
          lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])),
          refs=branch(commits=bots + [{"author": "somebody", "parents": ["a", "b"]}]), pulls=[])
@@ -4546,7 +4549,8 @@ def decisions_scenarios():
          lambda r: first((nothing(r), "decided %s" % r["outputs"])), pulls=[],
          refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by mallory on 2026-11-28: gemini/gemini-9-pro.\n"
                      "  # Verified by tigerblue77 on 2026-11-28: gemini/a//b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
-                     "  # drift-ignore: groq/a//b -- set aside by a person on 2026-11-27\n"
+                     "  # drift-ignore: groq/a//b -- set aside by tigerblue77 on 2026-11-27\n"
+                     "  # drift-ignore: groq/vendor/fast-9 -- set aside by mallory on 2026-11-27\n"
                      "  # drift-ignore: groq/x -- not free\n  # Verified by tigerblue77 on 2026-11-28: gemini/y. \n"))
     case("a reaction overrides what the branch carried for the same model",
          lambda r: first((decided(r)["decisions"][0] == dict(action="drop", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-30"),
@@ -4643,7 +4647,9 @@ DECISION_MUTATIONS = [
     ("carry on only a branch whose commits were all read", "comparison.total_commits === comparison.commits.length &&", ""),
     ("carry on only a line the branch adds", "if (old.has(line)) continue;", ""),
     ("carry on only a note of those who may decide", "if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {", "if (found && ID.test(found[4])) {"),
-    ("carry on only an id that is spelt like one", "if (found && ID.test(found[2])) decisions.set", "if (found) decisions.set"),
+    ("carry on only a line of a model set aside that names nobody or a person who may decide",
+     "(found[3] === undefined || DECIDERS.includes(found[3])) && ", ""),
+    ("carry on only an id that is spelt like one", "DECIDERS.includes(found[3])) && ID.test(found[2])) {", "DECIDERS.includes(found[3]))) {"),
     ("hand over at most fifty decisions", "decisions.values()].slice(0, LIMIT)", "decisions.values()]"),
     ("decide nothing when the reading fails", "decisions.clear();", ""),
 ]

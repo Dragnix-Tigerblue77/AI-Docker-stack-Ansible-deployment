@@ -9675,7 +9675,7 @@ def addition_sheet_fits(sheet):
 
 def addition_decision_fits(item):
     """Whether the "verified" or "dropped" of an item is what a decision of a person is: "verified" is {by, on}, "by" one
-    of DECIDERS and "on" a day, and "dropped" is {on} alone; the one excludes the other, and a dropped item carries
+    of DECIDERS and "on" a day, and "dropped" is the same; the one excludes the other, and a dropped item carries
     nothing but its provider, id and name, since the only line it writes is the one that sets the model aside."""
     if "verified" in item and "dropped" in item:
         return False
@@ -9686,8 +9686,9 @@ def addition_decision_fits(item):
                 and isinstance(decision["on"], str) and bool(ADDITION_DATE.fullmatch(decision["on"])))
     if "dropped" in item:
         decision = item["dropped"]
-        return (isinstance(decision, dict) and set(decision) == {"on"} and isinstance(decision["on"], str)
-                and bool(ADDITION_DATE.fullmatch(decision["on"])) and set(item) == {"id", "name", "provider", "dropped"})
+        return (isinstance(decision, dict) and set(decision) == {"by", "on"} and decision["by"] in DECIDERS
+                and isinstance(decision["on"], str) and bool(ADDITION_DATE.fullmatch(decision["on"]))
+                and set(item) == {"id", "name", "provider", "dropped"})
     return True
 
 
@@ -9800,7 +9801,8 @@ def build_additions(text, date, kind, items):
         if "dropped" in item:
             # The model is set aside: the one line that says so, where its entry would have gone, and nothing else.
             after.setdefault(anchor["last"], []).extend(
-                ["", "  # drift-ignore: %s/%s -- set aside by a person on %s" % (provider, identifier, item["dropped"]["on"])])
+                ["", "  # drift-ignore: %s/%s -- set aside by %s on %s" % (provider, identifier, item["dropped"]["by"],
+                                                                    item["dropped"]["on"])])
             continue
         if kind == "ready" and anchor["commented"] and "paid" not in item and "uncallable" not in item:
             return None, "a ready addition follows an active entry"
@@ -10460,7 +10462,7 @@ def decided_item(report, finding, name, decision, result):
     model set aside."""
     base = {"provider": report["name"], "id": finding["id"], "name": name}
     if decision["action"] == "drop":
-        return dict(base, dropped={"on": decision["on"]})
+        return dict(base, dropped={"by": decision["by"], "on": decision["on"]})
     item = dict(base)
     sheet = (result.get("new_sheets") or {}).get("%s/%s" % (report["name"], finding["id"]))
     if entry_usage(finding["usage"]) != CHAT:
@@ -10917,7 +10919,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                     "Écarté par %s le %s, par un 👎 sur son commentaire dans la pull request des modèles à vérifier. Le commit "
                     "n'écrit aucune entrée : il écrit, là où elle serait allée, la ligne qui fait que le modèle n'est plus "
                     "jamais proposé :" % (decision["by"], decision["on"]), ""]
-            out += yaml_fence(["  # drift-ignore: %s -- set aside by a person on %s" % (full, decision["on"])], "  ")
+            out += yaml_fence(["  # drift-ignore: %s -- set aside by %s on %s" % (full, decision["by"], decision["on"])], "  ")
             out.append("")
             continue
         out += ["### %s → %s" % (code_span(litellm_id(provider, identifier)[0], 220), code_span(name)), ""]
