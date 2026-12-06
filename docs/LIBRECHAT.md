@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # LibreChat : l'interface humaine du stack
 
-[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · **LibreChat** · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
+[README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · [Catalogue](CATALOG.md) · [Veille](DRIFT.md) · **LibreChat** · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
 > LibreChat est le service que les personnes ouvrent dans un navigateur ; il parle à la passerelle, jamais directement aux fournisseurs.
@@ -13,6 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 ## Sommaire
 
 - [Ce que le rôle déploie](#ce-que-le-rôle-déploie)
+- [La recherche web par SearXNG](#la-recherche-web-par-searxng)
 - [Ce que LibreChat sait appeler, type de modèle par type de modèle](#ce-que-librechat-sait-appeler-type-de-modèle-par-type-de-modèle)
 
 ## Ce que le rôle déploie
@@ -79,6 +80,20 @@ Techniquement, ces tâches tiennent au comportement de LibreChat et de Docker :
 Sous Compose, un filtre sur les étiquettes `com.docker.compose.*` trouverait le conteneur ; c'est sous Swarm
 qu'il ne trouverait rien, d'où l'étiquette que le template pose lui-même.
 
+## La recherche web par SearXNG
+
+Quand l'appelant déploie SearXNG (`Artificial_Intelligence_SearXNG_enabled`), LibreChat le trouve comme fournisseur de
+recherche : le conteneur reçoit `SEARXNG_INSTANCE_URL`, la variable que LibreChat lit par défaut, rejoint le réseau de la
+recherche web, et `librechat.yaml` exempte `searxng:8080` de la protection contre les adresses privées
+(`webSearch.allowedAddresses`), sans laquelle LibreChat refuse l'instance. Sans SearXNG, la variable n'est pas posée et
+rien ne change.
+
+> [!WARNING]
+> **La recherche web de LibreChat ne répond pas encore toute seule.** Elle exige aussi un extracteur de pages --
+> Firecrawl, Serper, Tavily ou Keenable --, et le stack n'en déploie aucun : chaque compte en choisit un dans la fenêtre
+> de la recherche web. Keenable fonctionne sans clé, et reçoit alors les adresses des pages trouvées. Le détail est dans
+> [« La recherche web par SearXNG »](OPEN_WEBUI.md#la-recherche-web-par-searxng).
+
 ## Ce que LibreChat sait appeler, type de modèle par type de modèle
 
 La règle du dépôt : un client est branché, par la passerelle, à chaque type de modèle qu'elle sert et que ce client sait utiliser. Voici où en est LibreChat (documentation de LibreChat lue le 2026-12-02).
@@ -87,7 +102,7 @@ La règle du dépôt : un client est branché, par la passerelle, à chaque type
 | --- | --- | --- |
 | Conversation | oui | l'endpoint `LiteLLM Homelab` de `librechat.yaml` |
 | Images | oui | l'outil d'agent « OpenAI Image Tools » lit `IMAGE_GEN_OAI_BASEURL` (la passerelle) et `IMAGE_GEN_OAI_MODEL` (`Auto-Image`), posés par le gabarit ; `IMAGE_GEN_OAI_API_KEY` reste vide, de sorte que chaque compte saisit sa propre clé, la clé de la passerelle qu'il a déjà, quand il ajoute l'outil à un agent. La clé doit tenir `Auto-Image` et `Images` (`Artificial_Intelligence_LibreChat_gateway_key_models`). L'outil enverra des paramètres de modèles OpenAI (`size`, `quality`, `background`) que la passerelle laisse tomber (`drop_params`) quand le modèle ne les a pas : cela n'a pas été essayé |
-| Transcription et synthèse vocale | non, à décider | `speech.stt.openai` et `speech.tts.openai` de `librechat.yaml` acceptent une URL, mais leur `apiKey` est une clé du serveur (une variable d'environnement), sans équivalent de `user_provided` : la brancher demande une clé virtuelle partagée par tous les comptes, limitée aux groupes `STT` et `TTS`, ce que la règle « une identité par compte » du dépôt écarte pour le chat. À décider avec le mainteneur |
+| Transcription et synthèse vocale | oui | le bloc `speech:` de `librechat.yaml` : `speech.stt.openai` (modèle `Auto-STT`, route `http://litellm:4000/v1/audio/transcriptions`) et `speech.tts.openai` (modèle `Auto-TTS`, route `.../audio/speech`, douze voix d'OpenAI que LiteLLM traduit en voix de Gemini). Le `url` est la route entière et non une base comme le `baseURL` du chat (lu dans `TTSService.js` et `STTService.js` de LibreChat), et `allowedAddresses: ["litellm:4000"]` exempte la passerelle de la protection contre les adresses privées. **Une clé partagée par tous les comptes** : l'`apiKey` d'un service vocal est une clé du serveur, `${GATEWAY_SPEECH_API_KEY}`, sans équivalent de `user_provided` (décidé par le mainteneur le 2026-12-02). La consommation de la voix n'est donc pas attribuée par compte, ce que la règle « une identité par compte » garde pour le chat ; ce qui borne ce partage est la liste de la clé, `Artificial_Intelligence_LibreChat_voice_key_models` (`Auto-STT`, `Auto-TTS` et les groupes `STT` et `TTS` de leurs membres), qui n'atteint rien d'autre. Le rôle l'enregistre lui-même sous l'alias `librechat_voice` ; sa valeur est donnée par l'appelant ou générée. Les routeurs de voix mêlent les deux groupes de données (`Auto-STT` tient Groq), comme les routeurs de conversation que LibreChat appelle déjà. La lecture à voix haute n'a pas été essayée de bout en bout : LibreChat reçoit du WAV de la passerelle, ce que son code ne dit pas qu'il lit |
 | Retouche d'images | oui, par `Auto-Image` | LibreChat n'a pas de réglage de modèle pour l'édition : son outil `image_edit_oai` poste vers `/images/edits`, sans masque, à la même adresse et avec le même modèle que la génération (`IMAGE_GEN_OAI_MODEL`, `Auto-Image`). Ses retouches vont donc à `Auto-Image`, dont les membres qui ne savent pas retoucher échouent avant qu'un Kontext réponde ; `Auto-Image-Edit`, le routeur de la retouche, n'est atteint par aucun réglage de LibreChat. Rien n'a été essayé |
 | Reclassement | non | le seul reclasseur de LibreChat sert la recherche web (`webSearch.jinaApiUrl`, `rerankerType`), qui demande aussi un moteur de recherche et un extracteur de pages que la pile ne déploie pas ; le nom du modèle envoyé n'y est pas réglable |
 | Modération | non | `OPENAI_MODERATION_*` attend le format et le modèle de modération d'OpenAI ; les modèles de modération de la passerelle sont des classifieurs d'injection de prompt (Llama Prompt Guard), qui ne répondent pas ainsi |
