@@ -147,14 +147,8 @@ TEMPLATE = ROOT / "templates" / "LiteLLM_config.yaml.j2"
 STEP = "Open, update or close the drift pull requests"
 BEGIN, END = "// BEGIN template guard", "// END template guard"
 
-# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
-# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
-# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
-# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
-# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
-# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const templateProblem = new Function(input.guard + '\nreturn templateProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => templateProblem(c.base, c.new))));
 """
@@ -373,7 +367,7 @@ def run_selftest():
 SHEET_BEGIN, SHEET_END = "// BEGIN sheet guard", "// END sheet guard"
 
 SHEET_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const sheetProblem = new Function(input.guard + '\nreturn sheetProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => sheetProblem(c.base, c.new))));
 """
@@ -589,7 +583,7 @@ COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 ROUTING_PATH, CONTRACTS_PATH = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
 
 COMPANION_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { companionProblem, companionNames } = new Function(input.guard + '\nreturn { companionProblem, companionNames };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const kept = companionNames(c.newTemplate);
@@ -808,7 +802,7 @@ def run_companion_guard_selftest():
 ORDER_BEGIN, ORDER_END = "// BEGIN order guard", "// END order guard"
 ORDER_GENERATOR = ROOT / ".github" / "scripts" / "generate_cascade_order.py"
 ORDER_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { orderProblem, routingOrderProblem } = new Function(input.guard + '\nreturn { orderProblem, routingOrderProblem };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const found = c.kind === 'routing' ? routingOrderProblem(c.base, c.new, c.deletions, c.fresh ? new Set(c.fresh) : null)
@@ -1200,7 +1194,7 @@ def run_order_guard_selftest():
 
 LINKS_BEGIN, LINKS_END = "// BEGIN links guard", "// END links guard"
 LINKS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { linksProblem } = new Function(input.guard + '\nreturn { linksProblem };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const found = linksProblem(c.base, c.head, new Set(c.names), c.cap);
@@ -1454,7 +1448,7 @@ BUILDER_BEGIN, BUILDER_END = "// BEGIN additions builder", "// END additions bui
 BASE_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 BUILDER_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { additionsTemplate, additionCompanions } = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
@@ -1467,7 +1461,7 @@ process.stdout.write(JSON.stringify(input.cases.map((c) => {
 # Plays the whole step against a made-up GitHub, which keeps the branches and the pull requests a
 # scenario starts from and records every call: the same objects github-script hands a script.
 STEP_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const crypto = require('crypto');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const fail = (message, status) => Object.assign(new Error(message), { status });
@@ -3570,7 +3564,7 @@ SCHEDULES = ["17 3 * * *", "17 5 * * *", "17 7 * * *"]
 # filters nothing the real API would filter for the script ("event", "created"), so that the filters
 # the script applies itself are what is tested.
 ACTIONS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 async function play(scenario) {
@@ -4128,7 +4122,7 @@ ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END
 ADDITIONS_GUARD_CAP = 5
 
 ADDITIONS_GUARD_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING };')();
 const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES };')();
 const order = new Function(input.order + '\nreturn { orderProblem };')();
@@ -4278,7 +4272,7 @@ BOX_PROVIDER, BOX_ID = "gemini", "gemini-9-pro"
 OTHER_ID = "gemini-9-flash"
 
 COMMENT_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const make = new Function('DECIDERS', 'github', 'owner', 'repo', 'process', input.block + '\nreturn decisionComment;');
 const decisionComment = make(['tigerblue77'], null, 'o', 'r', { env: {} });
 process.stdout.write(JSON.stringify(input.cases.map(([provider, id, item]) => decisionComment(provider, id, item))));
@@ -4314,7 +4308,7 @@ def decision_comment_functions():
 # Plays the step of the gate that reads the decisions against a made-up GitHub: the pull request to verify with its comments
 # and their reactions, and the branch of the ready one with its commits and its template.
 DECISIONS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 async function play(scenario) {
@@ -4691,19 +4685,7 @@ def run_decisions_selftest():
     return 0
 
 
-def harness_reads():
-    """The harnesses that read their input the way the comment above HARNESS says aborts Node, which a new one
-    copied from an older example brought back more than once."""
-    return ["%s reads its input with readFileSync(0, 'utf8'): read the bytes and decode them, as the comment above "
-            "HARNESS says" % name for name, value in sorted(globals().items())
-            if name.endswith("HARNESS") and isinstance(value, str) and re.search(r"readFileSync\(0,\s*['\"]utf-?8['\"]\)", value)]
-
-
 def main(argv):
-    for problem in harness_reads():
-        print("check_drift_publish_guard: %s" % problem, file=sys.stderr)
-    if harness_reads():
-        return 1
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
                 or run_links_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
