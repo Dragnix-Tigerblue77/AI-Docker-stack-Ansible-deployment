@@ -56,9 +56,12 @@ providers:
       gemini-3.1-flash-lite: *gemini_lite
       gemma-4-31b-it: &gemma [{unit: requests, amount: 14400, period: day}, {unit: requests, amount: 30, period: minute}, {unit: tokens, amount: 16000, period: minute}]
       gemma-4-26b-a4b-it: *gemma
-      gemini-embedding-2: [{unit: requests, amount: 1000, period: day}, {unit: requests, amount: 100, period: minute}, {unit: tokens, amount: 30000, period: minute}]
+      gemini-embedding-2: &gemini_embedding [{unit: requests, amount: 1000, period: day}, {unit: requests, amount: 100, period: minute}, {unit: tokens, amount: 30000, period: minute}]
+      gemini-embedding-001: *gemini_embedding
       gemini-3.8-flash-tts: &gemini_tts [{unit: requests, amount: 10, period: day}, {unit: requests, amount: 3, period: minute}, {unit: tokens, amount: 10000, period: minute}]
       gemini-3.8-flash-lite-tts: *gemini_tts
+      gemini-3.1-flash-tts-preview: *gemini_tts
+      gemini-2.5-flash-preview-tts: *gemini_tts
       gemini-3.5-transcribe: [{unit: requests, amount: 25, period: day}, {unit: requests, amount: 3, period: minute}, {unit: tokens, amount: 10000, period: minute}]
   Groq:
     scope: model
