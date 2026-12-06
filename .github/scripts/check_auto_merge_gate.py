@@ -1650,8 +1650,8 @@ def scenarios():
     wrong_row("a term for a model that is no entry of the file", "  'rerank': 'g0' if has.Gemini else 'zz' if has.OpenRouter else false",
               "which is no entry of the file")
     # What the reactions to the pull request to verify make of a model, brought into this one: an entry under the note that
-    # says a person kept it, or the one line that sets it aside where its entry would have gone.
-    kept_note = "  # Verified by a person on 2026-11-30: gemini/g1."
+    # says who kept it, or the one line that sets it aside where its entry would have gone.
+    kept_note = "  # Verified by tigerblue77 on 2026-11-30: gemini/g1."
     aside = lambda n: ["", "  # drift-ignore: gemini/a%d -- set aside by a person on 2026-11-30" % n]
     kept = with_slots(with_entries(a_base, ("g0", a_block(kept_note, ok_entry))), "Auto-Flash-Lite", *wrapped_slot("g1"))
     add("additions: an entry a person kept, under the note that says so", "merged", addition(kept, a_rows, a_window))
@@ -1670,7 +1670,7 @@ def scenarios():
         addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/a1 -- not wanted"])), generated=False),
         needle="neither a line of the base")
     add("additions: a note of a kept entry with a brace", "not merged",
-        addition(with_slots(with_entries(a_base, ("g0", a_block("  # Verified by a person on 2026-11-30: gemini/{{x}}.", ok_entry))),
+        addition(with_slots(with_entries(a_base, ("g0", a_block("  # Verified by tigerblue77 on 2026-11-30: gemini/{{x}}.", ok_entry))),
                             "Auto-Flash-Lite", *wrapped_slot("g1")), a_rows, a_window), needle="the comment above g1")
     commented_after = with_entries(a_base, ("p0", a_block(PAID_NOTE, paid)))
     add("additions: a paid entry alone, commented out, in no cascade", "merged", addition(commented_after))
@@ -2031,11 +2031,11 @@ def scenarios():
     added = list(base)
     added[base.index("router_settings:"):base.index("router_settings:")] = entry("fresh")
     adding = patch_between(base, added)
-    # What the boxes of the pull request to verify make of a model: an entry that says a person verified it, or the one line that sets
+    # What the boxes of the pull request to verify make of a model: an entry that says who verified it, or the one line that sets
     # it aside, written where its entry would have gone. Neither is more than lines added, so neither merges by itself.
     decided = list(base)
     decided[base.index("router_settings:"):base.index("router_settings:")] = [
-        "  # Verified by a person on 2026-11-30: gemini/fresh.", *entry("fresh")]
+        "  # Verified by tigerblue77 on 2026-11-30: gemini/fresh.", *entry("fresh")]
     decided_aside = list(base)
     decided_aside[base.index("router_settings:"):base.index("router_settings:")] = [
         "  # drift-ignore: gemini/fresh -- set aside by a person on 2026-11-30"]

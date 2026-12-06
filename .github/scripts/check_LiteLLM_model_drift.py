@@ -9445,7 +9445,7 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
     what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does."""
     label = PROVIDER_LABELS[provider]
     if verified:
-        return "Verified by a person on %s: %s/%s." % (verified["on"], provider, identifier)
+        return "Verified by %s on %s: %s/%s." % (verified["by"], verified["on"], provider, identifier)
     if uncallable:
         return "Not routed to: proposed by the drift run on %s, LiteLLM cannot call it: %s." % (date, uncallable)
     if paid:
@@ -10286,7 +10286,7 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
     ROUTE_LOOKUP), what LiteLLM's own dispatch says of a kind of model under its provider settles its route: a handler of
     its own makes the model ready, and a refusal writes it commented out and not routed, as a pair of UNCALLABLE_PAIRS is.
     "decisions" is what load_decisions() returns: a model to verify that a person decided, by a reaction to its comment, is
-    written as the decision says, in the ready pull request: kept, as a final entry that says a person verified it, and when, or
+    written as the decision says, in the ready pull request: kept, as a final entry that says who verified it and when, or
     set aside by a "drift-ignore" line; one whose entry would not read back stays to verify, and says why."""
     decisions, decision_notes = decisions if decisions is not None else ({}, [])
     result["decision_notes"] = list(decision_notes)
@@ -10846,7 +10846,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     if ready and decided_here:
         out += ["", "%s de ces modèles viennent de la pull request des modèles à vérifier, où une personne a réagi par un 👍 ou un 👎 au "
                 "commentaire de chacun : l'exécution a écrit son choix, sans que personne ait eu à éditer la "
-                "branche. Un modèle gardé est une entrée définitive, dont le commentaire dit qu'une personne l'a vérifiée, et quand ; "
+                "branche. Un modèle gardé est une entrée définitive, dont le commentaire dit qui l'a vérifiée et quand ; "
                 "un modèle écarté n'est plus qu'une ligne `drift-ignore`, avec le jour." % (
                     "Un" if len(decided_here) == 1 else "%d" % len(decided_here))]
     if ready:
