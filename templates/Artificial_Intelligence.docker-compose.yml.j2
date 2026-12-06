@@ -987,7 +987,7 @@ services:
 {% if Artificial_Intelligence_SearXNG_enabled %}
       - {{ Artificial_Intelligence_web_search_Docker_network_name }}
 {% endif %}
-{% if Artificial_Intelligence_Open_WebUI_folder_sync_host_path is string %}
+{% if Artificial_Intelligence_Open_WebUI_folder_sync_folders | length > 0 %}
       - {{ Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name }}
 {% endif %}
 {% if Artificial_Intelligence_published_Docker_network_name is string %}
@@ -1170,37 +1170,41 @@ services:
     networks:
       - {{ Artificial_Intelligence_document_extraction_Docker_network_name }}
 {% endif %}
-{% if Artificial_Intelligence_Open_WebUI_enabled and Artificial_Intelligence_Open_WebUI_folder_sync_host_path is string %}
+{% if Artificial_Intelligence_Open_WebUI_enabled and Artificial_Intelligence_Open_WebUI_folder_sync_folders | length > 0 %}
 
   # ------------------------------------------------------------------------------------------------
-  # Folder sync -- oikb, Open WebUI's own tool, keeping one knowledge base level with a folder of the
-  # caller's. Off unless the caller names the folder; see "Artificial_Intelligence_Open_WebUI_folder_sync_host_path".
+  # Folder sync -- oikb, Open WebUI's own tool, keeping each folder of the caller's level with a
+  # knowledge base, all of them in one service. Off unless the caller names a folder; see
+  # "Artificial_Intelligence_Open_WebUI_folder_sync_folders".
   # ------------------------------------------------------------------------------------------------
   open_webui_folder_sync:
     # Floating, with no tag at all: it keeps nothing but the files Open WebUI failed to process, which a restart
     # forgets and the next run sends again.
     image: ghcr.io/open-webui/oikb
 {% if Artificial_Intelligence_Open_WebUI_folder_sync_user is string %}
-    # The account that can read the folder, where the image's own cannot.
+    # The account that can read the folders, where the image's own cannot.
     user: "{{ Artificial_Intelligence_Open_WebUI_folder_sync_user }}"
 {% endif %}
 
     # The daemon reads what it syncs from a file only, which this command writes at each start before it starts
     # the daemon: a mounted file needs its host path on whichever node runs the task, and "docker stack" refuses
-    # "configs.content". At start and then at each interval, it sends what the knowledge base lacks or holds in another
-    # version and removes what the folder no longer holds. The daemon reads "${...}" in the file from its own
-    # environment once the file is parsed, so the caller's values reach it as variables below and never as YAML text.
+    # "configs.content". At start and then at each interval, it sends what a knowledge base lacks or holds in another
+    # version and removes what its folder no longer holds. The daemon reads "${...}" in the file from its own
+    # environment once the file is parsed, so the knowledge bases reach it as variables below, matched by their place,
+    # and never as YAML text; a name is letters, digits, "-" and "_", and the patterns are JSON, which YAML reads whole.
     entrypoint: ["sh", "-c"]
     command:
       - |
         cat > /tmp/oikb.yaml <<'EOF'
         sources:
-          - name: folder
-            source: /data
-            kb-id: "$${OIKB_KNOWLEDGE_BASE_ID}"
+{% for folder in Artificial_Intelligence_Open_WebUI_folder_sync_folders %}
+          - name: {{ folder.name | to_json }}
+            source: {{ ('/sources/' ~ folder.name) | to_json }}
+            kb-id: "$${OIKB_KNOWLEDGE_BASE_ID_{{ loop.index0 }}}"
             interval: "$${OIKB_INTERVAL}"
             filter:
-              exclude: {{ Artificial_Intelligence_Open_WebUI_folder_sync_exclude | map('replace', '$', '$$') | list | to_json(ensure_ascii=False) }}
+              exclude: {{ folder.exclude | default([]) | map('replace', '$', '$$') | list | to_json(ensure_ascii=False) }}
+{% endfor %}
         EOF
         exec oikb daemon --config /tmp/oikb.yaml
 
@@ -1208,14 +1212,18 @@ services:
       TZ: "{{ Artificial_Intelligence_server_time_zone }}"
       OPEN_WEBUI_URL: "http://open_webui:8080"
       OPEN_WEBUI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_folder_sync_API_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      OIKB_KNOWLEDGE_BASE_ID: {{ Artificial_Intelligence_Open_WebUI_folder_sync_knowledge_base_id | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% for folder in Artificial_Intelligence_Open_WebUI_folder_sync_folders %}
+      OIKB_KNOWLEDGE_BASE_ID_{{ loop.index0 }}: {{ folder.knowledge_base_id | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endfor %}
       OIKB_INTERVAL: {{ Artificial_Intelligence_Open_WebUI_folder_sync_interval | to_json }}
       # Where oikb keeps its record of failed files: the account above may have no home of its own.
       HOME: "/tmp"
 
     volumes:
-      # Read-only: the sync reads the folder and never writes to it.
-      - {{ (Artificial_Intelligence_Open_WebUI_folder_sync_host_path | replace('$', '$$') ~ ':/data:ro') | to_json(ensure_ascii=False) }}
+      # Read-only: the sync reads the folders and never writes to them.
+{% for folder in Artificial_Intelligence_Open_WebUI_folder_sync_folders %}
+      - {{ (folder.host_path | replace('$', '$$') ~ ':/sources/' ~ folder.name ~ ':ro') | to_json(ensure_ascii=False) }}
+{% endfor %}
 
     # No "ports:", no reverse proxy: its own API answers on the network it shares with Open WebUI alone, and only the
     # healthcheck below calls it.
@@ -1539,7 +1547,7 @@ networks:
   # Docling and Open WebUI, its one client, and nothing else.
   {{ Artificial_Intelligence_document_extraction_Docker_network_name }}:
 {% endif %}
-{% if Artificial_Intelligence_Open_WebUI_enabled and Artificial_Intelligence_Open_WebUI_folder_sync_host_path is string %}
+{% if Artificial_Intelligence_Open_WebUI_enabled and Artificial_Intelligence_Open_WebUI_folder_sync_folders | length > 0 %}
 
   # The folder sync and Open WebUI, the one service it calls, and nothing else.
   {{ Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name }}:

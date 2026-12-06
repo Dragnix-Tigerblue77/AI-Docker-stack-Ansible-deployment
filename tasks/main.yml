@@ -531,8 +531,8 @@
   when: Artificial_Intelligence_Open_WebUI_enabled
 
 # The second connection's list, with the traps of the first's, and the folder sync's values, given together: a sync
-# with no knowledge base or no key would start and fail at every run with nothing said here. The folder is a
-# path of the host and the user a "uid:gid", both written into the compose file as they are.
+# with no key would start and fail at every run with nothing said here. The user is a "uid:gid", written into the
+# compose file as it is.
 - name: "Check Open WebUI's second connection and its folder sync"
   ansible.builtin.assert:
     that:
@@ -551,13 +551,12 @@
         and Artificial_Intelligence_Open_WebUI_private_data_virtual_key.startswith('sk-')
         and Artificial_Intelligence_Open_WebUI_private_data_virtual_key | length >= 16
         and ';' not in Artificial_Intelligence_Open_WebUI_private_data_virtual_key)
+      - Artificial_Intelligence_Open_WebUI_folder_sync_folders is sequence
+      - Artificial_Intelligence_Open_WebUI_folder_sync_folders is not string
+      - Artificial_Intelligence_Open_WebUI_folder_sync_folders is not mapping
       - >-
-        Artificial_Intelligence_Open_WebUI_folder_sync_host_path is sameas false
-        or (Artificial_Intelligence_Open_WebUI_folder_sync_host_path is string
-        and Artificial_Intelligence_Open_WebUI_folder_sync_host_path.startswith('/')
-        and Artificial_Intelligence_Open_WebUI_API_keys_enabled
-        and Artificial_Intelligence_Open_WebUI_folder_sync_knowledge_base_id is string
-        and Artificial_Intelligence_Open_WebUI_folder_sync_knowledge_base_id | length > 0
+        Artificial_Intelligence_Open_WebUI_folder_sync_folders | length == 0
+        or (Artificial_Intelligence_Open_WebUI_API_keys_enabled
         and Artificial_Intelligence_Open_WebUI_folder_sync_API_key is string
         and Artificial_Intelligence_Open_WebUI_folder_sync_API_key | length > 0
         and Artificial_Intelligence_Open_WebUI_folder_sync_interval is string
@@ -567,20 +566,44 @@
         Artificial_Intelligence_Open_WebUI_folder_sync_user is sameas false
         or (Artificial_Intelligence_Open_WebUI_folder_sync_user is string
         and Artificial_Intelligence_Open_WebUI_folder_sync_user is match('^[0-9]+:[0-9]+$'))
-      - Artificial_Intelligence_Open_WebUI_folder_sync_exclude is sequence
-      - Artificial_Intelligence_Open_WebUI_folder_sync_exclude is not string
-      - Artificial_Intelligence_Open_WebUI_folder_sync_exclude is not mapping
-      - >-
-        Artificial_Intelligence_Open_WebUI_folder_sync_exclude | select('string') | map('length')
-        | select('gt', 0) | list | length == Artificial_Intelligence_Open_WebUI_folder_sync_exclude | length
     quiet: true
     fail_msg: >-
       "Artificial_Intelligence_Open_WebUI_private_data_key_models" must be a non-empty list of non-empty strings without
       "Public-Data-Only", and the connection's key, when given, start with "sk-", hold at least 16 characters and no
-      ";". "Artificial_Intelligence_Open_WebUI_folder_sync_host_path" is false, or an absolute path given with
-      "Artificial_Intelligence_Open_WebUI_API_keys_enabled" true, a non-empty knowledge base id and API key, and an
-      interval written "15m" or as a cron line; "Artificial_Intelligence_Open_WebUI_folder_sync_user" false or
-      "uid:gid" in digits; and "Artificial_Intelligence_Open_WebUI_folder_sync_exclude" a list of non-empty patterns.
+      ";". "Artificial_Intelligence_Open_WebUI_folder_sync_folders" is a list, which, when it is not empty, needs
+      "Artificial_Intelligence_Open_WebUI_API_keys_enabled" true, a non-empty API key, and an interval written "15m" or
+      as a cron line; and "Artificial_Intelligence_Open_WebUI_folder_sync_user" is false or "uid:gid" in digits.
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
+# Each folder, one at a time so that a refusal names it. Its name is a path in the container and a key of oikb's
+# file, and its folder a path of the host, both written into the compose file as they are; a key nobody reads, a
+# misspelt "exclude" say, would have the whole folder sent with nothing said.
+- name: "Check each folder kept level with a knowledge base of Open WebUI"
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.keys() | difference(['name', 'host_path', 'knowledge_base_id', 'exclude']) | length == 0
+      - item.name is defined and item.name is string and item.name is match('^[A-Za-z0-9_-]+$')
+      - >-
+        Artificial_Intelligence_Open_WebUI_folder_sync_folders | select('mapping') | selectattr('name', 'defined')
+        | selectattr('name', 'equalto', item.name) | list | length == 1
+      - item.host_path is defined and item.host_path is string and item.host_path.startswith('/')
+      - "':' not in item.host_path"
+      - item.knowledge_base_id is defined and item.knowledge_base_id is string and item.knowledge_base_id | length > 0
+      - item.exclude | default([]) is sequence
+      - item.exclude | default([]) is not string
+      - item.exclude | default([]) is not mapping
+      - >-
+        item.exclude | default([]) | select('string') | map('length') | select('gt', 0) | list | length
+        == item.exclude | default([]) | length
+    quiet: true
+    fail_msg: >-
+      Each item of "Artificial_Intelligence_Open_WebUI_folder_sync_folders" is a mapping of "name", "host_path",
+      "knowledge_base_id" and, optionally, "exclude", and of nothing else: a name of letters, digits, "-" and "_" that
+      no other item has, an absolute path with no ":", a non-empty knowledge base id, and a list of non-empty patterns.
+  loop: "{{ Artificial_Intelligence_Open_WebUI_folder_sync_folders }}"
+  loop_control:
+    label: "{{ item.name | default('an item with no name') if item is mapping else item }}"
   when: Artificial_Intelligence_Open_WebUI_enabled
 
 # The default embedding, transcription and speech models are Gemini's, and the router of speech exists only where
