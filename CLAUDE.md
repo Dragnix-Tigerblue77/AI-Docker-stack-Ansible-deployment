@@ -918,7 +918,7 @@ python3 .github/scripts/check_auto_merge_gate.py --selftest   # needs node on th
 python3 .github/scripts/check_auto_merge_gate.py
 gitleaks dir . --no-banner --redact
 
-# The "role run" jobs: the example playbook RUN, not read -- needs Docker, the "docker" SDK that
+# The "role run" jobs: the example playbook RUN, not read -- needs Docker, the "requests" package that
 # requirements.txt pins, and ".github/role_run/stand_in_gateway.py" listening (agent on). This is the agent-on job; agent-off adds
 # "-e @.github/role_run/vars.claude_code_agent_off.yml"
 ANSIBLE_ROLES_PATH=.github/role_run/roles:~/.ansible/roles ansible-playbook \
@@ -1060,8 +1060,10 @@ the role.
    `ansible.builtin.include_role` until then; LibreChat's admin account (#76) needs
    `community.docker.docker_host_info` and `docker_container_exec` to reach the running container,
    and those are what brought the file, the `ansible-galaxy collection install` step in CI and in
-   the session-start hook, and the `docker` Python SDK requirement on the managed node (stated in
-   the role's own README, since it is that machine's requirement, not this repository's).
+   the session-start hook, and the `requests` Python package requirement on the managed node, which
+   the collection's own client reaches the Docker Engine with, not the `docker` SDK (stated in the
+   role's own README and checked before the role changes the node, since it is that machine's
+   requirement, not this repository's).
 8. **The repository root doubles as the role, and `playbook.Artificial_Intelligence.example.yaml` is the one place that
    costs something.** Ansible's own role search never treats "the directory this playbook happens to
    sit in" as a candidate -- only `<playbook_dir>/roles/` and a short list of well-known locations,

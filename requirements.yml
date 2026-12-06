@@ -8,15 +8,16 @@
 # container by its Compose label rather than guessing its name -- is what does that without shelling
 # out to the "docker" CLI by hand.
 #
-# ! Both modules talk to the Docker Engine API through the "docker" Python SDK, not through the CLI:
-# the MANAGED NODE needs "pip install docker" for them to work at all. That is a runtime requirement
-# of the role, stated in its README's "Prérequis" -- this file only pins the COLLECTION, which is an
-# Ansible-side concern (CI installs it to lint and syntax-check the role) and says nothing about what
-# is installed on the machine the role actually runs against.
+# ! Both modules talk to the Docker Engine API through client code the collection carries, not through
+# the CLI and not through the "docker" Python SDK: the MANAGED NODE needs the "requests" Python package
+# for them to work at all. That is a runtime requirement of the role, stated in its README's
+# "Prerequisites" and checked before the role changes the node -- this file only pins the COLLECTION,
+# which is an Ansible-side concern (CI installs it to lint and syntax-check the role) and says nothing
+# about what is installed on the machine the role actually runs against.
 #
 # The built-in Compose deployer ("tasks/deploy_with_Docker_Compose.yml") uses "docker_compose_v2" and its "wait"
 # and "wait_timeout" options, which is what sets the floor: the module drives the "docker compose" command, so the
-# node needs Docker Compose version 2 but not the SDK for that one.
+# node needs Docker Compose version 2 but not "requests" for that one.
 collections:
   - name: community.docker
     version: ">=3.8.0"

@@ -16,7 +16,7 @@ runs:
         python-version-file: ".python-version"
         cache: "pip"
 
-    # "requirements.txt" carries "docker" too: the Python SDK the role's "community.docker" modules
+    # "requirements.txt" carries "requests" too: the Python package the role's "community.docker" modules
     # need ON THE MANAGED NODE, which in the role run is this very interpreter.
     - name: Install the tooling
       shell: bash

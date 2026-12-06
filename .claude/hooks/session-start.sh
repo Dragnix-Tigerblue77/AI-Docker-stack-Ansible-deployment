@@ -13,7 +13,7 @@
 # image carries Debian's 6.0.1, which is not the 6.0.3 pinned and cannot be removed to make way for
 # it. The virtual environment of step 1 is what steps around it -- see the comment on "VENV_PATH".
 #
-#   1. requirements.txt   ansible-core, ansible-lint, yamllint, reuse, PyYAML, Jinja2, docker -- the
+#   1. requirements.txt   ansible-core, ansible-lint, yamllint, reuse, PyYAML, Jinja2, requests -- the
 #                         yamllint, REUSE compliance, ansible-lint, syntax-check, repository-rules and
 #                         role-run jobs of ansible-ci.yml
 #   2. requirements.yml   community.docker -- the ansible-lint and syntax-check jobs, since #76 needs
