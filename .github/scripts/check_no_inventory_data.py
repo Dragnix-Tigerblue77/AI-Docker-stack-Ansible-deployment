@@ -278,6 +278,10 @@ PERSON_ALLOWED = (
      "the repository that builds and publishes that image, cited where the template pulls it"),
     (re.compile(r"^\s*author:.*"),
      "galaxy_info.author of meta/main.yml names the author, as Galaxy asks; it is not an interface"),
+    (re.compile(r"^  # Verified by [A-Za-z0-9-]{1,39} on [0-9]{4}-[0-9]{2}-[0-9]{2}: [a-z][a-z0-9]{0,30}/\S+\.$"),
+     "the note above an entry a person kept records who decided, which nothing else keeps once the vote is deleted"),
+    (re.compile(r"^  # drift-ignore: [a-z][a-z0-9]{0,30}/\S+ -- set aside by [A-Za-z0-9-]{1,39} on [0-9]{4}-[0-9]{2}-[0-9]{2}$"),
+     "the line of a model a person set aside records who decided, for the same reason"),
 )
 
 # A region the check skips, delimited in the file itself. It exists for ONE case: a block whose
@@ -478,6 +482,14 @@ SELFTEST_PERSON_CASES = (
      "    # Built and published by Dragnix-Tigerblue77/Claude-Code-Docker-container, which", 0,
      "the repository that publishes the image is allowed"),
     ("meta/main.yml", "  author: tigerblue77", 0, "the galaxy author field is allowed"),
+    ("templates/LiteLLM_config.yaml.j2", "  # Verified by tigerblue77 on 2026-12-05: gemini/gemini-4-live.", 0,
+     "the note above an entry a person kept names who decided"),
+    ("templates/LiteLLM_config.yaml.j2", "  # drift-ignore: groq/vendor/fast-9 -- set aside by tigerblue77 on 2026-12-05", 0,
+     "the line of a model a person set aside names who decided"),
+    ("templates/LiteLLM_config.yaml.j2", "  # Verified by tigerblue77 on 2026-12-05: gemini/x. claude_code_tigerblue77", 1,
+     "a line that is more than the note is read like the rest"),
+    ("templates/LiteLLM_config.yaml.j2", "  # Proposed by tigerblue77 on 2026-12-05: gemini/x.", 1,
+     "a comment of another wording that names a person is refused"),
     ("defaults/main.yml", "image: ghcr.io/dragnix-tigerblue77/claude-code-docker-container # tigerblue77", 1,
      "an allowed text exempts only itself, not the rest of the line"),
     ("defaults/main.yml", "Artificial_Intelligence_Claude_code_enabled: false", 0,
