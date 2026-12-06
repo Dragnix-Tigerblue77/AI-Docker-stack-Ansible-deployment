@@ -4606,6 +4606,35 @@ def run_proposal_cases():
                (nothing == {"ready": {"complete": False, "items": []}, "to_verify": {"complete": False, "items": []}},
                 "an unreadable file proposed something: %r" % nothing)))
 
+    # A model the file cannot take costs that model alone, and the pull request it was refused from is not closed over
+    # having nothing left; where no model is refused alone, the set is refused whole.
+    real_problem = drift.addition_problem
+    try:
+        drift.addition_problem = lambda text, new_text, items: "made up for the case" if any(
+            item["name"] == "quick-groq" for item in items) else real_problem(text, new_text, items)
+        refused_result, refused_proposals = proposal_run(SELFTEST_TEMPLATE, proposal_answers())
+        drift.addition_problem = lambda text, new_text, items: "made up for the case" if len(items) > 1 else real_problem(
+            text, new_text, items)
+        _, summed_proposals = proposal_run(SELFTEST_TEMPLATE, proposal_answers())
+    finally:
+        drift.addition_problem = real_problem
+    refused_reason = next((finding.get("unproposed") for report in refused_result["providers"] for finding in report["findings"]
+                           if (report["name"], finding["id"]) == ("groq", "vendor/quick")), None)
+    judged("a model the file cannot take is set aside alone, with its reason, the others proposed, and its kind said "
+           "incomplete; a set no model of which is refused alone is refused whole",
+           first_wrong(
+               (ids(refused_proposals["to_verify"]) == [("sambanova", "SN-Two"), ("gemini", "gemini-10-pro"),
+                                                        ("mistral", "magistral-9"), ("deepseek", "deepseek-v10")],
+                "to verify: %r" % ids(refused_proposals["to_verify"])),
+               ("ne se relit pas" in (refused_reason or "") and "made up for the case" in (refused_reason or ""),
+                "the model set aside says %r" % refused_reason),
+               (not refused_proposals["to_verify"]["complete"], "the kind a model was set aside from is said complete"),
+               (refused_proposals["ready"]["complete"] and ids(refused_proposals["ready"]) == ids(ready),
+                "the other kind changed"),
+               (summed_proposals["ready"]["items"] == [] and summed_proposals["to_verify"]["items"] == []
+                and not summed_proposals["ready"]["complete"] and not summed_proposals["to_verify"]["complete"],
+                "a set refused as a sum was proposed, or said complete")))
+
     # The ranking: a model matched for certain is ready, with its suggested places; one the ranking does
     # not know is to verify, not placed, with its line; and the summary ranks neither.
     measured = ranking_answers(ranking_model("gem-top-model", "Gem Top Model", 70, 60, 100, 2.0),

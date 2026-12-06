@@ -164,8 +164,8 @@ name: Dependabot auto-merge
 #   * at most ADDITIONS_MAX_ENTRIES active whole entries, the commented-out ones, which route nothing, not counted, each written line for line
 #     as the builder writes it and copied from the entry of the same provider it follows: the prefix of its
 #     model, its "api_base", its key or credential, its headers and its data group are that entry's, so no
-#     provider, address, credential or header can come in that the file did not already have, and its type
-#     group is the one its mode gives. An active entry carries the comment of a model listed free, a
+#     provider, address, credential or header can come in that the file did not already have, its type
+#     group is the one its mode gives, and no other entry calls its model at its address. An active entry carries the comment of a model listed free, a
 #     commented-out one, after an active entry or a commented-out one, the comment of a model that is paid or
 #     that LiteLLM cannot call, which routes nothing;
 #   * its cascade slots stand alone or under a condition the template already uses, and name one of those new
@@ -936,7 +936,9 @@ jobs:
               const bases = addBaseEntries(before);
               if (!bases) return fail('the base template has no "model_list:" line');
               const endsAt = new Map(bases.map((entry) => [entry.last, entry]));
-              const baseModels = new Set(bases.map((entry) => entry.fields.model).filter(Boolean));
+              // A model and the address it is called at: the providers reached through one OpenAI-compatible prefix share their
+              // ids and differ by their address alone.
+              const baseModels = new Set(bases.filter((entry) => entry.fields.model).map((entry) => `${entry.fields.model}\u0000${entry.fields.api_base ?? ''}`));
               const words = new Set(baseText.match(/[A-Za-z0-9_.-]+/g) ?? []);
               const conditions = new Set(before.map((line) => /^\{% if (has\.[A-Za-z][A-Za-z0-9_]*) %\}$/.exec(line)).filter(Boolean).map((m) => m[1]));
               const entries = [];
@@ -993,7 +995,6 @@ jobs:
                 const anchorPrefix = anchorModel.includes('/') ? anchorModel.slice(0, anchorModel.indexOf('/') + 1) : null;
                 if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return { problem: `the model of ${name} is not an id under the prefix of the entry it follows` };
                 if (old !== null && model[1] !== old.fields.model) return { problem: `the model of ${name} is not the one of the entry it re-activates` };
-                if ((old === null && baseModels.has(model[1])) || entries.some((each) => each.model === model[1])) return { problem: `the model of ${name} is already an entry` };
                 const retries = take(' {4}max_retries: 0');
                 const allowed = take(' {4}allowed_openai_params: \\["max_retries"\\]');
                 if (Boolean(retries) !== ['openai/', 'nvidia_nim/', 'zai/'].includes(prefix) || Boolean(allowed) !== ['nvidia_nim/', 'zai/'].includes(prefix)) {
@@ -1001,6 +1002,8 @@ jobs:
                 }
                 const base = take(' {4}api_base: "([^"\\n]+)"');
                 if ((base ? base[1] : undefined) !== anchor.fields.api_base) return { problem: `the api_base of ${name} differs from the one of the entry it follows` };
+                const address = base ? base[1] : '';
+                if ((old === null && baseModels.has(`${model[1]}\u0000${address}`)) || entries.some((each) => each.model === model[1] && each.address === address)) return { problem: `the model of ${name} is already an entry` };
                 const key = take(' {4}api_key: "([a-z][a-z0-9-]{0,63})"');
                 let credential = null;
                 if (key) {
@@ -1022,7 +1025,7 @@ jobs:
                 if (groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
                 if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
                 if (old !== null) reactivated.add(name);
-                entries.push({ name, commented, model: model[1], windowless: sheet.max_input_tokens !== true });
+                entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true });
                 return { next: cursor };
               };
 

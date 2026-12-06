@@ -350,7 +350,8 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
 >   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
 >   caractère (aucun nouveau fournisseur, aucun nouveau crédit, aucune nouvelle adresse) ; son groupe de type est celui
->   que son `mode` donne, jamais `Claude-Code` ni un autre ; son nom n'est aucun mot du fichier ;
+>   que son `mode` donne, jamais `Claude-Code` ni un autre ; son nom n'est aucun mot du fichier, et aucune autre entrée
+>   n'appelle son modèle à son adresse ;
 > - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant ou que
 >   LiteLLM ne sait pas appeler**, et elle peut suivre une entrée active ou commentée du même fournisseur (jamais une
 >   entrée écrite comme inappelable) : elle n'est donc qu'un commentaire, dans aucune cascade, qui ne route rien ;
@@ -411,7 +412,11 @@ ligne ne change pas, et une exécution qui ne change que les dates des commentai
 contrôle ne repart) : chaque entrée garde le jour où elle a été proposée, les lignes écrites à côté ne portant
 aucune date. Chacune se ferme, avec un
 commentaire, quand plus rien n'est à proposer, sauf si une source dont elle dépend (un catalogue, ou le
-classement pour celle des modèles prêts) n'a pas pu être lue. Le job qui écrit ne reçoit, par modèle,
+classement pour celle des modèles prêts) n'a pas pu être lue, ou si un de ses modèles a été écarté parce que le
+fichier ne se relisait pas avec lui. Un tel modèle est écarté seul, sa raison dans le résumé, et les autres sont
+proposés sans lui ; ce n'est que si aucun n'est refusé seul que tous le sont. Un modèle est déjà une entrée quand
+une entrée du même fournisseur le porte : les fournisseurs atteints par le même préfixe compatible OpenAI
+(OVHcloud et AxForge, par exemple) partagent leurs identifiants et ne diffèrent que par leur adresse. Le job qui écrit ne reçoit, par modèle,
 qu'un fournisseur, un identifiant, un nom et, hors chat, un usage, ou, pour un modèle de texte, la fiche que son
 catalogue donne, qu'il valide, et construit lui-même le fichier et les lignes écrites à côté ; il ne pousse que si c'est le texte que le script a construit et relu
 (`check_drift_publish_guard.py` tient les deux au même résultat).

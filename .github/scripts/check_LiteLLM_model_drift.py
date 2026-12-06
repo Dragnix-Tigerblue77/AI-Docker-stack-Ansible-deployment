@@ -9709,7 +9709,10 @@ def build_additions(text, date, kind, items):
         return None, 'the base template has no "model_list:" line'
     words = set(WORD.findall(text))
     ignored = set(IGNORED_TARGET.findall(text))
-    known = {entry["fields"]["model"] for entry in entries if entry["fields"].get("model")}
+    # The providers reached through one OpenAI-compatible prefix share their ids and differ by their address alone, so a
+    # model is already an entry only where an entry of the same provider, or of none this reads, holds it.
+    known = {(entry["fields"]["model"], (attribute(entry["fields"]["model"], entry["fields"].get("api_base")) or (None,))[0])
+             for entry in entries if entry["fields"].get("model")}
     names = set()
     after = {}
     slots = {}
@@ -9771,8 +9774,10 @@ def build_additions(text, date, kind, items):
         elif name in words or name in names:
             return None, "the name %s is already a word of the template or another item's" % name
         names.add(name)
-        if old is None and addition_model(provider, identifier, usage) in known:
+        model = addition_model(provider, identifier, usage)
+        if old is None and ((model, provider) in known or (model, None) in known):
             return None, "%s/%s is already an entry" % (provider, identifier)
+        known.add((model, provider))
         if "%s/%s" % (provider, identifier) in ignored:
             return None, "%s/%s is set aside by a drift-ignore line" % (provider, identifier)
         anchor = addition_anchor([entry for entry in entries if entry is not old], provider, usage)
@@ -10038,6 +10043,19 @@ def slot_keysets_problem(text, new_text, slotted, written):
                                                if key[1] == router) and targets.get(router) != name:
                 return "the entry %s is in no cascade when only %s given" % (name, given_text(given))
     return None
+
+
+def addition_set(text, date, kind, items, companions):
+    """(the file with "items" added, the companion files written, None), or a problem as the third: what the
+    pull request of "kind" would carry, read back the way it is before anything is proposed."""
+    built, problem = build_additions(text, date, kind, items)
+    entries_of = [each for each in items if "dropped" not in each]
+    problem = problem or addition_problem(text, built, entries_of)
+    written = None
+    if not problem and companions:
+        written, problem = addition_companions(companions[0], companions[1], text, entries_of, kind)
+        problem = problem or routing_problem(text, built, companions[0], written["routing"])
+    return built, written, problem
 
 
 def addition_problem(text, new_text, items):
@@ -10412,19 +10430,23 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 if kind == "ready" and finding.get("unmeasured"):
                     item["unmeasured"] = True
                 items.append(item)
-            built, problem = build_additions(text, result["date"], kind, items)
-            entries_of = [each for each in items if "dropped" not in each]
-            problem = problem or addition_problem(text, built, entries_of)
-            written = None
-            if not problem and companions:
-                written, problem = addition_companions(companions[0], companions[1], text, entries_of, kind)
-                problem = problem or routing_problem(text, built, companions[0], written["routing"])
+            built, written, problem = addition_set(text, result["date"], kind, items, companions)
             if problem:
-                for _, finding, _ in chosen:
-                    finding["unproposed"] = ("le fichier que la pull request porterait ne se relit pas : %s"
-                                             % code_span(problem))
-                chosen = []
-                break
+                # What the file cannot take costs that model alone: each is tried on its own, and those refused
+                # alone are set aside with their own reason, the others tried again together. Where none is
+                # refused alone, it is their sum that is, and the whole set goes.
+                alone = [addition_set(text, result["date"], kind, [item], companions)[2] for item in items] \
+                    if len(items) > 1 else [problem]
+                if not any(alone):
+                    alone = [problem] * len(items)
+                for (_, finding, _), why in zip(chosen, alone):
+                    if why:
+                        finding["unproposed"] = ("le fichier que la pull request porterait ne se relit pas : %s"
+                                                 % code_span(why))
+                # A pull request whose models were refused is not one left with nothing to propose, and is not closed.
+                proposals[kind]["complete"] = False
+                chosen = [each for each, why in zip(chosen, alone) if not why]
+                continue
             body = render_additions_body(result, kind, chosen, entries, link, items=items)
             if len(body) <= BODY_LIMIT:
                 proposals[kind].update(items=items, text=built, body=body,
