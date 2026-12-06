@@ -428,12 +428,14 @@ Sur la pull request des ajouts à vérifier, le workflow poste **un commentaire 
 | Réaction de tigerblue77 | Ce que l'exécution écrit | Où |
 | --- | --- | --- |
 | 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
-| 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by a person on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by tigerblue77 on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
 | Les deux, ou aucune | Rien : le modèle reste tel quel, et le corps le dit sous « Décisions lues » quand les deux sont là | |
 
 Le choix d'une réaction plutôt que d'une case à cocher tient à l'API : l'API REST de GitHub donne l'auteur d'une réaction (`user.login`), et ne donne pas l'auteur d'une modification du corps d'une pull request (ni la chronologie ni les événements d'une issue n'en portent, et le GraphQL n'est pas disponible depuis une session). Avec une case, il aurait fallu deviner qui l'avait cochée ; avec une réaction, GitHub le dit.
 
 Une réaction, un commentaire : tout ce qui n'est pas le fait de tigerblue77 sur un commentaire du workflow est ignoré.
+
+Les deux lignes nomment la personne qui a tranché, pour que la décision reste traçable une fois le commentaire supprimé : c'est l'une des exceptions de `PERSON_ALLOWED` dans `check_no_inventory_data.py`. Une ligne `drift-ignore` écrite avant qu'elle ne la nomme (`set aside by a person`) se relit toujours, comme une décision de tigerblue77.
 
 - Le commentaire doit être du workflow : son auteur est le bot des Actions, ou le bot de la GitHub App quand `MODEL_DRIFT_APP_SLUG` est donné, et sa première ligne est le marqueur. Le commentaire de quelqu'un d'autre qui porterait le même marqueur n'est pas lu, et ses réactions ne sont même pas demandées.
 - La réaction doit être de tigerblue77, de type 👍 ou 👎, et postée **après** la dernière modification du commentaire : une édition du texte par une autre personne, après coup, annule ce qui a été réagi avant.

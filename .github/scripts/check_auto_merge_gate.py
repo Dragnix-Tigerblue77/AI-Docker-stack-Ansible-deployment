@@ -140,14 +140,8 @@ DRIFT_FILE = "templates/LiteLLM_config.yaml.j2"
 # head commit, the pull request number, the comparison, the merge method -- and a call that asks for
 # anything else throws an "unexpected" error: a step that reads the wrong commit or merges the wrong
 # pull request would otherwise be answered with the right data and look fine.
-# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
-# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
-# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
-# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
-# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
-# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const run = new AsyncFunction('github', 'context', 'core', 'process', input.script);
 
@@ -1652,7 +1646,7 @@ def scenarios():
     # What the reactions to the pull request to verify make of a model, brought into this one: an entry under the note that
     # says who kept it, or the one line that sets it aside where its entry would have gone.
     kept_note = "  # Verified by tigerblue77 on 2026-11-30: gemini/g1."
-    aside = lambda n: ["", "  # drift-ignore: gemini/a%d -- set aside by a person on 2026-11-30" % n]
+    aside = lambda n: ["", "  # drift-ignore: gemini/a%d -- set aside by tigerblue77 on 2026-11-30" % n]
     kept = with_slots(with_entries(a_base, ("g0", a_block(kept_note, ok_entry))), "Auto-Flash-Lite", *wrapped_slot("g1"))
     add("additions: an entry a person kept, under the note that says so", "merged", addition(kept, a_rows, a_window))
     add("additions: an entry beside a model a person set aside", "merged",
@@ -1660,6 +1654,12 @@ def scenarios():
                             *wrapped_slot("g1")), a_rows, a_window))
     add("additions: models a person set aside, and no entry", "merged",
         addition(with_entries(a_base, ("g0", aside(1) + aside(2))), generated=False))
+    add("additions: a line setting a model aside written before it named the person", "merged",
+        addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/a1 -- set aside by a person on 2026-11-30"])),
+                 generated=False))
+    add("additions: a line setting a model aside by a name that is no login", "not merged",
+        addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/a1 -- set aside by some body on 2026-11-30"])),
+                 generated=False), needle="neither a line of the base")
     add("additions: six models set aside", "not merged",
         addition(with_entries(a_base, ("g0", sum((aside(n) for n in range(1, 7)), []))), generated=False),
         needle="it sets more than 5 models aside")
@@ -2049,7 +2049,7 @@ def scenarios():
         "  # Verified by tigerblue77 on 2026-11-30: gemini/fresh.", *entry("fresh")]
     decided_aside = list(base)
     decided_aside[base.index("router_settings:"):base.index("router_settings:")] = [
-        "  # drift-ignore: gemini/fresh -- set aside by a person on 2026-11-30"]
+        "  # drift-ignore: gemini/fresh -- set aside by tigerblue77 on 2026-11-30"]
     kept_patch = patch_between(base, decided)
     aside_patch = patch_between(base, decided_aside)
     for branch in person_branches():

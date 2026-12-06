@@ -5505,9 +5505,9 @@ def run_free_page_cases():
                        (kept.get("vendor/epoch-only:free", {}).get("verified") == day, "kept %r" % kept),
                        (kept.get("vendor/none-at-all:free", {}) == {"provider": "openrouter", "id": "vendor/none-at-all:free",
                                                                     "name": kept.get("vendor/none-at-all:free", {}).get("name"),
-                                                                    "dropped": {"on": "2026-02-02"}}, "set aside %r" % kept),
+                                                                    "dropped": {"by": "tigerblue77", "on": "2026-02-02"}}, "set aside %r" % kept),
                        ("  # Verified by tigerblue77 on 2026-02-02: %s." % keep_id in text, "the note of the entry kept"),
-                       ("  # drift-ignore: %s -- set aside by a person on 2026-02-02" % drop_id in text, "the line of the model set aside"),
+                       ("  # drift-ignore: %s -- set aside by tigerblue77 on 2026-02-02" % drop_id in text, "the line of the model set aside"),
                        ("model: openrouter/vendor/none-at-all:free" not in text, "an entry is written for the model set aside"),
                        ("Gardé par tigerblue77 le 2026-02-02" in decided["ready"]["body"]
                         and "écarté" in decided["ready"]["body"], "the body of the ready pull request says nothing of the decisions")))

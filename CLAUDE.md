@@ -339,8 +339,10 @@ label the caller picks (`<PROVIDER>_API_KEY` is the default account, `<PROVIDER>
 other), never by a person. `check_no_inventory_data.py` is this rule too: it refuses the names of its
 `PERSON_NAMES` in the interface files (`defaults/`, `tasks/`, `templates/`, `vars/`, `handlers/`,
 `files/`, `meta/`, the example playbook and the table rows of the README and of `docs/VARIABLES.md`), and its `PERSON_ALLOWED` holds the
-few exceptions, each with its reason: the copyright line, the namespace the published image lives under
-and the galaxy `author`. Signatures, `NOTICE`, the licence files, `CONTRIBUTING.md`, `.claude/` and the
+few exceptions, each with its reason: the copyright line, the namespace the published image lives under,
+the galaxy `author`, and the two lines the drift run writes for a model a person decided (the `Verified by`
+note above an entry kept, the `drift-ignore` line of a model set aside), which name who decided so that the
+decision stays traceable once its comment is deleted (the maintainer's choice of 2026-12-06). Signatures, `NOTICE`, the licence files, `CONTRIBUTING.md`, `.claude/` and the
 the prose of the README and of `docs/` are out of scope, since a caller neither reads nor writes them. A new maintainer's handle
 is added to `PERSON_NAMES` in the commit that adds them.
 
