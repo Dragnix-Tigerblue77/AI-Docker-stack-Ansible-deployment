@@ -53,13 +53,13 @@ Les cascades ci-dessous sont celles du gabarit rendu avec la clé de tous les fo
 - chez un fournisseur **payant** (Mistral, DeepSeek en direct, Anthropic), aucun niveau : le client décide, c'est « défaut du fournisseur » ;
 - `Auto-Flash-Lite` est classé sur le délai, donc une entrée qu'il tient n'est jamais montée : un modèle qu'il partage avec un autre routeur a une entrée par niveau, nommée `<entrée>-<niveau>`, le nom sans suffixe portant le plus haut ;
 - un niveau n'est fixé que là où l'on sait quelles valeurs le modèle accepte, et `check_compose_template.py` tient chaque niveau à ces valeurs, modèle par modèle : une valeur refusée est une erreur immédiate, et l'entrée ne servirait jamais. LiteLLM ne transmet aucun niveau à NVIDIA ni à Z AI, et à Cloudflare seulement si l'entrée le nomme dans `allowed_openai_params`, ce qu'aucune entrée ne fait puisque ce fournisseur compte des neurones ; aucune page ne donne ces valeurs pour les modèles d'OVHcloud et de Cent AI : ces entrées disent « non fixé », avec la raison ;
-- une entrée dont le niveau est plus lent que l'attente du routeur (90 s avant le premier mot) a une attente à elle : `gemini-4-hydrogen` attend 180 s, plus de deux fois le délai médian de 76 s qu'il avait en `xhigh`, et 240 s une réponse sans flux : il garde ces attentes pendant que son niveau est abaissé à `high`, parce que la version stable de LiteLLM refuse `xhigh` aux modèles `gemini/` (le commentaire de son entrée dans le gabarit dit quand il revient).
+- une entrée dont le niveau est plus lent que l'attente du routeur (90 s avant le premier mot) a une attente à elle : `gemini-4-hydrogen` attend 180 s, plus de deux fois le délai médian de 76 s de son niveau `xhigh`, et 240 s une réponse sans flux.
 
 Ce niveau n'est qu'une valeur par défaut : si un client envoie son propre niveau, c'est le sien qui compte. Claude Code en envoie toujours un, donc `Auto-Claude-Code` n'est pas piloté par ces niveaux ; LibreChat et n8n n'en envoient pas, ils reçoivent le niveau fixé. Les titres de LibreChat, des réponses courtes qu'un modèle qui réfléchit pourrait laisser vides, sont demandés à `Auto-Flash-Lite`.
 
 | Modèle | `Auto-Pro`, `Auto-Code`, `Auto-Claude-Code` | `Auto-Flash` | `Auto-Flash-Lite` |
 | --- | --- | --- | --- |
-| Gemini 4 Hydrogen | `high` : `gemini-4-hydrogen` | `high` : `gemini-4-hydrogen` | `low` : `gemini-4-hydrogen-low` |
+| Gemini 4 Hydrogen | `xhigh` : `gemini-4-hydrogen` | `xhigh` : `gemini-4-hydrogen` | `low` : `gemini-4-hydrogen-low` |
 | Gemini 3.8 Flash | `high` : `gemini-3-8-flash` | `high` : `gemini-3-8-flash` | `low` : `gemini-3-8-flash-low` |
 
 ## Les limites gratuites des fournisseurs
@@ -118,14 +118,14 @@ Dans chaque tableau, le rang 1 est la tête du routeur : son alias l'appelle, et
 
 ### `Auto-Pro`
 
-Tête : `gemini-4-hydrogen`, au niveau `high`. Raisonnement long, le temps n'est pas borné.
+Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Raisonnement long, le temps n'est pas borné.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (38 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 51,0 | 17,2 s | indice AA 51,0, 17,2 s avant le premier mot |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 51,0 | 17,2 s | indice AA 51,0, 17,2 s avant le premier mot |
 | 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 47,0 | 170,7 s | indice AA 47,0, 170,7 s avant le premier mot |
 | 3 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,0 | 27,0 s | indice AA 40,0, 27,0 s avant le premier mot |
 | 4 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 21,2 s | indice AA 31,0, 21,2 s avant le premier mot |
@@ -165,14 +165,14 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. Raisonnement long, le temps n'est
 
 ### `Auto-Flash`
 
-Tête : `gemini-4-hydrogen`, au niveau `high`, comme `Auto-Pro`. L'assistant de tous les jours : le meilleur score, au prix d'une attente plus longue.
+Tête : `gemini-4-hydrogen`, au niveau `xhigh`, comme `Auto-Pro`. L'assistant de tous les jours : le meilleur score, au prix d'une attente plus longue.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (116 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 51,0 | 17,2 s | indice AA 51,0, 17,2 s avant le premier mot |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 51,0 | 17,2 s | indice AA 51,0, 17,2 s avant le premier mot |
 | 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 47,0 | 170,7 s | indice AA 47,0, 170,7 s avant le premier mot |
 | 3 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,0 | 27,0 s | indice AA 40,0, 27,0 s avant le premier mot |
 | 4 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 21,2 s | indice AA 31,0, 21,2 s avant le premier mot |
@@ -370,14 +370,14 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 
 ### `Auto-Code`
 
-Tête : `gemini-4-hydrogen`, au niveau `high`. Classé par position de code (Epoch AI, plus petite = meilleure).
+Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Classé par position de code (Epoch AI, plus petite = meilleure).
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (28 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 51,0 | 11 % | 17,2 s | position de code Epoch 11 %, 17,2 s avant le premier mot |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 51,0 | 11 % | 17,2 s | position de code Epoch 11 %, 17,2 s avant le premier mot |
 | 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 47,0 | 13 % (estimé) | — | position de code estimée 13 % d'après l'indice 47,0 |
 | 3 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 18 % | 21,2 s | position de code Epoch 18 %, 21,2 s avant le premier mot |
 | 4 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,9 (estimé) | 46 % | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
@@ -407,14 +407,14 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. Classé par position de code (Epo
 
 ### `Auto-Claude-Code`
 
-Tête : `gemini-4-hydrogen`, au niveau `high`. La cascade de `Auto-Code` sans les membres qui ne prennent pas les appels d'outils, dans le même ordre. Ses membres, et eux seuls, sont aussi dans le groupe d'accès `Claude-Code`, celui de la clé de l'agent : LiteLLM vérifie la clé avant chaque secours, et cette clé n'atteint ainsi que des modèles qui prennent les appels d'outils.
+Tête : `gemini-4-hydrogen`, au niveau `xhigh`. La cascade de `Auto-Code` sans les membres qui ne prennent pas les appels d'outils, dans le même ordre. Ses membres, et eux seuls, sont aussi dans le groupe d'accès `Claude-Code`, celui de la clé de l'agent : LiteLLM vérifie la clé avant chaque secours, et cette clé n'atteint ainsi que des modèles qui prennent les appels d'outils.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (20 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 51,0 | 11 % | 17,2 s | position de code Epoch 11 %, 17,2 s avant le premier mot |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 51,0 | 11 % | 17,2 s | position de code Epoch 11 %, 17,2 s avant le premier mot |
 | 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 47,0 | 13 % (estimé) | — | position de code estimée 13 % d'après l'indice 47,0 |
 | 3 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 18 % | 21,2 s | position de code Epoch 18 %, 21,2 s avant le premier mot |
 | 4 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,9 (estimé) | 46 % | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
