@@ -122,7 +122,7 @@ reuse lint
 gitleaks dir . --no-banner --redact       # ce que le workflow "Secret scan" lance
 
 # Les deux jobs « role run » : le playbook d'exemple EXÉCUTÉ, pas seulement lu -- il faut Docker,
-# le SDK « docker » que requirements.txt épingle et, pour l'agent Claude Code allumé,
+# le paquet « requests » que requirements.txt épingle et, pour l'agent Claude Code allumé,
 # « .github/role_run/stand_in_gateway.py » qui écoute. Voici celui où l'agent est allumé ; l'autre ajoute
 # « -e @.github/role_run/vars.claude_code_agent_off.yml ».
 ANSIBLE_ROLES_PATH=.github/role_run/roles:~/.ansible/roles ansible-playbook \
@@ -131,7 +131,7 @@ ANSIBLE_ROLES_PATH=.github/role_run/roles:~/.ansible/roles ansible-playbook \
 # Le troisième job « role run » : le démarrage rapide, déployeur Compose intégré, sans rien de substitué. Il récupère
 # toutes les images (plusieurs gigaoctets) et démarre la pile sur la machine ; il écrit dans /opt/Artificial_Intelligence
 # et dans ~/.ansible/Artificial_Intelligence_secrets, qui sont à garder ou à supprimer, selon qu'il s'agit d'un vrai
-# déploiement ou d'un essai. Il faut Docker, Compose version 2 et le SDK « docker » de requirements.txt.
+# déploiement ou d'un essai. Il faut Docker, Compose version 2 et le paquet « requests » de requirements.txt.
 cp .github/role_run/vars.quickstart.yml quickstart.vars.yml    # ignoré par git ; une clé factice y tient lieu de clé
 ansible-playbook quickstart.yml
 ```

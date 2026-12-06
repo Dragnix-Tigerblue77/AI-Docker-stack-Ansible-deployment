@@ -752,6 +752,30 @@
       administrator (a username and an email), or set the switch back to false.
   when: Artificial_Intelligence_LiteLLM_disable_env_credential_login
 
+# After the checks that read variables only, before the first task that changes the managed node: the LibreChat
+# tasks at the end reach the Docker Engine through "community.docker", whose modules need the "requests" Python
+# package on THAT machine: left to them, a node without it would fail only once the whole stack is deployed. The
+# role does not install it: provisioning the node is the caller's or its deployer's business, not this role's.
+- name: "Check the managed node reaches its Docker Engine"
+  block:
+    - name: "Reach the Docker Engine the way the LibreChat tasks do"
+      community.docker.docker_host_info: {}
+  rescue:
+    - name: "Say what the managed node is missing"
+      ansible.builtin.fail:
+        msg: >-
+          "{{ inventory_hostname }}", the managed node, has no "requests" Python package for the interpreter Ansible
+          runs its modules with there. The "community.docker" modules this role creates the LibreChat accounts with
+          reach the Docker Engine through it, not through the "docker" command or the "docker" SDK. Install it on
+          that machine, not on the one that runs Ansible: the "python3-requests" package on Debian and Ubuntu, or
+          "pip install requests" into the interpreter "ansible_python_interpreter" names. The module said:
+          {{ ansible_failed_result.msg }}
+      when: "'(requests)' in (ansible_failed_result.msg | default(''))"
+
+    - name: "Pass on why the Docker Engine could not be reached"
+      ansible.builtin.fail:
+        msg: "{{ ansible_failed_result.msg | default('community.docker.docker_host_info failed with no message') }}"
+
 # The stack is rendered from THIS role's "templates/", and deployed by a role this repository does
 # not contain. The four variables below are the contract: they carry the deployment role's names,
 # unprefixed, because they are that role's and not this one's.
@@ -1218,10 +1242,9 @@
 # wrong node's Docker daemon. Left for whoever brings the multi-node Swarm target, per "Utiliser son propre déployeur"
 # in docs/VARIABLES.md.
 #
-# ! Needs "community.docker" (see "requirements.yml") AND the "docker" Python SDK installed on the
-# MANAGED NODE: both modules talk to the Docker Engine API through it, not through the "docker" CLI.
-# Stated in the README rather than asserted here, because there is nothing to assert against
-# -- a missing SDK fails inside the module itself, with its own clear error.
+# ! Needs "community.docker" (see "requirements.yml") AND the "requests" Python package on the MANAGED
+# NODE: both modules talk to the Docker Engine API through it, not through the "docker" CLI. Checked
+# before the role changes anything on the node, by "Check the managed node reaches its Docker Engine".
 - name: "Find the running librechat container"
   community.docker.docker_host_info:
     containers: true

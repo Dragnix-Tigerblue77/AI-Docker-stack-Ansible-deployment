@@ -94,7 +94,7 @@ The quickstart is the same role as the one below, called with defaults. What fol
 <summary>Prerequisites</summary>
 
 - The `community.docker` collection, at the version [`requirements.yml`](requirements.yml) names.
-- **On the managed node** (not on the machine that runs Ansible, if they differ): Docker Compose v2 for the built-in deployer, and the `docker` Python package (`pip install docker`), which the modules that create the LibreChat account use to reach the Docker Engine, never through the `docker` command.
+- **On the managed node** (not on the machine that runs Ansible, if they differ): Docker Compose v2 for the built-in deployer, and the `requests` Python package for the interpreter Ansible runs its modules with there (`python3-requests` on Debian and Ubuntu, or `pip install requests`): the modules that create the LibreChat account reach the Docker Engine through it, never through the `docker` command, and do not need the `docker` SDK. The role checks it before it changes anything on that machine, and stops with a message naming the package and the machine. It does not install it, because provisioning the machine is the caller's or its deployer's business: this role renders and deploys a stack.
 - Nothing is declared in `meta/`: the deployment role is a parameter, so that it need not be.
 
 </details>

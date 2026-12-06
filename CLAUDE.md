@@ -918,7 +918,7 @@ python3 .github/scripts/check_auto_merge_gate.py --selftest   # needs node on th
 python3 .github/scripts/check_auto_merge_gate.py
 gitleaks dir . --no-banner --redact
 
-# The "role run" jobs: the example playbook RUN, not read -- needs Docker, the "docker" SDK that
+# The "role run" jobs: the example playbook RUN, not read -- needs Docker, the "requests" package that
 # requirements.txt pins, and ".github/role_run/stand_in_gateway.py" listening (agent on). This is the agent-on job; agent-off adds
 # "-e @.github/role_run/vars.claude_code_agent_off.yml"
 ANSIBLE_ROLES_PATH=.github/role_run/roles:~/.ansible/roles ansible-playbook \
@@ -997,8 +997,8 @@ merges them, but only a deletion diff that adds no line to `templates/LiteLLM_co
 takes nothing out of `docs/ROUTING.md` and the router contracts but the rows of the entries it deletes,
 and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
-diff that only puts lines into the template, at most five active whole entries, the commented-out ones not counted, each copied from an entry of the same
-provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
+diff that only puts lines into the template, whole entries with no cap on their number (the maintainer's choice of
+2026-12-06), each copied from an entry of the same provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
 `docs/ROUTING.md` and of the compose check, and leaves nothing for a person to read, each beside
 the catalogue and the figures file rewritten by any lines (the workflow's header lists the conditions),
 `sign-off` among the checks. The pull request of the additions to verify is a draft and stays a person's. Those pull requests are opened with a GitHub App's
@@ -1060,8 +1060,10 @@ the role.
    `ansible.builtin.include_role` until then; LibreChat's admin account (#76) needs
    `community.docker.docker_host_info` and `docker_container_exec` to reach the running container,
    and those are what brought the file, the `ansible-galaxy collection install` step in CI and in
-   the session-start hook, and the `docker` Python SDK requirement on the managed node (stated in
-   the role's own README, since it is that machine's requirement, not this repository's).
+   the session-start hook, and the `requests` Python package requirement on the managed node, which
+   the collection's own client reaches the Docker Engine with, not the `docker` SDK (stated in the
+   role's own README and checked before the role changes the node, since it is that machine's
+   requirement, not this repository's).
 8. **The repository root doubles as the role, and `playbook.Artificial_Intelligence.example.yaml` is the one place that
    costs something.** Ansible's own role search never treats "the directory this playbook happens to
    sit in" as a candidate -- only `<playbook_dir>/roles/` and a short list of well-known locations,
@@ -1156,7 +1158,7 @@ the role.
    as they do for every pull request, and it blanks the cells they write in a new row), is main with lines put in and
    none changed or moved, and none removed but the block of an
    entry the run itself wrote as uncallable, when the head writes the active entry of the same name and model in
-   its place (a re-activation, counted as an active entry, whose line counts GitHub's must bear out); at most five active entries, each a
+   its place (a re-activation, whose line counts GitHub's must bear out); entries with no cap on their number, each a
    block the builder writes line for line, copied from the entry it follows (its prefix, `api_base`, key or
    credential, headers and data group are that entry's, so no new provider, address or credential can come in,
    and its type group is the one its mode gives), an active one under the free-tier comment and a
