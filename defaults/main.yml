@@ -811,10 +811,12 @@ Artificial_Intelligence_Open_WebUI_gateway_key_models:
 
 # The embedding model of its documents, an entry of "LiteLLM_config.yaml.j2" called by its own name, since the
 # vectors of two models cannot be compared: a fallback would change the space of a collection already filled.
-# "gemini-embedding-001-gemini" because it is free with no end date announced before 2028, and Gemini is in the
+# "gemini-embedding-2" because, of the "Private-Data" embedding entries whose free quota takes the requests of a
+# document, it scores highest on MTEB Multilingual by its vendor's figure (read 2026-12-06): only OVHcloud's keyless
+# "qwen3-embedding-8b-ovh" scores higher, and it answers two requests a minute. It is free, and Gemini is in the
 # "Private-Data" group, which the documents people upload call for. Needs the Gemini key, which the role checks
 # while this is the default. Changing it later means indexing every document again.
-Artificial_Intelligence_Open_WebUI_embedding_model: "gemini-embedding-001-gemini"
+Artificial_Intelligence_Open_WebUI_embedding_model: "gemini-embedding-2"
 
 # The rerank entry of "LiteLLM_config.yaml.j2" that orders the pieces of a document a search found, through the
 # gateway's "/v1/rerank"; giving one also turns hybrid search on, the only search Open WebUI reranks. Called by its own

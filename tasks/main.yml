@@ -530,7 +530,7 @@
       - Artificial_Intelligence_LiteLLM_Gemini_API_key | length > 0
     quiet: true
     fail_msg: >-
-      Open WebUI embeds its documents with "gemini-embedding-001-gemini", transcribes with "gemini-3-5-transcribe" and
+      Open WebUI embeds its documents with "gemini-embedding-2", transcribes with "gemini-3-5-transcribe" and
       reads aloud through "Auto-TTS", which the gateway serves only with "Artificial_Intelligence_LiteLLM_Gemini_API_key".
       Give it, or point "Artificial_Intelligence_Open_WebUI_embedding_model" at an embedding entry of a key you give
       and set "Artificial_Intelligence_Open_WebUI_transcription_model" and "Artificial_Intelligence_Open_WebUI_speech_model"
@@ -538,7 +538,7 @@
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
     - >-
-      Artificial_Intelligence_Open_WebUI_embedding_model == "gemini-embedding-001-gemini"
+      Artificial_Intelligence_Open_WebUI_embedding_model == "gemini-embedding-2"
       or Artificial_Intelligence_Open_WebUI_transcription_model == "gemini-3-5-transcribe"
       or Artificial_Intelligence_Open_WebUI_speech_model == "Auto-TTS"
 

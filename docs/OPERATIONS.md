@@ -80,7 +80,7 @@ redémarre dessus sans le voir.
 Ce qui passe d'une ancienne instance à celle du stack : sa base (comptes, conversations, fichiers, bases de
 connaissances, réglages), et les fichiers envoyés, sous `uploads/` de son répertoire de données. Ce qui ne passe
 **pas** : ses vecteurs. Faits par l'embedding local d'Open WebUI, rangés par défaut dans son répertoire de données, ils
-n'ont ni la dimension ni l'espace de `gemini-embedding-001-gemini`, et Qdrant part vide : chaque fichier est
+n'ont ni la dimension ni l'espace de `gemini-embedding-2`, et Qdrant part vide : chaque fichier est
 **réindexé** à la fin, ce qui refait son extraction (par Docling s'il est déployé) et ses vecteurs.
 
 > [!IMPORTANT]

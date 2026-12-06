@@ -150,7 +150,7 @@ remet à sa liste à chaque passage (`tasks/gateway_virtual_key.yml`, partagé p
 
 | Réglage | Défaut | Ce qu'il fait |
 | --- | --- | --- |
-| `Artificial_Intelligence_Open_WebUI_embedding_model` | `gemini-embedding-001-gemini` | Gratuit, sans fin annoncée avant 2028, chez Gemini, qui est `Private-Data`. Appelé par son nom seul, comme toute entrée d'embedding : deux modèles ne donnent pas des vecteurs comparables. Le rôle exige la clé Gemini tant que c'est le défaut. En changer impose de réindexer chaque document. |
+| `Artificial_Intelligence_Open_WebUI_embedding_model` | `gemini-embedding-2` | Gratuit, chez Gemini, qui est `Private-Data`, et le mieux noté au MTEB multilingue des embeddings `Private-Data` dont le quota encaisse une ingestion : 69,9 d'après Google (lu le 2026-12-06). Seul `qwen3-embedding-8b-ovh` le dépasse (70,58 d'après Qwen), et OVHcloud sans clé n'en sert que deux requêtes par minute. Appelé par son nom seul, comme toute entrée d'embedding : deux modèles ne donnent pas des vecteurs comparables. Le rôle exige la clé Gemini tant que c'est le défaut. En changer impose de réindexer chaque document. |
 | `Artificial_Intelligence_Open_WebUI_reranking_model` | `bge-reranker-v2-m3-axforge` | Appelé par son nom, en `Private-Data` : ce sont des morceaux de documents, et `Auto-Rerank` mêle les deux groupes. Allume aussi la recherche hybride, la seule qu'Open WebUI réordonne. Le rôle exige la clé AxForge tant que c'est le défaut ; `false` ne réordonne rien. Le check tient un défaut à une entrée `rerank` en `Private-Data`. |
 
 Open WebUI envoie les morceaux de document par lots de 32 (`RAG_EMBEDDING_BATCH_SIZE`) plutôt qu'un par requête : un
