@@ -140,14 +140,8 @@ DRIFT_FILE = "templates/LiteLLM_config.yaml.j2"
 # head commit, the pull request number, the comparison, the merge method -- and a call that asks for
 # anything else throws an "unexpected" error: a step that reads the wrong commit or merges the wrong
 # pull request would otherwise be answered with the right data and look fine.
-# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
-# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
-# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
-# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
-# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
-# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const run = new AsyncFunction('github', 'context', 'core', 'process', input.script);
 
