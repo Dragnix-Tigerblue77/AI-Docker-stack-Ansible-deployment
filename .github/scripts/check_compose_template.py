@@ -2298,6 +2298,10 @@ LITELLM_WINDOW_UNPUBLISHED = {
                             "(read 2026-11-24)",
     "gemma-3-4b-nvidia": "same as glm-5-3-flash-nvidia",
     "gemma-3-12b-nvidia": "same as glm-5-3-flash-nvidia",
+    "pplx-decider-v1-3-nvidia": "the catalogue of NVIDIA, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "gemma-4-26b-a4b-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "nemotron-3-5-lightning-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "phi-4-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
 }
 
 

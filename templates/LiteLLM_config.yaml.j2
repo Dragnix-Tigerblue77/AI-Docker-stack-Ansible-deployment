@@ -3126,6 +3126,16 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
+  # Proposed by the drift run on 2026-12-06: its free tier on NVIDIA is not verified yet.
+  - model_name: pplx-decider-v1-3-nvidia
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: nvidia_nim/perplexity-ai/pplx-decider-v1.3
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
+      litellm_credential_name: "nvidia-nim"
+
   # The embedding models of the catalogue, for the reason given at "gemini-embedding-2" above: in no cascade and behind
   # no alias. LiteLLM's "nvidia_nim/" provider takes the "input_type" these retrieval models ask for ("query" or
   # "passage") from the caller, who must also create the collection from the length of a first answer, no size being
@@ -3315,6 +3325,36 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/mimo-v2.6-flash
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Proposed by the drift run on 2026-12-06: its free tier on AxForge is not verified yet.
+  - model_name: gemma-4-26b-a4b-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/gemma-4-26b-a4b
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Proposed by the drift run on 2026-12-06: its free tier on AxForge is not verified yet.
+  - model_name: nemotron-3-5-lightning-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/nemotron-3.5-lightning
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
+  # Proposed by the drift run on 2026-12-06: its free tier on AxForge is not verified yet.
+  - model_name: phi-4-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/phi-4
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
@@ -7953,11 +7993,17 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
-        - llama-4-maverick-vercel
         - gpt-4-1-nano-vercel
+        - llama-4-maverick-vercel
         - qwen3-next-80b-a3b-instruct-vercel
         - nova-micro-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - qwen3-coder-next-vercel
+        - nova-lite-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -7967,36 +8013,30 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
-        - nova-lite-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - gpt-4o-fast-vercel
-        - gpt-4o-vercel
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
+        - gpt-4o-fast-vercel
+        - gpt-4o-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
         - nova-pro-vercel
         - mistral-large-3-vercel
         - ling-3-0-flash-vercel
         - command-a-vercel
         - gpt-5-1-codex-vercel
-        - deepseek-r1-vercel
         - gpt-5-1-codex-mini-vercel
-        - step-3-7-flash-vercel
-        - glm-4-5-air-vercel
-        - minimax-m2-5-vercel
+        - deepseek-r1-vercel
         - minimax-m2-7-vercel
+        - step-3-7-flash-vercel
+        - minimax-m2-5-vercel
+        - glm-4-5-air-vercel
         - hy3-vercel
 {% endif %}
 {% if has.Gemini %}
@@ -8063,6 +8103,14 @@ router_settings:
 {% endif %}
         - particle-1-kilo
         - flint-v1-1-kilo
+{% if has.NVIDIA %}
+        - pplx-decider-v1-3-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - gemma-4-26b-a4b-axforge
+        - nemotron-3-5-lightning-axforge
+        - phi-4-axforge
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
