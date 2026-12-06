@@ -266,6 +266,21 @@
       the agent's auto mode asks whether an action may run.
   when: Artificial_Intelligence_Claude_code_enabled
 
+# A string such as "false" is true to the template's tests, and would deploy a service nobody asked for. Before the
+# checks of each service, which a string would otherwise run or skip by the same mistake.
+- name: "Check the switches of LibreChat, Open WebUI, SearXNG and Docling are booleans"
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.vars', item) is boolean
+    quiet: true
+    fail_msg: >-
+      "{{ item }}" must be true or false, not a string: the compose template reads a string as true.
+  loop:
+    - Artificial_Intelligence_LibreChat_enabled
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_SearXNG_enabled
+    - Artificial_Intelligence_Docling_enabled
+
 # What a LibreChat account's gateway key may call: a list of non-empty strings, the key's "models" as LiteLLM
 # takes them. The same traps as the agent's list above.
 - name: "Check the LibreChat gateway key's models are a list of non-empty strings"
@@ -283,6 +298,7 @@
       "Artificial_Intelligence_LibreChat_gateway_key_models" must be a non-empty list of non-empty strings, the
       access groups and routers the gateway key of a LibreChat account may call. A key made with no list could
       call every model of the gateway, which is the opposite of what the list is for.
+  when: Artificial_Intelligence_LibreChat_enabled
 
 # What LibreChat's speech key may call, with the same traps as the list above. Its value is checked like the other
 # keys the role registers: LiteLLM refuses a custom key that does not start with "sk-" or is shorter than 16 characters.
@@ -315,6 +331,7 @@
       with "sk-", hold at least 16 characters and no ";", and differ from the master key, which is never handed to a
       consumer, and from the keys of the agent and of Open WebUI, which carry other lists: two services holding one
       value would have the role bring that one key to each list in turn.
+  when: Artificial_Intelligence_LibreChat_enabled
 
 # Not any string: the role hands this exact value to LiteLLM as a custom key, which LiteLLM refuses
 # unless it starts with "sk-" and holds at least 16 characters (read in its source, "key_management_
@@ -399,6 +416,7 @@
       key to check here any more (#103): "librechat.yaml" reads "apiKey: \"user_provided\"", so each
       LibreChat account supplies its own the first time it uses the gateway endpoint, rather than the
       role pre-provisioning one shared key.
+  when: Artificial_Intelligence_LibreChat_enabled
 
 - name: "Check the LibreChat accounts are provided"
   ansible.builtin.assert:
@@ -411,6 +429,7 @@
       mapping per account with "email", "name", "username" and "password", and "admin: true" on those
       granted the ADMIN role -- see the "Deploy the LibreChat accounts" tasks below for why that is
       not left to LibreChat's own "first user is admin" behaviour.
+  when: Artificial_Intelligence_LibreChat_enabled
 
 - name: "Check each LibreChat account is well formed"
   ansible.builtin.assert:
@@ -438,19 +457,7 @@
   loop: "{{ Artificial_Intelligence_LibreChat_users }}"
   loop_control:
     label: "{{ item.username | default('?') if item is mapping else '?' }}"
-
-# A string such as "false" is true to the template's tests, and would deploy a service nobody asked for.
-- name: "Check the switches of Open WebUI, SearXNG and Docling are booleans"
-  ansible.builtin.assert:
-    that:
-      - lookup('ansible.builtin.vars', item) is boolean
-    quiet: true
-    fail_msg: >-
-      "{{ item }}" must be true or false, not a string: the compose template reads a string as true.
-  loop:
-    - Artificial_Intelligence_Open_WebUI_enabled
-    - Artificial_Intelligence_SearXNG_enabled
-    - Artificial_Intelligence_Docling_enabled
+  when: Artificial_Intelligence_LibreChat_enabled
 
 - name: "Check the Open WebUI parameters are provided"
   ansible.builtin.assert:
@@ -752,21 +759,23 @@
       administrator (a username and an email), or set the switch back to false.
   when: Artificial_Intelligence_LiteLLM_disable_env_credential_login
 
-# After the checks that read variables only, before the first task that changes the managed node: the LibreChat
-# tasks at the end reach the Docker Engine through "community.docker", whose modules need the "requests" Python
-# package on THAT machine: left to them, a node without it would fail only once the whole stack is deployed. The
-# role does not install it: provisioning the node is the caller's or its deployer's business, not this role's.
+# After the checks that read variables only, before the first task that changes the managed node: the tasks that
+# create LibreChat's accounts and Open WebUI's database reach the Docker Engine through "community.docker", whose
+# modules need the "requests" Python package on THAT machine: left to them, a node without it would fail only once the
+# whole stack is deployed. The role does not install it: provisioning the node is the caller's or its deployer's
+# business, not this role's. Without either service, no task of the role reaches the Engine, and nothing is asked.
 - name: "Check the managed node reaches its Docker Engine"
+  when: Artificial_Intelligence_LibreChat_enabled or Artificial_Intelligence_Open_WebUI_enabled
   block:
-    - name: "Reach the Docker Engine the way the LibreChat tasks do"
+    - name: "Reach the Docker Engine the way the LibreChat and Open WebUI tasks do"
       community.docker.docker_host_info: {}
   rescue:
     - name: "Say what the managed node is missing"
       ansible.builtin.fail:
         msg: >-
           "{{ inventory_hostname }}", the managed node, has no "requests" Python package for the interpreter Ansible
-          runs its modules with there. The "community.docker" modules this role creates the LibreChat accounts with
-          reach the Docker Engine through it, not through the "docker" command or the "docker" SDK. Install it on
+          runs its modules with there. The "community.docker" modules this role creates the LibreChat accounts and
+          Open WebUI's database with reach the Docker Engine through it, not through the "docker" command or the "docker" SDK. Install it on
           that machine, not on the one that runs Ansible: the "python3-requests" package on Debian and Ubuntu, or
           "pip install requests" into the interpreter "ansible_python_interpreter" names. The module said:
           {{ ansible_failed_result.msg }}
@@ -825,6 +834,7 @@
     mode: "0644"
   # Same reason as the LiteLLM configuration above (#161).
   register: Artificial_Intelligence_LibreChat_config_deployment
+  when: Artificial_Intelligence_LibreChat_enabled
 
 # The relay's nginx configuration: copied as it is, since nothing in it varies. Its "checksum" is what
 # gets a changed file applied, as for the two configurations above.
@@ -935,13 +945,12 @@
     - Artificial_Intelligence_PostgreSQL_container_lookup.containers | default([]) | length > 0
 
 # The one wait for the gateway, before the tasks that call its admin API: the creation of the
-# internal users and the administrators, and the registration of the virtual keys, LibreChat's speech key among them,
-# which every deployment registers. "/health/readiness" tests the
+# internal users and the administrators, and the registration of the virtual keys. "/health/readiness" tests the
 # database connection and calls no model. About 45 s were measured between the container's recreation and
-# the first answer of the admin API on a first start (161 Prisma migrations, LiteLLM 1.100.0, 4 workers),
+# the first answer of the admin API on a first start (161 Prisma migrations, 4 workers),
 # so three minutes leave four times that. A deployer that waits for convergence (above) has normally got
-# the gateway running already; this covers one that cannot. Skipped in "--check" only, since that key is registered
-# on every other run.
+# the gateway running already; this covers one that cannot. Skipped in "--check" only: a deployment that calls none of
+# those still ends on a gateway that answers, which is what every client of the stack needs.
 - name: "Wait for the LiteLLM gateway to answer"
   ansible.builtin.uri:
     url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/health/readiness"
@@ -1212,7 +1221,9 @@
     Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_LibreChat_voice_key }}"
     Artificial_Intelligence_gateway_key_alias: "librechat_voice"
     Artificial_Intelligence_gateway_key_models: "{{ Artificial_Intelligence_LibreChat_voice_key_models | unique | list }}"
-  when: not ansible_check_mode
+  when:
+    - Artificial_Intelligence_LibreChat_enabled
+    - not ansible_check_mode
 
 # The LibreChat accounts (#76), created BY THE ROLE once the stack it belongs to is actually
 # running -- everything below needs a live "librechat" container, which is why it comes after the
@@ -1253,6 +1264,7 @@
         - "artificial_intelligence.stack={{ Artificial_Intelligence_Docker_stack_name }}"
         - "artificial_intelligence.service=librechat"
   register: Artificial_Intelligence_LibreChat_container_lookup
+  when: Artificial_Intelligence_LibreChat_enabled
 
 # A "block" and a "when" at its level, not "meta: end_play": this role can be included alongside
 # others in a play it does not own, and ending the WHOLE PLAY over a container this role could not
@@ -1260,7 +1272,9 @@
 # reach this role otherwise keeps hands off. Skipping only guards what actually depends on the
 # container.
 - name: "Deploy the LibreChat accounts"
-  when: Artificial_Intelligence_LibreChat_container_lookup.containers | length > 0
+  when:
+    - Artificial_Intelligence_LibreChat_enabled
+    - Artificial_Intelligence_LibreChat_container_lookup.containers | length > 0
   block:
     # Every argument on the command line, none of them at an interactive prompt: LibreChat's own
     # "create-user" CLI opens a NEW "readline" interface per question and closes it right after,

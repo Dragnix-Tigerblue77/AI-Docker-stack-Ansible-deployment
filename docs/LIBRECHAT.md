@@ -18,6 +18,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ## Ce que le rôle déploie
 
+> [!NOTE]
+> **LibreChat est déployé par défaut, et `Artificial_Intelligence_LibreChat_enabled: false` le retire avec sa base**,
+> pour un appelant qui sert ses personnes par [Open WebUI](OPEN_WEBUI.md) seul. Rien de ce qui suit n'est alors rendu
+> ni demandé. Ce que retirer laisse en place est dans [les variables](VARIABLES.md#variables-du-rôle).
+
 **`librechat.yaml` (`files/librechat/`) est copié, pas rendu.** Rien n'y a besoin de Jinja, et il ne
 porte aucun secret : son `apiKey` vaut `"user_provided"`, chaque compte LibreChat
 saisissant lui-même sa propre clé de la passerelle, par l'**engrenage à côté du nom de l'endpoint** (ou, pour un compte qui porte `gateway_key: true`, une clé que le rôle fait et range lui-même, voir [la passerelle](GATEWAY.md#un-compte-par-personne-pas-une-paire-figée)) (tant qu'aucune clé n'est saisie, LibreChat répond « Aucune clé trouvée » et ne montre que la liste `default` du fichier ; avec une clé il liste les modèles de la passerelle) -- Ansible n'a rien à y interpoler. Repris du POC
