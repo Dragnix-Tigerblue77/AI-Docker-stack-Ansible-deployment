@@ -382,11 +382,11 @@ routers:
 #   last: true       the member closes the cascade, behind the last resort tier, in the order the items list them.
 # A placed member is left out of the ranking: its figures are not read, so a placement is how a member no source ranks
 # gets its place (a virtual route, a model of a router with no leaderboard), and how the maintainer puts any member where
-# he wants it. A router with no contract above (decision, extraction, reranking) is placed by
-# placements alone, and every member of it has one. A placement that cannot hold (a rank another placement takes, an
-# "after" that a rank separates, an entry that is not in the cascade, a cycle) is a refusal that names it, and the
-# script never moves a placement to make room. A member that no figure places and that has no placement goes to the
-# tail of the free members, in the order the template has it, and moves by itself the day it has a figure.
+# he wants it. A router with no contract above (decision, extraction, reranking) is placed by placements. A placement
+# that cannot hold (a rank another placement takes, an "after" that a rank separates, an entry that is not in the
+# cascade, a cycle) is a refusal that names it, and the script never moves a placement to make room. A member that no
+# figure places and that has no placement, on any router, goes to the tail of the free members, in the order the template
+# has it, and moves by itself the day it has a figure.
 #
 # Virtual routes (OmniRoute's, Kilo's and OpenRouter's automatic ones) close the cascades they are in through the
 # "last_resort" of their router and not through a placement: one fixed rule, "always last", for what has no record.
@@ -510,6 +510,9 @@ speech:
   flux-kontext-pro-edit-vercel: {id: "FLUX.1 Kontext [pro]", kind: image_edit, lmarena: "FLUX.1 Kontext [pro]"}
   flux-kontext-max-edit-vercel: {id: "FLUX.1 Kontext [max]", kind: image_edit, lmarena: "FLUX.1 Kontext [max]"}
   grok-imagine-image-edit-vercel: {id: "grok-imagine-image", kind: image_edit, lmarena: "Grok Imagine Image"}
+  gemini-3-5-transcribe: {id: "Gemini 3.5 Transcribe", kind: stt}
+  gemini-3-8-flash-lite-tts: {id: "gemini-3-8-flash-lite-tts", kind: tts}
+  gemini-3-8-flash-tts: {id: "gemini-3-8-flash-tts", kind: tts}
 
 placements:
   pro:
@@ -604,10 +607,9 @@ placements:
 # the highest level the model could be called at by default.
 models:
   gemini-4-hydrogen:
-    lmarena: "Gemini 4 Hydrogen (High)"
     slug: gemini-4-hydrogen
-    level: high
-    level_source: "static reasoning_effort high in the template, a stopgap below the highest level ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives the model, because the gateway's LiteLLM refuses xhigh on a gemini/ model; LiteLLM sends it to Google as the thinking level (its source, read 2026-11-24)"
+    level: xhigh
+    level_source: "static reasoning_effort xhigh in the template, the highest level ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives the model, which LiteLLM sends to Google as the thinking level (its source, read 2026-11-24)"
     eci: "Gemini 4 Hydrogen"
     note: "Artificial Analysis's record of the Xhigh level carries the bare slug of the model"
     tools: {support: "yes", source: "ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen, read 2026-11-21: function calling supported"}
@@ -848,19 +850,6 @@ models:
     note: "Artificial Analysis publishes one record, named LFM3-1.7B"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
-  beam-kilo:
-    slug: reflection-beam
-    level: unknown
-    level_source: "unknown: the Kilo gateway catalogue, read 2026-11-22, says nothing of a reasoning default for reflection/beam-free"
-    eci: "Beam 1.0"
-    note: "Artificial Analysis publishes one record, named Beam 1.0, matched by its name"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch:
-      ale_bench_external: [beam-1.0_max]
-  flint-kilo:
-    no_record: "Artificial Analysis lists no Flint on 2026-11-21"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch: unknown
   glyph-cluster-kilo:
     no_record: "Artificial Analysis lists no Glyph Cluster on 2026-11-21"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
@@ -874,6 +863,7 @@ models:
     epoch:
       ale_bench_external: [deepseek-v4.1-flash-1017_max, deepseek-v4.1-flash_max]
   qwen3-5-397b-ovh:
+    eci: "Qwen3.5 397B-A17B"
     lmarena: "Qwen3.5-397B-A17B"
     no_record: "No Artificial Analysis record was matched to Qwen3.5-397B-A17B on 2026-11-22"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
@@ -905,6 +895,7 @@ models:
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   qwen3-6-35b-ovh:
+    eci: "Qwen 3.6 35B-A3B"
     no_record: "No Artificial Analysis record was matched to qwen3.6-35b-a3b on 2026-11-22"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
@@ -946,6 +937,7 @@ models:
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   qwen3-5-9b-ovh:
+    eci: "Qwen3.5-9B"
     no_record: "No Artificial Analysis record was matched to Qwen3.5-9B on 2026-11-22"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
@@ -1232,10 +1224,6 @@ models:
   omniroute-free-fast:
     no_record: "A local keyless router that picks a model per request: no Artificial Analysis record describes it"
     tools: {support: "unknown", source: "no capability declared: a local router"}
-  flint-free:
-    no_record: "No Artificial Analysis record was matched to Flint on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-24"}
-    epoch: unknown
   omniroute-cfp-gpt-oss-120b:
     slug: gpt-oss-120b
     level: medium
@@ -1971,6 +1959,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   muse-ember-vercel:
+    eci: "Muse Ember"
     slug: muse-ember
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts minimal, low, medium, high, xhigh and max and gives no default"
@@ -2197,10 +2186,6 @@ models:
     no_record: "No Artificial Analysis record was matched to quiverai/arrow-2-telos on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
-  flint-v1-0-vercel:
-    no_record: "No Artificial Analysis record was matched to recursive/flint-v1.0 on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
   scaledown-summarize-1-vercel:
     no_record: "No Artificial Analysis record was matched to scaledown/scaledown-summarize-1 on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "no", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: supported_parameters lists no tools"}
@@ -2309,6 +2294,9 @@ models:
       cursorbench_external: [claude-haiku-5-5_high, claude-haiku-5-5_low, claude-haiku-5-5_max, claude-haiku-5-5_medium, claude-haiku-5-5_xhigh]
       ale_bench_external: [claude-haiku-5-5_high]
   inkling-2-mini-vercel:
-    no_record: "Linked by the daily relinking on 2026-12-02: no Artificial Analysis record is matched yet"
+    eci: "Inkling 2 Mini"
+    slug: "inkling-2-mini"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     lmarena: "Inkling 2 Mini"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}

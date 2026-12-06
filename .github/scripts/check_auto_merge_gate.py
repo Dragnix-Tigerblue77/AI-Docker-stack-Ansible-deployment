@@ -140,14 +140,8 @@ DRIFT_FILE = "templates/LiteLLM_config.yaml.j2"
 # head commit, the pull request number, the comparison, the merge method -- and a call that asks for
 # anything else throws an "unexpected" error: a step that reads the wrong commit or merges the wrong
 # pull request would otherwise be answered with the right data and look fine.
-# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
-# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
-# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
-# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
-# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
-# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const run = new AsyncFunction('github', 'context', 'core', 'process', input.script);
 
@@ -470,7 +464,7 @@ ROUTING_BASE = ["# Routage", "", "### `Auto-Flash-Lite`", "",
                 "", "Une ligne de prose.", ""]
 
 
-def routing_row(rank, name, label="Gemini", **cells):
+def routing_row(rank, name, label="![Google Gemini][badge-Gemini]", **cells):
     values = dict(ROW_CELLS, **cells)
     return "| %s | `%s` | %s | %s | %s | %s | %s | %s | à compléter |" % (
         rank, name, label, values["Facturation"], values["Niveau"], values["Indice"], values["Délai"], values["Raison"])
@@ -1606,10 +1600,53 @@ def scenarios():
     add("additions: a slot at the tail of a cascade that a condition closes", "merged", addition(last))
     inside = with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Other", "        - g1")
     add("additions: a bare slot at the tail of a cascade that no condition wraps", "merged", addition(inside))
+    # A router that exists on the key of another of its providers has a row of the head table that names the first member of each
+    # provider: an addition of a member of a provider the row has no term for writes that term, before the row's "false", and the
+    # gate reads that row whole, so that nothing but the term the builder writes passes.
+    head_table = ["{% set has = {", "  'Gemini': 1,", "  'OpenRouter': 2,", "  'Groq': 3", "} %}", "{% set head = {",
+                  "  'flash-lite': 'g0' if has.Gemini else false,", "  'rerank': 'g0' if has.Gemini else false", "} %}"]
+    h_base = head_table + a_base
+    h_entry = with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry)))
+    h_slot = with_slots(head_table + h_entry, "Auto-Rerank", *wrapped_slot("g1", "has.OpenRouter"))
+    def headed(row, template=h_slot, flash_lite="  'flash-lite': 'g0' if has.Gemini else false,"):
+        return [row if line == "  'rerank': 'g0' if has.Gemini else false" else flash_lite if line == "  'flash-lite': 'g0' if has.Gemini else false," else line
+                for line in template]
+    extension = "  'rerank': 'g0' if has.Gemini else 'g1' if has.OpenRouter else false"
+    add("additions: a member of a provider the row of its router has no term for, with the term written before the row's false", "merged",
+        addition(headed(extension), base=h_base))
+    add("additions: the same member, the row left as the base has it", "merged", addition(h_slot, base=h_base))
+    wrong_row = lambda name, row, needle, **more: add("additions: " + name, "not merged", addition(headed(row, **more), base=h_base), needle=needle)
+    wrong_row("a term for a slot under another provider's key", "  'rerank': 'g0' if has.Gemini else 'g1' if has.Groq else false",
+              "not the first new slot of its cascade under exactly the condition")
+    wrong_row("a term that names an entry that is no new slot", "  'rerank': 'g0' if has.Gemini else 'k0' if has.OpenRouter else false",
+              "not the first new slot of its cascade under exactly the condition")
+    wrong_row("a term the base had, changed", "  'rerank': 'k0' if has.Gemini else 'g1' if has.OpenRouter else false",
+              "is not the base's, ending in \"false\"")
+    wrong_row("a row that ends in a model", "  'rerank': 'g0' if has.Gemini else 'g1' if has.OpenRouter else 'k0'",
+              "is not the base's, ending in \"false\"")
+    wrong_row("a new term written before the term the base had", "  'rerank': 'g1' if has.OpenRouter else 'g0' if has.Gemini else false",
+              "is not the base's, ending in \"false\"")
+    wrong_row("a term for a provider the template does not declare", "  'rerank': 'g0' if has.Gemini else 'g1' if has.Zzz else false",
+              "which the template does not declare")
+    wrong_row("a second row that gains the term of another router's slot", "  'rerank': 'g0' if has.Gemini else 'g1' if has.OpenRouter else false",
+              "not the first new slot of its cascade under exactly the condition",
+              flash_lite="  'flash-lite': 'g0' if has.Gemini else 'g1' if has.OpenRouter else false,")
+    ok_entry2 = a_entry("g2", "gemini/g2", credential="gemini")
+    h_two = with_slots(head_table + with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry) + a_block(FREE_NOTE, ok_entry2))), "Auto-Rerank",
+                       "{% if has.OpenRouter %}", "        - g1", "        - g2", "{% endif %}")
+    add("additions: two members of one provider, the row gaining the term of the first", "merged", addition(headed(extension, h_two), base=h_base))
+    add("additions: two members of one provider, the row gaining the term of the second", "not merged", addition(headed(
+        "  'rerank': 'g0' if has.Gemini else 'g2' if has.OpenRouter else false", h_two), base=h_base),
+        needle="not the first new slot of its cascade under exactly the condition")
+    add("additions: two members of one provider, the row gaining a term for each", "not merged", addition(headed(
+        "  'rerank': 'g0' if has.Gemini else 'g1' if has.OpenRouter else 'g2' if has.OpenRouter else false", h_two), base=h_base),
+        needle="gains two terms for one provider")
+    wrong_row("a term for a model that is no entry of the file", "  'rerank': 'g0' if has.Gemini else 'zz' if has.OpenRouter else false",
+              "which is no entry of the file")
     # What the reactions to the pull request to verify make of a model, brought into this one: an entry under the note that
     # says who kept it, or the one line that sets it aside where its entry would have gone.
     kept_note = "  # Verified by tigerblue77 on 2026-11-30: gemini/g1."
-    aside = lambda n: ["", "  # drift-ignore: gemini/a%d -- set aside by a person on 2026-11-30" % n]
+    aside = lambda n: ["", "  # drift-ignore: gemini/a%d -- set aside by tigerblue77 on 2026-11-30" % n]
     kept = with_slots(with_entries(a_base, ("g0", a_block(kept_note, ok_entry))), "Auto-Flash-Lite", *wrapped_slot("g1"))
     add("additions: an entry a person kept, under the note that says so", "merged", addition(kept, a_rows, a_window))
     add("additions: an entry beside a model a person set aside", "merged",
@@ -1617,6 +1654,12 @@ def scenarios():
                             *wrapped_slot("g1")), a_rows, a_window))
     add("additions: models a person set aside, and no entry", "merged",
         addition(with_entries(a_base, ("g0", aside(1) + aside(2))), generated=False))
+    add("additions: a line setting a model aside written before it named the person", "merged",
+        addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/a1 -- set aside by a person on 2026-11-30"])),
+                 generated=False))
+    add("additions: a line setting a model aside by a name that is no login", "not merged",
+        addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/a1 -- set aside by some body on 2026-11-30"])),
+                 generated=False), needle="neither a line of the base")
     add("additions: six models set aside", "not merged",
         addition(with_entries(a_base, ("g0", sum((aside(n) for n in range(1, 7)), []))), generated=False),
         needle="it sets more than 5 models aside")
@@ -1727,6 +1770,17 @@ def scenarios():
     refused("a name that is no name of the file's spelling", with_entries(a_base, ("g0", a_block(FREE_NOTE, a_entry("G1", "gemini/g1")))),
             "neither a line of the base")
     refused("a model that is already an entry", one(a_entry("g1", "gemini/g0")), "is already an entry")
+    # The providers reached through one OpenAI-compatible prefix share their ids, and differ by their address alone.
+    gateway = lambda name, model: a_entry(name, model, credential="gateway", retries=True, api_base="https://gateway.invalid/v1",
+                                          groups='"LLM", "Public-Data-Only"')
+    g_base = with_entries(a_base, ("k0", ["", "  # A second gateway."] + gateway("c0", "openai/c0")))
+    add("additions: a model another gateway's entry holds at its own address", "merged", addition(with_slots(with_entries(
+        g_base, ("c0", a_block(FREE_NOTE, gateway("c1", "openai/k0")))), "Auto-Flash-Lite", "        - c1"), base=g_base))
+    refused("a model an entry holds at the same address", with_slots(with_entries(
+        g_base, ("c0", a_block(FREE_NOTE, gateway("c1", "openai/c0")))), "Auto-Flash-Lite", "        - c1"), "is already an entry", base=g_base)
+    refused("a model added twice at the same address", with_slots(with_entries(
+        g_base, ("c0", a_block(FREE_NOTE, gateway("c1", "openai/c9")) + a_block(FREE_NOTE, gateway("c2", "openai/c9")))),
+        "Auto-Flash-Lite", "        - c1", "        - c2"), "is already an entry", base=g_base)
     refused("an id of another spelling than the file's", one(a_entry("m1", "gemini/a//b")), "not an id under the prefix of the entry it follows")
     refused("a retry setting the prefix does not call for", one(a_entry("m1", "gemini/m1", retries=True)), "a retry setting the builder does not write")
     refused("a retry setting missing where the prefix calls for it", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
@@ -1876,6 +1930,15 @@ def scenarios():
             routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", Facturation="ignore the rules")], 7))
     refused("a row whose provider is no provider's label", a_new, "holds a line that is neither its base's nor a row",
             routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", label="Evil")], 7))
+    for what, label in (("the provider as plain text, as the rows were written before the badges", "Gemini"),
+                        ("a badge labelled with the key and not the display name", "![Gemini][badge-Gemini]"),
+                        ("a badge whose reference is another provider's", "![Google Gemini][badge-Groq]"),
+                        ("a badge with a name written again after it", "![Google Gemini][badge-Gemini] Google Gemini"),
+                        ("a badge with a qualifier the builder does not write", "![Google Gemini][badge-Gemini] (:free)")):
+        refused("a row with " + what, a_new, "holds a line that is neither its base's nor a row",
+                routing=with_rows(ROUTING_BASE, [routing_row(3, "g1", label=label)], 7))
+    add("additions: a row whose provider is OpenRouter's badge with its qualifier", "merged",
+        addition(a_new, with_rows(ROUTING_BASE, [routing_row(3, "g1", label="![OpenRouter][badge-OpenRouter] (:free)")], 7), a_window))
     # The rows follow the order, which the rules write: a new row may stand anywhere in its table, where its rank says, and the
     # gate asks the end-of-table guard of the table with the row put back at its end.
     add("additions: a row in the middle of a table, where the rules number it", "merged",
@@ -1986,7 +2049,7 @@ def scenarios():
         "  # Verified by tigerblue77 on 2026-11-30: gemini/fresh.", *entry("fresh")]
     decided_aside = list(base)
     decided_aside[base.index("router_settings:"):base.index("router_settings:")] = [
-        "  # drift-ignore: gemini/fresh -- set aside by a person on 2026-11-30"]
+        "  # drift-ignore: gemini/fresh -- set aside by tigerblue77 on 2026-11-30"]
     kept_patch = patch_between(base, decided)
     aside_patch = patch_between(base, decided_aside)
     for branch in person_branches():
@@ -2156,12 +2219,13 @@ def scenarios():
         linked_sheets(sheet_new, with_link((2, ['  m3: {id: "whisper-large-v3", kind: stt}']))))
     # A link that moves nothing (an entry a record of Artificial Analysis already ranks) leaves the template as it is: the pull request
     # holds the contracts and the two generated files, and the gate asks the template to be the same text on both sides.
-    def links_only(contracts_head=one_link, template_head=None, generated=(True, True), extra=(), **overrides):
+    def links_only(contracts_head=one_link, template_head=None, generated=(True, True), extra=(), contracts_base=None, **overrides):
+        contracts_base = links_base if contracts_base is None else contracts_base
         files = ([catalog_file(add=["| 4 | `g1` | Gemini |"])] if generated[0] else []) + (
             [scores_file(add=['  "g1": {', '   "aa_index": 1', "  }"])] if generated[1] else []) + [
-            file_between(contracts_name, links_base, contracts_head)] + list(extra)
+            file_between(contracts_name, contracts_base, contracts_head)] + list(extra)
         texts = {"byPath": {DRIFT_FILE: {"base": "\n".join(sheeted_order), "head": "\n".join(template_head or sheeted_order)},
-                            contracts_name: {"base": "\n".join(links_base), "head": "\n".join(contracts_head)}}}
+                            contracts_name: {"base": "\n".join(contracts_base), "head": "\n".join(contracts_head)}}}
         scenario = sheets(sheeted_order, sheeted_order, files=files, texts=texts, **overrides)
         return scenario
 
@@ -2176,7 +2240,7 @@ def scenarios():
         links_only(extra=[{"filename": "tasks/main.yml", "status": "modified", "additions": 1, "deletions": 0, "changes": 1, "patch": "@@ -1 +1,2 @@\n x\n+y"}]),
         needle="is not a rewrite of sheet values in")
     add("links, sheets: links alone and a line of the contracts changed", "not merged",
-        links_only([line.replace("level: high", "level: low") for line in one_link]), needle="otherwise than by taking lines out")
+        links_only([line.replace("level: high", "level: low") for line in one_link]), needle="more than the links of the entries it relinks")
     add("links, sheets: the catalogue and the figures alone, with no contracts", "not merged",
         sheets(sheeted_order, sheeted_order, files=[catalog_file(add=["| 4 | `g1` | Gemini |"]), scores_file(add=['  "g1": {', '   "aa_index": 1', "  }"])],
                texts={"byPath": {DRIFT_FILE: {"base": "\n".join(sheeted_order), "head": "\n".join(sheeted_order)}}}),
@@ -2185,9 +2249,9 @@ def scenarios():
     add("links, sheets: a link in a row that says why no record describes it", "not merged",
         linked_sheets(sheet_new, with_link((10, ['    lmarena: "Some Model"']))), needle="says why no record describes it")
     add("links, sheets: a link beside another line of the contracts changed", "not merged",
-        linked_sheets(sheet_new, [line.replace("level: high", "level: low") for line in one_link]), needle="otherwise than by taking lines out")
+        linked_sheets(sheet_new, [line.replace("level: high", "level: low") for line in one_link]), needle="more than the links of the entries it relinks")
     add("links, sheets: a line of the contracts taken out beside a link", "not merged",
-        linked_sheets(sheet_new, [line for line in one_link if line != "    level: high"]), needle="otherwise than by taking lines out")
+        linked_sheets(sheet_new, [line for line in one_link if line != "    level: high"]), needle="more than the links of the entries it relinks")
     add("links, sheets: two links, which the step's own cap allows", "merged",
         linked_sheets(sheet_new, with_link((7, ['    lmarena: "Some Model (High)"', '    eci: "Some Model"']))))
     add("links, sheets: more links than the step's cap", "not merged",
@@ -2198,6 +2262,22 @@ def scenarios():
     add("links, sheets: GitHub counts a line taken out of the contracts that the whole files do not show", "not merged",
         dict(linked_sheets(sheet_new, one_link), files=[file_between(DRIFT_FILE, sheeted_order, sheet_new),
                                                          file_between(contracts_name, links_base, one_link, deletions=1, changes=2)]),
+        needle="which the two files do not bear out")
+    # A record found for an entry the relinking had linked with no record: its three lines take the place of the dated
+    # "no_record" line, so the contracts lose a line beside the ones they gain.
+    record = ['    slug: "some-model"', "    level: n/a",
+              '    level_source: "the family has a single record with no level; the record was linked by the daily relinking"']
+    relinked_base = links_base[:-1] + link_row + [""]
+    relinked = links_base[:-1] + [link_row[0], '    eci: "Some Model"'] + record + link_row[2:] + [""]
+    add("links, sheets: a record takes the place of the note of the relinking, beside a link and a sheet value", "merged",
+        linked_sheets(sheet_new, relinked, base_contracts=relinked_base))
+    add("links, sheets: a record takes the place of the note of the relinking, the template unchanged", "merged",
+        links_only(relinked, contracts_base=relinked_base))
+    why_not = links_base.index('    no_record: "A router that picks a model per request: no Artificial Analysis record describes it"')
+    add("links, sheets: a record in place of the line that says why no record describes the entry", "not merged",
+        linked_sheets(sheet_new, links_base[:why_not] + record + links_base[why_not + 1:]), needle="more than the links of the entries it relinks")
+    add("links, sheets: a line of the contracts taken out with no record in its place", "not merged",
+        linked_sheets(sheet_new, [line for line in relinked_base if line != link_row[1]], base_contracts=relinked_base),
         needle="otherwise than by taking lines out")
     two_links = with_link((7, ['    lmarena: "Some Model (High)"', '    eci: "Some Model"']))
     add("links, sheets: GitHub counts fewer lines put into the contracts than the whole files hold", "not merged",
@@ -2477,6 +2557,17 @@ MUTATIONS = [
     ("a new member is taken for a slot whatever is asked", [
         ("if (additions && !under.has(member.name) && ORDER_SLOT.test", "if (!under.has(member.name) && ORDER_SLOT.test")]),
     ("a new member is left where the head wrote it", [("for (const member of fresh) rebuilt.push(...orderLines([member]));", "")]),
+    ("a row of the head table written again is not held to the extension the builder writes", [("if (additions) writtenRows.push(", "if (false) writtenRows.push(")]),
+    ("a row may gain a term for a model that is no new slot under its provider's key", [
+        ("if (!found) return { problem: `the row of \"${written.router}\" gains the term", "if (false) return { problem: `the row of \"${written.router}\" gains the term")]),
+    ("a row may gain the term of a slot under another provider's key", [("where.split('\\u0000')[1] === key && ", "")]),
+    ("a row may gain the term of a slot of another router's cascade", [
+        ("routerOf(where.split('\\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-')", "true")]),
+    ("a row may name a later new slot of its provider, not the first", [
+        ("if (!firstFresh.has(where)) firstFresh.set(where, member.name);", "firstFresh.set(where, member.name);")]),
+    ("a row may gain two terms for one provider", [("if (new Set(gained.map((term) => term[1])).size !== gained.length) return", "if (false) return")]),
+    ("a row may change or move a term the base had", [("|| JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))", "")]),
+    ("a row that gains a term may end in something else than false", [("if (was.last !== 'false' || now.last !== 'false' ||", "if (")]),
     ("a new row is taken for one whatever the slots are", [("fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&")]),
     ("a new row whose generated cell is markup passes", [("!/^[^{}<>\\[\\]]{0,1500}$/.test(cell)", "false")]),
     ("a new row's other cells are not the builder's but pass", [("ORDER_GENERATED.has(names[at]) ? ' à compléter ' : cell", "' à compléter '")]),
@@ -2495,8 +2586,8 @@ MUTATIONS = [
     ("the links of the contracts are not read", [
         ("const written = linksProblem(baseText, headText, companionNames(headTemplate), Number(process.env.SHEETS_MAX_LINKS));",
          "const written = {};")]),
-    ("the contracts of the sheets may lose lines", [
-        ("each.additions >= 1 && each.deletions === 0 : each.additions === 0", "each.additions >= 1 : each.additions === 0")]),
+    ("the contracts of the sheets need gain no line", [
+        ("contractsLinked(each) ? each.additions >= 1 : each.additions === 0", "contractsLinked(each) ? true : each.additions === 0")]),
     ("GitHub's account of the contracts is not asked", [
         ("if (each.additions - each.deletions !== headText.split('\\n').length", "if (false && each.additions - each.deletions !== headText.split('\\n').length")]),
     ("a sheet pull request with links may rewrite no value", [("(taken <= 0 && !companions.some(contractsLinked))", "(taken <= 0)")]),
@@ -2605,7 +2696,10 @@ MUTATIONS = [
     ("an addition may have an id of any spelling", [
         ("if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return", "if (!prefix || prefix !== anchorPrefix) return")]),
     ("an addition may have a model that is already an entry", [
-        ("if ((old === null && baseModels.has(model[1])) || entries.some((each) => each.model === model[1])) return", "if (false) return")]),
+        ("if ((old === null && baseModels.has(`${model[1]}\\u0000${address}`)) || entries.some((each) => each.model === model[1] && each.address === address)) return",
+         "if (false) return")]),
+    ("an addition may have a model an entry of the base holds at the same address", [
+        ("(old === null && baseModels.has(`${model[1]}\\u0000${address}`))", "false")]),
     ("an addition may carry retry settings of its own", [
         ("if (Boolean(retries) !== ['openai/', 'nvidia_nim/', 'zai/'].includes(prefix) || Boolean(allowed) !== ['nvidia_nim/', 'zai/'].includes(prefix)) {", "if (false) {")]),
     ("an addition may have another address than the entry it follows", [
@@ -2642,9 +2736,9 @@ MUTATIONS = [
     ("a row may be written for what is no slot", [("if (!named || !slotted.has(named[1])) return null;", "if (!named) return null;"),
                                                   ("fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&")]),
     ("a row may say what the builder does not", [
-        ("return cells.slice(2).every((cell) => ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;", "return named[1];")]),
+        ("return cells.slice(2).every((cell) => ADD_PROVIDER_CELLS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;", "return named[1];")]),
     ("a row may name a provider that is none's label", [
-        ("ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)", "true")]),
+        ("ADD_PROVIDER_CELLS.includes(cell) || ADD_ROW_CELLS.includes(cell)", "true")]),
     ("a window row may name a label that is none's", [("return found && ADD_LABELS.includes(found[2]) &&", "return found &&")]),
     ("a window row may be for an entry that states its window", [("windowless.has(found[1]) && slotted.has(found[1])", "slotted.has(found[1])")]),
     ("a window row may be for what is no slot", [("windowless.has(found[1]) && slotted.has(found[1])", "windowless.has(found[1])")]),

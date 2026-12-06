@@ -51,7 +51,7 @@
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'qwen3-8-27b-groq' if has.Groq else 'glm-4-7-flash-zai' if has.Zai else false,
+  'claude-code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else false,
@@ -60,7 +60,7 @@
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
   'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else false,
   'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8',
-  'image_edit': 'flux-kontext-pro-edit-vercel' if has.Vercel_AI_Gateway else false
+  'image_edit': 'grok-imagine-image-edit-vercel' if has.Vercel_AI_Gateway else false
 } %}
 # The provider keys are named credentials, declared by "credential_list" below, and an entry says
 # "litellm_credential_name" where it used to say "api_key". LiteLLM resolves the name when it sends the
@@ -266,12 +266,6 @@ model_list:
   # Code always sends one. The entries of one model draw on the same quota, which is why "Auto-Flash-Lite",
   # whose members should not spend the quota "Auto-Pro" and "Auto-Flash" need, holds its own last.
   #
-  # STOPGAP, not the level this entry is meant to have: it is set to "high" because the gateway's image floats
-  # and its current stable release of LiteLLM refuses "xhigh" on a "gemini/" model ("Invalid reasoning_effort"),
-  # so every call to the entry was rejected before it left the gateway. The fix is released upstream only in a
-  # release candidate; "xhigh", the highest level Hydrogen takes, comes back once a stable release carries it. The
-  # name stays unsuffixed, since "high" is now the highest level the entry is called at.
-  #
   # Xhigh, the highest level Hydrogen takes, is slower to answer than the router waits: Artificial Analysis
   # (read 2026-11-21) gives it 47 s on average to the first answer token and 76 s in the median, so the entry
   # waits 180 s for that token, more than twice the median, and 240 s for a whole answer that is not streamed,
@@ -289,7 +283,7 @@ model_list:
       rpm: 5
       tpm: 250000
       rpd: 20
-      reasoning_effort: high
+      reasoning_effort: xhigh
       stream_timeout: 180
       timeout: 240
 
@@ -981,6 +975,44 @@ model_list:
   #     model: mistral/voxtral-mini-tts-2603
   #     litellm_credential_name: "mistral"
 
+  # Not routed to: proposed by the drift run on 2026-12-04, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, mistral-small-latest and codestral-latest both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
+  # - model_name: voxtral-small-2507
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: mistral/voxtral-small-2507
+  #     litellm_credential_name: "mistral"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, mistral-small-latest and codestral-latest both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
+  # - model_name: voxtral-small-latest
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: mistral/voxtral-small-latest
+  #     litellm_credential_name: "mistral"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, mistral-small-latest and codestral-latest both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
+  # - model_name: voxtral-small-transcribe-3
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-small-transcribe-3
+  #     litellm_credential_name: "mistral"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, mistral-small-latest and codestral-latest both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
+  # - model_name: voxtral-small-transcribe-3-0
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-small-transcribe-3-0
+  #     litellm_credential_name: "mistral"
+
   # Looked at on 2026-11-02 and turned down (#305).
   # drift-ignore: mistral/labs-leanstral-1-5 -- an experimental Labs model for Lean 4 formal proofs, scheduled to retire on 2026-09-30 per "docs.mistral.ai/getting-started/changelog" (read 2026-11-02); the catalogue still listed it that day
 
@@ -1393,6 +1425,64 @@ model_list:
       model: openrouter/liquid/lfm-3-1.7b:free
       litellm_credential_name: "openrouter"
 
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.speech refuses the openrouter prefix (read 2026-12-04).
+  # - model_name: s2-1-pro-free-free
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openrouter/fish-audio/s2.1-pro-free:free
+  #     litellm_credential_name: "openrouter"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.speech refuses the openrouter prefix (read 2026-12-04).
+  # - model_name: s3-pro-free
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openrouter/fish-audio/s3-pro:free
+  #     litellm_credential_name: "openrouter"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.transcription refuses the openrouter prefix (read 2026-12-04).
+  # - model_name: transcribe-2-pro-free
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openrouter/fish-audio/transcribe-2-pro:free
+  #     litellm_credential_name: "openrouter"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.speech refuses the openrouter prefix (read 2026-12-04).
+  # - model_name: heygen-voice-1-turbo-free
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openrouter/heygen/heygen-voice-1-turbo:free
+  #     litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-04: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: particle-1-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: true
+    litellm_params:
+      model: openrouter/particle-ai/particle-1:free
+      litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-04: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: flint-v1-1-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      max_output_tokens: 235929
+      supports_vision: false
+    litellm_params:
+      model: openrouter/recursive/flint-v1.1:free
+      litellm_credential_name: "openrouter"
+
   # Added 2026-11-23. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 512,000-token context, text and image in and text out, and "tools" and "tool_choice" among its supported
   # parameters. Its listing calls it an open-weight mixture of experts with 16B active parameters out of 280B,
@@ -1401,21 +1491,6 @@ model_list:
   # Neither Artificial Analysis nor Epoch AI lists it (the ranking, and the archive of benchmarks, read
   # 2026-11-23), so it has no figure, and it is in "Auto-Flash" only, its tool calls
   # being untried. Not tried by hand.
-
-  # Added 2026-11-24, free: "openrouter.ai/api/v1/models", read that day, lists it free (":free" id), with a 262,144-token
-  # context and "tools" among its supported parameters, and no "expiration_date". The catalogue calls it an open-weight
-  # mixture of experts built for coding agents. Neither Artificial Analysis nor Epoch AI lists it, so it has no figure, and it
-  # is in "Auto-Flash" only. A call to
-  # Kilo's twin answered on the same day.
-  - model_name: flint-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      max_output_tokens: 235929
-      supports_vision: false
-    litellm_params:
-      model: openrouter/recursive/flint-v1.0:free
-      litellm_credential_name: "openrouter"
 
   # Served, but not routed to: LiteLLM cannot call it. "openrouter.ai/api/v1/models" (read 2026-11-29) lists
   # "nvidia/nemotron-3.5-rerank-8b:free" with a price of 0 for prompt and completion and no "expiration_date", and OpenRouter
@@ -1791,6 +1866,123 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_completion_tokens: 32768
 
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: flux-1-schnell-cloudflare
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/black-forest-labs/flux-1-schnell
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: flux-2-dev-cloudflare
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/black-forest-labs/flux-2-dev
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: flux-2-klein-4b-cloudflare
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/black-forest-labs/flux-2-klein-4b
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: flux-2-klein-9b-cloudflare
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/black-forest-labs/flux-2-klein-9b
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.speech refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: aura-1-cloudflare
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/deepgram/aura-1
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.speech refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: aura-2-en-cloudflare
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/deepgram/aura-2-en
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.speech refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: aura-2-es-cloudflare
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/deepgram/aura-2-es
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.transcription refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: flux-cloudflare
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/deepgram/flux
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.transcription refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: nova-3-cloudflare
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/deepgram/nova-3
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: lucid-origin-cloudflare
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/leonardo/lucid-origin
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: phoenix-1-0-cloudflare
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/leonardo/phoenix-1.0
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.transcription refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: whisper-cloudflare
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/openai/whisper
+  #     litellm_credential_name: "cloudflare"
+
+  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.transcription refuses the cloudflare prefix (read 2026-12-04).
+  # - model_name: whisper-large-v3-turbo-cloudflare
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: cloudflare/@cf/openai/whisper-large-v3-turbo
+  #     litellm_credential_name: "cloudflare"
+
   # drift-ignore: cloudflare/@cf/swiss-ai/apertus-v1.5-8b -- access is by a request form per its model page (read 2026-11-22), which shows no price, and no figure measures v1.5; the form (forms.gle/kgvmkr6ucHN3xNuH6) was closed on 2026-11-24
 
   # drift-ignore: cloudflare/@cf/thinkingmachines/inkling-2-small -- paid per "developers.cloudflare.com/workers-ai/platform/pricing/" (read 2026-11-23), which names it among the models that need a paid billing method, and its model page says "Paid access required"
@@ -2083,49 +2275,7 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Without a twin: "Beam 1.0" of Reflection. The catalogue, read 2026-11-22, calls it "Reflection's reasoning
-  # model for coding and agentic workflows", free, with a 1,048,576-token context and "tools" and "tool_choice"
-  # among its supported parameters. Artificial Analysis gives "Beam 1.0" an intelligence index of 17.7 and 10.8 s
-  # to the first answer token (matched by its name, to be checked, read 2026-11-21), and Epoch AI's capabilities
-  # index gives it 150.84 (same day): over the floor of "Auto-Flash", under that of "Auto-Pro", where the Nemotron
-  # entries are under it too, and above each of them on both figures. It is in "Auto-Pro" and "Auto-Flash", not in "Auto-Flash-Lite", whose point is speed and
-  # which 10.8 s does not serve, nor in "Auto-Code" and "Auto-Claude-Code": Epoch AI scores it on one of the five
-  # benchmarks "Auto-Code" is ranked on, too few to place it, and "Auto-Claude-Code" holds keyed providers only.
-  - model_name: beam-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 131072
-      supports_vision: false
-    litellm_params:
-      model: openai/reflection/beam-free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Added 2026-11-22, with no figure to place it by: neither Artificial Analysis nor Epoch AI lists it (read
-  # 2026-11-21), so it is in "Auto-Flash" and in no other cascade. The catalogue
-  # says it is "an open-weight mixture-of-experts model from Recursive, with about 2.5B active parameters out
-  # of 40B total", built "for coding agents", and lists a 262,144-token context and "tools" among its
-  # supported parameters, "tool_choice" not. It is the ":free" id that the catalogue flags free: the id
-  # without the suffix is priced at zero but not flagged free.
-  - model_name: flint-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      max_output_tokens: 235929
-      supports_vision: false
-    litellm_params:
-      model: openai/recursive/flint-v1.0:free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Added 2026-11-22, in the cascades "flint-kilo" is in. The catalogue describes it as "an anonymous
+  # Added 2026-11-22, in the cascade of "Auto-Flash". The catalogue describes it as "an anonymous
   # reasoning model in early access" whose "prompts and outputs will be retained by the provider", with a
   # 256,000-token context and "tools" and "tool_choice" among its supported parameters. Nothing says who
   # makes it or for how long it stays, so it can leave the free list without notice.
@@ -2174,6 +2324,36 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/openrouter/free
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-04: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: particle-1-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: true
+    litellm_params:
+      model: openai/particle-ai/particle-1:free
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-04: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: flint-v1-1-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      max_output_tokens: 235929
+      supports_vision: false
+    litellm_params:
+      model: openai/recursive/flint-v1.1:free
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -3146,15 +3326,6 @@ model_list:
   # above. They are priced per token like the chat models (0.008 euro per million input tokens for the vectors, 0.01 for the
   # reranker), and the allowance is counted in "serverless tokens" of the account: no page read says it covers them, and no
   # call was made. With no balance bought nothing can be billed, since a call is refused with a 402 once the allowance is used.
-  - model_name: qwen3-embed-axforge
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Private-Data"]
-    litellm_params:
-      model: openai/qwen3-embed
-      max_retries: 0
-      api_base: "https://api.axforge.ai/v1"
-      litellm_credential_name: "axforge"
 
   # LiteLLM's "openai/" provider has no rerank route, and its "cohere/" one, given this base, posts to "/v1/v2/rerank". Its
   # "jina_ai/" provider posts a "query", "documents" and "top_n" to "<api_base>/rerank", which is the shape AxForge's reference
@@ -4700,16 +4871,6 @@ model_list:
       supports_vision: true
     litellm_params:
       model: vercel_ai_gateway/quiverai/arrow-2-telos
-      litellm_credential_name: "vercel-ai-gateway"
-
-  - model_name: flint-v1-0-vercel
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      max_output_tokens: 262144
-      supports_vision: false
-    litellm_params:
-      model: vercel_ai_gateway/recursive/flint-v1.0
       litellm_credential_name: "vercel-ai-gateway"
 
   # A task-specific summarisation model, per its card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its
@@ -7486,6 +7647,9 @@ router_settings:
         - inkling-2-small-vercel
 {% endif %}
         - deepseek-v4-1-flash-ovh
+{% if has.Vercel_AI_Gateway %}
+        - ling-3-1-flash-1019-vercel
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
@@ -7495,8 +7659,13 @@ router_settings:
 {% if has.AxForge %}
         - qwen3-8-flash-next-axforge
 {% endif %}
+{% if has.NVIDIA %}
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - ling-3-1-flash-1019-vercel
         - mimo-v2-6-flash-vercel
 {% endif %}
 {% if has.AxForge %}
@@ -7504,18 +7673,23 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - mistral-large-4-nvidia
-        - glm-5-3-flash-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - muse-spark-open-vercel
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
 {% endif %}
+{% if has.OpenRouter %}
+        - nemotron-super-vl-free
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-super-vl-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-super-vl-vercel
+{% endif %}
+        - nemotron-super-vl-kilo
         - qwen3-5-397b-ovh
-        - beam-kilo
 {% if has.OpenRouter %}
         - nemotron-ultra-free
 {% endif %}
@@ -7529,16 +7703,6 @@ router_settings:
         - nemotron-ultra-vercel
 {% endif %}
         - nemotron-ultra-kilo
-{% if has.OpenRouter %}
-        - nemotron-super-vl-free
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-super-vl-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-super-vl-vercel
-{% endif %}
-        - nemotron-super-vl-kilo
         - gpt-oss-120b-ovh
 {% if has.OpenRouter %}
         - nemotron-reasoning-free
@@ -7576,6 +7740,10 @@ router_settings:
         - inkling-2-small-vercel
 {% endif %}
         - deepseek-v4-1-flash-ovh
+{% if has.Vercel_AI_Gateway %}
+        - ling-3-1-flash-1019-vercel
+        - muse-ember-vercel
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
@@ -7585,8 +7753,13 @@ router_settings:
 {% if has.AxForge %}
         - qwen3-8-flash-next-axforge
 {% endif %}
+{% if has.NVIDIA %}
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - ling-3-1-flash-1019-vercel
         - mimo-v2-6-flash-vercel
 {% endif %}
 {% if has.AxForge %}
@@ -7594,22 +7767,19 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - mistral-large-4-nvidia
-        - glm-5-3-flash-nvidia
 {% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
+{% if has.Gemini %}
+        - gemini-3-6-flash
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - muse-spark-open-vercel
 {% endif %}
 {% if has.Gemini %}
-        - gemini-3-6-flash
 {% if has.Vercel_AI_Gateway %}
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
 {% endif %}
 {% endif %}
-        - qwen3-5-397b-ovh
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
 {% endif %}
@@ -7620,8 +7790,9 @@ router_settings:
         - qwen3-8-27b-axforge
 {% endif %}
         - qwen3-8-27b-ovh
-        - beam-kilo
 {% if has.Vercel_AI_Gateway %}
+        - glm-4-5v-vercel
+        - glm-4-7-flash-vercel
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
         - gpt-5-1-thinking-fast-vercel
@@ -7636,6 +7807,7 @@ router_settings:
 {% endif %}
 {% endif %}
         - nemotron-super-vl-kilo
+        - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - inkling-vercel
@@ -7664,11 +7836,16 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-35b-vercel
         - qwen3-5-flash-vercel
+{% endif %}
+        - qwen3-6-35b-ovh
+{% if has.Vercel_AI_Gateway %}
         - glm-4-7-vercel
-        - mistral-medium-3-5-vercel
 {% endif %}
 {% if has.Requesty %}
         - gemma-4-31b-requesty
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - mistral-medium-3-5-vercel
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-120b-groq
@@ -7693,17 +7870,11 @@ router_settings:
         - qwen-3-32b-vercel
         - llama-3-1-8b-vercel
         - mistral-nemo-vercel
-        - glm-4-5v-vercel
-        - glm-4-7-flash-vercel
 {% endif %}
 {% if has.OpenRouter %}
         - ernie-5-5-flash-free
 {% endif %}
         - ernie-5-5-flash-kilo
-{% if has.OpenRouter %}
-        - flint-free
-{% endif %}
-        - flint-kilo
         - glyph-cluster-kilo
 {% if has.Vercel_AI_Gateway %}
         - qwen3-coder-30b-a3b-vercel
@@ -7717,7 +7888,6 @@ router_settings:
         - ling-3-0-flash-vl-vercel
         - lfm2-5-24b-a2b-vercel
         - longcat-2-5-vercel
-        - muse-ember-vercel
         - codestral-vercel
         - ministral-14b-vercel
         - ministral-3b-vercel
@@ -7726,7 +7896,6 @@ router_settings:
         - nemotron-nano-12b-v2-vl-vercel
         - nemotron-nano-9b-v2-vercel
         - gpt-5-1-codex-max-vercel
-        - flint-v1-0-vercel
         - hy4-flash-vercel
         - glm-4-7-flashx-vercel
         - glm-5v-turbo-vercel
@@ -7734,7 +7903,6 @@ router_settings:
 {% endif %}
         - llama-3-3-70b-ovh
         - qwen3-6-27b-ovh
-        - qwen3-6-35b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
 {% if has.OpenRouter %}
@@ -7755,14 +7923,12 @@ router_settings:
     - Auto-Flash-Lite:
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
+        - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
         - lfm-3-1-7b-free
 {% endif %}
         - lfm-3-1-7b-kilo
-{% if has.Gemini %}
-        - gemini-3-1-flash-lite
-{% endif %}
 {% if has.OpenRouter %}
         - nemotron-lightning-free
 {% endif %}
@@ -7777,8 +7943,7 @@ router_settings:
 {% endif %}
         - nemotron-lightning-kilo
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-nano-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
+        - inkling-2-mini-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
@@ -7789,14 +7954,10 @@ router_settings:
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
         - llama-4-maverick-vercel
+        - gpt-4-1-nano-vercel
+        - qwen3-next-80b-a3b-instruct-vercel
         - nova-micro-vercel
         - qwen3-coder-next-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nova-lite-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -7806,6 +7967,16 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
+        - nova-lite-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
+        - gpt-4o-mini-fast-vercel
+        - gpt-4o-mini-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
         - gpt-4-1-mini-fast-vercel
@@ -7815,20 +7986,16 @@ router_settings:
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4o-mini-fast-vercel
-        - gpt-4o-mini-vercel
-        - mistral-large-3-vercel
         - nova-pro-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
-        - command-a-vercel
+        - mistral-large-3-vercel
         - ling-3-0-flash-vercel
-        - deepseek-r1-vercel
+        - command-a-vercel
         - gpt-5-1-codex-vercel
+        - deepseek-r1-vercel
         - gpt-5-1-codex-mini-vercel
-        - minimax-m2-5-vercel
-        - glm-4-5-air-vercel
         - step-3-7-flash-vercel
+        - glm-4-5-air-vercel
+        - minimax-m2-5-vercel
         - minimax-m2-7-vercel
         - hy3-vercel
 {% endif %}
@@ -7890,9 +8057,12 @@ router_settings:
 {% if has.Gemini %}
         - gemini-3-7-flash
 {% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - inkling-2-mini-vercel
+{% if has.OpenRouter %}
+        - particle-1-free
+        - flint-v1-1-free
 {% endif %}
+        - particle-1-kilo
+        - flint-v1-1-kilo
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -7923,14 +8093,18 @@ router_settings:
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
 {% endif %}
-        - qwen3-5-397b-ovh
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
 {% endif %}
         - qwen3-8-27b-ovh
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
+        - glm-4-7-flash-cloudflare
 {% endif %}
+{% if has.Zai %}
+        - glm-4-7-flash-zai
+{% endif %}
+        - qwen3-5-397b-ovh
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
 {% endif %}
@@ -7943,13 +8117,8 @@ router_settings:
 {% if has.Groq %}
         - qwen3-8-27b-groq
 {% endif %}
+        - qwen3-6-35b-ovh
         - gpt-oss-120b-ovh
-{% if has.Cloudflare %}
-        - glm-4-7-flash-cloudflare
-{% endif %}
-{% if has.Zai %}
-        - glm-4-7-flash-zai
-{% endif %}
 {% if has.NVIDIA %}
         - laguna-xs-2-1-nvidia
 {% endif %}
@@ -7957,7 +8126,6 @@ router_settings:
 {% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
-        - qwen3-6-35b-ovh
         - laguna-xs-2-1-ovh
         - omniroute-free-code
 {% endfilter %}
@@ -7996,6 +8164,10 @@ router_settings:
 {% endif %}
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
+        - glm-4-7-flash-cloudflare
+{% endif %}
+{% if has.Zai %}
+        - glm-4-7-flash-zai
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -8008,12 +8180,6 @@ router_settings:
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
-{% endif %}
-{% if has.Cloudflare %}
-        - glm-4-7-flash-cloudflare
-{% endif %}
-{% if has.Zai %}
-        - glm-4-7-flash-zai
 {% endif %}
 {% if has.NVIDIA %}
         - laguna-xs-2-1-nvidia
@@ -8071,9 +8237,11 @@ router_settings:
 {% if head['decision'] %}
 {% filter replace('    - Auto-Decision:\n        - ' ~ head['decision'] ~ '\n', '    - Auto-Decision: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Decision:
+{% if has.Cloudflare %}
         - clef-cloudflare
         - clef-omni-cloudflare
         - clef-flash-cloudflare
+{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -8307,9 +8475,9 @@ router_settings:
 {% filter replace('    - Auto-Image-Edit:\n        - ' ~ head['image_edit'] ~ '\n', '    - Auto-Image-Edit: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Image-Edit:
 {% if has.Vercel_AI_Gateway %}
-        - flux-kontext-pro-edit-vercel
         - grok-imagine-image-edit-vercel
         - flux-kontext-max-edit-vercel
+        - flux-kontext-pro-edit-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}

@@ -339,8 +339,10 @@ label the caller picks (`<PROVIDER>_API_KEY` is the default account, `<PROVIDER>
 other), never by a person. `check_no_inventory_data.py` is this rule too: it refuses the names of its
 `PERSON_NAMES` in the interface files (`defaults/`, `tasks/`, `templates/`, `vars/`, `handlers/`,
 `files/`, `meta/`, the example playbook and the table rows of the README and of `docs/VARIABLES.md`), and its `PERSON_ALLOWED` holds the
-few exceptions, each with its reason: the copyright line, the namespace the published image lives under
-and the galaxy `author`. Signatures, `NOTICE`, the licence files, `CONTRIBUTING.md`, `.claude/` and the
+few exceptions, each with its reason: the copyright line, the namespace the published image lives under,
+the galaxy `author`, and the two lines the drift run writes for a model a person decided (the `Verified by`
+note above an entry kept, the `drift-ignore` line of a model set aside), which name who decided so that the
+decision stays traceable once its comment is deleted (the maintainer's choice of 2026-12-06). Signatures, `NOTICE`, the licence files, `CONTRIBUTING.md`, `.claude/` and the
 the prose of the README and of `docs/` are out of scope, since a caller neither reads nor writes them. A new maintainer's handle
 is added to `PERSON_NAMES` in the commit that adds them.
 
@@ -553,7 +555,8 @@ member no figure places goes to the tail of the free members and moves by itself
 members of a router's `last_resort` (the virtual routes, which have no record) close it. A **placement** is the
 maintainer's own word: an entry, one place (`rank`, `after` or `last`), a reason and a source, always respected
 and never overridden by a figure; a router with no contract (speech, transcription, decision, extraction,
-reranking) is placed by placements alone, and a placement the generator cannot hold is a refusal that names it,
+reranking) is placed by placements, a member of it that has none going to the tail of the free members like any
+other the sources do not rank, and a placement the generator cannot hold is a refusal that names it,
 never a quiet move. Writing a placement where only the order of the template said so is the way to keep a member
 where it stood, with the reason "placed by hand before the order was computed; to revisit". The order of a
 cascade is therefore never edited by hand: change a figure, a contract or a placement, run the generator, commit

@@ -208,7 +208,7 @@ Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver
 
 - **Ce que la veille écrit.** Quand une exécution rafraîchit les chiffres dans une pull request (suppressions, ajouts, fiches), elle y écrit aussi l'ordre qu'ils donnent : cascades, table `head` et lignes de `docs/ROUTING.md`, le catalogue étant généré depuis ce gabarit rangé. Si l'ordre ne peut pas être calculé (un placement qui ne tient plus, un membre d'un routeur sans contrat qui n'a pas de placement), l'exécution le dit sur la sortie d'erreur et pousse le gabarit tel quel, que la CI refuse.
 - **Ce que la fusion automatique accepte.** Les pull requests de suppressions, de fiches et d'ajouts prêts peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire, plus ceux qu'un ajout apporte), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules ; pour un ajout, cinq entrées actives, les commentées n'étant pas comptées) sont lus sur le fichier remis dans l'ordre de `main`. Un ajout prêt peut donc arriver en tête d'un routeur si ses chiffres l'y mettent : l'ancienne tête devient la deuxième, et rien n'est retiré. Le mainteneur l'a accepté le 2026-12-02 plutôt que de relire chaque nouvelle tête.
-- **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive.
+- **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive. Il en va de même sur un routeur qu'aucune source ne classe (décision, extraction, reranking) : un membre que la veille y ajoute n'a pas de placement et se range à la queue, dans l'ordre où elle l'a écrit, sans geste d'une personne.
 
 ## Les sources de chaque routeur, et le rapprochement quotidien
 
@@ -350,7 +350,8 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
 >   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
 >   caractère (aucun nouveau fournisseur, aucun nouveau crédit, aucune nouvelle adresse) ; son groupe de type est celui
->   que son `mode` donne, jamais `Claude-Code` ni un autre ; son nom n'est aucun mot du fichier ;
+>   que son `mode` donne, jamais `Claude-Code` ni un autre ; son nom n'est aucun mot du fichier, et aucune autre entrée
+>   n'appelle son modèle à son adresse ;
 > - **une entrée active porte le commentaire d'un modèle gratuit, une entrée commentée celui d'un modèle payant ou que
 >   LiteLLM ne sait pas appeler**, et elle peut suivre une entrée active ou commentée du même fournisseur (jamais une
 >   entrée écrite comme inappelable) : elle n'est donc qu'un commentaire, dans aucune cascade, qui ne route rien ;
@@ -358,8 +359,14 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   fois, dans une cascade `Auto-...`, seule ou sous une condition que le fichier utilise déjà, au rang où ses chiffres la
 >   mettent, la tête comprise (le garde la lit en queue, sur la pull request remise dans l'ordre de `main`) ; une place
 >   sous une condition inconnue ou pour une autre entrée la laisse à une personne. Un modèle appelé par son nom n'en a aucune ;
+> - **la ligne `head` d'un routeur n'est complétée que d'une façon** : quand le premier membre d'un fournisseur entre dans la
+>   cascade d'un routeur dont la ligne finit par `false`, elle gagne `'<entrée>' if has.<Clé> else`, juste avant ce `false`, pour
+>   le premier nouveau membre de la cascade sous exactement cette clé, un seul terme par fournisseur, et les termes de `main`
+>   restent, dans leur ordre. Un terme qui nomme une entrée qui n'est pas ce membre, un autre fournisseur ou la cascade d'un autre
+>   routeur, un terme de `main` changé ou déplacé, une ligne qui ne finit plus par `false` : la pull request attend une personne.
+>   Une ligne réécrite sans terme neuf (l'ordre que donnent les chiffres) reste tenue par ce que la CI dit de l'ordre ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
->   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
+>   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit, le fournisseur y étant sa pastille seule, comme dans toutes les autres lignes : `![Google Gemini][badge-Gemini]`, et `![OpenRouter][badge-OpenRouter] (:free)` pour OpenRouter, dont les modèles sont tous `:free`) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
 >   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
 >   ces deux fichiers ne perdent aucune ligne ;
 > - **son corps n'a pas de section « À relire »**, sa tête contient tout `main`, elle porte un seul commit du bot Actions, et chaque
@@ -405,7 +412,11 @@ ligne ne change pas, et une exécution qui ne change que les dates des commentai
 contrôle ne repart) : chaque entrée garde le jour où elle a été proposée, les lignes écrites à côté ne portant
 aucune date. Chacune se ferme, avec un
 commentaire, quand plus rien n'est à proposer, sauf si une source dont elle dépend (un catalogue, ou le
-classement pour celle des modèles prêts) n'a pas pu être lue. Le job qui écrit ne reçoit, par modèle,
+classement pour celle des modèles prêts) n'a pas pu être lue, ou si un de ses modèles a été écarté parce que le
+fichier ne se relisait pas avec lui. Un tel modèle est écarté seul, sa raison dans le résumé, et les autres sont
+proposés sans lui ; ce n'est que si aucun n'est refusé seul que tous le sont. Un modèle est déjà une entrée quand
+une entrée du même fournisseur le porte : les fournisseurs atteints par le même préfixe compatible OpenAI
+(OVHcloud et AxForge, par exemple) partagent leurs identifiants et ne diffèrent que par leur adresse. Le job qui écrit ne reçoit, par modèle,
 qu'un fournisseur, un identifiant, un nom et, hors chat, un usage, ou, pour un modèle de texte, la fiche que son
 catalogue donne, qu'il valide, et construit lui-même le fichier et les lignes écrites à côté ; il ne pousse que si c'est le texte que le script a construit et relu
 (`check_drift_publish_guard.py` tient les deux au même résultat).
@@ -417,19 +428,21 @@ Sur la pull request des ajouts à vérifier, le workflow poste **un commentaire 
 | Réaction de tigerblue77 | Ce que l'exécution écrit | Où |
 | --- | --- | --- |
 | 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
-| 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by a person on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by tigerblue77 on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
 | Les deux, ou aucune | Rien : le modèle reste tel quel, et le corps le dit sous « Décisions lues » quand les deux sont là | |
 
 Le choix d'une réaction plutôt que d'une case à cocher tient à l'API : l'API REST de GitHub donne l'auteur d'une réaction (`user.login`), et ne donne pas l'auteur d'une modification du corps d'une pull request (ni la chronologie ni les événements d'une issue n'en portent, et le GraphQL n'est pas disponible depuis une session). Avec une case, il aurait fallu deviner qui l'avait cochée ; avec une réaction, GitHub le dit.
 
 Une réaction, un commentaire : tout ce qui n'est pas le fait de tigerblue77 sur un commentaire du workflow est ignoré.
 
+Les deux lignes nomment la personne qui a tranché, pour que la décision reste traçable une fois le commentaire supprimé : c'est l'une des exceptions de `PERSON_ALLOWED` dans `check_no_inventory_data.py`. Une ligne `drift-ignore` écrite avant qu'elle ne la nomme (`set aside by a person`) se relit toujours, comme une décision de tigerblue77.
+
 - Le commentaire doit être du workflow : son auteur est le bot des Actions, ou le bot de la GitHub App quand `MODEL_DRIFT_APP_SLUG` est donné, et sa première ligne est le marqueur. Le commentaire de quelqu'un d'autre qui porterait le même marqueur n'est pas lu, et ses réactions ne sont même pas demandées.
 - La réaction doit être de tigerblue77, de type 👍 ou 👎, et postée **après** la dernière modification du commentaire : une édition du texte par une autre personne, après coup, annule ce qui a été réagi avant.
 - Le workflow réécrit son commentaire plutôt que d'en poster un autre, et seulement quand son texte change ; il ne le réécrit pas à chaque exécution, ce qui ferait tomber les réactions.
 - Le jour d'une décision est celui de la réaction, lu dans les données de GitHub.
 - Ce que la réaction provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
-- La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot. Le commentaire du modèle, lui, est réécrit sous un autre marqueur, que le `gate` ne lit pas, quand le modèle n'est plus à vérifier.
+- La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot. Le commentaire du modèle, lui, est supprimé quand le modèle n'est plus à vérifier : ce qui a été décidé vit dans le modèle de la branche des ajouts prêts, et un commentaire laissé en place ne ferait que noyer ceux qui attendent encore une réaction.
 
 Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseur dont toutes les entrées sont commentées, une route que le fichier ne sert pas) reste à vérifier, et « Décisions lues » en donne la raison.
 
@@ -443,7 +456,7 @@ Le rapprochement quotidien met à trancher ce qu'il ne peut pas écrire seul, pa
 - **Pourquoi cette pull request** : elle porte déjà les liens sûrs, le jour d'une décision le lien décidé y passe avec eux, et elle fusionne seule sous le garde des liens. Sa limite : les commentaires n'existent que tant qu'elle est ouverte, c'est-à-dire un jour où une correction de fiche ou un lien sûr la fait ouvrir ; un jour sans l'un ni l'autre, les candidats restent dans le résumé de l'exécution.
 - **👍** : le lien est écrit comme un lien sûr (sa note dit qui l'a décidé et quand), dans la pull request des fiches du lendemain.
 - **👎** : le contrat de l'entrée reçoit une ligne `not_<lien>_<le nom>: "<nom>"` sous l'en-tête de sa ligne de `models:` (une entrée qui n'a pas de ligne en reçoit une). **C'est cette ligne qui est la trace** : le candidat n'est plus jamais proposé pour cette entrée, et elle passe par le même garde des liens que les liens, donc la pull request fusionne seule.
-- Le commentaire d'un candidat qui n'est plus douteux (lien écrit, rejet écrit, entrée supprimée) est réécrit sous un autre marqueur que le `gate` ne lit pas.
+- Le commentaire d'un candidat qui n'est plus douteux (lien écrit, rejet écrit, entrée supprimée) est supprimé.
 
 ## Les fiches qui diffèrent du catalogue
 
@@ -714,7 +727,10 @@ Le type d'un modèle se lit dans l'identifiant quand la page ou l'API du fournis
 `POST /v4/ai/speech-model`, route que LiteLLM n'appelle pas : l'identifiant décide avant le type de la page. `Auto-Decision`
 accepte, en plus de Cloudflare, les modèles de décision de Gemini, d'OpenRouter et de Vercel, que LiteLLM appelle
 (`get_provider_decisions_config`) ; ils en sont membres sans en être la clé, le routeur existant par la ligne `head` du modèle de
-configuration, que la première entrée d'un autre fournisseur fait demander à la relecture. Un modèle d'images de Vercel
+configuration, que le premier membre de chaque fournisseur complète d'un terme `'<entrée>' if has.<Clé> else` avant le `false` final
+(l'écriture est celle de `head_extension`, que le travail qui écrit reproduit à l'identique), de sorte que le routeur existe aussi
+quand seule la clé de ce fournisseur est donnée. Tous les membres de la cascade, ceux de Cloudflare compris, sont écrits sous la
+condition de leur clé, puisque le routeur n'existe plus par la seule clé de Cloudflare. Un modèle d'images de Vercel
 s'écrit `openai/<id>` avec la base `https://ai-gateway.vercel.sh/v1` (`OPENAI_IMAGE_ROUTES`), LiteLLM n'ayant aucune configuration
 d'images sous le préfixe `vercel_ai_gateway` ; un modèle d'images d'un fournisseur dont la sonde refuse le préfixe, et qui n'a
 pas de telle route, est écrit commenté, « LiteLLM cannot call it ».
@@ -800,6 +816,8 @@ qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier
 | Voix (`speech`) | `litellm.speech` |
 | Image | `litellm.image_generation` |
 | OCR | `litellm.ocr` |
+| Décision (`decision`) | `litellm.decisions` |
+| Session en direct (`realtime`) | `litellm._arealtime` |
 
 Trois réponses, et une seule fait avancer un modèle :
 
@@ -810,13 +828,22 @@ Trois réponses, et une seule fait avancer un modèle :
 | **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant |
 
 Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
-un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération, la
-vidéo et les sessions en direct n'ont pas de recherche (tous les fournisseurs y passent par le client
-générique) : leur route reste à vérifier.
+un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération et la
+vidéo n'ont pas de recherche (tous les fournisseurs y passent par le client générique) : leur route reste à vérifier.
 
-Deux cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé) accompagnent
-chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages, et **aucune réponse de l'exécution n'est
-prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un appel qui revient sans lever d'erreur, la prise de courant fermée, n'a atteint aucun traitement : la génération
+La décision et la session en direct ne se lisent pas en appelant une fonction, car LiteLLM n'y route pas par le préfixe du
+modèle. La décision se lit dans sa table : `ProviderConfigManager.get_provider_decisions_config` rend une configuration pour
+les fournisseurs qui la servent et rien pour les autres (refusé), le préfixe d'un fournisseur que LiteLLM ne connaît pas étant
+refusé aussi. La session en direct se lit dans deux endroits, la table `get_provider_realtime_config` puis les branches
+explicites de `litellm/realtime_api/main.py` (`_arealtime`), dont la sonde lit le source par son arbre syntaxique sans
+l'exécuter : un fournisseur que ni l'un ni l'autre ne nomme est refusé, et tout source qui n'a plus la forme attendue répond
+« inconnue », jamais « refusé ». Rien n'est écrit en dur dans le script : si LiteLLM ajoute une route, la lecture suivante la
+voit.
+
+Sept cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé ; la décision d'OpenRouter est
+prise en charge, celle de Groq est refusée ; la session en direct de Gemini et d'OpenAI est prise en charge, celle de Groq est
+refusée) accompagnent chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages ou son source, et **aucune réponse
+de l'exécution n'est prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un appel qui revient sans lever d'erreur, la prise de courant fermée, n'a atteint aucun traitement : la génération
 d'images de LiteLLM renvoie une réponse vide, sans erreur, pour un fournisseur qu'elle ne sait pas servir (Cloudflare,
 par exemple), et c'est une réponse **refusée**. Un modèle
 déjà servi par le fichier chez le même fournisseur garde sa route connue, et `UNCALLABLE_PAIRS` reste la table

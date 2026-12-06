@@ -53,13 +53,13 @@ Les cascades ci-dessous sont celles du gabarit rendu avec la clé de tous les fo
 - chez un fournisseur **payant** (Mistral, DeepSeek en direct, Anthropic), aucun niveau : le client décide, c'est « défaut du fournisseur » ;
 - `Auto-Flash-Lite` est classé sur le délai, donc une entrée qu'il tient n'est jamais montée : un modèle qu'il partage avec un autre routeur a une entrée par niveau, nommée `<entrée>-<niveau>`, le nom sans suffixe portant le plus haut ;
 - un niveau n'est fixé que là où l'on sait quelles valeurs le modèle accepte, et `check_compose_template.py` tient chaque niveau à ces valeurs, modèle par modèle : une valeur refusée est une erreur immédiate, et l'entrée ne servirait jamais. LiteLLM ne transmet aucun niveau à NVIDIA ni à Z AI, et à Cloudflare seulement si l'entrée le nomme dans `allowed_openai_params`, ce qu'aucune entrée ne fait puisque ce fournisseur compte des neurones ; aucune page ne donne ces valeurs pour les modèles d'OVHcloud et de Cent AI : ces entrées disent « non fixé », avec la raison ;
-- une entrée dont le niveau est plus lent que l'attente du routeur (90 s avant le premier mot) a une attente à elle : `gemini-4-hydrogen` attend 180 s, plus de deux fois le délai médian de 76 s qu'il avait en `xhigh`, et 240 s une réponse sans flux : il garde ces attentes pendant que son niveau est abaissé à `high`, parce que la version stable de LiteLLM refuse `xhigh` aux modèles `gemini/` (le commentaire de son entrée dans le gabarit dit quand il revient).
+- une entrée dont le niveau est plus lent que l'attente du routeur (90 s avant le premier mot) a une attente à elle : `gemini-4-hydrogen` attend 180 s, plus de deux fois le délai médian de 76 s de son niveau `xhigh`, et 240 s une réponse sans flux.
 
 Ce niveau n'est qu'une valeur par défaut : si un client envoie son propre niveau, c'est le sien qui compte. Claude Code en envoie toujours un, donc `Auto-Claude-Code` n'est pas piloté par ces niveaux ; LibreChat et n8n n'en envoient pas, ils reçoivent le niveau fixé. Les titres de LibreChat, des réponses courtes qu'un modèle qui réfléchit pourrait laisser vides, sont demandés à `Auto-Flash-Lite`.
 
 | Modèle | `Auto-Pro`, `Auto-Code`, `Auto-Claude-Code` | `Auto-Flash` | `Auto-Flash-Lite` |
 | --- | --- | --- | --- |
-| Gemini 4 Hydrogen | `high` : `gemini-4-hydrogen` | `high` : `gemini-4-hydrogen` | `low` : `gemini-4-hydrogen-low` |
+| Gemini 4 Hydrogen | `xhigh` : `gemini-4-hydrogen` | `xhigh` : `gemini-4-hydrogen` | `low` : `gemini-4-hydrogen-low` |
 | Gemini 3.8 Flash | `high` : `gemini-3-8-flash` | `high` : `gemini-3-8-flash` | `low` : `gemini-3-8-flash-low` |
 
 ## Les limites gratuites des fournisseurs
@@ -79,8 +79,8 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![Google Gemini][badge-Gemini] | Synthèse vocale : 3.8 Flash TTS, 3.8 Flash Lite TTS, 3.1 Flash TTS, 2.5 Flash TTS | 3 par minute, 10 000 jetons par minute, 10 par jour | modèle et projet | minuit, heure du Pacifique |
 | ![Google Gemini][badge-Gemini] | Gemini 3.5 Transcribe | 3 par minute, 10 000 jetons par minute, 25 par jour | modèle et projet | minuit, heure du Pacifique |
 | ![Google Gemini][badge-Gemini] | Gemini 3.1 Pro, 2.5 Pro, Gemini 4 Argon, Neon et Carbon | aucune : pas servis en gratuit | — | — |
-| ![Groq][badge-Groq] | gpt-oss, qwen3.8-27b | 30 requêtes par minute, 8 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (page des limites relue le 2026-11-24). Les jetons de raisonnement comptent dans le quota de jetons (sonde du 2026-11-22 : effort bas, 8 jetons de raisonnement ; haut, 562) ; une valeur d'effort que Groq ne liste pas peut recevoir un 400 | modèle et organisation | non relevé |
-| ![Groq][badge-Groq] | whisper-large-v3, whisper-large-v3-turbo | 20 requêtes par minute, 7 200 secondes d'audio par heure (plan non établi), 25 Mo par fichier | modèle et organisation | non relevé |
+| ![Groq][badge-Groq] | gpt-oss, qwen3.8-27b | 30 requêtes par minute, 8 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (tableau du palier gratuit, page des limites relue le 2026-12-06). Les jetons de raisonnement comptent dans le quota de jetons (sonde du 2026-11-22 : effort bas, 8 jetons de raisonnement ; haut, 562) ; une valeur d'effort que Groq ne liste pas peut recevoir un 400 | modèle et organisation | non relevé |
+| ![Groq][badge-Groq] | whisper-large-v3, whisper-large-v3-turbo | 20 requêtes par minute et 2 000 par jour, 7 200 secondes d'audio par heure et 28 800 par jour (tableau du palier gratuit, page des limites relue le 2026-12-06), 25 Mo par fichier | modèle et organisation | non relevé |
 | ![Groq][badge-Groq] | llama-prompt-guard-2-22m, llama-prompt-guard-2-86m | 30 requêtes par minute, 15 000 jetons par minute ; 14 400 requêtes et 500 000 jetons par jour (tableau du palier gratuit, page des limites lue le 2026-11-30) | modèle et organisation | non relevé |
 | ![Groq][badge-Groq] | gpt-oss-safeguard-20b | 3 requêtes par minute, 2 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (tableau du palier gratuit, page des limites lue le 2026-11-30) | modèle et organisation | non relevé |
 | ![Cloudflare Workers AI][badge-Cloudflare] | tous | 10 000 « neurons » par jour ; texte : 300 requêtes par minute | compte | 00:00 UTC |
@@ -118,169 +118,164 @@ Dans chaque tableau, le rang 1 est la tête du routeur : son alias l'appelle, et
 
 ### `Auto-Pro`
 
-Tête : `gemini-4-hydrogen`, au niveau `high`. Raisonnement long, le temps n'est pas borné.
+Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Raisonnement long, le temps n'est pas borné.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (38 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 51,0 | 17,6 s | indice AA 51,0, 17,6 s avant le premier mot |
-| 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 46,6 | 147,3 s | indice AA 46,6, 147,3 s avant le premier mot |
-| 3 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,4 | 30,2 s | indice AA 40,4, 30,2 s avant le premier mot |
-| 4 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 30,7 | 27,1 s | indice AA 30,7, 27,1 s avant le premier mot |
-| 5 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 30,1 (estimé) | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
-| 6 | `inkling-2-small-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 30,7 | 44,2 s | indice AA 30,7, 44,2 s avant le premier mot |
-| 7 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 31,9 (estimé) | — | indice estimé 31,9 d'après l'ECI Epoch 159,4 |
-| 8 | `minimax-m3-1-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 29,1 | 57,3 s | indice AA 29,1, 57,3 s avant le premier mot |
-| 9 | `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 29,1 | 57,3 s | indice AA 29,1, 57,3 s avant le premier mot |
-| 10 | `qwen3-8-flash-next-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,5 | 79,1 s | indice AA 28,5, 79,1 s avant le premier mot |
-| 11 | `ling-3-1-flash-1019-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 29,7 | — | indice AA 29,7 |
-| 12 | `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 26,8 | 36,7 s | indice AA 26,8, 36,7 s avant le premier mot |
-| 13 | `mimo-v2-6-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 26,8 | 36,7 s | indice AA 26,8, 36,7 s avant le premier mot |
-| 14 | `mistral-large-4-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 26,1 | 48,1 s | indice AA 26,1, 48,1 s avant le premier mot |
-| 15 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 27,7 | 98,7 s | indice AA 27,7, 98,7 s avant le premier mot |
-| 16 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 27,7 | 98,7 s | indice AA 27,7, 98,7 s avant le premier mot |
-| 17 | `muse-spark-open-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,9 | 10,0 s | indice AA 24,9, 10,0 s avant le premier mot |
-| 18 | `gpt-5-2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,6 (estimé) | — | indice estimé 24,6 d'après l'ECI Epoch 154,5 |
-| 19 | `gpt-5-2-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,6 (estimé) | — | indice estimé 24,6 d'après l'ECI Epoch 154,5 |
-| 20 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 23,8 (estimé) | — | indice estimé 23,8 d'après le score LMArena 1437,6 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
-| 21 | `beam-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : Kilo ne prend pas `reasoning_effort` pour ce modèle | 17,7 | 4,9 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 17,7, 4,9 s avant le premier mot |
-| 22 | `nemotron-ultra-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | `high` | 11,8 | 3,3 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 11,8, 3,3 s avant le premier mot |
-| 23 | `nemotron-ultra-requesty` | ![Requesty][badge-Requesty] | à la requête, compteur commun | `max` | 11,8 | 3,3 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 11,8, 3,3 s avant le premier mot |
-| 24 | `nemotron-ultra-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 11,8 | 3,3 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 11,8, 3,3 s avant le premier mot |
-| 25 | `nemotron-ultra-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 11,8 | 3,3 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 11,8, 3,3 s avant le premier mot |
-| 26 | `nemotron-ultra-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | `high` | 11,8 | 3,3 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 11,8, 3,3 s avant le premier mot |
-| 27 | `nemotron-super-vl-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : aucun niveau publié pour ce modèle | 13,6 | 8,7 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 13,6, 8,7 s avant le premier mot |
-| 28 | `nemotron-super-vl-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 13,6 | 8,7 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 13,6, 8,7 s avant le premier mot |
-| 29 | `nemotron-super-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 13,6 | 8,7 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 13,6, 8,7 s avant le premier mot |
-| 30 | `nemotron-super-vl-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | 13,6 | 8,7 s | sous le plancher de 22,5 : après ceux qui le respectent ; indice AA 13,6, 8,7 s avant le premier mot |
-| 31 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | — | sous le plancher de 22,5 : après ceux qui le respectent ; indice estimé 4,3 d'après l'ECI Epoch 140,2 |
-| 32 | `nemotron-reasoning-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : aucun niveau publié pour ce modèle | — | — | non mesuré : en queue des gratuits |
-| 33 | `nemotron-reasoning-requesty` | ![Requesty][badge-Requesty] | à la requête, compteur commun | `max` | — | — | non mesuré : en queue des gratuits |
-| 34 | `nemotron-reasoning-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 35 | `nemotron-reasoning-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | — | — | non mesuré : en queue des gratuits |
-| 36 | `omniroute-free-reasoning` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 51,0 | 17,2 s | indice AA 51,0, 17,2 s avant le premier mot |
+| 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 47,0 | 170,7 s | indice AA 47,0, 170,7 s avant le premier mot |
+| 3 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,0 | 27,0 s | indice AA 40,0, 27,0 s avant le premier mot |
+| 4 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 21,2 s | indice AA 31,0, 21,2 s avant le premier mot |
+| 5 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,9 (estimé) | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
+| 6 | `inkling-2-small-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 31,0 | 37,8 s | indice AA 31,0, 37,8 s avant le premier mot |
+| 7 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 31,5 (estimé) | — | indice estimé 31,5 d'après l'ECI Epoch 159,2 |
+| 8 | `ling-3-1-flash-1019-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 30,0 | — | indice AA 30,0 |
+| 9 | `minimax-m3-1-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 29,0 | 60,2 s | indice AA 29,0, 60,2 s avant le premier mot |
+| 10 | `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 29,0 | 60,2 s | indice AA 29,0, 60,2 s avant le premier mot |
+| 11 | `qwen3-8-flash-next-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 63,5 s | indice AA 28,0, 63,5 s avant le premier mot |
+| 12 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 28,0 | 90,0 s | indice AA 28,0, 90,0 s avant le premier mot |
+| 13 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 90,0 s | indice AA 28,0, 90,0 s avant le premier mot |
+| 14 | `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 27,0 | 30,8 s | indice AA 27,0, 30,8 s avant le premier mot |
+| 15 | `mimo-v2-6-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 27,0 | 30,8 s | indice AA 27,0, 30,8 s avant le premier mot |
+| 16 | `mistral-large-4-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 26,0 | 63,4 s | indice AA 26,0, 63,4 s avant le premier mot |
+| 17 | `muse-spark-open-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 25,0 | 9,2 s | indice AA 25,0, 9,2 s avant le premier mot |
+| 18 | `gpt-5-2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,5 (estimé) | — | indice estimé 24,5 d'après l'ECI Epoch 154,5 |
+| 19 | `gpt-5-2-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,5 (estimé) | — | indice estimé 24,5 d'après l'ECI Epoch 154,5 |
+| 20 | `nemotron-super-vl-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : aucun niveau publié pour ce modèle | 14,0 | 9,4 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 14,0, 9,4 s avant le premier mot |
+| 21 | `nemotron-super-vl-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 14,0 | 9,4 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 14,0, 9,4 s avant le premier mot |
+| 22 | `nemotron-super-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 14,0 | 9,4 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 14,0, 9,4 s avant le premier mot |
+| 23 | `nemotron-super-vl-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | 14,0 | 9,4 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 14,0, 9,4 s avant le premier mot |
+| 24 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 13,6 (estimé) | — | sous le plancher de 22,4 : après ceux qui le respectent ; indice estimé 13,6 d'après l'ECI Epoch 147,9 |
+| 25 | `nemotron-ultra-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | `high` | 12,0 | 3,5 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 12,0, 3,5 s avant le premier mot |
+| 26 | `nemotron-ultra-requesty` | ![Requesty][badge-Requesty] | à la requête, compteur commun | `max` | 12,0 | 3,5 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 12,0, 3,5 s avant le premier mot |
+| 27 | `nemotron-ultra-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 12,0 | 3,5 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 12,0, 3,5 s avant le premier mot |
+| 28 | `nemotron-ultra-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,0 | 3,5 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 12,0, 3,5 s avant le premier mot |
+| 29 | `nemotron-ultra-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | `high` | 12,0 | 3,5 s | sous le plancher de 22,4 : après ceux qui le respectent ; indice AA 12,0, 3,5 s avant le premier mot |
+| 30 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | — | sous le plancher de 22,4 : après ceux qui le respectent ; indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+| 31 | `nemotron-reasoning-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : aucun niveau publié pour ce modèle | — | — | non mesuré : en queue des gratuits |
+| 32 | `nemotron-reasoning-requesty` | ![Requesty][badge-Requesty] | à la requête, compteur commun | `max` | — | — | non mesuré : en queue des gratuits |
+| 33 | `nemotron-reasoning-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 34 | `nemotron-reasoning-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | — | — | non mesuré : en queue des gratuits |
+| 35 | `omniroute-free-reasoning` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
 ### `Auto-Flash`
 
-Tête : `gemini-4-hydrogen`, au niveau `high`, comme `Auto-Pro`. L'assistant de tous les jours : le meilleur score, au prix d'une attente plus longue.
+Tête : `gemini-4-hydrogen`, au niveau `xhigh`, comme `Auto-Pro`. L'assistant de tous les jours : le meilleur score, au prix d'une attente plus longue.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (116 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 51,0 | 17,6 s | indice AA 51,0, 17,6 s avant le premier mot |
-| 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 46,6 | 147,3 s | indice AA 46,6, 147,3 s avant le premier mot |
-| 3 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,4 | 30,2 s | indice AA 40,4, 30,2 s avant le premier mot |
-| 4 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 30,7 | 27,1 s | indice AA 30,7, 27,1 s avant le premier mot |
-| 5 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 30,1 (estimé) | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
-| 6 | `inkling-2-small-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 30,7 | 44,2 s | indice AA 30,7, 44,2 s avant le premier mot |
-| 7 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 31,9 (estimé) | — | indice estimé 31,9 d'après l'ECI Epoch 159,4 |
-| 8 | `minimax-m3-1-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 29,1 | 57,3 s | indice AA 29,1, 57,3 s avant le premier mot |
-| 9 | `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 29,1 | 57,3 s | indice AA 29,1, 57,3 s avant le premier mot |
-| 10 | `qwen3-8-flash-next-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,5 | 79,1 s | indice AA 28,5, 79,1 s avant le premier mot |
-| 11 | `ling-3-1-flash-1019-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 29,7 | — | indice AA 29,7 |
-| 12 | `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 26,8 | 36,7 s | indice AA 26,8, 36,7 s avant le premier mot |
-| 13 | `mimo-v2-6-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 26,8 | 36,7 s | indice AA 26,8, 36,7 s avant le premier mot |
-| 14 | `mistral-large-4-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 26,1 | 48,1 s | indice AA 26,1, 48,1 s avant le premier mot |
-| 15 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 27,7 | 98,7 s | indice AA 27,7, 98,7 s avant le premier mot |
-| 16 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 27,7 | 98,7 s | indice AA 27,7, 98,7 s avant le premier mot |
-| 17 | `muse-spark-open-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,9 | 10,0 s | indice AA 24,9, 10,0 s avant le premier mot |
-| 18 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,6 (estimé) | — | indice estimé 25,6 d'après l'ECI Epoch 155,2 |
-| 19 | `gpt-5-2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,6 (estimé) | — | indice estimé 24,6 d'après l'ECI Epoch 154,5 |
-| 20 | `gpt-5-2-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,6 (estimé) | — | indice estimé 24,6 d'après l'ECI Epoch 154,5 |
-| 21 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 23,8 (estimé) | — | indice estimé 23,8 d'après le score LMArena 1437,6 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
-| 22 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,1 | 104,4 s | indice AA 20,1, 104,4 s avant le premier mot |
-| 23 | `gemini-3-flash-preview` | Google AI Studio | à la requête, quota par modèle | `high` | 21,5 (estimé) | — | indice estimé 21,5 d'après l'ECI Epoch 152,4 |
-| 24 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 22,0 (estimé) | — | indice estimé 22,0 d'après l'ECI Epoch 152,7 |
-| 25 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 22,0 (estimé) | — | indice estimé 22,0 d'après l'ECI Epoch 152,7 |
-| 26 | `beam-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : Kilo ne prend pas `reasoning_effort` pour ce modèle | 17,7 | 4,9 s | indice AA 17,7, 4,9 s avant le premier mot |
-| 27 | `kimi-k2-7-code-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 19,4 (estimé) | — | indice estimé 19,4 d'après l'ECI Epoch 151,1 |
-| 28 | `gpt-5-1-thinking-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 19,1 (estimé) | — | indice estimé 19,1 d'après l'ECI Epoch 151,0 |
-| 29 | `gpt-5-1-thinking-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 19,1 (estimé) | — | indice estimé 19,1 d'après l'ECI Epoch 151,0 |
-| 30 | `nemotron-super-vl-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : aucun niveau publié pour ce modèle | 13,6 | 8,7 s | indice AA 13,6, 8,7 s avant le premier mot |
-| 31 | `nemotron-super-vl-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 13,6 | 8,7 s | indice AA 13,6, 8,7 s avant le premier mot |
-| 32 | `nemotron-super-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 13,6 | 8,7 s | indice AA 13,6, 8,7 s avant le premier mot |
-| 33 | `nemotron-super-vl-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | 13,6 | 8,7 s | indice AA 13,6, 8,7 s avant le premier mot |
-| 34 | `qwen3-6-plus-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 15,4 (estimé) | — | indice estimé 15,4 d'après l'ECI Epoch 148,9 |
-| 35 | `inkling-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 14,6 (estimé) | — | indice estimé 14,6 d'après l'ECI Epoch 148,4 |
-| 36 | `o3-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,8 (estimé) | — | indice estimé 12,8 d'après l'ECI Epoch 147,5 |
-| 37 | `qwen3-5-plus-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,5 (estimé) | — | indice estimé 12,5 d'après l'ECI Epoch 147,3 |
-| 38 | `o3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,1 (estimé) | — | indice estimé 12,1 d'après l'ECI Epoch 147,1 |
-| 39 | `o3-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,1 (estimé) | — | indice estimé 12,1 d'après l'ECI Epoch 147,1 |
-| 40 | `qwen3-6-27b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 11,7 (estimé) | — | indice estimé 11,7 d'après l'ECI Epoch 146,8 |
-| 41 | `gpt-5-4-nano-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 11,3 (estimé) | — | indice estimé 11,3 d'après l'ECI Epoch 146,4 |
-| 42 | `deepseek-v3-2-thinking-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 11,1 (estimé) | — | indice estimé 11,1 d'après l'ECI Epoch 146,2 |
-| 43 | `gpt-5-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 10,9 (estimé) | — | indice estimé 10,9 d'après l'ECI Epoch 146,1 |
-| 44 | `gpt-5-mini-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 10,9 (estimé) | — | indice estimé 10,9 d'après l'ECI Epoch 146,1 |
-| 45 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 4,7 s | indice AA 10,0, 4,7 s avant le premier mot |
-| 46 | `o4-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 10,0 (estimé) | — | indice estimé 10,0 d'après l'ECI Epoch 145,3 |
-| 47 | `gemma-4-31b-gemini` | Google AI Studio | à la requête, quota par modèle | non fixé : LiteLLM envoie à Gemma un budget que Google ne documente pas | 8,8 (estimé) | — | indice estimé 8,8 d'après l'ECI Epoch 144,2 |
-| 48 | `gemma-4-31b-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : aucun niveau publié pour ce modèle | 8,8 (estimé) | — | indice estimé 8,8 d'après l'ECI Epoch 144,2 |
-| 49 | `qwen3-6-35b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 8,7 (estimé) | — | indice estimé 8,7 d'après l'ECI Epoch 144,1 |
-| 50 | `qwen3-5-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 8,4 (estimé) | — | indice estimé 8,4 d'après l'ECI Epoch 143,9 |
-| 51 | `glm-4-7-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 7,9 (estimé) | — | indice estimé 7,9 d'après l'ECI Epoch 143,4 |
-| 52 | `mistral-medium-3-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 4,6 | 25,5 s | indice AA 4,6, 25,5 s avant le premier mot |
-| 53 | `gemma-4-31b-requesty` | ![Requesty][badge-Requesty] | à la requête, compteur commun | `high` | 4,4 | 26,8 s | indice AA 4,4, 26,8 s avant le premier mot |
-| 54 | `gpt-oss-120b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,2 |
-| 55 | `gpt-oss-120b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,2 |
-| 56 | `gpt-oss-120b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,2 |
-| 57 | `omniroute-cfp-gpt-oss-120b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,2 |
-| 58 | `kimi-k2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 5,4 (estimé) | — | indice estimé 5,4 d'après l'ECI Epoch 141,2 |
-| 59 | `deepseek-v3-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 5,0 (estimé) | — | indice estimé 5,0 d'après l'ECI Epoch 140,9 |
-| 60 | `gemini-2-5-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 4,9 (estimé) | — | indice estimé 4,9 d'après l'ECI Epoch 140,8 |
-| 61 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,2 |
-| 62 | `gpt-5-nano-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 3,0 (estimé) | — | indice estimé 3,0 d'après l'ECI Epoch 139,1 |
-| 63 | `qwen-3-14b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 136,1 |
-| 64 | `qwen-3-30b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 134,2 |
-| 65 | `qwen-3-32b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,4 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,4 d'après l'ECI Epoch 136,9 |
-| 66 | `llama-3-1-8b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 111,0 |
-| 67 | `mistral-nemo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 113,8 |
-| 68 | `glm-4-5v-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après le score LMArena 1332,6 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
-| 69 | `glm-4-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après le score LMArena 1350,7 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
-| 70 | `ernie-5-5-flash-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | `high` | — | — | non mesuré : en queue des gratuits |
-| 71 | `ernie-5-5-flash-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | `high` | — | — | non mesuré : en queue des gratuits |
-| 72 | `flint-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 73 | `flint-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | — | — | non mesuré : en queue des gratuits |
-| 74 | `glyph-cluster-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : Kilo ne prend pas `reasoning_effort` pour ce modèle | — | — | non mesuré : en queue des gratuits |
-| 75 | `qwen3-coder-30b-a3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 76 | `qwen3-vl-instruct-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 77 | `qwen3-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 78 | `qwen3-8-omni-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 79 | `nova-2-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 80 | `seed-2-1-turbo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 81 | `apex-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 82 | `mercury-3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 83 | `ling-3-0-flash-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 84 | `lfm2-5-24b-a2b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 85 | `longcat-2-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 86 | `muse-ember-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 87 | `codestral-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 88 | `ministral-14b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 89 | `ministral-3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 90 | `ministral-8b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 91 | `nemotron-3-super-120b-a12b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 92 | `nemotron-nano-12b-v2-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 93 | `nemotron-nano-9b-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 94 | `gpt-5-1-codex-max-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 95 | `flint-v1-0-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 96 | `hy4-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 97 | `glm-4-7-flashx-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 98 | `glm-5v-turbo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 99 | `mistral-small-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 100 | `llama-3-3-70b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 101 | `qwen3-6-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 102 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
-| 103 | `nemotron3-omni-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
-| 104 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
-| 105 | `openrouter-auto-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : routeur qui choisit un modèle par requête | — | — | route virtuelle : dernier recours |
-| 106 | `kilo-auto-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
-| 107 | `kilo-openrouter-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
-| 108 | `omniroute-free-auto` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 51,0 | 17,2 s | indice AA 51,0, 17,2 s avant le premier mot |
+| 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 47,0 | 170,7 s | indice AA 47,0, 170,7 s avant le premier mot |
+| 3 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,0 | 27,0 s | indice AA 40,0, 27,0 s avant le premier mot |
+| 4 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 21,2 s | indice AA 31,0, 21,2 s avant le premier mot |
+| 5 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,9 (estimé) | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
+| 6 | `inkling-2-small-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 31,0 | 37,8 s | indice AA 31,0, 37,8 s avant le premier mot |
+| 7 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 31,5 (estimé) | — | indice estimé 31,5 d'après l'ECI Epoch 159,2 |
+| 8 | `ling-3-1-flash-1019-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 30,0 | — | indice AA 30,0 |
+| 9 | `muse-ember-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 29,8 (estimé) | — | indice estimé 29,8 d'après l'ECI Epoch 158,1 |
+| 10 | `minimax-m3-1-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 29,0 | 60,2 s | indice AA 29,0, 60,2 s avant le premier mot |
+| 11 | `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 29,0 | 60,2 s | indice AA 29,0, 60,2 s avant le premier mot |
+| 12 | `qwen3-8-flash-next-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 63,5 s | indice AA 28,0, 63,5 s avant le premier mot |
+| 13 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 28,0 | 90,0 s | indice AA 28,0, 90,0 s avant le premier mot |
+| 14 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 90,0 s | indice AA 28,0, 90,0 s avant le premier mot |
+| 15 | `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 27,0 | 30,8 s | indice AA 27,0, 30,8 s avant le premier mot |
+| 16 | `mimo-v2-6-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 27,0 | 30,8 s | indice AA 27,0, 30,8 s avant le premier mot |
+| 17 | `mistral-large-4-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 26,0 | 63,4 s | indice AA 26,0, 63,4 s avant le premier mot |
+| 18 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,5 (estimé) | — | indice estimé 25,5 d'après l'ECI Epoch 155,1 |
+| 19 | `muse-spark-open-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 25,0 | 9,2 s | indice AA 25,0, 9,2 s avant le premier mot |
+| 20 | `gpt-5-2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,5 (estimé) | — | indice estimé 24,5 d'après l'ECI Epoch 154,5 |
+| 21 | `gpt-5-2-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 24,5 (estimé) | — | indice estimé 24,5 d'après l'ECI Epoch 154,5 |
+| 22 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 | 86,2 s | indice AA 20,0, 86,2 s avant le premier mot |
+| 23 | `gemini-3-flash-preview` | Google AI Studio | à la requête, quota par modèle | `high` | 21,4 (estimé) | — | indice estimé 21,4 d'après l'ECI Epoch 152,3 |
+| 24 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 21,8 (estimé) | — | indice estimé 21,8 d'après l'ECI Epoch 152,6 |
+| 25 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 21,8 (estimé) | — | indice estimé 21,8 d'après l'ECI Epoch 152,6 |
+| 26 | `glm-4-5v-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 20,0 (estimé) | — | indice estimé 20,0 d'après le score LMArena 1332,6 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
+| 27 | `glm-4-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 20,0 (estimé) | — | indice estimé 20,0 d'après le score LMArena 1350,7 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
+| 28 | `kimi-k2-7-code-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 19,4 (estimé) | — | indice estimé 19,4 d'après l'ECI Epoch 151,1 |
+| 29 | `gpt-5-1-thinking-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 19,0 (estimé) | — | indice estimé 19,0 d'après l'ECI Epoch 150,9 |
+| 30 | `gpt-5-1-thinking-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 19,0 (estimé) | — | indice estimé 19,0 d'après l'ECI Epoch 150,9 |
+| 31 | `nemotron-super-vl-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : aucun niveau publié pour ce modèle | 14,0 | 9,4 s | indice AA 14,0, 9,4 s avant le premier mot |
+| 32 | `nemotron-super-vl-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 14,0 | 9,4 s | indice AA 14,0, 9,4 s avant le premier mot |
+| 33 | `nemotron-super-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 14,0 | 9,4 s | indice AA 14,0, 9,4 s avant le premier mot |
+| 34 | `nemotron-super-vl-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : aucun niveau publié pour ce modèle | 14,0 | 9,4 s | indice AA 14,0, 9,4 s avant le premier mot |
+| 35 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 13,6 (estimé) | — | indice estimé 13,6 d'après l'ECI Epoch 147,9 |
+| 36 | `qwen3-6-plus-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 15,4 (estimé) | — | indice estimé 15,4 d'après l'ECI Epoch 148,9 |
+| 37 | `inkling-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 14,4 (estimé) | — | indice estimé 14,4 d'après l'ECI Epoch 148,3 |
+| 38 | `o3-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,8 (estimé) | — | indice estimé 12,8 d'après l'ECI Epoch 147,4 |
+| 39 | `qwen3-5-plus-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,4 (estimé) | — | indice estimé 12,4 d'après l'ECI Epoch 147,2 |
+| 40 | `o3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,1 (estimé) | — | indice estimé 12,1 d'après l'ECI Epoch 147,0 |
+| 41 | `o3-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 12,1 (estimé) | — | indice estimé 12,1 d'après l'ECI Epoch 147,0 |
+| 42 | `qwen3-6-27b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 11,7 (estimé) | — | indice estimé 11,7 d'après l'ECI Epoch 146,8 |
+| 43 | `gpt-5-4-nano-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 11,3 (estimé) | — | indice estimé 11,3 d'après l'ECI Epoch 146,4 |
+| 44 | `deepseek-v3-2-thinking-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 11,1 (estimé) | — | indice estimé 11,1 d'après l'ECI Epoch 146,2 |
+| 45 | `gpt-5-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 10,9 (estimé) | — | indice estimé 10,9 d'après l'ECI Epoch 146,0 |
+| 46 | `gpt-5-mini-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 10,9 (estimé) | — | indice estimé 10,9 d'après l'ECI Epoch 146,0 |
+| 47 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 4,5 s | indice AA 10,0, 4,5 s avant le premier mot |
+| 48 | `o4-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 10,0 (estimé) | — | indice estimé 10,0 d'après l'ECI Epoch 145,2 |
+| 49 | `gemma-4-31b-gemini` | Google AI Studio | à la requête, quota par modèle | non fixé : LiteLLM envoie à Gemma un budget que Google ne documente pas | 8,7 (estimé) | — | indice estimé 8,7 d'après l'ECI Epoch 144,1 |
+| 50 | `gemma-4-31b-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : aucun niveau publié pour ce modèle | 8,7 (estimé) | — | indice estimé 8,7 d'après l'ECI Epoch 144,1 |
+| 51 | `qwen3-6-35b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 8,7 (estimé) | — | indice estimé 8,7 d'après l'ECI Epoch 144,1 |
+| 52 | `qwen3-5-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 8,4 (estimé) | — | indice estimé 8,4 d'après l'ECI Epoch 143,9 |
+| 53 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 8,7 (estimé) | — | indice estimé 8,7 d'après l'ECI Epoch 144,1 |
+| 54 | `glm-4-7-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 7,9 (estimé) | — | indice estimé 7,9 d'après l'ECI Epoch 143,4 |
+| 55 | `gemma-4-31b-requesty` | ![Requesty][badge-Requesty] | à la requête, compteur commun | `high` | 4,0 | 27,1 s | indice AA 4,0, 27,1 s avant le premier mot |
+| 56 | `mistral-medium-3-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 5,0 | 27,5 s | indice AA 5,0, 27,5 s avant le premier mot |
+| 57 | `gpt-oss-120b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+| 58 | `gpt-oss-120b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+| 59 | `gpt-oss-120b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+| 60 | `omniroute-cfp-gpt-oss-120b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+| 61 | `kimi-k2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 5,4 (estimé) | — | indice estimé 5,4 d'après l'ECI Epoch 141,2 |
+| 62 | `deepseek-v3-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 4,9 (estimé) | — | indice estimé 4,9 d'après l'ECI Epoch 140,8 |
+| 63 | `gemini-2-5-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 4,9 (estimé) | — | indice estimé 4,9 d'après l'ECI Epoch 140,8 |
+| 64 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+| 65 | `gpt-5-nano-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 3,1 (estimé) | — | indice estimé 3,1 d'après l'ECI Epoch 139,2 |
+| 66 | `qwen-3-14b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 136,1 |
+| 67 | `qwen-3-30b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 134,3 |
+| 68 | `qwen-3-32b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,4 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,4 d'après l'ECI Epoch 136,9 |
+| 69 | `llama-3-1-8b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 111,0 |
+| 70 | `mistral-nemo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 114,0 |
+| 71 | `ernie-5-5-flash-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | `high` | — | — | non mesuré : en queue des gratuits |
+| 72 | `ernie-5-5-flash-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | `high` | — | — | non mesuré : en queue des gratuits |
+| 73 | `glyph-cluster-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : Kilo ne prend pas `reasoning_effort` pour ce modèle | — | — | non mesuré : en queue des gratuits |
+| 74 | `qwen3-coder-30b-a3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 75 | `qwen3-vl-instruct-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 76 | `qwen3-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 77 | `qwen3-8-omni-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 78 | `nova-2-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 79 | `seed-2-1-turbo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 80 | `apex-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 81 | `mercury-3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 82 | `ling-3-0-flash-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 83 | `lfm2-5-24b-a2b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 84 | `longcat-2-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 85 | `codestral-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 86 | `ministral-14b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 87 | `ministral-3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 88 | `ministral-8b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 89 | `nemotron-3-super-120b-a12b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 90 | `nemotron-nano-12b-v2-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 91 | `nemotron-nano-9b-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 92 | `gpt-5-1-codex-max-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 93 | `hy4-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 94 | `glm-4-7-flashx-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 95 | `glm-5v-turbo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 96 | `mistral-small-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 97 | `llama-3-3-70b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 98 | `qwen3-6-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 99 | `nemotron3-omni-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
+| 100 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
+| 101 | `openrouter-auto-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : routeur qui choisit un modèle par requête | — | — | route virtuelle : dernier recours |
+| 102 | `kilo-auto-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
+| 103 | `kilo-openrouter-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
+| 104 | `omniroute-free-auto` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -293,114 +288,118 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-3-5-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 11,7 | 4,5 s | indice AA 11,7, 4,5 s avant le premier mot |
-| 2 | `lfm-3-1-7b-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 7,3 s | indice AA 6,0, 7,3 s avant le premier mot |
-| 3 | `lfm-3-1-7b-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 7,3 s | indice AA 6,0, 7,3 s avant le premier mot |
-| 4 | `gemini-3-1-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 6,2 | 7,9 s | indice AA 6,2, 7,9 s avant le premier mot |
-| 5 | `nemotron-lightning-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 5,5 | 7,7 s | indice AA 5,5, 7,7 s avant le premier mot |
-| 6 | `nemotron-lightning-requesty` | ![Requesty][badge-Requesty] | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 5,5 | 7,7 s | indice AA 5,5, 7,7 s avant le premier mot |
-| 7 | `nemotron-lightning-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 5,5 | 7,7 s | indice AA 5,5, 7,7 s avant le premier mot |
-| 8 | `nemotron-lightning-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 5,5 | 7,7 s | indice AA 5,5, 7,7 s avant le premier mot |
-| 9 | `nemotron-lightning-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 5,5 | 7,7 s | indice AA 5,5, 7,7 s avant le premier mot |
-| 10 | `gpt-4-1-nano-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 0,9 s | aucun indice, 0,9 s avant le premier mot |
-| 11 | `qwen3-next-80b-a3b-instruct-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,1 s | aucun indice, 1,1 s avant le premier mot |
-| 12 | `llama-4-scout-17b-16e-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | 1,2 s | aucun indice, 1,2 s avant le premier mot |
-| 13 | `llama-4-scout-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,2 s | aucun indice, 1,2 s avant le premier mot |
-| 14 | `omniroute-cfp-llama-4-scout` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | 1,2 s | aucun indice, 1,2 s avant le premier mot |
-| 15 | `llama-4-maverick-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,3 s | aucun indice, 1,3 s avant le premier mot |
-| 16 | `nova-micro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,3 s | aucun indice, 1,3 s avant le premier mot |
-| 17 | `qwen3-coder-next-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,4 s | aucun indice, 1,4 s avant le premier mot |
-| 18 | `gemma-3-4b-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | 1,4 s | aucun indice, 1,4 s avant le premier mot |
-| 19 | `nova-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,6 s | aucun indice, 1,6 s avant le premier mot |
-| 20 | `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | 1,6 s | aucun indice, 1,6 s avant le premier mot |
-| 21 | `llama-3-3-70b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,6 s | aucun indice, 1,6 s avant le premier mot |
-| 22 | `omniroute-cfp-llama-3-3-70b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | 1,6 s | aucun indice, 1,6 s avant le premier mot |
-| 23 | `gpt-4o-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,8 s | aucun indice, 1,8 s avant le premier mot |
-| 24 | `gpt-4o-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,8 s | aucun indice, 1,8 s avant le premier mot |
-| 25 | `gpt-4-1-mini-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,9 s | aucun indice, 1,9 s avant le premier mot |
-| 26 | `gpt-4-1-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,9 s | aucun indice, 1,9 s avant le premier mot |
-| 27 | `gemma-3-12b-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | 2,1 s | aucun indice, 2,1 s avant le premier mot |
-| 28 | `gpt-4o-mini-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,1 s | aucun indice, 2,1 s avant le premier mot |
-| 29 | `gpt-4o-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,1 s | aucun indice, 2,1 s avant le premier mot |
-| 30 | `mistral-large-3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,6 s | aucun indice, 2,6 s avant le premier mot |
-| 31 | `nova-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,7 s | aucun indice, 2,7 s avant le premier mot |
-| 32 | `gpt-4-1-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 3,7 s | aucun indice, 3,7 s avant le premier mot |
-| 33 | `gpt-4-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 3,7 s | aucun indice, 3,7 s avant le premier mot |
-| 34 | `command-a-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 4,6 s | aucun indice, 4,6 s avant le premier mot |
-| 35 | `ling-3-0-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 7,5 s | aucun indice, 7,5 s avant le premier mot |
-| 36 | `deepseek-r1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 8,4 s | aucun indice, 8,4 s avant le premier mot |
-| 37 | `gpt-5-1-codex-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 11,2 s | aucun indice, 11,2 s avant le premier mot |
-| 38 | `gpt-5-1-codex-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 12,2 s | aucun indice, 12,2 s avant le premier mot |
-| 39 | `minimax-m2-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 13,8 s | aucun indice, 13,8 s avant le premier mot |
-| 40 | `glm-4-5-air-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 15,7 s | aucun indice, 15,7 s avant le premier mot |
-| 41 | `step-3-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 19,3 s | aucun indice, 19,3 s avant le premier mot |
-| 42 | `minimax-m2-7-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 19,6 s | aucun indice, 19,6 s avant le premier mot |
-| 43 | `hy3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 34,7 s | aucun indice, 34,7 s avant le premier mot |
-| 44 | `gemini-4-hydrogen-low` | Google AI Studio | à la requête, quota par modèle | `low` | 26,9 | 7,9 s | indice AA 26,9, 7,9 s avant le premier mot ; quota partagé avec un autre routeur : après les membres à quota propre |
-| 45 | `gemini-3-8-flash-low` | Google AI Studio | à la requête, quota par modèle | `low` | 22,5 | 7,1 s | indice AA 22,5, 7,1 s avant le premier mot ; quota partagé avec un autre routeur : après les membres à quota propre |
-| 46 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 4,7 s | indice AA 10,0, 4,7 s avant le premier mot ; quota partagé avec un autre routeur : après les membres à quota propre |
-| 47 | `gemini-2-5-flash-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 48 | `gpt-oss-20b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 49 | `gpt-oss-20b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 50 | `gpt-oss-20b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 51 | `omniroute-cfp-gpt-oss-20b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 52 | `gemma-4-26b-gemini` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 53 | `gemma-4-26b-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
-| 54 | `gemma-4-26b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 55 | `gemma-4-26b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 56 | `omniroute-cfp-gemma-4-26b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 57 | `qwen2-5-coder-32b-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 58 | `omniroute-cfp-qwen2-5-coder-32b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 59 | `mistral-small-3-1-24b-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 60 | `omniroute-cfp-mistral-small-3-1-24b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 61 | `llama-3-2-11b-vision-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 62 | `mistral-7b-instruct-v0-2-lora-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 63 | `granite-4-0-h-micro-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 64 | `omniroute-cfp-granite-4-0-h-micro` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 65 | `nemotron-bolt-e4b-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
-| 66 | `gpt-oss-20b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
-| 67 | `gemma-4-26b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
-| 68 | `nemotron3-nano-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
-| 69 | `qwen3-5-9b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
-| 70 | `olala-mini-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
-| 71 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
-| 72 | `inkling-2-mini-vercel` | Vercel AI Gateway | à compléter | non fixé : à compléter | — | — | non mesuré : en queue des gratuits |
-| 73 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 1 (tête) | `gemini-3-5-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 12,0 | 4,9 s | indice AA 12,0, 4,9 s avant le premier mot |
+| 2 | `gemini-3-1-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 6,0 | 4,5 s | indice AA 6,0, 4,5 s avant le premier mot |
+| 3 | `lfm-3-1-7b-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 8,2 s | indice AA 6,0, 8,2 s avant le premier mot |
+| 4 | `lfm-3-1-7b-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 8,2 s | indice AA 6,0, 8,2 s avant le premier mot |
+| 5 | `nemotron-lightning-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 9,0 s | indice AA 6,0, 9,0 s avant le premier mot |
+| 6 | `nemotron-lightning-requesty` | ![Requesty][badge-Requesty] | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 9,0 s | indice AA 6,0, 9,0 s avant le premier mot |
+| 7 | `nemotron-lightning-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 9,0 s | indice AA 6,0, 9,0 s avant le premier mot |
+| 8 | `nemotron-lightning-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 6,0 | 9,0 s | indice AA 6,0, 9,0 s avant le premier mot |
+| 9 | `nemotron-lightning-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | 6,0 | 9,0 s | indice AA 6,0, 9,0 s avant le premier mot |
+| 10 | `inkling-2-mini-vercel` | Vercel AI Gateway | à compléter | non fixé : à compléter | 20,0 | 26,2 s | indice AA 20,0, 26,2 s avant le premier mot |
+| 11 | `llama-4-scout-17b-16e-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | 1,1 s | aucun indice, 1,1 s avant le premier mot |
+| 12 | `llama-4-scout-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,1 s | aucun indice, 1,1 s avant le premier mot |
+| 13 | `omniroute-cfp-llama-4-scout` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | 1,1 s | aucun indice, 1,1 s avant le premier mot |
+| 14 | `llama-4-maverick-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,1 s | aucun indice, 1,1 s avant le premier mot |
+| 15 | `gpt-4-1-nano-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,1 s | aucun indice, 1,1 s avant le premier mot |
+| 16 | `qwen3-next-80b-a3b-instruct-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,2 s | aucun indice, 1,2 s avant le premier mot |
+| 17 | `nova-micro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,3 s | aucun indice, 1,3 s avant le premier mot |
+| 18 | `qwen3-coder-next-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,4 s | aucun indice, 1,4 s avant le premier mot |
+| 19 | `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | 1,6 s | aucun indice, 1,6 s avant le premier mot |
+| 20 | `llama-3-3-70b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,6 s | aucun indice, 1,6 s avant le premier mot |
+| 21 | `omniroute-cfp-llama-3-3-70b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | 1,6 s | aucun indice, 1,6 s avant le premier mot |
+| 22 | `nova-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,6 s | aucun indice, 1,6 s avant le premier mot |
+| 23 | `gemma-3-4b-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | 1,8 s | aucun indice, 1,8 s avant le premier mot |
+| 24 | `gpt-4-1-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,9 s | aucun indice, 1,9 s avant le premier mot |
+| 25 | `gpt-4-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 1,9 s | aucun indice, 1,9 s avant le premier mot |
+| 26 | `gpt-4o-mini-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,0 s | aucun indice, 2,0 s avant le premier mot |
+| 27 | `gpt-4o-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,0 s | aucun indice, 2,0 s avant le premier mot |
+| 28 | `gpt-4o-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,0 s | aucun indice, 2,0 s avant le premier mot |
+| 29 | `gpt-4o-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,0 s | aucun indice, 2,0 s avant le premier mot |
+| 30 | `gpt-4-1-mini-fast-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,0 s | aucun indice, 2,0 s avant le premier mot |
+| 31 | `gpt-4-1-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,0 s | aucun indice, 2,0 s avant le premier mot |
+| 32 | `gemma-3-12b-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | 2,1 s | aucun indice, 2,1 s avant le premier mot |
+| 33 | `nova-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 2,6 s | aucun indice, 2,6 s avant le premier mot |
+| 34 | `mistral-large-3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 3,1 s | aucun indice, 3,1 s avant le premier mot |
+| 35 | `ling-3-0-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 5,9 s | aucun indice, 5,9 s avant le premier mot |
+| 36 | `command-a-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 6,7 s | aucun indice, 6,7 s avant le premier mot |
+| 37 | `gpt-5-1-codex-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 7,8 s | aucun indice, 7,8 s avant le premier mot |
+| 38 | `deepseek-r1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 10,1 s | aucun indice, 10,1 s avant le premier mot |
+| 39 | `gpt-5-1-codex-mini-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 12,5 s | aucun indice, 12,5 s avant le premier mot |
+| 40 | `step-3-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 14,7 s | aucun indice, 14,7 s avant le premier mot |
+| 41 | `glm-4-5-air-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 15,7 s | aucun indice, 15,7 s avant le premier mot |
+| 42 | `minimax-m2-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 16,0 s | aucun indice, 16,0 s avant le premier mot |
+| 43 | `minimax-m2-7-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 19,8 s | aucun indice, 19,8 s avant le premier mot |
+| 44 | `hy3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 33,8 s | aucun indice, 33,8 s avant le premier mot |
+| 45 | `gemini-4-hydrogen-low` | Google AI Studio | à la requête, quota par modèle | `low` | 27,0 | 5,8 s | indice AA 27,0, 5,8 s avant le premier mot ; quota partagé avec un autre routeur : après les membres à quota propre |
+| 46 | `gemini-3-8-flash-low` | Google AI Studio | à la requête, quota par modèle | `low` | 22,0 | 6,5 s | indice AA 22,0, 6,5 s avant le premier mot ; quota partagé avec un autre routeur : après les membres à quota propre |
+| 47 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 4,5 s | indice AA 10,0, 4,5 s avant le premier mot ; quota partagé avec un autre routeur : après les membres à quota propre |
+| 48 | `gemini-2-5-flash-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 49 | `gpt-oss-20b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 50 | `gpt-oss-20b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 51 | `gpt-oss-20b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 52 | `omniroute-cfp-gpt-oss-20b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 53 | `gemma-4-26b-gemini` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 54 | `gemma-4-26b-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 55 | `gemma-4-26b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 56 | `gemma-4-26b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 57 | `omniroute-cfp-gemma-4-26b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 58 | `qwen2-5-coder-32b-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 59 | `omniroute-cfp-qwen2-5-coder-32b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 60 | `mistral-small-3-1-24b-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 61 | `omniroute-cfp-mistral-small-3-1-24b` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 62 | `llama-3-2-11b-vision-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 63 | `mistral-7b-instruct-v0-2-lora-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 64 | `granite-4-0-h-micro-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 65 | `omniroute-cfp-granite-4-0-h-micro` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 66 | `nemotron-bolt-e4b-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 67 | `gpt-oss-20b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 68 | `gemma-4-26b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 69 | `nemotron3-nano-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 70 | `qwen3-5-9b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 71 | `olala-mini-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 72 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 73 | `particle-1-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 74 | `flint-v1-1-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 75 | `particle-1-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 76 | `flint-v1-1-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 77 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
 ### `Auto-Code`
 
-Tête : `gemini-4-hydrogen`, au niveau `high`. Classé par position de code (Epoch AI, plus petite = meilleure).
+Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Classé par position de code (Epoch AI, plus petite = meilleure).
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (28 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 51,0 | 11 % | 17,6 s | position de code Epoch 11 %, 17,6 s avant le premier mot |
-| 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 46,6 | 14 % (estimé) | — | position de code estimée 14 % d'après l'indice 46,6 |
-| 3 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 30,7 | 18 % | 27,1 s | position de code Epoch 18 %, 27,1 s avant le premier mot |
-| 4 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 30,1 (estimé) | 46 % | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
-| 5 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,4 | 20 % (estimé) | — | position de code estimée 20 % d'après l'indice 40,4 |
-| 6 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 31,9 (estimé) | 29 % (estimé) | — | position de code estimée 29 % d'après l'indice 31,9 |
-| 7 | `minimax-m3-1-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 29,1 | 32 % (estimé) | — | position de code estimée 32 % d'après l'indice 29,1 |
-| 8 | `mistral-large-4-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 26,1 | 36 % (estimé) | — | position de code estimée 36 % d'après l'indice 26,1 |
-| 9 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 23,8 (estimé) | 39 % (estimé) | — | position de code estimée 39 % d'après l'indice 23,8 |
-| 10 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 22,0 (estimé) | 42 % (estimé) | — | position de code estimée 42 % d'après l'indice 22,0 |
-| 11 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 22,0 (estimé) | 42 % (estimé) | — | position de code estimée 42 % d'après l'indice 22,0 |
-| 12 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,1 | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,1 |
-| 13 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 27,7 | 68 % | 98,7 s | position de code Epoch 68 %, 98,7 s avant le premier mot |
-| 14 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 27,7 | 68 % | 98,7 s | position de code Epoch 68 %, 98,7 s avant le premier mot |
-| 15 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,6 (estimé) | 72 % | 13,6 s | position de code Epoch 72 %, 13,6 s avant le premier mot |
-| 16 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 71 % (estimé) | — | position de code estimée 71 % d'après l'indice 10,0 |
-| 17 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | 84 % | — | sous le plancher de 83,1 : après ceux qui le respectent ; position de code Epoch 84 % |
-| 18 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 0,0 (estimé) | 90 % (estimé) | — | sous le plancher de 83,1 : après ceux qui le respectent ; position de code estimée 90 % d'après l'indice 0,0 |
-| 19 | `glm-4-7-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 0,0 (estimé) | 90 % (estimé) | — | sous le plancher de 83,1 : après ceux qui le respectent ; position de code estimée 90 % d'après l'indice 0,0 |
-| 20 | `laguna-xs-2-1-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
-| 21 | `omniroute-cfp-glm-4-7-flash` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | — | non mesuré : en queue des gratuits |
-| 22 | `glm-4-5-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
-| 23 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | — | non mesuré : en queue des gratuits |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 51,0 | 11 % | 17,2 s | position de code Epoch 11 %, 17,2 s avant le premier mot |
+| 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 47,0 | 13 % (estimé) | — | position de code estimée 13 % d'après l'indice 47,0 |
+| 3 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 18 % | 21,2 s | position de code Epoch 18 %, 21,2 s avant le premier mot |
+| 4 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,9 (estimé) | 46 % | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
+| 5 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,0 | 21 % (estimé) | — | position de code estimée 21 % d'après l'indice 40,0 |
+| 6 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 31,5 (estimé) | 29 % (estimé) | — | position de code estimée 29 % d'après l'indice 31,5 |
+| 7 | `minimax-m3-1-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 29,0 | 32 % (estimé) | — | position de code estimée 32 % d'après l'indice 29,0 |
+| 8 | `mistral-large-4-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 26,0 | 36 % (estimé) | — | position de code estimée 36 % d'après l'indice 26,0 |
+| 9 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 21,8 (estimé) | 43 % (estimé) | — | position de code estimée 43 % d'après l'indice 21,8 |
+| 10 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 21,8 (estimé) | 43 % (estimé) | — | position de code estimée 43 % d'après l'indice 21,8 |
+| 11 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,0 |
+| 12 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 (estimé) | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,0 |
+| 13 | `glm-4-7-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 (estimé) | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,0 |
+| 14 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 13,6 (estimé) | 62 % (estimé) | — | position de code estimée 62 % d'après l'indice 13,6 |
+| 15 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 28,0 | 68 % | 90,0 s | position de code Epoch 68 %, 90,0 s avant le premier mot |
+| 16 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 68 % | 90,0 s | position de code Epoch 68 %, 90,0 s avant le premier mot |
+| 17 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,5 (estimé) | 72 % | 11,7 s | position de code Epoch 72 %, 11,7 s avant le premier mot |
+| 18 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 71 % (estimé) | — | position de code estimée 71 % d'après l'indice 10,0 |
+| 19 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 8,7 (estimé) | 74 % (estimé) | — | position de code estimée 74 % d'après l'indice 8,7 |
+| 20 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | 84 % | — | sous le plancher de 83,1 : après ceux qui le respectent ; position de code Epoch 84 % |
+| 21 | `laguna-xs-2-1-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
+| 22 | `omniroute-cfp-glm-4-7-flash` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | — | non mesuré : en queue des gratuits |
+| 23 | `glm-4-5-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
 | 24 | `laguna-xs-2-1-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | — | non mesuré : en queue des gratuits |
 | 25 | `omniroute-free-code` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | — | route virtuelle : dernier recours |
 
@@ -408,28 +407,28 @@ Tête : `gemini-4-hydrogen`, au niveau `high`. Classé par position de code (Epo
 
 ### `Auto-Claude-Code`
 
-Tête : `gemini-4-hydrogen`, au niveau `high`. La cascade de `Auto-Code` sans les membres qui ne prennent pas les appels d'outils, dans le même ordre. Ses membres, et eux seuls, sont aussi dans le groupe d'accès `Claude-Code`, celui de la clé de l'agent : LiteLLM vérifie la clé avant chaque secours, et cette clé n'atteint ainsi que des modèles qui prennent les appels d'outils.
+Tête : `gemini-4-hydrogen`, au niveau `xhigh`. La cascade de `Auto-Code` sans les membres qui ne prennent pas les appels d'outils, dans le même ordre. Ses membres, et eux seuls, sont aussi dans le groupe d'accès `Claude-Code`, celui de la clé de l'agent : LiteLLM vérifie la clé avant chaque secours, et cette clé n'atteint ainsi que des modèles qui prennent les appels d'outils.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (20 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `high` | 51,0 | 11 % | 17,6 s | position de code Epoch 11 %, 17,6 s avant le premier mot |
-| 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 46,6 | 14 % (estimé) | — | position de code estimée 14 % d'après l'indice 46,6 |
-| 3 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 30,7 | 18 % | 27,1 s | position de code Epoch 18 %, 27,1 s avant le premier mot |
-| 4 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 30,1 (estimé) | 46 % | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
-| 5 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,4 | 20 % (estimé) | — | position de code estimée 20 % d'après l'indice 40,4 |
-| 6 | `minimax-m3-1-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 29,1 | 32 % (estimé) | — | position de code estimée 32 % d'après l'indice 29,1 |
-| 7 | `mistral-large-4-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 26,1 | 36 % (estimé) | — | position de code estimée 36 % d'après l'indice 26,1 |
-| 8 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 22,0 (estimé) | 42 % (estimé) | — | position de code estimée 42 % d'après l'indice 22,0 |
-| 9 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,1 | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,1 |
-| 10 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 27,7 | 68 % | 98,7 s | position de code Epoch 68 %, 98,7 s avant le premier mot |
-| 11 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 27,7 | 68 % | 98,7 s | position de code Epoch 68 %, 98,7 s avant le premier mot |
-| 12 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,6 (estimé) | 72 % | 13,6 s | position de code Epoch 72 %, 13,6 s avant le premier mot |
-| 13 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 71 % (estimé) | — | position de code estimée 71 % d'après l'indice 10,0 |
-| 14 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 0,0 (estimé) | 90 % (estimé) | — | sous le plancher de 83,1 : après ceux qui le respectent ; position de code estimée 90 % d'après l'indice 0,0 |
-| 15 | `glm-4-7-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 0,0 (estimé) | 90 % (estimé) | — | sous le plancher de 83,1 : après ceux qui le respectent ; position de code estimée 90 % d'après l'indice 0,0 |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 51,0 | 11 % | 17,2 s | position de code Epoch 11 %, 17,2 s avant le premier mot |
+| 2 | `kimi-k3-1-pro-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 47,0 | 13 % (estimé) | — | position de code estimée 13 % d'après l'indice 47,0 |
+| 3 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 18 % | 21,2 s | position de code Epoch 18 %, 21,2 s avant le premier mot |
+| 4 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,9 (estimé) | 46 % | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
+| 5 | `step-5-preview-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 40,0 | 21 % (estimé) | — | position de code estimée 21 % d'après l'indice 40,0 |
+| 6 | `minimax-m3-1-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 29,0 | 32 % (estimé) | — | position de code estimée 32 % d'après l'indice 29,0 |
+| 7 | `mistral-large-4-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 26,0 | 36 % (estimé) | — | position de code estimée 36 % d'après l'indice 26,0 |
+| 8 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 21,8 (estimé) | 43 % (estimé) | — | position de code estimée 43 % d'après l'indice 21,8 |
+| 9 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,0 |
+| 10 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 (estimé) | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,0 |
+| 11 | `glm-4-7-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 (estimé) | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,0 |
+| 12 | `glm-5-3-flash-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 28,0 | 68 % | 90,0 s | position de code Epoch 68 %, 90,0 s avant le premier mot |
+| 13 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 68 % | 90,0 s | position de code Epoch 68 %, 90,0 s avant le premier mot |
+| 14 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,5 (estimé) | 72 % | 11,7 s | position de code Epoch 72 %, 11,7 s avant le premier mot |
+| 15 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 71 % (estimé) | — | position de code estimée 71 % d'après l'indice 10,0 |
 | 16 | `laguna-xs-2-1-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
 | 17 | `glm-4-5-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
 
@@ -451,10 +450,10 @@ Tête : `claude-fable-5-2-anthropic`. La dernière version de chaque gamme d'Ant
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (tête) | `claude-fable-5-2-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (8 $ / 40 $ le million) | défaut du fournisseur (high, réflexion toujours active) | 61,9 | 23,9 s | indice AA 61,9, 23,9 s avant le premier mot |
-| 2 | `claude-opus-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (4 $ / 20 $ le million) | défaut du fournisseur (medium, réflexion toujours active) | 48,3 | 14,6 s | indice AA 48,3, 14,6 s avant le premier mot |
-| 3 | `claude-sonnet-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (2 $ / 10 $ le million) | défaut du fournisseur (high, réflexion active par défaut) | 41,5 | 11,0 s | indice AA 41,5, 11,0 s avant le premier mot |
-| 4 | `claude-haiku-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (0,10 $ / 0,50 $ le million jusqu'à 100 000 jetons de demande, cinq fois plus au-delà) | défaut du fournisseur (medium, réflexion active par défaut) | 24,6 | 10,2 s | indice AA 24,6, 10,2 s avant le premier mot |
+| 1 (tête) | `claude-fable-5-2-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (8 $ / 40 $ le million) | défaut du fournisseur (high, réflexion toujours active) | 62,0 | 26,5 s | indice AA 62,0, 26,5 s avant le premier mot |
+| 2 | `claude-opus-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (4 $ / 20 $ le million) | défaut du fournisseur (medium, réflexion toujours active) | 48,0 | 15,2 s | indice AA 48,0, 15,2 s avant le premier mot |
+| 3 | `claude-sonnet-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (2 $ / 10 $ le million) | défaut du fournisseur (high, réflexion active par défaut) | 41,0 | 9,0 s | indice AA 41,0, 9,0 s avant le premier mot |
+| 4 | `claude-haiku-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (0,10 $ / 0,50 $ le million jusqu'à 100 000 jetons de demande, cinq fois plus au-delà) | défaut du fournisseur (medium, réflexion active par défaut) | 25,0 | 9,7 s | indice AA 25,0, 9,7 s avant le premier mot |
 
 ### `Auto-Rerank`
 
@@ -632,9 +631,9 @@ Tête : `flux-kontext-pro-edit-vercel`. Les modèles d'édition d'image que la p
 
 | Rang | Entrée | Fournisseur | Facturation | Raison |
 | --- | --- | --- | --- | --- |
-| 1 (tête) | `flux-kontext-pro-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,04 $ l'image (prix de génération) | non mesuré : en queue des gratuits |
-| 2 | `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,02 $ l'image (prix de génération) | non mesuré : en queue des gratuits |
-| 3 | `flux-kontext-max-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,08 $ l'image (prix de génération) | non mesuré : en queue des gratuits |
+| 1 (tête) | `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,02 $ l'image (prix de génération) | Elo AA 1076,0 |
+| 2 | `flux-kontext-max-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,08 $ l'image (prix de génération) | Elo AA 930,0 |
+| 3 | `flux-kontext-pro-edit-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,04 $ l'image (prix de génération) | Elo AA 910,0 |
 
 ### Entrées appelées par leur nom
 
@@ -775,7 +774,7 @@ Des niveaux que la règle demanderait, mais qu'on ne peut pas fixer aujourd'hui.
 | Les entrées NVIDIA (GLM-5.3-Flash, Mistral Large 4, Kimi K3.1 Pro...) | le niveau le plus haut | LiteLLM ne transmet pas `reasoning_effort` à `nvidia_nim/` ; GLM-5.3-Flash est déjà à `max` par défaut |
 | GLM-4.7-Flash chez Z AI | — | LiteLLM ne transmet que `thinking`, allumé ou éteint |
 | Les entrées OVHcloud (DeepSeek V4.1 Flash, gpt-oss...) et Cent AI | le niveau le plus haut | aucune page lue ne dit quelles valeurs ces modèles acceptent |
-| `beam-kilo` et `glyph-cluster-kilo` | `max` et `xhigh` | le catalogue de Kilo donne leurs niveaux, mais pas `reasoning_effort` parmi leurs paramètres, et c'est ce champ que LiteLLM envoie |
+| `glyph-cluster-kilo` | `xhigh` | le catalogue de Kilo donne ses niveaux, mais pas `reasoning_effort` parmi ses paramètres, et c'est ce champ que LiteLLM envoie |
 | Gemma 4 chez Google, Gemini 2.5 Flash, Gemini 3.7 Flash | le niveau le plus haut | LiteLLM envoie un budget de réflexion à Gemma et aux Gemini 2.5, que la page de Google ne documente pas ; Gemini 3.7 Flash n'a pas de ligne sur cette page |
 | DeepSeek V4.1 Flash sans réflexion | 18,5 points en 1,0 s, soit un score de 15,4 | meilleur score de `Auto-Flash-Lite` sur le papier, mais on n'a pas vérifié qu'OVHcloud sait couper la réflexion, et ses 2 requêtes par minute le rendent mauvais en tête |
 
@@ -801,6 +800,7 @@ python3 .github/scripts/check_routing_document.py
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
 [badge-AxForge]: https://img.shields.io/badge/AxForge-808080
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
+[badge-Cerebras]: https://img.shields.io/badge/Cerebras-808080
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE
 [badge-Gemini]: https://img.shields.io/badge/Google%20Gemini-3186FF
@@ -812,6 +812,7 @@ python3 .github/scripts/check_routing_document.py
 [badge-OmniRoute]: https://img.shields.io/badge/OmniRoute-E54D5E
 [badge-OpenRouter]: https://img.shields.io/badge/OpenRouter-7624F4
 [badge-Requesty]: https://img.shields.io/badge/Requesty-1677FF
+[badge-SambaNova]: https://img.shields.io/badge/SambaNova-808080
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
 [badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
 [badge-Zai]: https://img.shields.io/badge/Z%20AI-808080

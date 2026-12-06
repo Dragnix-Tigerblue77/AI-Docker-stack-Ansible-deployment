@@ -86,10 +86,10 @@ and of the deletions.
 
 The gate, "dependabot-auto-merge.yml", merges the pull request of the ready additions when its "additions guard",
 between the "BEGIN/END additions guard" markers, finds the head to be the template with lines put in, each of a shape
-the builder writes. It cannot load the builder, so it carries its own tables of provider labels, of the cells of a row of
+the builder writes. It cannot load the builder, so it carries its own tables of provider labels, of the provider cells, of the cells of a row of
 the routing document and of the modes, which this check compares with the builder's, and plays the guard on everything the
 builder writes for the ready models in the scenarios of the additions, which it must accept, template and files beside it,
-and on what it writes for the models to verify, which it must refuse. "--selftest" breaks the guard six ways and requires
+and on what it writes for the models to verify, which it must refuse. "--selftest" breaks the guard seven ways and requires
 a scenario to notice each. "check_auto_merge_gate.py" plays the guard's refusals.
 
 The workflow keeps an issue for one thing, a catalogue still unreadable at the day's last attempt, and
@@ -147,14 +147,8 @@ TEMPLATE = ROOT / "templates" / "LiteLLM_config.yaml.j2"
 STEP = "Open, update or close the drift pull requests"
 BEGIN, END = "// BEGIN template guard", "// END template guard"
 
-# Every harness reads its input as bytes and decodes it itself, never with readFileSync(0, 'utf8'): on a
-# pipe that delivers a large input in short reads, as subprocess does, Node's own UTF-8 path can overflow
-# its heap and abort with a glibc message, empty or "free(): invalid next size" or "double free or
-# corruption", in a different scenario each time. Stopgap for a defect of Node, not a fix of ours; the
-# bytes read goes through the same decoding, so nothing else changes. Go back to the plain
-# 'utf8' read once the Node that CI installs no longer aborts on it.
 HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const templateProblem = new Function(input.guard + '\nreturn templateProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => templateProblem(c.base, c.new))));
 """
@@ -373,7 +367,7 @@ def run_selftest():
 SHEET_BEGIN, SHEET_END = "// BEGIN sheet guard", "// END sheet guard"
 
 SHEET_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const sheetProblem = new Function(input.guard + '\nreturn sheetProblem;')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => sheetProblem(c.base, c.new))));
 """
@@ -589,7 +583,7 @@ COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 ROUTING_PATH, CONTRACTS_PATH = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
 
 COMPANION_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { companionProblem, companionNames } = new Function(input.guard + '\nreturn { companionProblem, companionNames };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const kept = companionNames(c.newTemplate);
@@ -808,7 +802,7 @@ def run_companion_guard_selftest():
 ORDER_BEGIN, ORDER_END = "// BEGIN order guard", "// END order guard"
 ORDER_GENERATOR = ROOT / ".github" / "scripts" / "generate_cascade_order.py"
 ORDER_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { orderProblem, routingOrderProblem } = new Function(input.guard + '\nreturn { orderProblem, routingOrderProblem };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const found = c.kind === 'routing' ? routingOrderProblem(c.base, c.new, c.deletions, c.fresh ? new Set(c.fresh) : null)
@@ -944,6 +938,68 @@ def order_scenarios():
     case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
     case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': 'gemini-4-hydrogen' if has.Zzz else 'beam-kilo',", 1),
          "does not declare")
+    # The extension of the head table an addition writes: a row ending in "false" gains a term for the first new slot of each provider
+    # its cascade has no term for, written before the "false", and nothing else moves.
+    # The rows of "Auto-Decision" and "Auto-Extraction" are cut back to their first term, as they stood before the run routed any
+    # other provider there, so that the cases hold whatever the run has added since; the line count, and so every index, is kept.
+    first_term = lambda line: re.sub(r"^(  '[a-z-]+': '[^']+' if has\.\w+ else ).*$", r"\1false,", line)
+    d_real = next(line for line in lines if line.startswith("  'decision':"))
+    e_real = next(line for line in lines if line.startswith("  'extraction':"))
+    d_row, e_row = first_term(d_real), first_term(e_real)
+    d_text = real.replace(d_real, d_row, 1).replace(e_real, e_row, 1)
+    d_lines = d_text.split("\n")
+    d_first, d_last, d_members = blocks["decision"]
+    d_tail = lambda written: "\n".join(d_lines[:d_last] + written + d_lines[d_last:])
+    d_head, d_key = re.match(r"^  'decision': '([^']+)' if has\.(\w+) else false,$", d_row).groups()
+    d_other = next(name for name, keys in d_members if keys == (d_key,) and name != d_head)
+    assert d_row.endswith("else false,") and e_row.endswith("else false,") and d_key not in ("Vercel_AI_Gateway", "OpenRouter")
+    entry = lambda *names: "\n" + "\n".join("  - model_name: %s" % name for name in names) + "\n"
+
+    def with_d(changed):
+        return "\n".join(d_lines[:d_first] + generator.cascade_lines(changed) + d_lines[d_last:])
+
+    def slotted(*pairs):
+        return d_members + [(name, (key,)) for name, key in pairs]
+
+    wrapped = lambda key, name: ["{% if has." + key + " %}", "        - " + name, "{% endif %}"]
+    extended = lambda terms: d_row[:-len("false,")] + "".join("'%s' if has.%s else " % each for each in terms) + "false,"
+    bison = ("new-bison", "Vercel_AI_Gateway")
+    judge = ("new-judge", "OpenRouter")
+    case("an addition: the row of a router gains the term of the first new slot of a provider",
+         with_d(slotted(bison)).replace(d_row, extended([bison])) + entry("new-bison"), None, additions=True, base=d_text,
+         rebuilt=d_tail(wrapped("Vercel_AI_Gateway", "new-bison")) + entry("new-bison"))
+    case("an addition: the row gains a term for each of two providers, in the order of the slots",
+         with_d(slotted(bison, judge)).replace(d_row, extended([bison, judge])) + entry("new-bison", "new-judge"), None, additions=True, base=d_text,
+         rebuilt=d_tail(wrapped("Vercel_AI_Gateway", "new-bison") + wrapped("OpenRouter", "new-judge")) + entry("new-bison", "new-judge"))
+    case("an addition: the row names the slot under another provider's condition",
+         with_d(slotted(bison)).replace(d_row, extended([("new-bison", "OpenRouter")])) + entry("new-bison"),
+         "not the first new slot of its cascade", additions=True, base=d_text)
+    case("an addition: the row names an entry of the base, no new slot",
+         with_d(slotted(bison)).replace(d_row, extended([(d_other, "OpenRouter")])) + entry("new-bison"),
+         "not the first new slot of its cascade", additions=True, base=d_text)
+    case("an addition: the row names the second new slot of its provider, not the first",
+         with_d(slotted(("new-first", "Vercel_AI_Gateway"), bison)).replace(d_row, extended([bison])) + entry("new-first", "new-bison"),
+         "not the first new slot of its cascade", additions=True, base=d_text)
+    case("an addition: the row gains two terms for one provider",
+         with_d(slotted(("new-first", "Vercel_AI_Gateway"), bison)).replace(d_row, extended([("new-first", "Vercel_AI_Gateway"), bison]))
+         + entry("new-first", "new-bison"), "gains two terms for one provider", additions=True, base=d_text)
+    case("an addition: the row changes the term the base had",
+         with_d(slotted(bison)).replace(d_row, d_row.replace("'%s'" % d_head, "'%s'" % d_other).replace(
+             "else false", "else 'new-bison' if has.Vercel_AI_Gateway else false")) + entry("new-bison"),
+         "is not the base's, ending in \"false\"", additions=True, base=d_text)
+    case("an addition: the row ends in a model, not in false",
+         with_d(slotted(bison)).replace(d_row, extended([bison]).replace("else false", "else '%s'" % d_head)) + entry("new-bison"),
+         "is not the base's, ending in \"false\"", additions=True, base=d_text)
+    case("an addition: the term stands before the base's, not after",
+         with_d(slotted(bison)).replace(d_row, d_row.replace("'%s' if has.%s else " % (d_head, d_key),
+                                                             "'new-bison' if has.Vercel_AI_Gateway else '%s' if has.%s else " % (d_head, d_key))) + entry("new-bison"),
+         "is not the base's, ending in \"false\"", additions=True, base=d_text)
+    case("an addition: a second row gains the term of a slot of another router's cascade",
+         with_d(slotted(bison)).replace(d_row, extended([bison])).replace(e_row, e_row.replace(
+             "else false", "else 'new-bison' if has.Vercel_AI_Gateway else false")) + entry("new-bison"),
+         "not the first new slot of its cascade", additions=True, base=d_text)
+    case("an addition: a term for a provider the template does not declare",
+         with_d(slotted(bison)).replace(d_row, extended([("new-bison", "Zzz")])) + entry("new-bison"), "does not declare", additions=True, base=d_text)
     case("a line added outside the cascades is left for the guard that follows", text + "\nevil: 1\n", None,
          rebuilt=text + "\nevil: 1\n")
     # The routing document: the rows of a table in another order, ranked again.
@@ -1060,6 +1116,17 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a head row that tests a provider the template does not declare",
      "if (term[2] !== undefined && !providers.has(term[2])) return", "if (false) return"),
     ("put the head rows back as the base has them", "rebuilt.push(original);", "rebuilt.push(line);"),
+    ("hold the rows of the head table written again, where an addition is asked", "if (additions) writtenRows.push(", "if (false) writtenRows.push("),
+    ("refuse a row that gains a term that is no new slot under its provider's key", "if (!found) return { problem: `the row of \"${written.router}\" gains the term",
+     "if (false) return { problem: `the row of \"${written.router}\" gains the term"),
+    ("refuse a term for the slot of another provider's condition", "where.split('\\u0000')[1] === key && ", ""),
+    ("refuse a term for the slot of another router's cascade", "routerOf(where.split('\\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-')", "true"),
+    ("name the first new slot of a provider, not a later one", "if (!firstFresh.has(where)) firstFresh.set(where, member.name);",
+     "firstFresh.set(where, member.name);"),
+    ("refuse two terms for one provider", "if (new Set(gained.map((term) => term[1])).size !== gained.length) return",
+     "if (false) return"),
+    ("refuse a row that changes or moves a term the base had", "|| JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))", ""),
+    ("refuse a row whose last alternative is no longer false", "if (was.last !== 'false' || now.last !== 'false' ||", "if ("),
     ("put the cascades back as the base writes them", "if (!member || seen.has(member[1])) rebuilt.push(line);", "rebuilt.push(line);"),
     ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return { problem: 'a template",
      "if (false) return { problem: 'a template"),
@@ -1127,7 +1194,7 @@ def run_order_guard_selftest():
 
 LINKS_BEGIN, LINKS_END = "// BEGIN links guard", "// END links guard"
 LINKS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { linksProblem } = new Function(input.guard + '\nreturn { linksProblem };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const found = linksProblem(c.base, c.head, new Set(c.names), c.cap);
@@ -1381,7 +1448,7 @@ BUILDER_BEGIN, BUILDER_END = "// BEGIN additions builder", "// END additions bui
 BASE_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 BUILDER_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { additionsTemplate, additionCompanions } = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions };')();
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
@@ -1394,7 +1461,7 @@ process.stdout.write(JSON.stringify(input.cases.map((c) => {
 # Plays the whole step against a made-up GitHub, which keeps the branches and the pull requests a
 # scenario starts from and records every call: the same objects github-script hands a script.
 STEP_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const crypto = require('crypto');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const fail = (message, status) => Object.assign(new Error(message), { status });
@@ -1444,6 +1511,7 @@ async function play(scenario) {
       },
       listComments: async (args) => { record('issues.listComments', args); return { data: JSON.parse(JSON.stringify(scenario.comments ?? [])) }; },
       updateComment: async (args) => { record('issues.updateComment', args); return { data: {} }; },
+      deleteComment: async (args) => { record('issues.deleteComment', args); return { data: {} }; },
     },
     git: {
       getRef: async (args) => {
@@ -1599,7 +1667,7 @@ def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasu
 
 # What a person's decision on a model to verify makes of its item: kept, by the maintainer on a day, or set aside on a day.
 KEPT = {"by": "tigerblue77", "on": "2026-11-30"}
-SET_ASIDE = {"on": "2026-11-30"}
+SET_ASIDE = {"by": "tigerblue77", "on": "2026-11-30"}
 
 
 # What a row of LITELLM_FREE_API_TIER becomes in the comment above the entry of a model of a provider with no free tier.
@@ -1740,9 +1808,9 @@ def builder_scenarios(real, drift):
                        ("a list", [KEPT])):
         add("a model kept is refused with a decision of %s" % label, [item("gemini", "gemini-9-pro", "gemini-9-pro", verified=bad)],
             "decision is not one a person of DECIDERS")
-    for label, bad in (("a day that is no day", {"on": "30/11/2026"}), ("the author, which a line of a model set aside does not name",
-                                                                       {"by": "tigerblue77", "on": "2026-11-30"}), ("nothing", {}),
-                       ("a text", "2026-11-30")):
+    for label, bad in (("a day that is no day", {"by": "tigerblue77", "on": "30/11/2026"}), ("no author", {"on": "2026-11-30"}),
+                       ("somebody else", {"by": "mallory", "on": "2026-11-30"}), ("nothing", {}), ("a text", "2026-11-30"),
+                       ("a field more", {"by": "tigerblue77", "on": "2026-11-30", "why": "x"})):
         add("a model set aside is refused with a decision of %s" % label, [item("gemini", "gemini-9-pro", "gemini-9-pro", dropped=bad)],
             "decision is not one a person of DECIDERS")
     add("a model both kept and set aside is refused",
@@ -1763,6 +1831,38 @@ def builder_scenarios(real, drift):
          item("mistral", "voxtral-9-hear", "voxtral-9-hear", "transcription", uncallable=UNCALLABLE),
          item("groq", "vendor/hear-nine", "hear-nine-groq", "transcription", uncallable=UNCALLABLE),
          item("openrouter", "vendor/fresh-one:free", "fresh-one-free")])
+    # The row of "Auto-Decision" cut back to its first term and its cascade to the members of that term's key, as they stood
+    # before the run routed any other provider there, and made-up names: the cases hold whatever decision models the run has
+    # added to the template since.
+    real_lines = real.split("\n")
+    real_row = next(line for line in real_lines if line.startswith("  'decision':"))
+    decision_row = re.sub(r"^(  'decision': '[^']+' if has\.\w+ else ).*$", r"\1false,", real_row)
+    decision_key = re.match(r"^  'decision': '[^']+' if has\.(\w+) else false,$", decision_row).group(1)
+    assert decision_key == "Cloudflare", decision_row
+    cascade_first = real_lines.index("    - Auto-Decision:") + 1
+    cascade_last = real_lines.index("{% endfilter %}", cascade_first)
+    opened = real_lines.index("{%% if has.%s %%}" % decision_key, cascade_first)
+    closed = real_lines.index("{% endif %}", opened)
+    assert cascade_first <= opened < closed < cascade_last and all(
+        line.startswith("        - ") for line in real_lines[opened + 1:closed]), real_lines[cascade_first:cascade_last]
+    decision_base = "\n".join(real_lines[:cascade_first] + real_lines[opened:closed + 1] + real_lines[cascade_last:]).replace(
+        real_row, decision_row, 1)
+    add("real template: decision models of providers that are not the router's own key are written under their key, and the row of "
+        "the head table gains a term for the first of each provider, a model a person kept included",
+        [item("vercel", "baseten/bison-9", "bison-9-vercel", "decision"),
+         item("openrouter", "vendor/judge-nine:free", "judge-nine-free", "decision"),
+         item("vercel", "baseten/elephant-9", "elephant-9-vercel", "decision"),
+         item("gemini", "gemini-decision-9", "gemini-decision-9", "decision", verified=KEPT)], base=decision_base)
+    add("real template: a decision model of the provider the row already has a term for adds none",
+        [item("cloudflare", "@cf/vendor/judge-nine", "judge-nine-cloudflare", "decision")], base=decision_base)
+    add("real template: a row of the head table that cannot be read is refused where it has to be completed",
+        [item("vercel", "baseten/bison-9", "bison-9-vercel", "decision")], "head table of the template cannot be read",
+        base=decision_base.replace(decision_row, "  'decision': evil(),", 1))
+    add("real template: a head table with no row for the router is refused where it has to be completed",
+        [item("vercel", "baseten/bison-9", "bison-9-vercel", "decision")], "has no row for decision",
+        base=decision_base.replace(decision_row + "\n", "", 1))
+    add("real template: a row that ends in a model needs no term, and the slot is written all the same",
+        [item("vercel", "vendor/chat-nine", "chat-nine-vercel")])
     add("real template: a model LiteLLM refuses is refused in the pull request to verify",
         [item("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image", uncallable=UNCALLABLE)],
         "ready pull request, and only there", kind="to_verify")
@@ -2018,6 +2118,11 @@ def builder_scenarios(real, drift):
     add("a Kilo id already an entry is refused", [item("kilo", "nvidia/nemotron-3-ultra-550b-a55b:free", "fresh-kilo")],
         "is already an entry")
     add("an OVHcloud id already an entry is refused", [item("ovhcloud", "gpt-oss-120b", "fresh-ovh")],
+        "is already an entry", kind="to_verify")
+    add("an id OVHcloud's entry holds behind the same OpenAI prefix is built for AxForge, at AxForge's address",
+        [item("axforge", "gemma-4-26b-a4b", "fresh-gemma-axforge")], kind="to_verify")
+    add("the same id twice for one provider is refused", [item("axforge", "fresh-nine", "fresh-nine-axforge"),
+                                                          item("axforge", "fresh-nine", "fresh-nine-axforge-two")],
         "is already an entry", kind="to_verify")
     add("an NVIDIA id already an entry is refused", [item("nvidia", "moonshotai/kimi-k3.1-pro", "fresh-nvidia")],
         "is already an entry", kind="to_verify")
@@ -2393,11 +2498,12 @@ def step_scenarios(real, drift, folder):
                   == [wanted_comment(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"])], "the model did not get its own comment")),
              refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
              comments=[posted(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"], login="mallory", number=100)] + all_comments[1:])
-    scenario("the comment of a model that is no longer to verify says so, under a marker the gate does not read",
+    scenario("the comment of a model that is no longer to verify is deleted, and so is one an older run closed, never somebody else's",
              lambda r: first(
                  (not r["failures"], "it failed: %s" % r["failures"][:1]),
-                 ([(args["comment_id"], args["body"]) for args in calls(r, "issues.updateComment")]
-                  == [(300, wanted_comment("gemini", "gone-9", False))], "the comment was not closed, or another one was"),
+                 (sorted(args["comment_id"] for args in calls(r, "issues.deleteComment")) == [300, 301],
+                  "the comments were not deleted, or another one was"),
+                 (not calls(r, "issues.updateComment"), "a comment was rewritten"),
                  (not calls(r, "issues.createDecisionComment"), "a comment was posted")),
              refs=refs_open, pulls=[pull(7, branches["ready"], body["ready"]), pull(8, branches["to_verify"], body["to_verify"], True)],
              comments=all_comments + [posted("gemini", "gone-9", number=300), posted("gemini", "older-9", active=False, number=301),
@@ -2970,10 +3076,10 @@ def step_scenarios(real, drift, folder):
                              (not calls(r, "issues.createDecisionComment") and not calls(r, "issues.updateComment"), "a comment was written again")),
              parts=empty_parts, sheets=doubt_state, sheet_files=link_files, refs=sheet_refs(real), pulls=[sheet_pull(7)],
              comments=[posted("link", doubt["id"], number=400, text=doubt_comment)])
-    scenario("the sheet corrections: the comment of a link that is no longer doubtful says so, under a marker the gate does not read",
+    scenario("the sheet corrections: the comment of a link that is no longer doubtful is deleted",
              lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
-                             ([(args["comment_id"], args["body"]) for args in calls(r, "issues.updateComment")]
-                              == [(400, comment_js("link", doubt["id"], False))], "the comment was not closed"),
+                             ([args["comment_id"] for args in calls(r, "issues.deleteComment")] == [400], "the comment was not deleted"),
+                             (not calls(r, "issues.updateComment"), "the comment was rewritten"),
                              (not calls(r, "issues.createDecisionComment"), "a comment was posted")),
              parts=empty_parts, sheets=link_state, sheet_files=link_files, refs=sheet_refs(real), pulls=[sheet_pull(7)],
              comments=[posted("link", doubt["id"], number=400, text=doubt_comment)])
@@ -3119,6 +3225,15 @@ def additions_wrong(script=None, builder=None):
 
 # Breaks of the builder and of the step, one at a time: (what stops being done, text, replacement).
 ADDITION_MUTATIONS = [
+    ("complete the row of the head table for the first member of a provider", "if (fresh !== '') lines[row.line] =", "if (false) lines[row.line] ="),
+    ("write one term for a provider, not one for each of its members", "if (present.has(key)) continue;", ""),
+    ("leave a row that ends in a model as it is", "if (!row.chain.endsWith('false')) continue;", ""),
+    ("write a term under the key of its own provider", "fresh += `'${name}' if has.${key} else `;", "fresh += `'${name}' if has.Gemini else `;"),
+    ("refuse a head table that cannot be read where a row has to be completed", "if (unreadable || rows.size === 0) return { problem", "if (false) return { problem"),
+    ("refuse a head table with no row for the router", "if (!rows.has(router)) return { problem: `the head table of the template has no row for ${router}` };",
+     "if (!rows.has(router)) continue;"),
+    ("write the members of a router that has other providers under their key",
+     " && ADDITION_ROUTERS[router].members === undefined)) return [`        - ${name}`];", ")) return [`        - ${name}`];"),
     ("refuse a sheet that is no sheet", "if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return", "if (false) return"),
     ("refuse a sheet's count of thirteen digits", "sheet[field] <= 999999999999", "true"),
     ("refuse a sheet's count of zero", "sheet[field] >= 1 &&", ""),
@@ -3167,7 +3282,7 @@ ADDITION_MUTATIONS = [
     ("keep an uncallable addition to its usage and its reason", "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key))", "false"),
     ("refuse an uncallable reason that is no plain line", "!(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))", "false"),
     ("refuse the re-activation of an entry this run did not write", "!ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])", "false"),
-    ("take the re-activated entry out of the file", "if (!deleted.has(index)) out.push(line);", "out.push(line);"),
+    ("take the re-activated entry out of the file", "if (!deleted.has(index)) out.push(rowLines[index]);", "out.push(rowLines[index]);"),
     ("keep a re-activated model to the ready pull request", "item.reactivate !== true || kind !== 'ready'", "item.reactivate !== true"),
     ("keep a re-activated model to its usage",
      "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key))", "false"),
@@ -3225,7 +3340,9 @@ ADDITION_MUTATIONS = [
     ("write a slot only for an active entry",
      "if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {\n      const refusal",
      "if (true) {\n      const refusal"),
-    ("refuse an id already an entry", "if (old === null && known.has(prefix + id))", "if (false)"),
+    ("refuse an id already an entry", "if (old === null && (known.has(`${prefix}${id}\\u0000${provider}`) || known.has(`${prefix}${id}\\u0000`)))", "if (false)"),
+    ("refuse an id an entry of the same provider holds", "known.has(`${prefix}${id}\\u0000${provider}`) || ", ""),
+    ("refuse an id a second item of the same provider takes", "known.add(`${prefix}${id}\\u0000${provider}`);", ""),
     ("refuse an id set aside by drift-ignore", "if (ignored.has(`${provider}/${id}`))", "if (false)"),
     ("model an entry on a credential", "!ADDITION_CREDENTIAL.test(credential)", "false"),
     ("model a keyless gateway's entry on a plain marker", "!ADDITION_MARKER.test(key)", "false"),
@@ -3265,7 +3382,7 @@ ADDITION_MUTATIONS = [
      "[\"${spec.group ?? (usage ? usage.group : 'LLM')}\", \"${spec.data}\"]",
      "[\"${spec.data}\", \"${spec.group ?? (usage ? usage.group : 'LLM')}\"]"),
     ("name every provider the script reads in the table of additions",
-     "  kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only' },\n", ""),
+     "  kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only', cell: '![Kilo Gateway][badge-Kilo]' },\n", ""),
     ("model an entry on an https base", "apiBase !== undefined && !ADDITION_BASE.test(apiBase)", "false"),
     ("follow the last active entry first", "find((entry) => !entry.commented)", "find(() => false)"),
     ("follow a commented-out entry after its run", "while (commented && at < end", "while (false && at < end"),
@@ -3319,6 +3436,8 @@ ADDITION_MUTATIONS = [
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
     ("post the comment of a model to verify", "await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
     ("rewrite a comment of a model only when its text changed", "} else if (found.body !== text) {", "} else {"),
+    ("delete only the comments of a model that is no longer to verify",
+     "if (!wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment(", "await github.rest.issues.deleteComment("),
     ("post the comment of each doubtful link", "if (sheetPull) await syncDecisionComments(sheetPull, linkItems(sheets.decisions));", ""),
     ("refuse a doubtful link whose id is not its entry, kind and name",
      "id !== `${entry}~${key}~${name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80)}`) return null;", "false) return null;"),
@@ -3329,14 +3448,15 @@ ADDITION_MUTATIONS = [
     ("refuse more than forty doubtful links", "if (!Array.isArray(list) || list.length > 40) return null;", "if (!Array.isArray(list)) return null;"),
     ("refuse sheets whose doubtful links are refused", "|| linkItems(sheets.decisions) === null) {", ") {"),
     ("find the comments of the workflow's own bots only", "bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? '')", "DECISION_MARKER.test(comment.body ?? '')"),
-    ("close the comment of a model that is no longer to verify", "if (state === 'decision' && !wanted.has(", "if (false && !wanted.has("),
+    ("delete the comment of a model that is no longer to verify", "if (!wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment(",
+     "if (false && !wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment("),
     ("refuse a decision of a person who may not decide", "DECIDERS.includes(verified.by) &&", ""),
     ("refuse a decision with a day that is no day", "&& isDay(verified.on) &&", "&&"),
     ("refuse an item set aside that carries more than the mark", "Object.keys(item).length === 4 &&", ""),
     ("refuse a model both kept and set aside", "if (Object.hasOwn(item, 'verified') && Object.hasOwn(item, 'dropped')) return false;", ""),
     ("keep a decided addition in the ready pull request", "(kind !== 'ready' || Object.hasOwn(item, 'paid'))", "false"),
     ("write the note that says who verified a model", "if (Object.hasOwn(item, 'verified')) note =", "if (false) note ="),
-    ("write the line that sets a model aside as the script does", "-- set aside by a person on ${item.dropped.on}", "-- set aside on ${item.dropped.on}"),
+    ("write the line that sets a model aside as the script does", "-- set aside by ${item.dropped.by} on ${item.dropped.on}", "-- set aside by a person on ${item.dropped.on}"),
     ("need no free tier to write a model a person decided", " && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return", ") return"),
     ("refuse a decided item the gate did not attest", "if (!said || said.action !== choice", "if (said.action !== choice"),
     ("refuse a decision attested for the other choice", "said.action !== choice ||", ""),
@@ -3451,7 +3571,7 @@ SCHEDULES = ["17 3 * * *", "17 5 * * *", "17 7 * * *"]
 # filters nothing the real API would filter for the script ("event", "created"), so that the filters
 # the script applies itself are what is tested.
 ACTIONS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 async function play(scenario) {
@@ -4009,12 +4129,15 @@ ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END
 ADDITIONS_GUARD_CAP = 5
 
 ADDITIONS_GUARD_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING };')();
-const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_ROW_CELLS, ADD_MODES };')();
+const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES };')();
+const order = new Function(input.order + '\nreturn { orderProblem };')();
+const HEAD = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
 const tables = [];
 if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.label), guard.ADD_LABELS)) tables.push('the labels of the providers');
+if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.cell), guard.ADD_PROVIDER_CELLS)) tables.push('the provider cells of a row of the routing document');
 const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDITION_REASON, ...Object.values(builder.ADDITION_READY_CELLS),
   builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON, builder.ADDITION_VERIFIED_BILLING];
 if (!same(cells, guard.ADD_ROW_CELLS)) tables.push('the cells of a row of the routing document');
@@ -4025,15 +4148,19 @@ const out = input.cases.map((c) => {
   if (built.problem) return { skipped: built.problem };
   const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind);
   if (companions.problem) return { skipped: companions.problem };
-  const found = guard.additionsProblem(c.base, built.text, input.cap);
-  const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length };
+  // The gate puts the head table back to the base's before it reads the additions: through its order guard where that reads the
+  // builder's text (its cascades written one slot to a condition, as the generator rewrites them), else by the table alone.
+  const ordered = order.orderProblem(c.base, built.text, false, true);
+  const text = ordered.problem ? built.text.replace(HEAD, () => HEAD.exec(c.base)[0]) : ordered.rebuilt;
+  const found = guard.additionsProblem(c.base, text, input.cap);
+  const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length, order: ordered.problem ?? null };
   if (!found.problem) {
     if (companions.routing !== input.routing) result.routing = guard.additionsCompanionProblem('docs/ROUTING.md', input.routing, companions.routing, found);
     if (companions.compose !== input.compose) result.compose = guard.additionsCompanionProblem('.github/scripts/check_compose_template.py', input.compose, companions.compose, found);
   }
   return result;
 });
-process.stdout.write(JSON.stringify({ tables, out }));
+process.stdout.write(JSON.stringify({ tables, out, cells: Object.fromEntries(Object.entries(builder.ADDITION_PROVIDERS).map(([name, each]) => [name, each.cell])) }));
 """
 
 
@@ -4076,15 +4203,20 @@ def additions_guard_wrong(guard=None, builder=None):
                            base, date, kind, items[start:start + ADDITIONS_GUARD_CAP]))
     routing, compose = companion_bases()
     answer = node(ADDITIONS_GUARD_HARNESS, {
-        "guard": guard, "builder": builder, "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
+        "guard": guard, "builder": builder, "order": load_gate_order_guard(), "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
         "cases": [{"base": base, "date": date, "kind": kind, "items": items} for _, base, date, kind, items in played]})
     wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
+    if answer["cells"] != drift_module().PROVIDER_ROUTING_CELLS:
+        wrong.append(("the tables", "the builder's provider cells of a row of the routing document are not the drift script's"))
     ready = refused = 0
     for (name, _base, _date, kind, _items), got in zip(played, answer["out"]):
         if "skipped" in got:
             continue
         if kind == "ready":
             ready += 1
+            # The decision models widen the row of their router: the order guard of the gate reads that row as it is, whole.
+            if name.startswith("real template: decision models") and got.get("order"):
+                wrong.append((name, "the order guard of the gate refuses the head row the builder writes: %s" % got["order"]))
             for where in ("template", "routing", "compose"):
                 if got.get(where):
                     wrong.append((name, "the gate refuses what the builder writes for a ready model (%s): %s" % (where, got[where])))
@@ -4102,6 +4234,7 @@ def additions_guard_wrong(guard=None, builder=None):
 # What breaks in the guard, one at a time: (what it stops doing, its text, its replacement).
 ADDITIONS_GUARD_BREAKS = (
     ("hold its labels to the builder's", "'OVHcloud', 'Requesty',", "'Requesty',"),
+    ("hold its provider cells to the builder's", "'![Groq][badge-Groq]',", "'![Groq][badge-Groq!]',"),
     ("hold its row cells to the builder's", "'non mesuré',", "'non mesuré!',"),
     ("hold its modes to the builder's", "audio_speech: 'TTS',", "audio_speech: 'TTS2',"),
     ("accept the comment of a free model", "const ADD_NOTE_FREE = /^  # Proposed by", "const ADD_NOTE_FREE = /^  # Proposd by"),
@@ -4146,10 +4279,10 @@ BOX_PROVIDER, BOX_ID = "gemini", "gemini-9-pro"
 OTHER_ID = "gemini-9-flash"
 
 COMMENT_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const make = new Function('DECIDERS', 'github', 'owner', 'repo', 'process', input.block + '\nreturn decisionComment;');
 const decisionComment = make(['tigerblue77'], null, 'o', 'r', { env: {} });
-process.stdout.write(JSON.stringify(input.cases.map(([provider, id, active, item]) => decisionComment(provider, id, active, item))));
+process.stdout.write(JSON.stringify(input.cases.map(([provider, id, item]) => decisionComment(provider, id, item))));
 """
 
 
@@ -4162,13 +4295,19 @@ def decision_comment_block():
 
 
 def decision_comment_functions():
-    """A function (provider, id, active) -> the text of the comment the step posts, as the step's own code writes it."""
+    """A function (provider, id, active) -> the text of the comment the step posts, as the step's own code writes it.
+
+    An inactive one is the text older runs left on a model no longer to verify, under the "decided" marker, which the step
+    now deletes and the gate never read."""
     cache = {}
 
     def comment(provider, identifier, active=True, item=None):
-        key = (provider, identifier, active, json.dumps(item, sort_keys=True))
+        if not active:
+            return "<!-- LiteLLM-model-drift-decided: %s/%s -->\n\n**`%s/%s`** : ce modèle n'est plus à vérifier ici.\n" % (
+                provider, identifier, provider, identifier)
+        key = (provider, identifier, json.dumps(item, sort_keys=True))
         if key not in cache:
-            cache[key] = node(COMMENT_HARNESS, {"block": decision_comment_block(), "cases": [[provider, identifier, active, item]]})[0]
+            cache[key] = node(COMMENT_HARNESS, {"block": decision_comment_block(), "cases": [[provider, identifier, item]]})[0]
         return cache[key]
     return comment
 
@@ -4176,7 +4315,7 @@ def decision_comment_functions():
 # Plays the step of the gate that reads the decisions against a made-up GitHub: the pull request to verify with its comments
 # and their reactions, and the branch of the ready one with its commits and its template.
 DECISIONS_HARNESS = r"""
-const input = JSON.parse(require('fs').readFileSync(0).toString('utf8'));
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 async function play(scenario) {
@@ -4347,7 +4486,7 @@ def decisions_scenarios():
     case("with no App slug, the App's bot is nobody's",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          comments=[comment(10, full, login="drift-app[bot]")], reactions={"10": [react("tigerblue77", "+1")]})
-    case("a comment that no longer asks, because the model is decided, is not read",
+    case("a comment an older run closed, under the marker of a decided model, is not read",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          comments=[comment(10, full, active=False)], reactions={"10": [react("tigerblue77", "+1")]})
     for label, text in (("with the marker after another line", "hello\n" + comment_text(BOX_PROVIDER, BOX_ID, True)),
@@ -4383,13 +4522,13 @@ def decisions_scenarios():
     case("a comment of a doubtful link that somebody else wrote decides nothing",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full, login="mallory")], reactions={"20": [react("tigerblue77", "+1")]})
-    case("the comment of a link that no longer asks decides nothing",
+    case("the comment of a link an older run closed decides nothing",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
          pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full, active=False)], reactions={"20": [react("tigerblue77", "+1")]})
 
     # What the branch of the ready pull request already says is carried on, when the Actions bot wrote all of it.
     kept_line = "  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-pro."
-    set_aside = "  # drift-ignore: groq/vendor/fast-9 -- set aside by a person on 2026-11-27"
+    set_aside = "  # drift-ignore: groq/vendor/fast-9 -- set aside by tigerblue77 on 2026-11-27"
     branch_text = MAIN_TEMPLATE + "\n" + kept_line + "\n  - model_name: x\n\n" + set_aside + "\n"
     bots = [{"author": bot, "parents": ["p"]}]
 
@@ -4400,6 +4539,9 @@ def decisions_scenarios():
                dict(action="drop", provider="groq", id="vendor/fast-9", by="tigerblue77", on="2026-11-27")]
     case("a decision written on the branch of the ready pull request by the bot is carried on",
          lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])), refs=branch(), pulls=[])
+    case("a line of a model set aside written before it named the person is carried as the first decider's",
+         lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])), pulls=[],
+         refs=branch(text=branch_text.replace("set aside by tigerblue77 on", "set aside by a person on")))
     case("a merge commit of the branch is the bot's too",
          lambda r: first((decided(r)["decisions"] == carried, "decided %s" % r["outputs"])),
          refs=branch(commits=bots + [{"author": "somebody", "parents": ["a", "b"]}]), pulls=[])
@@ -4414,7 +4556,8 @@ def decisions_scenarios():
          lambda r: first((nothing(r), "decided %s" % r["outputs"])), pulls=[],
          refs=branch(text=MAIN_TEMPLATE + "\n  # Verified by mallory on 2026-11-28: gemini/gemini-9-pro.\n"
                      "  # Verified by tigerblue77 on 2026-11-28: gemini/a//b.\n  # Verified by tigerblue77 on yesterday: gemini/x.\n"
-                     "  # drift-ignore: groq/a//b -- set aside by a person on 2026-11-27\n"
+                     "  # drift-ignore: groq/a//b -- set aside by tigerblue77 on 2026-11-27\n"
+                     "  # drift-ignore: groq/vendor/fast-9 -- set aside by mallory on 2026-11-27\n"
                      "  # drift-ignore: groq/x -- not free\n  # Verified by tigerblue77 on 2026-11-28: gemini/y. \n"))
     case("a reaction overrides what the branch carried for the same model",
          lambda r: first((decided(r)["decisions"][0] == dict(action="drop", provider="gemini", id="gemini-9-pro", by="tigerblue77", on="2026-11-30"),
@@ -4511,7 +4654,9 @@ DECISION_MUTATIONS = [
     ("carry on only a branch whose commits were all read", "comparison.total_commits === comparison.commits.length &&", ""),
     ("carry on only a line the branch adds", "if (old.has(line)) continue;", ""),
     ("carry on only a note of those who may decide", "if (found && DECIDERS.includes(found[1]) && ID.test(found[4])) {", "if (found && ID.test(found[4])) {"),
-    ("carry on only an id that is spelt like one", "if (found && ID.test(found[2])) decisions.set", "if (found) decisions.set"),
+    ("carry on only a line of a model set aside that names nobody or a person who may decide",
+     "(found[3] === undefined || DECIDERS.includes(found[3])) && ", ""),
+    ("carry on only an id that is spelt like one", "DECIDERS.includes(found[3])) && ID.test(found[2])) {", "DECIDERS.includes(found[3]))) {"),
     ("hand over at most fifty decisions", "decisions.values()].slice(0, LIMIT)", "decisions.values()]"),
     ("decide nothing when the reading fails", "decisions.clear();", ""),
 ]
@@ -4553,19 +4698,7 @@ def run_decisions_selftest():
     return 0
 
 
-def harness_reads():
-    """The harnesses that read their input the way the comment above HARNESS says aborts Node, which a new one
-    copied from an older example brought back more than once."""
-    return ["%s reads its input with readFileSync(0, 'utf8'): read the bytes and decode them, as the comment above "
-            "HARNESS says" % name for name, value in sorted(globals().items())
-            if name.endswith("HARNESS") and isinstance(value, str) and re.search(r"readFileSync\(0,\s*['\"]utf-?8['\"]\)", value)]
-
-
 def main(argv):
-    for problem in harness_reads():
-        print("check_drift_publish_guard: %s" % problem, file=sys.stderr)
-    if harness_reads():
-        return 1
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
                 or run_links_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())

@@ -51,9 +51,9 @@ A placement is one entry of ".github/LiteLLM_router_contracts.yaml", "placements
 A placed member takes no part in the ranking: its figures are not read, so that a placement is the one thing that can
 say where a member the sources do not rank goes, a virtual route or a model of a router with no leaderboard
 (transcription, speech, decision, extraction, fiction, reranking), and what the maintainer puts by hand. A router with no
-contract is placed by placements alone, and every member of it must have one. A placement that cannot hold (a place
-taken twice, an "after" that rank separates, an entry that is not in the cascade, a cycle) is a refusal naming it, never a
-quiet override.
+contract is placed by placements, and a member of it that has none goes to the tail of the free members, in the order
+the template has it. A placement that cannot hold (a place taken twice, an "after" that rank separates, an entry that is
+not in the cascade, a cycle) is a refusal naming it, never a quiet override.
 
 WHAT IT WRITES
 --------------
@@ -414,11 +414,10 @@ def cascade_orders(text, contracts, scores, explain=None):
         elif router in (contracts.get("routers") or {}):
             base, info = ranked_order(router, members, contracts, entries, scores, lists, active)
         else:
-            base, info = [], {}
-            loose = [name for name in members if name not in mapped]
-            if loose:
-                raise OrderError('"%s" has no ranking and no placement for %s: a router with no contract is placed by '
-                                 "placements alone" % (router, ", ".join('"%s"' % name for name in loose)))
+            # No source ranks these members, so a placement says where one stands; one with none goes to the tail of the free
+            # members in the order the template has it, which is where the drift run writes an addition.
+            base = [name for name in members if name not in mapped]
+            info = {name: {"row": None, "why": "non mesuré : en queue des gratuits"} for name in base}
         order = place(base, placements, router)
         if sorted(order) != sorted(members):
             raise OrderError('the order of "%s" is not a permutation of its members' % router)
@@ -789,9 +788,11 @@ def selftest_cases():
         ("the rules order a cascade: best first, the time deciding inside the margin, the floor, no figure, the last resort",
          selftest_orders()["pro"] == SELFTEST_PRO),
         ("a router with no contract is placed by its placements alone", selftest_orders()["stt"] == ["one", "two"]),
-        ("a member of a router with no contract that has no placement is refused", selftest_refusal(
-            lambda: cascade_orders(SELFTEST_TEMPLATE, dict(SELFTEST_CONTRACTS, placements={"stt": [
-                {"entry": "one", "rank": 1, "reason": "x", "source": "x"}]}), SELFTEST_SCORES), 'no placement for "two"')),
+        ("a member of a router with no contract that has no placement goes to the tail of the free members, said so", (
+            lambda explain: cascade_orders(SELFTEST_TEMPLATE, dict(SELFTEST_CONTRACTS, placements={"stt": [
+                {"entry": "two", "rank": 1, "reason": "x", "source": "x"}]}), SELFTEST_SCORES, explain) == {
+                    "pro": SELFTEST_PRO, "stt": ["two", "one"]} and explain["stt"]["one"]["why"] == "non mesuré : en queue des gratuits"
+            and explain["stt"]["two"]["why"] == "placé à la main : x")({})),
         ("a figure that arrives moves a member on its own", selftest_orders(scores=figures)["pro"][:4] == ["alpha", "zeta", "beta", "gamma"]),
         ("a placement by rank is respected", selftest_orders(pro=[{"entry": "zeta", "rank": 2}])["pro"][:3] == ["alpha", "zeta", "beta"]),
         ("a placement by rank is respected whatever the figures say", selftest_orders(

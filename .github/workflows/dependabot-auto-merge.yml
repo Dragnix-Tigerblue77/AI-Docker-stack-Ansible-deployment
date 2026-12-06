@@ -99,7 +99,12 @@ name: Dependabot auto-merge
 #     not hold, one under other conditions, one twice, a line in a cascade that is no member, a cascade not
 #     written the way the generator writes it, and a "head" row that names what is no entry or tests a
 #     provider the template does not declare. Every guard of this list is then asked of that file, put back,
-#     so that none of them reads a line that only moved;
+#     so that none of them reads a line that only moved. Where an addition is asked, one row of the "head" table
+#     may also gain terms: for the first new slot of a provider the row has no term for, "'name' if has.Key else"
+#     before the row's last alternative, which is "false" on the base and after; the term names the first new slot
+#     of the cascade of that router under exactly that key, one term to a provider, and the terms of the base stay as
+#     they were, in their order. Any other form of a changed row is refused, a row written again with no new term
+#     excepted: the order the figures give is held by the check every pull request runs;
 #   * beside the template, it may take out of "docs/ROUTING.md" and ".github/LiteLLM_router_contracts.yaml"
 #     the rows of the entries it deletes, which both checks would otherwise only notice: the contracts
 #     exist, gain no line and lose at least one, and, read whole at the merge base and at the head,
@@ -159,8 +164,8 @@ name: Dependabot auto-merge
 #   * at most ADDITIONS_MAX_ENTRIES active whole entries, the commented-out ones, which route nothing, not counted, each written line for line
 #     as the builder writes it and copied from the entry of the same provider it follows: the prefix of its
 #     model, its "api_base", its key or credential, its headers and its data group are that entry's, so no
-#     provider, address, credential or header can come in that the file did not already have, and its type
-#     group is the one its mode gives. An active entry carries the comment of a model listed free, a
+#     provider, address, credential or header can come in that the file did not already have, its type
+#     group is the one its mode gives, and no other entry calls its model at its address. An active entry carries the comment of a model listed free, a
 #     commented-out one, after an active entry or a commented-out one, the comment of a model that is paid or
 #     that LiteLLM cannot call, which routes nothing;
 #   * its cascade slots stand alone or under a condition the template already uses, and name one of those new
@@ -630,6 +635,11 @@ jobs:
               const providers = new Set(hasBlock ? [...hasBlock[1].matchAll(/^[ \t]*'(\w+)'[ \t]*:/gm)].map((m) => m[1]) : []);
               const names = new Set([...newText.matchAll(/^[ \t]*-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
               const rebuilt = [];
+              // Where "additions" is asked: the first new slot of each cascade under each condition, as "router\u0000condition":
+              // name, and the rows of the head table that were written again, held to them once every cascade is read (the table
+              // stands above the cascades).
+              const firstFresh = new Map();
+              const writtenRows = [];
               let region = 0;
               for (let index = 0; index < after.length; index += 1) {
                 if (region < now.length && index === now[region].first) {
@@ -647,6 +657,8 @@ jobs:
                     seen.add(member.name);
                     if (additions && !under.has(member.name) && ORDER_SLOT.test(member.name) && member.name.length <= 80 && member.conditions.length <= 1) {
                       fresh.push(member);
+                      const where = `${head.router}\u0000${member.conditions.join(',')}`;
+                      if (!firstFresh.has(where)) firstFresh.set(where, member.name);
                       continue;
                     }
                     if (under.get(member.name) !== member.conditions.join(',')) {
@@ -676,9 +688,42 @@ jobs:
                     if (!names.has(term[1])) return { problem: `the row of "${row[2]}" names "${term[1]}", which is no entry of the file` };
                     if (term[2] !== undefined && !providers.has(term[2])) return { problem: `the row of "${row[2]}" tests the provider "${term[2]}", which the template does not declare` };
                   }
+                  if (additions) writtenRows.push({ router: row[2], chain: row[3], was: ORDER_HEAD_ROW.exec(original)[3] });
                   rebuilt.push(original);
                 } else {
                   rebuilt.push(line);
+                }
+              }
+              // A row that gains a term for a provider the base's row has none for is the one extension the builder writes, and is held
+              // to it whole: each such term stands directly before the row's last alternative, which is the base's, names the first
+              // new slot of its router's cascade under exactly that provider's condition, and is the only one for its provider; the
+              // terms the base had stay as they were, in their order. A row written again that gains no such term (the order the
+              // figures give) is only held to naming entries of the file, as above, and to what the check of every pull request
+              // says of the order.
+              const KEYED = /'([^']+)'[ \t]+if[ \t]+has\.(\w+)[ \t]+else[ \t]+/g;
+              const splitChain = (chain) => {
+                const keyed = [];
+                let end = 0;
+                for (const m of chain.matchAll(KEYED)) {
+                  keyed.push([m[1], m[2]]);
+                  end = m.index + m[0].length;
+                }
+                return { keyed, last: chain.slice(end) };
+              };
+              const routerOf = (name) => name.replace(/^Auto-/, '').toLowerCase().replace(/_/g, '-');
+              for (const written of writtenRows) {
+                const was = splitChain(written.was);
+                const now = splitChain(written.chain);
+                const wasKeys = new Set(was.keyed.map((term) => term[1]));
+                const gained = now.keyed.filter((term) => !wasKeys.has(term[1]));
+                if (gained.length === 0) continue;
+                if (new Set(gained.map((term) => term[1])).size !== gained.length) return { problem: `the row of "${written.router}" gains two terms for one provider` };
+                if (was.last !== 'false' || now.last !== 'false' || JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))) {
+                  return { problem: `the row of "${written.router}" is not the base's, ending in "false", with a term for each new provider written before it` };
+                }
+                for (const [name, key] of gained) {
+                  const found = [...firstFresh].some(([where, first]) => first === name && where.split('\u0000')[1] === key && routerOf(where.split('\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-'));
+                  if (!found) return { problem: `the row of "${written.router}" gains the term "${name}", which is not the first new slot of its cascade under exactly the condition of its provider` };
                 }
               }
               const text = rebuilt.join('\n');
@@ -803,7 +848,7 @@ jobs:
             // or commented out like any other; one a person set aside is the one line ADD_ASIDE, after a blank line, where its
             // entry would have gone. Neither can carry a brace, which Jinja would read in a comment of the template.
             const ADD_NOTE_VERIFIED = /^  # Verified by [!-~]{1,100} on [0-9]{4}-[0-9]{2}-[0-9]{2}: [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200}\.$/;
-            const ADD_ASIDE = /^  # drift-ignore: [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200} -- set aside by a person on [0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+            const ADD_ASIDE = /^  # drift-ignore: [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200} -- set aside by (?:a person|[A-Za-z0-9-]{1,39}) on [0-9]{4}-[0-9]{2}-[0-9]{2}$/;
             const ADD_NOTE_UNCALLABLE = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, LiteLLM cannot call it: (?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?\.$/;
             const ADD_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
             const ADD_MODES = {
@@ -813,6 +858,29 @@ jobs:
             const ADD_LABELS = [
               'OpenRouter', 'Cerebras', 'SambaNova', 'Gemini', 'Groq', 'Mistral', 'DeepSeek', 'Cloudflare', 'Kilo Gateway', 'NVIDIA',
               'OVHcloud', 'Requesty', 'Z AI', 'Cent AI', 'Aion Labs', 'Vercel AI Gateway', 'Anthropic', 'Voyage AI', 'AxForge',
+            ];
+            // How a row of docs/ROUTING.md shows the provider: its badge alone, then what is not part of the name in
+            // parentheses, as every other row of the document does.
+            const ADD_PROVIDER_CELLS = [
+              '![OpenRouter][badge-OpenRouter] (:free)',
+              '![Cerebras][badge-Cerebras]',
+              '![SambaNova][badge-SambaNova]',
+              '![Google Gemini][badge-Gemini]',
+              '![Groq][badge-Groq]',
+              '![Mistral][badge-Mistral]',
+              '![DeepSeek][badge-DeepSeek]',
+              '![Cloudflare Workers AI][badge-Cloudflare]',
+              '![Kilo Gateway][badge-Kilo]',
+              '![NVIDIA][badge-NVIDIA]',
+              '![OVHcloud AI Endpoints][badge-OVHcloud]',
+              '![Requesty][badge-Requesty]',
+              '![Z AI][badge-Zai]',
+              '![Cent AI][badge-Cent_AI]',
+              '![Aion Labs][badge-Aion_Labs]',
+              '![Vercel AI Gateway][badge-Vercel_AI_Gateway]',
+              '![Anthropic][badge-Anthropic]',
+              '![Voyage AI][badge-Voyage_AI]',
+              '![AxForge][badge-AxForge]',
             ];
             const ADD_ROW_CELLS = [
               'à compléter', 'non fixé : à compléter', 'proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne',
@@ -868,7 +936,9 @@ jobs:
               const bases = addBaseEntries(before);
               if (!bases) return fail('the base template has no "model_list:" line');
               const endsAt = new Map(bases.map((entry) => [entry.last, entry]));
-              const baseModels = new Set(bases.map((entry) => entry.fields.model).filter(Boolean));
+              // A model and the address it is called at: the providers reached through one OpenAI-compatible prefix share their
+              // ids and differ by their address alone.
+              const baseModels = new Set(bases.filter((entry) => entry.fields.model).map((entry) => `${entry.fields.model}\u0000${entry.fields.api_base ?? ''}`));
               const words = new Set(baseText.match(/[A-Za-z0-9_.-]+/g) ?? []);
               const conditions = new Set(before.map((line) => /^\{% if (has\.[A-Za-z][A-Za-z0-9_]*) %\}$/.exec(line)).filter(Boolean).map((m) => m[1]));
               const entries = [];
@@ -925,7 +995,6 @@ jobs:
                 const anchorPrefix = anchorModel.includes('/') ? anchorModel.slice(0, anchorModel.indexOf('/') + 1) : null;
                 if (!prefix || prefix !== anchorPrefix || !ADD_ID.test(id)) return { problem: `the model of ${name} is not an id under the prefix of the entry it follows` };
                 if (old !== null && model[1] !== old.fields.model) return { problem: `the model of ${name} is not the one of the entry it re-activates` };
-                if ((old === null && baseModels.has(model[1])) || entries.some((each) => each.model === model[1])) return { problem: `the model of ${name} is already an entry` };
                 const retries = take(' {4}max_retries: 0');
                 const allowed = take(' {4}allowed_openai_params: \\["max_retries"\\]');
                 if (Boolean(retries) !== ['openai/', 'nvidia_nim/', 'zai/'].includes(prefix) || Boolean(allowed) !== ['nvidia_nim/', 'zai/'].includes(prefix)) {
@@ -933,6 +1002,8 @@ jobs:
                 }
                 const base = take(' {4}api_base: "([^"\\n]+)"');
                 if ((base ? base[1] : undefined) !== anchor.fields.api_base) return { problem: `the api_base of ${name} differs from the one of the entry it follows` };
+                const address = base ? base[1] : '';
+                if ((old === null && baseModels.has(`${model[1]}\u0000${address}`)) || entries.some((each) => each.model === model[1] && each.address === address)) return { problem: `the model of ${name} is already an entry` };
                 const key = take(' {4}api_key: "([a-z][a-z0-9-]{0,63})"');
                 let credential = null;
                 if (key) {
@@ -954,7 +1025,7 @@ jobs:
                 if (groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
                 if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
                 if (old !== null) reactivated.add(name);
-                entries.push({ name, commented, model: model[1], windowless: sheet.max_input_tokens !== true });
+                entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true });
                 return { next: cursor };
               };
 
@@ -1063,7 +1134,7 @@ jobs:
                 if (!cells || cells.length < 3 || !/^(?:[0-9]{1,4}|—)$/.test(cells[0])) return null;
                 const named = /^`([a-z0-9]+(?:-[a-z0-9]+)*)`$/.exec(cells[1]);
                 if (!named || !slotted.has(named[1])) return null;
-                return cells.slice(2).every((cell) => ADD_LABELS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;
+                return cells.slice(2).every((cell) => ADD_PROVIDER_CELLS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;
               };
               for (let index = 0; index < after.length; index += 1) {
                 const line = after[index];
@@ -1367,11 +1438,12 @@ jobs:
                 return;
               }
               const reordered = (each) => each.filename === process.env.DRIFT_ROUTING_FILE;
-              // The router contracts: a deletion takes lines out of them, and the sheet corrections put links into them, lines
-              // gained and none lost, read in the whole files below.
+              // The router contracts: a deletion takes lines out of them, and the sheet corrections put links into them, read in the
+              // whole files below. A link may take the place of the dated "no_record" line it answers, so the sheet corrections may
+              // lose lines too, and the links guard is what says which.
               if ((!adds && companions.some((each) => !(each.status === 'modified' &&
                     (reordered(each) ? each.changes >= 1
-                      : contractsLinked(each) ? each.additions >= 1 && each.deletions === 0 : each.additions === 0 && each.deletions >= 1)))) ||
+                      : contractsLinked(each) ? each.additions >= 1 : each.additions === 0 && each.deletions >= 1)))) ||
                   new Set(companions.map((each) => each.filename)).size !== companions.length) {
                 core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of the contracts (a deletion), putting links into them (the sheet corrections) or writing the rows of the routing document in another order. It is waiting for a human.`);
                 return;
@@ -1514,7 +1586,7 @@ jobs:
                     if (headText === baseText) continue;
                   }
                   if (contractsLinked(each)) {
-                    // The links the daily relinking writes: lines gained and none lost, each of the shape its writer gives.
+                    // The links the daily relinking writes, each of the shape its writer gives, and the "no_record" lines records replace.
                     if (each.additions - each.deletions !== headText.split('\n').length - baseText.split('\n').length) {
                       core.notice(`${label} puts in ${each.additions} and takes out ${each.deletions} line(s) of ${each.filename} according to GitHub, which the two files do not bear out. It is waiting for a human.`);
                       return;

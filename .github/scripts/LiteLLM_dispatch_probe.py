@@ -24,12 +24,24 @@ unknown, and a person reads the provider's page. A call that returns, with no ex
 a handler would have hit the shut socket: image generation falls through to an empty response for a provider it has no
 branch for, and that is "unsupported", where it used to read as unknown.
 
-The reading of the messages is the one thing here that LiteLLM can change without notice, so the canaries are two
-pairs whose answer is known and different (a provider LiteLLM routes, one it refuses); a run where either differs
-from what it was says "canaries": false, and the drift script then trusts no answer of the run.
+Two call types are not driven that way, because their dispatch is a table and no function a caller can call with an
+empty hand. A typed decision is routed by the configuration LiteLLM's table holds for the provider
+(ProviderConfigManager.get_provider_decisions_config, which litellm.decisions asks and refuses a provider it gives none
+for): a configuration is "supported" and none is "unsupported". A realtime session is routed by LiteLLM's proxy-only
+function, which needs a websocket, so it is read from where it decides: the configuration the table holds for the provider
+(get_provider_realtime_config), then the providers that function names in its own branches, read from its source in the
+installed package, and "Unsupported model" for any other. A source that no longer has that shape is "unknown", never a
+refusal.
+
+The reading of the messages is the one thing here that LiteLLM can change without notice, so the canaries are pairs
+whose answer is known and different (a provider LiteLLM routes, one it refuses), one of each for every way a verdict is
+read; a run where any differs from what it was says "canaries": false, and the drift script then trusts no answer of the
+run.
 """
 
+import ast
 import json
+import os
 import socket
 import sys
 
@@ -58,8 +70,16 @@ CALLS = {
     "ocr": "ocr",
 }
 
-# A pair whose answer is known: Cohere has a rerank configuration, and OpenRouter has none.
-CANARY_ANSWERS = {("rerank", "cohere"): "supported", ("rerank", "openrouter"): "unsupported"}
+# The call types whose route is read from LiteLLM's table and source and not by calling it (see the docstring).
+READ_TYPES = ("decision", "realtime")
+
+# Pairs whose answer is known: Cohere has a rerank configuration and OpenRouter has none; OpenRouter has a decisions
+# configuration and Groq has none; Gemini has a realtime configuration, OpenAI is named by the branches of the realtime
+# function, and Groq is in neither.
+CANARY_ANSWERS = {("rerank", "cohere"): "supported", ("rerank", "openrouter"): "unsupported",
+                  ("decision", "openrouter"): "supported", ("decision", "groq"): "unsupported",
+                  ("realtime", "gemini"): "supported", ("realtime", "openai"): "supported",
+                  ("realtime", "groq"): "unsupported"}
 
 
 def classify(message):
@@ -109,17 +129,217 @@ def call(litellm, usage, prefix):
     return RETURNED
 
 
+def provider_named(prefix):
+    """The member of LiteLLM's table of providers that this prefix is, or None."""
+    from litellm.types.utils import LlmProviders
+    return next((member for member in LlmProviders if member.value == prefix), None)
+
+
+def decision_verdict(prefix):
+    """"supported" when LiteLLM's table holds a decisions configuration for the provider, "unsupported" when it holds none."""
+    from litellm.utils import ProviderConfigManager
+    provider = provider_named(prefix)
+    if provider is None:
+        return "unsupported"
+    return "unsupported" if ProviderConfigManager.get_provider_decisions_config(model="probe-model", provider=provider) is None else "supported"
+
+
+def explicit_realtime_providers(source, constants):
+    """The set of providers the function that opens a realtime session names in its own branches, read from its source, or
+    None when that source is not the shape this knows: no such function, no branch that names a provider, or no branch that
+    refuses the others. A branch is a comparison of the provider with a string, or with a name of "constants" (an object
+    with the module's attributes) that is a collection of strings."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        return None
+    function = next((node for node in ast.walk(tree) if isinstance(node, ast.AsyncFunctionDef) and node.name == "_arealtime"), None)
+    if function is None:
+        return None
+    named, refuses = set(), False
+    for node in ast.walk(function):
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.left, ast.Name) and node.left.id == "_custom_llm_provider":
+            operator, other = node.ops[0], node.comparators[0]
+            if isinstance(operator, ast.Eq) and isinstance(other, ast.Constant) and isinstance(other.value, str):
+                named.add(other.value)
+            elif isinstance(operator, ast.In) and isinstance(other, ast.Name):
+                value = getattr(constants, other.id, None)
+                if isinstance(value, (set, frozenset, tuple, list)) and all(isinstance(each, str) for each in value):
+                    named.update(value)
+        elif isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and getattr(node.exc.func, "id", None) == "ValueError":
+            refuses = refuses or any(isinstance(each, ast.Constant) and isinstance(each.value, str) and "Unsupported model" in each.value
+                                     for argument in node.exc.args for each in ast.walk(argument))
+    return named if named and refuses else None
+
+
+def realtime_verdict(prefix):
+    """"supported" when LiteLLM's table holds a realtime configuration for the provider or the function that opens a session
+    names it in a branch of its own, "unsupported" when that function reads as it does and names it nowhere, "unknown" when
+    it cannot be read."""
+    import importlib.util
+    import litellm.constants
+    from litellm.utils import ProviderConfigManager
+    provider = provider_named(prefix)
+    if provider is not None:
+        try:
+            configuration = ProviderConfigManager.get_provider_realtime_config(
+                model="probe-model", provider=provider, drop_params=False, litellm_params={})
+        except Exception:  # noqa: BLE001 -- a configuration that needs more than this gives is no answer
+            return "unknown"
+        if configuration is not None:
+            return "supported"
+    found = importlib.util.find_spec("litellm.realtime_api.main")
+    try:
+        with open(found.origin, encoding="utf-8") as handle:
+            named = explicit_realtime_providers(handle.read(), litellm.constants)
+    except (AttributeError, OSError, UnicodeDecodeError, TypeError):
+        return "unknown"
+    if named is None:
+        return "unknown"
+    return "supported" if prefix in named else "unsupported"
+
+
+def selftest():
+    """The reading of the realtime function's source, on made-up sources, without LiteLLM: the exit status of a check."""
+    class Constants:
+        AUDIO = frozenset({"azure", "azure_ai"})
+    shaped = (
+        "async def _arealtime(model):\n"
+        "    if _custom_llm_provider in LlmProviders._member_map_.values():\n"
+        "        pass\n"
+        "    elif _custom_llm_provider in AUDIO:\n"
+        "        pass\n"
+        "    elif _custom_llm_provider == 'openai':\n"
+        "        pass\n"
+        "    elif _custom_llm_provider == 'xai':\n"
+        "        pass\n"
+        "    else:\n"
+        "        raise ValueError(f'Unsupported model: {model}')\n")
+    cases = [
+        ("the providers a branch names, directly or through a constant", shaped, {"azure", "azure_ai", "openai", "xai"}),
+        ("a source with no function of that name", shaped.replace("_arealtime", "_other"), None),
+        ("a function that refuses nothing", shaped.replace("Unsupported model", "something else"), None),
+        ("a function that names no provider", "async def _arealtime(model):\n    raise ValueError('Unsupported model')\n", None),
+        ("a source that does not parse", "async def (", None),
+        ("a constant that is not a collection of strings", shaped.replace("AUDIO", "MISSING"), {"openai", "xai"}),
+    ]
+    failed = 0
+    for name, source, expected in cases:
+        found = explicit_realtime_providers(source, Constants)
+        if found != expected:
+            failed += 1
+            print("LiteLLM_dispatch_probe selftest: %s: read %r, expected %r" % (name, found, expected))
+    for message, verdict in (("LITELLM-PROBE-RETURNED-WITHOUT-A-REQUEST", "unsupported"), ("x LITELLM-PROBE-NO-NETWORK y", "supported"),
+                             ("Unsupported provider: z", "unsupported"), ("something else", "unknown")):
+        if classify(message) != verdict:
+            failed += 1
+            print("LiteLLM_dispatch_probe selftest: %r is not %s" % (message, verdict))
+    stand_in_cases = stand_in_selftest()
+    failed += sum(1 for _, ok in stand_in_cases if not ok)
+    for name, ok in stand_in_cases:
+        if not ok:
+            print("LiteLLM_dispatch_probe selftest: %s" % name)
+    print("LiteLLM_dispatch_probe selftest: %d of %d cases failed" % (failed, len(cases) + 4 + len(stand_in_cases)))
+    return 1 if failed else 0
+
+
+def stand_in_selftest():
+    """[(name, held)] for the two verdicts read from tables, asked of a LiteLLM that is made up: its table of providers, the
+    configurations of its decisions and sessions, its constants and the source of the function that opens a session."""
+    import enum
+    import importlib.machinery
+    import tempfile
+    import types
+
+    def install(decisions, sessions, source, fails=()):
+        providers = enum.Enum("LlmProviders", {"OPENROUTER": "openrouter", "GROQ": "groq", "GEMINI": "gemini", "GAMMA": "gamma"})
+
+        class Manager:
+            @staticmethod
+            def get_provider_decisions_config(model, provider):
+                return object() if provider.value in decisions else None
+
+            @staticmethod
+            def get_provider_realtime_config(model, provider, drop_params, litellm_params):
+                if provider.value in fails:
+                    raise TypeError("needs more")
+                return object() if provider.value in sessions else None
+
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "main.py")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(source)
+        modules = {}
+        for name in ("litellm", "litellm.types", "litellm.types.utils", "litellm.utils", "litellm.constants", "litellm.realtime_api",
+                     "litellm.realtime_api.main"):
+            module = types.ModuleType(name)
+            module.__spec__ = importlib.machinery.ModuleSpec(name, None, origin=path if name.endswith("main") else None)
+            module.__path__ = []
+            modules[name] = module
+        modules["litellm.types.utils"].LlmProviders = providers
+        modules["litellm.utils"].ProviderConfigManager = Manager
+        modules["litellm.constants"].AUDIO = frozenset({"azure"})
+        modules["litellm"].constants = modules["litellm.constants"]
+        saved = {name: sys.modules.get(name) for name in modules}
+        sys.modules.update(modules)
+        return saved
+
+    def restore(saved):
+        for name, module in saved.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
+
+    shaped = ("async def _arealtime(model):\n    if _custom_llm_provider in AUDIO:\n        pass\n"
+              "    elif _custom_llm_provider == 'gemini':\n        pass\n    elif _custom_llm_provider == 'unlisted':\n        pass\n"
+              "    else:\n        raise ValueError(f'Unsupported model: {model}')\n")
+    held = []
+    saved = install({"openrouter"}, {"groq"}, shaped, fails=("gamma",))
+    try:
+        for name, verdict, expected in (
+                ("a provider whose table holds a decisions configuration is supported", decision_verdict("openrouter"), "supported"),
+                ("a provider of the table with no decisions configuration is unsupported", decision_verdict("groq"), "unsupported"),
+                ("a prefix that is no provider of the table has no decisions route", decision_verdict("nowhere"), "unsupported"),
+                ("a provider whose table holds a session configuration is supported", realtime_verdict("groq"), "supported"),
+                ("a provider a branch of the function names is supported", realtime_verdict("gemini"), "supported"),
+                ("a provider a constant of a branch names is supported", realtime_verdict("azure"), "supported"),
+                ("a prefix no table and no branch names is unsupported", realtime_verdict("openrouter"), "unsupported"),
+                ("a prefix that is no provider of the table, named by a branch, is supported", realtime_verdict("unlisted"), "supported"),
+                ("a configuration that cannot be built from what is given says nothing", realtime_verdict("gamma"), "unknown")):
+            held.append(("%s: said %s" % (name, verdict), verdict == expected))
+    finally:
+        restore(saved)
+    saved = install(set(), set(), "async def _other(model):\n    pass\n")
+    try:
+        held.append(("a function that opens a session no more of that shape says nothing, not that it refuses",
+                     realtime_verdict("openrouter") == "unknown"))
+    finally:
+        restore(saved)
+    return held
+
+
 def main():
+    if "--selftest" in sys.argv[1:]:
+        return selftest()
     pairs = json.load(sys.stdin)
     shut_every_way_out()
     import importlib.metadata
     import litellm
     litellm.num_retries = 0
     litellm.suppress_debug_info = True
-    asked = {(usage, prefix) for usage, prefix in pairs if usage in CALLS} | set(CANARY_ANSWERS)
+    asked = {(usage, prefix) for usage, prefix in pairs if usage in CALLS or usage in READ_TYPES} | set(CANARY_ANSWERS)
     answers = {}
     for usage, prefix in sorted(asked):
-        answers[(usage, prefix)] = classify(call(litellm, usage, prefix))
+        try:
+            if usage == "decision":
+                answers[(usage, prefix)] = decision_verdict(prefix)
+            elif usage == "realtime":
+                answers[(usage, prefix)] = realtime_verdict(prefix)
+            else:
+                answers[(usage, prefix)] = classify(call(litellm, usage, prefix))
+        except Exception:  # noqa: BLE001 -- a table that cannot be asked gives no answer, and a canary then fails
+            answers[(usage, prefix)] = "unknown"
     canaries = all(answers[pair] == verdict for pair, verdict in CANARY_ANSWERS.items())
     json.dump({"version": importlib.metadata.version("litellm"), "canaries": canaries,
                "answers": {"%s %s" % pair: verdict for pair, verdict in answers.items()}}, sys.stdout)

@@ -4606,6 +4606,35 @@ def run_proposal_cases():
                (nothing == {"ready": {"complete": False, "items": []}, "to_verify": {"complete": False, "items": []}},
                 "an unreadable file proposed something: %r" % nothing)))
 
+    # A model the file cannot take costs that model alone, and the pull request it was refused from is not closed over
+    # having nothing left; where no model is refused alone, the set is refused whole.
+    real_problem = drift.addition_problem
+    try:
+        drift.addition_problem = lambda text, new_text, items: "made up for the case" if any(
+            item["name"] == "quick-groq" for item in items) else real_problem(text, new_text, items)
+        refused_result, refused_proposals = proposal_run(SELFTEST_TEMPLATE, proposal_answers())
+        drift.addition_problem = lambda text, new_text, items: "made up for the case" if len(items) > 1 else real_problem(
+            text, new_text, items)
+        _, summed_proposals = proposal_run(SELFTEST_TEMPLATE, proposal_answers())
+    finally:
+        drift.addition_problem = real_problem
+    refused_reason = next((finding.get("unproposed") for report in refused_result["providers"] for finding in report["findings"]
+                           if (report["name"], finding["id"]) == ("groq", "vendor/quick")), None)
+    judged("a model the file cannot take is set aside alone, with its reason, the others proposed, and its kind said "
+           "incomplete; a set no model of which is refused alone is refused whole",
+           first_wrong(
+               (ids(refused_proposals["to_verify"]) == [("sambanova", "SN-Two"), ("gemini", "gemini-10-pro"),
+                                                        ("mistral", "magistral-9"), ("deepseek", "deepseek-v10")],
+                "to verify: %r" % ids(refused_proposals["to_verify"])),
+               ("ne se relit pas" in (refused_reason or "") and "made up for the case" in (refused_reason or ""),
+                "the model set aside says %r" % refused_reason),
+               (not refused_proposals["to_verify"]["complete"], "the kind a model was set aside from is said complete"),
+               (refused_proposals["ready"]["complete"] and ids(refused_proposals["ready"]) == ids(ready),
+                "the other kind changed"),
+               (summed_proposals["ready"]["items"] == [] and summed_proposals["to_verify"]["items"] == []
+                and not summed_proposals["ready"]["complete"] and not summed_proposals["to_verify"]["complete"],
+                "a set refused as a sum was proposed, or said complete")))
+
     # The ranking: a model matched for certain is ready, with its suggested places; one the ranking does
     # not know is to verify, not placed, with its line; and the summary ranks neither.
     measured = ranking_answers(ranking_model("gem-top-model", "Gem Top Model", 70, 60, 100, 2.0),
@@ -5476,9 +5505,9 @@ def run_free_page_cases():
                        (kept.get("vendor/epoch-only:free", {}).get("verified") == day, "kept %r" % kept),
                        (kept.get("vendor/none-at-all:free", {}) == {"provider": "openrouter", "id": "vendor/none-at-all:free",
                                                                     "name": kept.get("vendor/none-at-all:free", {}).get("name"),
-                                                                    "dropped": {"on": "2026-02-02"}}, "set aside %r" % kept),
+                                                                    "dropped": {"by": "tigerblue77", "on": "2026-02-02"}}, "set aside %r" % kept),
                        ("  # Verified by tigerblue77 on 2026-02-02: %s." % keep_id in text, "the note of the entry kept"),
-                       ("  # drift-ignore: %s -- set aside by a person on 2026-02-02" % drop_id in text, "the line of the model set aside"),
+                       ("  # drift-ignore: %s -- set aside by tigerblue77 on 2026-02-02" % drop_id in text, "the line of the model set aside"),
                        ("model: openrouter/vendor/none-at-all:free" not in text, "an entry is written for the model set aside"),
                        ("Gardé par tigerblue77 le 2026-02-02" in decided["ready"]["body"]
                         and "écarté" in decided["ready"]["body"], "the body of the ready pull request says nothing of the decisions")))
@@ -5529,15 +5558,15 @@ def run_free_page_cases():
            "measures it; the row of one to verify still says 'à compléter'",
            first_wrong(
                (rows["ready"] == [
-                   "| 2 | `tail-free` | OpenRouter | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
+                   "| 2 | `tail-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
                    "non fixé : la veille ne règle aucun niveau | non mesuré | non mesuré | %s |" % drift.ROUTING_UNMEASURED_REASON,
-                   "| 3 | `gem-tail` | Gemini | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
+                   "| 3 | `gem-tail` | ![Google Gemini][badge-Gemini] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | "
                    "non fixé : la veille ne règle aucun niveau | voir la pull request | voir la pull request | %s |"
                    % drift.READY_ROW_CELLS["Raison"]], "ready rows: %r" % rows["ready"]),
                (rows["to_verify"] == [
-                   "| 2 | `tail-free` | OpenRouter | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
+                   "| 2 | `tail-free` | ![OpenRouter][badge-OpenRouter] (:free) | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
                    % drift.ROUTING_REASON,
-                   "| 3 | `gem-tail` | Gemini | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
+                   "| 3 | `gem-tail` | ![Google Gemini][badge-Gemini] | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
                    % drift.ROUTING_REASON], "rows to verify: %r" % rows["to_verify"])))
     return failures
 
@@ -11660,8 +11689,8 @@ def run_addition_companion_cases():
            "level not set and the rest to complete",
            first_wrong((why is None, why),
                         (routing_rows == [
-                            "| 3 | `tail-free` | OpenRouter | non fixé : à compléter | %s |" % drift.ROUTING_REASON,
-                            "| 4 | `gem-tail` | Gemini | non fixé : à compléter | %s |" % drift.ROUTING_REASON],
+                            "| 3 | `tail-free` | ![OpenRouter][badge-OpenRouter] (:free) | non fixé : à compléter | %s |" % drift.ROUTING_REASON,
+                            "| 4 | `gem-tail` | ![Google Gemini][badge-Gemini] | non fixé : à compléter | %s |" % drift.ROUTING_REASON],
                          routing_rows),
                         ((made or {}).get("routing", "").endswith("## Après\n"), "a row is not in the table")))
     judged("a member whose catalogue states no window is declared in LITELLM_WINDOW_UNPUBLISHED, and one that states it "
@@ -12039,6 +12068,24 @@ def run_litellm_route_cases():
                        (route_missing("groq", "rerank", None), "no lookup said supported"),
                        (route_missing("groq", "speech", stand_in({("speech", "groq"): "supported"}, error="x")),
                         "a failed lookup said supported")))
+    routes = stand_in({("decision", "openrouter"): "supported", ("decision", "vercel_ai_gateway"): "supported",
+                       ("decision", "gemini"): "supported", ("decision", "groq"): "unsupported",
+                       ("realtime", "gemini"): "supported", ("realtime", "vercel_ai_gateway"): "unsupported",
+                       ("realtime", "openrouter"): "unknown"})
+    judged("the decision and the live session are kinds LiteLLM's dispatch is asked about: a route it has is not missing, one it has "
+           "not is, and one it does not say stays to be verified",
+           first_wrong((set(drift.LITELLM_DISPATCH) >= {"decision", "realtime"}, "a kind has no lookup"),
+                       (not route_missing("openrouter", "decision", routes) and not route_missing("vercel", "decision", routes)
+                        and not route_missing("gemini", "decision", routes), "a decision route LiteLLM has is missing"),
+                       (route_missing("groq", "decision", routes), "a provider LiteLLM has no decision route for is not missing it"),
+                       (not route_missing("gemini", "realtime", routes), "a live route LiteLLM has is missing"),
+                       (route_missing("vercel", "realtime", routes), "a provider LiteLLM has no live route for is not missing it"),
+                       (route_missing("openrouter", "realtime", routes), "a verdict that is unknown said supported"),
+                       (drift.litellm_verdict("vercel", "realtime", entries, routes) == "unsupported", "the refusal is not read"),
+                       (drift.litellm_uncallable("vercel", "realtime", entries, routes, "2026-01-01")
+                        == "litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-01-01)", "the reason of the refusal"),
+                       (drift.litellm_uncallable("vercel", "decision", entries, routes, "2026-01-01") is None,
+                        "a decision route LiteLLM has is said refused")))
     served = [entry for entry in entries if entry["fields"].get("mode") in drift.USAGE_MODES.values()]
     entry = served[0] if served else None
     provider_served = (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] if entry else None
@@ -12057,13 +12104,15 @@ def run_litellm_route_cases():
                        (drift.litellm_prefix("gemini") == "gemini", drift.litellm_prefix("gemini"))))
     judged("the call types asked are modes the template has, and the probe asks the same ones",
            first_wrong((set(drift.LITELLM_DISPATCH) <= set(drift.USAGE_MODES), "a call type has no mode"),
-                       (set(probe.CALLS) == set(drift.LITELLM_DISPATCH), "the probe asks %r" % sorted(probe.CALLS)),
+                       (set(probe.CALLS) | set(probe.READ_TYPES) == set(drift.LITELLM_DISPATCH),
+                        "the probe asks %r" % sorted(set(probe.CALLS) | set(probe.READ_TYPES))),
                        ("moderation" not in drift.LITELLM_DISPATCH, "moderation has no lookup")))
 
     # parse(): what the file of the probe job becomes. It is data from a job that ran a package nobody here reviewed, so
     # whatever is not exactly what the probe writes is refused whole.
     answers = {"rerank cohere": "supported", "rerank openrouter": "unsupported", "image openrouter": "supported",
-               "speech groq": "unknown"}
+               "speech groq": "unknown", "decision openrouter": "supported", "decision groq": "unsupported",
+               "realtime gemini": "supported", "realtime openai": "supported", "realtime groq": "unsupported"}
     good_said = {"version": "9.9.9", "canaries": True, "answers": answers}
     good = json.dumps(good_said)
     read = drift.LiteLLMLookup.parse(good)
@@ -12072,6 +12121,10 @@ def run_litellm_route_cases():
                        (read.verdict("rerank", "openrouter") == "unsupported", "rerank"),
                        (read.verdict("image", "openrouter") == "supported", "image"),
                        (read.verdict("speech", "groq") is None, "unknown said something"),
+                       (read.verdict("decision", "openrouter") == "supported" and read.verdict("decision", "groq") == "unsupported",
+                        "decision"),
+                       (read.verdict("realtime", "gemini") == "supported" and read.verdict("realtime", "groq") == "unsupported",
+                        "realtime"),
                        (read.verdict("transcription", "groq") is None, "an unasked pair said something"),
                        (read.verdict("moderation", "groq") is None, "a kind with no lookup said something")))
 
@@ -12104,7 +12157,20 @@ def run_litellm_route_cases():
             ("the first canary is missing", without("rerank cohere"), "cas témoins"),
             ("the second canary is missing", without("rerank openrouter"), "cas témoins"),
             ("the first canary says the wrong thing", with_(answers=dict(answers, **{"rerank cohere": "unsupported"})), "cas témoins"),
-            ("the second canary says the wrong thing", with_(answers=dict(answers, **{"rerank openrouter": "supported"})), "cas témoins")):
+            ("the second canary says the wrong thing", with_(answers=dict(answers, **{"rerank openrouter": "supported"})), "cas témoins"),
+            ("a decision canary is missing", without("decision openrouter"), "cas témoins"),
+            ("the decision canary of a provider with no route is missing", without("decision groq"), "cas témoins"),
+            ("a realtime canary is missing", without("realtime gemini"), "cas témoins"),
+            ("a realtime canary of an explicit branch is missing", without("realtime openai"), "cas témoins"),
+            ("the realtime canary of a provider with no route is missing", without("realtime groq"), "cas témoins"),
+            ("a decision canary says the wrong thing", with_(answers=dict(answers, **{"decision openrouter": "unsupported"})), "cas témoins"),
+            ("the decision canary of a provider with no route says supported", with_(answers=dict(answers, **{"decision groq": "supported"})),
+             "cas témoins"),
+            ("a realtime canary says the wrong thing", with_(answers=dict(answers, **{"realtime gemini": "unsupported"})), "cas témoins"),
+            ("a realtime canary of an explicit branch says unknown", with_(answers=dict(answers, **{"realtime openai": "unknown"})),
+             "cas témoins"),
+            ("the realtime canary of a provider with no route says supported", with_(answers=dict(answers, **{"realtime groq": "supported"})),
+             "cas témoins")):
         lookup = drift.LiteLLMLookup.parse(text)
         judged("a file where %s answers nothing, and says why" % purpose,
                first_wrong((lookup.error is not None and said in lookup.error, "error %r" % lookup.error),
@@ -12175,6 +12241,13 @@ def run_litellm_route_cases():
                        (probe.classify(probe.call(Stand(None), "image", "x")) == "unsupported",
                         "image generation that returns an empty response for a provider it has no branch for is not unsupported"),
                        (probe.classify(probe.call(Stand(None), "moderation", "x")) == "unknown", "a kind not asked is not unknown")))
+
+    probe_said = io.StringIO()
+    with contextlib.redirect_stdout(probe_said):
+        probe_failed = probe.selftest()
+    judged("the probe's own cases hold: the source of the function that opens a session read as a shape it knows or not at all, "
+           "and the verdicts read from the tables of a LiteLLM that is made up",
+           None if probe_failed == 0 else probe_said.getvalue()[-400:])
 
     # What the report says of the run.
     result = run_online(SELFTEST_TEMPLATE, RANKING_KEYS, canned_opener(usage_answers(), []), "2026-01-01")
@@ -12360,6 +12433,70 @@ def run_ovhcloud_page_cases():
            first_wrong(
                (drift.ROUTER_PROVIDERS["decision"] == {"cloudflare"}, "the keys that serve the router changed"),
                (drift.ROUTER_MEMBER_PROVIDERS["decision"] == {"gemini", "openrouter", "vercel"}, "the members")))
+    # The row of a router in the head table, which gains a term for the first member of each provider it has none for.
+    head = "{% set head = {\n  'a': 'x' if has.K else false,\n  'b': 'y',\n  'c': false\n} %}\n"
+    done, why = drift.head_extension(head, {"a": [("K", "n1"), ("L", "n2"), ("L", "n3"), ("M", "n4")]})
+    judged("the row of a router that ends in false gains one term for each provider it has none for, the first member's, in the "
+           "order the slots were written, and keeps its comma",
+           first_wrong((why is None and done == head.replace("else false,\n  'b'", "else 'n2' if has.L else 'n4' if has.M else false,\n  'b'"),
+                        "the row: %r %r" % (done, why)),
+                       (drift.head_extension(head, {"b": [("L", "n")]}) == (head, None), "a row that ends in a model changed"),
+                       (drift.head_extension(head, {"a": [("K", "n")]}) == (head, None), "a term the row has was written again"),
+                       (drift.head_extension(head, {})[0] == head, "no slot changed the table"),
+                       (drift.head_extension("no table here\n", {"a": [("L", "n")]}) == ("no table here\n", None),
+                        "a file with no head table was refused"),
+                       (drift.head_extension(head, {"zz": [("L", "n")]})[1] == "the head table of the template has no row for zz",
+                        "a router with no row was not refused"),
+                       (drift.head_extension(head.replace("'b': 'y'", "'b': evil()"), {"a": [("L", "n")]})[1]
+                        == "the head table of the template cannot be read, where a row has to be completed for a provider's first member",
+                        "a row that cannot be read was not refused")))
+    # The real template with the row of "Auto-Decision" cut back to its first term, as it stood before the run routed any other
+    # provider there, so that the cases hold whatever the run has added to the router since; the models are made up, never ones
+    # a provider lists, which the run would add for real and the case would then find already written.
+    real_line = next(line for line in CONFIG.read_text(encoding="utf-8").split("\n") if line.startswith("  'decision':"))
+    head_term = re.match(r"^  'decision': '([^']+)' if has\.(\w+) else ", real_line)
+    decision_row = "  'decision': '%s' if has.%s else false," % head_term.groups() if head_term else real_line
+    real_text = CONFIG.read_text(encoding="utf-8").replace(real_line, decision_row, 1)
+    decisions = [{"provider": "vercel", "id": "baseten/bison-9", "name": "bison-9-vercel", "usage": "decision"},
+                 {"provider": "openrouter", "id": "vendor/judge-nine:free", "name": "judge-nine-free", "usage": "decision"},
+                 {"provider": "vercel", "id": "baseten/elephant-9", "name": "elephant-9-vercel", "usage": "decision"},
+                 {"provider": "gemini", "id": "gemini-decision-9", "name": "gemini-decision-9", "usage": "decision",
+                  "verified": {"by": "tigerblue77", "on": "2026-01-01"}}]
+    built, problem = drift.build_additions(real_text, "2026-01-01", "ready", decisions)
+    built_lines = (built or "").split("\n")
+    judged("decision models of three providers that are not the router's own key are written under their keys, and its row of the head "
+           "table gains a term for the first of each, a model a person kept included",
+           first_wrong((head_term is not None and head_term.group(2) not in ("Vercel_AI_Gateway", "OpenRouter", "Gemini"),
+                        "the row of the real template no longer opens on another provider's key: the case must follow"),
+                       (problem is None, "refused: %s" % problem),
+                       (decision_row[:-len("false,")] + "'bison-9-vercel' if has.Vercel_AI_Gateway else "
+                        "'judge-nine-free' if has.OpenRouter else 'gemini-decision-9' if has.Gemini else false," in built_lines,
+                        "the row: %r" % [line for line in built_lines if line.startswith("  'decision':")]),
+                       (built is not None and "{% if has.Vercel_AI_Gateway %}\n        - bison-9-vercel\n{% endif %}\n"
+                        "{% if has.OpenRouter %}\n        - judge-nine-free\n{% endif %}\n{% if has.Vercel_AI_Gateway %}\n"
+                        "        - elephant-9-vercel\n{% endif %}\n{% if has.Gemini %}\n        - gemini-decision-9\n{% endif %}\n"
+                        "{% endfilter %}" in built, "the slots at the tail of the cascade"),
+                       (built is not None and head_term is not None and
+                        "{%% if has.%s %%}\n        - %s\n" % (head_term.group(2), head_term.group(1)) in built,
+                        "the head of the router is not written under its own key in its cascade")))
+    # The members the builder adds to a router that no source ranks have no placement, and the generator that every pull
+    # request runs must put them at the tail of the free members, which is where the builder wrote them.
+    import generate_cascade_order as generator
+    held, contract_problems = drift.load_contracts(drift.CONTRACTS)
+    scores, scores_problems = drift.parse_scores(drift.SCORES.read_text(encoding="utf-8"))
+    try:
+        ordered = generator.cascade_orders(built, held, scores)["decision"]
+        before = generator.cascade_orders(real_text, held, scores)["decision"]
+        refusal = None
+    except generator.OrderError as error:
+        ordered, before, refusal = [], [], str(error)
+    judged("the decision models the builder adds have no placement and are put at the tail of the free members by the generator, "
+           "in the order the builder wrote them",
+           first_wrong((not contract_problems and not scores_problems and built is not None, "the contracts or the figures cannot be read"),
+                       (refusal is None, "refused: %s" % refusal),
+                       (ordered[-4:] == ["bison-9-vercel", "judge-nine-free", "elephant-9-vercel", "gemini-decision-9"],
+                        "the decision cascade ends with %r" % ordered[-4:]),
+                       (ordered[:-4] == before, "the members the template had moved: %r, and before %r" % (ordered[:-4], before))))
     answers = coverage_answers()
     result, proposals = groq_run(extra=("vendor/dev-only-9",))
     text = proposals["to_verify"]["text"]
