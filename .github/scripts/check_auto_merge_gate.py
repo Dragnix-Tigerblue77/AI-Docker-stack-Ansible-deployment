@@ -62,9 +62,9 @@ WHAT IT RUNS
   writes them (a free one active under its comment, a paid one commented out, a sheet, limits, a mode, one called by
   name with no slot), their slots at the tail of a cascade, alone or under a condition the template uses, and, beside it,
   the row of each slot in a routing document and the window row in a compose check, with the catalogue and the figures
-  file rewritten. Every shape that must not is the clean one with one thing wrong, and says which: a line of the base
-  changed, moved or missing, with the patch GitHub lists not showing it, a sixth entry or a cap that is not a number,
-  a credential, address, header, key, prefix, data group, type group or mode that is not the entry's it follows, a third
+  file rewritten, fifteen entries or twelve models set aside merging as one. Every shape that must not is the clean one
+  with one thing wrong, and says which: a line of the base changed, moved or missing, with the patch GitHub lists not
+  showing it, a credential, address, header, key, prefix, data group, type group or mode that is not the entry's it follows, a third
   group, a name the file has or a model it already serves, a comment that is not the builder's for a free or a paid
   model, an entry commented out after an active one, a line in an entry the builder does not write, a slot before
   another member, inside a condition, after a comment that ends the members, under a condition the template does not
@@ -1660,9 +1660,9 @@ def scenarios():
     add("additions: a line setting a model aside by a name that is no login", "not merged",
         addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/a1 -- set aside by some body on 2026-11-30"])),
                  generated=False), needle="neither a line of the base")
-    add("additions: six models set aside", "not merged",
-        addition(with_entries(a_base, ("g0", sum((aside(n) for n in range(1, 7)), []))), generated=False),
-        needle="it sets more than 5 models aside")
+    # No cap on the models set aside, nor on the entries below: a person's batch of decisions merges whole.
+    add("additions: twelve models set aside", "merged",
+        addition(with_entries(a_base, ("g0", sum((aside(n) for n in range(1, 13)), []))), generated=False))
     add("additions: a line setting a model aside with a brace", "not merged",
         addition(with_entries(a_base, ("g0", ["", "  # drift-ignore: gemini/{{x}} -- set aside by a person on 2026-11-30"])),
                  generated=False), needle="neither a line of the base")
@@ -1676,23 +1676,17 @@ def scenarios():
     add("additions: a paid entry alone, commented out, in no cascade", "merged", addition(commented_after))
     sixth = [a_entry("g%d" % n, "gemini/g%d" % n) for n in range(1, 7)]
     six = with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth])
-    add("additions: six entries", "not merged", addition(six), needle="it adds more than 5 active entries")
-    five = with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]])
-    add("additions: five entries under a cap of 4", "not merged", addition(five, env={"ADDITIONS_MAX_ENTRIES": "4"}),
-        needle="it adds more than 4 active entries")
-    add("additions: five entries under a cap of 5", "merged", addition(five, env={"ADDITIONS_MAX_ENTRIES": "5"}))
-    # Commented-out entries route nothing and are not counted: only the active ones meet the cap.
+    add("additions: six entries", "merged", addition(six))
+    fifteenth = [a_entry("g%d" % n, "gemini/g%d" % n) for n in range(1, 16)]
+    add("additions: fifteen entries", "merged",
+        addition(with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in fifteenth])))
     paid_many = [a_entry("c%d" % n, "gemini/c%d" % n, commented=True) for n in range(1, 26)]
     many_commented = [("g0", a_block(PAID_NOTE, each)) for each in paid_many]
     add("additions: twenty-five entries commented out", "merged", addition(with_entries(a_base, *many_commented)))
     add("additions: five active entries and twenty-five commented out", "merged",
         addition(with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]], *many_commented)))
-    add("additions: six active entries and twenty-five commented out", "not merged",
-        addition(with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth], *many_commented)),
-        needle="it adds more than 5 active entries")
-    for text in ("abc", "", "0", "-3", "5.5"):
-        add("additions: the cap on entries is %r" % text, "not merged", addition(a_new, env={"ADDITIONS_MAX_ENTRIES": text}),
-            failed=True, needle="must be a positive whole number")
+    add("additions: six active entries and twenty-five commented out", "merged",
+        addition(with_entries(a_base, *[("g0", a_block(FREE_NOTE, each)) for each in sixth], *many_commented)))
 
     def refused(name, template, needle, routing=None, compose=None, **overrides):
         add("additions: " + name, "not merged", addition(template, routing, compose, **overrides), needle=needle)
@@ -1862,8 +1856,7 @@ def scenarios():
         addition(with_slots(with_entries(reactivated(u_base, live), ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Flash-Lite",
                             "{% if has.Gemini %}", "        - u1", "        - g1", "{% endif %}"), base=u_base))
     five_and_one = with_entries(reactivated(u_base, live), *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:5]])
-    add("additions: five entries and a re-activation", "not merged", addition(five_and_one, base=u_base),
-        needle="it adds more than 5 active entries")
+    add("additions: five entries and a re-activation", "merged", addition(five_and_one, base=u_base))
     add("additions: four entries and a re-activation", "merged", addition(with_entries(
         reactivated(u_base, live), *[("g0", a_block(FREE_NOTE, each)) for each in sixth[:4]]), base=u_base))
     gone_for_good = list(u_base)
@@ -2575,7 +2568,7 @@ MUTATIONS = [
         ("if (reordered(each) && each.additions - each.deletions !== headTextRead", "if (false && each.additions - each.deletions !== headTextRead")]),
     ("GitHub's account of the template's growth is not asked", [("if (file.additions - file.deletions !== grown ||", "if (false ||")]),
     ("the additions guard is asked of the head as written, not of the head put back in order", [
-        ("additionsProblem(baseTemplate, ordered.rebuilt,", "additionsProblem(baseTemplate, headTemplate,")]),
+        ("additionsProblem(baseTemplate, ordered.rebuilt)", "additionsProblem(baseTemplate, headTemplate)")]),
     ("a pull request of links alone needs not hold the two generated files", [("same.length > 1 || (linksOnly && same.length !== 1) ||", "same.length > 1 ||")]),
     ("a pull request of links alone may change the template", [("if (baseTemplate !== headTemplate) {", "if (false) {")]),
     ("a pull request of links alone may hold any other file", [
@@ -2613,16 +2606,15 @@ MUTATIONS = [
     ("the heading that asks for a reading of the sheet corrections is another", [], {"SHEETS_REVIEW_HEADING": "## Elsewhere"}),
     ("the branch of the deletions is another", [], {"REMOVALS_BRANCH": "claude/other"}),
     ("the branch of the sheet corrections is another", [], {"SHEETS_BRANCH": "claude/other"}),
-    ("the cap on additions is raised", [], {"ADDITIONS_MAX_ENTRIES": "50"}),
     ("the heading that asks for a reading of the additions is another", [], {"ADDITIONS_REVIEW_HEADING": "## Elsewhere"}),
     ("the branch of the ready additions is another", [], {"ADDITIONS_BRANCH": "claude/other"}),
     ("the compose check is another file", [], {"DRIFT_COMPOSE_FILE": "docs/elsewhere.py"}),
     # the ready additions
     ("the additions are not read in the two whole files", [
-        ("const found = additionsProblem(baseTemplate, ordered.rebuilt, Number(process.env.ADDITIONS_MAX_ENTRIES));",
+        ("const found = additionsProblem(baseTemplate, ordered.rebuilt);",
          "const found = { entries: [], slots: [] };")]),
     ("the head of the additions is read as main is", [
-        ("additionsProblem(baseTemplate, ordered.rebuilt,", "additionsProblem(baseTemplate, baseTemplate,")]),
+        ("additionsProblem(baseTemplate, ordered.rebuilt)", "additionsProblem(baseTemplate, baseTemplate)")]),
     ("the two files beside the additions are not read", [
         ("const problem = additionsCompanionProblem(each.filename,", "const problem = null && additionsCompanionProblem(each.filename,")]),
     ("a line taken out of the template passes beside additions", [
@@ -2645,17 +2637,9 @@ MUTATIONS = [
         ("const adds = driftAuthors.includes(pr.user.login) &&", "const adds =")]),
     ("any bot's pull request is taken for the additions", [
         ("const adds = driftAuthors.includes(pr.user.login)", "const adds = pr.user.login.endsWith('[bot]')")]),
-    ("the cap on additions is not applied", [
-        ("if (entries.filter((each) => !each.commented).length > cap) return fail", "if (false) return fail"),
-        ("if (!Number.isInteger(cap) || cap < 1) return fail", "if (false) return fail")]),
-    ("a cap on additions that is not a number is a cap that never trips", [
-        ("if (entries.filter((each) => !each.commented).length > cap) return fail", "if (entries.filter((each) => !each.commented).length > Number(cap)) return fail"),
-        ("if (!Number.isInteger(cap) || cap < 1) return fail", "if (false) return fail"),
-        ("if (!Number.isInteger(maxAdded) || maxAdded < 1) {", "if (false) {")]),
     ("the additions' guard lets a line of the base be missing at the end", [
         ("if (at !== before.length) return fail('a line of the base is changed, moved or missing');", "")]),
     ("the additions' guard lets no entry be added", [("if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');", "")]),
-    ("the additions' guard sets models aside without a cap", [("if (asides > cap) return fail(`it sets more than ${cap} models aside`);", "")]),
     ("the additions' guard lets a line of its own choice through", [
         ("return fail(`line ${index + 1} is neither a line of the base nor one the builder writes: ${line.slice(0, 120)}`);",
          "index += 1; continue;")]),

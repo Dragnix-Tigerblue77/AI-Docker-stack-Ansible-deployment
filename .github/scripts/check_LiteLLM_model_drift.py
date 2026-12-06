@@ -10876,7 +10876,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     if ready:
         out += ["",
                 "**Elle se fusionne seule** quand `.github/workflows/dependabot-auto-merge.yml` ne trouve dans le modèle que "
-                "des entrées entières, au plus cinq actives (les entrées commentées, qui n'acheminent rien, ne comptent pas), calquées sur une entrée du même fournisseur que le fichier a déjà (sa "
+                "des entrées entières, autant qu'elle en apporte, calquées sur une entrée du même fournisseur que le fichier a déjà (sa "
                 "clé, son adresse, ses en-têtes et son groupe de données sont les siens), leurs places en queue d'une "
                 "cascade, et à côté, dans `docs/ROUTING.md` et `check_compose_template.py`, les lignes que ces places "
                 "demandent, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
