@@ -12508,6 +12508,58 @@ def run_ovhcloud_page_cases():
     return failures
 
 
+def run_nvidia_route_cases():
+    """What NVIDIA's list says of a model's routes: a model that lists them and not the chat one is of the usage they say,
+    never a chat model proposed for a chat cascade, and one that lists none, or the chat one among them, is what its id
+    says."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    listing = {"data": [
+        {"id": "vendor/nv-talk"},
+        {"id": "vendor/nv-both", "supported_endpoints": ["/v1/chat/completions", "/v1/decisions"]},
+        {"id": "vendor/nv-decide", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]},
+        {"id": "vendor/nv-one-route", "supported_endpoints": ["/v1/systemone"]},
+        {"id": "vendor/nv-odd", "supported_endpoints": ["/v1/elsewhere"]},
+        {"id": "vendor/nv-none", "supported_endpoints": []},
+        {"id": "vendor/nv-text", "supported_endpoints": "/v1/decisions"},
+        {"id": "vendor/nv-embed-11"}]}
+    read = drift.read_nvidia([listing])
+    judged("NVIDIA's list makes a model that lists its routes and not the chat one of the usage they say, and leaves "
+           "every other model to its id",
+           first_wrong(
+               (read["usages"] == {"vendor/nv-talk": "chat", "vendor/nv-both": "chat", "vendor/nv-decide": "decision",
+                                   "vendor/nv-one-route": "decision", "vendor/nv-odd": "unclassified",
+                                   "vendor/nv-none": "chat", "vendor/nv-text": "chat", "vendor/nv-embed-11": "embeddings"},
+                "read %r" % read["usages"]),
+               (read["members"] == {each["id"] for each in listing["data"]}, "members %r" % sorted(read["members"]))))
+
+    # The run: the decision model is found as one, and no chat entry is written for it.
+    answers = coverage_answers()
+    answers["nvidia"]["data"] += [{"id": "vendor/nv-decide-12", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]}]
+    result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
+    findings = [finding for report in result["providers"] if report["name"] == "nvidia"
+                for finding in report["findings"] if finding["id"] == "vendor/nv-decide-12"]
+    items = [item for part in (proposals["ready"], proposals["to_verify"]) for item in part["items"]
+             if item["id"] == "vendor/nv-decide-12"]
+    judged("a decision model of NVIDIA is found with its usage, and is never proposed as a chat model",
+           first_wrong(
+               (len(findings) == 1 and findings[0]["kind"] == "new" and findings[0].get("usage") == "decision",
+                "found %r" % findings),
+               (all(item.get("usage") == "decision" for item in items), "proposed as %r" % items)))
+    return failures
+
+
 PARTS = 4
 
 # What a part runs is a list of units, each a group of the table above or a deletion from the real
@@ -12701,6 +12753,7 @@ GROUPS_OF_THE_PARTS = (
         run_lookup_cases,
         run_anthropic_cases,
         run_specialised_usage_cases,
+        run_nvidia_route_cases,
     ),
     (
         run_head_cases,
