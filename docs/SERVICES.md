@@ -22,10 +22,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ## Vue d'ensemble
 
-Treize services, dont sept facultatifs : `claude_code`, rendu par défaut, que `Artificial_Intelligence_Claude_code_enabled: false` retire, `librechat` et `librechat_mongodb`, rendus par défaut, que `Artificial_Intelligence_LibreChat_enabled: false` retire ensemble, et `open_webui`, `searxng` avec `searxng_valkey`, et `docling`, éteints par défaut et que leurs interrupteurs allument (voir [Open WebUI](OPEN_WEBUI.md)). Les services de toujours rejoignent le même réseau interne ; SearXNG, son Valkey et Docling n'y sont pas, et chacun des nouveaux réseaux ne porte que les services qui s'appellent. `librechat`, `librechat_mongodb` et `open_webui` portent les étiquettes `artificial_intelligence.stack` et `artificial_intelligence.service`, et `postgres` aussi quand Open WebUI est déployé.
+Quatorze services, dont huit facultatifs : `claude_code`, rendu par défaut, que `Artificial_Intelligence_Claude_code_enabled: false` retire, `librechat` et `librechat_mongodb`, rendus par défaut, que `Artificial_Intelligence_LibreChat_enabled: false` retire ensemble, `open_webui`, `searxng` avec `searxng_valkey`, et `docling`, éteints par défaut et que leurs interrupteurs allument, et `open_webui_folder_sync`, rendu quand Open WebUI l'est et qu'un dossier lui est donné (voir [Open WebUI](OPEN_WEBUI.md)). Les services de toujours rejoignent le même réseau interne ; SearXNG, son Valkey et Docling n'y sont pas, et chacun des nouveaux réseaux ne porte que les services qui s'appellent. `librechat`, `librechat_mongodb` et `open_webui` portent les étiquettes `artificial_intelligence.stack` et `artificial_intelligence.service`, et `postgres` aussi quand Open WebUI est déployé.
 
 <details>
-<summary>Tableau : Service · Image · Rôle · Dépend de (`depends_on`) · Port publié · Volume nommé · Sonde de santé (13 lignes)</summary>
+<summary>Tableau : Service · Image · Rôle · Dépend de (`depends_on`) · Port publié · Volume nommé · Sonde de santé (14 lignes)</summary>
 
 | Service | Image | Rôle | Dépend de (`depends_on`) | Port publié | Volume nommé | Sonde de santé |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -42,10 +42,11 @@ Treize services, dont sept facultatifs : `claude_code`, rendu par défaut, que `
 | `searxng` | `searxng/searxng` | La recherche web d'Open WebUI et de LibreChat (facultatif, éteint par défaut) | `searxng_valkey` | aucun : par le proxy inverse si l'appelant lui donne un nom | oui | oui |
 | `searxng_valkey` | `valkey/valkey` | Les compteurs du limiteur de SearXNG | aucun | aucun | aucun | oui |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | L'extraction des documents d'Open WebUI (facultatif, éteint par défaut) | aucun | aucun | aucun | oui |
+| `open_webui_folder_sync` | `ghcr.io/open-webui/oikb` | Tient une base de connaissances d'Open WebUI à jour depuis un dossier de l'hôte (facultatif, éteint par défaut) | `open_webui` | aucun | aucun : le dossier, en lecture seule | oui |
 
 </details>
 
-Les bases de données (`postgres`, `qdrant`, `librechat_mongodb`) portent une étiquette d'image fixée à dessein ; les autres images flottent, sans étiquette, sauf `omniroute`, qui porte l'étiquette de variante `latest-web`. Les quatre facultatifs flottent aussi.
+Les bases de données (`postgres`, `qdrant`, `librechat_mongodb`) portent une étiquette d'image fixée à dessein ; les autres images flottent, sans étiquette, sauf `omniroute`, qui porte l'étiquette de variante `latest-web`. Les facultatifs flottent aussi.
 
 ## Le graphe des dépendances
 
@@ -120,7 +121,7 @@ La base de LibreChat, que LibreChat seul atteint, par le réseau interne. Image 
 
 L'agent Claude Code, rendu seulement si `Artificial_Intelligence_Claude_code_enabled` est vrai. Il passe par la passerelle : `ANTHROPIC_BASE_URL` vaut `http://litellm:4000`, les variables de modèle portent toutes le même alias, et il dépend de `litellm`. Son répertoire personnel entier est un volume nommé monté sur `/home/node` ; son dossier de travail `/workspace` est un second volume nommé, ou un montage que l'appelant désigne par `Artificial_Intelligence_Claude_code_workspace_directory`. Aucun port publié (on l'atteint par `docker exec`), aucun montage de `docker.sock`, aucune sonde de santé.
 
-### `open_webui`, `searxng`, `searxng_valkey`, `docling`
+### `open_webui`, `searxng`, `searxng_valkey`, `docling`, `open_webui_folder_sync`
 
 Éteints par défaut, décrits dans [Open WebUI](OPEN_WEBUI.md) : ce qu'ils appellent, leurs réseaux, leurs réglages et
 pourquoi.
@@ -133,6 +134,7 @@ pourquoi.
 | `Artificial_Intelligence_web_search_Docker_network_name` | `searxng`, `open_webui`, et `librechat` s'il est rendu, quand SearXNG est déployé | SearXNG et ses clients |
 | `Artificial_Intelligence_SearXNG_Valkey_Docker_network_name` | `searxng`, `searxng_valkey` | SearXNG et son Valkey, et rien d'autre |
 | `Artificial_Intelligence_document_extraction_Docker_network_name` | `docling`, `open_webui`, quand Docling est déployé | Docling et son seul client |
+| `Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name` | `open_webui_folder_sync`, `open_webui`, quand un dossier est synchronisé | La synchronisation et le seul service qu'elle appelle |
 | `Artificial_Intelligence_published_Docker_network_name` | `open_webui` quand l'appelant le donne, et `searxng` quand il a aussi un nom | Défini seulement si `Artificial_Intelligence_published_Docker_network_definition` est une chaîne. Il appartient à l'appelant, qui le crée et y attache son proxy inverse : le stack s'y accroche (`external: true`) |
 
 Les services de toujours n'ont que le réseau interne ; un réseau de plus ne porte que des services qui s'appellent,

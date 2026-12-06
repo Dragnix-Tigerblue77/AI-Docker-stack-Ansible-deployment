@@ -871,6 +871,66 @@ Artificial_Intelligence_Open_WebUI_transcription_model: "gemini-3-5-transcribe"
 Artificial_Intelligence_Open_WebUI_speech_model: "Auto-TTS"
 Artificial_Intelligence_Open_WebUI_speech_voice: "alloy"
 
+# Lets an account of Open WebUI make an API key of its own (Settings, Account), which is what a tool that calls Open
+# WebUI's API on its behalf holds, the folder sync below first. The administrator may then make one; any other account
+# only once a group of the admin panel gives it that permission, which this leaves to the administrator rather than
+# give every account. Off by default, as the image has it: a key opens everything its account can do, without the
+# password. Open WebUI keeps it as a setting, so on an instance that has already started, this reaches nothing until
+# "auth.enable_api_keys" is deleted from its "config" table or the switch is turned in the admin panel.
+Artificial_Intelligence_Open_WebUI_API_keys_enabled: false
+
+# A second connection of Open WebUI to the gateway, under a key of its own that holds the "Private-Data" group and
+# the text routers below and nothing else: its models are listed with the prefix "Private-Data.", and since LiteLLM
+# checks the key before each fallback, a cascade asked for through it tries only the entries of providers that keep
+# what they are sent private. A router whose head is a "Public-Data-Only" entry answers it with an error rather than
+# send anything there. Off by default. Open WebUI keeps its connections as settings: on an instance that has already
+# started, this reaches nothing until the "openai.*" keys are deleted from its "config" table.
+Artificial_Intelligence_Open_WebUI_private_data_connection_enabled: false
+
+# What the key of that connection may call, the group first. Routers and not their members, which the group already
+# holds: a router is in no group.
+Artificial_Intelligence_Open_WebUI_private_data_key_models:
+  - "Private-Data"
+  - "Auto-Pro"
+  - "Auto-Flash"
+  - "Auto-Flash-Lite"
+  - "Auto-Code"
+
+# Needed while that connection is on, and without a default: its gateway key, generated once when the caller gives
+# none, as Open WebUI's own is.
+# Artificial_Intelligence_Open_WebUI_private_data_virtual_key:
+
+# OPTIONAL: a folder of the host that a knowledge base of Open WebUI is kept level with, by "oikb", Open WebUI's own
+# sync tool, run as a daemon: at start and then at each interval below, it sends the files the knowledge base lacks
+# or holds in another version, which Open WebUI tells it from their checksums, and removes from the knowledge base
+# those the folder no longer holds. Mounted read-only. "false", the default, deploys nothing. Given, it needs the two
+# values below, and API keys switched on above.
+Artificial_Intelligence_Open_WebUI_folder_sync_host_path: false
+
+# The id of the knowledge base it fills, which oikb does not create: made in Open WebUI (Workspace, Knowledge), the
+# id is the last part of its address.
+Artificial_Intelligence_Open_WebUI_folder_sync_knowledge_base_id: false
+
+# The API key of an Open WebUI account that may write to that knowledge base, made by that account (Settings, Account)
+# once API keys are switched on. A secret: keep it in a vault.
+Artificial_Intelligence_Open_WebUI_folder_sync_API_key: false
+
+# The "uid:gid" the sync reads the folder as, for a folder the image's own account (uid 1000) cannot read. "false"
+# keeps the image's.
+Artificial_Intelligence_Open_WebUI_folder_sync_user: false
+
+# How often the folder is read again, in oikb's form: "30m", "1h", or a cron expression. A run that finds nothing
+# changed only compares checksums.
+Artificial_Intelligence_Open_WebUI_folder_sync_interval: "15m"
+
+# Paths under the folder that are not sent, as glob patterns relative to it, matched by oikb. Files and folders whose
+# name starts with a dot, or with "~$" as the lock file of an open Office document does, are skipped whatever this
+# says. A "*" crosses folders: "Drafts/*" leaves out everything under "Drafts".
+Artificial_Intelligence_Open_WebUI_folder_sync_exclude: []
+
+# The network the sync shares with Open WebUI, its one peer, and nothing else.
+Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name: "Knowledge_sync"
+
 # --------------------------------------------------------------------------------------------------
 # SearXNG and its Valkey -- the web search of Open WebUI and LibreChat
 # --------------------------------------------------------------------------------------------------

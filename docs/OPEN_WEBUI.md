@@ -24,6 +24,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [Les images, la dictée et la voix](#les-images-la-dictée-et-la-voix)
 - [L'extraction par Docling](#lextraction-par-docling)
 - [La recherche web par SearXNG](#la-recherche-web-par-searxng)
+- [Un dossier tenu à jour dans une base de connaissances](#un-dossier-tenu-à-jour-dans-une-base-de-connaissances)
 - [La base d'Open WebUI](#la-base-dopen-webui)
 - [Vérifier après un déploiement](#vérifier-après-un-déploiement)
 - [Importer une instance existante](#importer-une-instance-existante)
@@ -36,10 +37,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 | `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné |
 | `searxng_valkey` | `valkey/valkey` | le même que SearXNG | `SearXNG_Valkey` | jamais |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | `Artificial_Intelligence_Docling_enabled` | `Document_extraction` | jamais |
+| `open_webui_folder_sync` | `ghcr.io/open-webui/oikb` | `Artificial_Intelligence_Open_WebUI_folder_sync_host_path`, Open WebUI activé | `Knowledge_sync` | jamais |
 
-Seul Open WebUI publie un port sur l'hôte, et seulement sans réseau publié, comme LibreChat. Les quatre images flottent, sans tag : aucune ne tient seule des données qu'un
+Seul Open WebUI publie un port sur l'hôte, et seulement sans réseau publié, comme LibreChat. Les cinq images flottent, sans tag : aucune ne tient seule des données qu'un
 changement de majeur rendrait illisibles (celles d'Open WebUI sont dans PostgreSQL, dans Qdrant et dans son volume, et il
-migre lui-même sa base au démarrage).
+migre lui-même sa base au démarrage ; oikb ne garde que la liste des fichiers qu'Open WebUI n'a pas su traiter, qu'un
+redémarrage oublie et que le passage suivant renvoie).
 
 > [!IMPORTANT]
 > **Éteints par défaut, tous les trois**, et `defaults/main.yml` dit pourquoi : chacun demande ce que l'appelant doit
@@ -71,6 +74,9 @@ flowchart LR
     subgraph extraction["Document_extraction"]
         docling["docling"]
     end
+    subgraph synchro["Knowledge_sync"]
+        folder_sync["open_webui_folder_sync<br/>(si un dossier est donné)"]
+    end
 
     proxy --> open_webui
     proxy -.->|"si Artificial_Intelligence_SearXNG_FQDN"| searxng
@@ -80,13 +86,15 @@ flowchart LR
     open_webui -->|"/v1/convert/file/async"| docling
     open_webui -->|"/search?format=json"| searxng
     librechat -->|"/search?format=json"| searxng
+    dossier(["Un dossier de l'hôte<br/>(lecture seule)"]) --> folder_sync
+    folder_sync -->|"ses fichiers, par la clé d'API d'un compte"| open_webui
     searxng -->|"limiteur"| valkey
     litellm --> fournisseurs(["Fournisseurs de modèles"])
     searxng --> web(["Moteurs de recherche"])
 ```
 
 `open_webui` et `librechat` sont sur le réseau `Web_search` en plus du réseau interne ; `open_webui` est sur
-`Document_extraction` aussi. SearXNG n'est pas sur le réseau interne, et aucun client de SearXNG n'atteint son Valkey :
+`Document_extraction` aussi, et sur `Knowledge_sync` quand un dossier est synchronisé. SearXNG n'est pas sur le réseau interne, et aucun client de SearXNG n'atteint son Valkey :
 `check_compose_template.py` tient chacun de ces réseaux à ses seuls membres.
 
 ## Les allumer
@@ -279,8 +287,8 @@ remplace la ligne, et une base importée apporte les siennes.
 > [!WARNING]
 > **Changer plus tard l'une de ces variables n'atteint une instance en service que par le panneau d'administration, ou
 > après avoir supprimé la ligne enregistrée de sa clé.** C'est le cas de la clé de la passerelle, du modèle d'embedding,
-> du reranker, des modèles d'image, de retouche d'image, de transcription et de voix, de l'interrupteur de Docling et de celui de SearXNG, et du
-> nom publié.
+> du reranker, des modèles d'image, de retouche d'image, de transcription et de voix, de l'interrupteur de Docling et de celui de SearXNG, du
+> nom publié, des clés d'API et de la seconde connexion.
 
 | Variable du rôle | Ce qu'elle pose | Clé de la table `config` |
 | --- | --- | --- |
@@ -294,6 +302,8 @@ remplace la ligne, et une base importée apporte les siennes.
 | `Artificial_Intelligence_Docling_enabled` | `CONTENT_EXTRACTION_ENGINE`, `DOCLING_SERVER_URL` | `rag.content_extraction_engine`, `rag.docling_server_url` |
 | `Artificial_Intelligence_SearXNG_enabled` | `ENABLE_WEB_SEARCH`, `WEB_SEARCH_ENGINE`, `SEARXNG_QUERY_URL` | `web.search.enable`, `web.search.engine`, `web.search.searxng_query_url` |
 | `Artificial_Intelligence_Open_WebUI_FQDN` | `WEBUI_URL` | `webui.url` |
+| `Artificial_Intelligence_Open_WebUI_API_keys_enabled` | `ENABLE_API_KEYS` | `auth.enable_api_keys` |
+| `Artificial_Intelligence_Open_WebUI_private_data_connection_enabled` · `..._private_data_virtual_key` | `OPENAI_API_BASE_URLS`, `OPENAI_API_KEYS`, `OPENAI_API_CONFIGS` | `openai.api_base_urls`, `openai.api_keys`, `openai.api_configs` |
 
 Les adresses de la passerelle (`openai.api_base_urls`, `rag.openai.api_base_url`) sont des clés comme les autres, qui
 ne bougent pas tant que personne ne les change (`image_generation.openai.api_base_url`, `audio.stt.openai.api_base_url` et `audio.tts.openai.api_base_url` non plus). `VECTOR_DB`, `QDRANT_URI`, `QDRANT_API_KEY` et `DATABASE_URL` ne sont
@@ -308,6 +318,73 @@ docker exec "$POSTGRES" psql -U open_webui -d open_webui -c "DELETE FROM config 
 ```
 
 Le modèle d'embedding changé, chaque document est à réindexer (voir l'étape 7 de [l'import](OPERATIONS.md#importer-une-instance-open-webui-existante)).
+
+## Un dossier tenu à jour dans une base de connaissances
+
+Deux réglages facultatifs, éteints par défaut, qui vont ensemble et s'allument chacun seul :
+
+| Réglage | Ce qu'il ajoute |
+| --- | --- |
+| `Artificial_Intelligence_Open_WebUI_folder_sync_host_path` | Le service `open_webui_folder_sync`, qui tient une base de connaissances d'Open WebUI à jour depuis un dossier de l'hôte |
+| `Artificial_Intelligence_Open_WebUI_private_data_connection_enabled` | Une seconde connexion d'Open WebUI à la passerelle, dont les modèles ne partent que chez des fournisseurs `Private-Data` |
+
+### La synchronisation
+
+`open_webui_folder_sync` fait tourner oikb, l'outil d'Open WebUI qui remplit une base de connaissances, en démon. Le
+dossier est monté en lecture seule. Au démarrage, puis à chaque intervalle (`15m` par défaut), oikb envoie à Open WebUI
+la liste des fichiers avec leur somme de contrôle ; Open WebUI répond ce qui manque à la base ou y est dans une autre
+version, oikb l'envoie, et retire de la base ce que le dossier n'a plus.
+
+* **Ce qu'un modèle voit.** Les sous-dossiers deviennent des dossiers de la base, mais un morceau de document arrive au
+  modèle avec le nom de son fichier seulement (`RAG_SOURCE_METADATA_KEYS=source`, que le rôle pose dans tous les cas,
+  synchronisation ou non) : une information que seul le nom d'un dossier porte ne lui parvient pas.
+* **Ce qui est laissé de côté.** Les fichiers cachés et les verrous d'Office (`~$...`), et les motifs de
+  `Artificial_Intelligence_Open_WebUI_folder_sync_exclude`, relatifs au dossier, où `*` traverse aussi les `/`.
+* **Ce qu'il atteint.** Open WebUI seul, sur `Knowledge_sync`, qui ne porte qu'eux deux ; aucun port publié. Sa sonde de
+  santé interroge `/health/ready`, qui répond aussi pendant un passage.
+
+oikb ne crée ni la base ni la clé qui l'ouvre : les deux se font une fois, à la main.
+
+1. Déployer avec `Artificial_Intelligence_Open_WebUI_API_keys_enabled: true` (sur une instance déjà démarrée : voir la
+   note ci-dessous).
+2. Choisir le compte qui écrira dans la base. Celui de l'administrateur crée sa clé sans autre réglage, mais cette clé
+   ouvre tout ce qu'il peut faire. Un compte à part est plus étroit : le créer, lui donner la permission « API Keys » par
+   un groupe du panneau d'administration, créer la base depuis ce compte et la partager en lecture avec ceux qui s'en
+   servent.
+3. Depuis ce compte : **Réglages › Compte › Clés d'API** pour la clé, **Espace de travail › Connaissances** pour la base,
+   dont l'identifiant est la fin de l'adresse, `/workspace/knowledge/<id>`.
+4. Donner au rôle le dossier, l'identifiant et la clé, puis redéployer :
+
+```yaml
+Artificial_Intelligence_Open_WebUI_API_keys_enabled: true
+Artificial_Intelligence_Open_WebUI_folder_sync_host_path: "/chemin/absolu/du/dossier"
+Artificial_Intelligence_Open_WebUI_folder_sync_knowledge_base_id: "<id de la base>"
+Artificial_Intelligence_Open_WebUI_folder_sync_API_key: "{{ vault_Artificial_Intelligence_Open_WebUI_folder_sync_API_key }}"
+Artificial_Intelligence_Open_WebUI_folder_sync_user: "1001:1001"      # si l'uid 1000 ne lit pas le dossier
+Artificial_Intelligence_Open_WebUI_folder_sync_exclude: ["Brouillons/*"]
+```
+
+### La seconde connexion, `Private-Data`
+
+Allumée, elle ajoute à Open WebUI une connexion à la même passerelle, sous une clé que le rôle génère et enregistre sous
+l'alias `open_webui_private_data`, et qui tient `Artificial_Intelligence_Open_WebUI_private_data_key_models` : le groupe
+`Private-Data` et les routeurs de texte. Ses modèles s'affichent préfixés : `Private-Data.Auto-Pro` est la cascade
+d'`Auto-Pro` réduite à ses membres `Private-Data`, puisque LiteLLM vérifie la clé avant chaque repli. Un routeur dont la
+tête serait un jour `Public-Data-Only` répond à cette connexion par une erreur, sans rien y envoyer.
+
+Avec la synchronisation, elle donne un modèle qui ne fait lire le dossier qu'à des fournisseurs `Private-Data` : dans
+**Espace de travail › Modèles**, un modèle dont le modèle de base est `Private-Data.Auto-Pro` et à qui la base est
+attachée. Les documents eux-mêmes passent par l'embedding et le reranker, déjà tenus à `Private-Data`.
+
+> [!WARNING]
+> **Sur une instance déjà démarrée, ces deux réglages n'arrivent pas seuls**, comme toute variable qu'Open WebUI
+> enregistre ([ci-dessus](#une-variable-du-rôle-contre-un-réglage-enregistré)). Les clés d'API s'allument dans
+> **Panneau d'administration › Réglages › Général**. La connexion s'ajoute dans **Panneau d'administration › Réglages ›
+> Connexions** : l'adresse `http://litellm:4000/v1`, la clé (`sk-` suivi du contenu du fichier
+> `Open_WebUI_private_data_virtual_key` des secrets générés, quand elle l'a été) et le préfixe `Private-Data`. Ou bien
+> supprimer les lignes `auth.enable_api_keys`, `openai.api_base_urls`, `openai.api_keys` et `openai.api_configs` de la
+> table `config`, puis redémarrer Open WebUI : le démarrage les réécrit depuis les variables, ce qui remet aussi la
+> liste des connexions à ce que le rôle dit.
 
 ## Vérifier après un déploiement
 

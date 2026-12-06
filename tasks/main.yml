@@ -268,7 +268,7 @@
 
 # A string such as "false" is true to the template's tests, and would deploy a service nobody asked for. Before the
 # checks of each service, which a string would otherwise run or skip by the same mistake.
-- name: "Check the switches of LibreChat, Open WebUI, SearXNG and Docling are booleans"
+- name: "Check the switches of LibreChat, Open WebUI and its connections, SearXNG and Docling are booleans"
   ansible.builtin.assert:
     that:
       - lookup('ansible.builtin.vars', item) is boolean
@@ -280,6 +280,8 @@
     - Artificial_Intelligence_Open_WebUI_enabled
     - Artificial_Intelligence_SearXNG_enabled
     - Artificial_Intelligence_Docling_enabled
+    - Artificial_Intelligence_Open_WebUI_API_keys_enabled
+    - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
 
 # What a LibreChat account's gateway key may call: a list of non-empty strings, the key's "models" as LiteLLM
 # takes them. The same traps as the agent's list above.
@@ -528,6 +530,59 @@
       "Artificial_Intelligence_Open_WebUI_speech_voice" a non-empty string.
   when: Artificial_Intelligence_Open_WebUI_enabled
 
+# The second connection's list, with the traps of the first's, and the folder sync's values, given together: a sync
+# with no knowledge base or no key would start and fail at every run with nothing said here. The folder is a
+# path of the host and the user a "uid:gid", both written into the compose file as they are.
+- name: "Check Open WebUI's second connection and its folder sync"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_Open_WebUI_private_data_key_models is sequence
+      - Artificial_Intelligence_Open_WebUI_private_data_key_models is not string
+      - Artificial_Intelligence_Open_WebUI_private_data_key_models is not mapping
+      - Artificial_Intelligence_Open_WebUI_private_data_key_models | length > 0
+      - >-
+        Artificial_Intelligence_Open_WebUI_private_data_key_models | select('string') | map('length')
+        | select('gt', 0) | list | length == Artificial_Intelligence_Open_WebUI_private_data_key_models | length
+      - "'Public-Data-Only' not in Artificial_Intelligence_Open_WebUI_private_data_key_models"
+      - >-
+        not Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
+        or (Artificial_Intelligence_Open_WebUI_private_data_virtual_key is defined
+        and Artificial_Intelligence_Open_WebUI_private_data_virtual_key is string
+        and Artificial_Intelligence_Open_WebUI_private_data_virtual_key.startswith('sk-')
+        and Artificial_Intelligence_Open_WebUI_private_data_virtual_key | length >= 16
+        and ';' not in Artificial_Intelligence_Open_WebUI_private_data_virtual_key)
+      - >-
+        Artificial_Intelligence_Open_WebUI_folder_sync_host_path is sameas false
+        or (Artificial_Intelligence_Open_WebUI_folder_sync_host_path is string
+        and Artificial_Intelligence_Open_WebUI_folder_sync_host_path.startswith('/')
+        and Artificial_Intelligence_Open_WebUI_API_keys_enabled
+        and Artificial_Intelligence_Open_WebUI_folder_sync_knowledge_base_id is string
+        and Artificial_Intelligence_Open_WebUI_folder_sync_knowledge_base_id | length > 0
+        and Artificial_Intelligence_Open_WebUI_folder_sync_API_key is string
+        and Artificial_Intelligence_Open_WebUI_folder_sync_API_key | length > 0
+        and Artificial_Intelligence_Open_WebUI_folder_sync_interval is string
+        and Artificial_Intelligence_Open_WebUI_folder_sync_interval
+        is match('^([0-9]+[smhd]?|[0-9A-Za-z*/,?-]+( [0-9A-Za-z*/,?-]+){4,5})$'))
+      - >-
+        Artificial_Intelligence_Open_WebUI_folder_sync_user is sameas false
+        or (Artificial_Intelligence_Open_WebUI_folder_sync_user is string
+        and Artificial_Intelligence_Open_WebUI_folder_sync_user is match('^[0-9]+:[0-9]+$'))
+      - Artificial_Intelligence_Open_WebUI_folder_sync_exclude is sequence
+      - Artificial_Intelligence_Open_WebUI_folder_sync_exclude is not string
+      - Artificial_Intelligence_Open_WebUI_folder_sync_exclude is not mapping
+      - >-
+        Artificial_Intelligence_Open_WebUI_folder_sync_exclude | select('string') | map('length')
+        | select('gt', 0) | list | length == Artificial_Intelligence_Open_WebUI_folder_sync_exclude | length
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_Open_WebUI_private_data_key_models" must be a non-empty list of non-empty strings without
+      "Public-Data-Only", and the connection's key, when given, start with "sk-", hold at least 16 characters and no
+      ";". "Artificial_Intelligence_Open_WebUI_folder_sync_host_path" is false, or an absolute path given with
+      "Artificial_Intelligence_Open_WebUI_API_keys_enabled" true, a non-empty knowledge base id and API key, and an
+      interval written "15m" or as a cron line; "Artificial_Intelligence_Open_WebUI_folder_sync_user" false or
+      "uid:gid" in digits; and "Artificial_Intelligence_Open_WebUI_folder_sync_exclude" a list of non-empty patterns.
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
 # The default embedding, transcription and speech models are Gemini's, and the router of speech exists only where
 # there is a Gemini key to serve it: without the key each is absent from the gateway, and the failure would come
 # when someone uploads a document or presses the microphone, with nothing said before.
@@ -657,12 +712,18 @@
             not Artificial_Intelligence_Claude_code_enabled
             or Artificial_Intelligence_Open_WebUI_virtual_key != Artificial_Intelligence_Claude_code_virtual_key
           - >-
+            not Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
+            or Artificial_Intelligence_Open_WebUI_private_data_virtual_key not in
+            [Artificial_Intelligence_Open_WebUI_virtual_key, Artificial_Intelligence_LiteLLM_master_key]
+            + ([Artificial_Intelligence_Claude_code_virtual_key] if Artificial_Intelligence_Claude_code_enabled else [])
+          - >-
             Artificial_Intelligence_Open_WebUI_PostgreSQL_password
             not in [Artificial_Intelligence_PostgreSQL_superuser_password, Artificial_Intelligence_PostgreSQL_password]
         quiet: true
         fail_msg: >-
           "Artificial_Intelligence_Open_WebUI_virtual_key" must differ from the master key, which is never handed to a
-          consumer, and from the Claude Code agent's key, which carries another list; and
+          consumer, and from the Claude Code agent's key, which carries another list, as the key of its second
+          connection must differ from all three; and
           "Artificial_Intelligence_Open_WebUI_PostgreSQL_password" from the superuser's and from LiteLLM's, or Open
           WebUI's environment would hold another role's login.
       when: Artificial_Intelligence_Open_WebUI_enabled
@@ -1211,6 +1272,19 @@
       | unique | list }}
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
+    - not ansible_check_mode
+
+# The key of Open WebUI's second connection, the same way, limited to its list: the "Private-Data" group and the
+# routers it names, of whose members LiteLLM then lets this key reach those in the group alone.
+- name: "Register Open WebUI's Private-Data LiteLLM virtual key"
+  ansible.builtin.include_tasks: gateway_virtual_key.yml
+  vars:
+    Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_Open_WebUI_private_data_virtual_key }}"
+    Artificial_Intelligence_gateway_key_alias: "open_webui_private_data"
+    Artificial_Intelligence_gateway_key_models: "{{ Artificial_Intelligence_Open_WebUI_private_data_key_models | unique | list }}"
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
     - not ansible_check_mode
 
 # The key of LibreChat's speech, the same way: one key for every account, since LibreChat reads it from its server
