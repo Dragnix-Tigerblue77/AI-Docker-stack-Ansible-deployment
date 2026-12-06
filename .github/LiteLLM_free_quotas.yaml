@@ -8,7 +8,9 @@
 #
 # Upkeep: when a provider's page gives another figure, change it here in the same commit, with the day the page was
 # read, then run "python3 .github/scripts/generate_catalog.py". A figure is only ever one a page states: what no page
-# states is the unit "unknown", and is listed as such.
+# states is the unit "unknown", and is listed as such. No job re-reads the pages, by the maintainer's choice of
+# 2026-12-06: most state their limits in prose laid out differently from one to the next, Gemini's is private, and a
+# reader that breaks on a redesign would print a wrong figure where a dated one is only old; nothing routes by them.
 #
 # One entry per provider of PROVIDER_COLOURS that has a free tier, and the others under "paid" with the reason. Each
 # entry has:
@@ -66,10 +68,8 @@ providers:
   Groq:
     scope: model
     source: https://console.groq.com/docs/rate-limits
-    read: "2026-11-29"
-    certainty: variable
-    why: "les chiffres lus sont les limites de base du palier Developer, et le registre ne confirme pas qu'elles valent pour le palier gratuit"
-    note: "la page donne les limites de base du palier Developer et renvoie à la console du compte pour le palier gratuit : à confirmer ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons"
+    read: "2026-12-06"
+    note: "tableau « Free Plan Limits » de la page ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons"
     models:
       openai/gpt-oss-120b: &groq_text [{unit: requests, amount: 1000, period: day}, {unit: requests, amount: 30, period: minute}, {unit: tokens, amount: 200000, period: day}, {unit: tokens, amount: 8000, period: minute}]
       openai/gpt-oss-20b: *groq_text
@@ -84,7 +84,7 @@ providers:
   Cloudflare:
     scope: account
     source: https://developers.cloudflare.com/workers-ai/platform/pricing/
-    read: "2026-11-29"
+    read: "2026-12-06"
     limits:
       - {unit: neurons, amount: 10000, period: day}
     neuron_prices:
@@ -105,7 +105,7 @@ providers:
   OpenRouter:
     scope: account
     source: https://openrouter.ai/docs/api_reference/limits
-    read: "2026-11-29"
+    read: "2026-12-06"
     limits:
       - {unit: requests, amount: 50, period: day}
       - {unit: requests, amount: 20, period: minute}
@@ -113,7 +113,7 @@ providers:
   Requesty:
     scope: account
     source: https://docs.requesty.ai/features/free-models
-    read: "2026-11-29"
+    read: "2026-12-06"
     limits:
       - {unit: requests, amount: 200, period: day}
       - {unit: requests, amount: 20, period: minute}
@@ -121,7 +121,7 @@ providers:
   Aion_Labs:
     scope: account
     source: https://www.aionlabs.ai/docs/rate-limits/
-    read: "2026-11-29"
+    read: "2026-12-06"
     limits:
       - {unit: tokens, amount: 20000, period: day}
       - {unit: tokens, amount: 20000, period: minute}
@@ -139,45 +139,45 @@ providers:
   Kilo:
     scope: ip
     source: https://kilo.ai/docs/gateway/authentication
-    read: "2026-11-29"
+    read: "2026-12-06"
     limits:
       - {unit: requests, amount: 200, period: hour}
     note: "tous les modèles gratuits ensemble, par adresse IP"
   OVHcloud:
     scope: model
     source: https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started
-    read: "2026-11-29"
+    read: "2026-12-06"
     limits:
       - {unit: requests, amount: 2, period: minute}
     note: "par adresse IP et par modèle, sans clé ; 400 par minute avec une clé, mais un moyen de paiement est alors exigé"
   Vercel_AI_Gateway:
     scope: account
     source: https://vercel.com/docs/ai-gateway/pricing
-    read: "2026-11-29"
+    read: "2026-12-06"
     limits:
       - {unit: unknown}
     note: "crédit mensuel gratuit commun, dont ni la page des tarifs ni celle des limites ne donne le montant ; limites par modèle non chiffrées"
   Zai:
     scope: account
     source: https://docs.z.ai/guides/overview/pricing
-    read: "2026-11-29"
+    read: "2026-12-06"
     limits:
       - {unit: unknown}
     note: "trois modèles gratuits, aucune limite écrite sur la page"
   Voyage_AI:
     scope: model
     source: https://docs.voyageai.com/docs/pricing
-    read: "2026-11-24"
+    read: "2026-12-06"
     limits:
       - {unit: unknown}
-    note: "un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour la plupart des modèles courants, 50 millions pour les modèles de domaine plus anciens ; la page ne le donne pas par période, donc aucun chiffre n'est compté"
+    note: "un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour voyage-4-large, voyage-4, voyage-4-lite, voyage-context-4 et voyage-code-4, 50 millions pour voyage-finance-2 et voyage-law-2 ; la page ne le donne pas par période, donc aucun chiffre n'est compté"
   AxForge:
     scope: account
     source: https://axforge.ai/pricing/
-    read: "2026-11-24"
+    read: "2026-12-06"
     limits:
       - {unit: tokens, amount: 3000000, period: month}
-    note: "3 millions de jetons par période glissante de 30 jours pour tout le compte, après une vérification de carte sans débit ; un appel à la fois sur un compte gratuit, servi après les clients payants (console, 2026-11-29) ; la page dit « a launch offer » qui peut changer"
+    note: "3 millions de jetons tous les 30 jours pour le compte, après une vérification de carte sans débit ; un appel à la fois sur un compte gratuit, servi après les clients payants ; les conditions du 2026-11-21 le disent « a launch offer », et la page des tarifs parle de prix d'ouverture, sans échéance fixée, qui peuvent changer dans les deux sens"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés
