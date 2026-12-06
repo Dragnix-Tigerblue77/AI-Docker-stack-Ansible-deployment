@@ -997,8 +997,8 @@ merges them, but only a deletion diff that adds no line to `templates/LiteLLM_co
 takes nothing out of `docs/ROUTING.md` and the router contracts but the rows of the entries it deletes,
 and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
-diff that only puts lines into the template, at most five active whole entries, the commented-out ones not counted, each copied from an entry of the same
-provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
+diff that only puts lines into the template, whole entries with no cap on their number (the maintainer's choice of
+2026-12-06), each copied from an entry of the same provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
 `docs/ROUTING.md` and of the compose check, and leaves nothing for a person to read, each beside
 the catalogue and the figures file rewritten by any lines (the workflow's header lists the conditions),
 `sign-off` among the checks. The pull request of the additions to verify is a draft and stays a person's. Those pull requests are opened with a GitHub App's
@@ -1158,7 +1158,7 @@ the role.
    as they do for every pull request, and it blanks the cells they write in a new row), is main with lines put in and
    none changed or moved, and none removed but the block of an
    entry the run itself wrote as uncallable, when the head writes the active entry of the same name and model in
-   its place (a re-activation, counted as an active entry, whose line counts GitHub's must bear out); at most five active entries, each a
+   its place (a re-activation, whose line counts GitHub's must bear out); entries with no cap on their number, each a
    block the builder writes line for line, copied from the entry it follows (its prefix, `api_base`, key or
    credential, headers and data group are that entry's, so no new provider, address or credential can come in,
    and its type group is the one its mode gives), an active one under the free-tier comment and a

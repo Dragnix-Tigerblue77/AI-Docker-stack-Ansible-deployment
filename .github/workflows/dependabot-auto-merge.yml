@@ -161,7 +161,9 @@ name: Dependabot auto-merge
 #     block of an entry the run itself wrote as uncallable (its blank line, its comment and its commented-out
 #     entry), when the head writes the active entry of the same name and model in its place: a re-activation, which
 #     counts as an entry, and which GitHub's own counts of the file must bear out;
-#   * at most ADDITIONS_MAX_ENTRIES active whole entries, the commented-out ones, which route nothing, not counted, each written line for line
+#   * whole entries with no cap on their number, by the maintainer's choice of 2026-12-06: a cap bounded what one
+#     run adds and not what the next runs add, and held back every batch of models a person had kept, while the job
+#     that writes the pull request takes no more than its own ADDITION_LIMIT items. Each is written line for line
 #     as the builder writes it and copied from the entry of the same provider it follows: the prefix of its
 #     model, its "api_base", its key or credential, its headers and its data group are that entry's, so no
 #     provider, address, credential or header can come in that the file did not already have, its type
@@ -292,11 +294,9 @@ jobs:
           # and still merge itself: a source whose names suddenly match a great many entries at once has one cause, and a person
           # looks first.
           SHEETS_MAX_LINKS: '80'
-          # What a ready addition may write beside the template, and how many entries it may bring in. The routing
-          # document is the one the deletions take rows out of too; the compose check holds the table of windows the
-          # catalogue of a provider does not state.
+          # What a ready addition may write beside the template. The routing document is the one the deletions take rows
+          # out of too; the compose check holds the table of windows the catalogue of a provider does not state.
           DRIFT_COMPOSE_FILE: .github/scripts/check_compose_template.py
-          ADDITIONS_MAX_ENTRIES: '5'
           # The title of the section of the body of each that asks a person to read.
           # "check_auto_merge_gate.py" reads the script that writes them, and fails if it stops
           # fitting.
@@ -829,11 +829,11 @@ jobs:
             // an active one under a free-tier note and a commented-out one under a paid note, never a line more than the
             // builder writes; a cascade slot names one of those new active entries and stands at the tail of a cascade,
             // alone or under a condition the template already uses; a row of the routing document and a row of the compose
-            // check's table of unpublished windows name one of those slots and say only what the builder says. At most
-            // "cap" entries, at least one. A commented-out entry may also follow an active one (a paid model, or one LiteLLM
-            // cannot call, under the comment of its own), and a commented-out entry the run wrote as uncallable may be
-            // re-activated: its blank line, comment and whole block are the only lines of the base that may be missing, and the
-            // active entry of the same name and model, with its slot, takes their place. Re-activations count as entries.
+            // check's table of unpublished windows name one of those slots and say only what the builder says. At least
+            // one entry or one model set aside, and no cap on either. A commented-out entry may also follow an active one
+            // (a paid model, or one LiteLLM cannot call, under the comment of its own), and a commented-out entry the run
+            // wrote as uncallable may be re-activated: its blank line, comment and whole block are the only lines of the base
+            // that may be missing, and the active entry of the same name and model, with its slot, takes their place.
             // Returns { problem } or { entries: [{ name, commented, windowless }], slots, removed, delta } (how many lines of
             // the base are gone, and by how many lines the file grew).
             // The same block stands in no other workflow: only the gate asks it. "check_drift_publish_guard.py" holds its
@@ -926,11 +926,10 @@ jobs:
               }
               return entries;
             };
-            const additionsProblem = (baseText, newText, cap) => {
+            const additionsProblem = (baseText, newText) => {
               const fail = (problem) => ({ problem });
               if (typeof baseText !== 'string' || typeof newText !== 'string') return fail('a template is no text');
               if (baseText.includes('\r') || newText.includes('\r')) return fail('a template holds a carriage return');
-              if (!Number.isInteger(cap) || cap < 1) return fail('the cap on entries is no positive whole number');
               const before = baseText.split('\n');
               const after = newText.split('\n');
               const bases = addBaseEntries(before);
@@ -1057,13 +1056,11 @@ jobs:
                   if (!anchor) return fail(`the entry ${header[2].slice(0, 80)} is written somewhere that is not right after another entry`);
                   const parsed = block(index + 1, anchor);
                   if (parsed.problem) return fail(parsed.problem);
-                  if (entries.filter((each) => !each.commented).length > cap) return fail(`it adds more than ${cap} active entries`);
                   index = parsed.next;
                   continue;
                 }
                 if (line === '' && ADD_ASIDE.test(after[index + 1] ?? '') && !before.includes(after[index + 1]) && endsAt.get(at - 1)) {
                   asides += 1;
-                  if (asides > cap) return fail(`it sets more than ${cap} models aside`);
                   index += 2;
                   continue;
                 }
@@ -1522,14 +1519,7 @@ jobs:
                   core.notice(`${label}: ${shape}. It is waiting for a human.`);
                   return;
                 }
-              } else if (adds) {
-                // A cap that is not a number would let every comparison pass: refuse to merge anything, loudly.
-                const maxAdded = Number(process.env.ADDITIONS_MAX_ENTRIES);
-                if (!Number.isInteger(maxAdded) || maxAdded < 1) {
-                  core.setFailed(`ADDITIONS_MAX_ENTRIES ("${process.env.ADDITIONS_MAX_ENTRIES}") must be a positive whole number: no addition pull request merges until it is.`);
-                  return;
-                }
-              } else {
+              } else if (!adds) {
                 const maxValues = Number(process.env.SHEETS_MAX_VALUES);
                 if (!Number.isInteger(maxValues) || maxValues < 1) {
                   core.setFailed(`SHEETS_MAX_VALUES ("${process.env.SHEETS_MAX_VALUES}") must be a positive whole number: no sheet pull request merges until it is.`);
@@ -1608,7 +1598,7 @@ jobs:
               if (adds) {
                 // The additions guard is asked of the head with its cascades put back as the base has them and the new slots at the
                 // tail of each (the order guard above), which is what the builder writes before the rules put the order on it.
-                const found = additionsProblem(baseTemplate, ordered.rebuilt, Number(process.env.ADDITIONS_MAX_ENTRIES));
+                const found = additionsProblem(baseTemplate, ordered.rebuilt);
                 if (found.problem) {
                   core.notice(`${label} is not ${process.env.DRIFT_FILE} on ${defaultBranch} with new entries written in: ${found.problem}. It is waiting for a human.`);
                   return;

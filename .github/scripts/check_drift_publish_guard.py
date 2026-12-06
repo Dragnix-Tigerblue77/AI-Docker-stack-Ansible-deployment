@@ -4126,7 +4126,6 @@ def run_attempts_selftest():
 # refuse. This is the one place the two are ever run against each other.
 
 ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END additions guard"
-ADDITIONS_GUARD_CAP = 5
 
 ADDITIONS_GUARD_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
@@ -4152,7 +4151,7 @@ const out = input.cases.map((c) => {
   // builder's text (its cascades written one slot to a condition, as the generator rewrites them), else by the table alone.
   const ordered = order.orderProblem(c.base, built.text, false, true);
   const text = ordered.problem ? built.text.replace(HEAD, () => HEAD.exec(c.base)[0]) : ordered.rebuilt;
-  const found = guard.additionsProblem(c.base, text, input.cap);
+  const found = guard.additionsProblem(c.base, text);
   const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length, order: ordered.problem ?? null };
   if (!found.problem) {
     if (companions.routing !== input.routing) result.routing = guard.additionsCompanionProblem('docs/ROUTING.md', input.routing, companions.routing, found);
@@ -4174,9 +4173,8 @@ def load_additions_guard():
     for pattern, what in (
             (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds\);",
              "put the head of the additions back in the base's order before it reads it"),
-            (r"const found = additionsProblem\(baseTemplate, ordered\.rebuilt, "
-             r"Number\(process\.env\.ADDITIONS_MAX_ENTRIES\)\);\s*if \(found\.problem\) \{",
-             "ask the additions guard of the template on the merge base and the head put back in its order, with the cap"),
+            (r"const found = additionsProblem\(baseTemplate, ordered\.rebuilt\);\s*if \(found\.problem\) \{",
+             "ask the additions guard of the template on the merge base and the head put back in its order"),
             (r"const problem = additionsCompanionProblem\(each\.filename, baseText, headText, found\);",
              "ask the additions guard of each file beside the template, on the merge base and the head put back in its order")):
         if not re.search(pattern, script):
@@ -4198,12 +4196,10 @@ def additions_guard_wrong(guard=None, builder=None):
         # files a run wrote entries in, say what the guard must accept.
         if expected is not None or base == miniature or name.startswith("miniature"):
             continue
-        for start in range(0, len(items), ADDITIONS_GUARD_CAP):
-            played.append(("%s (items %d to %d)" % (name, start + 1, min(start + ADDITIONS_GUARD_CAP, len(items))),
-                           base, date, kind, items[start:start + ADDITIONS_GUARD_CAP]))
+        played.append((name, base, date, kind, items))
     routing, compose = companion_bases()
     answer = node(ADDITIONS_GUARD_HARNESS, {
-        "guard": guard, "builder": builder, "order": load_gate_order_guard(), "routing": routing, "compose": compose, "cap": ADDITIONS_GUARD_CAP,
+        "guard": guard, "builder": builder, "order": load_gate_order_guard(), "routing": routing, "compose": compose,
         "cases": [{"base": base, "date": date, "kind": kind, "items": items} for _, base, date, kind, items in played]})
     wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
     if answer["cells"] != drift_module().PROVIDER_ROUTING_CELLS:
