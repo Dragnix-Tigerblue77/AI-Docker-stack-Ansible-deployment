@@ -5,3 +5,6 @@
 # switched off, the one toggle the example playbook leaves at its default, which is on. Both states
 # have a block, an assert and registration tasks of their own that the other never touches.
 Artificial_Intelligence_Claude_code_enabled: false
+# And LibreChat off, its default being on too: every task of LibreChat's then has to skip, and a run that reads a
+# result of one of them unguarded fails here. The agent-on job keeps LibreChat on, so each state is run once.
+Artificial_Intelligence_LibreChat_enabled: false

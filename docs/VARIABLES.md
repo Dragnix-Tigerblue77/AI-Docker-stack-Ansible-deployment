@@ -191,10 +191,11 @@ pour un appelant qui n'en veut pas, et avec lui son volume et les tâches qui en
 Et celles de LibreChat et de sa base :
 
 <details>
-<summary><strong>LibreChat et sa base</strong> : 7 variables</summary>
+<summary><strong>LibreChat et sa base</strong> : 8 variables</summary>
 
 | Variable | Défaut | Description |
 |---|---|---|
+| `Artificial_Intelligence_LibreChat_enabled` | `true` | Déploie LibreChat et sa MongoDB, comme le stack l'a toujours fait. `false` pour un appelant qui sert ses personnes par Open WebUI seul : rien de LibreChat n'est alors rendu ni demandé, ni service, ni configuration, ni volume, ni compte, ni secret, ni clé de la passerelle, et les obligations des lignes suivantes tombent. Ce qu'un stack qui le faisait tourner détient reste en place : ses volumes, et ses services sous un déployeur qui ne retire pas ce que le fichier rendu ne déclare plus (le déployeur intégré, lui, retire les conteneurs). Un booléen. |
 | `Artificial_Intelligence_LibreChat_creds_key` · `..._creds_IV` · `..._JWT_secret` · `..._JWT_refresh_secret` | aucun | **Obligatoires, générés s'ils ne sont pas donnés**, les quatre. Sans eux, LibreChat en génère des temporaires au premier démarrage. La clé et le vecteur d'initialisation sont générés en hexadécimal, que LibreChat lit comme des octets. |
 | `Artificial_Intelligence_LibreChat_allow_registration` | `false` | Fermé : le port est publié sur le LAN. Comptes créés via `create-user`. |
 | `Artificial_Intelligence_LibreChat_session_cookie_secure` | `false` | Tant que LibreChat est servi en HTTP simple : l'image, en `NODE_ENV=production`, marque sinon ses cookies de session `Secure`, que le navigateur rejette en HTTP -- chaque rechargement et chaque expiration du jeton (15 min) ramène à la page de connexion. `true` le jour où un reverse proxy TLS est le seul accès. |
@@ -303,9 +304,9 @@ Un secret du stack que l'appelant ne donne pas est généré, une fois, par `ans
 | `..._LiteLLM_master_key` | `sk-` et 40 caractères : LiteLLM refuse une clé maîtresse qui ne commence pas ainsi |
 | `..._LiteLLM_salt_key` | 40 caractères |
 | `..._LiteLLM_UI_password` · `..._OmniRoute_dashboard_password` | 24 caractères : ce sont ceux qu'une personne saisit |
-| `..._LibreChat_creds_key` · `..._LibreChat_creds_IV` | 64 et 32 chiffres hexadécimaux, les 32 et 16 octets que LibreChat lit |
-| `..._LibreChat_JWT_secret` · `..._LibreChat_JWT_refresh_secret` | 64 caractères |
-| `..._LibreChat_voice_key` | `sk-` et 40 caractères : LiteLLM refuse une clé virtuelle qui ne commence pas ainsi |
+| `..._LibreChat_creds_key` · `..._LibreChat_creds_IV` | 64 et 32 chiffres hexadécimaux, les 32 et 16 octets que LibreChat lit, **LibreChat activé seulement** |
+| `..._LibreChat_JWT_secret` · `..._LibreChat_JWT_refresh_secret` | 64 caractères, **LibreChat activé seulement** |
+| `..._LibreChat_voice_key` | `sk-` et 40 caractères, **LibreChat activé seulement** : LiteLLM refuse une clé virtuelle qui ne commence pas ainsi |
 | `..._Claude_code_virtual_key` | `sk-` et 40 caractères, **agent activé seulement** : LiteLLM refuse une clé virtuelle qui ne commence pas ainsi |
 | `..._Open_WebUI_virtual_key` | `sk-` et 40 caractères, **Open WebUI activé seulement**, pour la même raison |
 | `..._Open_WebUI_secret_key` · `..._Open_WebUI_PostgreSQL_password` | 64 et 32 caractères, **Open WebUI activé seulement** |

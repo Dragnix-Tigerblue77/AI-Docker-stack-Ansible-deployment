@@ -22,7 +22,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ## Vue d'ensemble
 
-Treize services, dont cinq facultatifs : `claude_code`, rendu par défaut, que `Artificial_Intelligence_Claude_code_enabled: false` retire, et `open_webui`, `searxng` avec `searxng_valkey`, et `docling`, éteints par défaut et que leurs interrupteurs allument (voir [Open WebUI](OPEN_WEBUI.md)). Les services de toujours rejoignent le même réseau interne ; SearXNG, son Valkey et Docling n'y sont pas, et chacun des nouveaux réseaux ne porte que les services qui s'appellent. `librechat`, `librechat_mongodb` et `open_webui` portent les étiquettes `artificial_intelligence.stack` et `artificial_intelligence.service`, et `postgres` aussi quand Open WebUI est déployé.
+Treize services, dont sept facultatifs : `claude_code`, rendu par défaut, que `Artificial_Intelligence_Claude_code_enabled: false` retire, `librechat` et `librechat_mongodb`, rendus par défaut, que `Artificial_Intelligence_LibreChat_enabled: false` retire ensemble, et `open_webui`, `searxng` avec `searxng_valkey`, et `docling`, éteints par défaut et que leurs interrupteurs allument (voir [Open WebUI](OPEN_WEBUI.md)). Les services de toujours rejoignent le même réseau interne ; SearXNG, son Valkey et Docling n'y sont pas, et chacun des nouveaux réseaux ne porte que les services qui s'appellent. `librechat`, `librechat_mongodb` et `open_webui` portent les étiquettes `artificial_intelligence.stack` et `artificial_intelligence.service`, et `postgres` aussi quand Open WebUI est déployé.
 
 <details>
 <summary>Tableau : Service · Image · Rôle · Dépend de (`depends_on`) · Port publié · Volume nommé · Sonde de santé (13 lignes)</summary>
@@ -110,7 +110,7 @@ Le moteur vectoriel. Image fixée au majeur (`v1`), car les vecteurs ne vivent q
 
 ### `librechat`
 
-L'interface de discussion. Sa configuration `files/librechat/librechat.yaml` est une configuration Docker montée sur `/app/librechat.yaml`, et son `baseURL` est `http://litellm:4000/v1`. Il joint sa base par `MONGO_URI` (`mongodb://librechat_mongodb:27017/LibreChat`) et dépend de `librechat_mongodb`. Les envois de fichiers sont dans un volume nommé monté sur `/app/uploads`. Publie `Artificial_Intelligence_LibreChat_port_to_expose` vers le `3080` du conteneur : en syntaxe courte, ou en `mode: host` quand `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai. Quand SearXNG est déployé, il rejoint aussi le réseau de la recherche web et reçoit `SEARXNG_INSTANCE_URL`. Sonde de santé en Node sur `/health`.
+L'interface de discussion, rendue par défaut et retirée avec sa base par `Artificial_Intelligence_LibreChat_enabled: false`. Sa configuration `files/librechat/librechat.yaml` est une configuration Docker montée sur `/app/librechat.yaml`, et son `baseURL` est `http://litellm:4000/v1`. Il joint sa base par `MONGO_URI` (`mongodb://librechat_mongodb:27017/LibreChat`) et dépend de `librechat_mongodb`. Les envois de fichiers sont dans un volume nommé monté sur `/app/uploads`. Publie `Artificial_Intelligence_LibreChat_port_to_expose` vers le `3080` du conteneur : en syntaxe courte, ou en `mode: host` quand `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai. Quand SearXNG est déployé, il rejoint aussi le réseau de la recherche web et reçoit `SEARXNG_INSTANCE_URL`. Sonde de santé en Node sur `/health`.
 
 ### `librechat_mongodb`
 
@@ -130,7 +130,7 @@ pourquoi.
 | Réseau | Qui y est | Ce qu'il est |
 | --- | --- | --- |
 | `Artificial_Intelligence_internal_Docker_network_name` | Tous les services de toujours (`claude_code` seulement s'il est rendu), et `open_webui` | Interne au stack : créé et détruit avec lui, il permet à un service de ne publier aucun port |
-| `Artificial_Intelligence_web_search_Docker_network_name` | `searxng`, `open_webui`, `librechat`, quand SearXNG est déployé | SearXNG et ses clients |
+| `Artificial_Intelligence_web_search_Docker_network_name` | `searxng`, `open_webui`, et `librechat` s'il est rendu, quand SearXNG est déployé | SearXNG et ses clients |
 | `Artificial_Intelligence_SearXNG_Valkey_Docker_network_name` | `searxng`, `searxng_valkey` | SearXNG et son Valkey, et rien d'autre |
 | `Artificial_Intelligence_document_extraction_Docker_network_name` | `docling`, `open_webui`, quand Docling est déployé | Docling et son seul client |
 | `Artificial_Intelligence_published_Docker_network_name` | `open_webui` quand l'appelant le donne, et `searxng` quand il a aussi un nom | Défini seulement si `Artificial_Intelligence_published_Docker_network_definition` est une chaîne. Il appartient à l'appelant, qui le crée et y attache son proxy inverse : le stack s'y accroche (`external: true`) |
@@ -160,12 +160,12 @@ Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `
 | Volume | `Artificial_Intelligence_Redis_data_Docker_volume_name` | `redis` |
 | Volume | `Artificial_Intelligence_OmniRoute_data_Docker_volume_name` | `omniroute` |
 | Volume | `Artificial_Intelligence_Qdrant_data_Docker_volume_name` | `qdrant` |
-| Volume | `Artificial_Intelligence_LibreChat_uploads_Docker_volume_name` | `librechat` |
-| Volume | `Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name` | `librechat_mongodb` |
+| Volume | `Artificial_Intelligence_LibreChat_uploads_Docker_volume_name` | `librechat`, s'il est rendu |
+| Volume | `Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name` | `librechat_mongodb`, s'il est rendu |
 | Volume | `Artificial_Intelligence_Claude_code_home_Docker_volume_name` | `claude_code` |
 | Volume | `Artificial_Intelligence_Claude_code_workspace_Docker_volume_name` | `claude_code`, sauf si l'appelant donne un dossier de travail |
 | Configuration | `Artificial_Intelligence_LiteLLM_config_Docker_name` | `litellm`, sur `/app/config.yaml` |
-| Configuration | `Artificial_Intelligence_LibreChat_config_Docker_name` | `librechat`, sur `/app/librechat.yaml` |
+| Configuration | `Artificial_Intelligence_LibreChat_config_Docker_name` | `librechat`, sur `/app/librechat.yaml`, s'il est rendu |
 | Configuration | `Artificial_Intelligence_OVHcloud_relay_config_Docker_name` | `ovhcloud_relay`, sur `/etc/nginx/conf.d/default.conf` |
 | Volume | `Artificial_Intelligence_Open_WebUI_data_Docker_volume_name` | `open_webui`, sur `/app/backend/data` |
 | Volume | `Artificial_Intelligence_SearXNG_cache_Docker_volume_name` | `searxng`, sur `/var/cache/searxng` |

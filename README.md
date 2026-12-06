@@ -66,7 +66,7 @@ No domain, no reverse proxy and no vault: the playbook runs against `localhost`,
 | `omniroute` | The gateway's free, keyless fallback | [Gateway](docs/GATEWAY.md) |
 | `ovhcloud_relay` | The relay that removes the `Authorization` header before OVHcloud AI Endpoints (in French) | [`RELAIS_OVHCLOUD.md`](RELAIS_OVHCLOUD.md) |
 | `qdrant` | The vector engine | [Services](docs/SERVICES.md#qdrant----déployé-pas-encore-rempli) |
-| `librechat`, `librechat_mongodb` | The chat interface and its database | [LibreChat](docs/LIBRECHAT.md) |
+| `librechat`, `librechat_mongodb` | The chat interface and its database; on by default, off with `Artificial_Intelligence_LibreChat_enabled: false` | [LibreChat](docs/LIBRECHAT.md) |
 | `claude_code` | The Claude Code agent, optional | [Claude Code](docs/CLAUDE_CODE.md) |
 | `open_webui`, `searxng`, `searxng_valkey`, `docling` | A second chat interface that reads documents and searches the web, with its web search and its document extraction; off by default | [Open WebUI](docs/OPEN_WEBUI.md) |
 
@@ -94,7 +94,7 @@ The quickstart is the same role as the one below, called with defaults. What fol
 <summary>Prerequisites</summary>
 
 - The `community.docker` collection, at the version [`requirements.yml`](requirements.yml) names.
-- **On the managed node** (not on the machine that runs Ansible, if they differ): Docker Compose v2 for the built-in deployer, and the `requests` Python package for the interpreter Ansible runs its modules with there (`python3-requests` on Debian and Ubuntu, or `pip install requests`): the modules that create the LibreChat account reach the Docker Engine through it, never through the `docker` command, and do not need the `docker` SDK. The role checks it before it changes anything on that machine, and stops with a message naming the package and the machine. It does not install it, because provisioning the machine is the caller's or its deployer's business: this role renders and deploys a stack.
+- **On the managed node** (not on the machine that runs Ansible, if they differ): Docker Compose v2 for the built-in deployer, and the `requests` Python package for the interpreter Ansible runs its modules with there (`python3-requests` on Debian and Ubuntu, or `pip install requests`): the modules that create the LibreChat account and Open WebUI's database reach the Docker Engine through it, never through the `docker` command, and do not need the `docker` SDK. When either is deployed, the role checks it before it changes anything on that machine, and stops with a message naming the package and the machine. It does not install it, because provisioning the machine is the caller's or its deployer's business: this role renders and deploys a stack.
 - Nothing is declared in `meta/`: the deployment role is a parameter, so that it need not be.
 
 </details>

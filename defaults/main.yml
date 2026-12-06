@@ -622,6 +622,12 @@ Artificial_Intelligence_Claude_code_home_Docker_volume_name: "Claude_code_home"
 # LibreChat -- the Artificial Intelligence stack's human-facing chat interface (#76)
 # --------------------------------------------------------------------------------------------------
 
+# Whether the stack deploys LibreChat and its MongoDB. On by default, as it has always been; a caller that serves its
+# people through Open WebUI alone switches it off. Off, nothing of LibreChat's is rendered or asked for: no service,
+# config or volume, no account, secret or gateway key. What a stack that ran it holds is left alone: its volumes, and
+# its services under a deployer that does not remove what the compose file no longer declares.
+Artificial_Intelligence_LibreChat_enabled: true
+
 Artificial_Intelligence_LibreChat_uploads_Docker_volume_name: "LibreChat_uploads"
 Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name: "MongoDB_LibreChat_data"
 

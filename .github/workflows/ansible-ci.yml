@@ -163,7 +163,8 @@ jobs:
   # refuses any other. The rest of that half is #85's, on a machine that looks like the target.
   #
   # Twice: with the Claude Code agent on (the example's default), and off, since each state has an
-  # assert, a compose block and registration tasks of its own that the other never touches.
+  # assert, a compose block and registration tasks of its own that the other never touches. The
+  # agent-off run switches LibreChat off as well, for the same reason: its vars file says why.
   #
   # ! Two jobs, not a matrix. "dependabot-auto-merge.yml" requires a check by the exact name GitHub
   #   reports it under, and ".github/rulesets/main.json" can only list a name written somewhere. A
