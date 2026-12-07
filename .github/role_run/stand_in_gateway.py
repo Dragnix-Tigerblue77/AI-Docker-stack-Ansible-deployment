@@ -10,11 +10,12 @@ once the stack is up, and the stand-in deployer starts no stack: without somethi
 task, and holds the role to the calls it is written to make:
 
   GET  /health/readiness       200
-  GET  /key/info?key=<sha256>  404 until that key was generated, 200 after, with its models (the role looks first)
+  GET  /key/info?key=<sha256>  404 until that key was generated, 200 after, with its models and its alias (the role
+                               looks first)
   POST /key/generate           200, with the key, its alias and its model allow-list in the body: a list
                                of distinct non-empty strings, as LiteLLM's own "models" is (#307)
-  POST /key/update             200 for the SHA-256 of a key it generated and a list of the same shape, which
-                               replaces that key's models
+  POST /key/update             200 for the SHA-256 of a key it generated, a list of the same shape and a non-empty
+                               alias, which replace that key's models and alias
   POST /user/new               200 for a user it has not seen, 409 for one it has (by username or email); the
                                body must hold a user_id, a user_email, a user_role that is "internal_user" or
                                "proxy_admin" and "auto_create_key" false. The gateway's own administrator
@@ -85,7 +86,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
             key = urllib.parse.parse_qs(url.query).get("key", [""])[0]
             if key in GENERATED:
-                self.reply(200, {"key": key, "info": {"status": "active", "models": GENERATED[key]}})
+                self.reply(200, {"key": key, "info": {"status": "active", **GENERATED[key]}})
             else:
                 self.reply(404, {"error": "key not found"})
         else:
@@ -144,18 +145,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.well_formed_models(body):
             return
         print(f"stand-in gateway: key {body['key_alias']!r} allows {body['models']}", flush=True)
-        GENERATED[hashlib.sha256(body["key"].encode()).hexdigest()] = body["models"]
+        GENERATED[hashlib.sha256(body["key"].encode()).hexdigest()] = {"models": body["models"], "key_alias": body["key_alias"]}
         self.reply(200, {"key": body["key"]})
 
     def update_key(self, body):
-        missing = [name for name in ("key", "models") if not body.get(name)]
+        missing = [name for name in ("key", "key_alias", "models") if not body.get(name)]
         if missing:
             self.refuse(f"the body lacks {', '.join(missing)}")
         elif body["key"] not in GENERATED:
             self.refuse("an update for a key this stand-in never generated, or not by its SHA-256")
         elif self.well_formed_models(body):
-            GENERATED[body["key"]] = body["models"]
-            print(f"stand-in gateway: key {body['key'][:8]}... now allows {body['models']}", flush=True)
+            GENERATED[body["key"]] = {"models": body["models"], "key_alias": body["key_alias"]}
+            print(f"stand-in gateway: key {body['key_alias']!r} now allows {body['models']}", flush=True)
             self.reply(200, {"key": body["key"], "models": body["models"]})
 
     def log_message(self, format, *args):  # noqa: A002 - the signature http.server defines

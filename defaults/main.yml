@@ -86,6 +86,14 @@ Artificial_Intelligence_LiteLLM_admin_API_URL: "http://localhost:{{ Artificial_I
 # knows at run time; a caller behind a reverse proxy sets the address it serves LiteLLM on, with no trailing slash.
 Artificial_Intelligence_LiteLLM_UI_URL: false
 
+# The host part of the alias of every LiteLLM virtual key the role makes, each written "<host> - <application>"
+# ("<host> - LibreChat - <username>" for an account's key, "<host> - <username>" for a user's personal key), so that
+# "/ui" tells apart the keys of several deployments sharing one gateway's view. The role brings the alias of a
+# service's key to this form on every run; a LibreChat account's key is found by its alias, so one made under another
+# alias is renamed by hand in "/ui" before the run that changes it. "false" means not set, and the host is then the
+# node's name in the inventory, which only Ansible knows at run time.
+Artificial_Intelligence_LiteLLM_key_alias_host: false
+
 # LibreChat's port in "mode: host" instead of through the ingress routing mesh. Swarm's mesh source
 # NATs every client, so a caller that must see the client's own address (a reverse proxy, an access
 # list, a log) needs "true". "false" keeps the short syntax, which Compose and Swarm both read.
@@ -697,7 +705,7 @@ Artificial_Intelligence_LibreChat_config_Docker_name: "LibreChat_config{{ ('-' ~
 # "gateway_key: true" (a boolean, false when omitted) gives that account a LiteLLM virtual key of its own, made
 # and stored by the role: the account is logged in to LibreChat with its own password, so that the key lands in
 # THAT account's store through LibreChat's own API, the one behind the gear beside the endpoint's name, and in no
-# other account's. It is minted once, by LiteLLM, with the alias "librechat-<username>" and the allow-list below,
+# other account's. It is minted once, by LiteLLM, with the alias "<host> - LibreChat - <username>" and the allow-list below,
 # and is shown nowhere: an account without "gateway_key" enters its own key by hand, as before. One key per account is
 # what lets the gateway tell the accounts apart; the free quotas themselves are counted by the providers, on the
 # gateway's provider keys, and shared by every key.
