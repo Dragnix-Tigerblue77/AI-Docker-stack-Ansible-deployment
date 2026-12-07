@@ -3532,6 +3532,14 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
+      # Stopgap until AxForge samples this model's answers without thinking, which it serves unless a request asks for
+      # thinking, as Qwen advises: sampled loosely, they drew an end token of a few percent in the middle of a word.
+      # These are the card's values for that mode (huggingface.co/Qwen/Qwen3.8-27B, read 2026-12-07); a client's
+      # own value replaces each of them.
+      temperature: 0.7
+      top_p: 0.8
+      top_k: 20
+      presence_penalty: 1.5
 
   # Alibaba's Qwen3.8 Flash Next, with 500,000 tokens of context. Artificial Analysis gives it an index of 28.6
   # in 89.6 s (read 2026-11-21), level not stated; neither the capabilities index nor a code benchmark of Epoch AI
