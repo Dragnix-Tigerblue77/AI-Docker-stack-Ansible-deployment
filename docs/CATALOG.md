@@ -233,10 +233,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gpt-5-2-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | — |
 | `gemini-3-flash-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — |
-| `glm-4-5v-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
-| `glm-4-7-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `kimi-k2-7-code-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `gpt-5-1-thinking-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `gpt-5-1-thinking-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
@@ -244,9 +241,11 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `nemotron-super-vl-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `nemotron-super-vl-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `nemotron-super-vl-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — |
+| `glm-4-7-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — |
 | `qwen3-6-plus-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `inkling-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `glm-4-5v-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `o3-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `qwen3-5-plus-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `o3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
@@ -256,6 +255,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `deepseek-v3-2-thinking-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `gpt-5-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `gpt-5-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | — |
 | `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | — |
 | `o4-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `gemma-4-31b-gemini` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — |
@@ -427,7 +427,6 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — |
 | `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : high | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — |
 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | — |
 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — |
@@ -436,6 +435,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | — |
 | `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
 | `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | — |
 | `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | — |
 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — |
 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — |
@@ -459,13 +459,13 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : high | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | — |
 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — |
 | `glm-4-7-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | — | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | — |
 | `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — |
 | `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | — |
 | `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | — |
 | `laguna-xs-2-1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — |
 | `glm-4-5-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | — | — |
@@ -986,7 +986,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `nv-embedqa-mistral-7b-v2-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `arctic-embed-l-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `nvclip-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | — | 262 144 | 65 536 | — | — | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | défaut : non-reasoning | 262 144 | 65 536 | — | — | — |
 | `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 500 000 | 65 536 | — | — | — |
 | `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data`, `Code-Agent` | `Auto-Pro`, `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | — | 500 000 | 65 536 | — | — | — |
 | `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Pro`, `Auto-Flash` | — | 262 144 | 65 536 | — | — | — |
@@ -1437,7 +1437,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `step-5-preview-nvidia` | `step-5` | 40 | 27,73 | — | — | — | `Step 5 Preview` | 1443,8 | — | — |
 | `gemma-3-12b-nvidia` | `gemma-3-12b` | — | 2,05 | — | — | — | `Gemma 3 12B IT` | 1334,17 | — | — |
 | `gemma-3-4b-nvidia` | `gemma-3-4b` | — | 1 | — | — | — | `Gemma 3 4B IT` | 1290,76 | — | — |
-| `qwen3-8-27b-axforge` | `qwen3-8-27b` | — | — | `Qwen 3.8 27B` | 152,56 | — | `Qwen3.8-27B` | 1437,71 | — | — |
+| `qwen3-8-27b-axforge` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,5 | `Qwen 3.8 27B` | 152,56 | — | `Qwen3.8-27B` | 1437,71 | — | — |
 | `qwen3-8-flash-next-axforge` | `qwen3-8-flash-next` | 28 | 50,57 | — | — | — | — | — | — | — |
 | `glm-5-3-flash-axforge` | `glm-5-3-flash` | 28 | 74,86 | `GLM-5.3-Flash` | 153,58 | 68,36 | `GLM-5.3-Flash` | 1471,74 | — | — |
 | `mimo-v2-6-flash-axforge` | `mimo-v2-6-flash` | 27 | 32,22 | — | — | — | `MiMo-V2.6-Flash` | 1450,33 | — | — |
