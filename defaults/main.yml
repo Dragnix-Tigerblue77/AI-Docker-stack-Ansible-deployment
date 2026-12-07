@@ -880,17 +880,16 @@ Artificial_Intelligence_Open_WebUI_speech_voice: "alloy"
 Artificial_Intelligence_Open_WebUI_API_keys_enabled: false
 
 # A second connection of Open WebUI to the gateway, under a key of its own that holds the "Private-Data" group and
-# the text routers below and nothing else: its models are listed with the prefix "Private-Data.", and since LiteLLM
-# checks the key before each fallback, a cascade asked for through it tries only the entries of providers that keep
-# what they are sent private. A router whose head is a "Public-Data-Only" entry answers it with an error rather than
-# send anything there. Off by default. Open WebUI keeps its connections as settings: on an instance that has already
-# started, this reaches nothing until the "openai.*" keys are deleted from its "config" table.
+# the routers below and nothing else. Since LiteLLM checks the key before each fallback, a cascade asked for through
+# it tries only the entries of providers that keep what they are sent private; its head, which LiteLLM lets any key
+# holding the router reach, is held to that group by the role, which refuses to deploy otherwise. Off by default. Open
+# WebUI keeps its connections as settings: on an instance that has already started, this reaches nothing until the
+# "openai.*" keys are deleted from its "config" table.
 Artificial_Intelligence_Open_WebUI_private_data_connection_enabled: false
 
-# What the key of that connection may call, the group first. Routers and not their members, which the group already
-# holds: a router is in no group.
-Artificial_Intelligence_Open_WebUI_private_data_key_models:
-  - "Private-Data"
+# The routers that connection offers, each listed as "<router>-private": an alias of the router that only its key
+# knows, so the name cannot reach a cascade under another key, which would try every member.
+Artificial_Intelligence_Open_WebUI_private_data_routers:
   - "Auto-Pro"
   - "Auto-Flash"
   - "Auto-Flash-Lite"

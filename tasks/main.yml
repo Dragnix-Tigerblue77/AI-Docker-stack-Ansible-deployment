@@ -536,14 +536,13 @@
 - name: "Check Open WebUI's second connection and its folder sync"
   ansible.builtin.assert:
     that:
-      - Artificial_Intelligence_Open_WebUI_private_data_key_models is sequence
-      - Artificial_Intelligence_Open_WebUI_private_data_key_models is not string
-      - Artificial_Intelligence_Open_WebUI_private_data_key_models is not mapping
-      - Artificial_Intelligence_Open_WebUI_private_data_key_models | length > 0
+      - Artificial_Intelligence_Open_WebUI_private_data_routers is sequence
+      - Artificial_Intelligence_Open_WebUI_private_data_routers is not string
+      - Artificial_Intelligence_Open_WebUI_private_data_routers is not mapping
+      - Artificial_Intelligence_Open_WebUI_private_data_routers | length > 0
       - >-
-        Artificial_Intelligence_Open_WebUI_private_data_key_models | select('string') | map('length')
-        | select('gt', 0) | list | length == Artificial_Intelligence_Open_WebUI_private_data_key_models | length
-      - "'Public-Data-Only' not in Artificial_Intelligence_Open_WebUI_private_data_key_models"
+        Artificial_Intelligence_Open_WebUI_private_data_routers | select('string') | map('length')
+        | select('gt', 0) | list | length == Artificial_Intelligence_Open_WebUI_private_data_routers | length
       - >-
         not Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
         or (Artificial_Intelligence_Open_WebUI_private_data_virtual_key is defined
@@ -568,9 +567,9 @@
         and Artificial_Intelligence_Open_WebUI_folder_sync_user is match('^[0-9]+:[0-9]+$'))
     quiet: true
     fail_msg: >-
-      "Artificial_Intelligence_Open_WebUI_private_data_key_models" must be a non-empty list of non-empty strings without
-      "Public-Data-Only", and the connection's key, when given, start with "sk-", hold at least 16 characters and no
-      ";". "Artificial_Intelligence_Open_WebUI_folder_sync_folders" is a list, which, when it is not empty, needs
+      "Artificial_Intelligence_Open_WebUI_private_data_routers" must be a non-empty list of non-empty strings, and the
+      connection's key, when given, start with "sk-", hold at least 16 characters and no ";".
+      "Artificial_Intelligence_Open_WebUI_folder_sync_folders" is a list, which, when it is not empty, needs
       "Artificial_Intelligence_Open_WebUI_API_keys_enabled" true, a non-empty API key, and an interval written "15m" or
       as a cron line; and "Artificial_Intelligence_Open_WebUI_folder_sync_user" is false or "uid:gid" in digits.
   when: Artificial_Intelligence_Open_WebUI_enabled
@@ -894,6 +893,42 @@
     group: "root"
     mode: "0755"
   when: Artificial_Intelligence_Docker_stack_deployment_role_name is sameas false
+
+# LiteLLM checks a key before each fallback of a router, but lets any key that holds the router reach its head,
+# whatever group the head is in. So a router of Open WebUI's Private-Data connection is refused unless its head, under
+# the provider keys given, is a "Private-Data" entry: read from the configuration as this run renders it, before it is
+# written. The configuration holds no secret, which its providers' keys reach through the environment.
+- name: "Read the routing of the gateway's configuration as this run renders it"
+  ansible.builtin.set_fact:
+    Artificial_Intelligence_LiteLLM_rendered_routing: "{{ lookup('ansible.builtin.template', 'LiteLLM_config.yaml.j2') | from_yaml }}"
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
+
+- name: "Check each router of Open WebUI's Private-Data connection has a Private-Data head"
+  ansible.builtin.assert:
+    that:
+      - item in Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias | default({})
+      - >-
+        Artificial_Intelligence_LiteLLM_rendered_routing.model_list
+        | selectattr('model_name', 'equalto', Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item])
+        | list | length > 0
+      - >-
+        Artificial_Intelligence_LiteLLM_rendered_routing.model_list
+        | selectattr('model_name', 'equalto', Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item])
+        | map(attribute='model_info') | map(attribute='access_groups') | reject('contains', 'Private-Data') | list | length == 0
+    quiet: true
+    fail_msg: >-
+      "{{ item }}", in "Artificial_Intelligence_Open_WebUI_private_data_routers",
+      {% if item in Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias | default({}) %}has
+      "{{ Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item] }}" at its head under
+      the provider keys given, which is not a "Private-Data" entry, and LiteLLM would send that connection's requests
+      there. Take it out of the list, or give a key that puts a "Private-Data" entry at its head.{% else %}is not a router
+      the gateway serves under the provider keys given.{% endif %}
+  loop: "{{ Artificial_Intelligence_Open_WebUI_private_data_routers }}"
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
 
 - name: "Render the {{ Artificial_Intelligence_Docker_stack_name }} stack LiteLLM configuration"
   ansible.builtin.template:
@@ -1297,14 +1332,19 @@
     - Artificial_Intelligence_Open_WebUI_enabled
     - not ansible_check_mode
 
-# The key of Open WebUI's second connection, the same way, limited to its list: the "Private-Data" group and the
-# routers it names, of whose members LiteLLM then lets this key reach those in the group alone.
+# The key of Open WebUI's second connection, the same way: the "Private-Data" group and the routers of its list, of
+# whose members LiteLLM then lets this key reach those in the group alone, and an alias "<router>-private" of each,
+# which no other key knows.
 - name: "Register Open WebUI's Private-Data LiteLLM virtual key"
   ansible.builtin.include_tasks: gateway_virtual_key.yml
   vars:
     Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_Open_WebUI_private_data_virtual_key }}"
     Artificial_Intelligence_gateway_key_alias: "open_webui_private_data"
-    Artificial_Intelligence_gateway_key_models: "{{ Artificial_Intelligence_Open_WebUI_private_data_key_models | unique | list }}"
+    Artificial_Intelligence_gateway_key_models: >-
+      {{ (['Private-Data'] + Artificial_Intelligence_Open_WebUI_private_data_routers) | unique | list }}
+    Artificial_Intelligence_gateway_key_aliases: >-
+      {{ dict(Artificial_Intelligence_Open_WebUI_private_data_routers | map('regex_replace', '$', '-private')
+      | zip(Artificial_Intelligence_Open_WebUI_private_data_routers)) }}
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
     - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled

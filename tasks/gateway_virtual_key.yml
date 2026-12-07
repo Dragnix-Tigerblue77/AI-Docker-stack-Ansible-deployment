@@ -3,7 +3,9 @@
 ---
 # tasks file for registering one virtual key in LiteLLM under the VALUE the caller vaulted, included once for each
 # service that holds one: the Claude Code agent and Open WebUI. The key is "Artificial_Intelligence_gateway_key",
-# its alias "Artificial_Intelligence_gateway_key_alias" and its allow-list "Artificial_Intelligence_gateway_key_models".
+# its alias "Artificial_Intelligence_gateway_key_alias", its allow-list "Artificial_Intelligence_gateway_key_models" and
+# the model names only this key knows, each mapped to what it calls, "Artificial_Intelligence_gateway_key_aliases"
+# (none when it is not given).
 #
 # Idempotent by LOOKING FIRST rather than by trusting "/key/generate" on a repeat: "/key/info" answers 404 for a key
 # it has never seen and 200 for one it has, and it takes the key's SHA-256 (what LiteLLM stores) so that the secret
@@ -25,7 +27,7 @@
   no_log: true
   changed_when: false
 
-- name: "Bring the models of the LiteLLM virtual key {{ Artificial_Intelligence_gateway_key_alias }} to its list"
+- name: "Bring the models and aliases of the LiteLLM virtual key {{ Artificial_Intelligence_gateway_key_alias }} to its list"
   ansible.builtin.uri:
     url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/key/update"
     method: POST
@@ -35,6 +37,7 @@
     body:
       key: "{{ Artificial_Intelligence_gateway_key | hash('sha256') }}"
       models: "{{ Artificial_Intelligence_gateway_key_models }}"
+      aliases: "{{ Artificial_Intelligence_gateway_key_aliases | default({}) }}"
     status_code: [200]
   no_log: true
   changed_when: true
@@ -44,6 +47,8 @@
     - >-
       (Artificial_Intelligence_gateway_key_lookup.json.info.models | default([]) | sort)
       != (Artificial_Intelligence_gateway_key_models | sort)
+      or (Artificial_Intelligence_gateway_key_lookup.json.info.aliases | default({}, true))
+      != (Artificial_Intelligence_gateway_key_aliases | default({}))
 
 - name: "Register the LiteLLM virtual key {{ Artificial_Intelligence_gateway_key_alias }} where it is missing"
   ansible.builtin.uri:
@@ -56,6 +61,7 @@
       key: "{{ Artificial_Intelligence_gateway_key }}"
       key_alias: "{{ Artificial_Intelligence_gateway_key_alias }}"
       models: "{{ Artificial_Intelligence_gateway_key_models }}"
+      aliases: "{{ Artificial_Intelligence_gateway_key_aliases | default({}) }}"
     status_code: [200]
   no_log: true
   changed_when: true

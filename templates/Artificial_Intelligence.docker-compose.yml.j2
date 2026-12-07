@@ -846,11 +846,16 @@ services:
       OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
 {% if Artificial_Intelligence_Open_WebUI_private_data_connection_enabled %}
       # And a second connection to the same gateway, under a key that holds the "Private-Data" group and its routers
-      # alone, its models listed with a prefix so that they stand apart from the first's. Set, these two lists replace
-      # the two variables above, matched by their place; a connection's settings are keyed on its place, "1" the second.
+      # alone, which lists the alias "<router>-private" of each and nothing else: the names its key alone knows. Set,
+      # these two lists replace the two variables above, matched by their place; a connection's settings are keyed on
+      # its place, "1" the second.
       OPENAI_API_BASE_URLS: "http://litellm:4000/v1;http://litellm:4000/v1"
       OPENAI_API_KEYS: {{ (Artificial_Intelligence_Open_WebUI_virtual_key ~ ';' ~ Artificial_Intelligence_Open_WebUI_private_data_virtual_key) | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      OPENAI_API_CONFIGS: '{"1": {"prefix_id": "Private-Data"}}'
+{% set private_data_connection = namespace(model_ids=[]) %}
+{% for router in Artificial_Intelligence_Open_WebUI_private_data_routers %}
+{% set private_data_connection.model_ids = private_data_connection.model_ids + [router ~ '-private'] %}
+{% endfor %}
+      OPENAI_API_CONFIGS: {{ {'1': {'model_ids': private_data_connection.model_ids}} | to_json(ensure_ascii=False) | replace('$', '$$') | to_json(ensure_ascii=False) }}
 {% endif %}
 {% if Artificial_Intelligence_Open_WebUI_API_keys_enabled %}
       # An account may make an API key of its own, which the folder sync below calls Open WebUI with: the administrator,

@@ -338,9 +338,10 @@ LIBRECHAT_OFF_STATE = "LibreChat disabled"
 FEATURES_LIBRECHAT_OFF_STATE = "Open WebUI, SearXNG and Docling enabled, LibreChat disabled"
 # The address every client of the stack reaches the gateway's OpenAI-compatible API on.
 GATEWAY_BASE = "http://litellm:4000/v1"
-# Open WebUI's folder sync and its second connection, the one that lists the "Private-Data" models, are off by default
-# and only rendered with Open WebUI on: rendered here beside every option of the state above, of which they must be the
-# exact rest plus their own. The two switches are on in the "$" render too, so that the keys they write are judged.
+# Open WebUI's folder sync and its second connection, the one whose routers reach "Private-Data" entries alone, are
+# off by default and only rendered with Open WebUI on: rendered here beside every option of the state above, of which
+# they must be the exact rest plus their own. The two switches are on in the "$" render too, so that the keys they
+# write are judged.
 FOLDER_SYNC_SERVICE = "open_webui_folder_sync"
 FOLDER_SYNC_SWITCHES = {
     "Artificial_Intelligence_Open_WebUI_private_data_connection_enabled": True,
@@ -991,16 +992,18 @@ def folder_sync_file(command):
         return None
 
 
-def check_folder_sync(off, on, values, interval, network, failures):
+def check_folder_sync(off, on, values, interval, network, routers, failures):
     """Hold Open WebUI's folder sync and second connection to rendering nothing off, and exactly what they say on.
 
     `off` is the render with every option but these, `on` the same with `values` given too, `interval` the sync's
-    default and `network` the name of the one network the sync shares with Open WebUI. Off, nothing of theirs: a
+    default, `network` the name of the one network the sync shares with Open WebUI and `routers` those the second
+    connection offers. Off, nothing of theirs: a
     second connection left behind would list every model twice, and a sync rendered would run with no knowledge base.
     On, the sync mounts each folder read-only under a path of its own, joins that network alone, and hands the daemon a
     file which, once the daemon has read its own environment into it as it does, names for each folder its knowledge
-    base, the interval and its patterns, and no knowledge base it was not given; Open WebUI lists its own key first and the second connection's after it, under the prefix
-    "Private-Data", and lets an API key be made, which the sync calls it with. Beside that the two renders are the
+    base, the interval and its patterns, and no knowledge base it was not given; Open WebUI lists its own key first and
+    the second connection's after it, which lists "<router>-private" for each router and nothing else, the aliases its
+    key alone knows, and lets an API key be made, which the sync calls it with. Beside that the two renders are the
     same, and both hand a model the name of each file a piece of a document comes from.
     """
     for state, document in (("folder sync off", off), ("folder sync on", on)):
@@ -1087,10 +1090,11 @@ def check_folder_sync(off, on, values, interval, network, failures):
         configs = json.loads(open_webui.get("OPENAI_API_CONFIGS") or "")
     except ValueError:
         configs = None
-    if configs != {"1": {"prefix_id": "Private-Data"}}:
+    expected_configs = {"1": {"model_ids": [f"{router}-private" for router in routers]}}
+    if configs != expected_configs:
         failures.append(f"[folder sync on] {OPEN_WEBUI_SERVICE!r}: OPENAI_API_CONFIGS is "
-                        f"{open_webui.get('OPENAI_API_CONFIGS')!r}, expected the second connection under the "
-                        "prefix 'Private-Data'")
+                        f"{open_webui.get('OPENAI_API_CONFIGS')!r}, expected the second connection to list "
+                        f"{json.dumps(expected_configs)}")
 
     rest = copy.deepcopy(on)
     rest_services = mapping(rest, "services")
@@ -2742,6 +2746,7 @@ LIBRECHAT_OFF_CASES = [
 
 
 _FOLDER_SYNC_NETWORK = "Knowledge_sync"
+_FOLDER_SYNC_ROUTERS = ["Auto-Pro", "Auto-Code"]
 _FOLDER_SYNC_VALUES = {
     "Artificial_Intelligence_Open_WebUI_private_data_virtual_key": "sk-p",
     FOLDER_SYNC_FOLDERS_VARIABLE: [{"name": "a", "host_path": "/srv/a", "knowledge_base_id": "kb-a", "exclude": ["a$b"]},
@@ -2770,7 +2775,8 @@ _FOLDER_SYNC_ON = {
         "open_webui": {"networks": ["internal", "Knowledge_sync"], "environment": {
             "OPENAI_API_KEY": "sk-o", "RAG_SOURCE_METADATA_KEYS": "source",
             "OPENAI_API_BASE_URLS": f"{GATEWAY_BASE};{GATEWAY_BASE}", "OPENAI_API_KEYS": "sk-o;sk-p",
-            "OPENAI_API_CONFIGS": '{"1": {"prefix_id": "Private-Data"}}', "ENABLE_API_KEYS": "true"}},
+            "OPENAI_API_CONFIGS": '{"1": {"model_ids": ["Auto-Pro-private", "Auto-Code-private"]}}',
+            "ENABLE_API_KEYS": "true"}},
         "litellm": {"networks": ["internal"]},
         "open_webui_folder_sync": {
             "user": "1000:1000", "command": [_FOLDER_SYNC_FILE],
@@ -2835,9 +2841,13 @@ FOLDER_SYNC_CASES = [
     ("the second connection's key missing from the list", _FOLDER_SYNC_OFF,
      _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui"]["environment"].update(OPENAI_API_KEYS="sk-o")),
      "OPENAI_API_KEYS is 'sk-o'"),
-    ("the second connection with no prefix", _FOLDER_SYNC_OFF,
+    ("the second connection listing every model of its key", _FOLDER_SYNC_OFF,
      _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui"]["environment"].update(OPENAI_API_CONFIGS="{}")),
-     "under the prefix 'Private-Data'"),
+     "OPENAI_API_CONFIGS is '{}', expected the second connection to list"),
+    ("the second connection listing a router under its own name", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui"]["environment"].update(
+         OPENAI_API_CONFIGS='{"1": {"model_ids": ["Auto-Pro", "Auto-Code-private"]}}')),
+     "expected the second connection to list"),
     ("another service changed with it", _FOLDER_SYNC_OFF,
      _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["litellm"].update(networks=["internal", "Knowledge_sync"])),
      "service 'litellm' differs from the render without it"),
@@ -6354,7 +6364,7 @@ def selftest():
 
     for name, off, on, expected in FOLDER_SYNC_CASES:
         failures = []
-        check_folder_sync(off, on, _FOLDER_SYNC_VALUES, "15m", _FOLDER_SYNC_NETWORK, failures)
+        check_folder_sync(off, on, _FOLDER_SYNC_VALUES, "15m", _FOLDER_SYNC_NETWORK, _FOLDER_SYNC_ROUTERS, failures)
         problems.extend(_verdict(name, failures, expected))
 
     for name, document, docling, searxng, reranker, expected in OPEN_WEBUI_ENVIRONMENT_CASES:
@@ -6579,7 +6589,8 @@ def main():
     if FEATURES_STATE in documents and FOLDER_SYNC_STATE in documents:
         check_folder_sync(documents[FEATURES_STATE], documents[FOLDER_SYNC_STATE], FOLDER_SYNC,
                           defaults["Artificial_Intelligence_Open_WebUI_folder_sync_interval"],
-                          defaults["Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name"], failures)
+                          defaults["Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name"],
+                          defaults["Artificial_Intelligence_Open_WebUI_private_data_routers"], failures)
 
     internal = defaults["Artificial_Intelligence_internal_Docker_network_name"]
     published = PUBLISHED_NETWORK["Artificial_Intelligence_published_Docker_network_name"]

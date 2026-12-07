@@ -623,13 +623,16 @@ count, rank or list of names joined on one line, which keeps a deletion's diff s
 are in `docs/ROUTING.md`, linked from the catalogue and never copied, and `--check` holds the heading it links to.
 
 **A router is published under one name, the one a client types: `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`,
-`Auto-Code`, `Auto-Code-Agent`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`, `Auto-Paid`, `Auto-Rerank`, `Auto-Image`, `Auto-Image-Edit`.** It is the key of
-its cascade and of its alias in `templates/LiteLLM_config.yaml.j2`, in the agent's defaults, in `docs/ROUTING.md`'s headings and in LibreChat's
-list, and no second name stands beside it: two names for one router are two cascades to keep level, and a
-client choosing between them chooses by luck. The short ids (`pro`, `flash`...) stay the vocabulary of the
-`head` table, of the contracts and of the checks, which translate at the one place each reads a cascade's
-key; `check_compose_template.py` refuses a router published under a short id or under a retired `auto*`
-name. A new router is added to the public-name table of each of those scripts in the same change.
+`Auto-Code`, `Auto-Code-Agent`, `Auto-STT`, `Auto-TTS`, `Auto-Decision`, `Auto-Extraction`, `Auto-Fiction`,
+`Auto-Paid`, `Auto-Rerank`, `Auto-Image`, `Auto-Image-Edit`.** It is the key of its cascade and of its alias in
+`templates/LiteLLM_config.yaml.j2`, in the agent's defaults, in `docs/ROUTING.md`'s headings and in LibreChat's list,
+and no second name stands beside it: two names for one router are two cascades to keep level, and a client choosing
+between them chooses by luck. The one exception is `<router>-private`, an alias that only the key of Open WebUI's
+second connection holds: it names the router's cascade as that key reaches it, its `Private-Data` members, and is
+refused under any other key, which would reach every member under a name that says otherwise. The short ids (`pro`,
+`flash`...) stay the vocabulary of the `head` table, of the contracts and of the checks, which translate at the one
+place each reads a cascade's key; `check_compose_template.py` refuses a router published under a short id or under a
+retired `auto*` name. A new router is added to the public-name table of each of those scripts in the same change.
 
 **A kind of model with free, callable entries gets a router, and the CI says when one is missing.** The gateway
 serves every kind, not only chat, so a `model_info.mode` that holds at least two free, callable entries and no router
@@ -663,15 +666,18 @@ entry carries `Private-Data` or `Public-Data-Only`, which say what the provider 
 only where its own terms, for the tier the gateway uses, leave prompts and outputs untrained and unreviewed beyond
 what abuse monitoring flags, keep nothing past processing or a short stated abuse period, name a known company as
 operator, and process in the EU or Switzerland or under GDPR-equivalent terms; the second for every other provider,
-and by default for one whose terms could not be read. A LiteLLM group is an allow-list, so a key for sensitive work is
-given `Private-Data` by name and no router, whose cascades mix both groups; `Public-Data-Only` is a label no key is
-given. The verdicts, each with its reason and the page read, are `LITELLM_DATA_GROUPS` in `check_compose_template.py`,
-which holds every rendered entry to its provider's row; the drift script's table and the workflow's table of additions
-carry the same verdicts, and a new provider gets its row in the commit that adds its entries. A verdict is reread when
-the provider's terms change, and an entry is never moved to `Private-Data` to make a key work. The members of the `Auto-Code-Agent` cascade, and
-no other entry, carry a third group after those two, `Code-Agent`, the one the key of a code agent holds: an entry's groups
-are `[<type group>, <data group>]`, with `Code-Agent` written last on those members, and `check_compose_template.py`
-requires exactly that shape and no other.
+and by default for one whose terms could not be read. A LiteLLM group is an allow-list, so a key for sensitive work
+is given `Private-Data` by name; `Public-Data-Only` is a label no key is given. A router may be given with it, since
+LiteLLM checks the key before each fallback, but never on the strength of that check alone: LiteLLM lets any key that
+holds a router reach its head, whatever group the head is in, so the role refuses to deploy a router of such a key
+whose head, under the provider keys given, is not `Private-Data` (Open WebUI's second connection). The verdicts, each
+with its reason and the page read, are `LITELLM_DATA_GROUPS` in `check_compose_template.py`, which holds every
+rendered entry to its provider's row; the drift script's table and the workflow's table of additions carry the same
+verdicts, and a new provider gets its row in the commit that adds its entries. A verdict is reread when the
+provider's terms change, and an entry is never moved to `Private-Data` to make a key work. The members of the
+`Auto-Code-Agent` cascade, and no other entry, carry a third group after those two, `Code-Agent`, the one the key of
+a code agent holds: an entry's groups are `[<type group>, <data group>]`, with `Code-Agent` written last on those
+members, and `check_compose_template.py` requires exactly that shape and no other.
 
 **Every free tier that lasts is taken, whether or not it beats what is already routed.** The gateway
 serves every application of the homelab, not only the Claude Code agent, and a second quota or a

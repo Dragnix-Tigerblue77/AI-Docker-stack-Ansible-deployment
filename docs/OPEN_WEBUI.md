@@ -303,7 +303,7 @@ remplace la ligne, et une base importée apporte les siennes.
 | `Artificial_Intelligence_SearXNG_enabled` | `ENABLE_WEB_SEARCH`, `WEB_SEARCH_ENGINE`, `SEARXNG_QUERY_URL` | `web.search.enable`, `web.search.engine`, `web.search.searxng_query_url` |
 | `Artificial_Intelligence_Open_WebUI_FQDN` | `WEBUI_URL` | `webui.url` |
 | `Artificial_Intelligence_Open_WebUI_API_keys_enabled` | `ENABLE_API_KEYS` | `auth.enable_api_keys` |
-| `Artificial_Intelligence_Open_WebUI_private_data_connection_enabled` · `..._private_data_virtual_key` | `OPENAI_API_BASE_URLS`, `OPENAI_API_KEYS`, `OPENAI_API_CONFIGS` | `openai.api_base_urls`, `openai.api_keys`, `openai.api_configs` |
+| `Artificial_Intelligence_Open_WebUI_private_data_connection_enabled` · `..._private_data_virtual_key` · `..._private_data_routers` | `OPENAI_API_BASE_URLS`, `OPENAI_API_KEYS`, `OPENAI_API_CONFIGS` | `openai.api_base_urls`, `openai.api_keys`, `openai.api_configs` |
 
 Les adresses de la passerelle (`openai.api_base_urls`, `rag.openai.api_base_url`) sont des clés comme les autres, qui
 ne bougent pas tant que personne ne les change (`image_generation.openai.api_base_url`, `audio.stt.openai.api_base_url` et `audio.tts.openai.api_base_url` non plus). `VECTOR_DB`, `QDRANT_URI`, `QDRANT_API_KEY` et `DATABASE_URL` ne sont
@@ -326,7 +326,7 @@ Deux réglages facultatifs, éteints par défaut, qui vont ensemble et s'allumen
 | Réglage | Ce qu'il ajoute |
 | --- | --- |
 | `Artificial_Intelligence_Open_WebUI_folder_sync_folders` | Le service `open_webui_folder_sync`, qui tient chaque dossier de l'hôte donné à jour dans une base de connaissances d'Open WebUI |
-| `Artificial_Intelligence_Open_WebUI_private_data_connection_enabled` | Une seconde connexion d'Open WebUI à la passerelle, dont les modèles ne partent que chez des fournisseurs `Private-Data` |
+| `Artificial_Intelligence_Open_WebUI_private_data_connection_enabled` | Une seconde connexion d'Open WebUI à la passerelle, dont les modèles `<routeur>-private` ne partent que chez des fournisseurs `Private-Data` |
 
 ### La synchronisation
 
@@ -377,13 +377,20 @@ Ajouter un dossier, c'est ajouter un élément à la liste et redéployer : le s
 ### La seconde connexion, `Private-Data`
 
 Allumée, elle ajoute à Open WebUI une connexion à la même passerelle, sous une clé que le rôle génère et enregistre sous
-l'alias `open_webui_private_data`, et qui tient `Artificial_Intelligence_Open_WebUI_private_data_key_models` : le groupe
-`Private-Data` et les routeurs de texte. Ses modèles s'affichent préfixés : `Private-Data.Auto-Pro` est la cascade
-d'`Auto-Pro` réduite à ses membres `Private-Data`, puisque LiteLLM vérifie la clé avant chaque repli. Un routeur dont la
-tête serait un jour `Public-Data-Only` répond à cette connexion par une erreur, sans rien y envoyer.
+l'alias `open_webui_private_data`, et qui tient le groupe `Private-Data` et les routeurs de
+`Artificial_Intelligence_Open_WebUI_private_data_routers`. Elle n'affiche qu'un modèle par routeur, `<routeur>-private` :
+`Auto-Pro-private` est la cascade d'`Auto-Pro` réduite à ses membres `Private-Data`, puisque LiteLLM vérifie la clé avant
+chaque repli. Ce nom est un alias que seule cette clé connaît : une autre clé qui l'appelle est refusée, au lieu de
+recevoir la cascade entière.
+
+> [!IMPORTANT]
+> **LiteLLM ne vérifie pas la clé sur la tête d'un routeur** : une clé qui tient le routeur l'atteint, quel que soit son
+> groupe. Le rôle lit donc, dans la configuration qu'il s'apprête à écrire, la tête de chaque routeur de la liste avec
+> les clés de fournisseurs données, et **refuse de déployer** si l'une n'est pas une entrée `Private-Data`, en la
+> nommant. Retirer ce routeur de la liste, ou donner une clé qui met une entrée `Private-Data` en tête, lève le refus.
 
 Avec la synchronisation, elle donne un modèle qui ne fait lire le dossier qu'à des fournisseurs `Private-Data` : dans
-**Espace de travail › Modèles**, un modèle dont le modèle de base est `Private-Data.Auto-Pro` et à qui la base est
+**Espace de travail › Modèles**, un modèle dont le modèle de base est `Auto-Pro-private` et à qui la base est
 attachée. Les documents eux-mêmes passent par l'embedding et le reranker, déjà tenus à `Private-Data`.
 
 > [!WARNING]
@@ -391,10 +398,11 @@ attachée. Les documents eux-mêmes passent par l'embedding et le reranker, déj
 > enregistre ([ci-dessus](#une-variable-du-rôle-contre-un-réglage-enregistré)). Les clés d'API s'allument dans
 > **Panneau d'administration › Réglages › Général**. La connexion s'ajoute dans **Panneau d'administration › Réglages ›
 > Connexions** : l'adresse `http://litellm:4000/v1`, la clé (`sk-` suivi du contenu du fichier
-> `Open_WebUI_private_data_virtual_key` des secrets générés, quand elle l'a été) et le préfixe `Private-Data`. Ou bien
-> supprimer les lignes `auth.enable_api_keys`, `openai.api_base_urls`, `openai.api_keys` et `openai.api_configs` de la
-> table `config`, puis redémarrer Open WebUI : le démarrage les réécrit depuis les variables, ce qui remet aussi la
-> liste des connexions à ce que le rôle dit.
+> `Open_WebUI_private_data_virtual_key` des secrets générés, quand elle l'a été), aucun préfixe, et pour identifiants de
+> modèles (**Model IDs**) `Auto-Pro-private`, `Auto-Flash-private`, `Auto-Flash-Lite-private` et `Auto-Code-private`,
+> ceux de la liste par défaut. Ou bien supprimer les lignes `auth.enable_api_keys`, `openai.api_base_urls`,
+> `openai.api_keys` et `openai.api_configs` de la table `config`, puis redémarrer Open WebUI : le démarrage les
+> réécrit depuis les variables, ce qui remet aussi la liste des connexions à ce que le rôle dit.
 
 ## Vérifier après un déploiement
 
