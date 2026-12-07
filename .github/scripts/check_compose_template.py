@@ -4366,6 +4366,9 @@ def check_litellm_login_switch(document, switch, failures):
 
 
 RELAY_CONFIG_PATH = ROLE / "files" / "ovhcloud_relay" / "nginx.conf"
+# The intermediate certificates between OVHcloud's and an authority of the relay's bundle, read on 2026-12-07:
+# Let's Encrypt's YR1, then its Root YR cross-signed by ISRG Root X1.
+OVHCLOUD_RELAY_MIN_VERIFY_DEPTH = 2
 # nginx's time units, in seconds.
 NGINX_TIME_UNITS = {"ms": 0.001, "s": 1, "m": 60, "h": 3600}
 
@@ -4382,7 +4385,8 @@ def check_ovhcloud_relay_configuration(text, router_settings, failures):
     The file is read as text, its comments removed, since a directive that only a comment mentions does
     nothing. It must drop the Authorization header by setting it to the empty string, which nginx does not
     pass on: that is the whole job, and the one thing that cannot be read off any rendering of the compose file.
-    It must verify the certificate of the upstream it calls over TLS, name the upstream through a variable
+    It must verify the certificate of the upstream it calls over TLS, deep enough for the intermediates OVHcloud's
+    chain carries, name the upstream through a variable
     and a resolver so that it starts while OVHcloud is unreachable, listen on the port the entries' base names,
     and wait for an answer at least as long as the router's own timeouts: a relay that gives up first turns
     a slow model into an error the router would not have raised.
@@ -4401,6 +4405,14 @@ def check_ovhcloud_relay_configuration(text, router_settings, failures):
     if "on" not in directive("proxy_ssl_verify"):
         failures.append(f"{where} does not set 'proxy_ssl_verify on;': the relay would call OVHcloud over TLS without "
                         "checking whom it talks to")
+    depths = [int(value) for value in directive("proxy_ssl_verify_depth") if value.isdigit()]
+    if not depths or min(depths) < OVHCLOUD_RELAY_MIN_VERIFY_DEPTH:
+        failures.append(
+            f"{where} sets {f'proxy_ssl_verify_depth {min(depths)}' if depths else 'no proxy_ssl_verify_depth'}: "
+            f"OVHcloud's certificate reaches a trusted authority through {OVHCLOUD_RELAY_MIN_VERIFY_DEPTH} "
+            "intermediates, and nginx refuses a longer chain than its depth, 1 by default, with 'unable to get local "
+            "issuer certificate': every call would fail"
+        )
     if not directive("resolver"):
         failures.append(f"{where} names no resolver: a proxy_pass through a variable needs one, and Docker's own "
                         "DNS is the one the container has")
@@ -5756,6 +5768,16 @@ OVHCLOUD_RELAY_CONFIGURATION_CASES = [
      _ROUTER_SETTINGS, "does not set 'proxy_set_header Authorization"),
     ("the certificate no longer verified", _relay_without(r"proxy_ssl_verify on;", "proxy_ssl_verify off;"),
      _ROUTER_SETTINGS, "does not set 'proxy_ssl_verify on;'"),
+    ("no verification depth, nginx's default of 1", _relay_without(r"proxy_ssl_verify_depth \d+;"),
+     _ROUTER_SETTINGS, "sets no proxy_ssl_verify_depth"),
+    ("a verification depth of one intermediate", _relay_without(r"proxy_ssl_verify_depth \d+;",
+                                                                "proxy_ssl_verify_depth 1;"),
+     _ROUTER_SETTINGS, "sets proxy_ssl_verify_depth 1"),
+    ("the verification depth in a comment alone", _relay_without(r"proxy_ssl_verify_depth \d+;",
+                                                                 "# proxy_ssl_verify_depth 3;"),
+     _ROUTER_SETTINGS, "sets no proxy_ssl_verify_depth"),
+    ("a verification depth of exactly the chain's two intermediates",
+     _relay_without(r"proxy_ssl_verify_depth \d+;", "proxy_ssl_verify_depth 2;"), _ROUTER_SETTINGS, None),
     ("no resolver", _relay_without(r"resolver [^;]*;"), _ROUTER_SETTINGS, "names no resolver"),
     ("the upstream written out", _relay_without(r"proxy_pass https://\$ovh;",
                                                 "proxy_pass https://oai.example.test;"),
