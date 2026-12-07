@@ -51,7 +51,7 @@
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else false,
+  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
@@ -3510,17 +3510,18 @@ model_list:
   # of 2026-11-21) call the allowance "a launch offer" that "may change with notice on the pricing page". Beyond it
   # the balance is prepaid, and a call is answered 402 ("insufficient_quota") once allowance and balance are used up,
   # so the spend stays at zero while no credit is bought: give the account none, since a top-up would be spent.
-  # A free account runs one call at a time, after paying customers' calls (its console, 2026-11-29), though the
-  # errors and limits page says 8 per account and "no hidden quotas" ("dev.axforge.ai/docs/errors-limits/"). The privacy
-  # policy says prompts and completions are processed in memory in Stockholm, never written to disk and never used to
-  # train a model. The terms say a key is personal and not to be shared, published or resold, which a gateway of
-  # one's own is not read to do.
+  # A free account runs one call at a time, shares 8 seats on each chat model with every other free account, so a call
+  # can get a 429 while they are busy, and its chat calls wait behind paying ones ("dev.axforge.ai/docs/errors-limits/",
+  # read 2026-12-07); a key makes 120 calls a minute of each kind at most. The privacy policy says prompts and
+  # completions are processed in memory in Stockholm, never written to disk and never used to train a model. The terms
+  # say a key is personal and not to be shared, published or resold, which a gateway of one's own is not read to do.
   # ============================================================================
   # Alibaba's Qwen3.8 27B, a dense model that reads images, with 262,144 tokens of context and 65,536 of output. It
-  # thinks by default on the model's own card, and what AxForge sets was not read, so the level is unknown. Artificial
-  # Analysis measures it at several levels (read 2026-11-21): 10 non-reasoning in 5.1 s, 15.7 low, 17.5 medium, 20.1
-  # xhigh in 135.4 s, so on that record it is worth more than its Groq twin, which is called at the non-reasoning level. It is in
-  # "Auto-Flash", "Auto-Code" and "Auto-Code-Agent".
+  # thinks by default on the model's own card, but AxForge serves it without thinking unless a request asks for it
+  # (its docs, section Thinking, read 2026-12-07), and the gateway does not ask: thinking would take about 135 s an answer
+  # at xhigh on a free account that runs one call at a time. Artificial Analysis measures it at several levels (read
+  # 2026-11-21): 10 non-reasoning in 5.1 s, 15.7 low, 17.5 medium, 20.1 xhigh in 135.4 s, so it is placed on the
+  # non-reasoning record, as its Groq twin is. It is in "Auto-Flash", "Auto-Code" and "Auto-Code-Agent".
   - model_name: qwen3-8-27b-axforge
     model_info:
       access_groups: ["LLM", "Private-Data", "Code-Agent"]
@@ -8264,13 +8265,8 @@ router_settings:
 {% if has.Gemini %}
         - gemini-3-flash-preview
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
-{% endif %}
         - qwen3-8-27b-ovh
 {% if has.Vercel_AI_Gateway %}
-        - glm-4-5v-vercel
-        - glm-4-7-flash-vercel
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
         - gpt-5-1-thinking-fast-vercel
@@ -8285,10 +8281,14 @@ router_settings:
 {% endif %}
 {% endif %}
         - nemotron-super-vl-kilo
+{% if has.Vercel_AI_Gateway %}
+        - glm-4-7-flash-vercel
+{% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - inkling-vercel
+        - glm-4-5v-vercel
         - o3-pro-vercel
         - qwen3-5-plus-vercel
         - o3-vercel
@@ -8298,6 +8298,9 @@ router_settings:
         - deepseek-v3-2-thinking-vercel
         - gpt-5-mini-vercel
         - gpt-5-mini-fast-vercel
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
@@ -8590,9 +8593,6 @@ router_settings:
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
-{% endif %}
         - qwen3-8-27b-ovh
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
@@ -8610,6 +8610,9 @@ router_settings:
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
@@ -8656,9 +8659,6 @@ router_settings:
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
-{% endif %}
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
         - glm-4-7-flash-cloudflare
@@ -8674,6 +8674,9 @@ router_settings:
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq

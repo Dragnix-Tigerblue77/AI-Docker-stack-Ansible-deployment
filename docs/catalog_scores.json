@@ -628,6 +628,8 @@
    "lmarena_rating": 1436.13
   },
   "qwen3-8-27b-axforge": {
+   "aa_index": 10.0,
+   "aa_first_answer_seconds": 4.5,
    "epoch_eci": 152.56,
    "lmarena_rating": 1437.71
   },
