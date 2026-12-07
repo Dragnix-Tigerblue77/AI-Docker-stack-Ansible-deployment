@@ -32,8 +32,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 | Service | Image | Interrupteur | Réseaux | Publié |
 | --- | --- | --- | --- | --- |
-| `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
-| `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné |
+| `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié, et aussi sur le port de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
+| `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné, et alors aussi sur le port `8888` de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande (`Artificial_Intelligence_SearXNG_port_to_expose`) |
 | `searxng_valkey` | `valkey/valkey` | le même que SearXNG | `SearXNG_Valkey` | jamais |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | `Artificial_Intelligence_Docling_enabled` | `Document_extraction` | jamais |
 

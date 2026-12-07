@@ -66,6 +66,13 @@ Artificial_Intelligence_internal_Docker_network_name: "Artificial_Intelligence_i
 # The two go together: the NAME attaches a service, the DEFINITION declares the network in the
 # "networks:" block. "tasks/main.yml" refuses one without the other.
 Artificial_Intelligence_published_Docker_network_name: false
+
+# OPTIONAL: publish Open WebUI and SearXNG on a port of the host as well when the caller's reverse proxy reaches them,
+# so that a person still gets in while the proxy, the name it serves or its certificate is down. "false", the
+# default, keeps the reverse proxy the only way in. Open WebUI takes "Artificial_Intelligence_Open_WebUI_port_to_expose"
+# and SearXNG "Artificial_Intelligence_SearXNG_port_to_expose", SearXNG only once its name is given, since nobody
+# outside the stack reaches it otherwise.
+Artificial_Intelligence_host_ports_beside_reverse_proxy: false
 Artificial_Intelligence_published_Docker_network_definition: false
 
 # The host port each web-facing service is published on; the container side stays the service's own.
@@ -792,8 +799,15 @@ Artificial_Intelligence_Open_WebUI_FQDN: false
 
 # Where it is reached: over the published network at the top of this file when the caller sets one, its reverse
 # proxy routing on the labels below; otherwise on this port of the host, as LibreChat is, which is the quickstart's
-# case. 3000 is the port Open WebUI's own documentation publishes it on.
+# case. On this port beside the reverse proxy too when "Artificial_Intelligence_host_ports_beside_reverse_proxy"
+# asks for it. 3000 is the port Open WebUI's own documentation publishes it on.
 Artificial_Intelligence_Open_WebUI_port_to_expose: 3000
+
+# OPTIONAL: the origins Open WebUI also answers a browser from, besides the HTTPS name above, each written
+# "scheme://host:port": the address of its port of the host, for a caller that publishes one beside its reverse proxy.
+# Once a name is given, its websocket refuses every other origin, and a page opened there cannot chat. Read only with
+# "Artificial_Intelligence_Open_WebUI_FQDN" given, since without a name Open WebUI answers every origin.
+Artificial_Intelligence_Open_WebUI_additional_origins: []
 
 # The labels the caller's reverse proxy routes on, a mapping of name to value, written on Open WebUI's containers
 # and on its Swarm service. Empty by default, which writes none: a reverse proxy configured elsewhere needs none.
@@ -900,6 +914,11 @@ Artificial_Intelligence_SearXNG_FQDN: false
 
 # The labels of its reverse proxy, as Open WebUI's; written only when the name above is given.
 Artificial_Intelligence_SearXNG_reverse_proxy_labels: {}
+
+# The port of the host it is published on beside its reverse proxy, when
+# "Artificial_Intelligence_host_ports_beside_reverse_proxy" asks for it and the name above is given. 8888 is the port
+# SearXNG's own documentation publishes it on.
+Artificial_Intelligence_SearXNG_port_to_expose: 8888
 
 # Its cache directory, which the image declares a volume.
 Artificial_Intelligence_SearXNG_cache_Docker_volume_name: "SearXNG_cache"
