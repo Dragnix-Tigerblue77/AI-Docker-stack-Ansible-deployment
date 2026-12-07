@@ -3532,9 +3532,9 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
-      # Stopgap until AxForge samples this model's answers without thinking, which it serves unless a request asks for
-      # thinking, as Qwen advises: sampled loosely, they drew an end token of a few percent in the middle of a word.
-      # These are the card's values for that mode (huggingface.co/Qwen/Qwen3.8-27B, read 2026-12-07); a client's
+      # Stopgap until AxForge samples this model as Qwen advises for answers without thinking, the ones it gives unless
+      # a request asks for thinking: sampled more loosely, they drew an end token of a few percent in the middle of a
+      # word. These are the card's values for that mode (huggingface.co/Qwen/Qwen3.8-27B, read 2026-12-07); a client's
       # own value replaces each of them.
       temperature: 0.7
       top_p: 0.8
@@ -3556,6 +3556,13 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
+      # The stopgap of "qwen3-8-27b-axforge", for the same reason: AxForge's list of models says this one "thinks when
+      # you ask" (axforge.ai/models/, read 2026-12-07), and these are its card's values for answering without thinking
+      # (huggingface.co/Qwen/Qwen3.8-Flash-Next, read 2026-12-07).
+      temperature: 0.7
+      top_p: 0.8
+      top_k: 20
+      presence_penalty: 1.5
 
   # Z AI's GLM-5.3-Flash, with 500,000 tokens of context. Its twin through NVIDIA is routed, and this one has a quota of its own: index 27.8 in 87.3 s (Artificial Analysis, read 2026-11-21), and the model card
   # says "reasoning_effort" defaults to "max", which AxForge's own page on the model was not read to change.
