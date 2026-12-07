@@ -1163,17 +1163,17 @@ models:
     epoch: unknown
   qwen3-8-27b-axforge:
     lmarena: "Qwen3.8-27B"
-    slug: qwen3-8-27b
-    level: unknown
-    level_source: "unknown: the model card of Qwen3.8 27B on axforge.ai, read 2026-11-24, says the model thinks by default and reasoning_effort takes medium or low, and nothing read says what AxForge sets; the record kept is the one of the highest level Artificial Analysis publishes"
+    slug: qwen3-8-27b-non-reasoning
+    level: non-reasoning
+    level_source: "AxForge's docs (dev.axforge.ai/llms-full.txt, section Thinking, read 2026-12-07) give Qwen3.8 27B as the model that thinks on request, when a request sends chat_template_kwargs enable_thinking, which the template does not; its model page on axforge.ai only quotes the model card, which says Qwen's own default is to think"
     eci: "Qwen 3.8 27B"
-    note: "Artificial Analysis publishes this model at four levels (non-reasoning 10, low 15.7, medium 17.5, xhigh 20.1 on 2026-11-21), and the level AxForge calls it at is not stated"
+    note: "Artificial Analysis publishes this model at four levels (non-reasoning 10, low 15.7, medium 17.5, xhigh 20.1 on 2026-11-21); the gateway does not turn its thinking on, by the maintainer's choice of 2026-12-07: about 135 s an answer at xhigh, on a free account that runs one call at a time"
     tools: {support: "yes", source: "api.axforge.ai/v1/public/models, read 2026-11-24: \"tools\": true for this model, declared by the provider and not tried here"}
     epoch: unknown
   qwen3-8-flash-next-axforge:
     slug: qwen3-8-flash-next
     level: unknown
-    level_source: "unknown: nothing read on axforge.ai states a reasoning level for Qwen3.8 Flash Next (read 2026-11-24)"
+    level_source: "unknown: AxForge's list of models (axforge.ai/models/, read 2026-12-07) says it thinks when asked, which the template does not, but Artificial Analysis publishes one record and does not state its level, so which level that figure measures is unknown"
     note: "Artificial Analysis publishes one record and does not state its level; the capabilities index and the code benchmarks of Epoch AI hold no Qwen3.8 Flash Next on 2026-11-24"
     tools: {support: "yes", source: "api.axforge.ai/v1/public/models, read 2026-11-24: \"tools\": true for this model, declared by the provider and not tried here"}
     epoch: unknown

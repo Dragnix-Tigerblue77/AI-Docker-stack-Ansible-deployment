@@ -51,10 +51,10 @@
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else false,
+  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else false,
   'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
-  'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else false,
+  'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
   'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
@@ -2212,6 +2212,96 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "zai"
 
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-4-7-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-4.7
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-5-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-5
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-5-1-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-5.1
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-5-2-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-5.2
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-5-3-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-5.3
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-5-3-flash-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-5.3-flash
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-5-3-flashx-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-5.3-flashx
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-5-3-flashx-legal-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-5.3-flashx-legal
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-07).
+  # - model_name: glm-5-4-zai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: zai/glm-5.4
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "zai"
+
   # drift-ignore: zai/glm-5-turbo -- set aside by tigerblue77 on 2026-12-05
 
   # Not routed to: proposed by the drift run on 2026-12-06, paid: Z AI prices it on its pricing page (docs.z.ai/guides/overview/pricing.md, 2026-12-06).
@@ -3420,17 +3510,18 @@ model_list:
   # of 2026-11-21) call the allowance "a launch offer" that "may change with notice on the pricing page". Beyond it
   # the balance is prepaid, and a call is answered 402 ("insufficient_quota") once allowance and balance are used up,
   # so the spend stays at zero while no credit is bought: give the account none, since a top-up would be spent.
-  # A free account runs one call at a time, after paying customers' calls (its console, 2026-11-29), though the
-  # errors and limits page says 8 per account and "no hidden quotas" ("dev.axforge.ai/docs/errors-limits/"). The privacy
-  # policy says prompts and completions are processed in memory in Stockholm, never written to disk and never used to
-  # train a model. The terms say a key is personal and not to be shared, published or resold, which a gateway of
-  # one's own is not read to do.
+  # A free account runs one call at a time, shares 8 seats on each chat model with every other free account, so a call
+  # can get a 429 while they are busy, and its chat calls wait behind paying ones ("dev.axforge.ai/docs/errors-limits/",
+  # read 2026-12-07); a key makes 120 calls a minute of each kind at most. The privacy policy says prompts and
+  # completions are processed in memory in Stockholm, never written to disk and never used to train a model. The terms
+  # say a key is personal and not to be shared, published or resold, which a gateway of one's own is not read to do.
   # ============================================================================
   # Alibaba's Qwen3.8 27B, a dense model that reads images, with 262,144 tokens of context and 65,536 of output. It
-  # thinks by default on the model's own card, and what AxForge sets was not read, so the level is unknown. Artificial
-  # Analysis measures it at several levels (read 2026-11-21): 10 non-reasoning in 5.1 s, 15.7 low, 17.5 medium, 20.1
-  # xhigh in 135.4 s, so on that record it is worth more than its Groq twin, which is called at the non-reasoning level. It is in
-  # "Auto-Flash", "Auto-Code" and "Auto-Code-Agent".
+  # thinks by default on the model's own card, but AxForge serves it without thinking unless a request asks for it
+  # (its docs, section Thinking, read 2026-12-07), and the gateway does not ask: thinking would take about 135 s an answer
+  # at xhigh on a free account that runs one call at a time. Artificial Analysis measures it at several levels (read
+  # 2026-11-21): 10 non-reasoning in 5.1 s, 15.7 low, 17.5 medium, 20.1 xhigh in 135.4 s, so it is placed on the
+  # non-reasoning record, as its Groq twin is. It is in "Auto-Flash", "Auto-Code" and "Auto-Code-Agent".
   - model_name: qwen3-8-27b-axforge
     model_info:
       access_groups: ["LLM", "Private-Data", "Code-Agent"]
@@ -3442,6 +3533,14 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
+      # Stopgap until AxForge samples this model as Qwen advises for answers without thinking, the ones it gives unless
+      # a request asks for thinking: sampled more loosely, they drew an end token of a few percent in the middle of a
+      # word. These are the card's values for that mode (huggingface.co/Qwen/Qwen3.8-27B, read 2026-12-07); a client's
+      # own value replaces each of them.
+      temperature: 0.7
+      top_p: 0.8
+      top_k: 20
+      presence_penalty: 1.5
 
   # Alibaba's Qwen3.8 Flash Next, with 500,000 tokens of context. Artificial Analysis gives it an index of 28.6
   # in 89.6 s (read 2026-11-21), level not stated; neither the capabilities index nor a code benchmark of Epoch AI
@@ -3458,6 +3557,13 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
+      # The stopgap of "qwen3-8-27b-axforge", for the same reason: AxForge's list of models says this one "thinks when
+      # you ask" (axforge.ai/models/, read 2026-12-07), and these are its card's values for answering without thinking
+      # (huggingface.co/Qwen/Qwen3.8-Flash-Next, read 2026-12-07).
+      temperature: 0.7
+      top_p: 0.8
+      top_k: 20
+      presence_penalty: 1.5
 
   # Z AI's GLM-5.3-Flash, with 500,000 tokens of context. Its twin through NVIDIA is routed, and this one has a quota of its own: index 27.8 in 87.3 s (Artificial Analysis, read 2026-11-21), and the model card
   # says "reasoning_effort" defaults to "max", which AxForge's own page on the model was not read to change.
@@ -5279,6 +5385,154 @@ model_list:
     litellm_params:
       model: vercel_ai_gateway/thinkingmachines/inkling-2-mini
       litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: qwen4-35b-a3b-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1000000
+      max_output_tokens: 262144
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/alibaba/qwen4-35b-a3b
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: ergo-1-0-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: vercel_ai_gateway/amazon/ergo-1.0
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: bison-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/baseten/bison-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: elephant-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/baseten/elephant-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: groundhog-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/baseten/groundhog-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: joey-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/baseten/joey-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: mammoth-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/baseten/mammoth-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
+  # - model_name: rerank-v3-5-vercel
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/cohere/rerank-v3.5
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
+  # - model_name: rerank-v4-fast-vercel
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/cohere/rerank-v4-fast
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
+  # - model_name: rerank-v4-pro-vercel
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/cohere/rerank-v4-pro
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
+  # - model_name: rerank-v5-fast-vercel
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/cohere/rerank-v5-fast
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
+  # - model_name: rerank-v5-pro-vercel
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/cohere/rerank-v5-pro
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: laya-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/convaiinnovations/laya
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
+  # - model_name: eleven-realtime-v1-max-vercel
+  #   model_info:
+  #     mode: realtime
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-realtime-v1-max
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
+  # - model_name: eleven-realtime-v1-mini-vercel
+  #   model_info:
+  #     mode: realtime
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-realtime-v1-mini
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
+  # - model_name: gemini-3-8-live-vercel
+  #   model_info:
+  #     mode: realtime
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/google/gemini-3.8-live
+  #     litellm_credential_name: "vercel-ai-gateway"
 
   # The embedding models of the free tier, reached by name alone and in no cascade, since the vectors of two models
   # are not comparable (LiteLLM's provider calls Vercel's embeddings endpoint, read in its source). The vectors of a
@@ -8026,13 +8280,8 @@ router_settings:
 {% if has.Gemini %}
         - gemini-3-flash-preview
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
-{% endif %}
         - qwen3-8-27b-ovh
 {% if has.Vercel_AI_Gateway %}
-        - glm-4-5v-vercel
-        - glm-4-7-flash-vercel
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
         - gpt-5-1-thinking-fast-vercel
@@ -8047,10 +8296,14 @@ router_settings:
 {% endif %}
 {% endif %}
         - nemotron-super-vl-kilo
+{% if has.Vercel_AI_Gateway %}
+        - glm-4-7-flash-vercel
+{% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - inkling-vercel
+        - glm-4-5v-vercel
         - o3-pro-vercel
         - qwen3-5-plus-vercel
         - o3-vercel
@@ -8060,6 +8313,9 @@ router_settings:
         - deepseek-v3-2-thinking-vercel
         - gpt-5-mini-vercel
         - gpt-5-mini-fast-vercel
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
@@ -8163,12 +8419,14 @@ router_settings:
     - Auto-Flash-Lite:
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
-        - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
         - lfm-3-1-7b-free
 {% endif %}
         - lfm-3-1-7b-kilo
+{% if has.Gemini %}
+        - gemini-3-1-flash-lite
+{% endif %}
 {% if has.OpenRouter %}
         - nemotron-lightning-free
 {% endif %}
@@ -8185,6 +8443,12 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-nano-vercel
+{% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
 {% endif %}
@@ -8193,15 +8457,9 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-nano-vercel
-        - llama-4-maverick-vercel
         - qwen3-next-80b-a3b-instruct-vercel
+        - llama-4-maverick-vercel
         - nova-micro-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
         - qwen3-coder-next-vercel
         - nova-lite-vercel
 {% endif %}
@@ -8232,9 +8490,9 @@ router_settings:
         - command-a-vercel
         - gpt-5-1-codex-vercel
         - gpt-5-1-codex-mini-vercel
-        - deepseek-r1-vercel
-        - minimax-m2-7-vercel
         - step-3-7-flash-vercel
+        - minimax-m2-7-vercel
+        - deepseek-r1-vercel
         - minimax-m2-5-vercel
         - glm-4-5-air-vercel
         - hy3-vercel
@@ -8316,6 +8574,10 @@ router_settings:
 {% endif %}
         - beam-contributor-kilo
         - tinsel-alpha-kilo
+{% if has.Vercel_AI_Gateway %}
+        - qwen4-35b-a3b-vercel
+        - ergo-1-0-vercel
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -8346,9 +8608,6 @@ router_settings:
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
-{% endif %}
         - qwen3-8-27b-ovh
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
@@ -8366,6 +8625,9 @@ router_settings:
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
@@ -8412,9 +8674,6 @@ router_settings:
         - minimax-m3-1-flash-nvidia
         - mistral-large-4-nvidia
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
-{% endif %}
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
         - glm-4-7-flash-cloudflare
@@ -8430,6 +8689,9 @@ router_settings:
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
@@ -8503,6 +8765,14 @@ router_settings:
         - pplx-decider-flash-v1-3-free
         - pplx-decider-v1-3-free
         - span-01-lite-free
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - bison-1-vercel
+        - elephant-1-vercel
+        - groundhog-1-vercel
+        - joey-1-vercel
+        - mammoth-1-vercel
+        - laya-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}

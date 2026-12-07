@@ -147,9 +147,10 @@ et `check_compose_template.py` tient chacun à ses membres.
 | `litellm` | `4000` | celui de la variable | `Artificial_Intelligence_LiteLLM_port_to_expose` |
 | `omniroute` | `20128` | celui de la variable | `Artificial_Intelligence_OmniRoute_port_to_expose` |
 | `librechat` | `3080` | celui de la variable, en `mode: host` si `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai | `Artificial_Intelligence_LibreChat_port_to_expose`, `Artificial_Intelligence_LibreChat_publish_in_host_mode` |
-| `open_webui` | `8080` | celui de la variable, **seulement sans réseau publié** ; avec un, le proxy inverse de l'appelant le joint par ce réseau | `Artificial_Intelligence_Open_WebUI_port_to_expose` |
+| `open_webui` | `8080` | celui de la variable, **sans réseau publié** ; avec un, le proxy inverse de l'appelant le joint par ce réseau, et le port n'est publié aussi que si l'appelant le demande | `Artificial_Intelligence_Open_WebUI_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
+| `searxng` | `8080` | celui de la variable, **seulement** si l'appelant le demande à côté du proxy inverse et lui donne un nom | `Artificial_Intelligence_SearXNG_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
 
-Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, sous le nom de leur service, et `searxng` ne passe que par le proxy inverse de l'appelant, quand il lui donne un nom.
+Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, sous le nom de leur service, et `searxng`, sans le port ci-dessus, ne passe que par le proxy inverse de l'appelant, quand il lui donne un nom.
 
 ## Les volumes et les configurations
 

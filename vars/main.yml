@@ -9,6 +9,12 @@
 Artificial_Intelligence_generated_secrets_base_directory: "{{ Artificial_Intelligence_generated_secrets_directory | expanduser }}"
 Artificial_Intelligence_generated_secrets_host_directory: "{{ Artificial_Intelligence_generated_secrets_base_directory }}/{{ inventory_hostname }}"
 
+# NOT a setting: what opens the alias of every LiteLLM virtual key the role makes, the host that
+# "Artificial_Intelligence_LiteLLM_key_alias_host" names, else the node's name in the inventory.
+Artificial_Intelligence_LiteLLM_key_alias_prefix: >-
+  {{ (Artificial_Intelligence_LiteLLM_key_alias_host if Artificial_Intelligence_LiteLLM_key_alias_host is string
+  else inventory_hostname) ~ ' - ' }}
+
 # The secrets the stack needs for itself, which "tasks/generate_secrets.yml" generates when the caller gives none.
 # One entry per variable: the variable, its length, its alphabet and, where a service reads a shape, a prefix.
 # A provider key is never here: only its owner can obtain one.

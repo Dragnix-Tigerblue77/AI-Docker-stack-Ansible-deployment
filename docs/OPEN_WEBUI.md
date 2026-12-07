@@ -33,8 +33,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 | Service | Image | Interrupteur | Réseaux | Publié |
 | --- | --- | --- | --- | --- |
-| `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
-| `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné |
+| `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié, et aussi sur le port de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
+| `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné, et alors aussi sur le port `8888` de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande (`Artificial_Intelligence_SearXNG_port_to_expose`) |
 | `searxng_valkey` | `valkey/valkey` | le même que SearXNG | `SearXNG_Valkey` | jamais |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | `Artificial_Intelligence_Docling_enabled` | `Document_extraction` | jamais |
 | `open_webui_folder_sync` | `ghcr.io/open-webui/oikb` | `Artificial_Intelligence_Open_WebUI_folder_sync_folders` non vide, Open WebUI activé | `Knowledge_sync` | jamais |
@@ -135,8 +135,8 @@ aucun proxy. Open WebUI écoute sur le port `8080` du conteneur, SearXNG aussi.
 
 ## La clé d'Open WebUI et ce qu'elle peut appeler
 
-Le rôle enregistre lui-même la clé dans LiteLLM, sous l'alias `open_webui`, comme celle de l'agent Claude Code, et la
-remet à sa liste à chaque passage (`tasks/gateway_virtual_key.yml`, partagé par les deux).
+Le rôle enregistre lui-même la clé dans LiteLLM, sous l'alias `<hôte> - Open WebUI`, comme celle de l'agent Claude Code, et la
+remet à sa liste et à son alias à chaque passage (`tasks/gateway_virtual_key.yml`, partagé par les deux).
 
 | Ce que la clé porte | Pourquoi |
 | --- | --- |
@@ -377,7 +377,7 @@ Ajouter un dossier, c'est ajouter un élément à la liste et redéployer : le s
 ### La seconde connexion, `Private-Data`
 
 Allumée, elle ajoute à Open WebUI une connexion à la même passerelle, sous une clé que le rôle génère et enregistre sous
-l'alias `open_webui_private_data`, et qui tient le groupe `Private-Data` et les routeurs de
+l'alias `<hôte> - Open WebUI Private-Data`, et qui tient le groupe `Private-Data` et les routeurs de
 `Artificial_Intelligence_Open_WebUI_private_data_routers`. Elle n'affiche qu'un modèle par routeur, `<routeur>-private` :
 `Auto-Pro-private` est la cascade d'`Auto-Pro` réduite à ses membres `Private-Data`, puisque LiteLLM vérifie la clé avant
 chaque repli. Ce nom est un alias que seule cette clé connaît : une autre clé qui l'appelle est refusée, au lieu de
@@ -419,10 +419,10 @@ docker exec "$OPEN_WEBUI" curl -s http://docling:5001/ready; echo
 ```
 
 Puis, dans le navigateur : envoyer un PDF dans une conversation et lui poser une question ; activer la recherche web
-dans une autre. Dans les journaux de `litellm`, les appels portent la clé `open_webui` et le modèle d'embedding ; dans
+dans une autre. Dans les journaux de `litellm`, les appels portent la clé `<hôte> - Open WebUI` et le modèle d'embedding ; dans
 ceux de `docling`, `POST /v1/convert/file/async` puis `Finished converting document`. Puis une image demandée dans une
 conversation (appel à `Auto-Image` dans `litellm`), une dictée (`gemini-3-5-transcribe`) et une réponse lue à voix haute
-(`Auto-TTS`), qui répondent chacune sous la clé `open_webui`.
+(`Auto-TTS`), qui répondent chacune sous la clé `<hôte> - Open WebUI`.
 
 ## Importer une instance existante
 
