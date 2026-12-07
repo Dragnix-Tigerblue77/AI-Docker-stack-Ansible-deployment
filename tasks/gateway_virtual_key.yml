@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 ---
 # tasks file for registering one virtual key in LiteLLM under the VALUE the caller vaulted, included once for each
-# service that holds one: the Claude Code agent and Open WebUI. The key is "Artificial_Intelligence_gateway_key",
+# service that holds one: the Claude Code agent, Open WebUI and LibreChat's speech. The key is "Artificial_Intelligence_gateway_key",
 # its alias "Artificial_Intelligence_gateway_key_alias" and its allow-list "Artificial_Intelligence_gateway_key_models".
 #
 # Idempotent by LOOKING FIRST rather than by trusting "/key/generate" on a repeat: "/key/info" answers 404 for a key
 # it has never seen and 200 for one it has, and it takes the key's SHA-256 (what LiteLLM stores) so that the secret
 # stays out of the URL. A key LiteLLM reports as "deleted" is registered again. A key that exists with another list
-# is brought to this one through "/key/update", which takes the same SHA-256, and a run that finds it level changes
-# nothing. Rotating a key means deleting the old one from "/ui" first -- its alias is unique, so "/key/generate"
+# or another alias is brought to these through "/key/update", which takes the same SHA-256, and a run that finds it
+# level changes nothing. Rotating a key means deleting the old one from "/ui" first -- its alias is unique, so "/key/generate"
 # would refuse the new one while the old stays -- and then deploying.
 #
 # The master key authenticates the calls and is never what a service holds. "no_log" everywhere the key or the
@@ -25,7 +25,7 @@
   no_log: true
   changed_when: false
 
-- name: "Bring the models of the LiteLLM virtual key {{ Artificial_Intelligence_gateway_key_alias }} to its list"
+- name: "Bring the models and the alias of the LiteLLM virtual key {{ Artificial_Intelligence_gateway_key_alias }} to its own"
   ansible.builtin.uri:
     url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/key/update"
     method: POST
@@ -34,6 +34,7 @@
     body_format: json
     body:
       key: "{{ Artificial_Intelligence_gateway_key | hash('sha256') }}"
+      key_alias: "{{ Artificial_Intelligence_gateway_key_alias }}"
       models: "{{ Artificial_Intelligence_gateway_key_models }}"
     status_code: [200]
   no_log: true
@@ -44,6 +45,7 @@
     - >-
       (Artificial_Intelligence_gateway_key_lookup.json.info.models | default([]) | sort)
       != (Artificial_Intelligence_gateway_key_models | sort)
+      or Artificial_Intelligence_gateway_key_lookup.json['info'].key_alias | default('') != Artificial_Intelligence_gateway_key_alias
 
 - name: "Register the LiteLLM virtual key {{ Artificial_Intelligence_gateway_key_alias }} where it is missing"
   ansible.builtin.uri:

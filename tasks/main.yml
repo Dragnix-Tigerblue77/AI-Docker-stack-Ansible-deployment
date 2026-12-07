@@ -1034,7 +1034,7 @@
     body_format: json
     body:
       user_id: "{{ item.item.username }}"
-      key_alias: "{{ item.item.username }}-personal"
+      key_alias: "{{ Artificial_Intelligence_LiteLLM_key_alias_prefix }}{{ item.item.username }}"
     status_code: [200]
   register: Artificial_Intelligence_LiteLLM_internal_user_key
   no_log: true
@@ -1184,7 +1184,7 @@
   ansible.builtin.include_tasks: gateway_virtual_key.yml
   vars:
     Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_Claude_code_virtual_key }}"
-    Artificial_Intelligence_gateway_key_alias: "claude_code"
+    Artificial_Intelligence_gateway_key_alias: "{{ Artificial_Intelligence_LiteLLM_key_alias_prefix }}Claude Code"
     Artificial_Intelligence_gateway_key_models: >-
       {{ ([Artificial_Intelligence_Claude_code_model] + Artificial_Intelligence_Claude_code_additional_models
       + [Artificial_Intelligence_Claude_code_auto_mode_model, 'Code-Agent']) | unique | list }}
@@ -1200,7 +1200,7 @@
   ansible.builtin.include_tasks: gateway_virtual_key.yml
   vars:
     Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_Open_WebUI_virtual_key }}"
-    Artificial_Intelligence_gateway_key_alias: "open_webui"
+    Artificial_Intelligence_gateway_key_alias: "{{ Artificial_Intelligence_LiteLLM_key_alias_prefix }}Open WebUI"
     Artificial_Intelligence_gateway_key_models: >-
       {{ (Artificial_Intelligence_Open_WebUI_gateway_key_models + [Artificial_Intelligence_Open_WebUI_embedding_model]
       + ([Artificial_Intelligence_Open_WebUI_reranking_model] if Artificial_Intelligence_Open_WebUI_reranking_model is string else [])
@@ -1219,7 +1219,7 @@
   ansible.builtin.include_tasks: gateway_virtual_key.yml
   vars:
     Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_LibreChat_voice_key }}"
-    Artificial_Intelligence_gateway_key_alias: "librechat_voice"
+    Artificial_Intelligence_gateway_key_alias: "{{ Artificial_Intelligence_LiteLLM_key_alias_prefix }}LibreChat voice"
     Artificial_Intelligence_gateway_key_models: "{{ Artificial_Intelligence_LibreChat_voice_key_models | unique | list }}"
   when:
     - Artificial_Intelligence_LibreChat_enabled
@@ -1355,6 +1355,9 @@
     # Not in a dry run, which neither created the accounts nor started LibreChat.
     - name: "Give each LibreChat account that asks for one its own gateway key"
       ansible.builtin.include_tasks: librechat_gateway_key.yml
+      vars:
+        Artificial_Intelligence_LibreChat_account_key_alias: >-
+          {{ Artificial_Intelligence_LiteLLM_key_alias_prefix }}LibreChat - {{ Artificial_Intelligence_LibreChat_account.username }}
       loop: "{{ Artificial_Intelligence_LibreChat_users | selectattr('gateway_key', 'defined') | selectattr('gateway_key', 'equalto', true) | list }}"
       loop_control:
         loop_var: Artificial_Intelligence_LibreChat_account

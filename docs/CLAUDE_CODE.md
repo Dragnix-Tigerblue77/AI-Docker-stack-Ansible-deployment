@@ -59,7 +59,7 @@ interpolé dans le fichier compose comme les autres (même `$` doublé, même ch
 prêt (l'attente décrite dans [la section sur le déploiement](VARIABLES.md#utiliser-son-propre-déployeur), trois minutes au plus), le rôle demande à `GET /key/info` si cette clé existe -- par
 son SHA-256, ce que LiteLLM stocke, pour que le secret n'apparaisse pas dans l'URL -- puis, si elle est
 inconnue (404) ou signalée supprimée, la crée par `POST /key/generate` avec cette valeur dans `key`, le
-`key_alias` `claude_code` et pour liste blanche l'alias du modèle
+`key_alias` `<hôte> - Claude Code` (voir `Artificial_Intelligence_LiteLLM_key_alias_host`) et pour liste blanche l'alias du modèle
 (`Artificial_Intelligence_Claude_code_model`), les routeurs de
 `Artificial_Intelligence_Claude_code_additional_models`, celui du mode automatique
 (`Artificial_Intelligence_Claude_code_auto_mode_model`) et le groupe `Code-Agent`. Les appels s'authentifient
@@ -76,8 +76,8 @@ aucune autre entrée. Le groupe `LLM`, que tiennent les clés LibreChat, serait 
 modèles qui ne prennent pas d'outils. Un routeur que l'agent demande par son nom (`/model Auto-Flash`) garde sa
 tête, appelée par le nom du routeur, puis ne bascule que sur des modèles du groupe.
 
-**Le rôle remet la liste de la clé à niveau à chaque passage.** Si la clé existe déjà avec une autre liste, il la
-remplace par `POST /key/update`, qui prend le même SHA-256 ; un passage qui la trouve à niveau ne change rien. Un
+**Le rôle remet la liste et l'alias de la clé à niveau à chaque passage.** Si la clé existe déjà avec une autre liste
+ou un autre alias, il les remplace par `POST /key/update`, qui prend le même SHA-256 ; un passage qui la trouve à niveau ne change rien. Un
 changement de `Artificial_Intelligence_Claude_code_additional_models` atteint donc l'agent au passage suivant,
 sans rien supprimer à la main. **Faire tourner la clé**, en revanche, demande toujours de supprimer
 l'ancienne depuis `/ui` : son alias est unique, `POST /key/generate` refuserait la nouvelle tant que
