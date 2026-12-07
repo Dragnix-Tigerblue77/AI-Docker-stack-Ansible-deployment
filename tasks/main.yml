@@ -477,6 +477,12 @@
         Artificial_Intelligence_Open_WebUI_FQDN is sameas false
         or (Artificial_Intelligence_Open_WebUI_FQDN is string and Artificial_Intelligence_Open_WebUI_FQDN | length > 0)
       - Artificial_Intelligence_Open_WebUI_reverse_proxy_labels is mapping
+      - Artificial_Intelligence_Open_WebUI_additional_origins is sequence
+      - Artificial_Intelligence_Open_WebUI_additional_origins is not string
+      - Artificial_Intelligence_Open_WebUI_additional_origins is not mapping
+      - Artificial_Intelligence_Open_WebUI_additional_origins | reject('string') | list | length == 0
+      - Artificial_Intelligence_Open_WebUI_additional_origins | select('search', '^https?://[^/;]+$') | list | length == Artificial_Intelligence_Open_WebUI_additional_origins | length
+      - Artificial_Intelligence_host_ports_beside_reverse_proxy is boolean
     quiet: true
     fail_msg: >-
       Open WebUI is switched on, and "Artificial_Intelligence_Open_WebUI_secret_key",
@@ -484,7 +490,10 @@
       must be non-empty strings when given (the role generates the ones that are not), the last one starting with
       "sk-", holding at least 16 characters and no ";" (Open WebUI splits its keys on it);
       "Artificial_Intelligence_Open_WebUI_FQDN" is false or the non-empty name the caller's reverse proxy serves it
-      on; and its labels are a mapping, empty for a reverse proxy that reads none.
+      on; its labels are a mapping, empty for a reverse proxy that reads none;
+      "Artificial_Intelligence_Open_WebUI_additional_origins" is a list of origins written "scheme://host:port", with no
+      path and no ";" (Open WebUI's separator); and "Artificial_Intelligence_host_ports_beside_reverse_proxy" is a
+      boolean.
   when: Artificial_Intelligence_Open_WebUI_enabled
 
 - name: "Check the models Open WebUI calls"
@@ -612,12 +621,14 @@
         or (Artificial_Intelligence_SearXNG_FQDN is string and Artificial_Intelligence_SearXNG_FQDN | length > 0
         and Artificial_Intelligence_published_Docker_network_name is string)
       - Artificial_Intelligence_SearXNG_reverse_proxy_labels is mapping
+      - Artificial_Intelligence_host_ports_beside_reverse_proxy is boolean
     quiet: true
     fail_msg: >-
       SearXNG is switched on, and "Artificial_Intelligence_SearXNG_secret_key" must be a non-empty string when given
       (the role generates it when it is not).
       "Artificial_Intelligence_SearXNG_FQDN" is false, or the non-empty name the caller's reverse proxy publishes it
-      on, which also needs the published network; its labels are a mapping, empty for a reverse proxy that reads none.
+      on, which also needs the published network; its labels are a mapping, empty for a reverse proxy that reads none;
+      and "Artificial_Intelligence_host_ports_beside_reverse_proxy" is a boolean.
   when: Artificial_Intelligence_SearXNG_enabled
 
 # Secrets that must differ from each other, compared HERE and not in the tasks that check each one is

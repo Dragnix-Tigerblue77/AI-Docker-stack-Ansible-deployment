@@ -821,9 +821,10 @@ services:
     environment:
       TZ: "{{ Artificial_Intelligence_server_time_zone }}"
 {% if Artificial_Intelligence_Open_WebUI_FQDN is string %}
-      # The address its links and redirections are built on, and the one origin its API answers a browser from.
+      # The address its links and redirections are built on, and the origins its API and its websocket answer a browser
+      # from: that address, and those the caller adds, such as its port of the host. ";" is Open WebUI's separator.
       WEBUI_URL: {{ ('https://' ~ Artificial_Intelligence_Open_WebUI_FQDN) | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      CORS_ALLOW_ORIGIN: {{ ('https://' ~ Artificial_Intelligence_Open_WebUI_FQDN) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      CORS_ALLOW_ORIGIN: {{ (['https://' ~ Artificial_Intelligence_Open_WebUI_FQDN] + Artificial_Intelligence_Open_WebUI_additional_origins) | join(';') | replace('$', '$$') | to_json(ensure_ascii=False) }}
 {% endif %}
       WEBUI_SECRET_KEY: {{ Artificial_Intelligence_Open_WebUI_secret_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
       # Its own role and database in the stack's PostgreSQL, created by the init script of "postgres". The user
@@ -918,9 +919,10 @@ services:
       # Uploaded files, under the path the database records for each, and what the image keeps there.
       - "{{ Artificial_Intelligence_Open_WebUI_data_Docker_volume_name }}:/app/backend/data:rw"
 
-{% if Artificial_Intelligence_published_Docker_network_name is not string %}
-    # Published on the host only for a caller with no reverse proxy, the quickstart's case, as LibreChat is: one with
-    # a published network reaches it through that network below, and publishes no port.
+{% if Artificial_Intelligence_published_Docker_network_name is not string or Artificial_Intelligence_host_ports_beside_reverse_proxy %}
+    # Published on the host for a caller with no reverse proxy, the quickstart's case, as LibreChat is, and for one that
+    # asks for a way in that does not depend on its reverse proxy: any other reaches it through the published network
+    # below, and publishes no port.
     ports:
       - "{{ Artificial_Intelligence_Open_WebUI_port_to_expose }}:8080"
 {% endif %}
@@ -1020,8 +1022,15 @@ services:
       # The image declares it a volume: named, so that a recreation does not leave an anonymous one behind.
       - "{{ Artificial_Intelligence_SearXNG_cache_Docker_volume_name }}:/var/cache/searxng:rw"
 
+{% if Artificial_Intelligence_SearXNG_FQDN is string and Artificial_Intelligence_host_ports_beside_reverse_proxy %}
+    # Beside the caller's reverse proxy, for a person to search while it is down. A request from a private address
+    # passes the limiter, as one through the reverse proxy does.
+    ports:
+      - "{{ Artificial_Intelligence_SearXNG_port_to_expose }}:8080"
+{% else %}
     # No "ports:": Open WebUI and LibreChat reach it under its service name, and a person through the caller's
     # reverse proxy when "Artificial_Intelligence_SearXNG_FQDN" is given.
+{% endif %}
 
     healthcheck:
       # "/healthz" answers before the limiter looks at anything. The image ships "wget" and no "curl".
