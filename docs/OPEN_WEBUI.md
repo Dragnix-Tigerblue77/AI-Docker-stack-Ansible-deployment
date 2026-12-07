@@ -258,7 +258,14 @@ LiteLLM, et `PUBLIC` n'a aucun droit sur sa base.
 | Cas | Ce qui crée le rôle et la base |
 | --- | --- |
 | Volume vide | Le second script d'initialisation que la commande de `postgres` écrit, `20_Open_WebUI_database.sql`. |
-| Volume qui existait avant | La tâche « Create Open WebUI's role and database where they are missing », qui exécute le même fichier par `docker exec`, en superutilisateur, sur la socket du conteneur. Le fichier vérifie avant de créer : sur un volume qui a déjà les deux, il ne change rien. Comme les comptes LibreChat, la tâche ne trouve le conteneur que sur le nœud qui la joue. |
+| Volume qui existait avant | La tâche « Create Open WebUI's role and database where they are missing », **avant** le déploiement : celui-ci attend que chaque service tourne, et Open WebUI ne démarre pas sans sa base. Elle exécute le même script, `templates/Open_WebUI_database.sql.j2`, par `docker exec`, en superutilisateur, sur la socket du PostgreSQL qui tourne déjà, et lui passe elle-même ses trois valeurs, puisque ce conteneur peut venir d'un déploiement où Open WebUI était éteint, sans le script ni ses variables. Le script vérifie avant de créer : sur un volume qui a déjà les deux, il ne change rien. Comme les comptes LibreChat, la tâche ne trouve le conteneur que sur le nœud qui la joue, par les labels que le fichier Compose donne toujours à `postgres`. |
+
+> [!WARNING]
+> Deux cas ne sont pas couverts, faute de conteneur à trouver avant le déploiement : un PostgreSQL arrêté, et un
+> PostgreSQL lancé par une version du rôle qui ne lui donnait ses labels qu'avec Open WebUI allumé, quand ce même
+> déploiement allume Open WebUI. Open WebUI redémarre alors jusqu'à ce que sa base existe, et un déployeur qui attend
+> les services n'aboutit pas. Déployer une fois avec PostgreSQL démarré et Open WebUI éteint donne à `postgres` ses
+> labels ; le déploiement suivant, Open WebUI allumé, crée la base.
 
 Deux réglages d'Open WebUI sont fixés par le rôle :
 

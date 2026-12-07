@@ -61,13 +61,12 @@ services:
     # on the Debian image: the Alpine variant sorts text with another C library, so it would be one more
     # thing to keep unchanged on a volume for no gain.
     image: postgres:18
-{% if Artificial_Intelligence_Open_WebUI_enabled %}
     # The handle "tasks/main.yml" finds this container by to create Open WebUI's database on a volume that
-    # already exists: see the note on the "librechat" service for why a label of this file's own.
+    # already exists: see the note on the "librechat" service for why a label of this file's own. Rendered with
+    # Open WebUI off too, since the container it looks for is the one running BEFORE Open WebUI is switched on.
     labels:
       artificial_intelligence.stack: "{{ Artificial_Intelligence_Docker_stack_name }}"
       artificial_intelligence.service: "postgres"
-{% endif %}
 
     # LiteLLM is NOT this cluster's superuser (#159). The image makes "POSTGRES_USER" the bootstrap
     # superuser, and that role can never lose the attribute ("The bootstrap superuser must have the
@@ -106,8 +105,8 @@ services:
     # setting costs a probe every five minutes on an idle connection.
     #
     # Open WebUI's database and role are created the same way, by a second script, and only while Open WebUI is
-    # deployed. That script checks before it creates, so "tasks/main.yml" runs the very same file again, with
-    # "docker exec", on a volume initialised without it: the image would never run it there.
+    # deployed. The script is "Open_WebUI_database.sql.j2", which "tasks/main.yml" also runs, before the deployment,
+    # on a volume initialised without it: the image would never run it there. It checks before it creates.
     command:
       - "sh"
       - "-c"
@@ -120,13 +119,9 @@ services:
         ALTER DATABASE :"database" OWNER TO :"role";
         EOF
 {% if Artificial_Intelligence_Open_WebUI_enabled %}
+{% set Open_WebUI_database_SQL %}{% include 'Open_WebUI_database.sql.j2' %}{% endset %}
         cat > /docker-entrypoint-initdb.d/20_Open_WebUI_database.sql <<'EOF'
-        \getenv role POSTGRES_OPEN_WEBUI_USER
-        \getenv password POSTGRES_OPEN_WEBUI_PASSWORD
-        \getenv database POSTGRES_OPEN_WEBUI_DB
-        SELECT format('CREATE ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L', :'role', :'password') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \gexec
-        SELECT format('CREATE DATABASE %I OWNER %I', :'database', :'role') WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') \gexec
-        REVOKE ALL ON DATABASE :"database" FROM PUBLIC;
+        {{ Open_WebUI_database_SQL | trim | indent(8) }}
         EOF
 {% endif %}
         exec docker-entrypoint.sh postgres -c tcp_keepalives_idle=300

@@ -865,6 +865,51 @@
   register: Artificial_Intelligence_SearXNG_config_deployment
   when: Artificial_Intelligence_SearXNG_enabled
 
+# Open WebUI's role and database on a PostgreSQL volume initialised before Open WebUI was switched on, where the
+# image never runs its init scripts. BEFORE the deployment, which waits for every service, and Open WebUI does not
+# start without its database: created after, it would never be reached. The running container may come from a
+# compose file with Open WebUI off, without the init script or its variables, so both come from here: the script the
+# compose file writes, and its three values. It checks before it creates, so on a volume that has both it changes
+# nothing. Found by the label the compose file gives the container, and SINGLE-NODE ONLY, as the LibreChat accounts
+# below. With no container found -- a first deployment, whose empty volume runs the init script, or a PostgreSQL this
+# node does not run -- nothing is created here, and on an existing volume Open WebUI restarts until its database exists.
+- name: "Find the running postgres container"
+  community.docker.docker_host_info:
+    containers: true
+    containers_filters:
+      label:
+        - "artificial_intelligence.stack={{ Artificial_Intelligence_Docker_stack_name }}"
+        - "artificial_intelligence.service=postgres"
+  register: Artificial_Intelligence_PostgreSQL_container_lookup
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
+# "no_log": the password is in the command's environment, so the task's own result would print it.
+- name: "Create Open WebUI's role and database where they are missing"
+  community.docker.docker_container_exec:
+    container: "{{ Artificial_Intelligence_PostgreSQL_container_lookup.containers[0].Id }}"
+    argv:
+      - psql
+      - --no-psqlrc
+      - --set=ON_ERROR_STOP=1
+      - "--username={{ Artificial_Intelligence_PostgreSQL_superuser }}"
+      - --dbname=postgres
+    stdin: "{{ lookup('ansible.builtin.template', 'Open_WebUI_database.sql.j2') }}"
+    env:
+      POSTGRES_OPEN_WEBUI_USER: "{{ Artificial_Intelligence_Open_WebUI_PostgreSQL_user }}"
+      POSTGRES_OPEN_WEBUI_PASSWORD: "{{ Artificial_Intelligence_Open_WebUI_PostgreSQL_password }}"
+      POSTGRES_OPEN_WEBUI_DB: "{{ Artificial_Intelligence_Open_WebUI_PostgreSQL_database }}"
+  register: Artificial_Intelligence_Open_WebUI_database_creation
+  # A container just started may still be starting its server.
+  until: Artificial_Intelligence_Open_WebUI_database_creation.rc == 0
+  retries: 24
+  delay: 5
+  changed_when: "'CREATE' in Artificial_Intelligence_Open_WebUI_database_creation.stdout"
+  no_log: true
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - not ansible_check_mode
+    - Artificial_Intelligence_PostgreSQL_container_lookup.containers | default([]) | length > 0
+
 # The caller's deployment role when it names one, and this very role's own Compose deployer when it does not:
 # the same call, the same parameters and the same wait either way, so that what the role does after it cannot
 # tell which one ran. "role_path" and not the role's name, since a caller that vendors this repository may
@@ -907,42 +952,6 @@
     # every image first.
     Docker_stack_deployment_detached: false
     Docker_stack_deployment_timeout_in_seconds: "{{ Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds }}"
-
-# Open WebUI's role and database on a PostgreSQL volume initialised before Open WebUI was switched on, where the
-# image never runs its init scripts: the very file "postgres" writes at every start, run again as the superuser over
-# the container's own socket. It checks before it creates, so on a volume that has both it changes nothing. Found by
-# the label the compose file gives the container, and SINGLE-NODE ONLY, as the LibreChat accounts below: a container
-# this node does not run is not found, the creation is skipped, and Open WebUI restarts until its database exists.
-- name: "Find the running postgres container"
-  community.docker.docker_host_info:
-    containers: true
-    containers_filters:
-      label:
-        - "artificial_intelligence.stack={{ Artificial_Intelligence_Docker_stack_name }}"
-        - "artificial_intelligence.service=postgres"
-  register: Artificial_Intelligence_PostgreSQL_container_lookup
-  when: Artificial_Intelligence_Open_WebUI_enabled
-
-- name: "Create Open WebUI's role and database where they are missing"
-  community.docker.docker_container_exec:
-    container: "{{ Artificial_Intelligence_PostgreSQL_container_lookup.containers[0].Id }}"
-    argv:
-      - psql
-      - --no-psqlrc
-      - --set=ON_ERROR_STOP=1
-      - "--username={{ Artificial_Intelligence_PostgreSQL_superuser }}"
-      - --dbname=postgres
-      - --file=/docker-entrypoint-initdb.d/20_Open_WebUI_database.sql
-  register: Artificial_Intelligence_Open_WebUI_database_creation
-  # A container just recreated may still be starting its server.
-  until: Artificial_Intelligence_Open_WebUI_database_creation.rc == 0
-  retries: 24
-  delay: 5
-  changed_when: "'CREATE' in Artificial_Intelligence_Open_WebUI_database_creation.stdout"
-  when:
-    - Artificial_Intelligence_Open_WebUI_enabled
-    - not ansible_check_mode
-    - Artificial_Intelligence_PostgreSQL_container_lookup.containers | default([]) | length > 0
 
 # The one wait for the gateway, before the tasks that call its admin API: the creation of the
 # internal users and the administrators, and the registration of the virtual keys. "/health/readiness" tests the

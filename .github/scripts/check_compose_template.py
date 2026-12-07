@@ -899,8 +899,21 @@ def check_features_off(document, state, names, failures):
     leaked += [variable for variable in mapping(mapping(services, "librechat"), "environment") if "SEARXNG" in variable]
     for variable in leaked:
         failures.append(f"[{state}] {variable} is in an environment although the service it is for is switched off")
-    if "labels" in mapping(services, "postgres"):
-        failures.append(f"[{state}] 'postgres' carries labels, which only Open WebUI's database creation reads")
+
+
+# The labels "tasks/main.yml" finds the running "postgres" container by, before a deployment, to create Open WebUI's
+# database on a volume that already exists. That container is the one deployed before Open WebUI was switched on, so
+# they are rendered in every state, and the creation would find nothing without them.
+POSTGRES_LABELS = ("artificial_intelligence.stack", "artificial_intelligence.service")
+
+
+def check_postgres_labels(document, state, stack_name, failures):
+    """Hold "postgres" to carrying, as container labels, the stack and service names the role looks it up by."""
+    labels = mapping(mapping(document, "services"), "postgres").get("labels")
+    expected = {POSTGRES_LABELS[0]: stack_name, POSTGRES_LABELS[1]: "postgres"}
+    if not isinstance(labels, dict) or any(labels.get(name) != value for name, value in expected.items()):
+        failures.append(f"[{state}] 'postgres' does not carry the container labels {expected!r}: the role would not find "
+                        "the running PostgreSQL to create Open WebUI's database before a deployment")
 
 
 def check_librechat_off(on, off, state, names, failures):
@@ -2499,6 +2512,23 @@ REACH_CASES = [
 ]
 _FEATURE_NAMES = {"Web_search", "SearXNG_Valkey", "Document_extraction", "SearXNG_settings", "SearXNG_limiter",
                   "Open_WebUI_data", "SearXNG_cache"}
+# (name, document, expected substring or None), judged against the stack name "Stack".
+POSTGRES_LABELS_CASES = [
+    ("both labels", {"services": {"postgres": {"labels": {"artificial_intelligence.stack": "Stack",
+                                                          "artificial_intelligence.service": "postgres"}}}}, None),
+    ("no labels", {"services": {"postgres": {}}}, "'postgres' does not carry the container labels"),
+    ("labels under deploy, on the service and not its containers",
+     {"services": {"postgres": {"deploy": {"labels": {"artificial_intelligence.stack": "Stack",
+                                                      "artificial_intelligence.service": "postgres"}}}}},
+     "'postgres' does not carry the container labels"),
+    ("another stack's name", {"services": {"postgres": {"labels": {"artificial_intelligence.stack": "Other",
+                                                                   "artificial_intelligence.service": "postgres"}}}},
+     "'postgres' does not carry the container labels"),
+    ("labels as a list, which the lookup reads but this check does not",
+     {"services": {"postgres": {"labels": ["artificial_intelligence.stack=Stack", "artificial_intelligence.service=postgres"]}}},
+     "'postgres' does not carry the container labels"),
+]
+
 FEATURES_OFF_CASES = [
     ("nothing of theirs", {"services": {"postgres": {"environment": {"POSTGRES_DB": "litellm"}}, "librechat": {}},
                            "networks": {"internal": None}, "volumes": {"PostgreSQL_data": None}}, None),
@@ -2510,7 +2540,6 @@ FEATURES_OFF_CASES = [
      {"services": {"postgres": {"environment": {"POSTGRES_OPEN_WEBUI_DB": "x"}}}}, "POSTGRES_OPEN_WEBUI_DB is in an environment"),
     ("SearXNG's address left in LibreChat",
      {"services": {"librechat": {"environment": {"SEARXNG_INSTANCE_URL": "x"}}}}, "SEARXNG_INSTANCE_URL is in an environment"),
-    ("labels left on PostgreSQL", {"services": {"postgres": {"labels": {"a": "b"}}}}, "'postgres' carries labels"),
 ]
 
 _LIBRECHAT_ON = {
@@ -6083,6 +6112,11 @@ def selftest():
         check_features_off(document, "selftest", _FEATURE_NAMES, failures)
         problems.extend(_verdict(name, failures, expected))
 
+    for name, document, expected in POSTGRES_LABELS_CASES:
+        failures = []
+        check_postgres_labels(document, "selftest", "Stack", failures)
+        problems.extend(_verdict(name, failures, expected))
+
     for name, on, off, expected in LIBRECHAT_OFF_CASES:
         failures = []
         check_librechat_off(on, off, "selftest", _LIBRECHAT_NAMES, failures)
@@ -6222,7 +6256,7 @@ def selftest():
         f"case(s), {len(LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES)} LibreChat gateway key models default "
         f"case(s), {len(OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES)} Open WebUI gateway key models default "
         f"case(s), {len(NETWORK_MEMBER_CASES)} network member case(s), {len(REACH_CASES)} reachability case(s), "
-        f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(LIBRECHAT_OFF_CASES)} LibreChat switched-off case(s), "
+        f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(POSTGRES_LABELS_CASES)} PostgreSQL label case(s), {len(LIBRECHAT_OFF_CASES)} LibreChat switched-off case(s), "
         f"{len(OPEN_WEBUI_ENVIRONMENT_CASES)} Open WebUI environment "
         f"case(s), {len(LIBRECHAT_SPEECH_CASES)} LibreChat speech case(s), "
         f"{len(LIBRECHAT_VOICE_KEY_MODELS_DEFAULT_CASES)} LibreChat voice key models default case(s), {len(OPEN_WEBUI_WIRING_CASES)} Open WebUI wiring case(s), {len(OPEN_WEBUI_PUBLICATION_CASES)} Open WebUI publication "
@@ -6302,6 +6336,7 @@ def main():
             failures.append(f"[{state}] the rendered file is not valid YAML: {error}")
             continue
         check_conventions(documents[state], state, failures)
+        check_postgres_labels(documents[state], state, context["Artificial_Intelligence_Docker_stack_name"], failures)
 
     if FEATURES_STATE in documents and "mounted configuration checksums set" in documents:
         check_mounted_configs(documents[FEATURES_STATE], documents["mounted configuration checksums set"], failures)

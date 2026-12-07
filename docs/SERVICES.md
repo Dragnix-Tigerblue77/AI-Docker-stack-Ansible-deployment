@@ -86,7 +86,7 @@ flowchart LR
 
 ### `postgres`
 
-Le magasin de la passerelle. Image fixée au majeur avec lequel son volume a été initialisé (`postgres:18`), parce qu'un changement de majeur impose une sauvegarde et une restauration. LiteLLM n'en est pas le superutilisateur : il se connecte avec un rôle à lui, créé par un script d'initialisation que la commande du service écrit avant de lancer l'entrée de l'image. Quand Open WebUI est déployé, un second script lui crée son rôle et sa base, et le rôle exécute ce même fichier sur un volume qui existait avant (voir [« La base d'Open WebUI »](OPEN_WEBUI.md#la-base-dopen-webui)). Aucun port publié ; le volume nommé est monté sur `/var/lib/postgresql`.
+Le magasin de la passerelle. Image fixée au majeur avec lequel son volume a été initialisé (`postgres:18`), parce qu'un changement de majeur impose une sauvegarde et une restauration. LiteLLM n'en est pas le superutilisateur : il se connecte avec un rôle à lui, créé par un script d'initialisation que la commande du service écrit avant de lancer l'entrée de l'image. Quand Open WebUI est déployé, un second script lui crée son rôle et sa base, et le rôle exécute ce même script, avant le déploiement, sur un volume qui existait avant (voir [« La base d'Open WebUI »](OPEN_WEBUI.md#la-base-dopen-webui)). Aucun port publié ; le volume nommé est monté sur `/var/lib/postgresql`.
 
 ### `redis`
 
