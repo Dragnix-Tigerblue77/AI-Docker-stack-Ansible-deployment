@@ -2300,3 +2300,39 @@ models:
     level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     lmarena: "Inkling 2 Mini"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  deepseek-v4-1-flash-axforge:
+    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
+    eci: "DeepSeek V4.1 Flash"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  gemma-4-26b-a4b-axforge:
+    lmarena: "Gemma 4 26B A4B"
+    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
+    eci: "Gemma 4 26B A4B"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  gemma-4-31b-it-kilo:
+    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
+    eci: "Gemma 4 31B IT"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  inkling-2-mini-axforge:
+    lmarena: "Inkling 2 Mini"
+    eci: "Inkling 2 Mini"
+    slug: "inkling-2-mini"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  inkling-2-small-nvidia:
+    lmarena: "Inkling 2 Small"
+    slug: "inkling-2-small"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  nemotron-3-5-lightning-axforge:
+    slug: "nemotron-3-5-lightning"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  phi-4-axforge:
+    lmarena: "Phi-4"
+    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
+    eci: "Phi-4"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
