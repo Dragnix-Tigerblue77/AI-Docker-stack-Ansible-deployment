@@ -1490,6 +1490,17 @@ model_list:
       model: openrouter/recursive/flint-v1.1:free
       litellm_credential_name: "openrouter"
 
+  # Proposed by the drift run on 2026-12-08: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: muse-ember-1-1-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: true
+    litellm_params:
+      model: openrouter/meta/muse-ember-1.1:free
+      litellm_credential_name: "openrouter"
+
   # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: lingdt-decision-fast-1-0-free
     model_info:
@@ -2527,6 +2538,21 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/google/gemma-4-31b-it:free
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-08: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: muse-ember-1-1-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: true
+    litellm_params:
+      model: openai/meta/muse-ember-1.1:free
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -3623,6 +3649,17 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
+
+  # Not routed to: proposed by the drift run on 2026-12-08, LiteLLM cannot call it: litellm.ocr refuses the openai prefix (read 2026-12-08).
+  # - model_name: ovisocr3-axforge
+  #   model_info:
+  #     mode: ocr
+  #     access_groups: ["OCR", "Private-Data"]
+  #   litellm_params:
+  #     model: openai/ovisocr3
+  #     max_retries: 0
+  #     api_base: "https://api.axforge.ai/v1"
+  #     litellm_credential_name: "axforge"
 
   # An embedding model, in no cascade and behind no alias, reached by its own name alone, for the reason given at
   # "gemini-embedding-2" above, and a reranker, a member of "Auto-Rerank" and still reached by its own name. Both are on AxForge's public catalogue ("api.axforge.ai/v1/public/models",
@@ -5684,6 +5721,15 @@ model_list:
       access_groups: ["Decisions", "Public-Data-Only"]
     litellm_params:
       model: vercel_ai_gateway/scaledown/scaledown-classify-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: subq-snap-1-2-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/subquadratic/subq-snap-1.2
       litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
@@ -8759,6 +8805,10 @@ router_settings:
         - flint-v1-1-vercel
         - beam-contributor-vercel
 {% endif %}
+{% if has.OpenRouter %}
+        - muse-ember-1-1-free
+{% endif %}
+        - muse-ember-1-1-kilo
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -8968,6 +9018,7 @@ router_settings:
         - pplx-decider-v1-2-vercel
         - pplx-decider-v1-3-vercel
         - scaledown-classify-1-vercel
+        - subq-snap-1-2-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
