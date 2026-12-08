@@ -8517,6 +8517,8 @@ router_settings:
 {% endif %}
         - qwen3-8-27b-ovh
 {% if has.Vercel_AI_Gateway %}
+        - glm-4-7-flash-vercel
+        - glm-4-5v-vercel
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
         - gpt-5-1-thinking-fast-vercel
@@ -8531,14 +8533,10 @@ router_settings:
 {% endif %}
 {% endif %}
         - nemotron-super-vl-kilo
-{% if has.Vercel_AI_Gateway %}
-        - glm-4-7-flash-vercel
-{% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - inkling-vercel
-        - glm-4-5v-vercel
         - o3-pro-vercel
         - qwen3-5-plus-vercel
         - o3-vercel
@@ -8675,13 +8673,21 @@ router_settings:
         - nemotron-lightning-vercel
 {% endif %}
         - nemotron-lightning-kilo
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
-        - gpt-4-1-nano-vercel
+{% endif %}
+{% if has.AxForge %}
+        - inkling-2-mini-axforge
 {% endif %}
 {% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
+        - inkling-2-small-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - qwen3-next-80b-a3b-instruct-vercel
+        - gpt-4-1-nano-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
@@ -8694,9 +8700,12 @@ router_settings:
         - llama-4-maverick-vercel
         - nova-micro-vercel
         - qwen3-coder-next-vercel
+        - nova-lite-vercel
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - nova-lite-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -8710,13 +8719,13 @@ router_settings:
         - gpt-4-1-mini-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - nova-pro-vercel
         - mistral-large-3-vercel
         - command-a-vercel
@@ -8794,14 +8803,9 @@ router_settings:
 {% endif %}
         - particle-1-kilo
         - flint-v1-1-kilo
-{% if has.NVIDIA %}
-        - inkling-2-small-nvidia
-{% endif %}
 {% if has.AxForge %}
         - deepseek-v4-1-flash-axforge
         - gemma-4-26b-a4b-axforge
-        - inkling-2-mini-axforge
-        - nemotron-3-5-lightning-axforge
         - phi-4-axforge
         - qwen4-35b-a3b-axforge
 {% endif %}
