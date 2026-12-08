@@ -1722,9 +1722,11 @@ jobs:
             // thumbs down), right under the header of a row of "models" that the base has, once, and not in a row whose "no_record" says
             // why no record can describe the entry (a router that picks a model per request, a route); the three lines of a record
             // ("slug", "level" and the "level_source" that says where the level comes from) that take the place of a dated "no_record" line,
-            // which only said that no record described the entry; a new row, at the end of "models", of exactly four lines (its header, a
-            // "no_record" that says it was linked, one such link, the tools "unknown") or five (its header, the three lines of a record, the
-            // tools) for an entry the head's template has and "models" had no row for; and a line of "speech" at the end of its section,
+            // which only said that no record described the entry; a new row, at the end of "models", for an entry the head's template has and
+            // "models" had no row for, as the writer leaves it: its header, then the links found after the first one, each right under the
+            // header and so the last found first, then the first one's own lines (a "no_record" that says it was linked and that link, or
+            // the three lines of a record, which a record found later puts in the place of that "no_record", over the link), then the tools
+            // "unknown", one line of each kind and each counted as a link; and a line of "speech" at the end of its section,
             // of an entry of the template, an id and a kind. A name or an id is plain words:
             // no brace, no hash, no backslash, no quote, a bounded length. At most "cap" lines, at least one. Returns { problem }
             // or { added }. The same block stands in the gate, which asks it of a pull request, and in LiteLLM_model_drift.yml, which
@@ -1777,6 +1779,28 @@ jobs:
                 const level = LINK_LEVEL.exec(after[from + 1] ?? '');
                 return slug && level && after[from + 2] === linkSource(level[1]) ? 3 : 0;
               };
+              // The new row the writer leaves from "from" in the head, or null: { length, links, twice }, "twice" naming a kind written twice.
+              const newRowAt = (from) => {
+                let cursor = from + 1;
+                const keys = [];
+                while (keyOf(after[cursor] ?? '') !== null) {
+                  keys.push(keyOf(after[cursor]));
+                  cursor += 1;
+                }
+                if (LINK_NO_RECORD.test(after[cursor] ?? '') && keyOf(after[cursor + 1] ?? '') !== null) {
+                  keys.push(keyOf(after[cursor + 1]));
+                  cursor += 2;
+                } else if (recordAt(cursor) === 3) {
+                  keys.push('slug');
+                  cursor += 3;
+                  if (keyOf(after[cursor] ?? '') !== null) {
+                    keys.push(keyOf(after[cursor]));
+                    cursor += 1;
+                  }
+                } else return null;
+                if (after[cursor] !== LINK_TOOLS) return null;
+                return { length: cursor + 1 - from, links: keys.length, twice: keys.find((key, place) => keys.indexOf(key) !== place) ?? null };
+              };
               // The key a line of link is, once, or null: a rejection names its candidate, squashed, as the writer squashes it.
               const keyOf = (text) => {
                 const link = LINK_KEY.exec(text);
@@ -1824,12 +1848,12 @@ jobs:
                   continue;
                 }
                 const header = LINK_ROW.exec(line);
-                if (header && section === 'models' && restBlank(at) && names.has(header[1]) && !rowsOf.has(header[1]) &&
-                    ((LINK_NO_RECORD.test(after[index + 1] ?? '') && keyOf(after[index + 2] ?? '') !== null && after[index + 3] === LINK_TOOLS) ||
-                     (recordAt(index + 1) === 3 && after[index + 4] === LINK_TOOLS))) {
+                const fresh = header && section === 'models' && restBlank(at) && names.has(header[1]) && !rowsOf.has(header[1]) && newRowAt(index);
+                if (fresh) {
                   if (after.slice(0, index).some((each) => each === line)) return fail(`the row of ${header[1]} is written twice`);
-                  added += 1;
-                  index += recordAt(index + 1) === 3 ? 5 : 4;
+                  if (fresh.twice !== null) return fail(`the row of ${header[1]} has a ${fresh.twice} already`);
+                  added += fresh.links;
+                  index += fresh.length;
                   continue;
                 }
                 return fail(`line ${index + 1} is neither a line of the base nor a link the writer gives: ${line.slice(0, 120)}`);

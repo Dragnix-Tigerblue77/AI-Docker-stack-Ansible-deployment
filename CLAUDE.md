@@ -1135,10 +1135,10 @@ the role.
    delete settings. The links the daily relinking writes ride in the sheet-correction pull request and merge under a "links
    guard" of the same frame (read in the two whole files of the router contracts: every line of `main` stays, in its order, and
    each line added is one the writer gives, where it gives it: a link under a row of `models:` that does not say why no record
-   describes it, a record's three lines in place of a dated `no_record` line, a thumbs down's `not_<kind>_<name>` line, a four- or
-   five-line row for an entry of the template, a line of `speech:`; at most `SHEETS_MAX_LINKS`). A pull request that carries
-   only such links, the template unchanged, merges the same way: the gate reads the template on both sides as one text and
-   asks both generated files rewritten. Like a figure, a link decides which record describes an entry, so one merged
+   describes it, a record's three lines in place of a dated `no_record` line, a thumbs down's `not_<kind>_<name>` line, a new
+   row for an entry of the template, with every link found for it, a line of `speech:`; at most `SHEETS_MAX_LINKS`). A pull
+   request that carries only such links, the template unchanged, merges the same way: the gate reads the template on both sides
+   as one text and asks both generated files rewritten. Like a figure, a link decides which record describes an entry, so one merged
    unread may reorder a cascade, heads included, and never adds, removes or changes an entry: the maintainer accepted
    that on 2026-12-02 too, with the risk of the figures. The
    sheet-correction pull request is merged under the same frame, with other
