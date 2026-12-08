@@ -1558,12 +1558,12 @@ model_list:
   # rate-limited upstream"), so it often costs a refusal before the next member answers; it answers on the days the
   # pool has room, and a refusal is the cascade's cue to move on.
 
-  # Three embedding models, added 2026-11-24, in no cascade and behind no alias, for the reason given at
+  # The embedding models below, added 2026-11-24, in no cascade and behind no alias, for the reason given at
   # "gemini-embedding-2" above. The catalogue "openrouter.ai/api/v1/embeddings/models", read that day, lists
-  # all three with a price of 0 in and out and "/api/v1/embeddings" as their endpoint. LiteLLM's "openrouter/" provider has
+  # each with a price of 0 in and out and "/api/v1/embeddings" as its endpoint. LiteLLM's "openrouter/" provider has
   # an embedding route of its own (its source, read that day, strips the "openrouter/" prefix and posts to
   # that path), which takes "dimensions" and "encoding_format". Context, from the catalogue and the pages:
-  # 4,096 tokens per input for the 3 Embed 1B, 32,768 for each 3.5 (text and page images, which this entry
+  # 32,768 tokens per input for each 3.5 (text and page images, which this entry
   # does not exercise). No page read states a vector size: create a collection from the length of a first
   # answer, not from a number written here. They count in the limit of the section above, which every ":free"
   # model shares. Each page warns that the free endpoint logs requests and that NVIDIA collects and uses
@@ -2341,8 +2341,7 @@ model_list:
   #
   # Second sources, each a twin, of the OpenRouter entries above for the same ids: that they
   # are the same weights behind both gateways rests on the ids alone. Tried by hand on 2026-11-22 with a tool
-  # request each: every entry below answered with a well formed tool call, "ernie-5-5-flash-kilo" four times
-  # out of five, the other being a 429 "Provider returned error".
+  # request each: every entry below answered with a well formed tool call.
   # ============================================================================
   - model_name: nemotron-ultra-kilo
     model_info:
