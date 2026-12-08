@@ -1284,6 +1284,25 @@ def links_scenarios():
     case("a new row that holds a record, with its level and where it comes from", written(dict(record, entry=fresh)), None)
     case("a person's thumbs down under a row", written({"entry": row, "key": "not_lmarena", "value": "Some Model (High)"}), None)
     case("a thumbs down under a new row", written({"entry": fresh, "key": "not_slug", "value": "some-model-high"}), None)
+    first = {"entry": fresh, "key": "eci", "value": "Other"}
+    also = {"entry": fresh, "key": "lmarena", "value": "Other"}
+    fresh_record = dict(record, entry=fresh)
+    case("a new row linked by two sources the same day", written(first, also), None)
+    case("a new row whose record was found after a link", written(first, fresh_record), None)
+    case("a new row of a record with two links over it", written(fresh_record, first, also), None)
+    case("a new row of every kind of link, a record found last", written(first, also, {"entry": fresh, "key": "not_lmarena", "value": "Some Model"},
+                                                                       fresh_record), None)
+    two = written(first, also)
+    tools = "    tools: %s" % drift.RELINK_TOOLS
+    case("a new row with a kind written twice over its first link", last(two, '    lmarena: "Other"\n', '    lmarena: "Other"\n    lmarena: "Again"\n'),
+         "has a lmarena already")
+    case("a new row with the kind of its first link written again over it", last(two, '    lmarena: "Other"\n', '    eci: "Again"\n'),
+         "has a eci already")
+    case("a new row whose no_record is followed by no link", last(written(first), '    eci: "Other"\n', '    anything: "Other"\n'),
+         "neither a line of the base")
+    case("a new row whose link stands under its tools line", last(last(two, '    lmarena: "Other"\n', ""), tools, tools + '\n    lmarena: "Other"'),
+         "neither a line of the base")
+    case("a new row of two links over the cap", two, "more than 1 links", cap=1)
     case("nothing written", base, "writes no link")
     group = "\n".join(drift.link_lines(record))
     case("a record whose level is none of the levels", written(record).replace(group, group.replace("level: high", "level: lofty"), 1),
@@ -1380,12 +1399,15 @@ LINKS_GUARD_MUTATIONS = [
     ("ask that a rejection name its candidate as its key does", ".replace(/[^a-z0-9]/g, '').slice(0, 80) === not[2] ?", ".replace(/[^a-z0-9]/g, '').slice(0, 80) !== '' ?"),
     ("ask that a record replace only the line that said none described the entry", "LINK_LINKABLE.test(before[at]) && recordAt(index) === 3", "recordAt(index) === 3"),
     ("ask that a record come with its level and where it comes from", "return slug && level && after[from + 2] === linkSource(level[1]) ? 3 : 0;", "return slug ? 3 : 0;"),
-    ("ask that the new row of a record end with the tools line", "(recordAt(index + 1) === 3 && after[index + 4] === LINK_TOOLS)", "(recordAt(index + 1) === 3)"),
     ("ask that a new row stand at the end of the models", "restBlank(at) && names.has(header[1])", "names.has(header[1])"),
     ("ask that a new row be of an entry of the template", "restBlank(at) && names.has(header[1])", "restBlank(at)"),
     ("ask that a new row be an entry that has none", "!rowsOf.has(header[1]) &&", ""),
-    ("ask that a new row be the writer's four lines", "keyOf(after[index + 2] ?? '') !== null && after[index + 3] === LINK_TOOLS", "keyOf(after[index + 2] ?? '') !== null"),
-    ("ask that the no_record of a new row say it was linked", "LINK_NO_RECORD.test(after[index + 1] ?? '')", "true"),
+    ("ask that a new row end with the writer's tools line", "if (after[cursor] !== LINK_TOOLS) return null;", ""),
+    ("ask that the no_record of a new row say it was linked", "if (LINK_NO_RECORD.test(after[cursor] ?? '') &&", "if (true &&"),
+    ("ask that the no_record of a new row be followed by its link", "LINK_NO_RECORD.test(after[cursor] ?? '') && keyOf(after[cursor + 1] ?? '') !== null",
+     "LINK_NO_RECORD.test(after[cursor] ?? '')"),
+    ("refuse a kind written twice in a new row", "if (fresh.twice !== null) return fail(`the row of ${header[1]} has a ${fresh.twice} already`);", ""),
+    ("count every link of a new row", "added += fresh.links;", "added += 1;"),
     ("ask that a speech link stand in the speech section", "if (speech && section === 'speech' && names.has(speech[1])", "if (speech && names.has(speech[1])"),
     ("ask that a speech link be of an entry of the template", "section === 'speech' && names.has(speech[1])", "section === 'speech'"),
     ("refuse a speech link twice", "if (speechOf.has(speech[1])) return fail(`the speech link of ${speech[1]} is written twice`);", ""),
