@@ -9645,7 +9645,7 @@ COVERAGE_BLOCK = """\
 
   - model_name: cent-one
     litellm_params:
-      model: openai/hy9-flash:free
+      model: openai/hy9-flash
       api_base: "https://api.cent-ai.dev/v1"
       litellm_credential_name: "cent-ai"
 
@@ -9682,7 +9682,7 @@ def coverage_answers(**changes):
                                                 requesty_model("vendor/req-other-paid", (1e-06, 2e-06))]},
         "zai": {"object": "list", "data": [{"id": "glm-9-flash", "object": "model", "owned_by": "z-ai"},
                                            {"id": "glm-9-set"}]},
-        "centai": {"object": "list", "data": [{"id": "hy9-flash:free"}, {"id": "hy9-set"}]},
+        "centai": {"object": "list", "data": [{"id": "hy9-flash"}, {"id": "hy9-set"}]},
         "vercel": {"object": "list", "data": [vercel_model("vendor/vc-one"),
                                               vercel_model("vendor/vc-free-listed", price="0", free=False),
                                               vercel_model("vendor/vc-painter", "image", free=False)]},
@@ -9795,7 +9795,7 @@ def run_coverage_cases():
                                                                        requesty_model("vendor/req-paid", (1, 1))]},
              "openai/vendor/req-one"),
             ("zai", "glm-9-flash", {"object": "list", "data": [{"id": "glm-9-set"}]}, "zai/glm-9-flash"),
-            ("centai", "hy9-flash:free", {"object": "list", "data": [{"id": "hy9-set"}]}, "openai/hy9-flash:free"),
+            ("centai", "hy9-flash", {"object": "list", "data": [{"id": "hy9-set"}]}, "openai/hy9-flash"),
             ("vercel", "vendor/vc-one", {"object": "list", "data": [vercel_model("vendor/vc-painter", "image", free=False)]},
              "vercel_ai_gateway/vendor/vc-one")):
         incomplete = name in drift.INCOMPLETE_CATALOGUES
@@ -9944,7 +9944,7 @@ def run_coverage_cases():
     answers["ovhcloud"]["data"] += [{"id": "Ovh-New.2", "pricing": {"prompt": "0", "completion": "0"}}]
     answers["nvidia"]["data"] += [{"id": "vendor/nv-new.1"}]
     answers["zai"]["data"] += [{"id": "glm-9-new"}]
-    answers["centai"]["data"] += [{"id": "hy9-new:free"}]
+    answers["centai"]["data"] += [{"id": "hy9-new"}]
     result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
     part = proposals["to_verify"]
     judged("new models of OVHcloud, NVIDIA, Z AI and Cent AI are proposed to verify only, each modelled on its provider's "
@@ -9952,7 +9952,7 @@ def run_coverage_cases():
            "reads back",
            first_wrong(
                (proposals["ready"]["items"] == [], "one was ready"),
-               (sorted(item["id"] for item in part["items"]) == ["Ovh-New.2", "glm-9-new", "hy9-new:free", "vendor/nv-new.1"],
+               (sorted(item["id"] for item in part["items"]) == ["Ovh-New.2", "glm-9-new", "hy9-new", "vendor/nv-new.1"],
                 "items %r" % part["items"]),
                ('  - model_name: ovh-new-2-ovh\n    model_info:\n      access_groups: ["LLM", "Private-Data"]\n    litellm_params:\n'
                 '      model: openai/Ovh-New.2\n      max_retries: 0\n      api_base: "http://ovhcloud_relay:8080/v1"\n'
@@ -9963,7 +9963,7 @@ def run_coverage_cases():
                 '      model: nvidia_nim/vendor/nv-new.1\n      max_retries: 0\n      allowed_openai_params: ["max_retries"]\n      litellm_credential_name: "nvidia-nim"\n' in part["text"],
                 "the NVIDIA entry"),
                ('      model: zai/glm-9-new\n      max_retries: 0\n      allowed_openai_params: ["max_retries"]\n      litellm_credential_name: "zai"\n' in part["text"], "the Z AI entry"),
-               ('      model: openai/hy9-new:free\n      max_retries: 0\n      api_base: "https://api.cent-ai.dev/v1"\n'
+               ('      model: openai/hy9-new\n      max_retries: 0\n      api_base: "https://api.cent-ai.dev/v1"\n'
                 '      litellm_credential_name: "cent-ai"\n' in part["text"], "the Cent AI entry"),
                ("  - model_name: hy9-new-cent-ai\n" in part["text"], "the Cent AI name"),
                (addition_problem(COVERAGE_TEMPLATE, part["text"], part["items"]) is None, "it does not read back"),
@@ -12519,6 +12519,49 @@ def run_ovhcloud_page_cases():
     return failures
 
 
+def run_cent_ai_event_cases():
+    """Cent AI's model of the day: its catalogue lists it under the drawn model's id with ":free" appended, which
+    changes every day, so the run reads it as no model at all; and the commented-out entry of the real template is what
+    every new model of Cent AI is modelled on, and recorded as paid from."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    read = drift.read_centai([{"object": "list", "data": [{"id": "hy9-flash"}, {"id": "hy9-flash:free"},
+                                                          {"id": "cent-painter-image"}]}])
+    judged("Cent AI's list is read whole but for the model of the day",
+           first_wrong((read["members"] == {"hy9-flash", "cent-painter-image"}, "members %r" % sorted(read["members"])),
+                       ("hy9-flash:free" not in read["usages"], "usages %r" % read["usages"])))
+
+    answers = coverage_answers()
+    answers["centai"]["data"] += [{"id": "hy9-new"}, {"id": "hy9-event:free"}]
+    result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
+    found = [finding["id"] for report in result["providers"] if report["name"] == "centai"
+             for finding in report["findings"]]
+    judged("the model of the day is neither found nor proposed, and a model of Cent AI's catalogue still is",
+           first_wrong((found == ["hy9-new"], "found %r" % found),
+                       (not any(item["id"].endswith(":free") for kind in ("ready", "to_verify")
+                                for item in proposals[kind]["items"]), "the model of the day was proposed")))
+
+    lines = CONFIG.read_text(encoding="utf-8").split("\n")
+    anchor = drift.addition_anchor(drift.addition_entries(lines), "centai")
+    row = drift.free_api_tier_table()["CENT_AI_API_KEY"]
+    judged("the template holds a commented-out entry of Cent AI, from which its new models are recorded as paid",
+           first_wrong((anchor is not None and anchor["commented"], "anchor %r" % anchor),
+                       (anchor is None or drift.paid_reason("centai", anchor) == "%s (%s)" % (row[1], row[2]),
+                        "its new models would not be recorded as paid")))
+    return failures
+
+
 def run_nvidia_route_cases():
     """What NVIDIA's list says of a model's routes: a model that lists them and not the chat one is of the usage they say,
     never a chat model proposed for a chat cascade, and one that lists none, or the chat one among them, is what its id
@@ -12765,6 +12808,7 @@ GROUPS_OF_THE_PARTS = (
         run_anthropic_cases,
         run_specialised_usage_cases,
         run_nvidia_route_cases,
+        run_cent_ai_event_cases,
     ),
     (
         run_head_cases,

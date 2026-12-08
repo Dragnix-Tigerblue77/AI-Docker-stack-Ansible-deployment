@@ -3458,22 +3458,35 @@ model_list:
 
 {% if has.Cent_AI %}
   # ============================================================================
-  # Cent AI ("openai/" through its OpenAI-compatible endpoint), no entry
+  # Cent AI ("openai/" through its OpenAI-compatible endpoint), commented-out entries only
   #
   # Not routed to: Cent AI has no free tier any more. Its home page and "cent-ai.dev/pricing" (read 2026-12-02) bill
   # every model from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is
-  # over, and the ":free" id of Hy4 Flash is gone from its catalogue. The one free model left is the "event" model
-  # of the day ("cent-ai.dev/event", read 2026-12-02), drawn anew every day with a pool shared by every user, which
-  # a day's traffic can exhaust within hours: its id changes every day, so it cannot be routed.
+  # over. The one free model left is the "event" model of the day ("cent-ai.dev/event", read 2026-12-02), drawn anew
+  # every day with a pool shared by every user, which a day's traffic can exhaust within hours: its id, the drawn
+  # model's with ":free" appended, changes every day, so it cannot be routed, and the drift run does not read it.
   #
-  # The key stays given with no entry, so that the drift run keeps reading Cent AI's catalogue and proposes a model
-  # the day one is free again. LiteLLM has no provider of that name: an entry is "openai/<id>" with an "api_base",
-  # and LiteLLM cuts the prefix once, so the id reaches Cent AI as written.
+  # The key stays given, so that the drift run keeps reading Cent AI's catalogue. The entry below is commented out
+  # and is there to be followed: the drift run models a new entry on an entry of the same provider, and records each
+  # new model of a provider whose entries are all commented out, and whose API has no free tier, as paid. LiteLLM has
+  # no provider of that name: an entry is "openai/<id>" with an "api_base", and LiteLLM cuts the prefix once, so the
+  # id reaches Cent AI as written.
   #
   # The operator is an individual whose terms are a draft, and the requests are relayed to vendors it does not
   # name: whoever gives the key lets a third party read the prompts, so its entries are "Public-Data-Only". One
   # account only.
   # ============================================================================
+
+  # Not routed to: paid, every model being billed from a prepaid balance or a one-time pack (cent-ai.dev home page and
+  # cent-ai.dev/pricing, 2026-12-02).
+  # - model_name: hy4-flash-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/hy4-flash
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
 
 {% endif %}
 
