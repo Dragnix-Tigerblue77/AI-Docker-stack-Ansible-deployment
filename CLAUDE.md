@@ -480,8 +480,9 @@ template like every other pull request of the workflow, and merged by CI when th
 but the value of sheet lines and its body leaves nothing to a person (a person otherwise, who reads the
 provider's page);
 its body names, under "À relire", the entries whose length the new sheet no longer allows, which
-`check_compose_template.py` refuses and a person adjusts by hand. An issue is opened for one thing
-only, a provider's catalogue still unreadable at the day's last attempt, after its two retries. What the workflow needs
+`check_compose_template.py` refuses and a person adjusts by hand. An issue is opened for two things
+only: a provider's catalogue still unreadable at the day's last attempt, after its two retries, and the doubtful links
+to decide (below), whose votes the pull request of the sheets would lose by merging before the next run reads them. What the workflow needs
 and what it refuses to delete are in its header and in the docstring of the script.
 
 The checks render that file for a covering array of the provider keys, never for every set of them, which
@@ -600,8 +601,9 @@ is; the next is converted to the first one's scale by a monotone calibration fit
 reasons of `docs/ROUTING.md`) attributes them to LMArena. The daily run looks again for a link for every entry that has none,
 in every router, and writes the certain ones into the contracts in the pull request of the sheet corrections (a name that
 matches only one model at the level of the entry, and for a dated `no_record` the record of Artificial Analysis of the level the
-entry sets); a doubtful match is put up for a decision, one comment per candidate on that pull request, which a thumbs up
-(written like a sure link) or down (a `not_<kind>_<name>` line under the entry, so that it is not proposed again) settles by
+entry sets); a doubtful match is put up for a decision, one comment per candidate on the issue "Rapprochements douteux à
+trancher", kept until main has what a reaction decided, which a thumbs up (written like a sure link) or down (a
+`not_<kind>_<name>` line under the entry, so that the pairing is not proposed again, the entry staying in the list) settles by
 the same machinery and the same `DECIDERS` as a model to verify, and a `no_record` that says why no record can describe an
 entry is never touched. A source is read by the `read` job alone and is untrusted data.
 

@@ -4584,16 +4584,17 @@ def rejected(mapping, key, value):
 
 
 def relink_plan(template, contracts, figures, epoch, arena, speech, ranking=None, decisions=None):
-    """What the daily relinking finds for the entries that have no figure, in every router: {"certain": [...], "doubtful": [...]}.
+    """What the daily relinking finds for the entries that have no figure, in every router: {"certain", "doubtful", "decided"}.
     A link is {"entry", "key" ("lmarena", "eci", "slug" or "speech"), "value" (the display name, the id or the slug), "note"}, with
     its "level" and "level_source" for a slug and its "kind" for speech; a doubtful candidate is the same with its "id", the
     one comment is reacted to by. "decisions" is what a person decided by a reaction ({"link/<id>": {"action", ...}}): a thumbs up
-    makes the candidate a link, and a thumbs down a "rejected" line, so that it is not put up again. The entries it looks at: those of
+    makes the candidate a link, and a thumbs down a "rejected" line, so that it is not put up again; "decided" holds those candidates
+    in the shape of a doubtful one, since their comment stays until main has what the reaction decided. The entries it looks at: those of
     a router's cascade whose mapping has no such link yet (a capabilities index link only for one that no index of "figures", the
     figures file, places; a record only for one that has none), never an entry whose "no_record" says why no record can describe it.
     The matches are the ones that exist ("match_arena" for LMArena, "match_record" for Artificial Analysis, "epoch_figure" for the
     capabilities index, one name for a speech model); a match that is not certain is put up for a decision, never taken silently."""
-    plan = {"certain": [], "doubtful": []}
+    plan = {"certain": [], "doubtful": [], "decided": []}
     if not isinstance(contracts, dict) or template is None:
         return plan
     decisions = decisions if isinstance(decisions, dict) else {}
@@ -4608,6 +4609,8 @@ def relink_plan(template, contracts, figures, epoch, arena, speech, ranking=None
     def put(entry, link, candidate):
         """A candidate: a link when a person gave it a thumbs up, a rejection with a thumbs down, else something to decide."""
         decided = decisions.get("link/%s" % decision_id(entry, link["key"], candidate["match"]))
+        if decided and decided.get("action") in ("keep", "drop"):
+            plan["decided"].append(dict(link, id=decision_id(entry, link["key"], candidate["match"]), name=candidate["match"]))
         if decided and decided.get("action") == "keep":
             plan["certain"].append(dict(link, note="%s ; 👍 de %s le %s" % (link["note"], decided.get("by"), decided.get("on"))))
         elif decided and decided.get("action") == "drop":
@@ -4743,12 +4746,23 @@ def apply_links(text, links, day):
     return "\n".join(lines), written
 
 
+def relink_sources_read(result):
+    """Whether this run read every source a match is put up from: Epoch AI's capabilities index, LMArena, and Artificial Analysis's
+    ranking and speech endpoints, a missing key being a setting of the run and not a failure of it."""
+    epoch = result.get("epoch")
+    states = (epoch, result.get("arena"), result.get("speech"), result.get("rankings"))
+    return (all(isinstance(state, dict) and state.get("status") in ("read", "no key") for state in states)
+            and bool(epoch.get("eci")))
+
+
 def relink_run(text, contracts_file, arguments, result, decisions=None):
     """The daily relinking of this run, or None where it has nothing to read: {"plan", "links", "text", "contracts"}. "text" is
     the router contracts of main with the certain links written in (see apply_links) and "contracts" what it parses to, so that
     the figures, the order and the catalogue of the pull request that carries it are computed from the links it writes; "links" is
     what was written, and "plan" also holds the doubtful matches, which are only reported. A result that would not be a well-formed
-    contracts file is dropped whole, and so is a run that read neither LMArena nor the capabilities index nor the speech endpoints."""
+    contracts file is dropped whole, and so is a run that read neither LMArena nor the capabilities index nor the speech endpoints.
+    "decisions" are the candidates that get a comment, the ones a reaction decided first, so that a vote stays readable until main
+    has what it decided, and "relinked" whether every source of a match was read: a comment is deleted only on a run where it was."""
     if contracts_file is None or result["unreadable"]:
         return None
     contracts, problems = load_contracts(contracts_file)
@@ -4762,7 +4776,8 @@ def relink_run(text, contracts_file, arguments, result, decisions=None):
     new_text, written = apply_links(original, plan["certain"], result["date"])
     outcome = {"plan": plan, "links": [], "text": original, "contracts": None,
                "decisions": [{"id": item["id"], "entry": item["entry"], "key": item["key"], "name": safe_text(item["name"], 80)}
-                             for item in plan["doubtful"]]}
+                             for item in (plan["decided"] + plan["doubtful"])[:RELINK_LIMIT]],
+               "relinked": relink_sources_read(result)}
     if written:
         try:
             reloaded = yaml.load(new_text, Loader=UniqueKeyLoader)
@@ -4788,8 +4803,8 @@ def links_lines(relink):
             out.append("| `%s` | %s | %s | %s |" % (link["entry"], key, code_span(safe_text(link["value"], 80)), safe_text(link["note"], 60)))
     if relink["plan"]["doubtful"]:
         out += ["", "Rapprochements douteux, qui ne sont pas écrits : un nom qui ne tombe pas sur une seule entrée, ou à un autre niveau "
-                "que celui où l'entrée est appelée. Chacun a son commentaire sur cette pull request : 👍 écrit le lien comme un lien "
-                "sûr, 👎 écrit que ce n'est pas ce modèle, pour qu'il ne soit plus proposé.", ""]
+                "que celui où l'entrée est appelée. Chacun a son commentaire sur l'issue « Rapprochements douteux à trancher » : 👍 "
+                "écrit le lien comme un lien sûr, 👎 écrit que ce n'est pas ce modèle, pour que ce rapprochement ne soit plus proposé.", ""]
         for item in relink["plan"]["doubtful"][:RELINK_LIMIT]:
             out.append("- `%s` : %s (%s)" % (item["entry"], code_span(safe_text(item["name"], 80)), safe_text(item["note"], 60)))
     return out
@@ -11353,6 +11368,7 @@ def propose_sheets(text, result, link=None, relink=None):
     links = relink["links"] if relink else []
     proposal["links"] = len(links)
     proposal["decisions"] = relink["decisions"] if relink else []
+    proposal["relinked"] = bool(relink and relink["relinked"])
     read = {report["name"]: report["status"] == "read" for report in result["providers"]}
     proposal["complete"] = all(read.get(name) for name in result.get("sheet_providers", ()))
     differences = result.get("sheets") or []
@@ -11419,7 +11435,8 @@ def write_sheets(directory, proposal, date, scores=None, ordering=None, routing_
         path.write_bytes(written.encode("utf-8"))
     write_ordered(folder, "sheets", ordering, proposal["text"] if proposed else None, routing_text, written)
     data = {"date": date, "complete": proposal["complete"], "changes": proposal["changes"],
-            "left": proposal["left"], "links": proposal.get("links", 0), "decisions": proposal.get("decisions", [])}
+            "left": proposal["left"], "links": proposal.get("links", 0), "decisions": proposal.get("decisions", []),
+            "relinked": proposal.get("relinked", False)}
     (folder / "sheets.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 

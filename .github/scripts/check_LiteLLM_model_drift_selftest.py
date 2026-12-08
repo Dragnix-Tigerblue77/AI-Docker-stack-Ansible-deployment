@@ -6400,6 +6400,16 @@ router_settings:
     judged("a thumbs down writes that it is not that record, so that it is not put up again",
            None if [item["entry"] for item in down["doubtful"]] == ["aa-twin", "aa-twin"] and {"entry": "aa-near", "key": "not_slug", "match": "nearmodel", "value": "nearmodel",
                                                "note": "👎 de tigerblue77 le 2026-11-30"} in down["certain"] else "%r" % down)
+    judged("a candidate a reaction decided keeps the shape of a doubtful one, so that its comment stays until main has the decision",
+           None if up["decided"] == down["decided"] == [dict(item, name="nearmodel") for item in aa_plan["doubtful"] if item["entry"] == "aa-near"]
+           and aa_plan["decided"] == [] else "%r / %r" % (up["decided"], down["decided"]))
+    read_state = {"status": "read"}
+    sources = {"epoch": dict(read_state, eci=[{"model": "x"}]), "arena": read_state, "speech": {"status": "no key"}, "rankings": read_state}
+    judged("a comment is deleted only on a run that read every source of a match, a missing key being a setting and not a failure",
+           None if drift.relink_sources_read(sources)
+           and not drift.relink_sources_read(dict(sources, arena={"status": "error"}))
+           and not drift.relink_sources_read(dict(sources, epoch=dict(read_state, eci=[])))
+           and not drift.relink_sources_read(dict(sources, rankings=None)) else "wrong reading of the sources")
     rejected_contracts = {"models": dict(aa_contracts["models"], **{"aa-near": dict(row(dated), not_slug_nearmodel="nearmodel")})}
     judged("a candidate a person said is not that model is not put up again",
            None if not any(item["entry"] == "aa-near" for item in relink_plan(aa_template, rejected_contracts, {"entries": {}}, None, None, None,
@@ -11027,7 +11037,8 @@ def run_sheet_rewrite_cases():
                first_wrong((status == 0, "the status is %r" % status),
                            (files() == ["sheets.json", "sheets_body.md", "sheets_commit.txt", "sheets_template.j2"],
                             "files %r" % files()),
-                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0, "links": 0, "decisions": []},
+                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0, "links": 0, "decisions": [],
+                                     "relinked": False},
                             "sheets.json %r" % data),
                            (Path(folder, "sheets_template.j2").read_text(encoding="utf-8") == expected, "the file differs"),
                            (Path(config).read_text(encoding="utf-8") == SHEET_TEMPLATE, "the file read was changed")))

@@ -1489,7 +1489,7 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const fail = (message, status) => Object.assign(new Error(message), { status });
 
 async function play(scenario) {
-  const run = new AsyncFunction('github', 'context', 'core', 'process', 'require', input.script);
+  const run = new AsyncFunction('github', 'context', 'core', 'process', 'require', 'getOctokit', input.script);
   const calls = [];
   const notices = [];
   const warnings = [];
@@ -1497,12 +1497,50 @@ async function play(scenario) {
   const outputs = {};
   const refs = JSON.parse(JSON.stringify(scenario.refs));
   const pulls = JSON.parse(JSON.stringify(scenario.pulls));
+  const issueList = JSON.parse(JSON.stringify(scenario.issues ?? []));
   let next = 101;
   let commits = 1;
-  const record = (name, args) => calls.push({ name, args });
+  // "via" is the client a call went through: the step's own, or one getOctokit made, named by its token.
+  const record = (name, args, via = 'step') => calls.push({ name, args, via });
   const tree = (base64) => 'tree-' + crypto.createHash('sha1').update(base64).digest('hex');
   // The modes of the base's paths: an executable script, and a plain file, among those a pull request writes.
   const BASE_MODES = [['.github/scripts/check_compose_template.py', '100755'], ['templates/LiteLLM_config.yaml.j2', '100644']];
+  // A comment that names an issue or a pull request is listed on that one alone; one that names none, on every one.
+  const issuesFor = (via) => ({
+    // The comment a model of the pull request to verify carries is told from the one that says why a pull request is closed.
+    createComment: async (args) => {
+      record(/^<!-- LiteLLM-model-drift-decision: /.test(args.body) ? 'issues.createDecisionComment' : 'issues.createComment', args, via);
+      return { data: {} };
+    },
+    listComments: async (args) => {
+      record('issues.listComments', args, via);
+      return { data: JSON.parse(JSON.stringify((scenario.comments ?? []).filter((comment) => comment.issue === undefined || comment.issue === args.issue_number))) };
+    },
+    updateComment: async (args) => { record('issues.updateComment', args, via); return { data: {} }; },
+    deleteComment: async (args) => { record('issues.deleteComment', args, via); return { data: {} }; },
+    listForRepo: async (args) => {
+      record('issues.listForRepo', args, via);
+      if (scenario.broken === 'issues') throw fail('made-up failure', 500);
+      return { data: JSON.parse(JSON.stringify(issueList.filter((issue) => args.state === 'all' || issue.state === args.state))) };
+    },
+    create: async (args) => {
+      record('issues.create', args, via);
+      const issue = { number: next++, title: args.title, body: args.body, state: 'open', user: { login: 'github-actions[bot]' } };
+      issueList.push(issue);
+      return { data: issue };
+    },
+    update: async (args) => {
+      record('issues.update', args, via);
+      const issue = issueList.find((each) => each.number === args.issue_number);
+      if (!issue) throw fail('Not Found', 404);
+      for (const key of ['title', 'body', 'state']) if (args[key] !== undefined) issue[key] = args[key];
+      return { data: issue };
+    },
+  });
+  const getOctokit = (token) => {
+    record('getOctokit', { token });
+    return { paginate: async (method, args) => (await method(args)).data, rest: { issues: issuesFor(`token:${token}`) } };
+  };
   const github = { paginate: async (method, args) => (await method(args)).data, rest: {
     pulls: {
       list: async (args) => {
@@ -1525,16 +1563,7 @@ async function play(scenario) {
         return { data: pull };
       },
     },
-    issues: {
-      // The comment a model of the pull request to verify carries is told from the one that says why a pull request is closed.
-      createComment: async (args) => {
-        record(/^<!-- LiteLLM-model-drift-decision: /.test(args.body) ? 'issues.createDecisionComment' : 'issues.createComment', args);
-        return { data: {} };
-      },
-      listComments: async (args) => { record('issues.listComments', args); return { data: JSON.parse(JSON.stringify(scenario.comments ?? [])) }; },
-      updateComment: async (args) => { record('issues.updateComment', args); return { data: {} }; },
-      deleteComment: async (args) => { record('issues.deleteComment', args); return { data: {} }; },
-    },
+    issues: issuesFor('step'),
     git: {
       getRef: async (args) => {
         record('git.getRef', args);
@@ -1602,11 +1631,11 @@ async function play(scenario) {
   const context = { repo: { owner: 'o', repo: 'r' } };
   let crashed = null;
   try {
-    await run(github, context, core, { env: scenario.env }, require);
+    await run(github, context, core, { env: scenario.env }, require, getOctokit);
   } catch (error) {
     crashed = String(error && error.stack || error);
   }
-  return { calls, notices, warnings, failures, outputs, refs, pulls, crashed };
+  return { calls, notices, warnings, failures, outputs, refs, pulls, issues: issueList, crashed };
 }
 
 (async () => {
@@ -2343,7 +2372,7 @@ def step_scenarios(real, drift, folder):
         # catalogue read. "sheets" False hands over no file at all, a dict is the file's content.
         (where / "sheets").mkdir()
         if sheets is not False:
-            state = {"date": date, "complete": True, "changes": 0, "left": 0, "links": 0, "decisions": []}
+            state = {"date": date, "complete": True, "changes": 0, "left": 0, "links": 0, "decisions": [], "relinked": True}
             state.update(sheets or {})
             (where / "sheets" / "sheets.json").write_text(json.dumps(state), encoding="utf-8")
         for name_of, text in (sheet_files or {}).items():
@@ -2364,7 +2393,7 @@ def step_scenarios(real, drift, folder):
             (where / name_of).write_text(text, encoding="utf-8")
         environment = {key: str(value) for key, value in step["env"].items() if "${{" not in str(value)}
         environment.update({key: str(value) for key, value in job_env.items()})
-        environment.update(NATIVE_CHECKS="false", DRIFT_STATUS="1", COVERED="complete", ISSUE_OUTCOME="success",
+        environment.update(NATIVE_CHECKS="false", DRIFT_STATUS="1", COVERED="complete", ISSUE_OUTCOME="success", VOTES_TOKEN="votes-token",
                            CHANGED="false", UNDELETED="0", BASE_SHA=BASE_SHA, PROPOSALS=str(where),
                            SHEETS=str(where / "sheets"),
                            PR_BODY=str(where / "none"), COMMIT_MESSAGE=str(where / "none"),
@@ -2631,7 +2660,8 @@ def step_scenarios(real, drift, folder):
              parts=empty, refs=refs, pulls=[pull(7, branches["ready"], "b"), pull(8, branches["to_verify"], "b", True)],
              env={"DRIFT_STATUS": "9"})
     scenario("nothing to propose and nothing open: nothing is done",
-             lambda r: first((not [c for c in r["calls"] if c["name"] != "pulls.list"], "something was done"),
+             lambda r: first((not [c for c in r["calls"] if c["name"] not in ("pulls.list", "getOctokit", "issues.listForRepo")],
+                              "something was done"),
                              (not r["failures"], "it failed")),
              parts=empty)
     person = {branches["ready"]: {"sha": "head-v", "tree": "t", "commits": [
@@ -3113,33 +3143,103 @@ def step_scenarios(real, drift, folder):
                      (any("nothing is pushed" in failure and needle in failure for failure in r["failures"]),
                       "it did not fail for the right reason: %s" % r["failures"][:1])),
                  parts=empty_parts, sheets=link_state, sheet_files=dict(link_files, **{"sheets_contracts.yaml": text}))
-    # The doubtful links: one comment each on the pull request of the sheets, written by the step from an entry, a kind and a name it has
-    # checked, which a person reacts to.
+    # The doubtful links: one comment each on the issue of the votes, written with GITHUB_TOKEN by the step from an entry, a kind and a
+    # name it has checked, which a person reacts to. An issue, since the pull request of the sheets merges itself before a vote is read.
     doubt = {"id": "gemma-4-26b-vercel~lmarena~gemma426ba4b", "entry": "gemma-4-26b-vercel", "key": "lmarena", "name": "Gemma 4 26B A4B"}
     doubt_item = dict(doubt, provider="link")
     doubt_state = dict(link_state, decisions=[doubt])
     doubt_comment = comment_js("link", doubt["id"], True, doubt_item)
-    scenario("the sheet corrections: a comment is posted for each doubtful link, on the pull request of the sheets, signed",
+    votes_title, votes_marker = job_env["VOTES_ISSUE_TITLE"], job_env["VOTES_ISSUE_MARKER"]
+    votes_text = votes_body({"VOTES_ISSUE_MARKER": votes_marker})
+    token = "token:votes-token"
+
+    def votes_issue(number=60, text=votes_text, login="github-actions[bot]", state="open", title=votes_title, pull=False):
+        issue = {"number": number, "title": title, "body": text, "state": state, "user": {"login": login}}
+        return dict(issue, pull_request={"url": "made-up"}) if pull else issue
+
+    def doubt_posted(number=400, issue=60):
+        return dict(posted("link", doubt["id"], number=number, text=doubt_comment), issue=issue)
+
+    def through(result, name, via=token):
+        return [call["args"] for call in result["calls"] if call["name"] == name and call["via"] == via]
+
+    def opened(result):
+        return [issue for issue in result["issues"] if issue["title"] == votes_title]
+
+    scenario("the doubtful links: the first opens the issue of the votes with GITHUB_TOKEN, assigned, and gets its comment there, signed",
              lambda r: first(
                  (not r["failures"], "it failed: %s" % r["failures"][:1]),
-                 ([args["body"] for args in calls(r, "issues.createDecisionComment")] == [doubt_comment], "the comment is not the one written for the link"),
-                 (all(str(args["issue_number"]) == r["outputs"].get("numbers") for args in calls(r, "issues.createDecisionComment")),
-                  "a comment was posted on another pull request than the sheets'"),
+                 ([args["token"] for args in calls(r, "getOctokit")] == ["votes-token"], "the issue is not written with GITHUB_TOKEN"),
+                 ([(args["title"], args["body"], args.get("assignees")) for args in through(r, "issues.create")]
+                  == [(votes_title, votes_text, ["tigerblue77"])], "the issue was not opened as the step writes it, assigned"),
+                 (votes_text.startswith(votes_marker + "\n") and votes_text.endswith("\n<!--\n") and "supervised by @tigerblue77" in votes_text
+                  and "L'entrée reste dans la liste" in votes_text, "the issue's text does not start with its marker, is not signed, or does not "
+                                                                    "say that the entry stays"),
+                 ([args["body"] for args in through(r, "issues.createDecisionComment")] == [doubt_comment], "the comment is not the one written for the link"),
+                 ([args["issue_number"] for args in through(r, "issues.createDecisionComment")] == [issue["number"] for issue in opened(r)],
+                  "the comment was not posted on the issue"),
+                 (not through(r, "issues.createDecisionComment", "step"), "a comment was posted with the token of the pull requests"),
                  ("<!-- LiteLLM-model-drift-decision: link/%s -->\n" % doubt["id"] in doubt_comment and "Gemma 4 26B A4B" in doubt_comment
-                  and "supervised by @tigerblue77" in doubt_comment and doubt_comment.endswith("\n<!--\n"), "the comment does not name the link, or is not signed")),
+                  and "cette issue" in doubt_comment and "supervised by @tigerblue77" in doubt_comment and doubt_comment.endswith("\n<!--\n"),
+                  "the comment does not name the link, its issue, or is not signed")),
              parts=empty_parts, sheets=doubt_state, sheet_files=link_files)
-    scenario("the sheet corrections: a link that already has its comment gets none, and the comment is not rewritten when its text is the same",
+    scenario("the doubtful links: their issue is kept when the sheets have nothing to push",
              lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
-                             (not calls(r, "issues.createDecisionComment") and not calls(r, "issues.updateComment"), "a comment was written again")),
+                             (len(through(r, "issues.create")) == 1 and len(through(r, "issues.createDecisionComment")) == 1, "the vote was not put up"),
+                             (not calls(r, "git.createCommit"), "something was pushed")),
+             parts=empty_parts, sheets=dict(doubt_state, links=0))
+    scenario("the doubtful links: one that already has its comment on the open issue gets none, and nothing is rewritten",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             (not calls(r, "issues.createDecisionComment") and not calls(r, "issues.updateComment"), "a comment was written again"),
+                             (not calls(r, "issues.create") and not calls(r, "issues.update"), "the issue was opened or rewritten")),
              parts=empty_parts, sheets=doubt_state, sheet_files=link_files, refs=sheet_refs(real), pulls=[sheet_pull(7)],
-             comments=[posted("link", doubt["id"], number=400, text=doubt_comment)])
-    scenario("the sheet corrections: the comment of a link that is no longer doubtful is deleted",
+             issues=[votes_issue()], comments=[doubt_posted()])
+    scenario("the doubtful links: an issue of the votes whose text is not the step's own is rewritten, and kept",
              lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
-                             ([args["comment_id"] for args in calls(r, "issues.deleteComment")] == [400], "the comment was not deleted"),
-                             (not calls(r, "issues.updateComment"), "the comment was rewritten"),
-                             (not calls(r, "issues.createDecisionComment"), "a comment was posted")),
+                             ([(args["issue_number"], args["body"]) for args in through(r, "issues.update")] == [(60, votes_text)],
+                              "the issue was not rewritten"),
+                             (not calls(r, "issues.create"), "another issue was opened")),
+             parts=empty_parts, sheets=doubt_state, sheet_files=link_files, issues=[votes_issue(text=votes_marker + "\n\nold\n")],
+             comments=[doubt_posted()])
+    scenario("the doubtful links: the comment of one no longer doubtful is deleted, and the issue closed when none is left",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             ([args["comment_id"] for args in through(r, "issues.deleteComment")] == [400], "the comment was not deleted"),
+                             ([(args["issue_number"], args.get("state"), args.get("state_reason")) for args in through(r, "issues.update")]
+                              == [(60, "closed", "completed")], "the issue was not closed"),
+                             (not calls(r, "issues.createDecisionComment") and not calls(r, "issues.create"), "something was posted")),
              parts=empty_parts, sheets=link_state, sheet_files=link_files, refs=sheet_refs(real), pulls=[sheet_pull(7)],
-             comments=[posted("link", doubt["id"], number=400, text=doubt_comment)])
+             issues=[votes_issue()], comments=[doubt_posted()])
+    scenario("the doubtful links: a comment of the pull request to verify is never deleted from the issue's side",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             ([args["comment_id"] for args in through(r, "issues.deleteComment")] == [400], "the wrong comments were deleted")),
+             parts=empty_parts, sheets=link_state, sheet_files=link_files, issues=[votes_issue()],
+             comments=[doubt_posted(), dict(posted(TO_VERIFY[0]["provider"], TO_VERIFY[0]["id"], number=401), issue=8)])
+    scenario("the doubtful links: a run that did not read every source of a match leaves the issue and its comments as they are",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             (not [call for call in r["calls"] if call["via"] == token] and not calls(r, "getOctokit"), "the issue was touched")),
+             parts=empty_parts, sheets=dict(link_state, relinked=False), sheet_files=link_files, issues=[votes_issue()], comments=[doubt_posted()])
+    scenario("the doubtful links: an issue of the votes that cannot be kept fails the step, and the sheets are pushed all the same",
+             lambda r: first((any("the issue of the doubtful links" in failure for failure in r["failures"]), "the step did not fail over it"),
+                             (len(created(r, sheet_branch)) == 1, "the pull request of the sheets was not opened")),
+             parts=empty_parts, sheets=doubt_state, sheet_files=link_files, broken="issues")
+    scenario("the doubtful links: none and no issue open: nothing is opened",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             (not calls(r, "issues.create") and not calls(r, "issues.update"), "an issue was opened or changed")),
+             parts=empty_parts, sheets=link_state, sheet_files=link_files)
+    scenario("the doubtful links: an issue somebody else opened, of another title, closed, or a pull request, is not the issue of the votes",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             (len(through(r, "issues.create")) == 1, "the vote was put on an issue that is not the step's"),
+                             (not calls(r, "issues.update"), "an issue that is not the step's was changed")),
+             parts=empty_parts, sheets=doubt_state, sheet_files=link_files,
+             issues=[votes_issue(login="mallory"), votes_issue(61, title="Autre chose"), votes_issue(62, state="closed"),
+                     votes_issue(63, text="hello\n" + votes_text), votes_issue(64, pull=True)],
+             comments=[doubt_posted(issue=60), doubt_posted(401, 61), doubt_posted(402, 62), doubt_posted(403, 63),
+                       doubt_posted(404, 64)])
+    scenario("the doubtful links: of two issues of the votes, the oldest is kept",
+             lambda r: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                             (not calls(r, "issues.createDecisionComment"), "a comment was posted over the one of the oldest issue")),
+             parts=empty_parts, sheets=doubt_state, sheet_files=link_files, issues=[votes_issue(70), votes_issue(60)],
+             comments=[doubt_posted(issue=60)])
     for why, bad in (("an id that is not its entry, kind and name", dict(doubt, id="gemma-4-26b-vercel~lmarena~other")),
                      ("a name with a backtick", dict(doubt, name="Gemma `4`", id="gemma-4-26b-vercel~lmarena~gemma4")),
                      ("a kind that is none", dict(doubt, key="evil", id="gemma-4-26b-vercel~evil~gemma426ba4b")),
@@ -3159,6 +3259,7 @@ def step_scenarios(real, drift, folder):
     for shape, state in (("a coverage that is no boolean", {"complete": "yes"}),
                          ("a count that is negative", {"changes": -1}),
                          ("a count of links that is negative", {"links": -1}),
+                         ("a relinking that is no boolean", {"relinked": "yes"}),
                          ("a count that is no number", {"left": "2"}),
                          ("a date that is no date", {"date": "yesterday"}),
                          ("a status of nothing at all", None)):
@@ -3491,11 +3592,28 @@ ADDITION_MUTATIONS = [
      "if (!draft || error.status !== 422 || !/draft/i.test(error.message)) throw error;", "throw error;"),
     ("rewrite a body only when it changed", "if (existing.title !== title || !same(existing.body, body)) {", "if (true) {"),
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
-    ("post the comment of a model to verify", "await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
+    ("post the comment of a model to verify", "await client.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
     ("rewrite a comment of a model only when its text changed", "} else if (found.body !== text) {", "} else {"),
     ("delete only the comments of a model that is no longer to verify",
-     "if (!wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment(", "await github.rest.issues.deleteComment("),
-    ("post the comment of each doubtful link", "if (sheetPull) await syncDecisionComments(sheetPull, linkItems(sheets.decisions));", ""),
+     "if (!wanted.has(`${provider}/${id}`)) await client.rest.issues.deleteComment(", "await client.rest.issues.deleteComment("),
+    ("put up the doubtful links", "await syncVotesIssue(linkItems(sheets.decisions));", ""),
+    ("leave the issue of the votes alone on a run that did not read every source of a match", "if (sheets.relinked) {", "if (true) {"),
+    ("say that the issue of the votes failed", "core.setFailed(`the issue of the doubtful links: ${error.message}`);", ""),
+    ("refuse a relinking that is no boolean", "typeof sheets.relinked !== 'boolean' || ", ""),
+    ("write the issue of the votes with GITHUB_TOKEN", "const client = getOctokit(process.env.VOTES_TOKEN);", "const client = github;"),
+    ("open the issue of the votes assigned", "body: VOTES_BODY, assignees: ['tigerblue77'] })", "body: VOTES_BODY })"),
+    ("take only the Actions bot's issue for the issue of the votes", "each.user?.login === 'github-actions[bot]' &&", ""),
+    ("take only an issue for the issue of the votes", "(each) => !each.pull_request && ", "(each) => "),
+    ("take only the issue of its title for the issue of the votes", "each.title === process.env.VOTES_ISSUE_TITLE && ", ""),
+    ("take only an issue whose body starts with the marker", "(each.body ?? '').startsWith(process.env.VOTES_ISSUE_MARKER)",
+     "(each.body ?? '').includes(process.env.VOTES_ISSUE_MARKER)"),
+    ("take the oldest issue of the votes", ".sort((a, b) => a.number - b.number)[0];\n  if (items.length === 0) {",
+     ".sort((a, b) => b.number - a.number)[0];\n  if (items.length === 0) {"),
+    ("close the issue of the votes once none is left",
+     "await client.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed' });", ""),
+    ("delete the comments of the issue it closes", "await syncDecisionComments(issue, [], client);", ""),
+    ("rewrite the issue of the votes only when its text is not the step's", "} else if (target.body !== VOTES_BODY) {", "} else if (true) {"),
+    ("put the votes on the issue", "await syncDecisionComments(target, items, client);", "await syncDecisionComments(target, items);"),
     ("refuse a doubtful link whose id is not its entry, kind and name",
      "id !== `${entry}~${key}~${name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80)}`) return null;", "false) return null;"),
     ("refuse a doubtful link whose name is not plain", "|| !LINK_ITEM_NAME.test(name) ||", "||"),
@@ -3505,8 +3623,8 @@ ADDITION_MUTATIONS = [
     ("refuse more than forty doubtful links", "if (!Array.isArray(list) || list.length > 40) return null;", "if (!Array.isArray(list)) return null;"),
     ("refuse sheets whose doubtful links are refused", "|| linkItems(sheets.decisions) === null) {", ") {"),
     ("find the comments of the workflow's own bots only", "bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? '')", "DECISION_MARKER.test(comment.body ?? '')"),
-    ("delete the comment of a model that is no longer to verify", "if (!wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment(",
-     "if (false && !wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment("),
+    ("delete the comment of a model that is no longer to verify", "if (!wanted.has(`${provider}/${id}`)) await client.rest.issues.deleteComment(",
+     "if (false && !wanted.has(`${provider}/${id}`)) await client.rest.issues.deleteComment("),
     ("refuse a decision of a person who may not decide", "DECIDERS.includes(verified.by) &&", ""),
     ("refuse a decision with a day that is no day", "&& isDay(verified.on) &&", "&&"),
     ("refuse an item set aside that carries more than the mark", "Object.keys(item).length === 4 &&", ""),
@@ -4339,6 +4457,19 @@ process.stdout.write(JSON.stringify(input.cases.map(([provider, id, item]) => de
 """
 
 
+# The text the step gives the issue of the doubtful links, from the same block of its code.
+VOTES_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const make = new Function('DECIDERS', 'github', 'owner', 'repo', 'process', input.block + '\nreturn VOTES_BODY;');
+process.stdout.write(JSON.stringify(make(['tigerblue77'], null, 'o', 'r', { env: input.env })));
+"""
+
+
+def votes_body(env):
+    """The body the step gives the issue of the doubtful links, as its own code writes it with "env"."""
+    return node(VOTES_HARNESS, {"block": decision_comment_block(), "env": env})
+
+
 @functools.lru_cache(maxsize=None)
 def decision_comment_block():
     script = step_document()[1]["with"]["script"]
@@ -4388,9 +4519,16 @@ async function play(scenario) {
       },
     },
     issues: {
+      // A comment that names an issue or a pull request is listed on that one alone; one that names none, on every one.
       listComments: async (args) => {
         record('issues.listComments', args);
-        return { data: (scenario.comments ?? []).map((comment) => Object.assign({ updated_at: '2026-11-29T03:19:00Z' }, comment)) };
+        return { data: (scenario.comments ?? []).filter((comment) => comment.issue === undefined || comment.issue === args.issue_number)
+          .map((comment) => Object.assign({ updated_at: '2026-11-29T03:19:00Z' }, comment)) };
+      },
+      listForRepo: async (args) => {
+        record('issues.listForRepo', args);
+        if (scenario.broken === 'issues') throw fail('made-up failure', 500);
+        return { data: (scenario.issues ?? []).filter((issue) => args.state === 'all' || issue.state === args.state) };
       },
     },
     reactions: {
@@ -4463,7 +4601,7 @@ def decisions_env():
 def decisions_scenarios():
     """[(name, scenario, check)] for the decisions step."""
     env = decisions_env()
-    verify_branch, ready_branch, sheets_branch = env["ADDITIONS_TO_VERIFY_BRANCH"], env["ADDITIONS_BRANCH"], env["SHEETS_BRANCH"]
+    verify_branch, ready_branch = env["ADDITIONS_TO_VERIFY_BRANCH"], env["ADDITIONS_BRANCH"]
     comment_text = decision_comment_functions()
     out = []
     bot = "github-actions[bot]"
@@ -4481,9 +4619,18 @@ def decisions_scenarios():
     def react(login, content, when=later):
         return {"user": {"login": login}, "content": content, "created_at": when}
 
-    def case(name, check, comments=None, reactions=None, refs=None, main=MAIN_TEMPLATE, pulls=None, **extra):
+    def votes(number=60, login=bot, title=None, body=None, state="open", pull_request=False):
+        """The issue of the doubtful links, as the publish job opens it, or spelt otherwise."""
+        issue = {"number": number, "user": {"login": login}, "state": state,
+                 "title": env["VOTES_ISSUE_TITLE"] if title is None else title,
+                 "body": env["VOTES_ISSUE_MARKER"] + "\n\nLa veille quotidienne...\n" if body is None else body}
+        if pull_request:
+            issue["pull_request"] = {"url": "x"}
+        return issue
+
+    def case(name, check, comments=None, reactions=None, refs=None, main=MAIN_TEMPLATE, pulls=None, issues=None, **extra):
         scenario = {"env": dict(env), "refs": refs or {}, "main": main, "pulls": [pull()] if pulls is None else pulls,
-                    "comments": comments or [], "reactions": reactions or {}}
+                    "issues": issues or [], "comments": comments or [], "reactions": reactions or {}}
         scenario.update(extra)
         out.append((name, scenario, check))
 
@@ -4553,31 +4700,52 @@ def decisions_scenarios():
          lambda r: first((sorted(entry["id"] for entry in decided(r)["decisions"]) == sorted([BOX_ID, OTHER_ID]), "decided %s" % r["outputs"]),
                          ({entry["id"]: entry["action"] for entry in decided(r)["decisions"]} == {BOX_ID: "keep", OTHER_ID: "drop"}, "the wrong choices")),
          comments=[mine, comment(11, "gemini/%s" % OTHER_ID)], reactions={"10": [react("tigerblue77", "+1")], "11": [react("tigerblue77", "-1")]})
-    case("the comments are read from the pull requests of the branch to verify and of the sheet corrections, and from no other",
+    case("the comments are read from the pull request of the branch to verify, and from no other",
          lambda r: first((nothing(r), "decided"), (sorted(call["args"]["head"].split(":", 1)[1] for call in r["calls"] if call["name"] == "pulls.list")
-                                                   == sorted([verify_branch, sheets_branch]), "another branch")),
+                                                   == [verify_branch], "another branch")),
          pulls=[pull(9, "claude/another")], comments=[mine], reactions={"10": [react("tigerblue77", "+1")]})
-    # A doubtful link is decided as a model to verify is: a comment of the workflow's on the pull request of the sheet corrections, whose
-    # marker names "link" where a model's names its provider.
+    # A doubtful link is decided as a model to verify is: a comment of the workflow's on the issue of the doubtful links, whose marker
+    # names "link" where a model's names its provider. An issue, since the pull request of the sheets merges itself before a vote is read.
     link_id = "gemma-4-26b-vercel~lmarena~gemma426ba4b"
     link_full = "link/" + link_id
     link_wanted = dict(provider="link", id=link_id, by="tigerblue77", on="2026-11-30")
-    case("a thumbs up on the comment of a doubtful link, on the pull request of the sheets, decides it",
-         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **link_wanted)], "decided %s" % r["outputs"])),
-         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full)], reactions={"20": [react("tigerblue77", "+1")]})
+    on_issue = dict(comment(20, link_full), issue=60)
+    case("a thumbs up on the comment of a doubtful link, on the issue of the votes, decides it",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **link_wanted)], "decided %s" % r["outputs"]),
+                         (all(call["args"]["state"] == "open" for call in r["calls"] if call["name"] == "issues.listForRepo"),
+                          "the issues read are not the open ones")),
+         pulls=[], issues=[votes()], comments=[on_issue], reactions={"20": [react("tigerblue77", "+1")]})
     case("a thumbs down on it says it is not that model",
          lambda r: first((decided(r)["decisions"] == [dict(action="drop", **link_wanted)], "decided %s" % r["outputs"])),
-         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full)], reactions={"20": [react("tigerblue77", "-1")]})
+         pulls=[], issues=[votes()], comments=[on_issue], reactions={"20": [react("tigerblue77", "-1")]})
+    case("the votes of the issue and of the pull request to verify are read together",
+         lambda r: first((sorted(entry["provider"] for entry in decided(r)["decisions"]) == sorted(["link", BOX_PROVIDER]), "decided %s" % r["outputs"])),
+         issues=[votes()], comments=[on_issue, dict(mine, issue=8)],
+         reactions={"20": [react("tigerblue77", "+1")], "10": [react("tigerblue77", "-1")]})
+    for label, issue in (("written by somebody else", votes(login="mallory")), ("of another title", votes(title="Autre chose")),
+                         ("whose body does not start with the marker", votes(body="hello\n" + env["VOTES_ISSUE_MARKER"])),
+                         ("that is a pull request", votes(pull_request=True)), ("that is closed", votes(state="closed"))):
+        case("the comments of an issue %s decide nothing" % label,
+             lambda r: first((nothing(r), "decided %s" % r["outputs"])),
+             pulls=[], issues=[issue], comments=[on_issue], reactions={"20": [react("tigerblue77", "+1")]})
+    case("the oldest of two issues of the votes is the one read",
+         lambda r: first((decided(r)["decisions"] == [dict(action="keep", **link_wanted)], "decided %s" % r["outputs"])),
+         pulls=[], issues=[votes(number=70), votes()], comments=[on_issue, dict(comment(21, link_full), issue=70)],
+         reactions={"20": [react("tigerblue77", "+1")], "21": [react("tigerblue77", "-1")]})
+    case("the issues that cannot be read decide nothing, and say so",
+         lambda r: first((nothing(r), "decided %s" % r["outputs"]), (any("could not be read" in warning for warning in r["warnings"]), "no warning")),
+         issues=[votes()], comments=[on_issue, mine], reactions={"20": [react("tigerblue77", "+1")], "10": [react("tigerblue77", "+1")]},
+         broken="issues")
     case("the reaction of somebody else, or posted before the last edit, on a doubtful link decides nothing",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
-         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full)],
+         pulls=[], issues=[votes()], comments=[on_issue],
          reactions={"20": [react("mallory", "+1"), react("tigerblue77", "+1", earlier)]})
     case("a comment of a doubtful link that somebody else wrote decides nothing",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
-         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full, login="mallory")], reactions={"20": [react("tigerblue77", "+1")]})
+         pulls=[], issues=[votes()], comments=[dict(on_issue, user={"login": "mallory"})], reactions={"20": [react("tigerblue77", "+1")]})
     case("the comment of a link an older run closed decides nothing",
          lambda r: first((nothing(r), "decided %s" % r["outputs"])),
-         pulls=[pull(9, sheets_branch)], comments=[comment(20, link_full, active=False)], reactions={"20": [react("tigerblue77", "+1")]})
+         pulls=[], issues=[votes()], comments=[dict(comment(20, link_full, active=False), issue=60)], reactions={"20": [react("tigerblue77", "+1")]})
 
     # What the branch of the ready pull request already says is carried on, when the Actions bot wrote all of it.
     kept_line = "  # Verified by tigerblue77 on 2026-11-28: gemini/gemini-9-pro."
@@ -4653,17 +4821,20 @@ def decisions_wiring_problem():
     env = {key: str(value) for key, value in step["env"].items()}
     publish_env = document["jobs"]["publish"]["env"]
     gate = document["jobs"]["gate"]
-    for key in ("ADDITIONS_BRANCH", "ADDITIONS_TO_VERIFY_BRANCH", "SHEETS_BRANCH"):
-        if env.get(key) != publish_env.get(key):
+    for key in ("ADDITIONS_BRANCH", "ADDITIONS_TO_VERIFY_BRANCH", "VOTES_ISSUE_TITLE", "VOTES_ISSUE_MARKER"):
+        if not env.get(key) or env.get(key) != publish_env.get(key):
             return "the decisions step's %s (%r) is not the publish job's (%r)" % (key, env.get(key), publish_env.get(key))
     if env.get("APP_SLUG") != "${{ vars.MODEL_DRIFT_APP_SLUG }}":
         return "the decisions step does not read the App's slug, so it would not know the App's bot for the workflow's"
     publish = named_step("publish", STEP)[1]
     if publish["env"].get("APP_SLUG") != "${{ vars.MODEL_DRIFT_APP_SLUG }}":
         return "the step that posts the comments does not know the App's slug, so it would not find the App's own"
+    if publish["env"].get("VOTES_TOKEN") != "${{ github.token }}":
+        return ("the step that keeps the issue of the doubtful links does not write it with GITHUB_TOKEN, so its comments would not be "
+                "the Actions bot's, the one author the gate reads them from")
     if (ROOT / ".github" / "workflows" / "LiteLLM_model_drift_body_edits.yml").exists():
         return "a workflow that records who edits a body is left, which nothing reads any more"
-    for permission in ("actions", "contents", "pull-requests"):
+    for permission in ("actions", "contents", "issues", "pull-requests"):
         if gate["permissions"].get(permission) != "read":
             return "the gate holds no read of %s, which the decisions step needs" % permission
     if any(str(value) != "read" for value in gate["permissions"].values()):
@@ -4696,10 +4867,17 @@ DECISION_MUTATIONS = [
     ("count nothing when both reactions are there", "if (up && down) notes.push", "if (false) notes.push"),
     ("keep on a thumbs up and drop on a thumbs down", "action: up ? 'keep' : 'drop'", "action: 'keep'"),
     ("take the author and the day of the reaction", "by: reaction.user.login, on: reaction.created_at.slice(0, 10)", "by: DECIDERS[0], on: '2026-01-01'"),
-    ("read a pull request of the branch to verify", "for (const branch of [process.env.ADDITIONS_TO_VERIFY_BRANCH, process.env.SHEETS_BRANCH]) {",
-     "for (const branch of [process.env.ADDITIONS_BRANCH, process.env.SHEETS_BRANCH]) {"),
-    ("read a pull request of the sheet corrections", "for (const branch of [process.env.ADDITIONS_TO_VERIFY_BRANCH, process.env.SHEETS_BRANCH]) {",
-     "for (const branch of [process.env.ADDITIONS_TO_VERIFY_BRANCH]) {"),
+    ("read a pull request of the branch to verify", "head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`",
+     "head: `${owner}:${process.env.ADDITIONS_BRANCH}`"),
+    ("read the issue of the doubtful links", "for (const thread of [pulls[0], votes]) {", "for (const thread of [pulls[0]]) {"),
+    ("read the open issues alone", "const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });",
+     "const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', per_page: 100 });"),
+    ("read an issue, not a pull request", "const votes = issues.filter((issue) => !issue.pull_request && ", "const votes = issues.filter((issue) => "),
+    ("read the issue the Actions bot opened", "issue.user?.login === 'github-actions[bot]' &&\n    issue.title", "true &&\n    issue.title"),
+    ("read the issue of its title", "issue.title === process.env.VOTES_ISSUE_TITLE && (issue.body", "true && (issue.body"),
+    ("read the issue whose body starts with the marker", "(issue.body ?? '').startsWith(process.env.VOTES_ISSUE_MARKER))\n    .sort((a, b) => a.number - b.number)[0];\n  for",
+     "(issue.body ?? '').includes(process.env.VOTES_ISSUE_MARKER))\n    .sort((a, b) => a.number - b.number)[0];\n  for"),
+    ("read the oldest issue of the votes", ".sort((a, b) => a.number - b.number)[0];\n  for (const thread", ".sort((a, b) => b.number - a.number)[0];\n  for (const thread"),
     ("not ask the reactions of a comment it does not read", "const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;",
      "const marker = MARKER.exec(comment.body ?? ''); if (marker && !bots.includes(comment.user?.login)) { await github.paginate(github.rest.reactions.listForIssueComment, { owner, repo, comment_id: comment.id }); continue; }"),
     ("carry on only what the bot wrote", "comparison.commits.every((commit) => commit.commit.author?.name === 'github-actions[bot]' || commit.parents.length > 1)",
