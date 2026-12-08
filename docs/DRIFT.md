@@ -810,7 +810,7 @@ prend pour une donnée venue d'un travail qui a exécuté un paquet que personne
 a déjà existé, avec un fichier `.pth` qui s'exécute au démarrage de l'interpréteur, avant tout code de la sonde, sous le
 même utilisateur : un sous-processus à l'environnement vidé ne protège de rien, un travail à part si). Le script
 valide le fichier en entier et l'ignore en entier sinon : une taille bornée, une version de la forme de celles de
-LiteLLM, seulement les couples (type, préfixe) qu'il a demandés, l'un de trois verdicts, et les deux cas témoins tels
+LiteLLM, seulement les couples (type, préfixe) qu'il a demandés, l'un de trois verdicts, et les cas témoins tels
 qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier.
 
 | Type de modèle | Fonction de LiteLLM interrogée |
@@ -822,6 +822,7 @@ qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier
 | Image | `litellm.image_generation` |
 | OCR | `litellm.ocr` |
 | Décision (`decision`) | `litellm.decisions` |
+| Extraction (`extraction`) | `litellm.extraction` |
 | Session en direct (`realtime`) | `litellm._arealtime` |
 
 Trois réponses, et une seule fait avancer un modèle :
@@ -830,24 +831,25 @@ Trois réponses, et une seule fait avancer un modèle :
 | --- | --- | --- |
 | **Pris en charge** | le traitement propre au fournisseur est atteint (il échoue sur la connexion fermée) | « route » n'est plus manquante : le modèle est **prêt** si sa gratuité est connue, et le corps de la pull request dit la fonction et la version lues |
 | **Refusé** | LiteLLM écarte le fournisseur avant tout traitement (« Unsupported provider », « does not support audio transcription », « Unmapped LLM provider for this endpoint »...) | le modèle est **écrit commenté**, « not routed », dans la pull request des modèles prêts, après la dernière entrée de son fournisseur et dans aucune cascade, sa raison nommant la fonction, le préfixe et le jour de la lecture (pas la version, qui est dans le rapport) : rien à vérifier, et il n'est pas reproposé à chaque exécution |
-| **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant |
+| **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant, sauf quand l'exécution sait où ce client l'envoie (ci-dessous) |
 
 Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
 un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération et la
 vidéo n'ont pas de recherche (tous les fournisseurs y passent par le client générique) : leur route reste à vérifier.
 
-La décision et la session en direct ne se lisent pas en appelant une fonction, car LiteLLM n'y route pas par le préfixe du
-modèle. La décision se lit dans sa table : `ProviderConfigManager.get_provider_decisions_config` rend une configuration pour
-les fournisseurs qui la servent et rien pour les autres (refusé), le préfixe d'un fournisseur que LiteLLM ne connaît pas étant
-refusé aussi. La session en direct se lit dans deux endroits, la table `get_provider_realtime_config` puis les branches
+La décision, l'extraction et la session en direct ne se lisent pas en appelant une fonction, car LiteLLM n'y route pas
+par le préfixe du modèle. La décision se lit dans sa table : `ProviderConfigManager.get_provider_decisions_config` rend une
+configuration pour les fournisseurs qui la servent et rien pour les autres (refusé), le préfixe d'un fournisseur que LiteLLM
+ne connaît pas étant refusé aussi. L'extraction se lit de même dans `get_provider_extraction_config`, que `litellm.extraction`
+interroge avant tout appel. La session en direct se lit dans deux endroits, la table `get_provider_realtime_config` puis les branches
 explicites de `litellm/realtime_api/main.py` (`_arealtime`), dont la sonde lit le source par son arbre syntaxique sans
 l'exécuter : un fournisseur que ni l'un ni l'autre ne nomme est refusé, et tout source qui n'a plus la forme attendue répond
 « inconnue », jamais « refusé ». Rien n'est écrit en dur dans le script : si LiteLLM ajoute une route, la lecture suivante la
 voit.
 
-Sept cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé ; la décision d'OpenRouter est
-prise en charge, celle de Groq est refusée ; la session en direct de Gemini et d'OpenAI est prise en charge, celle de Groq est
-refusée) accompagnent chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages ou son source, et **aucune réponse
+Des cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé ; la décision d'OpenRouter est
+prise en charge, celle de Groq est refusée ; l'extraction de Cloudflare est prise en charge, celle de Groq est refusée ; la
+session en direct de Gemini et d'OpenAI est prise en charge, celle de Groq est refusée) accompagnent chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages ou son source, et **aucune réponse
 de l'exécution n'est prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un appel qui revient sans lever d'erreur, la prise de courant fermée, n'a atteint aucun traitement : la génération
 d'images de LiteLLM renvoie une réponse vide, sans erreur, pour un fournisseur qu'elle ne sait pas servir (Cloudflare,
 par exemple), et c'est une réponse **refusée**. Un modèle
@@ -857,6 +859,30 @@ réponse à chaque exécution. Elle porte ce que la recherche ne peut pas dire :
 générique, qui appelle une route `/moderations` que seul le fournisseur peut dire qu'il expose, et celle de Cloudflare
 n'existe pas ; ses modèles de garde ne sont donc pas écrits. Le jour où LiteLLM sait appeler la paire, l'exécution la
 réactive d'elle-même (voir plus bas), de sorte qu'une raison écrite ne peut pas rester vraie à tort.
+
+### Quand le client générique envoie le modèle à une adresse que le fournisseur n'a pas
+
+Pour certains couples, l'exécution sait où le client générique de LiteLLM enverrait l'appel, et le demande au fournisseur
+lui-même : c'est la table `PROVIDER_ROUTES` du script. Le préfixe `vercel_ai_gateway/` envoie la voix à
+`https://ai-gateway.vercel.sh/v1/audio/speech` et la transcription à `.../v1/audio/transcriptions`, alors que Vercel AI Gateway
+sert ces deux types sur des points d'accès à lui, sous `/v4/ai/` (sa documentation, lue le 2026-12-08). L'exécution poste un
+corps JSON vide à l'adresse, **sans clé** :
+
+| Réponse | Ce qu'elle montre | Ce que deviennent les nouveaux modèles du type |
+| --- | --- | --- |
+| `404` | aucun point d'accès à ce chemin | **écrits commentés**, comme un refus de LiteLLM, avec la raison « `<hôte>` answers 404 to POST `<chemin>`, where LiteLLM sends it (read `<jour>`) » : ils sortent du rapport |
+| `400`, `405`, `415`, `422` | un point d'accès qui refuse la requête elle-même | **inchangés** : ils restent où ils étaient, et le rapport dit que la route répond |
+| autre chose (`401`, `5xx`, réseau) | rien sur le chemin | **inchangés**, et le rapport dit que la route n'a pas été lue |
+
+L'adresse n'est demandée que lorsqu'elle sert : un nouveau modèle de son type chez ce fournisseur, ou une entrée que le
+fichier porte commentée pour cette raison. Le jour où elle répond alors que de telles entrées existent, le rapport dit qu'elles
+sont à relire ; elles ne sont pas réactivées d'elles-mêmes, puisque LiteLLM n'en dit toujours ni oui ni non : une personne
+essaie l'appel avant de les rendre actives.
+
+Une entrée écrite commentée parce que LiteLLM ne sait pas l'appeler ne montre pas non plus de route : le modèle suivant du
+même type chez le même fournisseur est refusé de même, au lieu d'attendre dans le rapport. Sous la limite d'entrées d'une pull
+request, les modèles qu'une entrée route passent avant ceux qui s'écrivent commentés, payants ou non appelables : un lot de
+ces derniers ne retient jamais un modèle utilisable, il attend l'exécution suivante.
 
 ### Les entrées écartées sont relues à chaque exécution
 
