@@ -25,9 +25,13 @@ name: LiteLLM model drift
 # averaged (the "ranked_by" of the router contracts). The same job also looks again, every day, for a link for each entry that has
 # none: a name that matches only one model at the level of the entry is written into the router contracts in the pull request of the
 # sheet corrections, beside the figures, the order and the catalogue that follow it, and the gate merges it under its "links guard",
-# held equal to the copy of this workflow by "check_drift_publish_guard.py". A match that is not certain gets a comment of its own on that
-# pull request, which the gate reads the reactions to like those of the models to verify (a thumbs up writes the link, a thumbs down
-# that the candidate is not that model); a pull request that carries links alone, the template unchanged, merges the same way.
+# held equal to the copy of this workflow by "check_drift_publish_guard.py". A match that is not certain gets a comment of its own on an
+# issue of its own (VOTES_ISSUE_TITLE, below), which the gate reads the reactions to like those of the models to verify (a thumbs up
+# writes the link, a thumbs down that the candidate is not that model: the entry stays in the list either way). An issue and not the
+# pull request of the sheets, which merges itself within the hour, while the run that would read a vote is the next day's. A comment
+# stays while its match is doubtful or while the link a vote decided is not yet on main, the issue is opened by the first match to put
+# up and closed once none is left, and nothing is deleted on a run that could not read every source of a match. A pull request that
+# carries links alone, the template unchanged, merges the same way.
 #
 # Every pull request carries, in the same commit as its template, the catalogue of what the gateway
 # serves, "docs/CATALOG.md", and the file of the Artificial Analysis, Epoch AI and LMArena figures it shows,
@@ -413,11 +417,13 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The runs of this workflow and their artifacts' names, the pull request to verify with its comments and their
-    # reactions, and the branch of the ready one, and nothing else: no key, no checkout, no write.
+    # The runs of this workflow and their artifacts' names, the pull request to verify and the issue of the doubtful links
+    # with their comments and the comments' reactions, and the branch of the ready one, and nothing else: no key, no
+    # checkout, no write.
     permissions:
       actions: read
       contents: read
+      issues: read
       pull-requests: read
     outputs:
       # "true" when this attempt reads the catalogues, "false" when it has nothing to do.
@@ -535,7 +541,8 @@ jobs:
         env:
           ADDITIONS_BRANCH: claude/LiteLLM-model-additions
           ADDITIONS_TO_VERIFY_BRANCH: claude/LiteLLM-model-additions-to-verify
-          SHEETS_BRANCH: claude/LiteLLM-model-drift-sheets
+          VOTES_ISSUE_TITLE: Rapprochements douteux à trancher
+          VOTES_ISSUE_MARKER: "<!-- LiteLLM-model-drift-votes -->"
           # The App's slug, when one writes the pull requests: its bot is then the author of the comments.
           APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
         with:
@@ -594,14 +601,18 @@ jobs:
                 }
               }
 
-              // The reactions of a person to the comments of the two pull requests that put a candidate up for a decision: the models to
-              // verify, and the doubtful links of the sheet corrections (their marker names "link" in place of a provider).
-              for (const branch of [process.env.ADDITIONS_TO_VERIFY_BRANCH, process.env.SHEETS_BRANCH]) {
-                const { data: pulls } = await github.rest.pulls.list({
-                  owner, repo, state: 'open', head: `${owner}:${branch}`, base: 'main', per_page: 5,
-                });
-                const pull = pulls[0];
-                const comments = pull ? await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 }) : [];
+              // The reactions of a person to the comments that put a candidate up for a decision: those of the pull request of the models
+              // to verify, and those of the issue of the doubtful links (their marker names "link" in place of a provider), the Actions
+              // bot's alone, which the publish job writes with its own token.
+              const { data: pulls } = await github.rest.pulls.list({
+                owner, repo, state: 'open', head: `${owner}:${process.env.ADDITIONS_TO_VERIFY_BRANCH}`, base: 'main', per_page: 5,
+              });
+              const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+              const votes = issues.filter((issue) => !issue.pull_request && issue.user?.login === 'github-actions[bot]' &&
+                issue.title === process.env.VOTES_ISSUE_TITLE && (issue.body ?? '').startsWith(process.env.VOTES_ISSUE_MARKER))
+                .sort((a, b) => a.number - b.number)[0];
+              for (const thread of [pulls[0], votes]) {
+                const comments = thread ? await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: thread.number, per_page: 100 }) : [];
                 for (const comment of comments) {
                   const marker = bots.includes(comment.user?.login) ? MARKER.exec(comment.body ?? '') : null;
                   if (!marker || !ID.test(marker[2])) continue;
@@ -1004,6 +1015,10 @@ jobs:
       ADDITIONS_BRANCH: claude/LiteLLM-model-additions
       ADDITIONS_TO_VERIFY_BRANCH: claude/LiteLLM-model-additions-to-verify
       SHEETS_BRANCH: claude/LiteLLM-model-drift-sheets
+      # The issue that puts the doubtful links up for a decision, which the gate finds by its title and the
+      # marker its body starts with.
+      VOTES_ISSUE_TITLE: Rapprochements douteux à trancher
+      VOTES_ISSUE_MARKER: "<!-- LiteLLM-model-drift-votes -->"
     steps:
       - name: Receive what the other job made
         id: receive
@@ -1248,6 +1263,10 @@ jobs:
           DECISIONS: ${{ needs.gate.outputs.decisions }}
           # The App's slug, when one writes: its bot's comments are the ones the decisions are read from.
           APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
+          # The issue of the doubtful links is written with GITHUB_TOKEN, which holds the Issues permission
+          # the App is not asked for: the issue and its comments are the Actions bot's, the one author the
+          # gate reads them from.
+          VOTES_TOKEN: ${{ github.token }}
         with:
           # The App's token when there is one, GITHUB_TOKEN otherwise: a pull request is then the
           # App bot's or the Actions bot's, and the gate accepts both for the deletions and the sheet corrections alone.
@@ -2900,9 +2919,9 @@ jobs:
             // The comment of a doubtful link, built from an entry, a kind and a name that "linkItems" has passed, never from other text.
             const linkComment = (item) =>
               `<!-- LiteLLM-model-drift-decision: link/${item.id} -->\n\n**\`${item.entry}\`** est peut-être **\`${item.name}\`**, d'après ${LINK_KINDS[item.key]} : ` +
-              `rapprochement douteux, voir le corps de cette pull request.\n\n` +
+              `rapprochement douteux, voir la description de cette issue.\n\n` +
               `👍 sur ce commentaire **écrit le lien** dans \`.github/LiteLLM_router_contracts.yaml\`, dans la pull request des fiches, comme un lien sûr.\n\n` +
-              `👎 écrit que **ce n'est pas** ce modèle (une ligne \`not_${item.key}_…\` sous l'entrée), pour qu'il ne soit plus proposé.\n\n` +
+              `👎 écrit que **ce n'est pas** ce modèle (une ligne \`not_${item.key}_…\` sous l'entrée), pour que ce rapprochement ne soit plus proposé : l'entrée reste dans la liste et ses cascades.\n\n` +
               `Seule compte la réaction de ${DECIDERS.join(', ')}, posée après la dernière modification de ce commentaire. Les deux ensemble, ou aucune, ne changent rien.\n\n${DECISION_SIGNATURE}`;
             const decisionComment = (provider, id, item = null) => provider === 'link' && item
               ? linkComment(item)
@@ -2914,24 +2933,62 @@ jobs:
             const DECISION_MARKER = /^<!-- LiteLLM-model-drift-(decision|decided): ([a-z][a-z0-9]{0,30})\/(\S+) -->\n/;
             // Who writes the pull requests: the Actions bot, or the App's bot when one is configured.
             const botLogins = () => ['github-actions[bot]'].concat(/^[A-Za-z0-9-]{1,100}$/.test(process.env.APP_SLUG ?? '') && process.env.APP_SLUG ? [`${process.env.APP_SLUG}[bot]`] : []);
-            const syncDecisionComments = async (pull, items) => {
+            const syncDecisionComments = async (pull, items, client = github) => {
               const bots = botLogins();
-              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 });
+              const comments = await client.paginate(client.rest.issues.listComments, { owner, repo, issue_number: pull.number, per_page: 100 });
               const ours = comments.filter((comment) => bots.includes(comment.user?.login) && DECISION_MARKER.test(comment.body ?? ''));
               const wanted = new Map(items.map((item) => [`${item.provider}/${item.id}`, item]));
               for (const [full, item] of wanted) {
                 const text = decisionComment(item.provider, item.id, item);
                 const found = ours.find((comment) => DECISION_MARKER.exec(comment.body)?.slice(2, 4).join('/') === full);
                 if (!found) {
-                  await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });
+                  await client.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });
                 } else if (found.body !== text) {
-                  await github.rest.issues.updateComment({ owner, repo, comment_id: found.id, body: text });
+                  await client.rest.issues.updateComment({ owner, repo, comment_id: found.id, body: text });
                 }
               }
               for (const comment of ours) {
                 const [, , provider, id] = DECISION_MARKER.exec(comment.body);
-                if (!wanted.has(`${provider}/${id}`)) await github.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
+                if (!wanted.has(`${provider}/${id}`)) await client.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
               }
+            };
+            // The issue of the doubtful links: opened by the first one to put up, its comments kept as the ones of the pull request
+            // to verify are, and closed once none is left. An issue because the pull request of the sheets merges itself before the
+            // next run could read a vote on it. Its text is fixed here; the items are those "linkItems" has passed.
+            const VOTES_BODY = [
+              process.env.VOTES_ISSUE_MARKER,
+              '',
+              "La veille quotidienne de `.github/workflows/LiteLLM_model_drift.yml` cherche un chiffre pour chaque entrée qui n'en a pas, en la rapprochant d'un modèle qu'une source classe (LMArena, l'indice de capacités d'Epoch AI, Artificial Analysis). Un nom qui ne tombe que sur un modèle, au niveau où l'entrée est appelée, est écrit tout seul ; les rapprochements douteux sont mis ici, un commentaire chacun.",
+              '',
+              "- 👍 sur un commentaire écrit le lien, comme un lien sûr, dans la pull request des fiches de l'exécution suivante.",
+              "- 👎 écrit que l'entrée n'est pas ce modèle, pour que ce rapprochement ne soit plus proposé. **L'entrée reste dans la liste et ses cascades** : seul son chiffre attend un autre rapprochement.",
+              '- Aucune réaction, ou les deux, ne change rien.',
+              '',
+              "Un commentaire reste jusqu'à ce que son vote soit sur `main`, ou qu'il ne soit plus douteux, puis il est effacé. L'issue se ferme d'elle-même quand il n'en reste aucun.",
+              '',
+              DECISION_SIGNATURE,
+            ].join('\n');
+            const syncVotesIssue = async (items) => {
+              const client = getOctokit(process.env.VOTES_TOKEN);
+              const issues = await client.paginate(client.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+              const issue = issues.filter((each) => !each.pull_request && each.user?.login === 'github-actions[bot]' &&
+                each.title === process.env.VOTES_ISSUE_TITLE && (each.body ?? '').startsWith(process.env.VOTES_ISSUE_MARKER))
+                .sort((a, b) => a.number - b.number)[0];
+              if (items.length === 0) {
+                if (!issue) return;
+                await syncDecisionComments(issue, [], client);
+                await client.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed' });
+                core.notice(`No doubtful link is left to decide: #${issue.number} closed.`);
+                return;
+              }
+              let target = issue;
+              if (!target) {
+                target = (await client.rest.issues.create({ owner, repo, title: process.env.VOTES_ISSUE_TITLE, body: VOTES_BODY, assignees: ['tigerblue77'] })).data;
+                core.notice(`The doubtful links are put up for a decision in the new issue #${target.number}.`);
+              } else if (target.body !== VOTES_BODY) {
+                await client.rest.issues.update({ owner, repo, issue_number: target.number, body: VOTES_BODY });
+              }
+              await syncDecisionComments(target, items, client);
             };
             // END decision comments
 
@@ -2975,9 +3032,19 @@ jobs:
               const whole = (value) => Number.isInteger(value) && value >= 0 && value <= 100000;
               if (sheets === null || typeof sheets !== 'object' || Array.isArray(sheets) || typeof sheets.date !== 'string' ||
                   !ADDITION_DATE.test(sheets.date) || typeof sheets.complete !== 'boolean' || !whole(sheets.changes) || !whole(sheets.left) ||
-                  !whole(sheets.links) || linkItems(sheets.decisions) === null) {
+                  !whole(sheets.links) || typeof sheets.relinked !== 'boolean' || linkItems(sheets.decisions) === null) {
                 core.setFailed(`The sheet corrections are refused, and nothing is pushed for ${sheetBranch}: they are not of the expected shape.`);
                 return;
+              }
+              // The doubtful links are kept whether or not a pull request is: a run that did not read every source of a match leaves
+              // the issue as it is, since a match it did not see may still be doubtful. A failure there fails the step and keeps
+              // nothing of the sheets from being pushed.
+              if (sheets.relinked) {
+                try {
+                  await syncVotesIssue(linkItems(sheets.decisions));
+                } catch (error) {
+                  core.setFailed(`the issue of the doubtful links: ${error.message}`);
+                }
               }
 
               const existing = await openPullRequest(sheetBranch);
@@ -3098,10 +3165,7 @@ jobs:
               }
               // Signed as the other commits are: it is a proposal a person reads before merging.
               message = message.trimEnd() + `\n\nSigned-off-by: ${bot.name} <${bot.email}>\n`;
-              const sheetPull = await publish(sheetBranch, head, pushed, message,
-                { title: SHEETS_TITLE, existing, draft: false, body });
-              // One comment per doubtful link, which a person reacts to: the next run reads the reaction and writes the link, or that it is not.
-              if (sheetPull) await syncDecisionComments(sheetPull, linkItems(sheets.decisions));
+              await publish(sheetBranch, head, pushed, message, { title: SHEETS_TITLE, existing, draft: false, body });
             };
 
             for (const [what, handle] of [
