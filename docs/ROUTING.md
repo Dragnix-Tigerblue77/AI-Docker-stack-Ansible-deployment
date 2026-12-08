@@ -242,40 +242,38 @@ Tête : `gemini-4-hydrogen`, au niveau `xhigh`, comme `Auto-Pro`. L'assistant de
 | 68 | `qwen-3-32b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,4 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,4 d'après l'ECI Epoch 136,9 |
 | 69 | `llama-3-1-8b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 111,0 |
 | 70 | `mistral-nemo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | 0,0 (estimé) | — | sous le plancher de 4,9 : après ceux qui le respectent ; indice estimé 0,0 d'après l'ECI Epoch 114,0 |
-| 71 | `ernie-5-5-flash-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | `high` | — | — | non mesuré : en queue des gratuits |
-| 72 | `ernie-5-5-flash-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | `high` | — | — | non mesuré : en queue des gratuits |
-| 73 | `glyph-cluster-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : Kilo ne prend pas `reasoning_effort` pour ce modèle | — | — | non mesuré : en queue des gratuits |
-| 74 | `qwen3-coder-30b-a3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 75 | `qwen3-vl-instruct-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 76 | `qwen3-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 77 | `qwen3-8-omni-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 78 | `nova-2-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 79 | `seed-2-1-turbo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 80 | `apex-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 81 | `mercury-3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 82 | `ling-3-0-flash-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 83 | `lfm2-5-24b-a2b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 84 | `longcat-2-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 85 | `codestral-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 86 | `ministral-14b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 87 | `ministral-3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 88 | `ministral-8b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 89 | `nemotron-3-super-120b-a12b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 90 | `nemotron-nano-12b-v2-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 91 | `nemotron-nano-9b-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 92 | `gpt-5-1-codex-max-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 93 | `hy4-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 94 | `glm-4-7-flashx-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 95 | `glm-5v-turbo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 96 | `mistral-small-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 97 | `llama-3-3-70b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 98 | `qwen3-6-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
-| 99 | `nemotron3-omni-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
-| 100 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
-| 101 | `openrouter-auto-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : routeur qui choisit un modèle par requête | — | — | route virtuelle : dernier recours |
-| 102 | `kilo-auto-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
-| 103 | `kilo-openrouter-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
-| 104 | `omniroute-free-auto` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 71 | `glyph-cluster-kilo` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : Kilo ne prend pas `reasoning_effort` pour ce modèle | — | — | non mesuré : en queue des gratuits |
+| 72 | `qwen3-coder-30b-a3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 73 | `qwen3-vl-instruct-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 74 | `qwen3-7-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 75 | `qwen3-8-omni-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 76 | `nova-2-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 77 | `seed-2-1-turbo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 78 | `apex-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 79 | `mercury-3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 80 | `ling-3-0-flash-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 81 | `lfm2-5-24b-a2b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 82 | `longcat-2-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 83 | `codestral-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 84 | `ministral-14b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 85 | `ministral-3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 86 | `ministral-8b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 87 | `nemotron-3-super-120b-a12b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 88 | `nemotron-nano-12b-v2-vl-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 89 | `nemotron-nano-9b-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 90 | `gpt-5-1-codex-max-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 91 | `hy4-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 92 | `glm-4-7-flashx-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 93 | `glm-5v-turbo-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 94 | `mistral-small-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 95 | `llama-3-3-70b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 96 | `qwen3-6-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 97 | `nemotron3-omni-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
+| 98 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
+| 99 | `openrouter-auto-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : routeur qui choisit un modèle par requête | — | — | route virtuelle : dernier recours |
+| 100 | `kilo-auto-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
+| 101 | `kilo-openrouter-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
+| 102 | `omniroute-free-auto` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -372,13 +370,12 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 | 82 | `phi-4-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 83 | `qwen4-35b-a3b-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 84 | `beam-contributor-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 85 | `tinsel-alpha-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 86 | `qwen4-35b-a3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 87 | `ergo-1-0-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 88 | `gemma-4-31b-it-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 89 | `flint-v1-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 90 | `beam-contributor-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 91 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 85 | `qwen4-35b-a3b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 86 | `ergo-1-0-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 87 | `gemma-4-31b-it-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 88 | `flint-v1-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 89 | `beam-contributor-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 90 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 

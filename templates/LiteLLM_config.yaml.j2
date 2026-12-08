@@ -1416,25 +1416,6 @@ model_list:
   # At "xhigh" from its default "high": no figure times either level, so it keeps the router's timeouts.
 
   # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
-  # 1,024,000-token context, "tools" and "tool_choice" among its supported parameters and no
-  # "expiration_date". Neither Artificial Analysis nor Epoch AI lists it, so it has no figure, and it is in
-  # "Auto-Flash" and nowhere else. It is a preview
-  # checkpoint, free "for as long as the preview lasts" with no end date (Baidu's own "Introducing
-  # ERNIE 5.5 Flash Preview"), served by Baidu's platform. Tried by hand the same day, nine requests:
-  # all but one answered (the other was refused with a 429 by the shared upstream), the first answer
-  # token came in about 1.5 s, and the tool call was well formed. The probes were easy and rank nothing.
-  - model_name: ernie-5-5-flash-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1024000
-      max_output_tokens: 921600
-      supports_vision: false
-    litellm_params:
-      model: openrouter/baidu/ernie-5.5-flash-preview:free
-      litellm_credential_name: "openrouter"
-      reasoning_effort: high
-
-  # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 262,144-token context and "tools" among its supported parameters; its listing says prompts and
   # outputs may be retained and used to train Liquid models. Artificial Analysis measures it at 6.0 on
   # its intelligence index, with 230 tokens/s but 13.8 s to the first answer token for a model that
@@ -1588,13 +1569,6 @@ model_list:
   # model shares. Each page warns that the free endpoint logs requests and that NVIDIA collects and uses
   # what is sent under its API trial terms, with "do not upload any confidential information or personal
   # data": not for private documents, as for every free tier of this file. Nothing was tried with a call.
-  - model_name: nemotron-3-embed-1b-free
-    litellm_params:
-      model: openrouter/nvidia/nemotron-3-embed-1b:free
-      litellm_credential_name: "openrouter"
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
 
   - model_name: nemotron-3-5-embed-1b-free
     litellm_params:
@@ -2430,21 +2404,6 @@ model_list:
   # At "max", which LiteLLM sends unchanged to this gateway where it turns it into "xhigh" for OpenRouter: no
   # figure times either level, so it keeps the router's timeouts.
 
-  - model_name: ernie-5-5-flash-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1024000
-      max_output_tokens: 921600
-      supports_vision: false
-    litellm_params:
-      model: openai/baidu/ernie-5.5-flash-preview:free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      reasoning_effort: high
-      extra_headers:
-        Authorization: ""
-
   - model_name: lfm-3-1-7b-kilo
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -2553,21 +2512,6 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/reflection/beam-contributor
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Proposed by the drift run on 2026-12-06: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
-  - model_name: tinsel-alpha-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 943718
-      supports_vision: true
-    litellm_params:
-      model: openai/stealth/tinsel-alpha
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -8600,10 +8544,6 @@ router_settings:
         - llama-3-1-8b-vercel
         - mistral-nemo-vercel
 {% endif %}
-{% if has.OpenRouter %}
-        - ernie-5-5-flash-free
-{% endif %}
-        - ernie-5-5-flash-kilo
         - glyph-cluster-kilo
 {% if has.Vercel_AI_Gateway %}
         - qwen3-coder-30b-a3b-vercel
@@ -8810,7 +8750,6 @@ router_settings:
         - qwen4-35b-a3b-axforge
 {% endif %}
         - beam-contributor-kilo
-        - tinsel-alpha-kilo
 {% if has.Vercel_AI_Gateway %}
         - qwen4-35b-a3b-vercel
         - ergo-1-0-vercel

@@ -799,10 +799,6 @@ models:
     no_record: "A router that picks a model per request: no Artificial Analysis record describes it"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
     epoch: unknown
-  ernie-5-5-flash-free:
-    no_record: "Artificial Analysis lists no ERNIE 5.5 Flash on 2026-11-21"
-    tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
-    epoch: unknown
   lfm-3-1-7b-free:
     slug: lfm3-1-7b
     level: unknown
@@ -837,10 +833,6 @@ models:
     level: unknown
     level_source: "unknown: the Kilo gateway catalogue, read 2026-11-22, says nothing of a reasoning default for the super vl model"
     note: "Artificial Analysis publishes one record and does not state its level"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch: unknown
-  ernie-5-5-flash-kilo:
-    no_record: "Artificial Analysis lists no ERNIE 5.5 Flash on 2026-11-21"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
   lfm-3-1-7b-kilo:
