@@ -375,7 +375,9 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 | 87 | `gemma-4-31b-it-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 88 | `flint-v1-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 89 | `beam-contributor-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 90 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 90 | `muse-ember-1-1-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 91 | `muse-ember-1-1-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 92 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
