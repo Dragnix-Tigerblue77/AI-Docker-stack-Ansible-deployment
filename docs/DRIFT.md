@@ -309,8 +309,8 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   lisible dans son API ou sur sa page y arriverait sans que la règle change. Une page qui ne se lit pas est l'erreur de ce
   fournisseur, et ses modèles reviennent « à vérifier », jamais « gratuits ». Y vont aussi, **enregistrés comme payants**, les
   nouveaux modèles d'un fournisseur dont la ligne de `LITELLM_FREE_API_TIER` (dans `check_compose_template.py`) dit
-  que son API n'a pas d'offre gratuite, quand le fichier n'a de lui que des entrées commentées (aujourd'hui Mistral
-  et DeepSeek) : la réponse est connue d'avance, donc l'entrée est écrite directement **commentée**, sous une raison
+  que son API n'a pas d'offre gratuite, quand le fichier n'a de lui que des entrées commentées (aujourd'hui Mistral,
+  DeepSeek et Cent AI) : la réponse est connue d'avance, donc l'entrée est écrite directement **commentée**, sous une raison
   « not routed » qui reprend la raison, la page et le jour de cette ligne, sans cascade, sans ligne de
   `docs/ROUTING.md` et sans cellule à compléter. Le corps les liste à raison d'une ligne par modèle, sous un titre à
   part. La ligne est lue par le script en important `check_compose_template.py` à la demande, et le job qui écrit ne
@@ -691,7 +691,10 @@ d'OmniRoute sont listées dans le résumé comme « d'aucun catalogue lu ici ».
 
 Les catalogues de Z AI et de Cent AI répondent `401` sans clé, et aucune session de ce dépôt n'en détient une : seul
 le run de la veille, qui tient les clés, les lit, pour la première fois le 2026-11-24. Le contrôle les lit comme la liste au format OpenAI que l'on attend d'elles
-(`{"data": [{"id": ...}]}`) ; une réponse d'une autre forme est l'erreur de ce fournisseur, jamais un retrait.
+(`{"data": [{"id": ...}]}`) ; une réponse d'une autre forme est l'erreur de ce fournisseur, jamais un retrait. Le catalogue de
+Cent AI liste aussi le modèle « événement » du jour, tiré chaque jour, sous l'identifiant du modèle tiré suivi de `:free`
+(<https://cent-ai.dev/event>, lue le 2026-12-02) : le contrôle ne le lit pas, car un identifiant qui change chaque jour ne
+se route pas, et une entrée écrite pour lui serait supprimée le lendemain.
 
 > [!NOTE]
 > **Le catalogue de Z AI omet ses modèles gratuits « Flash »** (GLM-4.7-Flash, GLM-4.5-Flash et GLM-4.6V-Flash n'y figurent pas, alors

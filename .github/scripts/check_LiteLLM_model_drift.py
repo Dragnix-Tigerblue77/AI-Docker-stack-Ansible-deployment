@@ -196,7 +196,8 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflo
   requesty    router.eu.requesty.ai/v1/models          "input_price" and "output_price" both 0
               -- no key
   zai         api.z.ai/api/paas/v4/models -- Bearer    every model listed, which omits the free ones
-  centai      api.cent-ai.dev/v1/models -- Bearer      every model
+  centai      api.cent-ai.dev/v1/models -- Bearer      every model but the day's event model, whose id
+                                                       ends in ":free"
   aionlabs    api.aionlabs.ai/v1/models -- no key      every model not retired ("expires_at")
   vercel      ai-gateway.vercel.sh/v1/models -- no key  "availableToFreeTier" true, read from the models
               page vercel.com/ai-gateway/models?freeTier=true -- no key
@@ -3023,6 +3024,22 @@ def read_plain(pages):
     return catalogue
 
 
+# The id of Cent AI's model of the day: the drawn model's, with this suffix. It changes every day, so it can be neither
+# routed nor recorded, and an entry written for it would be deleted the next day ("cent-ai.dev/event", read 2026-12-02).
+CENT_AI_EVENT_SUFFIX = ":free"
+
+
+def read_centai(pages):
+    """Cent AI: an OpenAI-style list, less the model of the day, which is no model of its catalogue."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        if model["id"].endswith(CENT_AI_EVENT_SUFFIX):
+            continue
+        catalogue["members"].add(model["id"])
+        offer(catalogue, model["id"], usage=usage_of_id(model["id"]))
+    return catalogue
+
+
 # NVIDIA's list names, for a model that does not answer on the chat route, the routes it does answer on, in
 # "supported_endpoints" (read 2026-12-06: "/v1/decisions" and "/v1/systemone" for a decision model, and no such key on
 # a chat model). Such a model is of the usage of the first of its routes this table knows, and of none the run knows
@@ -3199,7 +3216,7 @@ PROVIDERS = (
     ("ovhcloud", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models", None, None, read_ovhcloud, None),
     ("requesty", "https://router.eu.requesty.ai/v1/models", None, None, read_requesty, None),
     ("zai", "https://api.z.ai/api/paas/v4/models", "MODEL_DRIFT_ZAI_API_KEY", bearer, read_plain, None),
-    ("centai", "https://api.cent-ai.dev/v1/models", "MODEL_DRIFT_CENT_AI_API_KEY", bearer, read_plain, None),
+    ("centai", "https://api.cent-ai.dev/v1/models", "MODEL_DRIFT_CENT_AI_API_KEY", bearer, read_centai, None),
     ("aionlabs", "https://api.aionlabs.ai/v1/models", None, None, read_aionlabs, None),
     # Vercel AI Gateway's catalogue is public too, and lists every model it relays, free tier or not. Its models page
     # says which ones are free (FREE_PAGES), the API does not.

@@ -221,7 +221,8 @@ name: LiteLLM model drift
 #   MODEL_DRIFT_ZAI_API_KEY       Z AI -- "zai/" entries. Its answer is read as the OpenAI-style list the
 #                                 API is expected to give, which no run has read: the catalogue answers
 #                                 401 without a key, and no session of this repository holds one.
-#   MODEL_DRIFT_CENT_AI_API_KEY   Cent AI -- "openai/" entries on its "api_base". Read as Z AI's is.
+#   MODEL_DRIFT_CENT_AI_API_KEY   Cent AI -- "openai/" entries on its "api_base". Read as Z AI's is, less the
+#                                 day's event model ("<id>:free").
 #   MODEL_DRIFT_ANTHROPIC_API_KEY Anthropic -- "anthropic/" entries. A key of the organisation whose credit
 #                                 pays for the entries, since the list is of the models that organisation
 #                                 may call; reading it calls no model. Every key of an organisation draws

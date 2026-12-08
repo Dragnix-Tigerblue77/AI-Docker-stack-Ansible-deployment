@@ -368,11 +368,11 @@ registre.
 
 Cent AI est un revendeur de modèles. LiteLLM n'a pas de fournisseur de ce nom : une entrée s'écrirait `openai/<id>` avec `api_base: https://api.cent-ai.dev/v1`, comme celles de Requesty. La clé (`Artificial_Intelligence_LiteLLM_Cent_AI_API_key`, de la forme `cai_...`) arrive au conteneur sous le nom `CENT_AI_API_KEY`.
 
-**Pourquoi il n'y a plus d'entrée.** La page d'accueil de Cent AI et `cent-ai.dev/pricing` (lues le 2026-12-02) facturent chaque modèle sur un solde prépayé ou un forfait unique. La période gratuite annoncée jusqu'au 30 novembre est terminée et l'identifiant `hy4-flash:free` a quitté le catalogue : `hy4-flash-cent-ai` a donc été supprimé.
+**Pourquoi il n'y a plus d'entrée active.** La page d'accueil de Cent AI et `cent-ai.dev/pricing` (lues le 2026-12-02) facturent chaque modèle sur un solde prépayé ou un forfait unique. La période gratuite annoncée jusqu'au 30 novembre est terminée : `hy4-flash-cent-ai` ne se route plus, et reste dans la liste commenté, comme payant.
 
 **Le modèle « événement » n'est pas routable.** Le site tire chaque jour un modèle gratuit sous un identifiant qui change tous les jours (`cent-ai.dev/event`), avec un pool commun à tous les utilisateurs que le trafic d'une journée peut épuiser en quelques heures. Le suivre demanderait un mandataire à maintenir ou un changement de configuration et un redéploiement quotidiens, et les modèles tirés sont pour la plupart de petits modèles que la passerelle sert déjà gratuitement.
 
-**La clé reste donnée sans entrée**, ce que `LITELLM_FREE_API_TIER` de `check_compose_template.py` permet, pour que le contrôle de dérive continue de lire le catalogue de Cent AI et propose un modèle le jour où l'un redevient gratuit.
+**La clé reste donnée, avec une entrée commentée**, ce que `LITELLM_FREE_API_TIER` de `check_compose_template.py` permet, pour que le contrôle de dérive continue de lire le catalogue de Cent AI. L'entrée commentée lui sert de modèle : chaque nouveau modèle de Cent AI est écrit commenté, comme payant, dans la pull request des ajouts prêts, au lieu d'être demandé à une personne chaque jour. L'identifiant du modèle « événement », qui finit par `:free`, n'est pas lu. Le jour où l'offre gratuite revient, c'est la ligne de `LITELLM_FREE_API_TIER` qui change, et ses nouveaux modèles sont de nouveau proposés comme ceux des autres fournisseurs.
 
 **Les risques, que le mainteneur avait acceptés.** L'opérateur est un particulier dont les conditions sont un brouillon ; les requêtes sont relayées vers des fournisseurs qu'il ne nomme pas ; ses entrées seraient `Public-Data-Only`. Un seul compte.
 
