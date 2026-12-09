@@ -24,10 +24,11 @@ unknown, and a person reads the provider's page. A call that returns, with no ex
 a handler would have hit the shut socket: image generation falls through to an empty response for a provider it has no
 branch for, and that is "unsupported", where it used to read as unknown.
 
-Two call types are not driven that way, because their dispatch is a table and no function a caller can call with an
+Three call types are not driven that way, because their dispatch is a table and no function a caller can call with an
 empty hand. A typed decision is routed by the configuration LiteLLM's table holds for the provider
 (ProviderConfigManager.get_provider_decisions_config, which litellm.decisions asks and refuses a provider it gives none
-for): a configuration is "supported" and none is "unsupported". A realtime session is routed by LiteLLM's proxy-only
+for): a configuration is "supported" and none is "unsupported". A typed extraction is routed the same way, by
+get_provider_extraction_config, which litellm.extraction asks. A realtime session is routed by LiteLLM's proxy-only
 function, which needs a websocket, so it is read from where it decides: the configuration the table holds for the provider
 (get_provider_realtime_config), then the providers that function names in its own branches, read from its source in the
 installed package, and "Unsupported model" for any other. A source that no longer has that shape is "unknown", never a
@@ -71,13 +72,14 @@ CALLS = {
 }
 
 # The call types whose route is read from LiteLLM's table and source and not by calling it (see the docstring).
-READ_TYPES = ("decision", "realtime")
+READ_TYPES = ("decision", "extraction", "realtime")
 
 # Pairs whose answer is known: Cohere has a rerank configuration and OpenRouter has none; OpenRouter has a decisions
-# configuration and Groq has none; Gemini has a realtime configuration, OpenAI is named by the branches of the realtime
-# function, and Groq is in neither.
+# configuration and Groq has none; Cloudflare has an extraction configuration and Groq has none; Gemini has a realtime
+# configuration, OpenAI is named by the branches of the realtime function, and Groq is in neither.
 CANARY_ANSWERS = {("rerank", "cohere"): "supported", ("rerank", "openrouter"): "unsupported",
                   ("decision", "openrouter"): "supported", ("decision", "groq"): "unsupported",
+                  ("extraction", "cloudflare"): "supported", ("extraction", "groq"): "unsupported",
                   ("realtime", "gemini"): "supported", ("realtime", "openai"): "supported",
                   ("realtime", "groq"): "unsupported"}
 
@@ -142,6 +144,15 @@ def decision_verdict(prefix):
     if provider is None:
         return "unsupported"
     return "unsupported" if ProviderConfigManager.get_provider_decisions_config(model="probe-model", provider=provider) is None else "supported"
+
+
+def extraction_verdict(prefix):
+    """"supported" when LiteLLM's table holds an extraction configuration for the provider, "unsupported" when it holds none."""
+    from litellm.utils import ProviderConfigManager
+    provider = provider_named(prefix)
+    if provider is None:
+        return "unsupported"
+    return "unsupported" if ProviderConfigManager.get_provider_extraction_config(model="probe-model", provider=provider) is None else "supported"
 
 
 def explicit_realtime_providers(source, constants):
@@ -244,20 +255,25 @@ def selftest():
 
 
 def stand_in_selftest():
-    """[(name, held)] for the two verdicts read from tables, asked of a LiteLLM that is made up: its table of providers, the
-    configurations of its decisions and sessions, its constants and the source of the function that opens a session."""
+    """[(name, held)] for the verdicts read from tables, asked of a LiteLLM that is made up: its table of providers, the
+    configurations of its decisions, extractions and sessions, its constants and the source of the function that opens a
+    session."""
     import enum
     import importlib.machinery
     import tempfile
     import types
 
-    def install(decisions, sessions, source, fails=()):
+    def install(decisions, sessions, source, fails=(), extractions=()):
         providers = enum.Enum("LlmProviders", {"OPENROUTER": "openrouter", "GROQ": "groq", "GEMINI": "gemini", "GAMMA": "gamma"})
 
         class Manager:
             @staticmethod
             def get_provider_decisions_config(model, provider):
                 return object() if provider.value in decisions else None
+
+            @staticmethod
+            def get_provider_extraction_config(model, provider):
+                return object() if provider.value in extractions else None
 
             @staticmethod
             def get_provider_realtime_config(model, provider, drop_params, litellm_params):
@@ -295,12 +311,15 @@ def stand_in_selftest():
               "    elif _custom_llm_provider == 'gemini':\n        pass\n    elif _custom_llm_provider == 'unlisted':\n        pass\n"
               "    else:\n        raise ValueError(f'Unsupported model: {model}')\n")
     held = []
-    saved = install({"openrouter"}, {"groq"}, shaped, fails=("gamma",))
+    saved = install({"openrouter"}, {"groq"}, shaped, fails=("gamma",), extractions={"gemini"})
     try:
         for name, verdict, expected in (
                 ("a provider whose table holds a decisions configuration is supported", decision_verdict("openrouter"), "supported"),
                 ("a provider of the table with no decisions configuration is unsupported", decision_verdict("groq"), "unsupported"),
                 ("a prefix that is no provider of the table has no decisions route", decision_verdict("nowhere"), "unsupported"),
+                ("a provider whose table holds an extraction configuration is supported", extraction_verdict("gemini"), "supported"),
+                ("a provider of the table with no extraction configuration is unsupported", extraction_verdict("openrouter"), "unsupported"),
+                ("a prefix that is no provider of the table has no extraction route", extraction_verdict("nowhere"), "unsupported"),
                 ("a provider whose table holds a session configuration is supported", realtime_verdict("groq"), "supported"),
                 ("a provider a branch of the function names is supported", realtime_verdict("gemini"), "supported"),
                 ("a provider a constant of a branch names is supported", realtime_verdict("azure"), "supported"),
@@ -334,6 +353,8 @@ def main():
         try:
             if usage == "decision":
                 answers[(usage, prefix)] = decision_verdict(prefix)
+            elif usage == "extraction":
+                answers[(usage, prefix)] = extraction_verdict(prefix)
             elif usage == "realtime":
                 answers[(usage, prefix)] = realtime_verdict(prefix)
             else:

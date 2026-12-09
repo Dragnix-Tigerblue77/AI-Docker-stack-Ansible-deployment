@@ -32,8 +32,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 | Service | Image | Interrupteur | Réseaux | Publié |
 | --- | --- | --- | --- | --- |
-| `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
-| `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné |
+| `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié, et aussi sur le port de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
+| `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné, et alors aussi sur le port `8888` de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande (`Artificial_Intelligence_SearXNG_port_to_expose`) |
 | `searxng_valkey` | `valkey/valkey` | le même que SearXNG | `SearXNG_Valkey` | jamais |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | `Artificial_Intelligence_Docling_enabled` | `Document_extraction` | jamais |
 
@@ -127,8 +127,8 @@ aucun proxy. Open WebUI écoute sur le port `8080` du conteneur, SearXNG aussi.
 
 ## La clé d'Open WebUI et ce qu'elle peut appeler
 
-Le rôle enregistre lui-même la clé dans LiteLLM, sous l'alias `open_webui`, comme celle de l'agent Claude Code, et la
-remet à sa liste à chaque passage (`tasks/gateway_virtual_key.yml`, partagé par les deux).
+Le rôle enregistre lui-même la clé dans LiteLLM, sous l'alias `<hôte> - Open WebUI`, comme celle de l'agent Claude Code, et la
+remet à sa liste et à son alias à chaque passage (`tasks/gateway_virtual_key.yml`, partagé par les deux).
 
 | Ce que la clé porte | Pourquoi |
 | --- | --- |
@@ -331,10 +331,10 @@ docker exec "$OPEN_WEBUI" curl -s http://docling:5001/ready; echo
 ```
 
 Puis, dans le navigateur : envoyer un PDF dans une conversation et lui poser une question ; activer la recherche web
-dans une autre. Dans les journaux de `litellm`, les appels portent la clé `open_webui` et le modèle d'embedding ; dans
+dans une autre. Dans les journaux de `litellm`, les appels portent la clé `<hôte> - Open WebUI` et le modèle d'embedding ; dans
 ceux de `docling`, `POST /v1/convert/file/async` puis `Finished converting document`. Puis une image demandée dans une
 conversation (appel à `Auto-Image` dans `litellm`), une dictée (`gemini-3-5-transcribe`) et une réponse lue à voix haute
-(`Auto-TTS`), qui répondent chacune sous la clé `open_webui`.
+(`Auto-TTS`), qui répondent chacune sous la clé `<hôte> - Open WebUI`.
 
 ## Importer une instance existante
 

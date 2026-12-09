@@ -839,7 +839,7 @@ d'autre : jamais les clés d'un autre compte, jamais la configuration de la pass
 `Artificial_Intelligence_LiteLLM_UI_username`/`_password` (admin, plus haut) n'a pas sa place dans cette liste : il a déjà
 un accès complet par le mécanisme natif de LiteLLM, une entrée ici ne lui apporterait rien.
 
-Chaque compte reçoit **une seule clé virtuelle, sans restriction de modèles** : tant que l'isolation par compte n'est pas
+Chaque compte reçoit **une seule clé virtuelle, sans restriction de modèles**, d'alias `<hôte> - <username>` : tant que l'isolation par compte n'est pas
 construite, elle atteint tous les modèles de la passerelle, ceux du compte de la
 passerelle compris -- le comportement posé comme attendu pour l'intérim. `POST /user/new` est
 appelé avec `auto_create_key: false`, faute de quoi LiteLLM en mintait une seconde, sans restriction,
@@ -870,13 +870,13 @@ n'était pas satisfait).
 
 **Une clé de la passerelle par compte LibreChat, faite et rangée par le rôle.** Pour un compte qui porte `gateway_key: true`
 dans `Artificial_Intelligence_LibreChat_users`, plus de saisie à la main : le rôle se connecte à LibreChat **avec le mot de
-passe de ce compte**, qu'il détient puisqu'il l'a créé, demande à LiteLLM une clé d'alias `librechat-<username>` limitée à
+passe de ce compte**, qu'il détient puisqu'il l'a créé, demande à LiteLLM une clé d'alias `<hôte> - LibreChat - <username>` limitée à
 `Artificial_Intelligence_LibreChat_gateway_key_models`, puis la range par la route de LibreChat que l'engrenage appelle, `PUT /api/keys`, sous le nom de l'endpoint. La clé
 n'est rangée que dans ce compte, qu'aucun autre ne partage, n'est écrite nulle part dans l'inventaire, et LibreChat la chiffre
 et la stocke lui-même : le rôle ne touche pas à sa base de données. Un compte sans `gateway_key` saisit sa clé à la main, comme
 avant. Elle est faite une fois : le rôle regarde d'abord, par `GET /api/keys`, si LibreChat a déjà une clé pour ce compte, et ne
 fait rien dans ce cas, donc un second passage ne change rien. À chaque passage, le rôle cherche aussi à LiteLLM la clé de l'alias
-`librechat-<username>` et, si sa liste de modèles n'est pas celle de la variable, la met à jour (`POST /key/update`) : une clé faite avant
+`<hôte> - LibreChat - <username>` et, si sa liste de modèles n'est pas celle de la variable, la met à jour (`POST /key/update`) : une clé faite avant
 cette limite, ou avant un changement de la liste, la reçoit sans être supprimée.
 
 Ce que ça ne fait pas : **multiplier les quotas gratuits.** Ils sont comptés par les fournisseurs, sur les clés de fournisseur de la
@@ -885,7 +885,10 @@ limites par clé si on en pose. Et un cas à la main : LiteLLM rend la clé une 
 compte alors que LiteLLM garde l'alias (le run s'est arrêté entre les deux appels, ou la clé a été supprimée de LibreChat), la
 création est refusée et le message dit de supprimer cette clé depuis `/ui` puis de redéployer. Si LibreChat refuse la
 connexion du compte (mot de passe de l'appel différent du sien, double authentification, trop de connexions), la tâche s'arrête
-de même sur un message qui dit quoi vérifier.
+de même sur un message qui dit quoi vérifier. L'hôte de l'alias est `Artificial_Intelligence_LiteLLM_key_alias_host` : une clé
+faite sous un autre alias (`librechat-<username>` avant que la forme `<hôte> - <application>` soit posée) n'est plus
+retrouvée, sa liste n'est plus remise à niveau et rien ne le signale, donc elle se renomme une fois dans `/ui` avant le
+passage qui change l'alias.
 
 **Redis sert à l'état de cooldown partagé entre les workers de LiteLLM** ; ni la passerelle ni son
 `model_list` ne le prévoyaient à l'origine. `--requirepass` est obligatoire, sans défaut, même raisonnement

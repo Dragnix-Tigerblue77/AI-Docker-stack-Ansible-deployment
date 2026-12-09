@@ -50,6 +50,7 @@ flowchart TD
     P --> B["pull request des ajouts prêts"]
     P --> C["pull request des ajouts à vérifier"]
     P --> D["pull request des fiches"]
+    P --> V["issue : rapprochements douteux à trancher"]
     A -. "conditions remplies" .-> M["dependabot-auto-merge.yml fusionne"]
     B -. "conditions remplies" .-> M
     D -. "conditions remplies" .-> M
@@ -62,6 +63,7 @@ flowchart TD
 | Les ajouts à vérifier : il manque au moins une information | `claude/LiteLLM-model-additions-to-verify` | Une personne, après avoir comblé ce qui manque |
 | Les fiches qui diffèrent du catalogue du fournisseur | `claude/LiteLLM-model-drift-sheets` | Le workflow de fusion, sous conditions ; sinon une personne |
 | Un catalogue illisible après trois tentatives | une issue | Elle se ferme à la première lecture réussie |
+| Les rapprochements douteux, un commentaire chacun, à trancher d'une réaction | l'issue « Rapprochements douteux à trancher » | Elle se ferme quand il n'en reste aucun |
 
 > [!TIP]
 > Les sections qui suivent détaillent chaque ligne de ce tableau. Les paragraphes les plus techniques (les contrats par routeur, les cas de Z AI et de Cloudflare) sont repliés.
@@ -96,7 +98,7 @@ exécution sans pull request pour le porter, cela n'est que dans le résumé.
 ## Un catalogue illisible : trois tentatives, puis une issue
 
 > [!NOTE]
-> **Une issue, et pour une seule chose : un catalogue qui reste illisible.** Un catalogue qui ne se lit
+> **Une issue pour un catalogue qui reste illisible** (l'autre issue du workflow porte les rapprochements douteux à trancher, plus bas). Un catalogue qui ne se lit
 > pas (une erreur HTTP, pas de réponse, une réponse illisible) est relu le même jour à 5 h 17 et 7 h 17 UTC :
 > trois tentatives en tout. Une reprise ne refait le run que si la tentative d'avant n'a
 > pas pu lire un catalogue, ce que dit aussi un job de lecture annulé, arrivé à son délai ou planté sans rien laisser (sauf quand c'est la liste de modèles elle-même qui est illisible, qu'une reprise ne guérit pas), et se termine sinon en quelques secondes sans rien faire. Si la troisième
@@ -227,8 +229,8 @@ Chaque routeur dit, dans la section `ranked_by` de `.github/LiteLLM_router_contr
 - **Les sources se combinent par priorité, jamais par moyenne.** Le chiffre de la première source qui mesure le membre **au niveau où il est appelé** est pris tel quel ; à défaut, celui de la suivante, converti dans l'échelle de la première par une calibration monotone ajustée sur les entrées qui ont les deux (la droite de `fallback_index` pour Epoch AI, une droite ajustée par la veille pour LMArena), et dit « estimé » partout. Une moyenne déplacerait un modèle selon les sources qui le couvrent : seule Artificial Analysis mesure au niveau de réflexion exact, et LMArena mesure une préférence de votants, non une capacité.
 - **LMArena** est lu par le job de lecture seul, comme Artificial Analysis et Epoch AI, dans le jeu de données officiel `lmarena-ai/leaderboard-dataset` (configuration `text`, partie `latest`, catégorie `overall`), par l'API JSON de Hugging Face, sans clé et sans lecture de page, cent lignes à la fois jusqu'au total qu'elle annonce. Licence CC BY 4.0 : le classement est attribué à LMArena partout où un de ses chiffres est montré (`docs/CATALOG.md`, la colonne « Raison » de `docs/ROUTING.md`). Un nom qui porte un niveau (« Gemini 3.7 Flash (High) ») ne correspond qu'à une entrée de ce niveau, et un nom sans niveau est le niveau par défaut du fournisseur ; un nom que deux modèles épellent pareil, ou qui n'en épelle qu'un début, n'est jamais pris en silence. Le lien d'une entrée est la ligne `lmarena:` de sa correspondance dans les contrats, le nom d'affichage niveau compris.
 - **La voix** : Artificial Analysis publie le taux d'erreur de mots des modèles de transcription et la note Elo des modèles de synthèse vocale, lus avec la même clé et la même attribution. La table `speech:` des contrats relie chaque entrée à son modèle (`id` et `kind`). Un membre sans chiffre garde son placement, ou va en queue.
-- **Le rapprochement est relancé chaque jour** pour chaque entrée sans lien, dans chaque routeur : les lignes `no_record` datées (« Artificial Analysis lists no X on <date> »), les liens Epoch AI jamais cherchés, les entrées sans ligne de contrat. Une correspondance **certaine** (un seul nom, au bon niveau) est écrite dans les contrats, dans la pull request des fiches, qui fusionne seule sous son garde ; une correspondance douteuse (plusieurs noms possibles, un nom qui n'en épelle qu'un début, un nom sans niveau pour une entrée qui en fixe un) est **mise à trancher** : un commentaire par candidat sur la pull request des fiches, auquel 👍 ou 👎 répond (section suivante), jamais écrite d'elle-même. L'enregistrement d'Artificial Analysis relève du même rapprochement : une ligne `no_record` datée est remplacée par `slug`, `level` et `level_source` quand une seule famille épelle comme l'identifiant et qu'elle a l'enregistrement du niveau que l'entrée fixe (ou son seul enregistrement, sans niveau) ; une entrée qui ne fixe aucun niveau devant une famille de plusieurs ne reçoit rien, un enregistrement pris à un niveau inconnu ne décrivant rien. Les lignes `no_record` qui disent pourquoi aucun enregistrement ne peut décrire l'entrée (un routeur qui choisit un modèle par requête, une route virtuelle) ne sont jamais touchées.
-- **Ce que la fusion automatique accepte** de ces liens : le « garde des liens » (`linksProblem`, copié à l'identique dans les deux workflows, `check_drift_publish_guard.py` refusant deux copies qui diffèrent) lit les deux fichiers entiers : chaque ligne de `main` est dans la tête, dans son ordre, et chaque ligne ajoutée est de la forme que donne l'écrivain, là où il la met (une ligne `lmarena:` ou `eci:` sous l'en-tête d'une ligne de `models:`, une nouvelle ligne de quatre lignes en fin de `models:` pour une entrée du gabarit qui n'en avait pas, une ligne de `speech:`), dans une ligne qui ne dit pas pourquoi aucun enregistrement ne la décrit, et au plus `SHEETS_MAX_LINKS`. Une pull request qui ne porte que des liens, sans changement du gabarit (un lien qui ne déplace rien, parce qu'un enregistrement d'Artificial Analysis classe déjà l'entrée), ne liste que les contrats et les deux fichiers générés : la fusion lit alors le gabarit en entier, sur `main` et sur la tête, qui doit être le même texte, exige les deux fichiers générés réécrits et pose le même garde des liens et les mêmes plafonds. Comme un chiffre, un lien décide quel enregistrement décrit une entrée : fusionné sans relecture, il peut réordonner une cascade, têtes comprises, sans jamais ajouter, retirer ni modifier une entrée. Le mainteneur l'a accepté le 2026-12-02, avec le risque des chiffres.
+- **Le rapprochement est relancé chaque jour** pour chaque entrée sans lien, dans chaque routeur : les lignes `no_record` datées (« Artificial Analysis lists no X on <date> »), les liens Epoch AI jamais cherchés, les entrées sans ligne de contrat. Une correspondance **certaine** (un seul nom, au bon niveau) est écrite dans les contrats, dans la pull request des fiches, qui fusionne seule sous son garde ; une correspondance douteuse (plusieurs noms possibles, un nom qui n'en épelle qu'un début, un nom sans niveau pour une entrée qui en fixe un) est **mise à trancher** : un commentaire par candidat sur l'issue « Rapprochements douteux à trancher », auquel 👍 ou 👎 répond (section suivante), jamais écrite d'elle-même. L'enregistrement d'Artificial Analysis relève du même rapprochement : une ligne `no_record` datée est remplacée par `slug`, `level` et `level_source` quand une seule famille épelle comme l'identifiant et qu'elle a l'enregistrement du niveau que l'entrée fixe (ou son seul enregistrement, sans niveau) ; une entrée qui ne fixe aucun niveau devant une famille de plusieurs ne reçoit rien, un enregistrement pris à un niveau inconnu ne décrivant rien. Les lignes `no_record` qui disent pourquoi aucun enregistrement ne peut décrire l'entrée (un routeur qui choisit un modèle par requête, une route virtuelle) ne sont jamais touchées.
+- **Ce que la fusion automatique accepte** de ces liens : le « garde des liens » (`linksProblem`, copié à l'identique dans les deux workflows, `check_drift_publish_guard.py` refusant deux copies qui diffèrent) lit les deux fichiers entiers : chaque ligne de `main` est dans la tête, dans son ordre, et chaque ligne ajoutée est de la forme que donne l'écrivain, là où il la met (une ligne `lmarena:` ou `eci:` sous l'en-tête d'une ligne de `models:`, une nouvelle ligne en fin de `models:` pour une entrée du gabarit qui n'en avait pas, avec tous les liens trouvés pour elle, chacun compté, une ligne de `speech:`), dans une ligne qui ne dit pas pourquoi aucun enregistrement ne la décrit, et au plus `SHEETS_MAX_LINKS`. Une pull request qui ne porte que des liens, sans changement du gabarit (un lien qui ne déplace rien, parce qu'un enregistrement d'Artificial Analysis classe déjà l'entrée), ne liste que les contrats et les deux fichiers générés : la fusion lit alors le gabarit en entier, sur `main` et sur la tête, qui doit être le même texte, exige les deux fichiers générés réécrits et pose le même garde des liens et les mêmes plafonds. Comme un chiffre, un lien décide quel enregistrement décrit une entrée : fusionné sans relecture, il peut réordonner une cascade, têtes comprises, sans jamais ajouter, retirer ni modifier une entrée. Le mainteneur l'a accepté le 2026-12-02, avec le risque des chiffres.
 
 ## Ce qui se décide à la main
 
@@ -309,8 +311,8 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   lisible dans son API ou sur sa page y arriverait sans que la règle change. Une page qui ne se lit pas est l'erreur de ce
   fournisseur, et ses modèles reviennent « à vérifier », jamais « gratuits ». Y vont aussi, **enregistrés comme payants**, les
   nouveaux modèles d'un fournisseur dont la ligne de `LITELLM_FREE_API_TIER` (dans `check_compose_template.py`) dit
-  que son API n'a pas d'offre gratuite, quand le fichier n'a de lui que des entrées commentées (aujourd'hui Mistral
-  et DeepSeek) : la réponse est connue d'avance, donc l'entrée est écrite directement **commentée**, sous une raison
+  que son API n'a pas d'offre gratuite, quand le fichier n'a de lui que des entrées commentées (aujourd'hui Mistral,
+  DeepSeek et Cent AI) : la réponse est connue d'avance, donc l'entrée est écrite directement **commentée**, sous une raison
   « not routed » qui reprend la raison, la page et le jour de cette ligne, sans cascade, sans ligne de
   `docs/ROUTING.md` et sans cellule à compléter. Le corps les liste à raison d'une ligne par modèle, sous un titre à
   part. La ligne est lue par le script en important `check_compose_template.py` à la demande, et le job qui écrit ne
@@ -451,12 +453,12 @@ Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseu
 
 ### Les liens douteux, tranchés de la même façon
 
-Le rapprochement quotidien met à trancher ce qu'il ne peut pas écrire seul, par le même mécanisme et les mêmes règles que les modèles à vérifier (mêmes fonctions du workflow, **la même liste `DECIDERS`**, la même lecture par le `gate`) : **un commentaire par candidat**, repéré par une première ligne cachée `LiteLLM-model-drift-decision: link/<entrée>~<lien>~<nom>`, posté par le workflow sur la **pull request des fiches**, réécrit seulement quand son texte change, réagi par tigerblue77 seul, après sa dernière modification.
+Le rapprochement quotidien met à trancher ce qu'il ne peut pas écrire seul, par le même mécanisme et les mêmes règles que les modèles à vérifier (mêmes fonctions du workflow, **la même liste `DECIDERS`**, la même lecture par le `gate`) : **un commentaire par candidat**, repéré par une première ligne cachée `LiteLLM-model-drift-decision: link/<entrée>~<lien>~<nom>`, posté par le workflow sur **l'issue « Rapprochements douteux à trancher »**, réécrit seulement quand son texte change, réagi par tigerblue77 seul, après sa dernière modification.
 
-- **Pourquoi cette pull request** : elle porte déjà les liens sûrs, le jour d'une décision le lien décidé y passe avec eux, et elle fusionne seule sous le garde des liens. Sa limite : les commentaires n'existent que tant qu'elle est ouverte, c'est-à-dire un jour où une correction de fiche ou un lien sûr la fait ouvrir ; un jour sans l'un ni l'autre, les candidats restent dans le résumé de l'exécution.
-- **👍** : le lien est écrit comme un lien sûr (sa note dit qui l'a décidé et quand), dans la pull request des fiches du lendemain.
-- **👎** : le contrat de l'entrée reçoit une ligne `not_<lien>_<le nom>: "<nom>"` sous l'en-tête de sa ligne de `models:` (une entrée qui n'a pas de ligne en reçoit une). **C'est cette ligne qui est la trace** : le candidat n'est plus jamais proposé pour cette entrée, et elle passe par le même garde des liens que les liens, donc la pull request fusionne seule.
-- Le commentaire d'un candidat qui n'est plus douteux (lien écrit, rejet écrit, entrée supprimée) est supprimé.
+- **Pourquoi une issue et pas la pull request des fiches** : celle-ci fusionne seule dans l'heure qui suit l'exécution, alors que la réaction n'est lue qu'à l'exécution suivante, le lendemain ; un vote posé sur elle n'était donc jamais lu, et ses commentaires étaient reposés à chaque nouvelle pull request. L'issue est ouverte par le premier rapprochement douteux, assignée à tigerblue77, écrite avec le jeton du workflow (l'App n'a pas la permission des issues, et le `gate` ne lit que les commentaires du bot des Actions), et se ferme d'elle-même quand il n'en reste aucun.
+- **👍** : le lien est écrit comme un lien sûr (sa note dit qui l'a décidé et quand), dans la pull request des fiches de l'exécution suivante.
+- **👎** : le contrat de l'entrée reçoit une ligne `not_<lien>_<le nom>: "<nom>"` sous l'en-tête de sa ligne de `models:` (une entrée qui n'a pas de ligne en reçoit une). **C'est cette ligne qui est la trace** : ce candidat n'est plus jamais proposé pour cette entrée, et elle passe par le même garde des liens que les liens, donc la pull request fusionne seule. **L'entrée reste dans la liste et dans ses cascades** : 👎 ne dit que « ce n'est pas ce modèle-là », et le rapprochement continue de chercher son chiffre sous un autre nom. Écarter un modèle lui-même est l'affaire de 👎 sur un modèle à vérifier (ligne `drift-ignore`), jamais d'un lien.
+- Le commentaire reste tant que ce que sa réaction a décidé n'est pas sur `main` : la pull request des fiches peut ne pas fusionner avant l'exécution suivante, qui doit relire le vote pour l'écrire encore. Il est supprimé une fois le lien ou le rejet sur `main`, ou quand le candidat n'est plus douteux (entrée supprimée, lien trouvé autrement), mais seulement à une exécution qui a lu chaque source d'un rapprochement : une source non lue laisserait croire qu'un candidat a disparu.
 
 ## Les fiches qui diffèrent du catalogue
 
@@ -691,7 +693,10 @@ d'OmniRoute sont listées dans le résumé comme « d'aucun catalogue lu ici ».
 
 Les catalogues de Z AI et de Cent AI répondent `401` sans clé, et aucune session de ce dépôt n'en détient une : seul
 le run de la veille, qui tient les clés, les lit, pour la première fois le 2026-11-24. Le contrôle les lit comme la liste au format OpenAI que l'on attend d'elles
-(`{"data": [{"id": ...}]}`) ; une réponse d'une autre forme est l'erreur de ce fournisseur, jamais un retrait.
+(`{"data": [{"id": ...}]}`) ; une réponse d'une autre forme est l'erreur de ce fournisseur, jamais un retrait. Le catalogue de
+Cent AI liste aussi le modèle « événement » du jour, tiré chaque jour, sous l'identifiant du modèle tiré suivi de `:free`
+(<https://cent-ai.dev/event>, lue le 2026-12-02) : le contrôle ne le lit pas, car un identifiant qui change chaque jour ne
+se route pas, et une entrée écrite pour lui serait supprimée le lendemain.
 
 > [!NOTE]
 > **Le catalogue de Z AI omet ses modèles gratuits « Flash »** (GLM-4.7-Flash, GLM-4.5-Flash et GLM-4.6V-Flash n'y figurent pas, alors
@@ -805,7 +810,7 @@ prend pour une donnée venue d'un travail qui a exécuté un paquet que personne
 a déjà existé, avec un fichier `.pth` qui s'exécute au démarrage de l'interpréteur, avant tout code de la sonde, sous le
 même utilisateur : un sous-processus à l'environnement vidé ne protège de rien, un travail à part si). Le script
 valide le fichier en entier et l'ignore en entier sinon : une taille bornée, une version de la forme de celles de
-LiteLLM, seulement les couples (type, préfixe) qu'il a demandés, l'un de trois verdicts, et les deux cas témoins tels
+LiteLLM, seulement les couples (type, préfixe) qu'il a demandés, l'un de trois verdicts, et les cas témoins tels
 qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier.
 
 | Type de modèle | Fonction de LiteLLM interrogée |
@@ -817,6 +822,7 @@ qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier
 | Image | `litellm.image_generation` |
 | OCR | `litellm.ocr` |
 | Décision (`decision`) | `litellm.decisions` |
+| Extraction (`extraction`) | `litellm.extraction` |
 | Session en direct (`realtime`) | `litellm._arealtime` |
 
 Trois réponses, et une seule fait avancer un modèle :
@@ -825,24 +831,25 @@ Trois réponses, et une seule fait avancer un modèle :
 | --- | --- | --- |
 | **Pris en charge** | le traitement propre au fournisseur est atteint (il échoue sur la connexion fermée) | « route » n'est plus manquante : le modèle est **prêt** si sa gratuité est connue, et le corps de la pull request dit la fonction et la version lues |
 | **Refusé** | LiteLLM écarte le fournisseur avant tout traitement (« Unsupported provider », « does not support audio transcription », « Unmapped LLM provider for this endpoint »...) | le modèle est **écrit commenté**, « not routed », dans la pull request des modèles prêts, après la dernière entrée de son fournisseur et dans aucune cascade, sa raison nommant la fonction, le préfixe et le jour de la lecture (pas la version, qui est dans le rapport) : rien à vérifier, et il n'est pas reproposé à chaque exécution |
-| **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant |
+| **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant, sauf quand l'exécution sait où ce client l'envoie (ci-dessous) |
 
 Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
 un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération et la
 vidéo n'ont pas de recherche (tous les fournisseurs y passent par le client générique) : leur route reste à vérifier.
 
-La décision et la session en direct ne se lisent pas en appelant une fonction, car LiteLLM n'y route pas par le préfixe du
-modèle. La décision se lit dans sa table : `ProviderConfigManager.get_provider_decisions_config` rend une configuration pour
-les fournisseurs qui la servent et rien pour les autres (refusé), le préfixe d'un fournisseur que LiteLLM ne connaît pas étant
-refusé aussi. La session en direct se lit dans deux endroits, la table `get_provider_realtime_config` puis les branches
+La décision, l'extraction et la session en direct ne se lisent pas en appelant une fonction, car LiteLLM n'y route pas
+par le préfixe du modèle. La décision se lit dans sa table : `ProviderConfigManager.get_provider_decisions_config` rend une
+configuration pour les fournisseurs qui la servent et rien pour les autres (refusé), le préfixe d'un fournisseur que LiteLLM
+ne connaît pas étant refusé aussi. L'extraction se lit de même dans `get_provider_extraction_config`, que `litellm.extraction`
+interroge avant tout appel. La session en direct se lit dans deux endroits, la table `get_provider_realtime_config` puis les branches
 explicites de `litellm/realtime_api/main.py` (`_arealtime`), dont la sonde lit le source par son arbre syntaxique sans
 l'exécuter : un fournisseur que ni l'un ni l'autre ne nomme est refusé, et tout source qui n'a plus la forme attendue répond
 « inconnue », jamais « refusé ». Rien n'est écrit en dur dans le script : si LiteLLM ajoute une route, la lecture suivante la
 voit.
 
-Sept cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé ; la décision d'OpenRouter est
-prise en charge, celle de Groq est refusée ; la session en direct de Gemini et d'OpenAI est prise en charge, celle de Groq est
-refusée) accompagnent chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages ou son source, et **aucune réponse
+Des cas témoins (le reclassement de Cohere est pris en charge, celui d'OpenRouter est refusé ; la décision d'OpenRouter est
+prise en charge, celle de Groq est refusée ; l'extraction de Cloudflare est prise en charge, celle de Groq est refusée ; la
+session en direct de Gemini et d'OpenAI est prise en charge, celle de Groq est refusée) accompagnent chaque sonde : si l'un répond autrement, LiteLLM a changé ses messages ou son source, et **aucune réponse
 de l'exécution n'est prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un appel qui revient sans lever d'erreur, la prise de courant fermée, n'a atteint aucun traitement : la génération
 d'images de LiteLLM renvoie une réponse vide, sans erreur, pour un fournisseur qu'elle ne sait pas servir (Cloudflare,
 par exemple), et c'est une réponse **refusée**. Un modèle
@@ -852,6 +859,30 @@ réponse à chaque exécution. Elle porte ce que la recherche ne peut pas dire :
 générique, qui appelle une route `/moderations` que seul le fournisseur peut dire qu'il expose, et celle de Cloudflare
 n'existe pas ; ses modèles de garde ne sont donc pas écrits. Le jour où LiteLLM sait appeler la paire, l'exécution la
 réactive d'elle-même (voir plus bas), de sorte qu'une raison écrite ne peut pas rester vraie à tort.
+
+### Quand le client générique envoie le modèle à une adresse que le fournisseur n'a pas
+
+Pour certains couples, l'exécution sait où le client générique de LiteLLM enverrait l'appel, et le demande au fournisseur
+lui-même : c'est la table `PROVIDER_ROUTES` du script. Le préfixe `vercel_ai_gateway/` envoie la voix à
+`https://ai-gateway.vercel.sh/v1/audio/speech` et la transcription à `.../v1/audio/transcriptions`, alors que Vercel AI Gateway
+sert ces deux types sur des points d'accès à lui, sous `/v4/ai/` (sa documentation, lue le 2026-12-08). L'exécution poste un
+corps JSON vide à l'adresse, **sans clé** :
+
+| Réponse | Ce qu'elle montre | Ce que deviennent les nouveaux modèles du type |
+| --- | --- | --- |
+| `404` | aucun point d'accès à ce chemin | **écrits commentés**, comme un refus de LiteLLM, avec la raison « `<hôte>` answers 404 to POST `<chemin>`, where LiteLLM sends it (read `<jour>`) » : ils sortent du rapport |
+| `400`, `405`, `415`, `422` | un point d'accès qui refuse la requête elle-même | **inchangés** : ils restent où ils étaient, et le rapport dit que la route répond |
+| autre chose (`401`, `5xx`, réseau) | rien sur le chemin | **inchangés**, et le rapport dit que la route n'a pas été lue |
+
+L'adresse n'est demandée que lorsqu'elle sert : un nouveau modèle de son type chez ce fournisseur, ou une entrée que le
+fichier porte commentée pour cette raison. Le jour où elle répond alors que de telles entrées existent, le rapport dit qu'elles
+sont à relire ; elles ne sont pas réactivées d'elles-mêmes, puisque LiteLLM n'en dit toujours ni oui ni non : une personne
+essaie l'appel avant de les rendre actives.
+
+Une entrée écrite commentée parce que LiteLLM ne sait pas l'appeler ne montre pas non plus de route : le modèle suivant du
+même type chez le même fournisseur est refusé de même, au lieu d'attendre dans le rapport. Sous la limite d'entrées d'une pull
+request, les modèles qu'une entrée route passent avant ceux qui s'écrivent commentés, payants ou non appelables : un lot de
+ces derniers ne retient jamais un modèle utilisable, il attend l'exécution suivante.
 
 ### Les entrées écartées sont relues à chaque exécution
 

@@ -296,6 +296,9 @@ REVERSE_PROXY_LABELS_VARIABLES = (
     "Artificial_Intelligence_Open_WebUI_reverse_proxy_labels",
     "Artificial_Intelligence_SearXNG_reverse_proxy_labels",
 )
+# The caller values that are a list of free-form strings, which "dollar_variables" cannot give a "$" either: each is
+# given a list holding one sample, as each mapping above is given a label (see "label_samples").
+LIST_VARIABLES = ("Artificial_Intelligence_Open_WebUI_additional_origins",)
 FEATURES_MANDATORY = {
     "Artificial_Intelligence_Open_WebUI_enabled": True,
     "Artificial_Intelligence_SearXNG_enabled": True,
@@ -315,6 +318,12 @@ FEATURES_ENABLED = {
     "Artificial_Intelligence_Open_WebUI_reranking_model": "selftest-reranker",
 }
 FEATURES_STATE = "Open WebUI, SearXNG and Docling enabled, every option given"
+# The same, published on ports of the host beside the reverse proxy, with the origin of Open WebUI's port added.
+HOST_PORTS_BESIDE = {
+    "Artificial_Intelligence_host_ports_beside_reverse_proxy": True,
+    "Artificial_Intelligence_Open_WebUI_additional_origins": ["http://open-webui.selftest:3000"],
+}
+FEATURES_HOST_PORTS_STATE = "Open WebUI, SearXNG and Docling enabled, every option given, on ports of the host too"
 FEATURES_MANDATORY_STATE = "Open WebUI, SearXNG and Docling enabled, nothing optional given"
 # What Open WebUI is wired to by default beyond its chat and embeddings, each switched off by setting its model to
 # "false": rendered once with all of them off, so that the switch is judged as much as the default.
@@ -861,23 +870,39 @@ def check_reaches(document, state, pairs, failures):
             failures.append(f"[{state}] {client!r} calls {server!r} by its name, and they share no network")
 
 
-def check_open_webui_publication(document, state, published, failures):
-    """Hold Open WebUI to one way in: the caller's published network when it sets one, a port of the host otherwise.
+def check_open_webui_publication(document, state, published, failures, beside=False):
+    """Hold Open WebUI to its ways in: the caller's published network when it sets one, a port of the host otherwise,
+    and both when the caller asks for a port beside its reverse proxy (`beside`).
 
-    `published` is the published network's name, or None. Both at once would open a port the reverse proxy was meant
-    to stand in front of; neither would leave an interface nobody reaches.
+    `published` is the published network's name, or None. A port nobody asked for beside the network would open what
+    the reverse proxy was meant to stand in front of; neither would leave an interface nobody reaches.
     """
     block = mapping(mapping(document, "services"), OPEN_WEBUI_SERVICE)
     where = f"[{state}] {OPEN_WEBUI_SERVICE!r}"
     ports = block.get("ports") or []
+    on_port = any(str(port).endswith(":8080") for port in ports)
     on_published = published is not None and published in (block.get("networks") or [])
     if published is not None:
         if not on_published:
             failures.append(f"{where}: is not on the published network {published!r}, which the caller set to reach it")
-        if ports:
+        if ports and not beside:
             failures.append(f"{where}: publishes {ports!r} on the host although the caller's reverse proxy reaches it")
-    elif not any(str(port).endswith(":8080") for port in ports):
+        if beside and not on_port:
+            failures.append(f"{where}: publishes no port of the host beside the reverse proxy, which the caller asked for")
+    elif not on_port:
         failures.append(f"{where}: publishes no port of the host and has no published network: nothing reaches it")
+
+
+def check_searxng_publication(document, state, beside, failures):
+    """Hold SearXNG to a port of the host exactly when the caller asks for one beside its reverse proxy (`beside`, given
+    only where its name is): its own clients reach it under its service name, and need none."""
+    block = mapping(mapping(document, "services"), SEARXNG_SERVICE)
+    where = f"[{state}] {SEARXNG_SERVICE!r}"
+    ports = block.get("ports") or []
+    if beside and not any(str(port).endswith(":8080") for port in ports):
+        failures.append(f"{where}: publishes no port of the host beside the reverse proxy, which the caller asked for")
+    if ports and not beside:
+        failures.append(f"{where}: publishes {ports!r} on the host, which nobody asked for")
 
 
 def check_features_off(document, state, names, failures):
@@ -1616,14 +1641,16 @@ def dollar_context(defaults, failures, without_quotes=QUOTES_LEFT_TO_OTHER_PULL_
 
 
 def label_samples():
-    """The labels of each reverse proxy, a mapping no default makes a "dollar_sample" of, given one in a value.
+    """The labels of each reverse proxy, a mapping no default makes a "dollar_sample" of, given one in a value, and each
+    list of LIST_VARIABLES given one as its item.
 
-    Returns (the render values, by variable: one label holding the sample) and (the samples "check_intact" follows,
-    by variable). A label is written "name=value", so the sample arrives inside a longer string, which is how
-    "check_intact" reads every value: by its marker.
+    Returns (the render values, by variable: one label, or one item, holding the sample) and (the samples
+    "check_intact" follows, by variable). A label is written "name=value" and an item may be joined to others, so the
+    sample arrives inside a longer string, which is how "check_intact" reads every value: by its marker.
     """
     values = {variable: {"selftest.label": dollar_sample(variable)} for variable in REVERSE_PROXY_LABELS_VARIABLES}
-    samples = {variable: dollar_sample(variable) for variable in REVERSE_PROXY_LABELS_VARIABLES}
+    values.update({variable: [dollar_sample(variable)] for variable in LIST_VARIABLES})
+    samples = {variable: dollar_sample(variable) for variable in (*REVERSE_PROXY_LABELS_VARIABLES, *LIST_VARIABLES)}
     return values, samples
 
 
@@ -2739,20 +2766,34 @@ LIBRECHAT_VOICE_KEY_MODELS_DEFAULT_CASES = [
 ]
 
 
-def _published(ports=None, networks=("internal", "DMZ")):
+def _published(ports=None, networks=("internal", "DMZ"), service="open_webui"):
     block = {"networks": list(networks)}
     if ports is not None:
         block["ports"] = ports
-    return {"services": {"open_webui": block}}
+    return {"services": {service: block}}
 
 
-# (what it is, the document, the published network or None, a fragment every run must report -- None when it must pass)
+# (what it is, the document, the published network or None, whether a port beside it is asked for, a fragment every
+# run must report -- None when it must pass)
 OPEN_WEBUI_PUBLICATION_CASES = [
-    ("behind the caller's reverse proxy", _published(), "DMZ", None),
-    ("on a port of the host, with no reverse proxy", _published(["3000:8080"], ("internal",)), None, None),
-    ("a port opened beside the reverse proxy", _published(["3000:8080"]), "DMZ", "although the caller's reverse proxy"),
-    ("the published network set and not joined", _published(networks=("internal",)), "DMZ", "is not on the published"),
-    ("no reverse proxy and no port", _published(networks=("internal",)), None, "nothing reaches it"),
+    ("behind the caller's reverse proxy", _published(), "DMZ", False, None),
+    ("on a port of the host, with no reverse proxy", _published(["3000:8080"], ("internal",)), None, False, None),
+    ("a port opened beside the reverse proxy", _published(["3000:8080"]), "DMZ", False,
+     "although the caller's reverse proxy"),
+    ("a port beside the reverse proxy, asked for", _published(["3000:8080"]), "DMZ", True, None),
+    ("a port beside the reverse proxy, asked for and missing", _published(), "DMZ", True, "which the caller asked for"),
+    ("the published network set and not joined", _published(networks=("internal",)), "DMZ", False,
+     "is not on the published"),
+    ("no reverse proxy and no port", _published(networks=("internal",)), None, False, "nothing reaches it"),
+]
+
+# (what it is, the document, whether a port beside the reverse proxy is asked for, a fragment every run must report --
+# None when it must pass)
+SEARXNG_PUBLICATION_CASES = [
+    ("reached under its service name only", _published(service="searxng"), False, None),
+    ("a port beside the reverse proxy, asked for", _published(["8888:8080"], service="searxng"), True, None),
+    ("a port nobody asked for", _published(["8888:8080"], service="searxng"), False, "which nobody asked for"),
+    ("a port asked for and missing", _published(service="searxng"), True, "which the caller asked for"),
 ]
 
 
@@ -6143,9 +6184,14 @@ def selftest():
         check_librechat_voice_key_models_default(defaults, failures)
         problems.extend(_verdict(name, failures, expected))
 
-    for name, document, published, expected in OPEN_WEBUI_PUBLICATION_CASES:
+    for name, document, published, beside, expected in OPEN_WEBUI_PUBLICATION_CASES:
         failures = []
-        check_open_webui_publication(document, "selftest", published, failures)
+        check_open_webui_publication(document, "selftest", published, failures, beside)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, document, beside, expected in SEARXNG_PUBLICATION_CASES:
+        failures = []
+        check_searxng_publication(document, "selftest", beside, failures)
         problems.extend(_verdict(name, failures, expected))
 
     for name, expression, expected in OPEN_WEBUI_KEY_EXPRESSION_CASES:
@@ -6259,7 +6305,7 @@ def selftest():
         f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(POSTGRES_LABELS_CASES)} PostgreSQL label case(s), {len(LIBRECHAT_OFF_CASES)} LibreChat switched-off case(s), "
         f"{len(OPEN_WEBUI_ENVIRONMENT_CASES)} Open WebUI environment "
         f"case(s), {len(LIBRECHAT_SPEECH_CASES)} LibreChat speech case(s), "
-        f"{len(LIBRECHAT_VOICE_KEY_MODELS_DEFAULT_CASES)} LibreChat voice key models default case(s), {len(OPEN_WEBUI_WIRING_CASES)} Open WebUI wiring case(s), {len(OPEN_WEBUI_PUBLICATION_CASES)} Open WebUI publication "
+        f"{len(LIBRECHAT_VOICE_KEY_MODELS_DEFAULT_CASES)} LibreChat voice key models default case(s), {len(OPEN_WEBUI_WIRING_CASES)} Open WebUI wiring case(s), {len(OPEN_WEBUI_PUBLICATION_CASES)} Open WebUI publication case(s), {len(SEARXNG_PUBLICATION_CASES)} SearXNG publication "
         f"case(s), {len(OPEN_WEBUI_MODEL_DEFAULT_CASES)} Open WebUI model default "
         f"case(s), {len(VOLUME_NAME_DEFAULT_CASES)} volume name default "
         f"case(s), {len(TOKEN_ARRIVES_CASES)} token arrival case(s), {len(AGENT_MODEL_CASES)} agent model "
@@ -6315,6 +6361,7 @@ def main():
         ("Claude Code agent with a host workspace", CLAUDE_CODE_HOST_WORKSPACE),
         ("Claude Code agent disabled", CLAUDE_CODE_DISABLED),
         (FEATURES_STATE, FEATURES_ENABLED),
+        (FEATURES_HOST_PORTS_STATE, {**FEATURES_ENABLED, **HOST_PORTS_BESIDE}),
         (FEATURES_MANDATORY_STATE, FEATURES_MANDATORY),
         (FEATURES_UNWIRED_STATE, FEATURES_UNWIRED),
         (LIBRECHAT_OFF_STATE, LIBRECHAT_DISABLED),
@@ -6346,9 +6393,10 @@ def main():
     web_search = defaults["Artificial_Intelligence_web_search_Docker_network_name"]
     valkey_network = defaults["Artificial_Intelligence_SearXNG_Valkey_Docker_network_name"]
     extraction = defaults["Artificial_Intelligence_document_extraction_Docker_network_name"]
-    for state, with_options, wired, librechat in (
-        (FEATURES_STATE, True, True, True), (FEATURES_MANDATORY_STATE, False, True, True),
-        (FEATURES_UNWIRED_STATE, False, False, True), (FEATURES_LIBRECHAT_OFF_STATE, True, True, False),
+    for state, with_options, wired, librechat, beside in (
+        (FEATURES_STATE, True, True, True, False), (FEATURES_HOST_PORTS_STATE, True, True, True, True),
+        (FEATURES_MANDATORY_STATE, False, True, True, False), (FEATURES_UNWIRED_STATE, False, False, True, False),
+        (FEATURES_LIBRECHAT_OFF_STATE, True, True, False, False),
     ):
         if state not in documents:
             continue
@@ -6363,7 +6411,8 @@ def main():
             {internal: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE, DOCLING_SERVICE}},
             failures,
         )
-        check_open_webui_publication(documents[state], state, published if with_options else None, failures)
+        check_open_webui_publication(documents[state], state, published if with_options else None, failures, beside)
+        check_searxng_publication(documents[state], state, with_options and beside, failures)
         check_reaches(documents[state], state, (
             (OPEN_WEBUI_SERVICE, "litellm"), (OPEN_WEBUI_SERVICE, "postgres"), (OPEN_WEBUI_SERVICE, "qdrant"),
             (OPEN_WEBUI_SERVICE, DOCLING_SERVICE), (OPEN_WEBUI_SERVICE, SEARXNG_SERVICE),
@@ -6372,6 +6421,14 @@ def main():
         check_open_webui_environment(
             documents[state], state, docling=True, searxng=True, reranker=wired, failures=failures,
             images=wired, image_edit=wired, transcription=wired, speech=wired)
+    if FEATURES_HOST_PORTS_STATE in documents:
+        origins = str(mapping(mapping(mapping(documents[FEATURES_HOST_PORTS_STATE], "services"), OPEN_WEBUI_SERVICE),
+                              "environment").get("CORS_ALLOW_ORIGIN"))
+        expected = ";".join(["https://" + FEATURES_ENABLED["Artificial_Intelligence_Open_WebUI_FQDN"],
+                             *HOST_PORTS_BESIDE["Artificial_Intelligence_Open_WebUI_additional_origins"]])
+        if origins != expected:
+            failures.append(f"[{FEATURES_HOST_PORTS_STATE}] {OPEN_WEBUI_SERVICE!r} answers a browser from {origins!r}, "
+                            f"expected {expected!r}: its websocket refuses a page opened on any other origin")
     feature_names = {web_search, valkey_network, extraction, "SearXNG_settings", "SearXNG_limiter",
                      defaults["Artificial_Intelligence_Open_WebUI_data_Docker_volume_name"],
                      defaults["Artificial_Intelligence_SearXNG_cache_Docker_volume_name"]}
@@ -6485,7 +6542,7 @@ def main():
         check_intact(dollar_document, dollar_state, failures, {**samples, **label_values}, DOLLAR_LEFT_TO_OTHER_PULL_REQUESTS)
         for variable, sample in label_values.items():
             if not any(sample.replace("$", "$$") in text for _, text in strings(dollar_document)):
-                failures.append(f"[{dollar_state}] {variable} was given a label and the render carries none of it")
+                failures.append(f"[{dollar_state}] {variable} was given a value and the render carries none of it")
         # The token is optional, so its two lines are the ones that vanish without a word if the
         # template stops writing them: "check_dollars" has nothing to say about a line that is not there.
         token = dollar_values.get(CLAUDE_CODE_GITHUB_TOKEN_VARIABLE)

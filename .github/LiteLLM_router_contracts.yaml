@@ -799,10 +799,6 @@ models:
     no_record: "A router that picks a model per request: no Artificial Analysis record describes it"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
     epoch: unknown
-  ernie-5-5-flash-free:
-    no_record: "Artificial Analysis lists no ERNIE 5.5 Flash on 2026-11-21"
-    tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
-    epoch: unknown
   lfm-3-1-7b-free:
     slug: lfm3-1-7b
     level: unknown
@@ -837,10 +833,6 @@ models:
     level: unknown
     level_source: "unknown: the Kilo gateway catalogue, read 2026-11-22, says nothing of a reasoning default for the super vl model"
     note: "Artificial Analysis publishes one record and does not state its level"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch: unknown
-  ernie-5-5-flash-kilo:
-    no_record: "Artificial Analysis lists no ERNIE 5.5 Flash on 2026-11-21"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
   lfm-3-1-7b-kilo:
@@ -1163,17 +1155,17 @@ models:
     epoch: unknown
   qwen3-8-27b-axforge:
     lmarena: "Qwen3.8-27B"
-    slug: qwen3-8-27b
-    level: unknown
-    level_source: "unknown: the model card of Qwen3.8 27B on axforge.ai, read 2026-11-24, says the model thinks by default and reasoning_effort takes medium or low, and nothing read says what AxForge sets; the record kept is the one of the highest level Artificial Analysis publishes"
+    slug: qwen3-8-27b-non-reasoning
+    level: non-reasoning
+    level_source: "AxForge's docs (dev.axforge.ai/llms-full.txt, section Thinking, read 2026-12-07) give Qwen3.8 27B as the model that thinks on request, when a request sends chat_template_kwargs enable_thinking, which the template does not; its model page on axforge.ai only quotes the model card, which says Qwen's own default is to think"
     eci: "Qwen 3.8 27B"
-    note: "Artificial Analysis publishes this model at four levels (non-reasoning 10, low 15.7, medium 17.5, xhigh 20.1 on 2026-11-21), and the level AxForge calls it at is not stated"
+    note: "Artificial Analysis publishes this model at four levels (non-reasoning 10, low 15.7, medium 17.5, xhigh 20.1 on 2026-11-21); the gateway does not turn its thinking on, by the maintainer's choice of 2026-12-07: about 135 s an answer at xhigh, on a free account that runs one call at a time"
     tools: {support: "yes", source: "api.axforge.ai/v1/public/models, read 2026-11-24: \"tools\": true for this model, declared by the provider and not tried here"}
     epoch: unknown
   qwen3-8-flash-next-axforge:
     slug: qwen3-8-flash-next
     level: unknown
-    level_source: "unknown: nothing read on axforge.ai states a reasoning level for Qwen3.8 Flash Next (read 2026-11-24)"
+    level_source: "unknown: AxForge's list of models (axforge.ai/models/, read 2026-12-07) says it thinks when asked, which the template does not, but Artificial Analysis publishes one record and does not state its level, so which level that figure measures is unknown"
     note: "Artificial Analysis publishes one record and does not state its level; the capabilities index and the code benchmarks of Epoch AI hold no Qwen3.8 Flash Next on 2026-11-24"
     tools: {support: "yes", source: "api.axforge.ai/v1/public/models, read 2026-11-24: \"tools\": true for this model, declared by the provider and not tried here"}
     epoch: unknown
@@ -2299,4 +2291,40 @@ models:
     level: n/a
     level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     lmarena: "Inkling 2 Mini"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  deepseek-v4-1-flash-axforge:
+    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
+    eci: "DeepSeek V4.1 Flash"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  gemma-4-26b-a4b-axforge:
+    lmarena: "Gemma 4 26B A4B"
+    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
+    eci: "Gemma 4 26B A4B"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  gemma-4-31b-it-kilo:
+    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
+    eci: "Gemma 4 31B IT"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  inkling-2-mini-axforge:
+    lmarena: "Inkling 2 Mini"
+    eci: "Inkling 2 Mini"
+    slug: "inkling-2-mini"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  inkling-2-small-nvidia:
+    lmarena: "Inkling 2 Small"
+    slug: "inkling-2-small"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  nemotron-3-5-lightning-axforge:
+    slug: "nemotron-3-5-lightning"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  phi-4-axforge:
+    lmarena: "Phi-4"
+    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
+    eci: "Phi-4"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}

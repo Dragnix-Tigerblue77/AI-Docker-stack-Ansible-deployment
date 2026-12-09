@@ -480,8 +480,9 @@ template like every other pull request of the workflow, and merged by CI when th
 but the value of sheet lines and its body leaves nothing to a person (a person otherwise, who reads the
 provider's page);
 its body names, under "À relire", the entries whose length the new sheet no longer allows, which
-`check_compose_template.py` refuses and a person adjusts by hand. An issue is opened for one thing
-only, a provider's catalogue still unreadable at the day's last attempt, after its two retries. What the workflow needs
+`check_compose_template.py` refuses and a person adjusts by hand. An issue is opened for two things
+only: a provider's catalogue still unreadable at the day's last attempt, after its two retries, and the doubtful links
+to decide (below), whose votes the pull request of the sheets would lose by merging before the next run reads them. What the workflow needs
 and what it refuses to delete are in its header and in the docstring of the script.
 
 The checks render that file for a covering array of the provider keys, never for every set of them, which
@@ -600,8 +601,9 @@ is; the next is converted to the first one's scale by a monotone calibration fit
 reasons of `docs/ROUTING.md`) attributes them to LMArena. The daily run looks again for a link for every entry that has none,
 in every router, and writes the certain ones into the contracts in the pull request of the sheet corrections (a name that
 matches only one model at the level of the entry, and for a dated `no_record` the record of Artificial Analysis of the level the
-entry sets); a doubtful match is put up for a decision, one comment per candidate on that pull request, which a thumbs up
-(written like a sure link) or down (a `not_<kind>_<name>` line under the entry, so that it is not proposed again) settles by
+entry sets); a doubtful match is put up for a decision, one comment per candidate on the issue "Rapprochements douteux à
+trancher", kept until main has what a reaction decided, which a thumbs up (written like a sure link) or down (a
+`not_<kind>_<name>` line under the entry, so that the pairing is not proposed again, the entry staying in the list) settles by
 the same machinery and the same `DECIDERS` as a model to verify, and a `no_record` that says why no record can describe an
 entry is never touched. A source is read by the `read` job alone and is untrusted data.
 
@@ -1135,10 +1137,10 @@ the role.
    delete settings. The links the daily relinking writes ride in the sheet-correction pull request and merge under a "links
    guard" of the same frame (read in the two whole files of the router contracts: every line of `main` stays, in its order, and
    each line added is one the writer gives, where it gives it: a link under a row of `models:` that does not say why no record
-   describes it, a record's three lines in place of a dated `no_record` line, a thumbs down's `not_<kind>_<name>` line, a four- or
-   five-line row for an entry of the template, a line of `speech:`; at most `SHEETS_MAX_LINKS`). A pull request that carries
-   only such links, the template unchanged, merges the same way: the gate reads the template on both sides as one text and
-   asks both generated files rewritten. Like a figure, a link decides which record describes an entry, so one merged
+   describes it, a record's three lines in place of a dated `no_record` line, a thumbs down's `not_<kind>_<name>` line, a new
+   row for an entry of the template, with every link found for it, a line of `speech:`; at most `SHEETS_MAX_LINKS`). A pull
+   request that carries only such links, the template unchanged, merges the same way: the gate reads the template on both sides
+   as one text and asks both generated files rewritten. Like a figure, a link decides which record describes an entry, so one merged
    unread may reorder a cascade, heads included, and never adds, removes or changes an entry: the maintainer accepted
    that on 2026-12-02 too, with the risk of the figures. The
    sheet-correction pull request is merged under the same frame, with other

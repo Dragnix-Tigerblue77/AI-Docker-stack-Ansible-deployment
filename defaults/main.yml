@@ -66,6 +66,13 @@ Artificial_Intelligence_internal_Docker_network_name: "Artificial_Intelligence_i
 # The two go together: the NAME attaches a service, the DEFINITION declares the network in the
 # "networks:" block. "tasks/main.yml" refuses one without the other.
 Artificial_Intelligence_published_Docker_network_name: false
+
+# OPTIONAL: publish Open WebUI and SearXNG on a port of the host as well when the caller's reverse proxy reaches them,
+# so that a person still gets in while the proxy, the name it serves or its certificate is down. "false", the
+# default, keeps the reverse proxy the only way in. Open WebUI takes "Artificial_Intelligence_Open_WebUI_port_to_expose"
+# and SearXNG "Artificial_Intelligence_SearXNG_port_to_expose", SearXNG only once its name is given, since nobody
+# outside the stack reaches it otherwise.
+Artificial_Intelligence_host_ports_beside_reverse_proxy: false
 Artificial_Intelligence_published_Docker_network_definition: false
 
 # The host port each web-facing service is published on; the container side stays the service's own.
@@ -85,6 +92,14 @@ Artificial_Intelligence_LiteLLM_admin_API_URL: "http://localhost:{{ Artificial_I
 # address as the inventory gives it (its "ansible_host", else its name) and the published port, which only Ansible
 # knows at run time; a caller behind a reverse proxy sets the address it serves LiteLLM on, with no trailing slash.
 Artificial_Intelligence_LiteLLM_UI_URL: false
+
+# The host part of the alias of every LiteLLM virtual key the role makes, each written "<host> - <application>"
+# ("<host> - LibreChat - <username>" for an account's key, "<host> - <username>" for a user's personal key), so that
+# "/ui" tells apart the keys of several deployments sharing one gateway's view. The role brings the alias of a
+# service's key to this form on every run; a LibreChat account's key is found by its alias, so one made under another
+# alias is renamed by hand in "/ui" before the run that changes it. "false" means not set, and the host is then the
+# node's name in the inventory, which only Ansible knows at run time.
+Artificial_Intelligence_LiteLLM_key_alias_host: false
 
 # LibreChat's port in "mode: host" instead of through the ingress routing mesh. Swarm's mesh source
 # NATs every client, so a caller that must see the client's own address (a reverse proxy, an access
@@ -444,13 +459,14 @@ Artificial_Intelligence_LiteLLM_Voyage_AI_API_key: ""
 # AxForge, a European service of open models (hosted in Stockholm) behind an OpenAI-compatible endpoint, which
 # LiteLLM has no provider of its own for: the entries are "openai/<id>" with its "api_base". Its pricing page
 # (read 2026-11-24) says "Every new account includes 3M free serverless tokens every 30 days, after a card check
-# (nothing charged)", the models themselves being priced per token, and its limits page says up to 8 calls at
-# once per account, "no hidden quotas", and that an account whose allowance and balance are used up gets a 402
-# until it is topped up. The balance is prepaid and the free allowance is called a launch offer that may change,
-# so BUY NO CREDIT: any top-up turns the allowance into a balance that is spent. A card unlocks the allowance
-# once in 12 months and a prepaid card cannot. Its privacy policy says prompts are processed in memory, never
-# written to disk and never used to train a model, and its terms say not to share, publish or resell a key,
-# which a gateway of one's own, serving one household, is not read to do (not validated by AxForge). ONE account.
+# (nothing charged)", the models themselves being priced per token, and its limits page (read 2026-12-07) says a
+# free account runs one call at a time and shares 8 seats on each chat model with every other free account, and
+# that an account whose allowance and balance are used up gets a 402 until it is topped up. The balance is
+# prepaid and the free allowance is called a launch offer that may change, so BUY NO CREDIT: any top-up turns
+# the allowance into a balance that is spent. A card unlocks the allowance once in 12 months and a prepaid card
+# cannot. Its privacy policy says prompts are processed in memory, never written to disk and never used to train
+# a model, and its terms say not to share, publish or resell a key, which a gateway of one's own, serving one
+# household, is not read to do (not validated by AxForge). ONE account.
 # The container reads the key as "AXFORGE_API_KEY".
 Artificial_Intelligence_LiteLLM_AxForge_API_key: ""
 
@@ -697,7 +713,7 @@ Artificial_Intelligence_LibreChat_config_Docker_name: "LibreChat_config{{ ('-' ~
 # "gateway_key: true" (a boolean, false when omitted) gives that account a LiteLLM virtual key of its own, made
 # and stored by the role: the account is logged in to LibreChat with its own password, so that the key lands in
 # THAT account's store through LibreChat's own API, the one behind the gear beside the endpoint's name, and in no
-# other account's. It is minted once, by LiteLLM, with the alias "librechat-<username>" and the allow-list below,
+# other account's. It is minted once, by LiteLLM, with the alias "<host> - LibreChat - <username>" and the allow-list below,
 # and is shown nowhere: an account without "gateway_key" enters its own key by hand, as before. One key per account is
 # what lets the gateway tell the accounts apart; the free quotas themselves are counted by the providers, on the
 # gateway's provider keys, and shared by every key.
@@ -784,8 +800,15 @@ Artificial_Intelligence_Open_WebUI_FQDN: false
 
 # Where it is reached: over the published network at the top of this file when the caller sets one, its reverse
 # proxy routing on the labels below; otherwise on this port of the host, as LibreChat is, which is the quickstart's
-# case. 3000 is the port Open WebUI's own documentation publishes it on.
+# case. On this port beside the reverse proxy too when "Artificial_Intelligence_host_ports_beside_reverse_proxy"
+# asks for it. 3000 is the port Open WebUI's own documentation publishes it on.
 Artificial_Intelligence_Open_WebUI_port_to_expose: 3000
+
+# OPTIONAL: the origins Open WebUI also answers a browser from, besides the HTTPS name above, each written
+# "scheme://host:port": the address of its port of the host, for a caller that publishes one beside its reverse proxy.
+# Once a name is given, its websocket refuses every other origin, and a page opened there cannot chat. Read only with
+# "Artificial_Intelligence_Open_WebUI_FQDN" given, since without a name Open WebUI answers every origin.
+Artificial_Intelligence_Open_WebUI_additional_origins: []
 
 # The labels the caller's reverse proxy routes on, a mapping of name to value, written on Open WebUI's containers
 # and on its Swarm service. Empty by default, which writes none: a reverse proxy configured elsewhere needs none.
@@ -892,6 +915,11 @@ Artificial_Intelligence_SearXNG_FQDN: false
 
 # The labels of its reverse proxy, as Open WebUI's; written only when the name above is given.
 Artificial_Intelligence_SearXNG_reverse_proxy_labels: {}
+
+# The port of the host it is published on beside its reverse proxy, when
+# "Artificial_Intelligence_host_ports_beside_reverse_proxy" asks for it and the name above is given. 8888 is the port
+# SearXNG's own documentation publishes it on.
+Artificial_Intelligence_SearXNG_port_to_expose: 8888
 
 # Its cache directory, which the image declares a volume.
 Artificial_Intelligence_SearXNG_cache_Docker_volume_name: "SearXNG_cache"
