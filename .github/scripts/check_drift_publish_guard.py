@@ -4365,7 +4365,8 @@ def load_additions_guard():
              "put the head of the additions back in the base's order before it reads it"),
             (r"const found = additionsProblem\(baseTemplate, ordered\.rebuilt\);\s*if \(found\.problem\) \{",
              "ask the additions guard of the template on the merge base and the head put back in its order"),
-            (r"const problem = additionsCompanionProblem\(each\.filename, baseText, headText, found\);",
+            (r"const onlyMoved = reordered\(each\) && headText === baseText && headTextRead !== baseText;\s*"
+             r"const problem = onlyMoved \? null : additionsCompanionProblem\(each\.filename, baseText, headText, found\);",
              "ask the additions guard of each file beside the template, on the merge base and the head put back in its order")):
         if not re.search(pattern, script):
             raise SystemExit("the gate does not %s" % what)
