@@ -287,6 +287,12 @@ def fr(value):
     return ("%.1f" % value).replace(".", ",")
 
 
+def fr_media(value):
+    """A figure of the media endpoints as the document writes it: the decimals the figures file keeps, a comma. One decimal
+    would write a word error rate of 0.03 as 0,0."""
+    return "{:g}".format(value).replace(".", ",")
+
+
 def explain_row(row, tag, floor, code, eci=None, rating=None):
     """What placed a member the ranking placed, in the document's words: its figure and where it comes from, or that no
     figure places it, or that it is a last resort route. "tag" is how the order took the row: main, below, loose or tail."""
@@ -350,6 +356,8 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
 
 
 SPEECH_FIGURES = ("aa_wer_index", "aa_elo", "aa_image_elo")
+# The column that shows a figure of the media endpoints, by the figure.
+WER_COLUMN, ELO_COLUMN = "Taux d'erreur", "Elo"
 
 
 def speech_order(router, members, spec, entries, placements):
@@ -357,11 +365,12 @@ def speech_order(router, members, spec, entries, placements):
     Artificial Analysis's media endpoints: the members that have it, the best first (the lowest word error rate, the highest Elo),
     then the members that have none, in the order the template has them. A member a placement holds takes no part. For the image
     figure, a member Artificial Analysis does not measure and LMArena's text-to-image leaderboard does is given the Elo its rating
-    would have by the monotone line fitted on the members that have both, said estimated, and ordered among the others."""
+    would have by the monotone line fitted on the members that have both, said estimated, and ordered among the others. Each
+    member's facts also carry its figure, a placed one's included: "column", "value" (None when it has none) and "estimated"."""
     key, lower = spec["figure"], spec["figure"] == "aa_wer_index"
     placed = {item["entry"] for item in placements}
     free = [name for name in members if name not in placed]
-    value = {name: entries[name][key] for name in free if drift.figure(entries.get(name, {}).get(key)) is not None}
+    value = {name: entries[name][key] for name in members if drift.figure(entries.get(name, {}).get(key)) is not None}
     estimated = {}
     if key == "aa_image_elo" and {"lmarena_image", "lmarena_image_edit"} & set(spec.get("sources", ())):
         pairs = [(figures["lmarena_rating"], figures[key]) for name, figures in entries.items()
@@ -369,7 +378,7 @@ def speech_order(router, members, spec, entries, placements):
                  and drift.figure(figures.get(key)) is not None]
         points = drift.monotone_points(pairs)
         if points is not None:
-            for name in free:
+            for name in members:
                 rating = drift.figure(entries.get(name, {}).get("lmarena_rating"))
                 if name not in value and rating is not None:
                     estimated[name] = round(drift.eci_to_index(rating, points), 2)
@@ -378,17 +387,22 @@ def speech_order(router, members, spec, entries, placements):
     ordered = sorted(measured, key=lambda name: ((1 if lower else -1) * value[name], members.index(name)))
     loose = [name for name in free if name not in value]
     label = "taux d'erreur AA %s %%" if lower else "Elo AA %s"
-    info = {name: {"row": None, "why": label % fr(value[name]) if name not in estimated else
+    info = {name: {"row": None, "why": label % fr_media(value[name]) if name not in estimated else
                    "Elo estimé %s d'après le score LMArena %s (%s)" % (
-                       fr(value[name]), fr(entries[name]["lmarena_rating"]), drift.LMARENA_ATTRIBUTION)} for name in measured}
+                       fr_media(value[name]), fr(entries[name]["lmarena_rating"]), drift.LMARENA_ATTRIBUTION)} for name in measured}
     info.update({name: {"row": None, "why": "non mesuré : en queue des gratuits"} for name in loose})
+    info.update({name: {"row": None, "why": None} for name in members if name in placed})
+    column = WER_COLUMN if lower else ELO_COLUMN
+    for name, facts in info.items():
+        facts.update(column=column, value=value.get(name), estimated=name in estimated)
     return ordered + loose, info
 
 
 def cascade_orders(text, contracts, scores, explain=None):
     """{router: [names]} for every cascade of the template, head first, in the order the rules give, or raises
     OrderError. "text" is the template, "contracts" the parsed contracts file and "scores" the parsed figures file. A dict
-    given as "explain" is filled with {router: {name: {"row": the ranking's row or None, "why": what placed it}}}."""
+    given as "explain" is filled with {router: {name: {"row": the ranking's row or None, "why": what placed it}}}, and, for a
+    router ranked on a figure of the media endpoints, the "column", "value" and "estimated" of that figure."""
     template, problems = drift.read_template(text)
     if template is None:
         raise OrderError("the template cannot be read: %s" % "; ".join(problems))
@@ -424,9 +438,9 @@ def cascade_orders(text, contracts, scores, explain=None):
         orders[router] = order
         if explain is not None:
             hand = {item["entry"]: item for item in placements}
-            explain[router] = {name: {"row": (info.get(name) or {}).get("row"),
-                                      "why": ("placé à la main : %s" % hand[name]["reason"].strip().rstrip(".") if name in hand
-                                              else (info.get(name) or {}).get("why"))}
+            explain[router] = {name: dict(info.get(name) or {"row": None},
+                                          why=("placé à la main : %s" % hand[name]["reason"].strip().rstrip(".") if name in hand
+                                               else (info.get(name) or {}).get("why")))
                                for name in order}
     return orders
 
@@ -467,7 +481,7 @@ def table_rows(lines, router_public):
 
 def generated_cells(facts):
     """[(column, text)] of the cells of a table row that the figures and the placements write: the intelligence index, the
-    code position, the time to the first word and the reason. A member with no row of the ranking (a router with no
+    code position, the time to the first word, the figure of a router of the media endpoints and the reason. A member with no row of the ranking (a router with no
     contract) has no figure to write and keeps those cells."""
     row, why = facts["row"], facts["why"]
     cells = []
@@ -477,6 +491,10 @@ def generated_cells(facts):
         cells += [("Indice", index),
                   ("Position de code", "—" if place is None else "%d %%%s" % (round(place), " (estimé)" if row["code_estimated"] else "")),
                   ("Délai", "—" if row["first_answer"] is None else fr(row["first_answer"]) + " s")]
+    if facts.get("column"):
+        value = facts.get("value")
+        cells.append((facts["column"], "—" if value is None else fr_media(value) + (" %" if facts["column"] == WER_COLUMN else "")
+                      + (" (estimé)" if facts.get("estimated") else "")))
     if why:
         cells.append(("Raison", why.replace("|", "/")))
     return cells
@@ -747,6 +765,14 @@ def selftest_cases():
         scores["entries"].update(entries)
         return cascade_orders(SELFTEST_TEMPLATE, contracts, scores)["stt"]
 
+    speech_explained = {}
+    speech_placed = copy.deepcopy(speech)
+    speech_placed["placements"]["stt"] = [{"entry": "one", "rank": 1, "reason": "x", "source": "x"}]
+    speech_scores = copy.deepcopy(SELFTEST_SCORES)
+    speech_scores["entries"].update({"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 0.03}})
+    cascade_orders(SELFTEST_TEMPLATE, speech_placed, speech_scores, speech_explained)
+    speech_cells = {name: dict(generated_cells(facts)) for name, facts in speech_explained["stt"].items()}
+
     pairs = copy.deepcopy(SELFTEST_SCORES)
     pairs["entries"].update({"alpha": {"aa_index": 40.0, "lmarena_rating": 1300.0}, "beta": {"aa_index": 30.0, "lmarena_rating": 1240.0},
                              "gamma": {"aa_index": 30.5, "lmarena_rating": 1250.0}, "delta": {"aa_index": 5.0, "lmarena_rating": 1000.0},
@@ -760,6 +786,8 @@ def selftest_cases():
     finally:
         drift.ARENA_MIN_PAIRS = saved
     return [
+        ("a speech member's figure is written with the decimals it has, a placed member's included",
+         speech_cells["two"].get(WER_COLUMN) == "0,03 %" and speech_cells["one"].get(WER_COLUMN) == "5 %"),
         ("a speech router is ranked on its figure, the lowest word error rate first", speech_of(
             {"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 3.0}}) == ["two", "one"]),
         ("a speech member with no figure goes after those that have one", speech_of({"two": {"aa_wer_index": 3.0}}) == ["two", "one"]
