@@ -71,8 +71,11 @@ refuse: a row of an entry that stays, a line of prose, a line added or a row cha
 mapping cut short or taken without its head, a router's contract, a line of the header, a block outside "models:"
 named like a deleted entry, a carriage return and a file that is neither of the two. The additions write, beside their
 template, a row of the table of each text router a slot is given in and, for a member whose catalogue states no
-window, a row of LITELLM_WINDOW_UNPUBLISHED: the builder's "additionCompanions" is held to the script's
-addition_companions() on every scenario, and the step's commit to holding the five files.
+window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull request to verify alone, gets no slot
+but a row of the section of the entries called by name and one of LITELLM_CALLED_BY_NAME, in the words of the script's
+SPECIALISED_KINDS and SPECIALISED_USAGES, which this compares with the builder's, and no comment to react to. The builder's
+"additionCompanions" is held to the script's addition_companions() on every scenario, and the step's commit to holding
+the five files.
 
 The order of the cascades is written by "generate_cascade_order.py", and the pull requests of the drift run carry it: the
 function between the "BEGIN/END order guard" markers, held equal in this workflow and in the gate, reads the template and the
@@ -1475,7 +1478,7 @@ const { additionsTemplate, additionCompanions } = new Function(input.builder + '
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem !== undefined) return { problem: String(built.problem) };
-  const companions = additionCompanions(input.routing, input.compose, built.slotted, c.kind);
+  const companions = additionCompanions(input.routing, input.compose, built.slotted, c.kind, built.named);
   return { text: built.text, companions: companions.problem !== undefined ? { problem: String(companions.problem) } : companions };
 })));
 """
@@ -1688,8 +1691,12 @@ def load_builder():
             (r"const content = kept !== null && onlyDaysDiffer\(kept, \{ text: orderedText, notes: built\.notes \}\) \? kept : orderedText;",
              "push the text it built, in the rules' order, or the branch's own where only the days differ"),
             (r"const companions = additionCompanions\(await templateAt\(base, routingDocument\), await templateAt\(base, composeCheck\), "
-             r"built\.slotted, kind\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
-             "build the rows the slots call for on the files of the commit it builds on, and stop when it cannot"),
+             r"built\.slotted, kind, built\.named\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
+             "build the rows the slots and the specialised entries call for on the files of the commit it builds on, and stop "
+             "when it cannot"),
+            (r"if \(kind === 'to_verify' && pr\) await syncDecisionComments\(pr, part\.items\.filter\(\(item\) => "
+             r"!Object\.hasOwn\(item, 'specialised'\)\)\);",
+             "leave a specialised model without a comment to react to, which would move it to the ready pull request"),
             (r"publish\(spec\.branch, head, \[\[template, content\], \[catalog, handedCatalog\], \[scores, handedScores\],\s*"
              r"\[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
              "push that text, the catalogue generated from it, the figures it shows and the rows its slots call for")):
@@ -2034,6 +2041,41 @@ def builder_scenarios(real, drift):
         [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")], kind="to_verify")
     add("a Vercel reranker is written through the cohere/ route on Vercel's bare host, at the tail of the rerank router",
         [item("vercel", "voyage/rank-9", "rank-9-vercel", "rerank")], kind="to_verify")
+    # A specialised model is a chat entry called by name: no slot, a row of the section of the entries called by name and one of
+    # LITELLM_CALLED_BY_NAME, in the pull request to verify alone. Every kind is played, so that both tables of words are.
+    def specialised(provider, identifier, name, kind, **more):
+        return dict(item(provider, identifier, name), specialised=kind, **more)
+
+    providers = ("openrouter", "vercel", "gemini", "kilo", "requesty", "nvidia")
+    add("real template: a specialised model of every kind is written after an active entry of its provider, in no cascade, "
+        "beside a model to verify that has its slot",
+        [specialised(providers[index % len(providers)], "vendor/special-%d%s" % (index, ":free" if index % len(providers) == 0 else ""),
+                     "special-%d-%s" % (index, kind), kind)
+         for index, kind in enumerate(sorted(drift.SPECIALISED_KINDS))]
+        + [item("groq", "vendor/fast-9", "fast-9-groq")], kind="to_verify")
+    add("real template: a specialised model keeps its sheet and the limits its provider's page states",
+        [specialised("groq", "vendor/translate-9", "translate-9-groq", "translation", limits={"rpm": 30, "rpd": 1000},
+                     sheet={"max_input_tokens": 131072})], kind="to_verify")
+    add("miniature: a specialised model of a provider with an active entry",
+        [specialised("gemini", "gem-translate", "gem-translate", "translation")], base=miniature, kind="to_verify")
+    add("a specialised model is refused in the ready pull request",
+        [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation")],
+        "pull request to verify, and only there")
+    # What only the ready pull request carries is refused by the rule of its own before the one of a specialised model.
+    for label, more, why in (("a usage", {"usage": "embeddings"}, "pull request to verify, and only there"),
+                             ("a paid reason", {"paid": PAID}, "ready pull request, and only there"),
+                             ("the reason LiteLLM cannot call it", {"uncallable": UNCALLABLE}, "ready pull request, and only there"),
+                             ("the mark of no ranking", {"unmeasured": True}, "marked as measured by no ranking"),
+                             ("a person's decision", {"verified": KEPT}, "ready pull request, and only there")):
+        add("a specialised model with %s is refused" % label,
+            [dict(specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation"), **more)], why, kind="to_verify")
+    for label, bad in (("a kind it does not know", "poetry"), ("no text", 7), ("nothing", None), ("a list", ["translation"])):
+        add("a specialised model of %s is refused" % label,
+            [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", bad)], "pull request to verify, and only there",
+            kind="to_verify")
+    add("a specialised model follows an active entry: a provider with commented-out entries only is refused",
+        [specialised("mistral", "mistral-translate-9", "mistral-translate-9", "translation")], "follows an active entry",
+        kind="to_verify")
 
     def without_entries(text, needles, commented=False):
         """The template with every entry holding all of "needles" taken out, its comments and slots left; with
@@ -3340,6 +3382,28 @@ def table_problem(script, which, drift):
     return None
 
 
+SPECIALISED_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const { ADDITION_SPECIALISED, ADDITION_SPECIALISED_REASON, ADDITION_NAMED_REASON } = new Function(
+  input.builder + '\nreturn { ADDITION_SPECIALISED, ADDITION_SPECIALISED_REASON, ADDITION_NAMED_REASON };')();
+process.stdout.write(JSON.stringify({ kinds: ADDITION_SPECIALISED, routing: ADDITION_SPECIALISED_REASON, compose: ADDITION_NAMED_REASON }));
+"""
+
+
+def specialised_problem(builder, drift):
+    """Why the builder's kinds of specialised model, in English and in French, and the reasons of their rows are not the
+    drift script's, or None: a kind of one side only is a model the other cannot write, or writes in other words."""
+    found = node(SPECIALISED_HARNESS, {"builder": builder})
+    wanted = {key: {"en": drift.SPECIALISED_KINDS[key], "fr": french} for key, french in drift.SPECIALISED_USAGES.items()}
+    if set(drift.SPECIALISED_KINDS) != set(drift.SPECIALISED_USAGES):
+        return "the drift script's SPECIALISED_KINDS and SPECIALISED_USAGES name other kinds"
+    if found["kinds"] != wanted:
+        return "the builder's ADDITION_SPECIALISED is not the drift script's SPECIALISED_KINDS and SPECIALISED_USAGES"
+    if found["routing"] != drift.ROUTING_SPECIALISED_REASON or found["compose"] != drift.NAMED_REASON:
+        return "the builder's reasons of a specialised entry's rows are not the drift script's"
+    return None
+
+
 @functools.lru_cache(maxsize=None)
 def additions_cases():
     real = TEMPLATE.read_text(encoding="utf-8")
@@ -3383,6 +3447,9 @@ def additions_wrong(script=None, builder=None):
     problem = table_problem(script, "additions", drift)
     if problem:
         wrong.append(("the providers of the additions are the ones the script reads", problem))
+    problem = specialised_problem(builder, drift)
+    if problem:
+        wrong.append(("the kinds of specialised model are the ones the script writes", problem))
     with tempfile.TemporaryDirectory() as folder:
         steps = step_scenarios(real, drift, folder)
         wrong += judge_step(steps, play_step(script, real, steps))
@@ -3391,6 +3458,16 @@ def additions_wrong(script=None, builder=None):
 
 # Breaks of the builder and of the step, one at a time: (what stops being done, text, replacement).
 ADDITION_MUTATIONS = [
+    ("refuse a specialised model outside the pull request to verify",
+     "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || kind !== 'to_verify' ||", "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) ||"),
+    ("refuse a specialised model that follows a commented-out entry",
+     "if (Object.hasOwn(item, 'specialised') && anchor.commented) return", "if (false) return"),
+    ("say in the comment of a specialised entry what it is and that it is called by name",
+     "if (Object.hasOwn(item, 'specialised')) note = ", "if (false) note = "),
+    ("give a specialised entry no slot, and declare it called by name instead", "if (Object.hasOwn(item, 'specialised')) named.push(",
+     "if (false) named.push("),
+    ("write a specialised entry's row of the entries called by name", "if (named.length > 0) {", "if (false) {"),
+    ("declare a specialised entry in LITELLM_CALLED_BY_NAME", "'LITELLM_CALLED_BY_NAME = {', named.map(", "'LITELLM_CALLED_BY_NAME = {', [].map("),
     ("complete the row of the head table for the first member of a provider", "if (fresh !== '') lines[row.line] =", "if (false) lines[row.line] ="),
     ("write one term for a provider, not one for each of its members", "if (present.has(key)) continue;", ""),
     ("leave a row that ends in a model as it is", "if (!row.chain.endsWith('false')) continue;", ""),
@@ -3410,12 +3487,13 @@ ADDITION_MUTATIONS = [
     ("write the sheet a catalogue states", "if (Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, field)) block.push",
      "if (false) block.push"),
     ("write a Live API model in the mode of a session", "realtime: { mode: 'realtime', group: 'LLM' },", ""),
-    ("write the row of a slot in its router's table", "rowsAfter.set(end - 1, written);", ""),
+    ("write the row of a slot in its router's table", "if (members.length === 0) continue;", "continue;"),
     ("number a row after the last of its table", "Number(last) + 1", "Number(last)"),
     ("say a row's level is not set", "const ADDITION_LEVEL = 'non fixé : à compléter';", "const ADDITION_LEVEL = 'à compléter';"),
     ("write the rows of the routers kept apart", "const ADDITION_TABLE_ROUTERS = ['flash-lite', 'fiction', 'paid'];",
      "const ADDITION_TABLE_ROUTERS = ['flash-lite'];"),
-    ("declare a member of a text cascade whose catalogue states no window", "if (windowless.length === 0) return", "if (true) return"),
+    ("declare a member of a text cascade whose catalogue states no window", "slotted.filter((each) => each.windowless)",
+     "[].filter((each) => each.windowless)"),
     ("declare none whose catalogue states one",
      "!(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'))", "true"),
     ("refuse an id spelt otherwise", "!ADDITION_ID.test(id)", "false"),
@@ -4335,7 +4413,7 @@ if (JSON.stringify(Object.entries(modes).sort()) !== JSON.stringify(Object.entri
 const out = input.cases.map((c) => {
   const built = builder.additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem) return { skipped: built.problem };
-  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind);
+  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind, built.named);
   if (companions.problem) return { skipped: companions.problem };
   // The gate puts the head table back to the base's before it reads the additions: through its order guard where that reads the
   // builder's text (its cascades written one slot to a condition, as the generator rewrites them), else by the table alone.
