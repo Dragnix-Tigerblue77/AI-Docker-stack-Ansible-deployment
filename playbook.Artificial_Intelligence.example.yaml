@@ -196,7 +196,7 @@
         # Artificial_Intelligence_Claude_code_GitHub_token: "{{ vault_Artificial_Intelligence_Claude_code_GitHub_token }}"
 
         # Open WebUI, SearXNG and Docling are OFF by default, each switched on by its own boolean. Open WebUI needs the
-        # published network above, since it publishes no port, the name your reverse proxy serves it on, and three
+        # published network above, since it publishes no port, the name your reverse proxy serves it on, and four
         # secrets, its gateway key being a value YOU pick as the agent's is ("sk-", 16 characters at least, no ";").
         # SearXNG needs its secret; its published name is optional. Open WebUI is also wired, through the gateway, to
         # reranking (AxForge's key), images, image editing (Vercel's key), dictation and speech (Gemini's key): "false" to the model of one wires
@@ -206,6 +206,7 @@
         # Artificial_Intelligence_Open_WebUI_secret_key: "{{ vault_Artificial_Intelligence_Open_WebUI_secret_key }}"
         # Artificial_Intelligence_Open_WebUI_virtual_key: "{{ vault_Artificial_Intelligence_Open_WebUI_virtual_key }}"
         # Artificial_Intelligence_Open_WebUI_PostgreSQL_password: "{{ vault_Artificial_Intelligence_Open_WebUI_PostgreSQL_password }}"
+        # Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password: "{{ vault_Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password }}"
         # Artificial_Intelligence_Open_WebUI_FQDN: "{{ Open_WebUI_FQDN }}"
         # Artificial_Intelligence_Open_WebUI_reverse_proxy_labels: "{{ Open_WebUI_reverse_proxy_labels }}"
         # Artificial_Intelligence_Open_WebUI_reranking_model: false   # no AxForge key: nothing to rerank with

@@ -22,10 +22,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 ## Vue d'ensemble
 
-Treize services, dont sept facultatifs : `claude_code`, rendu par défaut, que `Artificial_Intelligence_Claude_code_enabled: false` retire, `librechat` et `librechat_mongodb`, rendus par défaut, que `Artificial_Intelligence_LibreChat_enabled: false` retire ensemble, et `open_webui`, `searxng` avec `searxng_valkey`, et `docling`, éteints par défaut et que leurs interrupteurs allument (voir [Open WebUI](OPEN_WEBUI.md)). Les services de toujours rejoignent le même réseau interne ; SearXNG, son Valkey et Docling n'y sont pas, et chacun des nouveaux réseaux ne porte que les services qui s'appellent. `librechat`, `librechat_mongodb` et `open_webui` portent les étiquettes `artificial_intelligence.stack` et `artificial_intelligence.service`, et `postgres` aussi quand Open WebUI est déployé.
+Quatorze services, dont huit facultatifs : `claude_code`, rendu par défaut, que `Artificial_Intelligence_Claude_code_enabled: false` retire, `librechat` et `librechat_mongodb`, rendus par défaut, que `Artificial_Intelligence_LibreChat_enabled: false` retire ensemble, et `open_webui` avec `open_webui_postgres`, `searxng` avec `searxng_valkey`, et `docling`, éteints par défaut et que leurs interrupteurs allument (voir [Open WebUI](OPEN_WEBUI.md)). Les services de toujours rejoignent le même réseau interne ; SearXNG, son Valkey, Docling et le PostgreSQL d'Open WebUI n'y sont pas, et chacun des nouveaux réseaux ne porte que les services qui s'appellent. `librechat`, `librechat_mongodb`, `open_webui` et `open_webui_postgres` portent les étiquettes `artificial_intelligence.stack` et `artificial_intelligence.service`.
+
+Chaque service de base de données (PostgreSQL, MongoDB, Redis, Valkey, Qdrant) sert une seule application : un serveur partagé lierait leurs majeurs, leurs mises à jour, leurs pannes, leur mémoire et leurs sauvegardes, et `check_compose_template.py` refuse une base qu'appellent deux applications.
 
 <details>
-<summary>Tableau : Service · Image · Rôle · Dépend de (`depends_on`) · Port publié · Volume nommé · Sonde de santé (13 lignes)</summary>
+<summary>Tableau : Service · Image · Rôle · Dépend de (`depends_on`) · Port publié · Volume nommé · Sonde de santé (14 lignes)</summary>
 
 | Service | Image | Rôle | Dépend de (`depends_on`) | Port publié | Volume nommé | Sonde de santé |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -38,14 +40,15 @@ Treize services, dont sept facultatifs : `claude_code`, rendu par défaut, que `
 | `librechat` | `ghcr.io/danny-avila/librechat` | L'interface de discussion | `librechat_mongodb` | `3080` du conteneur | oui | oui |
 | `librechat_mongodb` | `mongo:9` | La base de LibreChat | aucun | aucun | oui | oui |
 | `claude_code` | `ghcr.io/dragnix-tigerblue77/claude-code-docker-container` | L'agent Claude Code (facultatif) | `litellm` | aucun | deux, ou un seul si le dossier de travail est un montage de l'appelant | aucune |
-| `open_webui` | `ghcr.io/open-webui/open-webui` | Une seconde interface de discussion, avec documents et recherche web (facultatif, éteint par défaut) | `postgres`, `litellm`, `qdrant`, et `docling`, `searxng` quand ils sont déployés | `8080` du conteneur sans réseau publié ; sinon par le proxy inverse de l'appelant | oui | oui |
+| `open_webui` | `ghcr.io/open-webui/open-webui` | Une seconde interface de discussion, avec documents et recherche web (facultatif, éteint par défaut) | `open_webui_postgres`, `litellm`, `qdrant`, et `docling`, `searxng` quand ils sont déployés | `8080` du conteneur sans réseau publié ; sinon par le proxy inverse de l'appelant | oui | oui |
+| `open_webui_postgres` | `postgres:18` | La base d'Open WebUI : comptes, conversations, fichiers, réglages (déployé avec lui) | aucun | aucun | oui | oui |
 | `searxng` | `searxng/searxng` | La recherche web d'Open WebUI et de LibreChat (facultatif, éteint par défaut) | `searxng_valkey` | aucun : par le proxy inverse si l'appelant lui donne un nom | oui | oui |
 | `searxng_valkey` | `valkey/valkey` | Les compteurs du limiteur de SearXNG | aucun | aucun | aucun | oui |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | L'extraction des documents d'Open WebUI (facultatif, éteint par défaut) | aucun | aucun | aucun | oui |
 
 </details>
 
-Les bases de données (`postgres`, `qdrant`, `librechat_mongodb`) portent une étiquette d'image fixée à dessein ; les autres images flottent, sans étiquette, sauf `omniroute`, qui porte l'étiquette de variante `latest-web`. Les quatre facultatifs flottent aussi.
+Les bases de données (`postgres`, `qdrant`, `librechat_mongodb`, et `open_webui_postgres` quand il est déployé) portent une étiquette d'image fixée à dessein ; les autres images flottent, sans étiquette, sauf `omniroute`, qui porte l'étiquette de variante `latest-web`. Les quatre facultatifs flottent aussi.
 
 ## Le graphe des dépendances
 
@@ -86,7 +89,7 @@ flowchart LR
 
 ### `postgres`
 
-Le magasin de la passerelle. Image fixée au majeur avec lequel son volume a été initialisé (`postgres:18`), parce qu'un changement de majeur impose une sauvegarde et une restauration. LiteLLM n'en est pas le superutilisateur : il se connecte avec un rôle à lui, créé par un script d'initialisation que la commande du service écrit avant de lancer l'entrée de l'image. Quand Open WebUI est déployé, un second script lui crée son rôle et sa base, et le rôle exécute ce même script, avant le déploiement, sur un volume qui existait avant (voir [« La base d'Open WebUI »](OPEN_WEBUI.md#la-base-dopen-webui)). Aucun port publié ; le volume nommé est monté sur `/var/lib/postgresql`.
+Le magasin de la passerelle. Image fixée au majeur avec lequel son volume a été initialisé (`postgres:18`), parce qu'un changement de majeur impose une sauvegarde et une restauration. LiteLLM n'en est pas le superutilisateur : il se connecte avec un rôle à lui, créé par un script d'initialisation que la commande du service écrit avant de lancer l'entrée de l'image. Il ne sert que LiteLLM : Open WebUI a le sien (voir [« La base d'Open WebUI »](OPEN_WEBUI.md#la-base-dopen-webui)). Aucun port publié ; le volume nommé est monté sur `/var/lib/postgresql`.
 
 ### `redis`
 
@@ -120,7 +123,7 @@ La base de LibreChat, que LibreChat seul atteint, par le réseau interne. Image 
 
 L'agent Claude Code, rendu seulement si `Artificial_Intelligence_Claude_code_enabled` est vrai. Il passe par la passerelle : `ANTHROPIC_BASE_URL` vaut `http://litellm:4000`, les variables de modèle portent toutes le même alias, et il dépend de `litellm`. Son répertoire personnel entier est un volume nommé monté sur `/home/node` ; son dossier de travail `/workspace` est un second volume nommé, ou un montage que l'appelant désigne par `Artificial_Intelligence_Claude_code_workspace_directory`. Aucun port publié (on l'atteint par `docker exec`), aucun montage de `docker.sock`, aucune sonde de santé.
 
-### `open_webui`, `searxng`, `searxng_valkey`, `docling`
+### `open_webui`, `open_webui_postgres`, `searxng`, `searxng_valkey`, `docling`
 
 Éteints par défaut, décrits dans [Open WebUI](OPEN_WEBUI.md) : ce qu'ils appellent, leurs réseaux, leurs réglages et
 pourquoi.
@@ -133,6 +136,7 @@ pourquoi.
 | `Artificial_Intelligence_web_search_Docker_network_name` | `searxng`, `open_webui`, et `librechat` s'il est rendu, quand SearXNG est déployé | SearXNG et ses clients |
 | `Artificial_Intelligence_SearXNG_Valkey_Docker_network_name` | `searxng`, `searxng_valkey` | SearXNG et son Valkey, et rien d'autre |
 | `Artificial_Intelligence_document_extraction_Docker_network_name` | `docling`, `open_webui`, quand Docling est déployé | Docling et son seul client |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_Docker_network_name` | `open_webui_postgres`, `open_webui`, quand Open WebUI est déployé | Le PostgreSQL d'Open WebUI et son seul client |
 | `Artificial_Intelligence_published_Docker_network_name` | `open_webui` quand l'appelant le donne, et `searxng` quand il a aussi un nom | Défini seulement si `Artificial_Intelligence_published_Docker_network_definition` est une chaîne. Il appartient à l'appelant, qui le crée et y attache son proxy inverse : le stack s'y accroche (`external: true`) |
 
 Les services de toujours n'ont que le réseau interne ; un réseau de plus ne porte que des services qui s'appellent,
@@ -148,12 +152,12 @@ et `check_compose_template.py` tient chacun à ses membres.
 | `open_webui` | `8080` | celui de la variable, **sans réseau publié** ; avec un, le proxy inverse de l'appelant le joint par ce réseau, et le port n'est publié aussi que si l'appelant le demande | `Artificial_Intelligence_Open_WebUI_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
 | `searxng` | `8080` | celui de la variable, **seulement** si l'appelant le demande à côté du proxy inverse et lui donne un nom | `Artificial_Intelligence_SearXNG_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
 
-Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, sous le nom de leur service, et `searxng`, sans le port ci-dessus, ne passe que par le proxy inverse de l'appelant, quand il lui donne un nom.
+Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, `open_webui_postgres` que par le sien, sous le nom de leur service, et `searxng`, sans le port ci-dessus, ne passe que par le proxy inverse de l'appelant, quand il lui donne un nom.
 
 ## Les volumes et les configurations
 
 <details>
-<summary>Tableau : Nature · Nom (variable) · Monté par (15 lignes)</summary>
+<summary>Tableau : Nature · Nom (variable) · Monté par (16 lignes)</summary>
 
 | Nature | Nom (variable) | Monté par |
 | --- | --- | --- |
@@ -169,6 +173,7 @@ Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `
 | Configuration | `Artificial_Intelligence_LibreChat_config_Docker_name` | `librechat`, sur `/app/librechat.yaml`, s'il est rendu |
 | Configuration | `Artificial_Intelligence_OVHcloud_relay_config_Docker_name` | `ovhcloud_relay`, sur `/etc/nginx/conf.d/default.conf` |
 | Volume | `Artificial_Intelligence_Open_WebUI_data_Docker_volume_name` | `open_webui`, sur `/app/backend/data` |
+| Volume | `Artificial_Intelligence_Open_WebUI_PostgreSQL_data_Docker_volume_name` | `open_webui_postgres`, sur `/var/lib/postgresql` |
 | Volume | `Artificial_Intelligence_SearXNG_cache_Docker_volume_name` | `searxng`, sur `/var/cache/searxng` |
 | Configuration | `Artificial_Intelligence_SearXNG_settings_Docker_name` | `searxng`, sur `/etc/searxng/settings.yml` |
 | Configuration | `Artificial_Intelligence_SearXNG_limiter_Docker_name` | `searxng`, sur `/etc/searxng/limiter.toml` |

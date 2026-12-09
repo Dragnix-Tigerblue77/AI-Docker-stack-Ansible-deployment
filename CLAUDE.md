@@ -396,6 +396,16 @@ no key or with the one the provider reads from the environment, the default acco
 and every entry to a declared one, and `check_LiteLLM_account_isolation.py` follows the name to the
 variable to tell the account; the drift run writes a new entry with the credential of the entry it follows.
 
+**One database server per application, never a shared one.** *(shared)* An application that keeps its data in a
+database gets a server of its own -- its own service, volume and network, that network shared with that application
+alone -- and two applications are never pointed at one server, not even as two databases of it. A shared server ties
+them together: the major it is pinned to and its upgrades, its failures, its memory and its backups become theirs to
+share, and one of them can no longer be restored without the other. Open WebUI's database once sat in LiteLLM's
+PostgreSQL, and a volume initialised before Open WebUI was switched on never ran the script that created it.
+`check_compose_template.py` refuses a database service (PostgreSQL, MongoDB, Redis, Valkey, Qdrant, MariaDB, MySQL)
+that two services call, through `depends_on` or as the host of an address in their environment. The maintainer set it on
+2026-12-09.
+
 **Images float by default, and are pinned on purpose only where a database would lose its data.** An
 image is written with no tag at all -- `image: redis`, never `image: redis:latest` and never a tag
 held in a variable: no tag *is* `latest`, writing it out adds nothing, and a variable for it is a
@@ -1189,6 +1199,7 @@ the cap on them on 2026-12-02; active ones keep it, since only an active entry c
     runs the task, and `/tmp` does not keep one (#137) -- and not `configs.content`, which `docker
     stack` refuses. The image runs that directory on an empty data directory only, so a volume
     initialised before #159 keeps its superuser until the dump-and-restore path of `docs/OPERATIONS.md` is followed.
+    Open WebUI's own server, `open_webui_postgres`, is the same block, written once as a macro of the template.
 
 ## Working in a Claude Code web session
 

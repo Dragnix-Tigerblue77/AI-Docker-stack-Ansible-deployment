@@ -15,6 +15,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [Un volume créé avant le rôle dédié de LiteLLM](#un-volume-créé-avant-le-rôle-dédié-de-litellm)
 - [Monter PostgreSQL d'un majeur](#monter-postgresql-dun-majeur)
 - [Importer une instance Open WebUI existante](#importer-une-instance-open-webui-existante)
+- [Sortir la base d'Open WebUI du PostgreSQL de LiteLLM](#sortir-la-base-dopen-webui-du-postgresql-de-litellm)
 - [Un point qui attend la bascule Swarm, et un qui ne l'attend plus](#un-point-qui-attend-la-bascule-swarm-et-un-qui-ne-lattend-plus)
 
 ## Un volume créé avant le rôle dédié de LiteLLM
@@ -106,9 +107,9 @@ PILE=Artificial_Intelligence
 SUPERUTILISATEUR=postgres
 ROLE_OPEN_WEBUI=open_webui
 BASE_OPEN_WEBUI=open_webui
-POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=postgres)
+POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui_postgres)
 NOUVEAU_VOLUME=$(docker volume ls -q --filter name=_Open_WebUI_data)
-echo "postgres : $POSTGRES ; volume : $NOUVEAU_VOLUME"   # un identifiant et un nom, sinon s'arrêter là
+echo "open_webui_postgres : $POSTGRES ; volume : $NOUVEAU_VOLUME"   # un identifiant et un nom, sinon s'arrêter là
 ```
 
 **1. Arrêter les deux Open WebUI**, pour que plus rien n'écrive : l'ancien (`docker stop <son conteneur>` sous Compose,
@@ -128,12 +129,10 @@ docker exec "$ANCIEN_POSTGRES" pg_dump -U "$ANCIEN_ROLE" --format=custom --no-ow
 ls -l open_webui.dump
 ```
 
-**3. Repartir d'une base vide**, puis la recréer avec le fichier même du rôle, qui la donne au rôle d'Open WebUI et en
-retire `PUBLIC` :
+**3. Repartir d'une base vide**, sur le PostgreSQL d'Open WebUI, et la donner à son rôle :
 
 ```bash
-docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE \"$BASE_OPEN_WEBUI\""
-docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP=1 --file=/docker-entrypoint-initdb.d/20_Open_WebUI_database.sql
+docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE \"$BASE_OPEN_WEBUI\"" -c "CREATE DATABASE \"$BASE_OPEN_WEBUI\" OWNER \"$ROLE_OPEN_WEBUI\""
 ```
 
 **4. Restaurer en tant que rôle d'Open WebUI**, qui possède ainsi tout ce qu'il restaure, puis effacer les réglages
@@ -213,6 +212,76 @@ nouveau sans rien dupliquer. Une **base de connaissances** se réindexe à part,
 **8. Garder l'ancienne instance arrêtée** le temps de vérifier, dans le navigateur, une ancienne conversation et une
 question posée sur un de ses fichiers. La supprimer, son volume et sa base compris, est une décision à part, qui ne
 se défait pas.
+
+## Sortir la base d'Open WebUI du PostgreSQL de LiteLLM
+
+Une version du rôle rangeait la base d'Open WebUI dans le PostgreSQL de LiteLLM. Elle a désormais le sien,
+`open_webui_postgres`, avec son volume et son réseau : un serveur partagé liait le majeur, les mises à jour, les pannes,
+la mémoire et les sauvegardes des deux applications. Redéployer avec la version actuelle donne à Open WebUI un serveur
+**vide**, et cette procédure y recopie sa base, une fois. Ses fichiers envoyés, dans son volume de données, et ses
+vecteurs, dans Qdrant, ne bougent pas : rien d'autre n'est à copier ni à réindexer, et ses réglages sont ceux du stack.
+
+> [!WARNING]
+> Entre le redéploiement (étape 3) et la restauration (étape 5), Open WebUI répond sur une base vide, où **le premier
+> compte créé devient administrateur**, inscriptions fermées ou non. Enchaîner les étapes 3 à 5 sans attendre.
+
+```bash
+# Aux défauts du rôle : à changer seulement si l'appel du rôle les change. Les deux PostgreSQL ont par défaut le même
+# superutilisateur.
+PILE=Artificial_Intelligence
+SUPERUTILISATEUR=postgres
+ROLE_OPEN_WEBUI=open_webui
+BASE_OPEN_WEBUI=open_webui
+```
+
+**1. Arrêter Open WebUI**, encore sous l'ancienne version du rôle, pour que plus rien n'écrive :
+
+```bash
+# Sous Compose
+docker stop "$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)"
+# Sous Swarm
+docker service scale "${PILE}_open_webui=0"
+```
+
+**2. Exporter sa base** du PostgreSQL de LiteLLM, que l'ancienne version étiquetait `postgres` tant qu'Open WebUI
+était déployé, avec le rôle d'Open WebUI :
+
+```bash
+ANCIEN_POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=postgres)
+docker exec "$ANCIEN_POSTGRES" pg_dump -U "$ROLE_OPEN_WEBUI" --format=custom --no-owner --no-privileges "$BASE_OPEN_WEBUI" > open_webui.dump
+ls -l open_webui.dump
+```
+
+**3. Redéployer avec la version actuelle du rôle** : `open_webui_postgres` s'initialise sur son volume vide, et Open
+WebUI y démarre. L'arrêter aussitôt (commandes de l'étape 1), puis trouver son PostgreSQL :
+
+```bash
+POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui_postgres)
+echo "open_webui_postgres : $POSTGRES"   # un identifiant, sinon s'arrêter là
+```
+
+**4. Repartir d'une base vide**, qui appartient au rôle d'Open WebUI :
+
+```bash
+docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE \"$BASE_OPEN_WEBUI\"" -c "CREATE DATABASE \"$BASE_OPEN_WEBUI\" OWNER \"$ROLE_OPEN_WEBUI\""
+```
+
+**5. Restaurer en tant que rôle d'Open WebUI**, qui possède ainsi tout ce qu'il restaure :
+
+```bash
+docker exec -i "$POSTGRES" pg_restore -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" --no-owner --no-privileges --exit-on-error < open_webui.dump && echo restauré
+```
+
+**6. Relancer Open WebUI** (`docker start <son conteneur>` sous Compose, `docker service scale "${PILE}_open_webui=1"`
+sous Swarm), puis vérifier ce qui est passé :
+
+```bash
+docker exec "$POSTGRES" psql -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" -Atc 'SELECT (SELECT count(*) FROM "user") AS comptes, (SELECT count(*) FROM chat) AS conversations, (SELECT count(*) FROM file) AS fichiers, (SELECT count(*) FROM knowledge) AS connaissances'
+```
+
+**7. Garder l'ancienne base** le temps de vérifier, dans le navigateur, une ancienne conversation et une question posée
+sur un de ses fichiers. Supprimer du PostgreSQL de LiteLLM la base et le rôle d'Open WebUI (`DROP DATABASE`, puis
+`DROP ROLE`, en superutilisateur) est une décision à part, qui ne se défait pas.
 
 ## Un point qui attend la bascule Swarm, et un qui ne l'attend plus
 
