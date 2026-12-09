@@ -646,10 +646,13 @@ et le résumé liste ces « correspondances sans entrée », qu'une personne ret
 > personne les approuve, ne lance jamais `sign-off`, et n'avertit pas `dependabot-auto-merge.yml` d'un run
 > que ce jeton a lancé à la main, qui ne voit alors jamais la pull request. Avec une App, les branches et les
 > pull requests (celle des suppressions comme celles des ajouts) sont écrites avec son jeton, restreint à
-> *Contents* et *Pull requests* en lecture et écriture (l'assignation, qui est celle d'une issue, se fait
+> *Contents*, *Pull requests* et *Workflows* en lecture et écriture (l'assignation, qui est celle d'une issue, se fait
 > avec le jeton du workflow) : GitHub lance lui-même les contrôles, la fusion automatique les voit (et ne
-> prend que celle des suppressions), et le workflow n'en relance plus aucun à la main.
-> Pour l'activer : une App GitHub installée sur ce dépôt avec ces deux permissions de dépôt, la variable
+> prend que celle des suppressions), et le workflow n'en relance plus aucun à la main. *Workflows* sert à
+> faire avancer une branche sur une `main` qui a changé un fichier de `.github/workflows/` depuis : GitHub le
+> refuse à tout jeton qui ne l'a pas, celui du workflow compris. Le job n'écrit que des chemins fixes, jamais
+> un workflow.
+> Pour l'activer : une App GitHub installée sur ce dépôt avec ces trois permissions de dépôt, la variable
 > `MODEL_DRIFT_APP_CLIENT_ID` (l'identifiant client affiché sur la page de l'App, pas son identifiant
 > d'App), la variable `MODEL_DRIFT_APP_SLUG` (son nom court, que seule la
 > fusion automatique lit) et le secret `MODEL_DRIFT_APP_PRIVATE_KEY`. Sans la première variable, le workflow

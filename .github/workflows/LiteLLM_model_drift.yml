@@ -291,9 +291,12 @@ name: LiteLLM model drift
 # like the keys above: the variable MODEL_DRIFT_APP_CLIENT_ID (the client ID shown on the App's
 # settings page, not its App ID), the secret MODEL_DRIFT_APP_PRIVATE_KEY, and the variable
 # MODEL_DRIFT_APP_SLUG, which only the gate reads. The App needs the repository permissions
-# Contents and Pull requests, each read and write, and has to be installed on this repository.
+# Contents, Pull requests and Workflows, each read and write, and has to be installed on this
+# repository. Workflows is what lets a branch be moved onto a main that changed a workflow file since
+# the branch was last written, which GitHub refuses to any token without it, GITHUB_TOKEN included;
+# this job writes only the fixed paths below, so it never writes a workflow itself.
 # With it the branch and the pull request are written with a token of the App, narrowed to those
-# two, and the assignee, which is an issue's, with GITHUB_TOKEN: GitHub then starts the pull
+# three, and the assignee, which is an issue's, with GITHUB_TOKEN: GitHub then starts the pull
 # request's checks itself, "sign-off" included, and tells the gate, which accepts the App's bot as
 # the pull request's author beside the Actions bot. The private key reaches this job alone, which
 # checks nothing out and runs no script of this repository. The issue keeps GITHUB_TOKEN too.
@@ -1200,6 +1203,7 @@ jobs:
           private-key: ${{ secrets.MODEL_DRIFT_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-workflows: write
 
       # The gate recognises the App's pull request by the slug in MODEL_DRIFT_APP_SLUG, and nothing
       # else reads it: a slug that is not the App's would leave every pull request it opens waiting
@@ -2581,7 +2585,14 @@ jobs:
                   core.warning(`${branch} moved while this run was working (${head} to ${now.object.sha}): neither the branch nor the pull request is touched.`);
                   return null;
                 }
-                await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: commit.sha, force: true });
+                try {
+                  await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: commit.sha, force: true });
+                } catch (error) {
+                  if (error.status === 403) {
+                    throw new Error(`${branch} could not be moved onto ${base} (${error.message}): GitHub refuses it when a workflow file changed on main since the branch was last written, to a token without the Workflows permission. Give the App the repository permission Workflows, read and write, and accept it on its installation.`);
+                  }
+                  throw error;
+                }
               } else {
                 await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: commit.sha });
               }
