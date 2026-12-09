@@ -115,8 +115,9 @@ earlier time is no time.
 "--selftest" proves the scenarios can fail: it breaks the function one guard at a time and requires
 some scenario to notice each, then does the same to the sheet guard, the builder and the step, to the gate and to the
 issue step, and reorders the crons without the gate. A guard no scenario notices is one this check
-cannot vouch for. The breaks of one guard are played on every core at once, since each spends its time waiting on
-Node, and reported in their order; "--selftest --workers 1" plays them one after the other.
+cannot vouch for. The breaks of one guard are played on every core at once and reported in their order; "--selftest
+--workers 1" plays them one after the other. A break of the additions plays the builder only when it reaches the
+builder, and the step only when nothing noticed it before: one notice is all a break asks for.
 
 WHAT IT DOES NOT PROVE
 ----------------------
@@ -1729,7 +1730,8 @@ WORKERS = os.cpu_count() or 1
 def breaks_noticed(text, mutations, wrong_of):
     """For each (label, old, new) of "mutations", in their order: None when "old" is not in "text" exactly once, the
     SystemExit "wrong_of" raised on the text broken by it, or the list of what it found wrong in that text. A break
-    spends its time waiting on Node, so threads play WORKERS of them at once."""
+    spends most of its time in Node, a process of its own outside Python's lock, so threads play WORKERS of them at
+    once."""
     def notice(mutation):
         _, old, new = mutation
         if text.count(old) != 1:
@@ -3500,6 +3502,27 @@ def additions_wrong(script=None, builder=None):
     return wrong, len(cases)
 
 
+def additions_break_wrong(broken, unbroken_builder):
+    """[(name, why)] of what some addition scenario finds wrong in the step's script "broken" by one change, or [] when
+    none does. The builder is played only when the change reaches it, since an unchanged builder answers as it does
+    unbroken, and the step only when nothing was found before it, since one notice settles a break."""
+    real, drift, cases = additions_cases()
+    builder = broken.split(BUILDER_BEGIN, 1)[1].split(BUILDER_END, 1)[0]
+    wrong = []
+    problem = table_problem(broken, "additions", drift)
+    if problem:
+        wrong.append(("the providers of the additions are the ones the script reads", problem))
+    if builder != unbroken_builder:
+        wrong += judge_builder(cases, play_builder(builder, cases), drift)
+        problem = specialised_problem(builder, drift)
+        if problem:
+            wrong.append(("the kinds of specialised model are the ones the script writes", problem))
+    if wrong:
+        return wrong
+    steps = shared_step_scenarios()
+    return judge_step(steps, play_step(broken, real, steps))
+
+
 @functools.lru_cache(maxsize=None)
 def shared_step_scenarios():
     """The step scenarios, built once for every break: they depend on the real template and the drift script alone,
@@ -3861,8 +3884,8 @@ def run_additions_selftest():
         return 1
     script = step_document()[1]["with"]["script"]
     failures = 0
-    noticed_each = breaks_noticed(script, ADDITION_MUTATIONS, lambda broken: additions_wrong(
-        broken, broken.split(BUILDER_BEGIN, 1)[1].split(BUILDER_END, 1)[0])[0])
+    unbroken_builder = load_builder()
+    noticed_each = breaks_noticed(script, ADDITION_MUTATIONS, lambda broken: additions_break_wrong(broken, unbroken_builder))
     for (label, old, _), noticed in zip(ADDITION_MUTATIONS, noticed_each):
         if noticed is None:
             failures += 1
