@@ -205,7 +205,9 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflo
               -- Bearer and "anthropic-version"        organisation may call, none of them free
   voyageai    docs.voyageai.com/docs/choose-a-model.md and /docs/embeddings.md -- no key, Markdown pages
                                                        none: its pages call no model free
-  axforge     api.axforge.ai/v1/public/models -- no key  none: no model of it is flagged free
+  axforge     api.axforge.ai/v1/public/models -- no key  a model its pricing page prices by the token, which the
+                                                       account's free tokens pay for, read from axforge.ai/pricing/
+                                                       -- no key
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -315,10 +317,12 @@ tables no model is that provider's error and deletes nothing. No model is called
 
 AxForge's public catalogue ("/v1/public/models", which answers without a key, where "/v1/models" answers 401
 without one) lists every model it serves with its "type" ("chat", "embeddings", "rerank", "transcription",
-"speech", "image", "ocr", "decision"), and no price and no free flag: its free tier is the 3 million tokens a
-period of the account. No model of it is read as free, so a NEW one is listed to examine and proposed only in the
-pull request of models to verify, with the usage its type gives it. It is read as a list and nothing else: the
-request asks the catalogue and calls no model, so no token of the allowance is spent by the run.
+"speech", "image", "ocr", "decision"), and no price and no free flag: its free tier is the free tokens of the
+account, which pay for the models priced by the token and for no other. Its pricing page, read next, tables every
+price, a row per part of it with its unit, under the display name the catalogue gives the model: a NEW model the page
+prices by the token is free, one it prices by what it makes (an image, a minute, characters, a page) is paid and
+written commented out, and one it prices neither way is listed to examine and proposed only in the pull request of
+models to verify. Both are read and nothing else: no model is called, so no token of the allowance is spent by the run.
 
 Kilo Gateway lists all of its models, paid ones included, and flags the free ones with "isFree" (and
 whether it "mayTrainOnYourPrompts"). Its entries are the keyless ones, served without an account, so only
@@ -817,7 +821,7 @@ would then say nothing.
   tier, stated by its provider's own API or page (FREE_CATALOGUES: OpenRouter's ":free", both prices
   "0", Kilo's "isFree", Requesty's two prices at 0, "availableToFreeTier" on Vercel's page, the Free plan's "freeRows"
   of Groq's rate-limits page, whose row also gives the limits the entry carries, and "Free" in both price columns of
-  Z AI's pricing page; FREE_LISTED names the two providers whose page says it model by model), and, for a model that
+  Z AI's pricing page, a price by the token on AxForge's; FREE_LISTED names the providers whose page says it), and, for a model that
   is no chat one, a route the file serves already, or one LiteLLM's own dispatch has a handler of its own for (see
   LiteLLMLookup; a refusal sets the model aside instead). A provider whose free tier becomes machine-readable is added to
   FREE_CATALOGUES, and nothing else changes;
@@ -1048,6 +1052,7 @@ import copy
 import csv
 import datetime
 import functools
+import html
 import http.client
 import io
 import itertools
@@ -3037,6 +3042,75 @@ def read_axforge(pages):
     return catalogue
 
 
+# AxForge's pricing page, read after its catalogue. Its free tier is the account's: free tokens every 30 days, which pay
+# for a model priced by the token ("Beyond that, usage is charged at the listed per-token prices"), and for no model priced
+# by what it makes (an image, an edit, a minute, characters, a page), each "its own price ... on the same balance". Its
+# tables name a model by the display name of the catalogue, a row per part of the price ("Qwen3.8 27B : input"), and the
+# unit says which kind of price it is.
+AXFORGE_FREE_PAGE = "https://axforge.ai/pricing/"
+AXFORGE_FREE_TIER = "3M free serverless tokens every 30 days"
+AXFORGE_PRICE_HEADER = ["Model", "Unit", "Price", "Region", "Status"]
+AXFORGE_TOKEN_UNIT = "1M tokens"
+AXFORGE_PRICE_PART = re.compile(r"\s*:\s*(?:input|cached input|output)$")
+HTML_TABLE = re.compile(r"<table\b[^>]*>(.*?)</table>", re.S | re.I)
+HTML_ROW = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.S | re.I)
+HTML_CELL = re.compile(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", re.S | re.I)
+
+
+def read_axforge_prices(page):
+    """({names priced by the token}, {names priced by the unit}) of the price tables of AxForge's pricing page, a name as
+    the row gives it less the part of the price. A page that no longer states the free tier, or prices no model by the
+    token, is a failed read: nothing is then free and nothing paid."""
+    if AXFORGE_FREE_TIER not in " ".join(page.split()):
+        raise FetchError("the pricing page no longer states the free tier this check reads")
+    by_token, by_unit = set(), set()
+    for table in HTML_TABLE.findall(page):
+        rows = [[" ".join(html.unescape(re.sub(r"<[^>]+>", " ", cell)).split()) for cell in HTML_CELL.findall(row)]
+                for row in HTML_ROW.findall(table)]
+        if not rows or rows[0] != AXFORGE_PRICE_HEADER:
+            continue
+        for cells in rows[1:]:
+            if len(cells) == len(AXFORGE_PRICE_HEADER) and cells[0]:
+                name = AXFORGE_PRICE_PART.sub("", cells[0])
+                (by_token if cells[1] == AXFORGE_TOKEN_UNIT else by_unit).add(name.casefold())
+    if not by_token:
+        raise FetchError("the pricing page prices no model by the token, where this check reads it")
+    return by_token, by_unit
+
+
+def axforge_priced_ids(catalogue, names):
+    """The ids of the catalogue the names of the pricing page are: the model whose display name the name is, or else the one
+    whose display name begins it, the longest such ("FLUX.2 Klein 4B edits" is "FLUX.2 Klein 4B"). A display name two models
+    share names neither."""
+    owners = collections.defaultdict(set)
+    for identifier, label in catalogue["candidates"].items():
+        if label:
+            owners[label.casefold()].add(identifier)
+    found = set()
+    for name in names:
+        label = name if name in owners else max((label for label in owners if name.startswith(label + " ")),
+                                                key=len, default=None)
+        if label is not None and len(owners[label]) == 1:
+            found |= owners[label]
+    return found
+
+
+def add_axforge_free_page(opener, url, catalogue):
+    """Read AxForge's pricing page: a model it prices by the token is free ("free_listed"), and one it prices by what it
+    makes is paid ("priced_listed"), whatever else the page says of it. A model the page prices neither way stays to
+    examine. The page offers no model of its own and deletes nothing. It is public and no key is sent to it."""
+    raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "text/html"}, FREE_LISTING_LIMIT)
+    if len(raw) > FREE_LISTING_LIMIT:
+        raise FetchError("the pricing page is too big to read")
+    try:
+        by_token, by_unit = read_axforge_prices(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise FetchError("the pricing page is not text") from None
+    priced = axforge_priced_ids(catalogue, by_unit)
+    catalogue["priced_listed"] = priced
+    catalogue["free_listed"] = axforge_priced_ids(catalogue, by_token) - priced
+
+
 def read_flagged(pages):
     """Cerebras and SambaNova: an OpenAI-style list, with a "deprecated" flag where there is one."""
     catalogue = new_catalogue()
@@ -3202,6 +3276,15 @@ CLOUDFLARE_PER_PAGE = 50
 CLOUDFLARE_TEXT_TASK = "Text Generation"
 CLOUDFLARE_TASK_USAGES = {"Automatic Speech Recognition": "transcription", "Text-to-Speech": "speech",
                           "Text Embeddings": "embeddings", "Text-to-Image": "image"}
+# Why a Cloudflare model of any other task (translation, a classification, voice activity detection, image-to-text and the
+# ones to come) is written by nobody: it is a report line that says so, and no pull request proposes it. The task, which
+# the catalogue states, decides, and not the usage the report names it by, which a text model can share.
+CLOUDFLARE_RUN_ONLY = (
+    "LiteLLM's cloudflare/ prefix sends a call to Cloudflare's OpenAI-compatible /ai/v1 "
+    "(litellm/llms/cloudflare/chat/transformation.py), and to the native /ai/run only for the Clef decision and Clairic "
+    "extraction models; Cloudflare serves chat completions, embeddings and GPT-OSS responses on /ai/v1 "
+    "(developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/, read 2026-12-09), and a model of any other "
+    "task on /ai/run alone, which no LiteLLM call reaches")
 
 
 def cloudflare_property(model, property_id):
@@ -3249,6 +3332,8 @@ def read_cloudflare(pages):
                                    model.get("description"))
             else:
                 usage = CLOUDFLARE_TASK_USAGES.get(task) or " ".join(task.lower().split())
+                if task not in CLOUDFLARE_TASK_USAGES:
+                    catalogue.setdefault("run_only", set()).add(name)
             offer(catalogue, name, usage=usage)
     # A last page that is full is not the end of the list: the pages this check reads ran out first, and
     # a list read in part would call the models of the rest retired.
@@ -3389,18 +3474,18 @@ ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
 FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel"}
 # The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
 # is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
-FREE_LISTED = {"groq", "zai", "cloudflare"}
+FREE_LISTED = {"groq", "zai", "cloudflare", "axforge"}
 # A second source read for a provider, after its catalogue: the page that states which of its models are free, and
 # how it is read into the catalogue. A page that cannot be read is that provider's error, and what the catalogue
 # alone says stands (see run_online).
 FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page), "groq": (GROQ_FREE_PAGE, add_groq_free_page),
               "cloudflare": (CLOUDFLARE_FREE_PAGE, add_cloudflare_free_page),
-              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page)}
+              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page), "axforge": (AXFORGE_FREE_PAGE, add_axforge_free_page)}
 # What each of those pages is called in the provider's error, and, for the one that lists models its API omits (Vercel's),
 # the reason an unread page leaves the catalogue incomplete. Groq's lists nothing its API does not: an unread page costs
 # its models their free tier, which is a finding left to verify and never a deletion held back.
 FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page", "cloudflare": "its pricing page",
-                   "ovhcloud": "its catalogue page"}
+                   "ovhcloud": "its catalogue page", "axforge": "its pricing page"}
 
 # Where each other provider says what is free, which the report links under "to examine": its API
 # does not say, so whoever checks a NEW model is sent to the page that does. Cerebras and Groq are
@@ -3750,6 +3835,7 @@ def diff(provider, catalogue, active, commented, ignored):
                          "usage": catalogue.get("usages", {}).get(identifier, CHAT),
                          "free": provider in FREE_READABLE or identifier in catalogue.get("free_listed", ()),
                          "priced": identifier in catalogue.get("priced_listed", ()),
+                         **({"run_only": True} if identifier in catalogue.get("run_only", ()) else {}),
                          **({"limits": catalogue["limits"][identifier]}
                             if identifier in catalogue.get("limits", {}) and catalogue["limits"][identifier] else {})})
     return findings
@@ -8474,7 +8560,10 @@ def render_text(result, config_name):
                     line += (": free" if finding["free"]
                              else ": to examine, its free tier is not machine-readable")
                     line += " -- usage: " + finding["usage"]
-                    if finding["usage"] != CHAT:
+                    if finding.get("run_only"):
+                        line += ", no entry is written: LiteLLM reaches no %s model of this task (CLOUDFLARE_RUN_ONLY)" % (
+                            PROVIDER_LABELS[report["name"]])
+                    elif finding["usage"] != CHAT:
                         line += ", " + by_hand_text(finding["usage"], report["name"])
                 removal = finding.get("removal")
                 if removal and removal["status"] == "applied":
@@ -9096,14 +9185,15 @@ def new_model_line(report, finding, snippets, taken):
     """A NEW model no pull request of additions carries, as a list item in French: its label, why it is
     not proposed, and, with "snippets", the entry to complete, ready to paste. The summary and the pull
     request of the models to verify both list them this way. Every line says the model's usage; only a chat
-    model, or a specialised one, which answers on the chat route too, gets an entry to paste."""
+    model, or a specialised one, which answers on the chat route too, gets an entry to paste, and never one
+    LiteLLM cannot reach."""
     line = finding_line(report, finding)
     if finding.get("label"):
         line += " : `%s`" % finding["label"]
     line += " : usage `%s`" % finding["usage"]
     if finding.get("unproposed"):
         line += " : **pas proposé par pull request** : " + finding["unproposed"]
-    if snippets and (finding["usage"] == CHAT or finding["usage"] in SPECIALISED_USAGES):
+    if snippets and not finding.get("run_only") and (finding["usage"] == CHAT or finding["usage"] in SPECIALISED_USAGES):
         name = propose_name(report["name"], finding["id"], taken)
         block = snippet(report["name"], finding["id"], report["basis"], name)
         line += "\n" + "\n".join(["  ```yaml"] + ["  " + code for code in block] + ["  ```"])
@@ -9377,9 +9467,10 @@ PROPOSAL_KINDS = ("ready", "to_verify")
 PROPOSAL_LIMIT = 25  # entries per pull request, which the builder of the workflow holds too
 PROPOSAL_BRANCHES = {"ready": "ADDITIONS_BRANCH", "to_verify": "ADDITIONS_TO_VERIFY_BRANCH"}
 # What the job that writes accepts, and so all this proposes: an id that ends in a letter or a digit
-# (a trailing ":" would make a YAML key of it), a name in the file's own spelling, a key read from
+# (a trailing ":" would make a YAML key of it), with one "~" in front at most (OpenRouter's ids of the
+# latest version of a model, "~vendor/model-latest"), a name in the file's own spelling, a key read from
 # the environment, an "https" base.
-ADDITION_ID = re.compile(r"(?!.*(?:::|//))(?:@cf/)?[A-Za-z0-9][A-Za-z0-9._:/+~-]{0,198}[A-Za-z0-9]")
+ADDITION_ID = re.compile(r"(?!.*(?:::|//))(?:@cf/|~)?[A-Za-z0-9][A-Za-z0-9._:/+~-]{0,198}[A-Za-z0-9]")
 ADDITION_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ADDITION_NAME_LIMIT = 80
 ADDITION_CREDENTIAL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
@@ -9448,8 +9539,10 @@ FREE_TIER_CHECKS = {
                 "modèle. Un modèle de Voyage AI est un modèle de vecteurs ou de reclassement, jamais de texte, et "
                 "s'appelle par son nom, hors de toute cascade",
     "axforge": "la page « Pricing » : l'offre gratuite est celle du compte (3 millions de jetons par période de 30 "
-               "jours, après une vérification de carte sans débit) et non celle d'un modèle, dont le catalogue ne "
-               "donne ni prix ni gratuité ; ses conditions la disent « a launch offer » qui peut changer",
+               "jours, après une vérification de carte sans débit), qui paie les modèles tarifés au jeton et que le "
+               "workflow lit sur cette page ; un modèle à vérifier n'y est tarifé ni au jeton ni à ce qu'il produit, "
+               "et son prix se cherche ailleurs sur la page ou sur sa fiche ; ses conditions disent l'offre « a "
+               "launch offer » qui peut changer",
     "cloudflare": "la note qui nomme les modèles demandant un moyen de facturation payant : un modèle qui "
                   "n'y est pas est gratuit dans la limite des 10 000 neurons par jour de tout le compte, "
                   "mais la page ne le dit pas, et rien dans l'API ne le dit : c'est une déduction, que "
@@ -9558,7 +9651,8 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
                    "requesty": "router.eu.requesty.ai/v1/models",
                    "vercel": "vercel.com/ai-gateway/models?freeTier=true",
                    "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
-                   "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/"}
+                   "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/",
+                   "axforge": "axforge.ai/pricing/"}
 # Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
@@ -9591,7 +9685,7 @@ def paid_reason(provider, anchor):
     return "%s (%s)" % (row[1], row[2])
 
 
-# The page each provider states a price on, for a model its API does not say is paid: the three whose pricing page lists
+# The page each provider states a price on, for a model its API does not say is paid: those whose pricing page lists
 # the free models (FREE_LISTED), and OVHcloud, whose catalogue page prices every model in the unit it is billed in.
 PRICE_PAGES = {**{name: FREE_CATALOGUES[name] for name in FREE_LISTED},
                "ovhcloud": "www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/"}
@@ -10507,7 +10601,12 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
             name = None
             absent = route_absence(result, report["name"], finding["usage"], entries, result["date"])
             refusal = absent is not None or litellm_verdict(report["name"], finding["usage"], entries, lookup) == "unsupported"
-            if not servable(report["name"], finding["usage"]):
+            if finding.get("run_only"):
+                finding["unproposed"] = (
+                    "LiteLLM n'atteint aucun modèle de %s de cette tâche, que seule sa route `/ai/run` sert, donc l'entrée "
+                    "répondrait une erreur à chaque appel et n'est pas écrite (`CLOUDFLARE_RUN_ONLY` de "
+                    "`check_LiteLLM_model_drift.py`) : %s" % (PROVIDER_LABELS[report["name"]], CLOUDFLARE_RUN_ONLY))
+            elif not servable(report["name"], finding["usage"]):
                 finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
             elif not ADDITION_ID.fullmatch(finding["id"]):
                 finding["unproposed"] = "son identifiant n'a pas une forme que le workflow écrit dans le fichier"
@@ -10944,7 +11043,10 @@ FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée 
                         "ne dit rien de la gratuité)",
                  "cloudflare": "l'allocation gratuite de 10 000 « Neurons » par jour est celle du compte entier : tout "
                                "modèle est gratuit, sauf ceux que la note de sa page des prix dit exiger un moyen de paiement "
-                               "(son API ne dit rien de la gratuité)"}
+                               "(son API ne dit rien de la gratuité)",
+                 "axforge": "les 3 millions de jetons gratuits par période de 30 jours sont ceux du compte et paient les "
+                            "modèles que sa page des prix tarife au jeton ; un modèle qu'elle tarife à ce qu'il produit (une "
+                            "image, une minute, des caractères, une page) est écrit payant (son API ne dit aucun prix)"}
 FREE_READING = " ; ".join("chez %s, <%s> : %s" % (
     PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
     else INCOMPLETE_CATALOGUES[name]["free_listing"] if name in FREE_LISTED else catalogue_url(name), reading)
