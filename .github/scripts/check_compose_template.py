@@ -3338,6 +3338,10 @@ LITELLM_CALLED_BY_NAME = {
                     "omniroute-ddgw-mistral-small-2603",
                     "omniroute-ddgw-tinfoil-gemma4-31b",
                     "omniroute-ddgw-tinfoil-gpt-oss-120b")},
+    "toolcall-free": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "toolcall-kilo": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "gliner2-pii-nvidia": "an extractor of structured data, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "toolcall-vercel": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
@@ -3388,6 +3392,7 @@ LITELLM_WINDOW_UNPUBLISHED = {
     "nemotron-3-5-lightning-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "phi-4-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "qwen4-35b-a3b-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "inkling-2-mini-nvidia": "the catalogue of NVIDIA, read by the drift run that proposed it, states no window: to be read on the provider's page",
 }
 
 
