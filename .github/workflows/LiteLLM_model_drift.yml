@@ -174,10 +174,11 @@ name: LiteLLM model drift
 #
 # Never on a pull request, and from main: this is the one workflow that holds the providers' keys,
 # and no job may hold them next to the code of a pull request, which nobody has reviewed yet. So it
-# runs on a schedule and by hand, and every job refuses any ref but main -- a guard against a run
-# started by mistake, no boundary against a person who can push here, who could dispatch an edited
-# copy of this file from a branch, with the secrets. The offline half of the check, which needs no
-# key, runs on every pull request in "ansible-ci.yml".
+# runs on a schedule and by hand (which includes "LiteLLM_model_drift_rebuild.yml", starting it once
+# main has left one of its pull requests behind), and every job refuses any ref but main -- a guard
+# against a run started by mistake, no boundary against a person who can push here, who could
+# dispatch an edited copy of this file from a branch, with the secrets. The offline half of the
+# check, which needs no key, runs on every pull request in "ansible-ci.yml".
 #
 # What reaches a write call. Everything in a provider's answer is untrusted, and none of it is ever
 # put in a command line, a branch name or an expression of this file: the script cleans what it

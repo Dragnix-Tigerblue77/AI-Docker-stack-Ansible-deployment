@@ -65,6 +65,13 @@ flowchart TD
 | Un catalogue illisible après trois tentatives | une issue | Elle se ferme à la première lecture réussie |
 | Les rapprochements douteux, un commentaire chacun, à trancher d'une réaction | l'issue « Rapprochements douteux à trancher » | Elle se ferme quand il n'en reste aucun |
 
+> [!NOTE]
+> **Dès que `main` avance, la veille repart.** La porte ne fusionne pas une pull request en retard sur `main`, et toute fusion
+> (d'une personne, de Dependabot ou de la porte elle-même) laisse les autres en retard. `.github/workflows/LiteLLM_model_drift_rebuild.yml`
+> relance alors la veille, en une seule tentative comme une exécution lancée à la main, qui les reconstruit sur `main`. Il ne la
+> relance pas pour un brouillon ni pour une pull request qui a une section « À relire », que la porte ne fusionne jamais, ni quand une
+> exécution tourne déjà sur le dernier commit de `main`.
+
 > [!TIP]
 > Les sections qui suivent détaillent chaque ligne de ce tableau. Les paragraphes les plus techniques (les contrats par routeur, les cas de Z AI et de Cloudflare) sont repliés.
 
