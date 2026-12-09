@@ -558,17 +558,27 @@ def describe_template_error(error):
 
 
 def template_environment(**options):
-    """A Jinja2 environment carrying the one Ansible filter the template uses, Ansible's own."""
+    """A Jinja2 environment set up as Ansible's "template" module sets it, with the one Ansible filter the template uses.
+
+    Ansible's module turns "trim_blocks" on (the first newline after a block tag is dropped) and leaves
+    "lstrip_blocks" off, and it keeps the newlines at the end of the source, which "keep_trailing_newline" does for
+    a source ending in one. Jinja2's own defaults are the opposite on the first and the last, so an environment
+    built with them reads a file with blank lines Ansible never writes. A caller overrides one only where the
+    task that deploys the template does, none of this role's does.
+    """
     # Imported here and not at the top: the tables of this file are read by "generate_catalog.py", which runs in the
     # job of the drift workflow that has Jinja2 and PyYAML and no ansible-core, and never renders through this.
     from ansible.plugins.filter.core import to_json
+    options.setdefault("trim_blocks", True)
+    options.setdefault("lstrip_blocks", False)
+    options.setdefault("keep_trailing_newline", True)
     environment = Environment(**options)
     environment.filters["to_json"] = to_json
     return environment
 
 
 def render(context):
-    environment = template_environment(loader=FileSystemLoader(str(ROLE / "templates")), keep_trailing_newline=True)
+    environment = template_environment(loader=FileSystemLoader(str(ROLE / "templates")))
     template = environment.get_template(f"{context['Artificial_Intelligence_Docker_compose_file_name']}.j2")
     return template.render(**context)
 
@@ -3756,8 +3766,6 @@ def litellm_template(as_written=False):
     if as_written not in _LITELLM_TEMPLATES:
         environment = template_environment(
             undefined=jinja2.StrictUndefined,  # the file reads the provider keys' variables and nothing else
-            trim_blocks=True,  # the "template" module's default, which the compose render does not need
-            keep_trailing_newline=True,
         )
         source = (ROLE / "templates" / LITELLM_CONFIG_TEMPLATE).read_text(encoding="utf-8")
         if as_written:
