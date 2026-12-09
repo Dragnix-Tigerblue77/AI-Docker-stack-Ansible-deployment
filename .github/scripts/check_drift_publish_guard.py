@@ -2032,20 +2032,23 @@ def builder_scenarios(real, drift):
         [item("gemini", "gemini-9-decide", "gemini-9-decide", "decision")], kind="to_verify")
     add("a Vercel image model is written through the openai/ route on Vercel's base",
         [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")], kind="to_verify")
+    add("a Vercel reranker is written through the cohere/ route on Vercel's bare host, at the tail of the rerank router",
+        [item("vercel", "voyage/rank-9", "rank-9-vercel", "rerank")], kind="to_verify")
 
-    def without_entries(text, needles):
-        """The template with every entry holding all of "needles" taken out, its comments and slots left."""
-        out, block = [], None
+    def without_entries(text, needles, commented=False):
+        """The template with every entry holding all of "needles" taken out, its comments and slots left; with
+        "commented", the commented-out ones too, since the builder models an entry on those as well."""
+        out, block, inner = [], None, "    "
 
         def flush():
             if block is not None and not all(any(needle in line for line in block) for needle in needles):
                 out.extend(block)
 
         for line in text.split("\n"):
-            if line.startswith("  - model_name: "):
+            if line.startswith("  - model_name: ") or (commented and line.startswith("  # - model_name: ")):
                 flush()
-                block = [line]
-            elif block is not None and line.startswith("    "):
+                block, inner = [line], "  #   " if line.startswith("  # ") else "    "
+            elif block is not None and line.startswith(inner):
                 block.append(line)
             else:
                 flush()
@@ -2058,6 +2061,11 @@ def builder_scenarios(real, drift):
     add("a Vercel image model with no image entry of Vercel to follow is written on Vercel's OpenAI-compatible base",
         [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")],
         base=without_entries(real, ('api_base: "https://ai-gateway.vercel.sh/v1"', "mode: image_generation")),
+        kind="to_verify")
+    # The same for a reranker: with no reranker of Vercel to follow, the bare host comes from the route Vercel documents.
+    add("a Vercel reranker with no reranker of Vercel to follow is written on Vercel's bare host",
+        [item("vercel", "voyage/rank-9", "rank-9-vercel", "rerank")],
+        base=without_entries(real, ('api_base: "https://ai-gateway.vercel.sh"', "mode: rerank"), commented=True),
         kind="to_verify")
     add("a typed model of Aion Labs with no router is written in the group of its own",
         [item("aionlabs", "aion-labs/embed-9", "embed-9-aion-labs", "embeddings")], kind="to_verify")
@@ -3476,7 +3484,14 @@ ADDITION_MUTATIONS = [
      "const anchor = lastOf(usable);"),
     ("model a text entry on an entry of no mode first", "lastOf(modeless.length > 0 ? modeless : usable)", "lastOf(usable)"),
     ("write Cloudflare's embeddings through its OpenAI-compatible endpoint",
-     "const prefix = embedsThroughEnv || imageThroughOpenAI ? 'openai/' : spec.prefix;", "const prefix = spec.prefix;"),
+     "embedsThroughEnv || imageThroughOpenAI ? 'openai/' :", ""),
+    ("write a Vercel reranker through LiteLLM's cohere/ route", "rerankThroughCohere ? 'cohere/' : spec.prefix", "spec.prefix"),
+    ("write a Vercel reranker on the bare host its documentation gives",
+     "if (rerankThroughCohere) apiBase = ADDITION_RERANK_ROUTES[provider];", ""),
+    ("attribute a cohere/ entry on Vercel's host to Vercel",
+     "if (prefix === 'cohere' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';", ""),
+    ("give a Vercel reranker a slot of the rerank router", "providers: ['voyageai', 'axforge'], members: ['vercel'] }",
+     "providers: ['voyageai', 'axforge'] }"),
     ("write a Vercel image model on the OpenAI-compatible base its documentation gives",
      "if (imageThroughOpenAI) apiBase = ADDITION_IMAGE_ROUTES[provider];", ""),
     ("refuse an embedding of Cloudflare with no entry to read its base from",

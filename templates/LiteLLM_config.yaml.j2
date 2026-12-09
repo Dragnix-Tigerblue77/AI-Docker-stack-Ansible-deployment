@@ -58,7 +58,7 @@
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
   'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
-  'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else false,
+  'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else 'rerank-v3-5-vercel' if has.Vercel_AI_Gateway else false,
   'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8',
   'image_edit': 'grok-imagine-image-edit-vercel' if has.Vercel_AI_Gateway else false
 } %}
@@ -5501,6 +5501,110 @@ model_list:
       model: vercel_ai_gateway/reflection/beam-contributor
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Vercel's rerankers, called through LiteLLM's "cohere/" provider on Vercel's bare host, which serves Cohere's Rerank API: a
+  # stopgap while LiteLLM's rerank refuses the "vercel_ai_gateway/" prefix, which COHERE_RERANK_ROUTES of the drift script
+  # explains. The credit is one pool for every entry of this provider, so an older version of a line is routed only where it
+  # gives what the newer ones lack. Cohere's Rerank 3.5 and 4 are billed by the query, 2 USD a thousand and 2.50 for 4 Pro,
+  # where Rerank 5 is billed by the token, 0.02 USD a million for Fast and 0.05 for Pro: a query of more than about 111,000
+  # tokens costs 4 Fast at least 10 % less of the credit than 5 Fast, and one of more than about 56,000 tokens costs 4 Pro at
+  # least 10 % less than 5 Pro, so both stay routed. Rerank 3.5 has no tier and is a line of its own. Voyage's Rerank 2.5
+  # and 2.5 Lite, below, are not (vercel.com/ai-gateway/models, read 2026-12-09).
+
+  # Proposed by the drift run on 2026-12-09: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: rerank-v3-5-vercel
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: cohere/cohere/rerank-v3.5
+      api_base: "https://ai-gateway.vercel.sh"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-09: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: rerank-v4-fast-vercel
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: cohere/cohere/rerank-v4-fast
+      api_base: "https://ai-gateway.vercel.sh"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-09: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: rerank-v4-pro-vercel
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: cohere/cohere/rerank-v4-pro
+      api_base: "https://ai-gateway.vercel.sh"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-09: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: rerank-v5-fast-vercel
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: cohere/cohere/rerank-v5-fast
+      api_base: "https://ai-gateway.vercel.sh"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-09: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: rerank-v5-pro-vercel
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: cohere/cohere/rerank-v5-pro
+      api_base: "https://ai-gateway.vercel.sh"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-09: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: rerank-3-vercel
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: cohere/voyage/rerank-3
+      api_base: "https://ai-gateway.vercel.sh"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-09: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: rerank-3-lite-vercel
+    model_info:
+      mode: rerank
+      access_groups: ["Rerank", "Public-Data-Only"]
+    litellm_params:
+      model: cohere/voyage/rerank-3-lite
+      api_base: "https://ai-gateway.vercel.sh"
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Served, but not routed to: an older version of Voyage's reranker line, replaced by "rerank-3-vercel", Voyage's Rerank 3,
+  # which costs the same, 0.05 USD a million tokens, with the same 32,000 tokens of context (vercel.com/ai-gateway/models,
+  # read 2026-12-09). The credit is one pool for every entry of this provider: an older version adds no quota.
+  # - model_name: rerank-2-5-vercel
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: cohere/voyage/rerank-2.5
+  #     api_base: "https://ai-gateway.vercel.sh"
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Served, but not routed to: an older version of Voyage's lite reranker line, replaced by "rerank-3-lite-vercel", Voyage's
+  # Rerank 3 Lite, which costs the same, 0.02 USD a million tokens, with the same 32,000 tokens of context
+  # (vercel.com/ai-gateway/models, read 2026-12-09). The credit is one pool for every entry of this provider: an older
+  # version adds no quota.
+  # - model_name: rerank-2-5-lite-vercel
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: cohere/voyage/rerank-2.5-lite
+  #     api_base: "https://ai-gateway.vercel.sh"
+  #     litellm_credential_name: "vercel-ai-gateway"
+
   # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
   - model_name: grok-voice-3-0-vercel
     model_info:
@@ -5554,51 +5658,6 @@ model_list:
     litellm_params:
       model: vercel_ai_gateway/baseten/mammoth-1
       litellm_credential_name: "vercel-ai-gateway"
-
-  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
-  # - model_name: rerank-v3-5-vercel
-  #   model_info:
-  #     mode: rerank
-  #     access_groups: ["Rerank", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: vercel_ai_gateway/cohere/rerank-v3.5
-  #     litellm_credential_name: "vercel-ai-gateway"
-
-  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
-  # - model_name: rerank-v4-fast-vercel
-  #   model_info:
-  #     mode: rerank
-  #     access_groups: ["Rerank", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: vercel_ai_gateway/cohere/rerank-v4-fast
-  #     litellm_credential_name: "vercel-ai-gateway"
-
-  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
-  # - model_name: rerank-v4-pro-vercel
-  #   model_info:
-  #     mode: rerank
-  #     access_groups: ["Rerank", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: vercel_ai_gateway/cohere/rerank-v4-pro
-  #     litellm_credential_name: "vercel-ai-gateway"
-
-  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
-  # - model_name: rerank-v5-fast-vercel
-  #   model_info:
-  #     mode: rerank
-  #     access_groups: ["Rerank", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: vercel_ai_gateway/cohere/rerank-v5-fast
-  #     litellm_credential_name: "vercel-ai-gateway"
-
-  # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-12-07).
-  # - model_name: rerank-v5-pro-vercel
-  #   model_info:
-  #     mode: rerank
-  #     access_groups: ["Rerank", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: vercel_ai_gateway/cohere/rerank-v5-pro
-  #     litellm_credential_name: "vercel-ai-gateway"
 
   # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
   - model_name: laya-vercel
@@ -9093,6 +9152,15 @@ router_settings:
 {% endif %}
 {% if has.AxForge %}
         - bge-reranker-v2-m3-axforge
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - rerank-v3-5-vercel
+        - rerank-v4-fast-vercel
+        - rerank-v4-pro-vercel
+        - rerank-v5-fast-vercel
+        - rerank-v5-pro-vercel
+        - rerank-3-vercel
+        - rerank-3-lite-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
