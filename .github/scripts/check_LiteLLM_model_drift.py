@@ -1187,12 +1187,14 @@ UNCALLABLE_PAIRS = {
 LITELLM_DISPATCH = {"rerank": "litellm.rerank", "embeddings": "litellm.embedding",
                     "transcription": "litellm.transcription", "speech": "litellm.speech",
                     "image": "litellm.image_generation", "ocr": "litellm.ocr",
-                    "decision": "litellm.decisions", "realtime": "litellm._arealtime"}
+                    "decision": "litellm.decisions", "extraction": "litellm.extraction",
+                    "realtime": "litellm._arealtime"}
 # The pairs whose answer is known, which the probe always asks: a provider LiteLLM routes and one it refuses for a call
 # type driven by calling it, and one of each for every other way a verdict is read (the probe's docstring says which).
 # A file that does not give them as they are is not taken, whatever else it says.
 LITELLM_CANARIES = {("rerank", "cohere"): "supported", ("rerank", "openrouter"): "unsupported",
                     ("decision", "openrouter"): "supported", ("decision", "groq"): "unsupported",
+                    ("extraction", "cloudflare"): "supported", ("extraction", "groq"): "unsupported",
                     ("realtime", "gemini"): "supported", ("realtime", "openai"): "supported",
                     ("realtime", "groq"): "unsupported"}
 # What the file of answers may be: a small text, a version of the shape of LiteLLM's releases, and one verdict of three
@@ -1316,6 +1318,85 @@ def litellm_uncallable(provider, usage, entries, lookup=None, date="1970-01-01")
 def litellm_source(lookup, usage):
     """Where a verdict was read, in French, for the sentences that carry one."""
     return "`%s` de LiteLLM %s" % (LITELLM_DISPATCH[usage], lookup.version)
+
+
+# The endpoints LiteLLM sends a kind of model of a provider to through its generic OpenAI client, where the probe can say
+# neither yes nor no (that client works for a provider that has the endpoint): the run asks the endpoint itself, with no key
+# and an empty body, whether it is there. LiteLLM's "vercel_ai_gateway/" prefix sends speech and transcription to the
+# OpenAI-compatible base, while Vercel AI Gateway serves them on endpoints of its own, under /v4/ai/
+# (vercel.com/docs/ai-gateway/modalities/text-to-speech and .../speech-to-text, read 2026-12-08).
+PROVIDER_ROUTES = {("speech", "vercel"): "https://ai-gateway.vercel.sh/v1/audio/speech",
+                   ("transcription", "vercel"): "https://ai-gateway.vercel.sh/v1/audio/transcriptions"}
+# What an answer says of the path: 404 is no endpoint there, and a refusal of the request itself (a body it cannot read, a
+# method) shows one. Anything else, a refusal for want of a key included, says nothing of the path.
+ROUTE_ABSENT_STATUSES = (404,)
+ROUTE_SERVED_STATUSES = (400, 405, 415, 422)
+ROUTE_READ = 4096
+
+
+def read_route(opener, url):
+    """{"state", "status"}: "absent", "served" or "unread" for the endpoint at "url", asked with an empty JSON body and no key,
+    and the HTTP status or the kind of failure that says so."""
+    headers = {"User-Agent": USER_AGENT, "Content-Type": "application/json", "Accept": "application/json"}
+    try:
+        opener(url, headers, ROUTE_READ, b"{}")
+    except urllib.error.HTTPError as error:
+        state = ("absent" if error.code in ROUTE_ABSENT_STATUSES else "served" if error.code in ROUTE_SERVED_STATUSES
+                 else "unread")
+        return {"state": state, "status": "HTTP %d" % error.code}
+    except urllib.error.URLError as error:
+        return {"state": "unread", "status": "network error: %s" % safe_text(error.reason, ERROR_READ)[:80]}
+    except (OSError, ValueError, http.client.HTTPException) as error:
+        return {"state": "unread", "status": "network error: %s" % error.__class__.__name__}
+    return {"state": "served", "status": "HTTP 200"}
+
+
+def read_provider_routes(opener, result, entries):
+    """[{"usage", "provider", "url", "state", "status", "written"}] for each endpoint of PROVIDER_ROUTES the run has a use for:
+    one a NEW model of its kind and provider would be sent to, or one entries of the file were written uncallable for, whose
+    report says the day the endpoint answers ("written"). The others are not asked."""
+    found = []
+    for (usage, provider), url in PROVIDER_ROUTES.items():
+        report = next((each for each in result["providers"] if each["name"] == provider), None)
+        new = report is not None and any(finding["kind"] == "new" and finding.get("usage") == usage
+                                         for finding in report["findings"])
+        written = any(entry.get("uncallable") and entry["fields"].get("mode") == USAGE_MODES[usage]
+                      and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider
+                      for entry in entries)
+        if new or written:
+            found.append(dict(read_route(opener, url), usage=usage, provider=provider, url=url, written=written))
+    return found
+
+
+def route_absence(result, provider, usage, entries, date="1970-01-01"):
+    """The reason written in the comment of the entry of a NEW model whose provider has no endpoint where LiteLLM sends its
+    kind, as litellm_uncallable() words one, or None: where the run read that endpoint absent, and the file does not already
+    serve the kind through the provider."""
+    read = next((each for each in result.get("routes") or () if (each["usage"], each["provider"]) == (usage, provider)), None)
+    if read is None or read["state"] != "absent" or route_known(entries, provider, usage):
+        return None
+    address = read["url"].split("://", 1)[1]
+    host, path = address.split("/", 1)
+    return "%s answers 404 to POST /%s, where LiteLLM sends it (read %s)" % (host, path, date)
+
+
+def route_report_lines(result):
+    """One line, in French, per endpoint the run asked: what it answered, what follows for the new models of its kind, and,
+    where it answers while entries were written uncallable for want of it, that a person reads them again."""
+    out = []
+    for read in result.get("routes") or ():
+        what = "`POST %s`, où LiteLLM envoie un modèle `%s` de %s" % (read["url"], read["usage"], PROVIDER_LABELS[read["provider"]])
+        if read["state"] == "absent":
+            out.append("Route %s : **absente** (%s, sans clé) ; les nouveaux modèles de ce type s'écrivent en commentaire, "
+                       "comme des modèles que LiteLLM ne sait pas appeler." % (what, read["status"]))
+        elif read["state"] == "served":
+            out.append("Route %s : **elle répond** (%s, sans clé)%s." % (what, read["status"], (
+                " ; des entrées de ce type ont été écrites en commentaire parce qu'elle manquait : elles sont à relire, "
+                "LiteLLM peut désormais les appeler, et une personne les réactive après un essai" if read["written"] else "")))
+        else:
+            out.append("Route %s : **non lue** à cette exécution (%s) ; les nouveaux modèles de ce type restent dans ce "
+                       "rapport." % (what, read["status"]))
+    return out + [""] if out else []
 
 
 # The usages the gateway has a router or a client for, or serves by name already: a live session is a socket held
@@ -4130,6 +4211,7 @@ def run_online(text, environment, opener, today):
         confirm_absences(name, report, catalogue, opener, headers)
         probe_absences(name, report, catalogue, opener, headers)
         catalogues[name] = catalogue
+    result["routes"] = read_provider_routes(opener, result, addition_entries(text.split("\n")) or [])
     result["litellm"] = read_litellm_map(opener, today)
     add_litellm_dates(result, template, catalogues, today)
     result["sheets"] = sheet_differences(template, catalogues)
@@ -8746,6 +8828,7 @@ def summary_body(result, config_name, link, snippets):
     out.append("")
     if result.get("litellm_routes"):
         out += [litellm_report_line(result["litellm_routes"]), ""]
+    out += route_report_lines(result)
 
     if result["unreadable"]:
         out += ["## Fichier illisible", ""]
@@ -10188,8 +10271,9 @@ def certain_match(row):
 
 def route_known(entries, provider, usage):
     """Whether the file already serves this usage through this provider (an entry of the mode, active or
-    commented out), which is what shows LiteLLM has a route for it under the provider's prefix."""
-    return any(entry["fields"].get("mode") == USAGE_MODES[usage]
+    commented out), which is what shows LiteLLM has a route for it under the provider's prefix. An entry this run
+    wrote as uncallable shows the opposite, and is not counted."""
+    return any(not entry.get("uncallable") and entry["fields"].get("mode") == USAGE_MODES[usage]
                and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider
                for entry in entries)
 
@@ -10388,7 +10472,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 continue
             anchor = addition_anchor(entries, report["name"], finding["usage"])
             name = None
-            refusal = litellm_verdict(report["name"], finding["usage"], entries, lookup) == "unsupported"
+            absent = route_absence(result, report["name"], finding["usage"], entries, result["date"])
+            refusal = absent is not None or litellm_verdict(report["name"], finding["usage"], entries, lookup) == "unsupported"
             if not servable(report["name"], finding["usage"]):
                 finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
             elif not ADDITION_ID.fullmatch(finding["id"]):
@@ -10420,8 +10505,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 # entry, commented out and paid, which a person has nothing to decide on.
                 # A kind LiteLLM's dispatch refuses under the provider's prefix is written the same way, commented out and
                 # not routed, and for the same reason nothing is left to a person: it would answer an error to every call.
-                finding["uncallable"] = litellm_uncallable(report["name"], finding["usage"], entries, lookup,
-                                                                    result["date"]) if refusal else None
+                finding["uncallable"] = (absent or litellm_uncallable(report["name"], finding["usage"], entries, lookup,
+                                                                              result["date"])) if refusal else None
                 finding["set_aside"] = bool(finding["uncallable"])
                 finding["paid"] = None if finding["uncallable"] else (
                     paid_reason(report["name"], anchor) or priced_reason(report["name"], finding, result["date"]))
@@ -10454,6 +10539,9 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                         continue
                 candidates["to_verify" if finding["missing"] else "ready"].append((report, finding, name))
     candidates["ready"] += reactivations(text, entries, result, lookup)
+    # The models an entry routes come before those written commented out, paid or uncallable, so that a batch of the second
+    # never pushes one of the first past the cap: those wait a run, and would route nothing meanwhile. The sort is stable.
+    candidates["ready"].sort(key=lambda each: bool(each[1].get("paid") or each[1].get("uncallable")))
     # A person's decision is not capped out by the models the run found.
     candidates["ready"] = decided + candidates["ready"]
 
