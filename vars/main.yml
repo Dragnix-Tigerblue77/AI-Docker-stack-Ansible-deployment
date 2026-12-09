@@ -69,6 +69,8 @@ Artificial_Intelligence_generated_secrets_open_webui_table:
     length: 64
   - variable: Artificial_Intelligence_Open_WebUI_PostgreSQL_password
     length: 32
+  - variable: Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password
+    length: 32
   - variable: Artificial_Intelligence_Open_WebUI_virtual_key
     length: 40
     prefix: "sk-"

@@ -33,13 +33,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 | Service | Image | Interrupteur | Réseaux | Publié |
 | --- | --- | --- | --- | --- |
 | `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Web_search` et `Document_extraction` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié, et aussi sur le port de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
+| `open_webui_postgres` | `postgres:18`, épinglé au majeur de son volume | le même qu'Open WebUI | `Open_WebUI_PostgreSQL` | jamais |
 | `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné, et alors aussi sur le port `8888` de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande (`Artificial_Intelligence_SearXNG_port_to_expose`) |
 | `searxng_valkey` | `valkey/valkey` | le même que SearXNG | `SearXNG_Valkey` | jamais |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | `Artificial_Intelligence_Docling_enabled` | `Document_extraction` | jamais |
 
-Seul Open WebUI publie un port sur l'hôte, et seulement sans réseau publié, comme LibreChat. Les quatre images flottent, sans tag : aucune ne tient seule des données qu'un
-changement de majeur rendrait illisibles (celles d'Open WebUI sont dans PostgreSQL, dans Qdrant et dans son volume, et il
-migre lui-même sa base au démarrage).
+Seul Open WebUI publie un port sur l'hôte, et seulement sans réseau publié, comme LibreChat. Les images flottent, sans tag,
+sauf celle de son PostgreSQL : c'est une base, qu'un changement de majeur rendrait illisible, épinglée comme celle de
+LiteLLM. Les autres ne tiennent seules aucune donnée de ce genre (celles d'Open WebUI sont dans son PostgreSQL, dans Qdrant
+et dans son volume, et il migre lui-même sa base au démarrage).
 
 > [!IMPORTANT]
 > **Éteints par défaut, tous les trois**, et `defaults/main.yml` dit pourquoi : chacun demande ce que l'appelant doit
@@ -58,9 +60,11 @@ flowchart LR
     subgraph interne["Réseau interne"]
         open_webui["open_webui"]
         litellm["litellm"]
-        postgres[("postgres")]
         qdrant[("qdrant")]
         librechat["librechat"]
+    end
+    subgraph base["Open_WebUI_PostgreSQL"]
+        open_webui_postgres[("open_webui_postgres")]
     end
     subgraph recherche["Web_search"]
         searxng["searxng"]
@@ -75,7 +79,7 @@ flowchart LR
     proxy --> open_webui
     proxy -.->|"si Artificial_Intelligence_SearXNG_FQDN"| searxng
     open_webui -->|"chat, embeddings, rerank"| litellm
-    open_webui -->|"sa base et son rôle"| postgres
+    open_webui -->|"sa base et son rôle"| open_webui_postgres
     open_webui -->|"vecteurs"| qdrant
     open_webui -->|"/v1/convert/file/async"| docling
     open_webui -->|"/search?format=json"| searxng
@@ -86,13 +90,13 @@ flowchart LR
 ```
 
 `open_webui` et `librechat` sont sur le réseau `Web_search` en plus du réseau interne ; `open_webui` est sur
-`Document_extraction` aussi. SearXNG n'est pas sur le réseau interne, et aucun client de SearXNG n'atteint son Valkey :
+`Document_extraction` et sur le réseau de son PostgreSQL aussi, que rien d'autre ne joint. SearXNG n'est pas sur le réseau interne, et aucun client de SearXNG n'atteint son Valkey :
 `check_compose_template.py` tient chacun de ces réseaux à ses seuls membres.
 
 ## Les allumer
 
 Les trois interrupteurs suffisent, au quickstart comme ailleurs : les secrets que l'appelant ne donne pas -- celui
-d'Open WebUI, le mot de passe de sa base, sa clé de la passerelle et celui de SearXNG -- sont générés une fois et rangés
+d'Open WebUI, les deux mots de passe de son PostgreSQL, sa clé de la passerelle et celui de SearXNG -- sont générés une fois et rangés
 avec les autres secrets générés (voir [« Les secrets générés »](VARIABLES.md#les-secrets-générés)), et sans réseau
 publié Open WebUI s'ouvre sur `http://<hôte>:3000`. Les modèles par défaut demandent deux clés de fournisseur : celle de
 Gemini (embedding, dictée et voix) et celle d'AxForge (reranking) ; le rôle s'arrête sur un message qui le dit plutôt que
@@ -117,11 +121,13 @@ Artificial_Intelligence_SearXNG_FQDN: "{{ SearXNG_FQDN }}"                # facu
 Artificial_Intelligence_Open_WebUI_secret_key: "{{ vault_Artificial_Intelligence_Open_WebUI_secret_key }}"
 Artificial_Intelligence_Open_WebUI_virtual_key: "{{ vault_Artificial_Intelligence_Open_WebUI_virtual_key }}"
 Artificial_Intelligence_Open_WebUI_PostgreSQL_password: "{{ vault_Artificial_Intelligence_Open_WebUI_PostgreSQL_password }}"
+Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password: "{{ vault_Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password }}"
 Artificial_Intelligence_SearXNG_secret_key: "{{ vault_Artificial_Intelligence_SearXNG_secret_key }}"
 ```
 
 Une clé de la passerelle donnée commence par `sk-`, tient au moins 16 caractères, aucun `;`, et diffère de la clé
-maîtresse et de celle de l'agent ; un mot de passe de base donné diffère des deux de PostgreSQL. Les étiquettes du proxy
+maîtresse et de celle de l'agent ; le mot de passe de la base d'Open WebUI diffère de celui du superutilisateur de son
+PostgreSQL. Les étiquettes du proxy
 inverse sont un dictionnaire nom → valeur, écrit sur les conteneurs et sur le service Swarm : le rôle ne présuppose
 aucun proxy. Open WebUI écoute sur le port `8080` du conteneur, SearXNG aussi.
 
@@ -252,13 +258,20 @@ donne pas : ils restent désactivés.
 
 ## La base d'Open WebUI
 
-Open WebUI a son rôle et sa base dans le PostgreSQL du stack, `LOGIN` et propriétaire de sa base, rien d'autre, comme
-LiteLLM, et `PUBLIC` n'a aucun droit sur sa base.
+Open WebUI a son propre PostgreSQL, `open_webui_postgres`, avec son volume (`Open_WebUI_PostgreSQL_data`) et un réseau
+qu'il ne partage qu'avec Open WebUI : jamais celui de LiteLLM. Un serveur partagé lierait les deux applications par le
+majeur épinglé, les mises à jour, les pannes, la mémoire et les sauvegardes, et l'une ne se restaurerait plus sans
+l'autre ; `check_compose_template.py` refuse un service de base de données qu'appellent deux applications.
 
-| Cas | Ce qui crée le rôle et la base |
-| --- | --- |
-| Volume vide | Le second script d'initialisation que la commande de `postgres` écrit, `20_Open_WebUI_database.sql`. |
-| Volume qui existait avant | La tâche « Create Open WebUI's role and database where they are missing », qui exécute le même fichier par `docker exec`, en superutilisateur, sur la socket du conteneur. Le fichier vérifie avant de créer : sur un volume qui a déjà les deux, il ne change rien. Comme les comptes LibreChat, la tâche ne trouve le conteneur que sur le nœud qui la joue. |
+Comme celui de LiteLLM, ce serveur a un superutilisateur (`Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser`), et
+Open WebUI s'y connecte sous un rôle à lui, `LOGIN` et propriétaire de sa base, rien d'autre. Le script d'initialisation
+que la commande du service écrit crée ce rôle sur un volume vide, au premier démarrage : aucune tâche ne le crée ensuite,
+et le rôle, la base et les mots de passe ne sont lus qu'à ce moment-là.
+
+> [!NOTE]
+> Une version du rôle rangeait cette base dans le PostgreSQL de LiteLLM. Redéployer donne à Open WebUI un serveur vide :
+> [« Sortir la base d'Open WebUI du PostgreSQL de LiteLLM »](OPERATIONS.md#sortir-la-base-dopen-webui-du-postgresql-de-litellm)
+> y recopie l'ancienne.
 
 Deux réglages d'Open WebUI sont fixés par le rôle :
 
@@ -303,7 +316,7 @@ rôle par défaut :
 
 ```bash
 PILE=Artificial_Intelligence
-POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=postgres)
+POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui_postgres)
 docker exec "$POSTGRES" psql -U open_webui -d open_webui -c "DELETE FROM config WHERE key = 'rag.embedding_model'"
 ```
 
@@ -315,7 +328,7 @@ Le modèle d'embedding changé, chaque document est à réindexer (voir l'étape
 # Le nom du stack, celui du rôle par défaut.
 PILE=Artificial_Intelligence
 OPEN_WEBUI=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)
-# 1. Les quatre services sont « (healthy) »
+# 1. Les cinq services sont « (healthy) »
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'open_webui|searxng|docling'
 # 2. SearXNG répond en JSON à Open WebUI : 200
 docker exec "$OPEN_WEBUI" curl -s -o /dev/null -w '%{http_code}\n' 'http://searxng:8080/search?q=test&format=json'
