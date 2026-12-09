@@ -473,8 +473,12 @@ and is called by name, as ready as any other once its free tier and its route ar
 name. A text entry carries the sheet its catalogue states, and the pull request writes beside the template what
 the checks require of a cascade member it adds, so that every check passes: its row at the end of its router's
 table in `docs/ROUTING.md`, the cells the run cannot fill marked for a person, and, where its catalogue states no
-window, its row of `LITELLM_WINDOW_UNPUBLISHED`. A model the run cannot tell the kind of, one no mode of LiteLLM
-fits (an agent of Gemini's Interactions API, a music model), one whose router does not route to its provider,
+window, its row of `LITELLM_WINDOW_UNPUBLISHED`. A specialised model (below) goes to the pull request to verify
+whatever the run knows of it, since its kind is a reading of its card or its id: a chat entry called by name, with no
+slot, beside its row of `LITELLM_CALLED_BY_NAME` and its row of the section of `docs/ROUTING.md` that lists the entries
+called by name; a person's thumbs up on its comment moves it to the ready pull request with the same two rows, which
+then say a person confirmed it and on which day, naming nobody. A model the run cannot tell the kind of, one no mode
+of LiteLLM fits (an agent of Gemini's Interactions API, a music model), one whose router does not route to its provider,
 and a Groq or Cloudflare text model, whose length of answer `check_compose_template.py` requires and no catalogue
 gives, stays a report line. An announced retirement stays a
 person's, from the body of the deletion pull request, and has two sources: the provider's own signal
@@ -527,8 +531,10 @@ its own, so an HTML-to-JSON extractor served on the chat route is called by name
 out of the cascades and never out of the list: a free model that can be called is taken, called by name, even
 when no client of the stack uses it today, and is never deleted, commented out or set aside by a `drift-ignore:`
 line for what it is for. The drift run tells a specialised model by its catalogue's own words first and its id
-second, and never gives it a cascade slot: a safety classifier is proposed in its own mode, and any other is a
-report line saying what it is. The maintainer set it on 2026-11-29.
+second, and never gives it a cascade slot: a safety classifier is proposed in its own mode, and any other free one
+that can be carried is proposed called by name, with its two declarations, in the pull request to verify, where a
+person's reaction to its comment confirms its kind or sets it aside like any other model to verify; one that cannot be
+carried is a report line saying what it is. The maintainer set it on 2026-11-29.
 
 **Under a quota shared between the models of a provider, only the latest version of each line is routed, unless
 an older one gives what every newer one lacks.** Where one counter serves every model of a provider -- a credit,
@@ -1011,7 +1017,8 @@ and leaves nothing for a person to read, a sheet diff that changes nothing but t
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
 diff that only puts lines into the template, whole entries with no cap on their number (the maintainer's choice of
 2026-12-06), each copied from an entry of the same provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
-`docs/ROUTING.md` and of the compose check, and leaves nothing for a person to read, each beside
+`docs/ROUTING.md` and of the compose check, the called-by-name rows of a specialised model a person kept
+included, and leaves nothing for a person to read, each beside
 the catalogue and the figures file rewritten by any lines (the workflow's header lists the conditions),
 `sign-off` among the checks. The pull request of the additions to verify is a draft and stays a person's. Those pull requests are opened with a GitHub App's
 token where the repository configures one, so that GitHub starts their checks itself, `sign-off`
@@ -1178,7 +1185,12 @@ the role.
    LiteLLM cannot call; its slots at the tail of a cascade, alone or under a condition the
    template already uses, naming one of the new active entries once; and the rows of the routing document and of
    the compose check's table of unpublished windows, each naming such a slot and saying only what the builder
-   says. A model that costs money is a commented-out entry in no cascade, so it routes nothing. A model of a
+   says; and, for a new active chat entry with no slot under the note of a person's decision, a specialised model
+   kept by a reaction, one row at the end of the routing document's section of the entries called by name and one
+   at the end of `LITELLM_CALLED_BY_NAME`, in the builder's words for the day of that note, for no other entry and
+   once each. The gate trusts that note as it stands because only the drift workflow's writing job pushes that
+   branch, and it writes the note only for a decision the drift gate read off a reaction. A model that costs money
+   is a commented-out entry in no cascade, so it routes nothing. A model of a
    provider the file does not know, a changed line, a sixth active entry, a member of the base written into another cascade
    or a base member lost or moved under other conditions is a person's to merge. The gate carries its own tables of labels, cells and modes, which
    `check_drift_publish_guard.py` holds to the builder's. Commented-out entries route nothing, so the maintainer lifted

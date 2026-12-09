@@ -335,7 +335,12 @@ name: LiteLLM model drift
 # model carries its usage, and its entry its "model_info.mode" and the access group of that mode (embeddings,
 # speech, transcription, decisions, extraction, and the kinds the gateway has no router or client for yet --
 # images, videos, rerank, moderation, OCR -- which are written in no cascade, called by name, and are ready
-# like the others), and Live API sessions, called by name in the group of the text models).
+# like the others), and Live API sessions, called by name in the group of the text models). A specialised model (a
+# translator, a summariser and the rest of SPECIALISED_USAGES of the script) goes to the second whatever the run knows of
+# it, since its kind is a reading of its card or its id: a chat entry called by name, with no slot, and beside the template
+# its row at the end of the section of the entries called by name of "docs/ROUTING.md" and its row of LITELLM_CALLED_BY_NAME.
+# A person's thumbs up on its comment writes it in the ready one with the same two rows, which then say a person confirmed
+# it and on which day, and still with no slot.
 # A model that is no chat one has no ranking: it is ready when its API or page states its free tier and the file
 # already serves the usage through that provider. An active entry whose mode has a router is written with a slot at
 # the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade), and,
@@ -2107,7 +2112,7 @@ jobs:
             const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate', 'verified', 'dropped', 'specialised'];
             // The kinds of specialised model an item may be, each with what it is in English (the comment above its entry and its row of
             // LITELLM_CALLED_BY_NAME) and in French (its row of docs/ROUTING.md): a chat entry with no slot, called by name, in the pull
-            // request to verify only, with no more than its sheet and its limits.
+            // request to verify, or in the ready one once a person kept it, with no more than its sheet and its limits.
             const ADDITION_SPECIALISED = {
               'voice-agent': { en: 'a voice-agent model', fr: "un modèle d'agent vocal" },
               translation: { en: 'a translation model', fr: 'un modèle de traduction' },
@@ -2122,9 +2127,12 @@ jobs:
               classifier: { en: 'a classifier', fr: 'un classifieur' },
               specialised: { en: 'a model its card says is specialised', fr: 'un modèle que sa fiche dit spécialisé' },
             };
-            const ADDITION_SPECIALISED_KEYS = ['id', 'name', 'provider', 'specialised', 'sheet', 'limits'];
+            const ADDITION_SPECIALISED_KEYS = ['id', 'name', 'provider', 'specialised', 'sheet', 'limits', 'verified'];
             const ADDITION_SPECIALISED_REASON = "d'après sa fiche ou son identifiant, proposé par la veille : un modèle spécialisé, appelé par son nom et hors des cascades générales ; à confirmer par une personne";
             const ADDITION_NAMED_REASON = 'by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold';
+            // The same, once a person kept it by reacting to its comment, with the day of the decision.
+            const ADDITION_SPECIALISED_VERIFIED_REASON = (day) => `d'après sa fiche ou son identifiant, confirmé par une personne le ${day} : un modèle spécialisé, appelé par son nom et hors des cascades générales`;
+            const ADDITION_NAMED_VERIFIED_REASON = (day) => `by its card or its id, confirmed by a person on ${day}: a specialised model, which the general cascades do not hold`;
             // Who may decide a model of the pull request to verify by reacting to its comment: the maintainer. The gate job
             // reads who reacted; the script holds the same list (DECIDERS).
             const DECIDERS = ['tigerblue77'];
@@ -2245,7 +2253,7 @@ jobs:
                 if (Object.hasOwn(item, 'uncallable') && (kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key)))) return { problem: 'an uncallable addition goes in the ready pull request, and only there, with no more than its usage' };
                 if (Object.hasOwn(item, 'reactivate') && (item.reactivate !== true || kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key)))) return { problem: 'a reactivated model goes in the ready pull request, and only there, with no more than its usage' };
                 if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return { problem: 'an item\'s sheet is not a context window, a longest answer or an image flag its catalogue states' };
-                if (Object.hasOwn(item, 'specialised') && (typeof item.specialised !== 'string' || !Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || kind !== 'to_verify' || !Object.keys(item).every((key) => ADDITION_SPECIALISED_KEYS.includes(key)))) return { problem: 'a specialised model goes in the pull request to verify, and only there, as one of the kinds it knows, with no more than its sheet and its limits' };
+                if (Object.hasOwn(item, 'specialised') && (typeof item.specialised !== 'string' || !Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || (kind === 'ready') !== Object.hasOwn(item, 'verified') || !Object.keys(item).every((key) => ADDITION_SPECIALISED_KEYS.includes(key)))) return { problem: 'a specialised model goes in the pull request to verify, or in the ready one once a person kept it, as one of the kinds it knows, with no more than its sheet and its limits' };
                 const { provider, id, name } = item;
                 if (typeof provider !== 'string' || !Object.hasOwn(ADDITION_PROVIDERS, provider)) return { problem: 'an item names no provider this reads' };
                 const spec = ADDITION_PROVIDERS[provider];
@@ -2308,7 +2316,8 @@ jobs:
                 else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
                 else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
                 else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
-                if (Object.hasOwn(item, 'specialised')) note = `${note.slice(0, -1)}; ${ADDITION_SPECIALISED[item.specialised].en} by its card or its id, called by name and in no general cascade.`;
+                // A kept one carries the note of a person's decision alone, which the gate reads as it is.
+                if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note = `${note.slice(0, -1)}; ${ADDITION_SPECIALISED[item.specialised].en} by its card or its id, called by name and in no general cascade.`;
                 const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
                 if (usage) block.push(`${lead}    mode: ${usage.mode}`);
                 block.push(`${lead}    access_groups: ["${spec.group ?? (usage ? usage.group : 'LLM')}", "${spec.data}"]`);
@@ -2329,7 +2338,7 @@ jobs:
                   if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push(`${lead}    ${field}: ${item.limits[field]}`);
                 }
                 after.set(anchor.last, (after.get(anchor.last) ?? []).concat([block]));
-                if (Object.hasOwn(item, 'specialised')) named.push({ provider, name, specialised: item.specialised });
+                if (Object.hasOwn(item, 'specialised')) named.push({ provider, name, specialised: item.specialised, kept: Object.hasOwn(item, 'verified') ? item.verified.on : null });
                 else if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {
                   const refusal = slotRefusal(provider, hasUsage ? item.usage : 'chat');
                   if (refusal !== null) return { problem: refusal };
@@ -2430,9 +2439,13 @@ jobs:
                 })]);
               }
               if (named.length > 0) {
-                tables.push(['### Entrées appelées par leur nom', named.map(({ provider, name, specialised }) => ({
+                tables.push(['### Entrées appelées par leur nom', named.map(({ provider, name, specialised, kept }) => (kept === null ? {
                   Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].cell, Niveau: ADDITION_LEVEL, Indice: '—', Délai: '—',
                   Raison: `${ADDITION_SPECIALISED[specialised].fr}, ${ADDITION_SPECIALISED_REASON}`,
+                } : {
+                  Entrée: `\`${name}\``, Fournisseur: ADDITION_PROVIDERS[provider].cell, Facturation: ADDITION_VERIFIED_BILLING,
+                  Niveau: ADDITION_READY_CELLS.Niveau, Indice: '—', Délai: '—',
+                  Raison: `${ADDITION_SPECIALISED[specialised].fr}, ${ADDITION_SPECIALISED_VERIFIED_REASON(kept)}`,
                 }))]);
               }
               for (const [heading, rows] of tables) {
@@ -2444,7 +2457,7 @@ jobs:
               lines.forEach((line, index) => routing.push(line, ...(rowsAfter.get(index) ?? [])));
               const windows = tableLines(composeText, 'LITELLM_WINDOW_UNPUBLISHED = {', slotted.filter((each) => each.windowless).map(({ provider, name }) => `    "${name}": "the catalogue of ${ADDITION_PROVIDERS[provider].label}, read by the drift run that proposed it, states no window: to be read on the provider's page",`));
               if (windows.problem !== undefined) return { problem: windows.problem };
-              const declared = tableLines(windows.text, 'LITELLM_CALLED_BY_NAME = {', named.map(({ name, specialised }) => `    "${name}": "${ADDITION_SPECIALISED[specialised].en}, ${ADDITION_NAMED_REASON}",`));
+              const declared = tableLines(windows.text, 'LITELLM_CALLED_BY_NAME = {', named.map(({ name, specialised, kept }) => `    "${name}": "${ADDITION_SPECIALISED[specialised].en}, ${kept === null ? ADDITION_NAMED_REASON : ADDITION_NAMED_VERIFIED_REASON(kept)}",`));
               if (declared.problem !== undefined) return { problem: declared.problem };
               return { routing: routing.join('\n'), compose: declared.text };
             };
@@ -2964,9 +2977,8 @@ jobs:
                 [routingDocument, orderedRouting], [composeCheck, companions.compose]], message, {
                 title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
               });
-              // One comment per model of the pull request to verify, which a person reacts to; a specialised model has none, since
-              // it never goes in the ready pull request a reaction would move it to.
-              if (kind === 'to_verify' && pr) await syncDecisionComments(pr, part.items.filter((item) => !Object.hasOwn(item, 'specialised')));
+              // One comment per model of the pull request to verify, which a person reacts to.
+              if (kind === 'to_verify' && pr) await syncDecisionComments(pr, part.items);
             };
 
             // BEGIN decision comments

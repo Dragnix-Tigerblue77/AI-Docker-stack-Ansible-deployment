@@ -61,16 +61,19 @@ WHAT IT RUNS
   already has, a keyless gateway's among them and a commented-out one, takes whole new entries written as the builder
   writes them (a free one active under its comment, a paid one commented out, a sheet, limits, a mode, one called by
   name with no slot), their slots at the tail of a cascade, alone or under a condition the template uses, and, beside it,
-  the row of each slot in a routing document and the window row in a compose check, with the catalogue and the figures
-  file rewritten, fifteen entries or twelve models set aside merging as one. Every shape that must not is the clean one
-  with one thing wrong, and says which: a line of the base changed, moved or missing, with the patch GitHub lists not
-  showing it, a credential, address, header, key, prefix, data group, type group or mode that is not the entry's it follows, a third
+  the row of each slot in a routing document and the window row in a compose check, and, for a specialised model a
+  person kept by a reaction, its row of the entries called by name and its line of LITELLM_CALLED_BY_NAME, with the
+  catalogue and the figures file rewritten, fifteen entries or twelve models set aside merging as one. Every shape that
+  must not is the clean one with one thing wrong, and says which: a line of the base changed, moved or missing, with
+  the patch GitHub lists not showing it, a credential, address, header, key, prefix, data group, type group or mode that is not the entry's it follows, a third
   group, a name the file has or a model it already serves, a comment that is not the builder's for a free or a paid
   model, an entry commented out after an active one, a line in an entry the builder does not write, a slot before
   another member, inside a condition, after a comment that ends the members, under a condition the template does not
   use, naming something that is no new active entry or twice, a row for no slot, with a cell the builder does not
   write or a provider that is none's, in the middle of a table or twice, a window row outside its table, of an unknown
-  label or for an entry that states its window, a line of code in the compose check, a line lost from either file,
+  label or for an entry that states its window, a declaration called by name for an entry no person kept, one with a
+  slot, one main has or one the diff does not add, twice, elsewhere than at the end of its table or in other words than
+  the builder's for the day of the note, a line of code in the compose check, a line lost from either file,
   another file, the router contracts, a deletion counted by GitHub, a draft, a person, the App with no slug, a body
   that asks for a reading, two commits, a head behind main and every check missing or red;
 * the pull request of the additions to verify, on its branch: as the workflow opens it, lines added, or one line
@@ -461,7 +464,13 @@ ROUTING_BASE = ["# Routage", "", "### `Auto-Flash-Lite`", "",
                 "| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison | Notes |",
                 "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
                 "| 1 | `g0` | Gemini | payant | haut | 1 | 1 | x | y |", "| 2 | `o0` | OpenRouter | gratuit | haut | 1 | 1 | x | y |",
-                "", "Une ligne de prose.", ""]
+                "", "Une ligne de prose.", "",
+                "### Entrées appelées par leur nom", "",
+                "| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- |",
+                "| 1 | `n0` | ![Google Gemini][badge-Gemini] | payant | haut | — | — | x |", "", "Fin.", ""]
+# The index of the last row of the section of the entries called by name, after which the builder writes a new one.
+NAMED_LAST_ROW = 15
 
 
 def routing_row(rank, name, label="![Google Gemini][badge-Gemini]", **cells):
@@ -475,7 +484,27 @@ def window_row(name, label="Gemini"):
             "to be read on the provider's page\"," % (name, label))
 
 
-COMPOSE_BASE = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", window_row("g0"), "}", "OTHER = {", "}", ""]
+COMPOSE_BASE = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", window_row("g0"), "}", "OTHER = {", "}",
+                "LITELLM_CALLED_BY_NAME = {", '    "n0": "a base entry called by name",', "}", ""]
+# The index of the last row of LITELLM_CALLED_BY_NAME.
+NAMED_LAST_LINE = 8
+
+
+def named_row(rank, name, day="2026-11-30", label="![Google Gemini][badge-Gemini]", kind="un modèle de traduction", **cells):
+    """The row the builder writes in the section of the entries called by name for a specialised model a person kept."""
+    values = {"Facturation": "gratuit, vérifié par une personne : voir le commentaire de l'entrée",
+              "Niveau": "non fixé : la veille ne règle aucun niveau", "Indice": "—", "Délai": "—",
+              "Raison": "%s, d'après sa fiche ou son identifiant, confirmé par une personne le %s : un modèle spécialisé, "
+                        "appelé par son nom et hors des cascades générales" % (kind, day)}
+    values.update(cells)
+    return "| %s | `%s` | %s | %s | %s | %s | %s | %s |" % (
+        rank, name, label, values["Facturation"], values["Niveau"], values["Indice"], values["Délai"], values["Raison"])
+
+
+def named_line(name, day="2026-11-30", kind="a translation model", reason=None):
+    """The row of LITELLM_CALLED_BY_NAME the builder writes for a specialised model a person kept."""
+    return '    "%s": "%s, %s",' % (name, kind, reason or "by its card or its id, confirmed by a person on %s: a specialised "
+                                                       "model, which the general cascades do not hold" % day)
 
 
 def with_rows(lines, rows, after):
@@ -1694,6 +1723,79 @@ def scenarios():
     def lied(name, template, needle):
         add("additions: " + name + ", which the patch does not show", "not merged", addition(template, lying=True), needle=needle)
 
+    # A specialised model a person kept: an active chat entry with no slot under the note of the decision, and beside it its row of
+    # the entries called by name and its declaration in LITELLM_CALLED_BY_NAME, each in the builder's words for that day.
+    s_entry = a_entry("s1", "gemini/s1")
+    s_note = "  # Verified by tigerblue77 on 2026-11-30: gemini/s1."
+    s_kept = with_entries(a_base, ("g0", a_block(s_note, s_entry)))
+    s_rows = with_rows(ROUTING_BASE, [named_row(2, "s1")], NAMED_LAST_ROW)
+    s_decl = with_rows(COMPOSE_BASE, [named_line("s1")], NAMED_LAST_LINE)
+    add("additions: a specialised model a person kept, called by name, with its row of the entries called by name and its "
+        "declaration", "merged", addition(s_kept, s_rows, s_decl))
+    add("additions: the same beside a kept model that has its slot, its row and its window", "merged", addition(
+        with_slots(with_entries(a_base, ("g0", a_block(kept_note, ok_entry) + a_block(s_note, s_entry))), "Auto-Flash-Lite",
+                   *wrapped_slot("g1")),
+        with_rows(with_rows(ROUTING_BASE, [named_row(2, "s1")], NAMED_LAST_ROW), [routing_row(3, "g1")], 7),
+        with_rows(with_rows(COMPOSE_BASE, [named_line("s1")], NAMED_LAST_LINE), [window_row("g1")], 3)))
+    add("additions: the same with the row's rank left to the rules", "merged",
+        addition(s_kept, with_rows(ROUTING_BASE, [named_row("—", "s1")], NAMED_LAST_ROW), s_decl))
+    neither = "holds a line that is neither its base's nor a row"
+    s_free = with_entries(a_base, ("g0", a_block(FREE_NOTE, s_entry)))
+    refused("a declaration called by name for an entry no person kept", s_free, neither, compose=s_decl)
+    refused("a row of the entries called by name for an entry no person kept", s_free, neither, routing=s_rows)
+    for who in ("g0", "n0", "ghost"):
+        refused("a declaration called by name for %s, which the diff does not add" % who, s_kept, neither,
+                compose=with_rows(COMPOSE_BASE, [named_line(who)], NAMED_LAST_LINE))
+        refused("a row of the entries called by name for %s, which the diff does not add" % who, s_kept, neither,
+                routing=with_rows(ROUTING_BASE, [named_row(2, who)], NAMED_LAST_ROW))
+    n_kept = with_entries(a_base, ("g0", a_block("  # Verified by tigerblue77 on 2026-11-30: gemini/n0.", a_entry("n0", "gemini/n0"))))
+    refused("a declaration called by name for a new entry named like one main already declares", n_kept, neither,
+            compose=with_rows(COMPOSE_BASE, [named_line("n0")], NAMED_LAST_LINE))
+    refused("a row of the entries called by name for a new entry named like one main already has", n_kept, neither,
+            routing=with_rows(ROUTING_BASE, [named_row(2, "n0")], NAMED_LAST_ROW))
+    refused("a declaration called by name written twice", s_kept, "declares s1 called by name twice",
+            compose=with_rows(COMPOSE_BASE, [named_line("s1"), named_line("s1")], NAMED_LAST_LINE))
+    refused("a row of the entries called by name written twice", s_kept, "declares s1 called by name twice",
+            routing=with_rows(ROUTING_BASE, [named_row(2, "s1"), named_row(3, "s1")], NAMED_LAST_ROW))
+    for what, line in (("of a kind the builder does not know", named_line("s1", kind="a poem model")),
+                       ("of another day than the note's", named_line("s1", day="2026-11-29")),
+                       ("that says a person has still to confirm it", named_line("s1", reason=(
+                           "by its card or its id, proposed by the drift run: a specialised model, which the general cascades "
+                           "do not hold"))),
+                       ("that says more than the builder", named_line("s1")[:-2] + '", "x": 1,')):
+        refused("a declaration called by name " + what, s_kept, neither, compose=with_rows(COMPOSE_BASE, [line], NAMED_LAST_LINE))
+    for what, row in (("of a kind the builder does not know", named_row(2, "s1", kind="un poème")),
+                      ("of another day than the note's", named_row(2, "s1", day="2026-11-29")),
+                      ("whose facturation the builder does not write", named_row(2, "s1", Facturation="à compléter")),
+                      ("whose level the builder does not write", named_row(2, "s1", Niveau="haut")),
+                      ("whose figures the builder does not write", named_row(2, "s1", Indice="12")),
+                      ("whose provider is no provider's badge", named_row(2, "s1", label="Evil"))):
+        refused("a row of the entries called by name " + what, s_kept, neither,
+                routing=with_rows(ROUTING_BASE, [row], NAMED_LAST_ROW))
+    refused("a declaration called by name at the end of the table of unpublished windows", s_kept,
+            "declares s1 called by name somewhere else than at the end of its table", compose=with_rows(COMPOSE_BASE, [named_line("s1")], 3))
+    refused("a declaration called by name at the head of its table", s_kept,
+            "declares s1 called by name somewhere else than at the end of its table",
+            compose=with_rows(COMPOSE_BASE, [named_line("s1")], NAMED_LAST_LINE - 1))
+    refused("a row of the entries called by name after the prose that follows its table", s_kept,
+            "declares s1 called by name somewhere else than at the end of its table",
+            routing=with_rows(ROUTING_BASE, [named_row(2, "s1")], NAMED_LAST_ROW + 2))
+    refused("a row of the entries called by name in the table of a router", s_kept, "is not the base's but for its rank",
+            routing=with_rows(ROUTING_BASE, [named_row(3, "s1")], 7))
+    refused("a specialised model a person kept that also takes a cascade slot, declared called by name", with_slots(
+        s_kept, "Auto-Flash-Lite", *wrapped_slot("s1")), neither, compose=s_decl)
+    refused("a row of the entries called by name for a kept entry commented out", with_entries(a_base, ("p0", a_block(
+        "  # Verified by tigerblue77 on 2026-11-30: mistral/s2.", a_entry("s2", "mistral/s2", commented=True, credential="mistral")))),
+            neither, compose=with_rows(COMPOSE_BASE, [named_line("s2")], NAMED_LAST_LINE))
+    refused("a declaration called by name for a kept entry that has a mode", with_entries(a_base, ("g0", a_block(
+        "  # Verified by tigerblue77 on 2026-11-30: gemini/g2.", embedding))),
+            neither, compose=with_rows(COMPOSE_BASE, [named_line("g2")], NAMED_LAST_LINE))
+    refused("a declaration of the base rewritten beside the new one", s_kept, neither, lie_about=(COMPOSE,), compose=with_rows(
+        [line.replace("a base entry", "an entry") for line in COMPOSE_BASE], [named_line("s1")], NAMED_LAST_LINE))
+    refused("a row of the entries called by name of the base rewritten beside the new one", s_kept, neither, routing=with_rows(
+        [line.replace("| payant | haut | — | — | x |", "| gratuit | haut | — | — | x |") for line in ROUTING_BASE],
+        [named_row(2, "s1")], NAMED_LAST_ROW))
+
     entry_at = a_base.index("  - model_name: g0")
 
     def changed(old, new):
@@ -2764,6 +2866,26 @@ MUTATIONS = [
         ("shift <= 2 * REACH", "shift <= 0")]),
     ("the shape check accepts any placement, not only those that leave the same file", [
         ("if (move !== 0 && without(start) !== result) continue;", "")]),
+    ("an entry with no note of a person's decision may be declared called by name", [
+        ("const kept = ADD_NOTE_VERIFIED.exec(note)?.[1] ?? null;",
+         "const kept = ADD_NOTE_VERIFIED.exec(note)?.[1] ?? '2026-11-30';")]),
+    ("an entry kept by a person may be declared called by name beside a slot", [
+        (" && !slotted.has(each.name)).map((each) => [each.name, each.kept])", ").map((each) => [each.name, each.kept])")]),
+    ("a commented-out entry or one of another kind than chat may be declared called by name", [
+        ("found.entries.filter((each) => !each.commented && each.chat && ", "found.entries.filter((each) => ")]),
+    ("an entry may be declared called by name twice", [("if (declared.has(called)) return", "if (false) return")]),
+    ("a declaration called by name may be written anywhere", [("if (at !== namedEnd) return", "if (false) return")]),
+    ("a declaration of LITELLM_CALLED_BY_NAME may say anything", [
+        ("found[2] === `${en}, ${ADD_NAMED_KEPT_REASON(kept.get(found[1]))}`", "true")]),
+    ("a row called by name may give any reason", [
+        ("cell === `${fr}, ${ADD_SPECIALISED_KEPT_REASON(day)}`", "true")]),
+    ("a row called by name may fill its other cells with anything", [
+        ("return cell === (Object.hasOwn(ADD_NAMED_CELLS, column) ? ADD_NAMED_CELLS[column] : 'à compléter');", "return true;")]),
+    ("a row called by name may name any provider", [
+        ("if (column === 'Fournisseur') return ADD_PROVIDER_CELLS.includes(cell);",
+         "if (column === 'Fournisseur') return true;")]),
+    ("a declaration called by name may name an entry the base has", [
+        ("if (called !== null && !baseWords.has(called)) {", "if (called !== null) {")]),
 ]
 
 

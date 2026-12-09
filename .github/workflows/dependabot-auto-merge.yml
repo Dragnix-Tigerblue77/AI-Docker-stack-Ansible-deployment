@@ -175,6 +175,12 @@ name: Dependabot auto-merge
 #     at the tail, once the head is put back in main's order). A model called by name has none;
 #   * the rows of the routing document and of the compose check's table of unpublished windows are one for a
 #     slot each, in a shape the builder writes, at the end of a table, in a table closing line;
+#   * a new active chat entry with no slot, right under the note of a person's decision, is a specialised model that
+#     person kept, and may have one row at the end of the section of the entries called by name of the routing
+#     document and one at the end of LITELLM_CALLED_BY_NAME of the compose check, each naming it and saying only what
+#     the builder writes of such a model kept on the day of that note. No other entry may have either, nor may one row
+#     be written twice. The note is trusted as every note of this branch is: only the job of the drift workflow that
+#     writes it puts a note of a decision there, and only for a decision that workflow's gate read off a reaction;
 #   * a body with no "À relire" section, and all that the other two share. The pull request of additions to
 #     verify is neither this branch nor merged.
 #
@@ -829,13 +835,17 @@ jobs:
             // an active one under a free-tier note and a commented-out one under a paid note, never a line more than the
             // builder writes; a cascade slot names one of those new active entries and stands at the tail of a cascade,
             // alone or under a condition the template already uses; a row of the routing document and a row of the compose
-            // check's table of unpublished windows name one of those slots and say only what the builder says. At least
+            // check's table of unpublished windows name one of those slots and say only what the builder says; a new active
+            // chat entry under the note of a person's decision and with no slot, a specialised model the person kept, may
+            // have one row at the end of the section of the entries called by name and one at the end of
+            // LITELLM_CALLED_BY_NAME, each saying only what the builder says of such a model kept on that day. At least
             // one entry or one model set aside, and no cap on either. A commented-out entry may also follow an active one
             // (a paid model, or one LiteLLM cannot call, under the comment of its own), and a commented-out entry the run
             // wrote as uncallable may be re-activated: its blank line, comment and whole block are the only lines of the base
             // that may be missing, and the active entry of the same name and model, with its slot, takes their place.
-            // Returns { problem } or { entries: [{ name, commented, windowless }], slots, removed, delta } (how many lines of
-            // the base are gone, and by how many lines the file grew).
+            // Returns { problem } or { entries: [{ name, commented, windowless, kept, chat }], slots, removed, delta } (how many
+            // lines of the base are gone, and by how many lines the file grew; "kept" is the day of the note of a person's
+            // decision above the entry, or null, and "chat" says that it has no mode).
             // The same block stands in no other workflow: only the gate asks it. "check_drift_publish_guard.py" holds its
             // tables to the builder's, and "check_auto_merge_gate.py" plays it. Keep the markers.
             const ADD_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
@@ -847,7 +857,7 @@ jobs:
             // A model a person kept by reacting to its comment on the pull request to verify carries this note instead, active
             // or commented out like any other; one a person set aside is the one line ADD_ASIDE, after a blank line, where its
             // entry would have gone. Neither can carry a brace, which Jinja would read in a comment of the template.
-            const ADD_NOTE_VERIFIED = /^  # Verified by [!-~]{1,100} on [0-9]{4}-[0-9]{2}-[0-9]{2}: [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200}\.$/;
+            const ADD_NOTE_VERIFIED = /^  # Verified by [!-~]{1,100} on ([0-9]{4}-[0-9]{2}-[0-9]{2}): [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200}\.$/;
             const ADD_ASIDE = /^  # drift-ignore: [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200} -- set aside by (?:a person|[A-Za-z0-9-]{1,39}) on [0-9]{4}-[0-9]{2}-[0-9]{2}$/;
             const ADD_NOTE_UNCALLABLE = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, LiteLLM cannot call it: (?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?\.$/;
             const ADD_ID = /^(?!.*(?:::|\/\/))(?:@cf\/|~)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
@@ -889,6 +899,32 @@ jobs:
               'non mesuré', 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade',
               'gratuit, vérifié par une personne : voir le commentaire de l\'entrée',
             ];
+            // What the builder writes of a specialised model a person kept, which is called by name: its kind, in English in its
+            // row of LITELLM_CALLED_BY_NAME and in French in its row of docs/ROUTING.md, then the reason with the day of the
+            // decision, and the cells of that row.
+            const ADD_SPECIALISED = {
+              'voice-agent': { en: 'a voice-agent model', fr: "un modèle d'agent vocal" },
+              translation: { en: 'a translation model', fr: 'un modèle de traduction' },
+              'code-apply': { en: 'a model that applies code changes', fr: 'un modèle qui applique des modifications de code' },
+              extractor: { en: 'an extractor of structured data', fr: 'un extracteur de données structurées' },
+              'svg-or-caption': { en: 'an SVG or image-description generator', fr: "un générateur de SVG ou de descriptions d'images" },
+              summary: { en: 'a summarisation model', fr: 'un modèle de résumé' },
+              domain: { en: 'a model tuned for a domain or a language', fr: 'un modèle réglé pour un domaine ou une langue' },
+              search: { en: 'a search or source-synthesis model', fr: 'un modèle de recherche ou de synthèse de sources' },
+              'tool-calls': { en: 'a model that returns tool calls only, never text', fr: "un modèle qui ne renvoie que des appels d'outils, jamais de texte" },
+              detector: { en: 'a detector of generated content, deepfakes or other', fr: 'un détecteur (contenu généré, deepfake, ou autre)' },
+              classifier: { en: 'a classifier', fr: 'un classifieur' },
+              specialised: { en: 'a model its card says is specialised', fr: 'un modèle que sa fiche dit spécialisé' },
+            };
+            const ADD_SPECIALISED_KEPT_REASON = (day) => `d'après sa fiche ou son identifiant, confirmé par une personne le ${day} : un modèle spécialisé, appelé par son nom et hors des cascades générales`;
+            const ADD_NAMED_KEPT_REASON = (day) => `by its card or its id, confirmed by a person on ${day}: a specialised model, which the general cascades do not hold`;
+            const ADD_NAMED_CELLS = {
+              Facturation: 'gratuit, vérifié par une personne : voir le commentaire de l\'entrée',
+              Niveau: 'non fixé : la veille ne règle aucun niveau',
+              Indice: '—',
+              Délai: '—',
+            };
+            const ADD_NAMED_HEADING = '### Entrées appelées par leur nom';
             const ADD_MEMBER = /^ {8}- [^\s#]+$/;
             const ADD_IF = /^\{%-?\s*if\b.*%\}$/;
             const ADD_ENDIF = /^\{%-?\s*endif\s*-?%\}$/;
@@ -967,6 +1003,7 @@ jobs:
                 if (anchor.uncallable) return { problem: `${name} follows an entry this run wrote as uncallable` };
                 if (!commented && anchor.commented) return { problem: `${name} is active after an entry that is commented out` };
                 if (!ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return { problem: `the comment above ${name} is not the one the builder writes for ${commented ? 'a paid model or one LiteLLM cannot call' : 'a free model'}` };
+                const kept = ADD_NOTE_VERIFIED.exec(note)?.[1] ?? null;
                 const lead = commented ? '  # ' : '  ';
                 let cursor = at + 2;
                 const take = (pattern) => {
@@ -1024,7 +1061,7 @@ jobs:
                 if (groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
                 if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
                 if (old !== null) reactivated.add(name);
-                entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true });
+                entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined });
                 return { next: cursor };
               };
 
@@ -1098,11 +1135,13 @@ jobs:
               if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');
               const active = new Set(entries.filter((each) => !each.commented).map((each) => each.name));
               if (new Set(slots).size !== slots.length || slots.some((name) => !active.has(name))) return fail('a slot names an entry that is not a new active one, or names one twice');
-              return { entries: entries.map(({ name, commented, windowless }) => ({ name, commented, windowless })), slots, removed: gone.size, delta: after.length - before.length };
+              return { entries: entries.map(({ name, commented, windowless, kept, chat }) => ({ name, commented, windowless, kept, chat })), slots, removed: gone.size, delta: after.length - before.length };
             };
 
             // What an addition may write in the two files beside the template, read whole: only lines of the shape the builder
-            // writes for one of the slots the template holds. "found" is what additionsProblem returned.
+            // writes for one of the slots the template holds, and for a new active chat entry with no slot under the note of a
+            // person's decision, the declarations of a model called by name, at the end of their table, once each. "found" is
+            // what additionsProblem returned.
             const additionsCompanionProblem = (path, baseText, newText, found) => {
               if (typeof baseText !== 'string' || typeof newText !== 'string') return `${path} is no text`;
               if (baseText.includes('\r') || newText.includes('\r')) return `${path} holds a carriage return`;
@@ -1110,18 +1149,57 @@ jobs:
               const after = newText.split('\n');
               const slotted = new Set(found.slots);
               const windowless = new Set(found.entries.filter((each) => each.windowless && !each.commented).map((each) => each.name));
+              // The specialised models a person kept: the only entries with no slot a row may name, with the day of their note.
+              const kept = new Map(found.entries.filter((each) => !each.commented && each.chat && typeof each.kept === 'string' && !slotted.has(each.name)).map((each) => [each.name, each.kept]));
               const baseWords = new Set(baseText.match(/[A-Za-z0-9_.-]+/g) ?? []);
               const inserted = new Set();
               const seen = new Set();
               let at = 0;
               let close = -1;
+              // Where the declarations of a model called by name end in the base: the closing line of LITELLM_CALLED_BY_NAME, or
+              // the line after the last row of the table of the section of the entries called by name; -1 where there is none.
+              let namedEnd = -1;
+              let namedColumns = null;
               if (path === '.github/scripts/check_compose_template.py') {
                 const open = before.indexOf('LITELLM_WINDOW_UNPUBLISHED = {');
                 close = open < 0 ? -1 : before.indexOf('}', open + 1);
                 if (close < 0) return `${path} has no table LITELLM_WINDOW_UNPUBLISHED = { closed by a line }`;
-              } else if (path !== 'docs/ROUTING.md') {
+                const named = before.indexOf('LITELLM_CALLED_BY_NAME = {');
+                namedEnd = named < 0 ? -1 : before.indexOf('}', named + 1);
+              } else if (path === 'docs/ROUTING.md') {
+                const heading = before.findIndex((line) => line.trimEnd() === ADD_NAMED_HEADING);
+                let header = heading < 0 ? -1 : heading + 1;
+                while (header >= 0 && header < before.length && !before[header].startsWith('|') && !before[header].startsWith('#')) header += 1;
+                if (header >= 0 && header < before.length && before[header].startsWith('|')) {
+                  namedColumns = before[header].slice(1, -1).split('|').map((cell) => cell.trim());
+                  namedEnd = header;
+                  while (namedEnd < before.length && before[namedEnd].startsWith('|')) namedEnd += 1;
+                }
+              } else {
                 return `${path} is no file an addition may change beside the template`;
               }
+              // The declaration of a specialised model a person kept, exactly as the builder writes it for that day, or null.
+              const namedRow = (line) => {
+                if (close >= 0) {
+                  const found = /^    "([a-z0-9]+(?:-[a-z0-9]+)*)": "(.*)",$/.exec(line);
+                  if (!found || !kept.has(found[1])) return null;
+                  return Object.values(ADD_SPECIALISED).some(({ en }) => found[2] === `${en}, ${ADD_NAMED_KEPT_REASON(kept.get(found[1]))}`) ? found[1] : null;
+                }
+                const cells = line.startsWith('| ') && line.endsWith(' |') ? line.slice(2, -2).split(' | ') : null;
+                if (!cells || namedColumns === null || cells.length !== namedColumns.length) return null;
+                const named = /^`([a-z0-9]+(?:-[a-z0-9]+)*)`$/.exec(cells[namedColumns.indexOf('Entrée')] ?? '');
+                if (!named || !kept.has(named[1])) return null;
+                const day = kept.get(named[1]);
+                const fits = namedColumns.every((column, index) => {
+                  const cell = cells[index];
+                  if (column === 'Rang') return /^(?:[0-9]{1,4}|—)$/.test(cell);
+                  if (column === 'Entrée') return true;
+                  if (column === 'Fournisseur') return ADD_PROVIDER_CELLS.includes(cell);
+                  if (column === 'Raison') return Object.values(ADD_SPECIALISED).some(({ fr }) => cell === `${fr}, ${ADD_SPECIALISED_KEPT_REASON(day)}`);
+                  return cell === (Object.hasOwn(ADD_NAMED_CELLS, column) ? ADD_NAMED_CELLS[column] : 'à compléter');
+                });
+                return fits ? named[1] : null;
+              };
               const row = (line) => {
                 if (close >= 0) {
                   const found = /^    "([a-z0-9]+(?:-[a-z0-9]+)*)": "the catalogue of ([A-Za-z ]+), read by the drift run that proposed it, states no window: to be read on the provider's page",$/.exec(line);
@@ -1133,8 +1211,17 @@ jobs:
                 if (!named || !slotted.has(named[1])) return null;
                 return cells.slice(2).every((cell) => ADD_PROVIDER_CELLS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;
               };
+              const declared = new Set();
               for (let index = 0; index < after.length; index += 1) {
                 const line = after[index];
+                const called = namedRow(line);
+                if (called !== null && !baseWords.has(called)) {
+                  if (declared.has(called)) return `${path} declares ${called} called by name twice`;
+                  if (at !== namedEnd) return `${path} declares ${called} called by name somewhere else than at the end of its table`;
+                  declared.add(called);
+                  inserted.add(index);
+                  continue;
+                }
                 const name = row(line);
                 if (name !== null && !baseWords.has(name)) {
                   if (seen.has(name)) return `${path} writes a row for ${name} twice`;

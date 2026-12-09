@@ -5688,8 +5688,8 @@ def run_specialised_usage_cases():
     """A specialised model (a translator, a summariser, a code-apply model, an extractor, an SVG generator, a
     voice-agent model, a domain fine-tune, a search model, a safety classifier) is told by its card first and its
     id second, on every reader that has a card, and never gets the slot a chat model gets: CLAUDE.md keeps it out of
-    the general cascades, and in the list. A free one is written called by name in the pull request to verify, never in
-    the ready one, with its two declarations beside it."""
+    the general cascades, and in the list. A free one is written called by name in the pull request to verify, with its
+    two declarations beside it, and goes to the ready one only once a person keeps it by a reaction."""
     failures = 0
 
     def judged(purpose, why):
@@ -5838,12 +5838,42 @@ def run_specialised_usage_cases():
                (not any(re.search(r"^        - [^\n]*turn-15", text, re.M) for text in texts), "the translator has a slot"),
                (not any(row["id"] == "vendor/turn-15:free" for row in result["ranked"]), "the translator was ranked"),
                ("**Type.**" in verify_body and "LITELLM_CALLED_BY_NAME" in verify_body, "the body asks nobody to confirm its kind"),
-               ("<!-- LiteLLM-model-drift-decision: openrouter/vendor/turn-15:free -->" not in verify_body,
-                "the body offers it a decision"),
+               ("Un modèle spécialisé se décide de même" in verify_body and "Réagir au commentaire du modèle" in verify_body,
+                "the body does not say that a reaction decides it"),
                ("vendor/judge-15:free" in items and items["vendor/judge-15:free"].get("usage") == "moderation",
                 "the safety classifier is not proposed in its mode: %r" % items.get("vendor/judge-15:free")),
                (not any(re.search(r"^        - [^\n]*judge-15", text, re.M) for text in texts),
                 "the safety classifier has a cascade slot")))
+
+    # A person's reaction decides it like any model to verify: kept, it is written active in the ready pull request under
+    # the note of the decision, called by name with no slot; set aside, it is its drift-ignore line there.
+    day = {"by": "tigerblue77", "on": "2026-02-02"}
+    turn_id = "openrouter/vendor/turn-15:free"
+    kept_run = propose_additions(SELFTEST_TEMPLATE, result, decisions=({turn_id: dict(action="keep", **day)}, []))
+    kept_items = {item["id"]: item for item in kept_run["ready"]["items"]}
+    kept_text, kept_body = kept_run["ready"].get("text") or "", kept_run["ready"].get("body") or ""
+    judged("a specialised model a person kept is written active in the ready pull request under the note of the decision, "
+           "called by name with no slot, and leaves the pull request to verify",
+           first_wrong(
+               (kept_items.get("vendor/turn-15:free") == {"provider": "openrouter", "id": "vendor/turn-15:free",
+                                                          "name": "turn-15-free", "specialised": "translation",
+                                                          "verified": day}, "the item: %r" % kept_items.get("vendor/turn-15:free")),
+               ("vendor/turn-15:free" not in {item["id"] for item in kept_run["to_verify"]["items"]}, "it stays to verify"),
+               ("  # Verified by tigerblue77 on 2026-02-02: %s.\n  - model_name: turn-15-free\n" % turn_id in kept_text,
+                "the entry or its note"),
+               ("a translation model by its card or its id, called by name and in no general cascade." not in kept_text,
+                "the comment still says the run alone told its kind"),
+               (not re.search(r"^        - [^\n]*turn-15", kept_text, re.M), "the translator has a slot"),
+               ("confirmé par tigerblue77 le 2026-02-02" in kept_body and "LITELLM_CALLED_BY_NAME" in kept_body,
+                "the body does not say who confirmed its kind")))
+    dropped_run = propose_additions(SELFTEST_TEMPLATE, result, decisions=({turn_id: dict(action="drop", **day)}, []))
+    dropped_text = dropped_run["ready"].get("text") or ""
+    judged("a specialised model a person set aside is its drift-ignore line in the ready pull request, and no entry",
+           first_wrong(("  # drift-ignore: %s -- set aside by tigerblue77 on 2026-02-02" % turn_id in dropped_text,
+                        "the drift-ignore line"),
+                       ("model: openrouter/vendor/turn-15:free" not in dropped_text, "an entry is written for it"),
+                       ("vendor/turn-15:free" not in {item["id"] for item in dropped_run["to_verify"]["items"]},
+                        "it stays to verify")))
 
     # The same model where no addition can carry it stays a line with what it is and its entry to paste: after commented-out
     # entries only, it would be the first active one of its provider, which a person writes.
@@ -5897,6 +5927,34 @@ def run_specialised_usage_cases():
                         if real_made else "no rows"),
                        (drift.routing_problem(real, real_built, routing, routing, drift.addition_named(real_items)) is not None,
                         "a document without the rows reads back")))
+
+    # Kept by a person, the same models go to the ready pull request, and their declarations say a person confirmed them
+    # on the day; only a decision the gate job read makes a specialised model ready.
+    kept_items = [dict(each, verified={"by": "tigerblue77", "on": "2026-02-02"}) for each in real_items]
+    kept_built, kept_problem = build_additions(real, "2026-01-01", "ready", kept_items)
+    kept_made, kept_why = drift.addition_companions(routing, compose, real, kept_items, "ready")
+    kept_declared = called_by_name((kept_made or {}).get("compose", ""))
+    kept_rows = [line for line in (kept_made or {}).get("routing", "").split("\n")
+                 if line.startswith("| ") and ("`turn-16-free`" in line or "`sum-16-vercel`" in line)]
+    judged("on the repository's files, a specialised model a person kept is written in the ready pull request with no slot, "
+           "and its two declarations say a person confirmed it on the day, naming nobody; both checks accept them",
+           first_wrong((kept_problem is None and kept_why is None, kept_problem or kept_why),
+                       (addition_problem(real, kept_built, kept_items) is None, addition_problem(real, kept_built, kept_items)),
+                       ("# Verified by tigerblue77 on 2026-02-02: openrouter/vendor/turn-16:free." in (kept_built or ""),
+                        "the note of the decision"),
+                       (not re.search(r"^        - [^\n]*turn-16-free", kept_built or "", re.M), "the translator has a slot"),
+                       (len(kept_rows) == 2 and all("confirmé par une personne le 2026-02-02" in line for line in kept_rows)
+                        and not any("tigerblue77" in line for line in kept_rows), kept_rows),
+                       (kept_declared.get("turn-16-free") == "a translation model, " + drift.NAMED_VERIFIED_REASON % "2026-02-02",
+                        "the reason of the row: %r" % kept_declared.get("turn-16-free")),
+                       (drift.routing_problem(real, kept_built, routing, kept_made["routing"],
+                                              drift.addition_named(kept_items)) is None if kept_made else False,
+                        "the routing document does not read back")))
+    judged("a specialised model is ready only once a person kept it, and to verify only until then",
+           first_wrong((build_additions(real, "2026-01-01", "ready", real_items)[1] is not None,
+                        "a specialised model nobody kept is written ready"),
+                       (build_additions(real, "2026-01-01", "to_verify", kept_items)[1] is not None,
+                        "a specialised model a person kept is written to verify")))
     judged("a specialised kind is no mode, no slot and nothing a pull request of additions writes",
            first_wrong(*[(not drift.servable("openrouter", usage) and drift.slot_router("openrouter", usage) is None
                           and usage not in drift.USAGE_MODES and usage not in drift.UNWRITTEN_USAGES

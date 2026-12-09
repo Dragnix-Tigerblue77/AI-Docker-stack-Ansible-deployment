@@ -71,9 +71,10 @@ refuse: a row of an entry that stays, a line of prose, a line added or a row cha
 mapping cut short or taken without its head, a router's contract, a line of the header, a block outside "models:"
 named like a deleted entry, a carriage return and a file that is neither of the two. The additions write, beside their
 template, a row of the table of each text router a slot is given in and, for a member whose catalogue states no
-window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull request to verify alone, gets no slot
-but a row of the section of the entries called by name and one of LITELLM_CALLED_BY_NAME, in the words of the script's
-SPECIALISED_KINDS and SPECIALISED_USAGES, which this compares with the builder's, and no comment to react to. The builder's
+window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull request to verify, or in the ready
+one once a person kept it, gets no slot but a row of the section of the entries called by name and one of
+LITELLM_CALLED_BY_NAME, in the words of the script's SPECIALISED_KINDS and SPECIALISED_USAGES and of its reasons, to
+verify or kept, which this compares with the builder's. The builder's
 "additionCompanions" is held to the script's addition_companions() on every scenario, and the step's commit to holding
 the five files.
 
@@ -1694,9 +1695,8 @@ def load_builder():
              r"built\.slotted, kind, built\.named\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
              "build the rows the slots and the specialised entries call for on the files of the commit it builds on, and stop "
              "when it cannot"),
-            (r"if \(kind === 'to_verify' && pr\) await syncDecisionComments\(pr, part\.items\.filter\(\(item\) => "
-             r"!Object\.hasOwn\(item, 'specialised'\)\)\);",
-             "leave a specialised model without a comment to react to, which would move it to the ready pull request"),
+            (r"if \(kind === 'to_verify' && pr\) await syncDecisionComments\(pr, part\.items\);",
+             "give every model of the pull request to verify, a specialised one included, its comment to react to"),
             (r"publish\(spec\.branch, head, \[\[template, content\], \[catalog, handedCatalog\], \[scores, handedScores\],\s*"
              r"\[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
              "push that text, the catalogue generated from it, the figures it shows and the rows its slots call for")):
@@ -1759,7 +1759,9 @@ TO_VERIFY = [item("gemini", "gemini-9-pro", "gemini-9-pro"), item("groq", "vendo
              item("vercel", "vendor/fresh-ten", "fresh-ten-vercel"),
              item("anthropic", "claude-fresh-9", "claude-fresh-9-anthropic"),
              item("voyageai", "voyage-9", "voyage-9-voyage", "embeddings"),
-             item("axforge", "axforge-9", "axforge-9-axforge")]
+             item("axforge", "axforge-9", "axforge-9-axforge"),
+             # A specialised model is to verify like any other, and is decided by a reaction to its comment like any other.
+             dict(item("openrouter", "vendor/turn-8:free", "turn-8-free"), specialised="translation")]
 
 
 # One model of every usage other than chat, each of a provider that can have it and none of which has to be
@@ -2058,11 +2060,23 @@ def builder_scenarios(real, drift):
                      sheet={"max_input_tokens": 131072})], kind="to_verify")
     add("miniature: a specialised model of a provider with an active entry",
         [specialised("gemini", "gem-translate", "gem-translate", "translation")], base=miniature, kind="to_verify")
-    add("a specialised model is refused in the ready pull request",
+    add("a specialised model nobody kept is refused in the ready pull request",
         [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation")],
-        "pull request to verify, and only there")
+        "or in the ready one once a person kept it")
+    add("real template: specialised models a person kept are ready, active under the note of the decision, in no cascade, with "
+        "the rows that say so, beside a kept model that has its slot",
+        [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation", verified=KEPT),
+         specialised("groq", "vendor/translate-9", "translate-9-groq", "summary", verified=KEPT, limits={"rpm": 30},
+                     sheet={"max_input_tokens": 131072}),
+         item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT)])
+    add("a specialised model a person kept is refused in the pull request to verify",
+        [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation", verified=KEPT)],
+        "ready pull request, and only there", kind="to_verify")
+    add("a specialised model a person kept follows an active entry: a provider with commented-out entries only is refused",
+        [specialised("mistral", "mistral-translate-9", "mistral-translate-9", "translation", verified=KEPT)],
+        "follows an active entry")
     # What only the ready pull request carries is refused by the rule of its own before the one of a specialised model.
-    for label, more, why in (("a usage", {"usage": "embeddings"}, "pull request to verify, and only there"),
+    for label, more, why in (("a usage", {"usage": "embeddings"}, "or in the ready one once a person kept it"),
                              ("a paid reason", {"paid": PAID}, "ready pull request, and only there"),
                              ("the reason LiteLLM cannot call it", {"uncallable": UNCALLABLE}, "ready pull request, and only there"),
                              ("the mark of no ranking", {"unmeasured": True}, "marked as measured by no ranking"),
@@ -2071,7 +2085,7 @@ def builder_scenarios(real, drift):
             [dict(specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation"), **more)], why, kind="to_verify")
     for label, bad in (("a kind it does not know", "poetry"), ("no text", 7), ("nothing", None), ("a list", ["translation"])):
         add("a specialised model of %s is refused" % label,
-            [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", bad)], "pull request to verify, and only there",
+            [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", bad)], "or in the ready one once a person kept it",
             kind="to_verify")
     add("a specialised model follows an active entry: a provider with commented-out entries only is refused",
         [specialised("mistral", "mistral-translate-9", "mistral-translate-9", "translation")], "follows an active entry",
@@ -3384,16 +3398,18 @@ def table_problem(script, which, drift):
 
 SPECIALISED_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const { ADDITION_SPECIALISED, ADDITION_SPECIALISED_REASON, ADDITION_NAMED_REASON } = new Function(
-  input.builder + '\nreturn { ADDITION_SPECIALISED, ADDITION_SPECIALISED_REASON, ADDITION_NAMED_REASON };')();
-process.stdout.write(JSON.stringify({ kinds: ADDITION_SPECIALISED, routing: ADDITION_SPECIALISED_REASON, compose: ADDITION_NAMED_REASON }));
+const b = new Function(input.builder + '\nreturn { ADDITION_SPECIALISED, ADDITION_SPECIALISED_REASON, ADDITION_NAMED_REASON, '
+  + 'ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON };')();
+process.stdout.write(JSON.stringify({ kinds: b.ADDITION_SPECIALISED, routing: b.ADDITION_SPECIALISED_REASON, compose: b.ADDITION_NAMED_REASON,
+  routingKept: b.ADDITION_SPECIALISED_VERIFIED_REASON(input.day), composeKept: b.ADDITION_NAMED_VERIFIED_REASON(input.day) }));
 """
 
 
 def specialised_problem(builder, drift):
     """Why the builder's kinds of specialised model, in English and in French, and the reasons of their rows are not the
     drift script's, or None: a kind of one side only is a model the other cannot write, or writes in other words."""
-    found = node(SPECIALISED_HARNESS, {"builder": builder})
+    day = "2026-01-02"
+    found = node(SPECIALISED_HARNESS, {"builder": builder, "day": day})
     wanted = {key: {"en": drift.SPECIALISED_KINDS[key], "fr": french} for key, french in drift.SPECIALISED_USAGES.items()}
     if set(drift.SPECIALISED_KINDS) != set(drift.SPECIALISED_USAGES):
         return "the drift script's SPECIALISED_KINDS and SPECIALISED_USAGES name other kinds"
@@ -3401,6 +3417,8 @@ def specialised_problem(builder, drift):
         return "the builder's ADDITION_SPECIALISED is not the drift script's SPECIALISED_KINDS and SPECIALISED_USAGES"
     if found["routing"] != drift.ROUTING_SPECIALISED_REASON or found["compose"] != drift.NAMED_REASON:
         return "the builder's reasons of a specialised entry's rows are not the drift script's"
+    if found["routingKept"] != drift.ROUTING_SPECIALISED_VERIFIED_REASON % day or found["composeKept"] != drift.NAMED_VERIFIED_REASON % day:
+        return "the builder's reasons of the rows of a specialised entry a person kept are not the drift script's"
     return None
 
 
@@ -3458,12 +3476,19 @@ def additions_wrong(script=None, builder=None):
 
 # Breaks of the builder and of the step, one at a time: (what stops being done, text, replacement).
 ADDITION_MUTATIONS = [
-    ("refuse a specialised model outside the pull request to verify",
-     "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || kind !== 'to_verify' ||", "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) ||"),
+    ("refuse a specialised model in the ready pull request unless a person kept it",
+     "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || (kind === 'ready') !== Object.hasOwn(item, 'verified') ||",
+     "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) ||"),
+    ("write the note of a person's decision alone above a specialised model a person kept",
+     "if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note =", "if (Object.hasOwn(item, 'specialised')) note ="),
+    ("say in the rows of a specialised model a person kept that a person confirmed it", "Raison: `${ADDITION_SPECIALISED[specialised].fr}, ${ADDITION_SPECIALISED_VERIFIED_REASON(kept)}`",
+     "Raison: `${ADDITION_SPECIALISED[specialised].fr}, ${ADDITION_SPECIALISED_REASON}`"),
+    ("say in LITELLM_CALLED_BY_NAME that a person kept a specialised model", "kept === null ? ADDITION_NAMED_REASON : ADDITION_NAMED_VERIFIED_REASON(kept)",
+     "ADDITION_NAMED_REASON"),
     ("refuse a specialised model that follows a commented-out entry",
      "if (Object.hasOwn(item, 'specialised') && anchor.commented) return", "if (false) return"),
     ("say in the comment of a specialised entry what it is and that it is called by name",
-     "if (Object.hasOwn(item, 'specialised')) note = ", "if (false) note = "),
+     "if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note = ", "if (false) note = "),
     ("give a specialised entry no slot, and declare it called by name instead", "if (Object.hasOwn(item, 'specialised')) named.push(",
      "if (false) named.push("),
     ("write a specialised entry's row of the entries called by name", "if (named.length > 0) {", "if (false) {"),
@@ -3686,6 +3711,8 @@ ADDITION_MUTATIONS = [
     ("rewrite a body only when it changed", "if (existing.title !== title || !same(existing.body, body)) {", "if (true) {"),
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
     ("post the comment of a model to verify", "await client.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
+    ("post the comment of a specialised model to verify", "await syncDecisionComments(pr, part.items);",
+     "await syncDecisionComments(pr, part.items.filter((item) => !Object.hasOwn(item, 'specialised')));"),
     ("rewrite a comment of a model only when its text changed", "} else if (found.body !== text) {", "} else {"),
     ("delete only the comments of a model that is no longer to verify",
      "if (!wanted.has(`${provider}/${id}`)) await client.rest.issues.deleteComment(", "await client.rest.issues.deleteComment("),
@@ -4397,8 +4424,8 @@ ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END
 
 ADDITIONS_GUARD_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING };')();
-const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES };')();
+const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING, ADDITION_SPECIALISED, ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON };')();
+const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES, ADD_SPECIALISED, ADD_SPECIALISED_KEPT_REASON, ADD_NAMED_KEPT_REASON, ADD_NAMED_CELLS, ADD_NAMED_HEADING };')();
 const order = new Function(input.order + '\nreturn { orderProblem };')();
 const HEAD = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
@@ -4410,6 +4437,12 @@ const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDIT
 if (!same(cells, guard.ADD_ROW_CELLS)) tables.push('the cells of a row of the routing document');
 const modes = Object.fromEntries(Object.values(builder.ADDITION_USAGES).map((each) => [each.mode, each.group]));
 if (JSON.stringify(Object.entries(modes).sort()) !== JSON.stringify(Object.entries(guard.ADD_MODES).sort())) tables.push('the modes and their groups');
+const sorted = (object) => JSON.stringify(Object.entries(object).sort());
+if (sorted(builder.ADDITION_SPECIALISED) !== sorted(guard.ADD_SPECIALISED)) tables.push('the kinds of specialised model');
+if (builder.ADDITION_SPECIALISED_VERIFIED_REASON('2026-01-02') !== guard.ADD_SPECIALISED_KEPT_REASON('2026-01-02')
+  || builder.ADDITION_NAMED_VERIFIED_REASON('2026-01-02') !== guard.ADD_NAMED_KEPT_REASON('2026-01-02')) tables.push('the reasons of the declarations of a specialised model a person kept');
+if (sorted(guard.ADD_NAMED_CELLS) !== sorted({ Facturation: builder.ADDITION_VERIFIED_BILLING, Niveau: builder.ADDITION_READY_CELLS.Niveau, Indice: '—', Délai: '—' })) tables.push('the cells of the row of a specialised model a person kept');
+if (guard.ADD_NAMED_HEADING !== '### Entrées appelées par leur nom' || !input.builder.includes(`'${guard.ADD_NAMED_HEADING}'`)) tables.push('the heading of the section of the entries called by name');
 const out = input.cases.map((c) => {
   const built = builder.additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem) return { skipped: built.problem };
@@ -4507,6 +4540,16 @@ ADDITIONS_GUARD_BREAKS = (
      "return 'a slot is refused';"),
     ("accept the entry a model of a keyless gateway is", "if (header ? anchor.fields.Authorization !== '' : anchor.fields.Authorization !== undefined) return",
      "if (true) return"),
+    ("hold its kinds of specialised model to the builder's", "classifier: { en: 'a classifier', fr: 'un classifieur' },",
+     "classifier: { en: 'a classifier', fr: 'un classifieur!' },"),
+    ("hold its reason of a specialised model a person kept to the builder's", "confirmed by a person on ${day}: a specialised model",
+     "confirmed on ${day}: a specialised model"),
+    ("hold its cells of the row of a specialised model a person kept to the builder's", "Niveau: 'non fixé : la veille ne règle aucun niveau',",
+     "Niveau: 'non fixé',"),
+    ("accept the declaration of a specialised model a person kept in the compose check", "if (!found || !kept.has(found[1])) return null;",
+     "return null;"),
+    ("accept the row of a specialised model a person kept in the routing document", "if (!named || !kept.has(named[1])) return null;",
+     "return null;"),
 )
 
 
