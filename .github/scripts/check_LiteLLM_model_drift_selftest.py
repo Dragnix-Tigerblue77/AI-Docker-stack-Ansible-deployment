@@ -12050,15 +12050,17 @@ def run_provider_route_cases():
                         "an uncallable entry is the anchor")))
 
     # The same for a kind LiteLLM's dispatch refuses: an entry an earlier run wrote for it does not make the next one routable.
-    reranker, problem = drift.build_additions(COVERAGE_TEMPLATE, "2025-12-31", "ready", [
-        {"provider": "vercel", "id": "cohere/rank-8", "name": "rank-8-vercel", "usage": "rerank",
-         "uncallable": "litellm.rerank refuses the vercel_ai_gateway prefix (read 2025-12-31)"}])
-    result, proposals, new, answers, summary = run([("voyage/rank-9", "reranking")], text=reranker or COVERAGE_TEMPLATE)
-    judged("a reranker that follows one written uncallable is written uncallable too, not refused a slot of its router",
+    extractor, problem = drift.build_additions(COVERAGE_TEMPLATE, "2025-12-31", "ready", [
+        {"provider": "vercel", "id": "vendor/vc-extract-8", "name": "vc-extract-8-vercel", "usage": "extraction",
+         "uncallable": "litellm.extraction refuses the vercel_ai_gateway prefix (read 2025-12-31)"}])
+    result, proposals, new, answers, summary = run([("vendor/vc-extract-10", "extraction")], text=extractor or COVERAGE_TEMPLATE)
+    judged("an extractor that follows one written uncallable is written uncallable too, not refused a slot of a router that does "
+           "not route to its provider",
            first_wrong((problem is None, "the template does not build: %s" % problem),
-                       ({item["id"]: item for item in proposals["ready"]["items"]}.get("voyage/rank-9", {}).get("uncallable")
-                        == "litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-01-01)",
-                        "finding %r" % new.get("voyage/rank-9"))))
+                       (drift.slot_refusal("vercel", "extraction") is not None, "Vercel is a provider of the extraction router"),
+                       ({item["id"]: item for item in proposals["ready"]["items"]}.get("vendor/vc-extract-10", {}).get("uncallable")
+                        == "litellm.extraction refuses the vercel_ai_gateway prefix (read 2026-01-01)",
+                        "finding %r" % new.get("vendor/vc-extract-10"))))
 
     # Typed extraction: LiteLLM's table answers for it, as it does for decisions.
     result, proposals, new, answers, summary = run([("vendor/vc-extract-9", "extraction")])
@@ -12596,6 +12598,41 @@ def run_ovhcloud_page_cases():
                 "the prefix the dispatch sees"),
                (refusing.verdict("image", "vercel") is None, "Vercel's image model is set aside by its own prefix's refusal"),
                (refusing.verdict("image", "cloudflare") == "unsupported", "Cloudflare's image model is not refused")))
+    # A reranker of a provider LiteLLM's rerank does not route under its own prefix goes through the "cohere/" route on the bare
+    # host its provider documents for Cohere's Rerank API, and is a member of the rerank router.
+    built, problem = drift.build_additions(COVERAGE_TEMPLATE, "2026-01-01", "to_verify",
+                                           [{"provider": "vercel", "id": "voyage/rank-9", "name": "rank-9-vercel", "usage": "rerank"}])
+    reranking = drift.LiteLLMLookup({("rerank", "vercel_ai_gateway"): "unsupported", ("rerank", "cohere"): "supported"}, "9.9.9")
+    judged("a Vercel reranker is written as a \"cohere/\" entry on Vercel's bare host, in its mode and group, attributed to Vercel, "
+           "a member of the rerank router, and LiteLLM's refusal of Vercel's own prefix does not set it aside",
+           first_wrong(
+               (problem is None, "refused: %s" % problem),
+               (built is not None and '    model_info:\n      mode: rerank\n      access_groups: ["Rerank", "Public-Data-Only"]\n'
+                '    litellm_params:\n      model: cohere/voyage/rank-9\n'
+                '      api_base: "https://ai-gateway.vercel.sh"\n      litellm_credential_name: "vercel-ai-gateway"\n' in built,
+                "the entry: %s" % (built or "").split("rank-9-vercel")[-1][:400]),
+               (attribute("cohere/voyage/rank-9", "https://ai-gateway.vercel.sh") == ("vercel", "voyage/rank-9"), "the attribution"),
+               (drift.addition_model("vercel", "voyage/rank-9", "chat") == "vercel_ai_gateway/voyage/rank-9"
+                and drift.addition_model("voyageai", "rerank-9", "rerank") == "voyage/rerank-9",
+                "another entry changed its model"),
+               (drift.litellm_prefix("vercel", "rerank") == "cohere", "the prefix the dispatch sees"),
+               (reranking.verdict("rerank", "vercel") == "supported", "Vercel's reranker is set aside by its own prefix's refusal"),
+               (drift.slot_refusal("vercel", "rerank") is None and drift.ROUTER_MEMBER_PROVIDERS["rerank"] == {"vercel"},
+                "Vercel is refused a slot of the rerank router")))
+    # An entry written as uncallable under a route the run has left would never come back: the run writes, and re-activates,
+    # the model of the route it knows today.
+    old_route, problem = drift.build_additions(COVERAGE_TEMPLATE, "2025-12-31", "ready", [
+        {"provider": "vercel", "id": "voyage/rank-8", "name": "rank-8-vercel", "usage": "rerank",
+         "uncallable": "litellm.rerank refuses the vercel_ai_gateway prefix (read 2025-12-31)"}])
+    left = (old_route or "").replace("#     model: cohere/voyage/rank-8\n  #     api_base: \"https://ai-gateway.vercel.sh\"\n",
+                                     "#     model: vercel_ai_gateway/voyage/rank-8\n", 1)
+    judged("an entry written as uncallable under a route the run no longer writes for it is refused, naming the route it writes; "
+           "one written under that route is not",
+           first_wrong((problem is None and left != old_route, "the case does not build: %s" % problem),
+                       (any('"rank-8-vercel" was written as uncallable' in each and '"cohere/voyage/rank-8"' in each
+                            for each in drift.read_template(left)[1]), "not refused: %r" % drift.read_template(left)[1]),
+                       (not any("rank-8-vercel" in each for each in drift.read_template(old_route or "")[1]),
+                        "refused under the route it writes: %r" % drift.read_template(old_route or "")[1])))
     judged("an addition of a provider's decision model is accepted, and the router of its kind has more members than keys",
            first_wrong(
                (drift.ROUTER_PROVIDERS["decision"] == {"cloudflare"}, "the keys that serve the router changed"),

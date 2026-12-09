@@ -1209,7 +1209,8 @@ ROUTE_LOOKUP = None
 
 def litellm_prefix(provider, usage=None):
     """The prefix LiteLLM's dispatch sees for this provider's entries of this usage: the one "model:" starts with, "openai" for a
-    provider reached through an OpenAI-compatible base, and for the image models of OPENAI_IMAGE_ROUTES."""
+    provider reached through an OpenAI-compatible base, and for the image models of OPENAI_IMAGE_ROUTES and the rerankers of
+    COHERE_RERANK_ROUTES."""
     return addition_model(provider, "model", usage or CHAT).split("/")[0]
 
 
@@ -1708,11 +1709,19 @@ OPENAI_ENV_BASES = {"os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE": "cloudflare"}
 OPENAI_IMAGE_ROUTES = {"vercel": "https://ai-gateway.vercel.sh/v1"}
 # The kinds that route serves: Vercel documents generation and editing on the same OpenAI-compatible base.
 IMAGE_USAGES = ("image", "image_edit")
-# The prefixes an entry on one of those hosts may carry: "openai/" for chat, speech and vectors, and "jina_ai/" for
+# The providers whose rerankers are called through the "cohere/" route of LiteLLM, each with the bare host their documentation
+# gives for it. A stopgap, not the fix: litellm.rerank refuses the "vercel_ai_gateway" prefix, which is LiteLLM's to route, and an
+# issue of this repository follows the one asking LiteLLM for it. Vercel documents a Cohere-compatible Rerank API on its bare host,
+# "POST /v2/rerank" with the ids of its catalogue (vercel.com/docs/ai-gateway/sdks-and-apis/cohere-rerank, read 2026-12-09), and
+# LiteLLM's "cohere/" provider appends "/v2/rerank" to the base and sends the id less its prefix, with the key as a bearer token:
+# played against a local stand-in server on 2026-12-09, nothing sent to Vercel. The day LiteLLM routes the provider's own prefix,
+# the row goes and the entries are written under that prefix again.
+COHERE_RERANK_ROUTES = {"vercel": "https://ai-gateway.vercel.sh"}
+# The prefixes an entry on one of those hosts may carry: "openai/" for chat, speech and vectors, "jina_ai/" for
 # AxForge's reranker, whose route LiteLLM's "openai/" provider does not have and whose request shape its "jina_ai/"
-# provider speaks. The workflow's builder of additions reads "openai/" alone, so an entry of the second kind is never
-# the one a new model is written after.
-OPENAI_PREFIXES = ("openai", "jina_ai")
+# provider speaks, and "cohere/" for the rerankers of COHERE_RERANK_ROUTES. The workflow's builder of additions reads
+# "jina_ai/" as no provider's, so an entry of that kind is never the one a new model is written after.
+OPENAI_PREFIXES = ("openai", "jina_ai", "cohere")
 OMNIROUTE_BASE = re.compile(r"https?://omniroute[:/]")
 
 
@@ -2131,6 +2140,25 @@ def read_template(text):
                 "    serves it, delete it instead: that is the rule of CLAUDE.md, \"The model list\n"
                 '    keeps only what can be called".' % entry["shown"]
             )
+
+    # (e) An entry this run wrote as uncallable comes back only under the model the run would write for it today: one written
+    # under a route the script has since left keeps its stale reason for good, since the run re-activates the model it writes and
+    # takes the old one for a model it already holds. The change that gives a kind its route writes those entries again.
+    usages = {mode: usage for usage, mode in USAGE_MODES.items()}
+    for entry in commented:
+        number = entry["start"]
+        if number < 2 or lines[number - 2].strip() or not UNCALLABLE_NOTE.fullmatch(lines[number - 1]):
+            continue
+        info = entry["item"].get("model_info") if isinstance(entry["item"], dict) else None
+        usage = usages.get(info.get("mode") if isinstance(info, dict) else None, CHAT)
+        provider, identifier = attribute(entry["model"], entry["api_base"]) or (None, None)
+        if provider is not None and addition_model(provider, identifier, usage) != entry["model"]:
+            problems.append(
+                'the commented-out entry "%s" was written as uncallable under\n'
+                '    "%s", and the run now writes "%s" for it:\n'
+                "    it would never re-activate the entry, whose reason would stay as it is. Write it again\n"
+                "    under the route the run writes, active if LiteLLM calls it there."
+                % (entry["shown"], entry["model"], addition_model(provider, identifier, usage)))
 
     # (d) "# drift-ignore:" lines.
     ignored = []
@@ -9602,9 +9630,12 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
 
 def addition_model(provider, identifier, usage=CHAT):
     """The "model:" value of an entry for this id and usage: Cloudflare's embeddings go through its
-    OpenAI-compatible endpoint, since LiteLLM's "cloudflare/" provider has no embedding route."""
+    OpenAI-compatible endpoint, since LiteLLM's "cloudflare/" provider has no embedding route, the image models of
+    OPENAI_IMAGE_ROUTES through LiteLLM's "openai/" route and the rerankers of COHERE_RERANK_ROUTES through its "cohere/" one."""
     if (provider == "cloudflare" and usage == "embeddings") or (usage in IMAGE_USAGES and provider in OPENAI_IMAGE_ROUTES):
         return "openai/%s" % identifier
+    if usage == "rerank" and provider in COHERE_RERANK_ROUTES:
+        return "cohere/%s" % identifier
     return litellm_id(provider, identifier)[0]
 
 
@@ -9626,6 +9657,8 @@ def addition_block(kind, date, item, anchor):
               "%s    model: %s" % (lead, model)] + client_retries_off(model, lead + "    ")
     if usage in IMAGE_USAGES and item["provider"] in OPENAI_IMAGE_ROUTES:
         block.append('%s    api_base: "%s"' % (lead, OPENAI_IMAGE_ROUTES[item["provider"]]))
+    elif usage == "rerank" and item["provider"] in COHERE_RERANK_ROUTES:
+        block.append('%s    api_base: "%s"' % (lead, COHERE_RERANK_ROUTES[item["provider"]]))
     elif anchor["fields"].get("api_base") is not None:
         block.append('%s    api_base: "%s"' % (lead, anchor["fields"]["api_base"]))
     if item["provider"] in KEYLESS_GATEWAYS:
@@ -9659,7 +9692,7 @@ ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"
 # member of its cascade: the first member of such a provider is written together with that term (head_extension), so that
 # the router exists on that provider's key alone, and every member of the router, ROUTER_PROVIDERS' included, is written
 # under its key's condition, since the router no longer exists only when its own key is given.
-ROUTER_MEMBER_PROVIDERS = {"decision": {"gemini", "openrouter", "vercel"}}
+ROUTER_MEMBER_PROVIDERS = {"decision": {"gemini", "openrouter", "vercel"}, "rerank": {"vercel"}}
 # The routers that also hold members needing no key, which stay served whatever the keys: they take a member of any
 # provider, written under its key's condition where it needs one, since the router exists in every rendering.
 ROUTER_KEYLESS_MEMBERS = {"image"}

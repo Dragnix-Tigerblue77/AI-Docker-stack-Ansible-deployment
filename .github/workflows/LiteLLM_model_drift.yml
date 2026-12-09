@@ -1978,6 +1978,9 @@ jobs:
             const ADDITION_ENV_BASES = { 'os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE': 'cloudflare' };
             // The providers whose image models are called through LiteLLM's "openai/" route, with the base their documentation gives.
             const ADDITION_IMAGE_ROUTES = { vercel: 'https://ai-gateway.vercel.sh/v1' };
+            // The providers whose rerankers are called through LiteLLM's "cohere/" route, with the bare host their documentation
+            // gives: a stopgap while LiteLLM's rerank refuses the provider's own prefix.
+            const ADDITION_RERANK_ROUTES = { vercel: 'https://ai-gateway.vercel.sh' };
             // The cascade an active entry is given a slot in, at its tail: an entry whose mode has a router is in
             // a cascade, or the template fails its checks. A text entry goes to "Auto-Flash-Lite", Aion Labs' and
             // Anthropic's to the router of their own, a typed one to the router of its mode; embeddings and the kinds the gateway
@@ -1989,7 +1992,7 @@ jobs:
               tts: { name: 'Auto-TTS', providers: ['gemini'] },
               decision: { name: 'Auto-Decision', providers: ['cloudflare'], members: ['gemini', 'openrouter', 'vercel'] },
               extraction: { name: 'Auto-Extraction', providers: ['cloudflare'] },
-              rerank: { name: 'Auto-Rerank', providers: ['voyageai', 'axforge'] },
+              rerank: { name: 'Auto-Rerank', providers: ['voyageai', 'axforge'], members: ['vercel'] },
               fiction: { name: 'Auto-Fiction', providers: ['aionlabs'] },
               paid: { name: 'Auto-Paid', providers: ['anthropic'] },
               image: { name: 'Auto-Image', providers: ['vercel'], keylessMembers: true },
@@ -2158,6 +2161,7 @@ jobs:
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.aionlabs.ai')) return 'aionlabs';
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.axforge.ai')) return 'axforge';
               if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
+              if (prefix === 'cohere' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
               return null;
             };
             const additionEntries = (lines) => {
@@ -2228,7 +2232,8 @@ jobs:
                 const usage = hasUsage ? ADDITION_USAGES[item.usage] : null;
                 const embedsThroughEnv = provider === 'cloudflare' && item.usage === 'embeddings';
                 const imageThroughOpenAI = (item.usage === 'image' || item.usage === 'image_edit') && Object.hasOwn(ADDITION_IMAGE_ROUTES, provider);
-                const prefix = embedsThroughEnv || imageThroughOpenAI ? 'openai/' : spec.prefix;
+                const rerankThroughCohere = item.usage === 'rerank' && Object.hasOwn(ADDITION_RERANK_ROUTES, provider);
+                const prefix = embedsThroughEnv || imageThroughOpenAI ? 'openai/' : rerankThroughCohere ? 'cohere/' : spec.prefix;
                 if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
                 if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };
                 if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
@@ -2260,6 +2265,7 @@ jobs:
                   apiBase = undefined;
                 }
                 if (imageThroughOpenAI) apiBase = ADDITION_IMAGE_ROUTES[provider];
+                if (rerankThroughCohere) apiBase = ADDITION_RERANK_ROUTES[provider];
                 const credential = anchor.fields.litellm_credential_name;
                 if (spec.keyless) {
                   if (typeof key !== 'string' || !ADDITION_MARKER.test(key)) return { problem: `the key of the entry ${anchor.name} is not a plain marker, as a keyless gateway's is` };
