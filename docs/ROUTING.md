@@ -53,7 +53,7 @@ Les cascades ci-dessous sont celles du gabarit rendu avec la clé de tous les fo
 - chez un fournisseur **payant** (Mistral, DeepSeek en direct, Anthropic), aucun niveau : le client décide, c'est « défaut du fournisseur » ;
 - `Auto-Flash-Lite` est classé sur le délai, donc une entrée qu'il tient n'est jamais montée : un modèle qu'il partage avec un autre routeur a une entrée par niveau, nommée `<entrée>-<niveau>`, le nom sans suffixe portant le plus haut ;
 - un niveau n'est fixé que là où l'on sait quelles valeurs le modèle accepte, et `check_compose_template.py` tient chaque niveau à ces valeurs, modèle par modèle : une valeur refusée est une erreur immédiate, et l'entrée ne servirait jamais. LiteLLM ne transmet aucun niveau à NVIDIA ni à Z AI, et à Cloudflare seulement si l'entrée le nomme dans `allowed_openai_params`, ce qu'aucune entrée ne fait puisque ce fournisseur compte des neurones ; aucune page ne donne ces valeurs pour les modèles d'OVHcloud et de Cent AI : ces entrées disent « non fixé », avec la raison ;
-- une entrée dont le niveau est plus lent que l'attente du routeur (90 s avant le premier mot) a une attente à elle : `gemini-4-hydrogen` attend 180 s, plus de deux fois le délai médian de 76 s de son niveau `xhigh`, et 240 s une réponse sans flux.
+- une entrée dont le niveau est plus lent que l'attente du routeur (90 s avant le premier mot) a une attente à elle : l'entrée de Gemini 4 Hydrogen au niveau `xhigh` attend 180 s, plus de deux fois le délai médian de 76 s de ce niveau, et 240 s une réponse sans flux.
 
 Ce niveau n'est qu'une valeur par défaut : si un client envoie son propre niveau, c'est le sien qui compte. Claude Code en envoie toujours un, donc `Auto-Code-Agent` n'est pas piloté par ces niveaux ; LibreChat et n8n n'en envoient pas, ils reçoivent le niveau fixé. Les titres de LibreChat, des réponses courtes qu'un modèle qui réfléchit pourrait laisser vides, sont demandés à `Auto-Flash-Lite`.
 
@@ -103,11 +103,11 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 
 </details>
 
-Gemini 3.7 Flash ne figure pas du tout dans la liste de la page de Google : son point d'accès route vers Gemini 3.8 Flash (page des dépréciations, lue le 2026-11-24) et on ne sait pas s'il a un compteur à lui. Il est donc placé juste derrière Gemini 3.8 Flash, comme un jumeau : si le compteur est partagé, la place coûte un refus immédiat, s'il est à lui, elle donne 20 requêtes de plus par jour. Pour trancher, envoyer une requête à `gemini-3-7-flash` et regarder quel compteur bouge dans la page d'utilisation d'AI Studio.
+Gemini 3.7 Flash ne figure pas du tout dans la liste de la page de Google : son point d'accès route vers Gemini 3.8 Flash (page des dépréciations, lue le 2026-11-24) et on ne sait pas s'il a un compteur à lui. Il est donc placé juste derrière Gemini 3.8 Flash, comme un jumeau : si le compteur est partagé, la place coûte un refus immédiat, s'il est à lui, elle donne 20 requêtes de plus par jour. Pour trancher, envoyer une requête à l'entrée de Gemini 3.7 Flash et regarder quel compteur bouge dans la page d'utilisation d'AI Studio.
 
 Ce que ça change, en clair :
 
-- **Quand le compteur est celui d'un modèle**, toutes les entrées de ce modèle chez ce fournisseur le partagent, quel que soit leur niveau de réflexion. Par exemple, les têtes de `Auto-Pro` et de `Auto-Flash` n'ont que 20 requêtes par jour : `gemini-4-hydrogen` et `gemini-4-hydrogen-low` puisent dans les mêmes 20, et `gemini-3-8-flash` et `gemini-3-8-flash-low` dans les mêmes 20 aussi. Les deux Flash-Lite ont 500 requêtes par jour chacun : c'est pourquoi ils ouvrent `Auto-Flash-Lite` et pourquoi les entrées Hydrogen et 3.8 Flash y sont en dernier.
+- **Quand le compteur est celui d'un modèle**, toutes les entrées de ce modèle chez ce fournisseur le partagent, quel que soit leur niveau de réflexion. Par exemple, les têtes de `Auto-Pro` et de `Auto-Flash` n'ont que 20 requêtes par jour : les entrées de Gemini 4 Hydrogen, à chacun de leurs niveaux, puisent dans les mêmes 20, et celles de Gemini 3.8 Flash dans les mêmes 20 aussi. Les Flash-Lite ont 500 requêtes par jour chacun : c'est pourquoi ils ouvrent `Auto-Flash-Lite` et pourquoi les entrées Hydrogen et 3.8 Flash y sont en dernier.
 - **Quand le compteur est celui d'un compte ou d'une adresse IP**, toutes les entrées du fournisseur le partagent, quel que soit le modèle : une fois épuisé, chacune répond par un refus, et la cascade passe au membre suivant.
 
 ## Les routeurs
@@ -118,7 +118,7 @@ Dans chaque tableau, le rang 1 est la tête du routeur : son alias l'appelle, et
 
 ### `Auto-Pro`
 
-Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Raisonnement long, le temps n'est pas borné.
+Raisonnement long, le temps n'est pas borné.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (38 lignes)</summary>
@@ -165,7 +165,7 @@ Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Raisonnement long, le temps n'es
 
 ### `Auto-Flash`
 
-Tête : `gemini-4-hydrogen`, au niveau `xhigh`, comme `Auto-Pro`. L'assistant de tous les jours : le meilleur score, au prix d'une attente plus longue.
+L'assistant de tous les jours : le meilleur score, au prix d'une attente plus longue.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (116 lignes)</summary>
@@ -279,7 +279,7 @@ Tête : `gemini-4-hydrogen`, au niveau `xhigh`, comme `Auto-Pro`. L'assistant de
 
 ### `Auto-Flash-Lite`
 
-Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 points par seconde d'attente, puis les membres sans indice, puis ceux qui partagent un quota.
+Demandes simples et courtes : le score moins 3 points par seconde d'attente, puis les membres sans indice, puis ceux qui partagent un quota.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (75 lignes)</summary>
@@ -383,7 +383,7 @@ Tête : `gemini-3-5-flash-lite`. Demandes simples et courtes : le score moins 3 
 
 ### `Auto-Code`
 
-Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Classé par position de code (Epoch AI, plus petite = meilleure).
+Classé par position de code (Epoch AI, plus petite = meilleure).
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (28 lignes)</summary>
@@ -422,7 +422,7 @@ Tête : `gemini-4-hydrogen`, au niveau `xhigh`. Classé par position de code (Ep
 
 Le routeur des agents de code, et pas du seul Claude Code : tout client qui appelle des outils au fil d'une tâche (Claude Code, Codex, opencode, OpenHands…) le demande. Il s'appelait `Auto-Claude-Code` et son groupe `Claude-Code` jusqu'au 2026-12-06 ; `check_compose_template.py` refuse désormais l'ancien nom, et un client qui le demande encore reçoit une erreur de modèle inconnu.
 
-Tête : `gemini-4-hydrogen`, au niveau `xhigh`. La cascade de `Auto-Code` sans les membres qui ne prennent pas les appels d'outils, dans le même ordre. Ses membres, et eux seuls, sont aussi dans le groupe d'accès `Code-Agent`, celui de la clé de l'agent : LiteLLM vérifie la clé avant chaque secours, et cette clé n'atteint ainsi que des modèles qui prennent les appels d'outils.
+La cascade de `Auto-Code` sans les membres qui ne prennent pas les appels d'outils, dans le même ordre. Ses membres, et eux seuls, sont aussi dans le groupe d'accès `Code-Agent`, celui de la clé de l'agent : LiteLLM vérifie la clé avant chaque secours, et cette clé n'atteint ainsi que des modèles qui prennent les appels d'outils.
 
 <details open>
 <summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison (20 lignes)</summary>
@@ -451,7 +451,7 @@ Tête : `gemini-4-hydrogen`, au niveau `xhigh`. La cascade de `Auto-Code` sans l
 
 ### `Auto-Fiction`
 
-Tête : `aion-3-5-aion-labs`. Les modèles routés d'Aion Labs et eux seuls, dans le groupe d'accès `Fiction`, du plus récent et du plus grand au plus petit : la dernière version de chaque gamme, Aion et Aion Mini, et Aion RP Llama 3.1 8B. Les versions plus anciennes, Aion 3.0, Aion 3.0 Mini et Aion 2.0, restent commentées dans le gabarit, remplacées par Aion 3.5 et Aion 3.5 Mini : le quota compte les jetons de tous les modèles ensemble, aucune page ne dit qu'un tokenizer en compte moins qu'un autre, et elles n'ont ni fenêtre plus grande, ni lecture d'images, ni appels d'outils en plus (catalogue relu le 2026-11-26). Aucun chiffre ne les place, l'ordre est celui de la main. Le quota gratuit est celui du compte, tous les modèles ensemble : une fois les 20 000 jetons du jour dépensés, chacun répond par un refus, et la cascade n'a plus de membre.
+Les modèles routés d'Aion Labs et eux seuls, dans le groupe d'accès `Fiction`, du plus récent et du plus grand au plus petit : la dernière version de chaque gamme, Aion et Aion Mini, et Aion RP Llama 3.1 8B. Les versions plus anciennes, Aion 3.0, Aion 3.0 Mini et Aion 2.0, restent commentées dans le gabarit, remplacées par Aion 3.5 et Aion 3.5 Mini : le quota compte les jetons de tous les modèles ensemble, aucune page ne dit qu'un tokenizer en compte moins qu'un autre, et elles n'ont ni fenêtre plus grande, ni lecture d'images, ni appels d'outils en plus (catalogue relu le 2026-11-26). Aucun chiffre ne les place, l'ordre est celui de la main. Le quota gratuit est celui du compte, tous les modèles ensemble : une fois les 20 000 jetons du jour dépensés, chacun répond par un refus, et la cascade n'a plus de membre.
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -461,7 +461,7 @@ Tête : `aion-3-5-aion-labs`. Les modèles routés d'Aion Labs et eux seuls, dan
 
 ### `Auto-Paid`
 
-Tête : `claude-fable-5-2-anthropic`. La dernière version de chaque gamme d'Anthropic et elles seules, du meilleur indice de capacités d'Epoch AI au moins bon ; les versions plus anciennes sont commentées dans le gabarit, avec celle qui les remplace. Chaque demande est payée sur le même crédit : une fois dépensé, chacun répond par un refus, et la cascade n'a plus de membre. Chaque entrée demande la mise en cache automatique du début de la demande, qui coûte 1,25 fois le prix d'entrée à l'écriture et 0,1 fois ou moins à chaque lecture dans les cinq minutes, et attend dix minutes : Artificial Analysis mesure jusqu'à 334 s avant le premier mot (Claude Opus 5.5 au niveau le plus haut). Les prix sont ceux de la page des tarifs d'Anthropic, lue le 2026-11-25.
+La dernière version de chaque gamme d'Anthropic et elles seules, du meilleur indice de capacités d'Epoch AI au moins bon ; les versions plus anciennes sont commentées dans le gabarit, avec celle qui les remplace. Chaque demande est payée sur le même crédit : une fois dépensé, chacun répond par un refus, et la cascade n'a plus de membre. Chaque entrée demande la mise en cache automatique du début de la demande, qui coûte 1,25 fois le prix d'entrée à l'écriture et 0,1 fois ou moins à chaque lecture dans les cinq minutes, et attend dix minutes : Artificial Analysis mesure jusqu'à 334 s avant le premier mot (Claude Opus 5.5 au niveau le plus haut). Les prix sont ceux de la page des tarifs d'Anthropic, lue le 2026-11-25.
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -472,7 +472,7 @@ Tête : `claude-fable-5-2-anthropic`. La dernière version de chaque gamme d'Ant
 
 ### `Auto-Rerank`
 
-Tête : `rerank-3-voyage`. Les reclasseurs que la passerelle sait appeler et dont le fournisseur donne des jetons gratuits, pour `/v1/rerank`. Le routeur existe dès que la clé de Voyage AI, celle d'AxForge ou celle de Vercel AI Gateway est donnée. Le code de LiteLLM replie pour un appel `arerank`, ce qu'il ne fait ni pour la modération ni pour une session temps réel (lu le 2026-11-30). Les réponses ont la même forme, une liste d'index avec un score de pertinence, et c'est l'ordre qui sert : une demande est servie en entier par un seul modèle, donc l'ordre rendu est cohérent quel que soit le membre qui répond. Les scores de deux modèles ne sont pas sur la même échelle : qui compare des scores d'un appel à l'autre, ou applique un seuil absolu, appelle son modèle par son nom, chaque entrée restant appelable. Aucun classement de reclasseurs n'est lu, l'ordre est donc écrit à la main : les deux de Voyage dont la page des tarifs donne les 200 millions de jetons gratuits (le complet avant le léger), puis le modèle ouvert d'AxForge, dont le contexte de 4 096 jetons est le plus court mais qui ne peut pas être facturé, puis ceux de la formule gratuite de Vercel AI Gateway, qu'aucun placement ne range et qui restent en queue dans l'ordre où ils sont écrits. Les routeurs mêlent les deux groupes de données, comme les autres : Voyage et Vercel sont `Public-Data-Only`, AxForge `Private-Data`.
+Les reclasseurs que la passerelle sait appeler et dont le fournisseur donne des jetons gratuits, pour `/v1/rerank`. Le routeur existe dès que la clé de Voyage AI, celle d'AxForge ou celle de Vercel AI Gateway est donnée. Le code de LiteLLM replie pour un appel `arerank`, ce qu'il ne fait ni pour la modération ni pour une session temps réel (lu le 2026-11-30). Les réponses ont la même forme, une liste d'index avec un score de pertinence, et c'est l'ordre qui sert : une demande est servie en entier par un seul modèle, donc l'ordre rendu est cohérent quel que soit le membre qui répond. Les scores de deux modèles ne sont pas sur la même échelle : qui compare des scores d'un appel à l'autre, ou applique un seuil absolu, appelle son modèle par son nom, chaque entrée restant appelable. Aucun classement de reclasseurs n'est lu, l'ordre est donc écrit à la main : les deux de Voyage dont la page des tarifs donne les 200 millions de jetons gratuits (le complet avant le léger), puis le modèle ouvert d'AxForge, dont le contexte de 4 096 jetons est le plus court mais qui ne peut pas être facturé, puis ceux de la formule gratuite de Vercel AI Gateway, qu'aucun placement ne range et qui restent en queue dans l'ordre où ils sont écrits. Les routeurs mêlent les deux groupes de données, comme les autres : Voyage et Vercel sont `Public-Data-Only`, AxForge `Private-Data`.
 
 **Les reclasseurs de Vercel passent par le fournisseur `cohere/` de LiteLLM** : un palliatif, pas la correction. `litellm.rerank` refuse le préfixe `vercel_ai_gateway/`, et Vercel sert sur son hôte nu une API de reclassement compatible avec celle de Cohere (`POST /v2/rerank`, [sa documentation](https://vercel.com/docs/ai-gateway/sdks-and-apis/cohere-rerank), lue le 2026-12-09) ; c'est cette adresse que le fournisseur `cohere/` appelle. Le jour où LiteLLM sait reclasser sous le préfixe de Vercel, les entrées y reviennent. Le crédit de Vercel est un seul compteur : Rerank 2.5 et 2.5 Lite de Voyage, au même prix et à la même fenêtre que Rerank 3 et 3 Lite, restent commentés ; Rerank 3.5 et 4 de Cohere, facturés à la requête là où Rerank 5 l'est au jeton, coûtent moins du crédit qu'eux sur une longue requête et restent routés (le commentaire du gabarit donne les seuils).
 
@@ -491,7 +491,7 @@ Tête : `rerank-3-voyage`. Les reclasseurs que la passerelle sait appeler et don
 
 ### `Auto-Image`
 
-Tête : `mai-image-2-7-vercel` (sans clé de Vercel, `omniroute-aihorde-krea2-turbo-fp8`). Les modèles d'image que la passerelle sait appeler et qui sont gratuits, pour `/v1/images/generations` : 25 de la formule gratuite de Vercel AI Gateway, le Stable Diffusion XL d'OVHcloud et les 111 modèles d'AI Horde qui dessinent à partir d'un texte. Le routeur existe toujours : OVHcloud et AI Horde (par OmniRoute) n'ont pas besoin de clé, la clé de Vercel ajoute les 25 autres. Le code de LiteLLM replie pour un appel `aimage_generation` ; une demande est servie en entier par un seul modèle, donc un repli donne une autre image du même texte, ce que l'appelant demande.
+Les modèles d'image que la passerelle sait appeler et qui sont gratuits, pour `/v1/images/generations` : 25 de la formule gratuite de Vercel AI Gateway, le Stable Diffusion XL d'OVHcloud et les 111 modèles d'AI Horde qui dessinent à partir d'un texte. Le routeur existe toujours : OVHcloud et AI Horde (par OmniRoute) n'ont pas besoin de clé, la clé de Vercel ajoute les 25 autres. Le code de LiteLLM replie pour un appel `aimage_generation` ; une demande est servie en entier par un seul modèle, donc un repli donne une autre image du même texte, ce que l'appelant demande.
 
 **Le classement.** `ranked_by` (contrats) range ce routeur sur l'Elo de l'arène text-to-image d'Artificial Analysis (point d'accès gratuit `/api/v2/media/text-to-image/models/free`, lu chaque jour avec la clé de la veille), puis, en seconde source, sur la note de celle de LMArena (jeu de données `lmarena-ai/leaderboard-dataset`, configuration `text_to_image`, catégorie `overall`, CC BY 4.0, attribution à LMArena). Jamais de moyenne : un membre que la première mesure garde son Elo tel quel ; celui que seule la seconde mesure reçoit l'Elo que sa note donnerait par une ligne monotone ajustée sur les membres qui ont les deux, dit « estimé » ; celui qu'aucune ne mesure va en queue des gratuits, dans l'ordre du gabarit. La table `speech:` des contrats relie chaque membre à son enregistrement (`id`) et à son nom chez LMArena (`lmarena`) ; la veille relie chaque jour ceux qu'elle trouve. Les chiffres de `docs/catalog_scores.json` ont été écrits le 2026-12-02 d'après les classements publics des deux sites, la session n'ayant pas la clé : le prochain passage de la veille avec la clé les réécrit depuis l'API. Aucun contrat de plancher, et rien n'est jugé inéligible.
 
@@ -643,7 +643,7 @@ Tête : `mai-image-2-7-vercel` (sans clé de Vercel, `omniroute-aihorde-krea2-tu
 
 ### `Auto-Image-Edit`
 
-Tête : `flux-kontext-pro-edit-vercel`. Les modèles d'édition d'image que la passerelle sait appeler et qui sont gratuits, pour `POST /v1/images/edits` : on envoie une image source et une consigne en texte (« mets-lui une écharpe rouge »), sans masque, on reçoit l'image modifiée. Le routeur existe dès que la clé de Vercel AI Gateway est donnée, qui est son seul fournisseur. Le code de LiteLLM replie pour un appel `aimage_edit` (lu le 2026-12-02, version 1.112.0), et une réponse est une image entière d'un seul modèle : un repli est une autre retouche de la même image, ce qu'un appelant demande.
+Les modèles d'édition d'image que la passerelle sait appeler et qui sont gratuits, pour `POST /v1/images/edits` : on envoie une image source et une consigne en texte (« mets-lui une écharpe rouge »), sans masque, on reçoit l'image modifiée. Le routeur existe dès que la clé de Vercel AI Gateway est donnée, qui est son seul fournisseur. Le code de LiteLLM replie pour un appel `aimage_edit` (lu le 2026-12-02, version 1.112.0), et une réponse est une image entière d'un seul modèle : un repli est une autre retouche de la même image, ce qu'un appelant demande.
 
 **Les membres.** Une entrée n'a qu'un mode, donc chaque modèle a ici une entrée d'édition (`*-edit-vercel`, `model_info.mode: image_edit`, groupe `Image-Edit`) à côté de son entrée de génération d'`Auto-Image` : une clé peut recevoir l'édition sans la génération. Vercel nomme, dans la documentation de son API de compatibilité OpenAI (`vercel.com/docs/ai-gateway/modalities/image-generation/openai`, lue le 2026-12-03), les modèles qui acceptent une image : `openai/gpt-image-2` et `google/gemini-3.1-flash-image` (payants), `bfl/flux-pro-1.0-fill` (inpainting, il demande un masque) et les deux qui sont de la formule gratuite, `bfl/flux-kontext-pro` et `spacexai/grok-imagine-image`. Un appel réel à `bfl/flux-kontext-pro` a répondu `200` avec l'image retouchée le 2026-12-02 ; les deux autres membres n'ont pas été appelés. `bfl/flux-kontext-max` n'est pas dans cette liste, mais sa fiche dit qu'il édite comme `bfl/flux-kontext-pro`, même famille sur la même route : il est en queue, non essayé, et sort le jour où un appel lui refuse une image.
 
@@ -804,11 +804,11 @@ Des niveaux que la règle demanderait, mais qu'on ne peut pas fixer aujourd'hui.
 
 ## Les points ouverts
 
-1. **`kimi-k3-1-pro-nvidia` dans `Auto-Pro` et `Auto-Flash`.** Son indice (46,5) est le deuxième de `Auto-Pro`, mais il met 155 s en moyenne avant son premier mot, au-delà des 90 s de patience du routeur (médiane de 71 s). L'ordre des contrats, au niveau gardé, le mettrait en tête de `Auto-Flash` ; il n'a pas été appliqué. Il garde la deuxième place du gabarit dans `Auto-Pro` et dans `Auto-Flash`, et la décision est à prendre : le descendre, ou le garder.
+1. **Kimi K3.1 Pro de NVIDIA dans `Auto-Pro` et `Auto-Flash`.** Son indice (46,5) est le deuxième de `Auto-Pro`, mais il met 155 s en moyenne avant son premier mot, au-delà des 90 s de patience du routeur (médiane de 71 s). L'ordre des contrats, au niveau gardé, le mettrait en tête de `Auto-Flash` ; il n'a pas été appliqué. Il garde la deuxième place du gabarit dans `Auto-Pro` et dans `Auto-Flash`, et la décision est à prendre : le descendre, ou le garder.
 2. **Les niveaux fixés ne sont que des valeurs par défaut.** Tout client qui envoie son propre niveau l'emporte, et Claude Code en envoie toujours un : `Auto-Code-Agent` ne tient donc pas le niveau que garde son contrat.
 3. **Les niveaux fixés sans délai mesuré.** Pour ces entrées, aucun délai n'est mesuré au niveau fixé : elles gardent l'attente du routeur, et un niveau trop lent serait abandonné et passerait au suivant. La liste est générée, dans [le catalogue](CATALOG.md#niveaux-fixés-sans-délai-mesuré), à partir des niveaux fixés par le modèle de configuration et des chiffres de `docs/catalog_scores.json` : elle ne se tient pas à la main.
 4. **Les 20 requêtes par jour de Hydrogen et de 3.8 Flash.** Les têtes de `Auto-Pro` et de `Auto-Flash` s'épuisent vite : la cascade passe alors au membre suivant.
-5. **Dans `Auto-Flash-Lite`, les membres sans chiffres passent avant `gemini-3-8-flash-low`**, parce que la règle veut que les membres à quota partagé viennent après tous ceux qui ont un quota à eux, même ceux dont les chiffres ne s'appliquent pas. À revoir si on préfère que Gemini 3.8 Flash, à 5,1 s, passe devant des modèles de 34 s ou sans chiffre.
+5. **Dans `Auto-Flash-Lite`, les membres sans chiffres passent avant l'entrée de Gemini 3.8 Flash au niveau `low`**, parce que la règle veut que les membres à quota partagé viennent après tous ceux qui ont un quota à eux, même ceux dont les chiffres ne s'appliquent pas. À revoir si on préfère que Gemini 3.8 Flash, à 5,1 s, passe devant des modèles de 34 s ou sans chiffre.
 6. **`Auto-Paid` est classé sur des indices estimés.** Artificial Analysis publie un enregistrement par niveau de chaque modèle Claude, mais aucun indice n'a été lu au niveau où chaque entrée est appelée : l'ordre suit l'indice de capacités d'Epoch AI, et la veille de modèles le comparera aux chiffres d'Artificial Analysis.
 
 ## Tenir ce document à jour

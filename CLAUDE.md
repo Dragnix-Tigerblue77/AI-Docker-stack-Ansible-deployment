@@ -583,11 +583,22 @@ A row for an entry the template no longer has does not fail it: the deletion pul
 entries it deletes out of the file itself, and one left otherwise (an entry deleted by hand) makes the plain run
 print a notice and the summary list it as a stale row; an entry added or renamed gets its row in the same change.
 
-A comment about entries therefore **names them and counts nothing**: "both", "the pair", "all seven"
-and "two places only" are made false by a deletion that nobody is shown, where a comment that names a
-deleted model is listed in that pull request for a person to read. A claim about the list as it stands
-keeps the date it was checked and is true of that day for good; a claim that is a count is true of no
-day after the next deletion.
+**A comment of the model list describes only the entry right below it.** It names no other entry and counts
+nothing, and facts true of a group are a section heading, parted from the entries by a blank line, that names no
+entry and counts nothing either; each commented-out entry carries its own reason, never one shared with the next. The
+reason is the drift run's deletion pull request, which merges itself only when its body leaves nothing under "À
+relire": a deletion takes the comment above an entry with the entry, and a comment that also speaks of another one
+-- "both", "the pair", "all seven", a name that stays or goes -- is left behind for a person to read, and holds the
+merge back. Another entry is described by its model's display name ("GPT-OSS 120B on Groq's free tier"), never by
+its `model_name` or its id. Two cross-references are allowed, in these forms only, since they are how the entry
+explains itself: an older version names the version that replaces it, `replaced by "<model_name>"`, and a model its
+provider redirects names its target as the provider's page puts it, `routes API requests to <id>`, `routes its
+requests to <id>`, `route to <id>`, or `names <id> as its replacement`; the same name elsewhere in that comment is a
+mention again. `CROSS_REFERENCE_FORMS` of `check_LiteLLM_model_drift.py` holds those forms, and its plain offline
+run deletes every model of the template alone, with the run's own code, and fails wherever something would be left
+to read, in the template, `docs/ROUTING.md` or the router contracts (a row of a table and a key or plain value of
+the contracts being structure and not prose). A claim about the list as it stands keeps the date it was checked and
+is true of that day for good; a claim that is a count is true of no day after the next deletion.
 
 A comment about entries **states no place in a cascade** either: "first of", "ahead of", "right behind", "at the end of
 the free members" and "its slot" are made false by the next figure, since the order is computed from the contracts, the
