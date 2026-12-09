@@ -219,7 +219,9 @@ translator, a summariser, a code-apply model, an extractor, an SVG or image-desc
 model, a domain or language fine-tune, a retrieval or search-synthesis model, a tool-call-only model, a detector, a classifier (SPECIALISED_USAGES), or a safety
 classifier, which is "moderation". CLAUDE.md keeps those out of the general cascades, so none of them gets the slot a
 chat model gets: a safety classifier is written in its mode and in no cascade, and the others, which have no mode of
-their own, are report lines with what they are, for a person to add called by name. The card is the description
+their own, are written as chat entries called by name, with no slot, in the pull request of the models to verify,
+since a person confirms what the card or the id suggests, and reach the ready one by a reaction to their comment like
+any model to verify. The card is the description
 (SPECIALISED_DESCRIPTIONS) and, on Vercel AI Gateway, the tags (SPECIALISED_TAGS); the id markers of the same kinds,
 last in USAGE_MARKERS, are the fallback where a catalogue has no card:
 
@@ -786,6 +788,11 @@ row. A commented-out entry has no slot.
     could replay;
   * audio: a model that takes or gives audio beside text through LiteLLM's chat route, written as a chat entry with
     the same remark;
+  * a specialised model (SPECIALISED_USAGES): a chat entry with no slot, called by name, in the pull request of the
+    models to verify, after an active entry of its provider, whatever the run knows of it, since its kind is a reading
+    of its card or its id that a person confirms. The pull request declares it where a model called by name is declared
+    (below). A thumbs up on its comment writes it in the ready pull request, under the note of the person who kept it,
+    with its two declarations saying so, and still with no slot; a thumbs down sets it aside like any other;
   * agent, music: no mode of LiteLLM's fits them and the chat route does not reach them, so they stay report lines
     that say what they are;
   * a model of which the kind is not known has no mode to write, and stays a report line.
@@ -796,8 +803,10 @@ template (main gives "companions" the texts of "docs/ROUTING.md" and "check_comp
 also writes what the checks that hold the template require of an entry it adds: a row at the end of the table of its
 router in "docs/ROUTING.md" for each slot in "Auto-Flash-Lite", "Auto-Fiction" or "Auto-Paid", whose level says it is
 not set and whose other cells say "à compléter" for a person, and, for such a member whose catalogue states no window,
-a row of LITELLM_WINDOW_UNPUBLISHED in "check_compose_template.py" saying so. Both are built from the slots alone,
-the same way by the job that writes, carry no date and are read back by "check_routing_document.py"
+a row of LITELLM_WINDOW_UNPUBLISHED in "check_compose_template.py" saying so; for a specialised entry, a row at the end
+of the section of the entries called by name in "docs/ROUTING.md" and one of LITELLM_CALLED_BY_NAME, each saying what it
+is, and, once a person kept it, on which day. They are built from the slots and the specialised items alone, the same
+way by the job that writes, carry no day of the run and are read back by "check_routing_document.py"
 (routing_problem). A text model of Groq or Cloudflare is left a report line there: that check requires a length of
 its answer, which is a choice and which no catalogue gives (SHORT_DEFAULT_ANSWER_PROVIDERS).
 
@@ -1423,10 +1432,10 @@ UNWRITTEN_USAGES = {
 KEPT_APART_PROVIDERS = {"aionlabs"}
 # The specialised models, which CLAUDE.md keeps out of the general cascades ("A specialised model stays out of the
 # general cascades, and in the list"), each with what it is, in French. They answer on the chat route, so they have no
-# mode of their own, and no pull request of additions writes them: the slot it would give a chat model is in a general
-# cascade, and the declaration a model called by name needs ("LITELLM_CALLED_BY_NAME" and the section of
-# "docs/ROUTING.md") is a person's. Each is a report line with what it is. A safety or guard classifier is
-# "moderation" instead, whose entry is written in a mode of its own and in no cascade.
+# mode of their own. The pull request of the models to verify writes each as a chat entry with no slot, called by name,
+# with the two declarations that needs ("LITELLM_CALLED_BY_NAME" and the section of "docs/ROUTING.md"), since the kind
+# is told by a heuristic a person confirms; the ready one never carries it. A safety or guard classifier is "moderation"
+# instead, whose entry is written in a mode of its own and in no cascade.
 SPECIALISED_USAGES = {
     "voice-agent": "un modèle d'agent vocal",
     "translation": "un modèle de traduction",
@@ -1440,6 +1449,21 @@ SPECIALISED_USAGES = {
     "detector": "un détecteur (contenu généré, deepfake, ou autre)",
     "classifier": "un classifieur",
     "specialised": "un modèle que sa fiche dit spécialisé",
+}
+# The same, in English, for the comment above the entry and its row of LITELLM_CALLED_BY_NAME.
+SPECIALISED_KINDS = {
+    "voice-agent": "a voice-agent model",
+    "translation": "a translation model",
+    "code-apply": "a model that applies code changes",
+    "extractor": "an extractor of structured data",
+    "svg-or-caption": "an SVG or image-description generator",
+    "summary": "a summarisation model",
+    "domain": "a model tuned for a domain or a language",
+    "search": "a search or source-synthesis model",
+    "tool-calls": "a model that returns tool calls only, never text",
+    "detector": "a detector of generated content, deepfakes or other",
+    "classifier": "a classifier",
+    "specialised": "a model its card says is specialised",
 }
 # What a chat model's own card says that makes it a specialised one, read in its description (and, on Vercel AI Gateway,
 # its tags), case and spacing ignored. The first that matches decides, so the generic phrase comes last. Each is
@@ -8388,8 +8412,9 @@ def by_hand_text(usage, provider=None):
     if usage in UNWRITTEN_USAGES:
         return "its entry is written by hand, if at all: no model_info.mode of LiteLLM fits it"
     if usage in SPECIALISED_USAGES:
-        return ("its entry is written by hand and called by name: a specialised model stays out of the general "
-                "cascades")
+        return ("its entry is proposed in the pull request of the models to verify, after an active entry of its provider, "
+                "called by name and with no slot, until a reaction to its comment settles it: a specialised model stays out "
+                "of the general cascades")
     return "its entry is written by hand, the kind of model being unknown"
 
 
@@ -8403,8 +8428,11 @@ def by_hand_reason(usage, provider=None):
         return "c'est %s : l'entrée s'écrit à la main, s'il y a lieu" % UNWRITTEN_USAGES[usage]
     if usage in SPECIALISED_USAGES:
         return ("c'est %s, d'après sa fiche ou son identifiant : un modèle spécialisé reste hors des cascades générales "
-                "et dans la liste, donc une personne écrit son entrée, appelée par son nom (`LITELLM_CALLED_BY_NAME` de "
-                "`check_compose_template.py` et la section des entrées appelées par leur nom de `docs/ROUTING.md`), "
+                "et dans la liste, et le workflow écrit son entrée, appelée par son nom, dans la pull request des modèles à "
+                "vérifier, où une réaction la garde ou l'écarte, après une entrée active de son fournisseur et pour un "
+                "modèle qui n'est ni payant ni impossible à appeler ; ici, une personne écrit son entrée, appelée par son "
+                "nom (`LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et la section des entrées appelées par leur "
+                "nom de `docs/ROUTING.md`), "
                 "ou la place dans le routeur de son type s'il en a un qui l'appelle par sa route" % SPECIALISED_USAGES[usage])
     return ("le workflow ne sait pas de quel type de modèle il s'agit (`%s`), donc quel `model_info.mode` écrire : "
             "l'entrée s'écrit à la main" % usage)
@@ -9699,9 +9727,21 @@ def priced_reason(provider, finding, date):
     return "%s prices it on its pricing page (%s, %s)" % (PROVIDER_LABELS[provider], PRICE_PAGES[provider], date)
 
 
-def addition_note(kind, date, provider, commented, paid=None, uncallable=None, verified=None, identifier=None):
+def addition_note(kind, date, provider, commented, paid=None, uncallable=None, verified=None, identifier=None,
+                  specialised=None):
     """The comment written above a proposed entry. A commented-out one says "not routed", which is
-    what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does."""
+    what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does; a
+    specialised one adds what it is and that it is called by name."""
+    note = free_note(kind, date, provider, commented, paid, uncallable, verified, identifier)
+    # A kept one carries the note of a person's decision alone, which the gate reads as it is.
+    if specialised and not verified:
+        return "%s; %s by its card or its id, called by name and in no general cascade." % (
+            note[:-1], SPECIALISED_KINDS[specialised])
+    return note
+
+
+def free_note(kind, date, provider, commented, paid=None, uncallable=None, verified=None, identifier=None):
+    """The comment above a proposed entry as addition_note() writes it for any model: where it comes from and its free tier."""
     label = PROVIDER_LABELS[provider]
     if verified:
         return "Verified by %s on %s: %s/%s." % (verified["by"], verified["on"], provider, identifier)
@@ -9738,7 +9778,7 @@ def addition_block(kind, date, item, anchor):
     lead = "  # " if anchor["commented"] or "uncallable" in item or "paid" in item else "  "
     usage = item.get("usage", CHAT)
     block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"], item.get("paid"),
-                                       item.get("uncallable"), item.get("verified"), item["id"]),
+                                       item.get("uncallable"), item.get("verified"), item["id"], item.get("specialised")),
              "%s- model_name: %s" % (lead, item["name"]), "%s  model_info:" % lead]
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
@@ -9904,7 +9944,10 @@ SHEET_COUNT_LIMIT = 999_999_999_999
 
 # The keys an item of an addition may carry beside its provider, its id and its name.
 ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unmeasured", "uncallable", "reactivate",
-             "verified", "dropped"}
+             "verified", "dropped", "specialised"}
+# What a specialised item may carry beside its kind: it is a chat entry with no slot, and nothing else but, in the ready pull
+# request, the decision of the person who kept it.
+SPECIALISED_ITEM_KEYS = {"id", "name", "provider", "specialised", "sheet", "limits", "verified"}
 # Who may decide a model of the pull request to verify by reacting to its comment: the maintainer, and nobody else. The
 # gate job of the workflow reads who reacted; the job that writes holds the same list.
 DECIDERS = ("tigerblue77",)
@@ -10009,6 +10052,10 @@ def build_additions(text, date, kind, items):
             return None, "only an item of the ready pull request is marked as measured by no ranking, and by true"
         if "sheet" in item and not addition_sheet_fits(item["sheet"]):
             return None, "an item's sheet is not a context window, a longest answer or an image flag its catalogue states"
+        if "specialised" in item and (not isinstance(item["specialised"], str) or item["specialised"] not in SPECIALISED_KINDS
+                                      or (kind == "ready") != ("verified" in item) or not set(item) <= SPECIALISED_ITEM_KEYS):
+            return None, ("a specialised model goes in the pull request to verify, or in the ready one once a person kept "
+                          "it, as one of the kinds it knows, with no more than its sheet and its limits")
         provider, identifier, name = item["provider"], item["id"], item["name"]
         usage = item.get("usage", CHAT)
         if not isinstance(provider, str) or provider not in PROVIDER_LABELS:
@@ -10075,7 +10122,11 @@ def build_additions(text, date, kind, items):
             continue
         if kind == "ready" and anchor["commented"] and "paid" not in item and "uncallable" not in item:
             return None, "a ready addition follows an active entry"
+        if "specialised" in item and anchor["commented"]:
+            return None, "a specialised model follows an active entry, since it is declared called by name"
         after.setdefault(anchor["last"], []).extend(addition_block(kind, date, item, anchor))
+        if "specialised" in item:
+            continue
         refusal = slot_refusal(provider, usage)
         if refusal and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             return None, refusal
@@ -10107,9 +10158,11 @@ def build_additions(text, date, kind, items):
 
 # What an addition writes beside the template, because a check holds the template to each: the table of each router
 # that "docs/ROUTING.md" keeps (check_routing_document.py), and LITELLM_WINDOW_UNPUBLISHED of
-# "check_compose_template.py", for a member of a text cascade whose catalogue states no window. Both are built from
-# the slots alone, the same way by the builder of the workflow, and carry no date, so that a branch kept for its
-# template's days is kept whole.
+# "check_compose_template.py", for a member of a text cascade whose catalogue states no window; and, for a specialised
+# model, which no router reaches, its row of the section of the entries called by name and of LITELLM_CALLED_BY_NAME.
+# They are built from the slots and the specialised items alone, the same way by the builder of the workflow, and carry
+# no day of the run, so that a branch kept for its template's days is kept whole: the one day a row may carry is that of
+# the decision of the person who kept a specialised model, which the next run writes alike.
 ROUTING = ROOT / "docs" / "ROUTING.md"
 COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 # The routers a slot goes to whose table docs/ROUTING.md keeps: the text ones.
@@ -10132,6 +10185,18 @@ ROUTING_UNMEASURED_REASON = ("non mesuré : ni Artificial Analysis ni Epoch AI n
                              "queue des membres gratuits de sa cascade")
 WINDOW_TABLE_OPEN = "LITELLM_WINDOW_UNPUBLISHED = {"
 WINDOW_TABLE_CLOSE = "}"
+# The section of docs/ROUTING.md and the table of check_compose_template.py that declare a specialised model called by
+# name, and what its row says, in French and in English, after what it is.
+NAMED_SECTION_HEADING = "### Entrées appelées par leur nom"
+NAMED_TABLE_OPEN = "LITELLM_CALLED_BY_NAME = {"
+ROUTING_SPECIALISED_REASON = ("d'après sa fiche ou son identifiant, proposé par la veille : un modèle spécialisé, appelé "
+                              "par son nom et hors des cascades générales ; à confirmer par une personne")
+NAMED_REASON = "by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold"
+# The same, once a person kept it by reacting to its comment: it no longer waits for anybody, and says on which day.
+ROUTING_SPECIALISED_VERIFIED_REASON = ("d'après sa fiche ou son identifiant, confirmé par une personne le %s : un modèle "
+                                       "spécialisé, appelé par son nom et hors des cascades générales")
+NAMED_VERIFIED_REASON = ("by its card or its id, confirmed by a person on %s: a specialised model, which the general cascades "
+                         "do not hold")
 
 
 def addition_slots(text, items):
@@ -10146,8 +10211,8 @@ def addition_slots(text, items):
         anchor = addition_anchor([entry for entry in entries if entry["name"] != item["name"] or "reactivate" not in item],
                                  item["provider"], usage)
         router = slot_router(item["provider"], usage)
-        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item or router is None
-                or cascade_tail(lines, router) in (None, "")):
+        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item or "specialised" in item
+                or router is None or cascade_tail(lines, router) in (None, "")):
             continue
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
         slotted.append((item["provider"], router, item["name"], windowless, item.get("unmeasured", False),
@@ -10160,39 +10225,78 @@ def split_table_row(line):
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def routing_rows(routing_text, slotted, kind="to_verify"):
-    """(docs/ROUTING.md with a row at the end of its router's table for each slot of a text router, None), or (None,
-    why not). The row says what the run knows, the entry and its provider, and marks the rest to be completed: its
-    level is not set, as the entry sets none."""
+def addition_named(items):
+    """[(provider, name, specialised, the day a person kept it or None)] of the specialised items, in their order: the
+    entries build_additions writes active, after an active entry, and in no cascade, which a check refuses unless they are
+    declared called by name."""
+    return [(item["provider"], item["name"], item["specialised"], (item.get("verified") or {}).get("on"))
+            for item in items if "specialised" in item]
+
+
+def table_rows(lines, heading, rows):
+    """((the index of the last line of the table under "heading", [its new rows as lines]), None), or (None, why not):
+    each of "rows" is {column: cell}, a column it does not name says ROUTING_NOT_KNOWN, and "Rang" goes on from the
+    table's last rank, or is "—" after a last rank that is no number."""
+    start = next((index for index, line in enumerate(lines) if line.rstrip() == heading), None)
+    if start is None:
+        return None, "docs/ROUTING.md has no section headed %s" % heading
+    header = next((index for index in range(start + 1, len(lines))
+                   if lines[index].startswith("|") or lines[index].startswith("#")), None)
+    if header is None or not lines[header].startswith("|"):
+        return None, "the section %s of docs/ROUTING.md has no table" % heading
+    end = header
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+    columns = split_table_row(lines[header])
+    if "Rang" not in columns or "Entrée" not in columns or "Niveau" not in columns:
+        return None, "the table of %s in docs/ROUTING.md has no column Rang, Entrée or Niveau" % heading
+    rank = 1
+    if end - header > 2:
+        last = split_table_row(lines[end - 1])[0]
+        rank = int(last) + 1 if re.fullmatch(r"[0-9]{1,4}", last) else None
+    written = []
+    for cells in rows:
+        cells = dict(cells, Rang="—" if rank is None else str(rank))
+        written.append("| %s |" % " | ".join(cells.get(column, ROUTING_NOT_KNOWN) for column in columns))
+        rank = None if rank is None else rank + 1
+    return (end - 1, written), None
+
+
+def named_row(provider, name, specialised, kept):
+    """The cells of the row of a specialised entry in the section of the entries called by name: one to verify leaves its
+    billing and its level to a person; one a person kept on the day "kept" says so, as the row of a kept member of a
+    router does."""
+    if kept is None:
+        return {"Entrée": "`%s`" % name, "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Niveau": ROUTING_LEVEL,
+                "Indice": "—", "Délai": "—", "Raison": "%s, %s" % (SPECIALISED_USAGES[specialised], ROUTING_SPECIALISED_REASON)}
+    return {"Entrée": "`%s`" % name, "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Facturation": ROUTING_VERIFIED_BILLING,
+            "Niveau": READY_ROW_CELLS["Niveau"], "Indice": "—", "Délai": "—",
+            "Raison": "%s, %s" % (SPECIALISED_USAGES[specialised], ROUTING_SPECIALISED_VERIFIED_REASON % kept)}
+
+
+def named_line(name, specialised, kept):
+    """The row of LITELLM_CALLED_BY_NAME of a specialised entry, to verify or kept by a person on the day "kept"."""
+    return '    "%s": "%s, %s",' % (name, SPECIALISED_KINDS[specialised],
+                                    NAMED_REASON if kept is None else NAMED_VERIFIED_REASON % kept)
+
+
+def routing_rows(routing_text, slotted, kind="to_verify", named=()):
+    """(docs/ROUTING.md with a row at the end of its router's table for each slot of a text router, and one at the end of
+    the section of the entries called by name for each specialised entry, None), or (None, why not). The row says what
+    the run knows, the entry and its provider, and marks the rest to be completed: its level is not set, as the entry
+    sets none."""
     lines = routing_text.split("\n")
     rows_after = {}
+    tables = []
     for router in ROUTING_TABLE_ROUTERS:
         members = [(provider, name, unmeasured, verified) for provider, slot_router_id, name, _, unmeasured, verified in slotted
                    if slot_router_id == router]
         if not members:
             continue
-        heading = "### `%s`" % ROUTER_PUBLIC_NAMES[router]
-        start = next((index for index, line in enumerate(lines) if line.rstrip() == heading), None)
-        if start is None:
-            return None, "docs/ROUTING.md has no section headed %s" % heading
-        header = next((index for index in range(start + 1, len(lines))
-                       if lines[index].startswith("|") or lines[index].startswith("#")), None)
-        if header is None or not lines[header].startswith("|"):
-            return None, "the section %s of docs/ROUTING.md has no table" % heading
-        end = header
-        while end < len(lines) and lines[end].startswith("|"):
-            end += 1
-        columns = split_table_row(lines[header])
-        if "Rang" not in columns or "Entrée" not in columns or "Niveau" not in columns:
-            return None, "the table of %s in docs/ROUTING.md has no column Rang, Entrée or Niveau" % heading
-        rank = 1
-        if end - header > 2:
-            last = split_table_row(lines[end - 1])[0]
-            rank = int(last) + 1 if re.fullmatch(r"[0-9]{1,4}", last) else None
-        written = []
+        rows = []
         for provider, name, unmeasured, verified in members:
-            cells = {"Rang": "—" if rank is None else str(rank), "Entrée": "`%s`" % name,
-                     "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Niveau": ROUTING_LEVEL, "Raison": ROUTING_REASON}
+            cells = {"Entrée": "`%s`" % name, "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Niveau": ROUTING_LEVEL,
+                     "Raison": ROUTING_REASON}
             if kind == "ready":
                 cells.update(READY_ROW_CELLS)
                 if verified:
@@ -10200,9 +10304,16 @@ def routing_rows(routing_text, slotted, kind="to_verify"):
                 if unmeasured:
                     cells.update({"Indice": ROUTING_UNMEASURED, "Délai": ROUTING_UNMEASURED,
                                   "Raison": ROUTING_UNMEASURED_REASON})
-            written.append("| %s |" % " | ".join(cells.get(column, ROUTING_NOT_KNOWN) for column in columns))
-            rank = None if rank is None else rank + 1
-        rows_after[end - 1] = written
+            rows.append(cells)
+        tables.append(("### `%s`" % ROUTER_PUBLIC_NAMES[router], rows))
+    if named:
+        tables.append((NAMED_SECTION_HEADING, [named_row(provider, name, specialised, kept)
+                                               for provider, name, specialised, kept in named]))
+    for heading, rows in tables:
+        placed, problem = table_rows(lines, heading, rows)
+        if problem:
+            return None, problem
+        rows_after[placed[0]] = placed[1]
     out = []
     for index, line in enumerate(lines):
         out.append(line)
@@ -10210,46 +10321,58 @@ def routing_rows(routing_text, slotted, kind="to_verify"):
     return "\n".join(out), None
 
 
-def window_rows(compose_text, slotted):
-    """(check_compose_template.py with a row of LITELLM_WINDOW_UNPUBLISHED for each windowless slot, None), or (None,
-    why not)."""
-    names = [(provider, name) for provider, _, name, windowless, _, _ in slotted if windowless]
-    if not names:
+def table_lines(compose_text, opening, rows):
+    """(check_compose_template.py with "rows" written at the end of the table that "opening" opens, None), or (None, why
+    not): the table is closed by the first line that is a bare "}" after it."""
+    if not rows:
         return compose_text, None
     lines = compose_text.split("\n")
-    start = next((index for index, line in enumerate(lines) if line == WINDOW_TABLE_OPEN), None)
+    start = next((index for index, line in enumerate(lines) if line == opening), None)
     close = None if start is None else next(
         (index for index in range(start + 1, len(lines)) if lines[index] == WINDOW_TABLE_CLOSE), None)
     if close is None:
-        return None, "check_compose_template.py has no table %s closed by a line %s" % (WINDOW_TABLE_OPEN,
-                                                                                         WINDOW_TABLE_CLOSE)
-    rows = ['    "%s": "the catalogue of %s, read by the drift run that proposed it, states no window: to be read on '
-            "the provider's page\"," % (name, PROVIDER_LABELS[provider]) for provider, name in names]
+        return None, "check_compose_template.py has no table %s closed by a line %s" % (opening, WINDOW_TABLE_CLOSE)
     return "\n".join(lines[:close] + rows + lines[close:]), None
+
+
+def window_rows(compose_text, slotted, named=()):
+    """(check_compose_template.py with a row of LITELLM_WINDOW_UNPUBLISHED for each windowless slot and one of
+    LITELLM_CALLED_BY_NAME for each specialised entry, None), or (None, why not)."""
+    rows = ['    "%s": "the catalogue of %s, read by the drift run that proposed it, states no window: to be read on '
+            "the provider's page\"," % (name, PROVIDER_LABELS[provider])
+            for provider, _, name, windowless, _, _ in slotted if windowless]
+    compose_text, problem = table_lines(compose_text, WINDOW_TABLE_OPEN, rows)
+    if problem:
+        return None, problem
+    return table_lines(compose_text, NAMED_TABLE_OPEN, [named_line(name, specialised, kept)
+                                                       for _, name, specialised, kept in named])
 
 
 def addition_companions(routing_text, compose_text, text, items, kind="to_verify"):
     """({"routing", "compose"}, None) of what the pull request of these items carries beside its template, built on
     those two files as main has them, or (None, why not)."""
     slotted = addition_slots(text, items)
-    routing, problem = routing_rows(routing_text, slotted, kind)
+    named = addition_named(items)
+    routing, problem = routing_rows(routing_text, slotted, kind, named)
     if problem:
         return None, problem
-    compose, problem = window_rows(compose_text, slotted)
+    compose, problem = window_rows(compose_text, slotted, named)
     if problem:
         return None, problem
     return {"routing": routing, "compose": compose}, None
 
 
-def routing_problem(text, new_text, routing_text, new_routing):
+def routing_problem(text, new_text, routing_text, new_routing, named=()):
     """Why docs/ROUTING.md with the rows of the additions says something the file with their slots does not, where
-    it said what the file said before, or None: the rows are read back by the check that holds the document."""
+    it said what the file said before, or None: the rows are read back by the check that holds the document, which
+    holds the section of the entries called by name to LITELLM_CALLED_BY_NAME with the names of "named" declared."""
     sys.modules.setdefault("check_LiteLLM_model_drift", sys.modules[__name__])
     if str(Path(__file__).resolve().parent) not in sys.path:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
     import check_routing_document
-    _, before, _ = check_routing_document.check(text, routing_text)
-    _, after, _ = check_routing_document.check(new_text, new_routing)
+    declared = set(check_routing_document.check_compose_template.LITELLM_CALLED_BY_NAME)
+    _, before, _ = check_routing_document.check(text, routing_text, declared)
+    _, after, _ = check_routing_document.check(new_text, new_routing, declared | {name for _, name, _, _ in named})
     fresh = [problem for problem in after if problem not in before]
     return fresh[0] if fresh else None
 
@@ -10320,7 +10443,7 @@ def addition_set(text, date, kind, items, companions):
     written = None
     if not problem and companions:
         written, problem = addition_companions(companions[0], companions[1], text, entries_of, kind)
-        problem = problem or routing_problem(text, built, companions[0], written["routing"])
+        problem = problem or routing_problem(text, built, companions[0], written["routing"], addition_named(entries_of))
     return built, written, problem
 
 
@@ -10350,7 +10473,7 @@ def addition_problem(text, new_text, items):
     expected = {key: list(members) for key, members in fallback_lists(before["document"]).items()}
     slotted = []
     for item in items:
-        router = slot_router(item["provider"], item.get("usage", CHAT))
+        router = None if "specialised" in item else slot_router(item["provider"], item.get("usage", CHAT))
         if router and item["name"] in active_names and cascade_tail(lines_before, router) is not None:
             key = next((key for key in expected if key[1] == router and key[0].endswith(".fallbacks")), None)
             if key is None:
@@ -10443,12 +10566,16 @@ def missing_facts(result, provider, finding, entries=(), lookup=None):
     usage through the provider, or LiteLLM's own dispatch has a handler for it under the provider's prefix. A kind with no router is no obstacle, since a free model that can be called is taken
     and called by name. A chat model needs no figure: one of Artificial Analysis or of Epoch AI places it, and without
     either it goes to the tail of the free members of its router, not measured. All it needs is that one of the two
-    sources was read, so that "not measured" is what the sources say and not a failed read."""
+    sources was read, so that "not measured" is what the sources say and not a failed read. A specialised model needs its
+    free tier alone, and goes to the pull request to verify whatever it lacks, its kind being the run's guess."""
     missing = []
     if not finding.get("free"):
         missing.append(("free", "sa gratuité ne se lit pas dans l'API de %s" % PROVIDER_LABELS[provider]
                         if provider not in FREE_LISTED else
                         "sa gratuité se lit sur la page de %s, qui ne le liste pas gratuit" % PROVIDER_LABELS[provider]))
+    # A specialised model is called by name, so no figure places it, and it answers on the chat route.
+    if finding["usage"] in SPECIALISED_USAGES:
+        return missing
     if entry_usage(finding["usage"]) != CHAT:
         if not route_known(entries, provider, finding["usage"]) and litellm_verdict(
                 provider, finding["usage"], entries, lookup) != "supported":
@@ -10601,18 +10728,21 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
             name = None
             absent = route_absence(result, report["name"], finding["usage"], entries, result["date"])
             refusal = absent is not None or litellm_verdict(report["name"], finding["usage"], entries, lookup) == "unsupported"
+            specialised = finding["usage"] in SPECIALISED_USAGES
             if finding.get("run_only"):
                 finding["unproposed"] = (
                     "LiteLLM n'atteint aucun modèle de %s de cette tâche, que seule sa route `/ai/run` sert, donc l'entrée "
                     "répondrait une erreur à chaque appel et n'est pas écrite (`CLOUDFLARE_RUN_ONLY` de "
                     "`check_LiteLLM_model_drift.py`) : %s" % (PROVIDER_LABELS[report["name"]], CLOUDFLARE_RUN_ONLY))
-            elif not servable(report["name"], finding["usage"]):
+            elif not servable(report["name"], finding["usage"]) and not specialised:
                 finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
             elif not ADDITION_ID.fullmatch(finding["id"]):
                 finding["unproposed"] = "son identifiant n'a pas une forme que le workflow écrit dans le fichier"
             elif anchor is None:
                 finding["unproposed"] = "le fichier n'a aucune entrée de ce fournisseur sur laquelle modeler la sienne"
-            elif (companions and not anchor["commented"] and entry_usage(finding["usage"]) == CHAT
+            elif specialised and (anchor["commented"] or refusal or priced_reason(report["name"], finding, result["date"])):
+                finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
+            elif (companions and not anchor["commented"] and (entry_usage(finding["usage"]) == CHAT or specialised)
                   and report["name"] in SHORT_DEFAULT_ANSWER_PROVIDERS and not finding.get("priced")
                   and not (finding.get("limits") or {}).get("max_completion_tokens")):
                 finding["unproposed"] = ("`check_compose_template.py` exige d'une entrée de texte de %s la longueur de "
@@ -10651,7 +10781,9 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 finding["unmeasured"] = bool(not finding["missing"] and not finding["paid"] and not finding["uncallable"]
                                              and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]))
                 full = "%s/%s" % (report["name"], finding["id"])
-                decision = decisions.get(full) if finding["missing"] and not finding["paid"] and not finding["uncallable"] else None
+                # A specialised model is to verify whatever the run knows of it, so a reaction to its comment decides it too.
+                decision = decisions.get(full) if ((finding["missing"] or specialised) and not finding["paid"]
+                                                   and not finding["uncallable"]) else None
                 if decision is not None:
                     trial = decided_item(report, finding, name, decision, result)
                     built, problem = build_additions(text, result["date"], "ready", [trial])
@@ -10659,7 +10791,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                     problem = problem or (addition_problem(text, built, kept_trial) if kept_trial else None)
                     if not problem and companions and kept_trial:
                         written, problem = addition_companions(companions[0], companions[1], text, kept_trial, "ready")
-                        problem = problem or routing_problem(text, built, companions[0], written["routing"])
+                        problem = problem or routing_problem(text, built, companions[0], written["routing"],
+                                                             addition_named(kept_trial))
                     if problem:
                         result["decision_notes"].append((full, "refused: " + code_span(problem)))
                     else:
@@ -10669,7 +10802,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                         result["decided"].append((full, decision))
                         decided.append((report, finding, name))
                         continue
-                candidates["to_verify" if finding["missing"] else "ready"].append((report, finding, name))
+                # A person confirms the kind, which the card or the id only suggests.
+                candidates["to_verify" if finding["missing"] or specialised else "ready"].append((report, finding, name))
     candidates["ready"] += reactivations(text, entries, result, lookup)
     # The models an entry routes come before those written commented out, paid or uncallable, so that a batch of the second
     # never pushes one of the first past the cap: those wait a run, and would route nothing meanwhile. The sort is stable.
@@ -10691,7 +10825,11 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                     continue
                 item = {"provider": report["name"], "id": finding["id"], "name": name}
                 sheet = sheets.get("%s/%s" % (report["name"], finding["id"]))
-                if entry_usage(finding["usage"]) != CHAT:
+                if finding["usage"] in SPECIALISED_USAGES:
+                    item["specialised"] = finding["usage"]
+                    if sheet and addition_sheet_fits(sheet):
+                        item["sheet"] = dict(sheet)
+                elif entry_usage(finding["usage"]) != CHAT:
                     item["usage"] = finding["usage"]
                 elif sheet and addition_sheet_fits(sheet):
                     item["sheet"] = dict(sheet)
@@ -10761,13 +10899,17 @@ def decided_item(report, finding, name, decision, result):
         return dict(base, dropped={"by": decision["by"], "on": decision["on"]})
     item = dict(base)
     sheet = (result.get("new_sheets") or {}).get("%s/%s" % (report["name"], finding["id"]))
-    if entry_usage(finding["usage"]) != CHAT:
+    specialised = finding["usage"] in SPECIALISED_USAGES
+    if specialised:
+        item["specialised"] = finding["usage"]
+    elif entry_usage(finding["usage"]) != CHAT:
         item["usage"] = finding["usage"]
-    elif sheet and addition_sheet_fits(sheet):
+    if sheet and addition_sheet_fits(sheet) and "usage" not in item:
         item["sheet"] = dict(sheet)
     if finding.get("limits") and addition_limits_fit(finding["limits"]):
         item["limits"] = dict(finding["limits"])
-    if entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]):
+    # A specialised model is called by name, so no figure places it.
+    if not specialised and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]):
         item["unmeasured"] = True
     return dict(item, verified={"by": decision["by"], "on": decision["on"]})
 
@@ -10939,6 +11081,11 @@ def usage_lines(usage):
     if usage == "realtime":
         return ["**Aucun routeur** : un modèle de l'API Live tient une session ouverte, qu'aucune cascade ne rejoue "
                 "sur un autre membre ; il s'appelle par son nom, comme les entrées Live du fichier."]
+    if usage in SPECIALISED_USAGES:
+        return ["**Aucun routeur** : un modèle spécialisé reste hors des cascades générales et s'appelle par son nom ; "
+                "le commit le déclare dans `LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et dans la section des "
+                "entrées appelées par leur nom de `docs/ROUTING.md`. S'il a un routeur de son type qui l'appelle par sa "
+                "route, c'est là qu'il va, ses deux déclarations retirées."]
     if usage not in USAGE_ROUTERS:
         return ["**Aucun routeur** : la passerelle n'a ni routeur ni client pour ce type de modèle, et l'entrée "
                 "s'appelle par son nom, hors de toute cascade : un modèle gratuit qui s'appelle est pris, que "
@@ -10960,6 +11107,8 @@ def slot_sentence(provider, usage, name, commented):
         return ("Aucune cascade : un modèle d'embeddings s'appelle par son nom, et la passerelle n'a pas de routeur "
                 "pour ce type de modèle." if usage == "embeddings" else
                 "Aucune cascade : une session de l'API Live s'appelle par son nom." if usage == "realtime" else
+                "Aucune cascade : un modèle spécialisé s'appelle par son nom, déclaré comme tel à côté du modèle de "
+                "configuration." if usage in SPECIALISED_USAGES else
                 "Aucune cascade : la passerelle n'a pas de routeur pour ce type de modèle, l'entrée s'appelle par "
                 "son nom.")
     condition = slot_condition(provider, router)
@@ -11156,7 +11305,8 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 "des entrées entières, autant qu'elle en apporte, calquées sur une entrée du même fournisseur que le fichier a déjà (sa "
                 "clé, son adresse, ses en-têtes et son groupe de données sont les siens), leurs places en queue d'une "
                 "cascade, et à côté, dans `docs/ROUTING.md` et `check_compose_template.py`, les lignes que ces places "
-                "demandent, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
+                "demandent et, pour un modèle spécialisé qu'une personne a gardé, les deux qui le déclarent appelé par son "
+                "nom, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
                 "contient tout `main` et que les contrôles qu'il attend sont verts. Sinon elle attend tigerblue77. Une "
                 "entrée payante n'est qu'un commentaire et ne route rien ; une entrée active met un modèle que personne "
                 "n'a lu en queue de cascade : c'est le risque de la fusion automatique, que ces conditions bornent aux "
@@ -11177,6 +11327,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 "l'exécution suivante, il lit les réactions et écrit le choix lui-même, dans la pull request des modèles "
                 "prêts ; le modèle quitte celle-ci. Seule compte la réaction de %s, sur un commentaire que le workflow a "
                 "écrit ; 👍 et 👎 ensemble, ou aucune, laissent le modèle tel quel." % ", ".join(DECIDERS)]
+        if any(finding["usage"] in SPECIALISED_USAGES for _, finding, _ in chosen):
+            out += ["- **Un modèle spécialisé se décide de même** : 👍 confirme son type et l'écrit dans la pull request des "
+                    "modèles prêts, appelé par son nom, sans place dans une cascade et avec ses deux déclarations ; 👎 "
+                    "l'écarte par sa ligne `drift-ignore`."]
     if chosen:
         out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
                    "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
@@ -11240,6 +11394,11 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         elif usage != CHAT:
             out += ["Usage : `%s`, écrit comme une entrée de chat, LiteLLM le servant par sa route de chat." % usage, ""]
         if ready:
+            if decision and usage in SPECIALISED_USAGES:
+                out.append("- Type : %s, confirmé par %s le %s : l'entrée s'appelle par son nom, sans place dans une cascade, "
+                           "déclarée dans `LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et dans la section des "
+                           "entrées appelées par leur nom de `docs/ROUTING.md`." % (
+                               SPECIALISED_USAGES[usage], decision["by"], decision["on"]))
             if decision:
                 out.append("- Gratuité : vérifiée par %s le %s, la veille ne pouvant pas la lire." % (decision["by"], decision["on"]))
             elif finding.get("reactivated"):
@@ -11256,7 +11415,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             out.append("")
             continue
         missing = finding.get("missing") or []
-        out += ["**Ce qui manque** :", ""] + ["- %s." % sentence for _, sentence in missing] + [""]
+        kind_sentences = (["son type : c'est %s d'après sa fiche ou son identifiant, ce que l'exécution suppose sans le "
+                           "savoir" % SPECIALISED_USAGES[usage]] if usage in SPECIALISED_USAGES else [])
+        out += ["**Ce qui manque** :", ""] + ["- %s." % sentence for _, sentence in missing] + [
+            "- %s." % sentence for sentence in kind_sentences] + [""]
         if any(what == "free" for what, _ in missing):
             page = PRICING_PAGES.get(provider, "")
             out.append("- [ ] **Gratuité.** Ouvrir <%s> et y chercher, pour %s, %s." % (
@@ -11264,6 +11426,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         else:
             out.append("- Gratuité : lue dans <https://%s>, le %s ; rien à vérifier." % (
                 FREE_CATALOGUES[provider], date))
+        if kind_sentences:
+            out.append("- [ ] **Type.** Lire sa fiche chez %s : si c'est bien %s, 👍, et l'entrée reste appelée par son "
+                       "nom ; sinon, l'écrire à la main là où son type la met, ce qui la retire d'ici." % (
+                           PROVIDER_LABELS[provider], SPECIALISED_USAGES[usage]))
         out += ["- [ ] **Catalogue.** Vérifier que %s sert toujours ce modèle : la commande n'affiche "
                 "que sa fiche, aucune clé%s." % (
                     PROVIDER_LABELS[provider],
@@ -11283,7 +11449,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             out += ["", "  Pour l'écarter, la ligne est :", ""]
             out += yaml_fence(["  # drift-ignore: %s -- %s (read %s)" % (full, reason, date)], "  ")
             out.append("")
-        if usage == "embeddings":
+        if usage == "embeddings" or usage in SPECIALISED_USAGES:
             out += ["- " + line for line in placing]
         else:
             out.append("- [ ] **Place.** Choisir sa place dans les routeurs :")

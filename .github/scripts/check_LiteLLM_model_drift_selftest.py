@@ -20,6 +20,7 @@ its file name, which is what puts this directory on the path whichever way this 
 """
 
 import argparse
+import ast
 import collections
 import concurrent.futures
 import concurrent.futures.process
@@ -5687,7 +5688,8 @@ def run_specialised_usage_cases():
     """A specialised model (a translator, a summariser, a code-apply model, an extractor, an SVG generator, a
     voice-agent model, a domain fine-tune, a search model, a safety classifier) is told by its card first and its
     id second, on every reader that has a card, and never gets the slot a chat model gets: CLAUDE.md keeps it out of
-    the general cascades, and in the list."""
+    the general cascades, and in the list. A free one is written called by name in the pull request to verify, with its
+    two declarations beside it, and goes to the ready one only once a person keeps it by a reaction."""
     failures = 0
 
     def judged(purpose, why):
@@ -5804,8 +5806,8 @@ def run_specialised_usage_cases():
                                      "vendor/vc-general": "chat", "vendor/vc-vectors": "embeddings"},
                 "Vercel AI Gateway: %r" % vercel["usages"])))
 
-    # What becomes of one: no item, no slot, no ranking, a line with what it is and the entry to paste; a safety
-    # classifier is written in its mode, in no cascade.
+    # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
+    # safety classifier is written in its mode, in no cascade.
     answers = proposal_answers()
     answers["openrouter"]["data"] += [
         dict(openrouter_model("vendor/turn-15:free"), description="A translation model for 33 languages."),
@@ -5816,24 +5818,143 @@ def run_specialised_usage_cases():
     findings = {finding["id"]: finding for report in result["providers"] for finding in report["findings"]
                 if finding["kind"] == "new"}
     items = {item["id"]: item for kind in ("ready", "to_verify") for item in proposals[kind]["items"]}
+    ready_ids = {item["id"] for item in proposals["ready"]["items"]}
     texts = [proposals[kind].get("text") or "" for kind in ("ready", "to_verify")]
-    summary = render_summary(result, "selftest")
+    verify_text, verify_body = proposals["to_verify"].get("text") or "", proposals["to_verify"].get("body") or ""
     turn, judge = findings.get("vendor/turn-15:free", {}), findings.get("vendor/judge-15:free", {})
-    judged("a NEW specialised model is a line with what it is and its entry to paste, never an addition, a slot or a rank",
+    judged("a NEW free specialised model is an entry called by name in the pull request to verify, never in the ready one, "
+           "with no slot and no rank",
            first_wrong(
                (turn.get("usage") == "translation" and judge.get("usage") == "moderation",
                 "usages %r %r" % (turn.get("usage"), judge.get("usage"))),
-               ("vendor/turn-15:free" not in items and not turn.get("proposed"), "the translator was proposed"),
-               ("un modèle de traduction" in turn.get("unproposed", "") and "LITELLM_CALLED_BY_NAME" in turn.get(
-                   "unproposed", ""), "the reason: %r" % turn.get("unproposed")),
+               (turn.get("proposed") == "to_verify" and "unproposed" not in turn, "the finding: %r" % turn),
+               (items.get("vendor/turn-15:free") == {"provider": "openrouter", "id": "vendor/turn-15:free",
+                                                     "name": "turn-15-free", "specialised": "translation"},
+                "the item: %r" % items.get("vendor/turn-15:free")),
+               ("vendor/turn-15:free" not in ready_ids and "turn-15" not in texts[0], "the translator is ready"),
+               ("vendor/fresh:free" in ready_ids, "a free chat model the run knows everything of is no longer ready"),
+               ("  - model_name: turn-15-free\n" in verify_text and "a translation model by its card or its id, called by "
+                "name and in no general cascade." in verify_text, "the entry or its comment"),
+               (not any(re.search(r"^        - [^\n]*turn-15", text, re.M) for text in texts), "the translator has a slot"),
                (not any(row["id"] == "vendor/turn-15:free" for row in result["ranked"]), "the translator was ranked"),
-               (not any("turn-15" in text for text in texts), "the translator is in a template proposed"),
-               ("`openrouter/vendor/turn-15:free`" in summary and "usage `translation`" in summary
-                and "model: openrouter/vendor/turn-15:free" in summary, "the summary's line or its entry to paste"),
+               ("**Type.**" in verify_body and "LITELLM_CALLED_BY_NAME" in verify_body, "the body asks nobody to confirm its kind"),
+               ("Un modèle spécialisé se décide de même" in verify_body and "Réagir au commentaire du modèle" in verify_body,
+                "the body does not say that a reaction decides it"),
                ("vendor/judge-15:free" in items and items["vendor/judge-15:free"].get("usage") == "moderation",
                 "the safety classifier is not proposed in its mode: %r" % items.get("vendor/judge-15:free")),
                (not any(re.search(r"^        - [^\n]*judge-15", text, re.M) for text in texts),
                 "the safety classifier has a cascade slot")))
+
+    # A person's reaction decides it like any model to verify: kept, it is written active in the ready pull request under
+    # the note of the decision, called by name with no slot; set aside, it is its drift-ignore line there.
+    day = {"by": "tigerblue77", "on": "2026-02-02"}
+    turn_id = "openrouter/vendor/turn-15:free"
+    kept_run = propose_additions(SELFTEST_TEMPLATE, result, decisions=({turn_id: dict(action="keep", **day)}, []))
+    kept_items = {item["id"]: item for item in kept_run["ready"]["items"]}
+    kept_text, kept_body = kept_run["ready"].get("text") or "", kept_run["ready"].get("body") or ""
+    judged("a specialised model a person kept is written active in the ready pull request under the note of the decision, "
+           "called by name with no slot, and leaves the pull request to verify",
+           first_wrong(
+               (kept_items.get("vendor/turn-15:free") == {"provider": "openrouter", "id": "vendor/turn-15:free",
+                                                          "name": "turn-15-free", "specialised": "translation",
+                                                          "verified": day}, "the item: %r" % kept_items.get("vendor/turn-15:free")),
+               ("vendor/turn-15:free" not in {item["id"] for item in kept_run["to_verify"]["items"]}, "it stays to verify"),
+               ("  # Verified by tigerblue77 on 2026-02-02: %s.\n  - model_name: turn-15-free\n" % turn_id in kept_text,
+                "the entry or its note"),
+               ("a translation model by its card or its id, called by name and in no general cascade." not in kept_text,
+                "the comment still says the run alone told its kind"),
+               (not re.search(r"^        - [^\n]*turn-15", kept_text, re.M), "the translator has a slot"),
+               ("confirmé par tigerblue77 le 2026-02-02" in kept_body and "LITELLM_CALLED_BY_NAME" in kept_body,
+                "the body does not say who confirmed its kind")))
+    dropped_run = propose_additions(SELFTEST_TEMPLATE, result, decisions=({turn_id: dict(action="drop", **day)}, []))
+    dropped_text = dropped_run["ready"].get("text") or ""
+    judged("a specialised model a person set aside is its drift-ignore line in the ready pull request, and no entry",
+           first_wrong(("  # drift-ignore: %s -- set aside by tigerblue77 on 2026-02-02" % turn_id in dropped_text,
+                        "the drift-ignore line"),
+                       ("model: openrouter/vendor/turn-15:free" not in dropped_text, "an entry is written for it"),
+                       ("vendor/turn-15:free" not in {item["id"] for item in dropped_run["to_verify"]["items"]},
+                        "it stays to verify")))
+
+    # The same model where no addition can carry it stays a line with what it is and its entry to paste: after commented-out
+    # entries only, it would be the first active one of its provider, which a person writes.
+    commented = proposal_answers()
+    commented["mistral"]["data"].append(dict(id="mistral-translate-15", description="A translation model.",
+                                             capabilities={"completion_chat": True}))
+    paid_result, paid_proposals = proposal_run(paid_template("MISTRAL_API_KEY_SELFTEST", "GROQ_API_KEY_SELFTEST"), commented)
+    mistral_turn = next((finding for report in paid_result["providers"] for finding in report["findings"]
+                         if finding["id"] == "mistral-translate-15"), {})
+    judged("a specialised model no addition can carry, after commented-out entries only, is a line with what it is, never "
+           "an addition",
+           first_wrong((mistral_turn.get("usage") in drift.SPECIALISED_USAGES, "usage %r" % mistral_turn.get("usage")),
+                       (not mistral_turn.get("proposed") and "un modèle" in mistral_turn.get("unproposed", "")
+                        and "LITELLM_CALLED_BY_NAME" in mistral_turn.get("unproposed", ""), "the finding: %r" % mistral_turn),
+                       (not any("mistral-translate-15" in (paid_proposals[kind].get("text") or "")
+                                for kind in ("ready", "to_verify")), "it is in a template proposed")))
+
+    # On the repository's own files, the entry's two declarations are written and both checks of the documents read them.
+    real = CONFIG.read_text(encoding="utf-8")
+    routing, compose = drift.ROUTING.read_text(encoding="utf-8"), drift.COMPOSE_CHECK.read_text(encoding="utf-8")
+    real_items = [{"provider": "openrouter", "id": "vendor/turn-16:free", "name": "turn-16-free", "specialised": "translation"},
+                  {"provider": "vercel", "id": "vendor/sum-16", "name": "sum-16-vercel", "specialised": "summary"}]
+    real_built, real_problem = build_additions(real, "2026-01-01", "to_verify", real_items)
+    real_made, real_why = drift.addition_companions(routing, compose, real, real_items, "to_verify")
+    def called_by_name(text):
+        """{name: its reason, or "" where it is no plain text} of the literal rows of LITELLM_CALLED_BY_NAME in "text", read
+        without running the check, which reads files around it."""
+        return {key.value: value.value if isinstance(value, ast.Constant) else ""
+                for node in ast.parse(text).body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id == "LITELLM_CALLED_BY_NAME"
+                for key, value in zip(node.value.keys, node.value.values) if isinstance(key, ast.Constant)}
+
+    declared, declared_before = called_by_name((real_made or {}).get("compose", "")), called_by_name(compose)
+    named_rows = [line for line in (real_made or {}).get("routing", "").split("\n")
+                  if line.startswith("| ") and ("`turn-16-free`" in line or "`sum-16-vercel`" in line)]
+    judged("on the repository's files, a specialised model gets a row of the entries called by name and of "
+           "LITELLM_CALLED_BY_NAME, no row of a router, and both checks of the documents accept them",
+           first_wrong((real_problem is None and real_why is None, real_problem or real_why),
+                       (addition_problem(real, real_built, real_items) is None, addition_problem(real, real_built, real_items)),
+                       (len(named_rows) == 2 and all("d'après sa fiche ou son identifiant" in line and "| — | — |" in line
+                                                     for line in named_rows), named_rows),
+                       ((real_made or {}).get("routing", "").index("`turn-16-free`") > (real_made or {}).get(
+                           "routing", "").index("### Entrées appelées par leur nom") if named_rows else False,
+                        "a row is outside the section of the entries called by name"),
+                       (set(declared) - set(declared_before) == {"turn-16-free", "sum-16-vercel"}
+                        and {name: declared[name] for name in declared_before} == declared_before, "LITELLM_CALLED_BY_NAME"),
+                       (declared.get("turn-16-free", "").startswith("a translation model, "), "the reason of the row"),
+                       (drift.routing_problem(real, real_built, routing, real_made["routing"],
+                                              drift.addition_named(real_items)) is None if real_made else False,
+                        drift.routing_problem(real, real_built, routing, real_made["routing"], drift.addition_named(real_items))
+                        if real_made else "no rows"),
+                       (drift.routing_problem(real, real_built, routing, routing, drift.addition_named(real_items)) is not None,
+                        "a document without the rows reads back")))
+
+    # Kept by a person, the same models go to the ready pull request, and their declarations say a person confirmed them
+    # on the day; only a decision the gate job read makes a specialised model ready.
+    kept_items = [dict(each, verified={"by": "tigerblue77", "on": "2026-02-02"}) for each in real_items]
+    kept_built, kept_problem = build_additions(real, "2026-01-01", "ready", kept_items)
+    kept_made, kept_why = drift.addition_companions(routing, compose, real, kept_items, "ready")
+    kept_declared = called_by_name((kept_made or {}).get("compose", ""))
+    kept_rows = [line for line in (kept_made or {}).get("routing", "").split("\n")
+                 if line.startswith("| ") and ("`turn-16-free`" in line or "`sum-16-vercel`" in line)]
+    judged("on the repository's files, a specialised model a person kept is written in the ready pull request with no slot, "
+           "and its two declarations say a person confirmed it on the day, naming nobody; both checks accept them",
+           first_wrong((kept_problem is None and kept_why is None, kept_problem or kept_why),
+                       (addition_problem(real, kept_built, kept_items) is None, addition_problem(real, kept_built, kept_items)),
+                       ("# Verified by tigerblue77 on 2026-02-02: openrouter/vendor/turn-16:free." in (kept_built or ""),
+                        "the note of the decision"),
+                       (not re.search(r"^        - [^\n]*turn-16-free", kept_built or "", re.M), "the translator has a slot"),
+                       (len(kept_rows) == 2 and all("confirmé par une personne le 2026-02-02" in line for line in kept_rows)
+                        and not any("tigerblue77" in line for line in kept_rows), kept_rows),
+                       (kept_declared.get("turn-16-free") == "a translation model, " + drift.NAMED_VERIFIED_REASON % "2026-02-02",
+                        "the reason of the row: %r" % kept_declared.get("turn-16-free")),
+                       (drift.routing_problem(real, kept_built, routing, kept_made["routing"],
+                                              drift.addition_named(kept_items)) is None if kept_made else False,
+                        "the routing document does not read back")))
+    judged("a specialised model is ready only once a person kept it, and to verify only until then",
+           first_wrong((build_additions(real, "2026-01-01", "ready", real_items)[1] is not None,
+                        "a specialised model nobody kept is written ready"),
+                       (build_additions(real, "2026-01-01", "to_verify", kept_items)[1] is not None,
+                        "a specialised model a person kept is written to verify")))
     judged("a specialised kind is no mode, no slot and nothing a pull request of additions writes",
            first_wrong(*[(not drift.servable("openrouter", usage) and drift.slot_router("openrouter", usage) is None
                           and usage not in drift.USAGE_MODES and usage not in drift.UNWRITTEN_USAGES
