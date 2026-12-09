@@ -452,8 +452,8 @@ key included, and the offline run fails on an active entry of a provider no read
 (OmniRoute's virtual routes and the `Auto` router, which no catalogue lists, apart): a provider added to the template gets its
 reader in the script, and the tables that name the providers, in the same change. A
 model its provider no longer lists is deleted by that script, not by a model, in a pull request the
-same workflow opens, wherever it can read the result back as the original minus the deletion, with its row
-in each router's table of `docs/ROUTING.md` and its mapping in the router contracts; what it
+same workflow opens, wherever it can read the result back as the original minus the deletion, with the lines
+that speak of it alone in `docs/ROUTING.md`, the router contracts and the compose check; what it
 refuses to delete stays a person's, from that pull request and the summary. Z AI's catalogue omits
 its free models, so an active entry it does not list is checked against Z AI's pricing page, then,
 if that does not name it, with a one-token chat call, and is deleted only when Z AI answers that the
@@ -596,9 +596,12 @@ provider redirects names its target as the provider's page puts it, `routes API 
 requests to <id>`, `route to <id>`, or `names <id> as its replacement`; the same name elsewhere in that comment is a
 mention again. `CROSS_REFERENCE_FORMS` of `check_LiteLLM_model_drift.py` holds those forms, and its plain offline
 run deletes every model of the template alone, with the run's own code, and fails wherever something would be left
-to read, in the template, `docs/ROUTING.md` or the router contracts (a row of a table and a key or plain value of
-the contracts being structure and not prose). A claim about the list as it stands keeps the date it was checked and
-is true of that day for good; a claim that is a count is true of no day after the next deletion.
+to read, in the template, `docs/ROUTING.md`, the router contracts or the compose check: a line of those three files
+goes with a deleted entry only when it is that entry's own (a row that names it and no other, its mapping, its list
+item, its placement, its declaration), and any other line that names it fails the run, bar the placement of another
+entry written `after:` it: that is a person's decision, which the deletion still lists for a person to take again. A
+claim about the list as it stands keeps the date it was checked and is true of that day for good; a claim that is a
+count is true of no day after the next deletion.
 
 A comment about entries **states no place in a cascade** either: "first of", "ahead of", "right behind", "at the end of
 the free members" and "its slot" are made false by the next figure, since the order is computed from the contracts, the
@@ -1026,8 +1029,8 @@ ruleset ask the same. Renaming a job or adding one therefore changes what gates 
 its file. So are the three pull requests the model-drift run opens, one to delete the models their provider
 has retired, one to correct the sheets of entries and the ready one that adds new models: the same workflow
 merges them, but only a deletion diff that adds no line to `templates/LiteLLM_config.yaml.j2`, deletes at most five entries,
-takes nothing out of `docs/ROUTING.md` and the router contracts but the rows of the entries it deletes,
-and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
+takes nothing out of `docs/ROUTING.md`, the router contracts and the compose check but whole lines that each name an
+entry the template lost, adds, changes and moves nothing in them, and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
 diff that only puts lines into the template, whole entries with no cap on their number (the maintainer's choice of
 2026-12-06), each copied from an entry of the same provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
@@ -1150,9 +1153,12 @@ the role.
    under conditions of its own, all read from GitHub's account of the pull request and none from
    the text the workflow wrote into it, bar the one section of the body that says a person has to
    read, for both pull requests: no file but the template and the two generated ones, `docs/CATALOG.md` and
-   `docs/catalog_scores.json` (and, for the deletions, `docs/ROUTING.md` and the router contracts, read whole at the
-   merge base and the head and losing nothing but the table rows and the whole mappings of the entries the
-   template lost, which the "companion guard" both workflows copy asks; for the ready additions, `docs/ROUTING.md` and the
+   `docs/catalog_scores.json` (and, for the deletions, `docs/ROUTING.md`, the router contracts and the compose check,
+   read whole at the merge base and the head and losing nothing but whole lines, nothing added, changed or moved, each
+   a line of an entry the template lost: a table row that names no other entry, its whole mapping, list item or
+   placement, the key of a router of `placements:` it leaves with no item, its whole declaration of
+   `LITELLM_CALLED_BY_NAME`, which the "companion guard" both workflows copy asks, a line of another entry that names it,
+   such as a placement written `after:` it, staying a person's to read; for the ready additions, `docs/ROUTING.md` and the
    compose check, which only gain lines), each of those generated ones only rewritten (modified, never added, removed or renamed, at
    least one line and at most the cap changed, whatever lines it gains or loses) and never without the
    template. That is the one thing the gate opens beyond what it reads in the template, and it is opened on

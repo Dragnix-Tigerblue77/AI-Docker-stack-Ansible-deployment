@@ -107,8 +107,10 @@ Offline, the default, run on every pull request. It reads the file and nothing e
       routes apart (see "HOW EACH PROVIDER IS READ"): a model of a provider nobody reads is one that
       nothing would ever report retired;
   (f) for the repository's own template only, every model can be deleted alone with nothing left
-      under "À relire", the routing document and the router contracts read with it (see "DELETING
-      WHAT A PROVIDER HAS RETIRED"): a comment describes only the entry right below it.
+      under "À relire", the routing document, the router contracts and the compose check read with it
+      (see "DELETING WHAT A PROVIDER HAS RETIRED"): a comment describes only the entry right below it.
+      The "after:" line of another entry's placement is the one line let through, being a person's
+      decision: the deletion still lists it there.
 
 "--online" reads each provider's model catalogue as well, and reports the drift: it prints a
 plain-text report and, with "--summary PATH", writes the whole report that
@@ -600,13 +602,16 @@ entry is deleted only when asking the provider says the model does not exist, as
   says "not routed", names no model that stays, and no entry that stays follows the run once the
   statements are read away (the reason would then be that one's as well). Otherwise it stays, and
   is listed under "À relire".
-* when the file is the repository's template, the row of each entry deleted in the table of each router of
-  "docs/ROUTING.md" and its mapping under "models:" in the router contracts, each whole (deletion_companions). Both
-  checks only notice such a row, which would otherwise wait for a person; the row in the section of the entries
-  called by name stays, since its entry is declared in "check_compose_template.py" too, which a person edits. The
-  job of the workflow that writes pushes the two files only as main's without those rows, and the gate merges them
-  only so (the "companion guard" both carry). A line of either file that names a deleted entry elsewhere -- a reason,
-  a last resort -- is prose, and is listed under "À relire" with the comments of the template.
+* when the file is the repository's template, the lines of the other files that are a deleted entry's own, each
+  whole (deletion_companions): a row of any table of "docs/ROUTING.md" that names deleted entries and no other; in
+  the router contracts, its mapping under "models:" or "speech:" and its item in a list of "routers:" or
+  "placements:" (a last resort, a candidate, a placement, with the lines under it), with the key of a router of
+  "placements:" left with no item; and its declaration in LITELLM_CALLED_BY_NAME of "check_compose_template.py".
+  Each file is read back as itself less those keys, items and declarations, or keeps all its lines; an item that
+  would leave its list empty stays. The job of the workflow that writes pushes the three files only as main's less
+  such lines, and the gate merges them only so (the "companion guard" both carry). A line that names a deleted entry
+  and is none of its own -- the placement of an entry that stays written "after:" it, a row that also names an entry
+  that stays, a comment -- is prose, and is listed under "À relire" with the comments of the template.
 
 What it leaves where it is, because only a person can tell, is every comment: none is rewritten, and
 a comment can say what is no longer so. Verification reads the structure of the file, not its
@@ -638,12 +643,11 @@ The pull request is read by a person, whose job this is.
 The plain offline run holds the repository's template to giving that list nothing for any model
 deleted alone (lone_deletion_problems): it deletes each in turn with the code above, nothing
 rendered, and fails wherever review_items or deletion_companions would put something under "À
-relire", bar a cross-reference in the forms of CROSS_REFERENCE_FORMS and the lines of the two
-companion files that are structure (a row of a table of "docs/ROUTING.md", a key or a plain value
-of the contracts), which no rewording can take away. That is CLAUDE.md's rule that a comment
-describes only the entry right below it, and what lets a deletion merge alone. It reads no other
-file given with --config: a fixture's run of commented-out entries under one reason is there to
-test how a deletion handles one.
+relire", bar a cross-reference in the forms of CROSS_REFERENCE_FORMS and the "after:" line of
+another entry's placement, a person's decision that the deletion still lists for a person to take
+again. That is CLAUDE.md's rule that a comment describes only the entry right below it, and what
+lets a deletion merge alone. It reads no other file given with --config: a fixture's run of
+commented-out entries under one reason is there to test how a deletion handles one.
 
 What it refuses to delete, leaving the finding in the summary and in the body of the deletion pull
 request with the reason, and writing nothing
@@ -1075,6 +1079,8 @@ and, on a checkout you can throw away, what the workflow runs:
 """
 
 import argparse
+import ast
+import bisect
 import collections
 import copy
 import csv
@@ -8070,83 +8076,343 @@ def apply_to_result(text, result):
     return new_text
 
 
-# The two files that name entries of the template besides it, and keep a row for an entry the deletion takes away:
-# docs/ROUTING.md, a row of the table of each router it was a member of, and the router contracts, the mapping of the
-# entry to its record. Both checks only notice such a row, so it would stay for a person; the deletion takes it with
-# the entry, the row and the block whole, and nothing else of either file. The job of the workflow that writes, and the
-# gate that merges, hold the two files to that (the "companion guard" both carry). A line of either that names a
-# deleted entry elsewhere, in a reason or a last resort, is prose: it stays, and is listed for a person to read.
+# The files that name entries of the template besides it hold lines that speak of one entry alone, which a deletion takes
+# with the entry, each whole and nothing else of them: in docs/ROUTING.md, a row of any table that names deleted entries
+# and no other; in the router contracts, the mapping of a deleted entry under "models:" or "speech:" with every line
+# under it, and an item of a list of "routers:" or "placements:" whose own entry is a deleted one ("- name",
+# "- {entry: name, ...}", "- entry: name" with the lines under it), with the key of a router of "placements:" whose
+# every item goes; and in check_compose_template.py, the declaration of a deleted entry in LITELLM_CALLED_BY_NAME. A
+# line that names a deleted entry and is none of those -- the placement of an entry that stays, written "after:" the
+# deleted one, a row that names an entry that stays too -- is prose: it stays, and is listed for a person to read. The
+# job of the workflow that writes, and the gate that merges, hold the three files to that (the "companion guard" both
+# carry).
+COMPANION_PATHS = {"routing": "docs/ROUTING.md", "contracts": ".github/LiteLLM_router_contracts.yaml",
+                   "compose": ".github/scripts/check_compose_template.py"}
 ENTRY_HEADER = re.compile(r"^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$", re.M)
-ROUTING_ROW = re.compile(r"\|[^|\n]*\|[ \t]*`([^`\n]+)`[ \t]*\|")
-CONTRACT_MAPPING = re.compile(r"  ([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*")
-CONTRACT_BODY = "    "
+COMPANION_NAME = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+CONTRACT_MAPPING = re.compile(r"  (%s):(?:[ \t].*)?" % COMPANION_NAME)
+CONTRACT_MAPPING_BODY = "    "
+CONTRACT_MAPPING_SECTIONS = ("models", "speech")
+CONTRACT_ITEM = re.compile(r"( *)-[ \t]+(?:\{[ \t]*entry:[ \t]*(%s)[ \t]*[,}].*|entry:[ \t]*(%s)(?:[ \t]+#.*)?[ \t]*|"
+                           r"(%s)(?:[ \t]+#.*)?[ \t]*)" % ((COMPANION_NAME,) * 3))
+CONTRACT_ITEM_SECTIONS = ("routers", "placements")
+CONTRACT_ROUTER = re.compile(r"  (%s):[ \t]*" % COMPANION_NAME)
+CALLED_BY_NAME_ITEM = re.compile(r'    "(%s)":(?:[ \t].*)?' % COMPANION_NAME)
+YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
+@functools.lru_cache(maxsize=4)
 def entry_header_names(text):
-    """The names of the entries a template writes, active or commented out, read as written."""
-    return set(ENTRY_HEADER.findall(text))
+    """The names of the entries a template writes, active or commented out, read as written. Cached: a deletion of each
+    entry in turn asks it of the same template."""
+    return frozenset(ENTRY_HEADER.findall(text))
 
 
-def routing_without(routing_text, gone):
-    """docs/ROUTING.md without the rows of the routers' tables that name a deleted entry. A row of the section of the
-    entries called by name stays: the entry is declared in check_compose_template.py too, which a person edits."""
-    sections = {"### `%s`" % ROUTER_PUBLIC_NAMES[router] for router, _ in RANKING_ROUTERS}
-    out, section = [], False
-    for line in routing_text.split("\n"):
-        if line.startswith("#"):
-            section = line.rstrip() in sections
-        row = ROUTING_ROW.match(line)
-        if section and row and row.group(1) in gone:
-            continue
-        out.append(line)
-    return "\n".join(out)
+def line_indent(line):
+    """How many spaces "line" starts with."""
+    return len(line) - len(line.lstrip(" "))
 
 
-def contracts_without(contracts_text, gone):
-    """The router contracts without the mapping of a deleted entry: its line in "models:" and every line under it."""
-    out, models, dropping = [], False, False
-    for line in contracts_text.split("\n"):
+# The characters a name is not read inside of, before it and after it, as mention_pattern reads one.
+MENTION_BEFORE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-")
+MENTION_AFTER = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+MENTION_AFTER_PUNCTUATION = frozenset(".:")
+MENTION_ALPHANUMERIC = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+# What has to stand on both sides of a name that is a plain word, for it to be a name and not a word of prose.
+MENTION_QUOTES = frozenset("\"'`")
+
+
+@functools.lru_cache(maxsize=16)
+def line_mentions(text, names):
+    """{line index: frozenset of the names among "names" the line names}, of the lines of "text" that name one, a name
+    read as mention_pattern reads it. Cached: a deletion of each entry in turn asks it of the same files."""
+    starts = [0] + [match.end() for match in re.finditer("\n", text)]
+    # Blanked to the same length, so that a position still tells its line.
+    text = PAGE_ADDRESS.sub(lambda match: " " * len(match.group()), text)
+    found = collections.defaultdict(set)
+    for name in names:
+        position = text.find(name)
+        while position != -1:
+            end = position + len(name)
+            if name.isalpha():
+                named = position and text[position - 1] in MENTION_QUOTES and text[end:end + 1] in MENTION_QUOTES
+            else:
+                named = not (position and text[position - 1] in MENTION_BEFORE) and not (
+                    end < len(text) and (text[end] in MENTION_AFTER or (
+                        text[end] in MENTION_AFTER_PUNCTUATION and text[end + 1:end + 2] in MENTION_ALPHANUMERIC)))
+            if named:
+                found[bisect.bisect_right(starts, position) - 1].add(name)
+            position = text.find(name, position + 1)
+    return {number: frozenset(named) for number, named in found.items()}
+
+
+@functools.lru_cache(maxsize=16)
+def contract_units(text):
+    """[unit] of the lines of the router contracts that speak of one entry alone, each {"first", "last", "subject",
+    "kind", "parent"}: a "mapping", an entry's key under "models:" or "speech:" with the lines under it that start with
+    four spaces, or an "item" of a list of "routers:" or "placements:" whose own entry is "subject", with the lines under
+    it indented further than its dash, "parent" being the line the list hangs from. No unit holds another."""
+    lines = text.split("\n")
+    units, number, section = [], 0, None
+    while number < len(lines):
+        line = lines[number]
         if re.match(r"[A-Za-z_]", line):
-            models, dropping = line.rstrip() == "models:", False
-        elif models:
-            head = CONTRACT_MAPPING.fullmatch(line)
-            if head:
-                dropping = head.group(1) in gone
-            elif not line.startswith(CONTRACT_BODY):
-                dropping = False
-        if not dropping:
-            out.append(line)
-    return "\n".join(out)
+            section = line.split(":", 1)[0]
+        head = CONTRACT_MAPPING.fullmatch(line) if section in CONTRACT_MAPPING_SECTIONS else None
+        item = CONTRACT_ITEM.fullmatch(line) if section in CONTRACT_ITEM_SECTIONS else None
+        last, unit = number, None
+        if head:
+            while last + 1 < len(lines) and lines[last + 1].startswith(CONTRACT_MAPPING_BODY):
+                last += 1
+            unit = {"first": number, "last": last, "subject": head.group(1), "kind": "mapping", "parent": None}
+        elif item:
+            dash = len(item.group(1))
+            while last + 1 < len(lines) and lines[last + 1].strip() and line_indent(lines[last + 1]) > dash:
+                last += 1
+            parent = number - 1
+            while parent >= 0 and (not lines[parent].strip() or lines[parent].lstrip().startswith("#")
+                                   or line_indent(lines[parent]) >= dash):
+                parent -= 1
+            unit = {"first": number, "last": last, "subject": item.group(2) or item.group(3) or item.group(4),
+                    "kind": "item", "parent": parent}
+        if unit:
+            units.append(unit)
+        number = last + 1
+    return tuple(units)
 
 
-def companion_mentions(path, text, gone):
-    """[{"file", "line", "first", "subject"}] of the lines of a file, as the deletion leaves it, that still name a
-    deleted entry: what a person reads."""
-    patterns = {name: mention_pattern(name) for name in sorted(gone)}
-    found = []
-    for number, line in enumerate(text.split("\n"), 1):
-        named = next((name for name, pattern in patterns.items() if pattern.search(line)), None)
-        if named:
-            found.append({"file": path, "line": number, "first": line.strip()[:100], "subject": named})
-    return found
+PLACEMENT_ANCHOR = re.compile(r"[ \t]+after:[ \t]*(%s)" % COMPANION_NAME)
 
 
-def deletion_companions(text, new_text, routing_text, contracts_text):
-    """({"routing", "contracts", "mentions"}) of a deletion: the two files without the rows and the mappings of the
-    entries "new_text" no longer has, either None where the file is not given, and the lines of both that name such an
-    entry still."""
-    gone = entry_header_names(text) - entry_header_names(new_text)
-    out = {"routing": None, "contracts": None, "mentions": [], "removed": {"routing": [], "contracts": []}}
-    for key, path, body, strip, named in (
-            ("routing", "docs/ROUTING.md", routing_text, routing_without, ROUTING_ROW.match),
-            ("contracts", ".github/LiteLLM_router_contracts.yaml", contracts_text, contracts_without,
-             CONTRACT_MAPPING.fullmatch)):
+def placement_anchors(contracts_text):
+    """{line index: name} of the router contracts' lines that place one entry after another: "after: <name>" alone on
+    its line, in an item of "placements:" whose own entry is another."""
+    lines, sections, section = contracts_text.split("\n"), [], None
+    for line in lines:
+        if re.match(r"[A-Za-z_]", line):
+            section = line.split(":", 1)[0]
+        sections.append(section)
+    anchors = {}
+    for unit in contract_units(contracts_text):
+        if unit["kind"] != "item" or sections[unit["first"]] != "placements":
+            continue
+        for number in range(unit["first"] + 1, unit["last"] + 1):
+            anchor = PLACEMENT_ANCHOR.fullmatch(lines[number])
+            if anchor and anchor.group(1) != unit["subject"]:
+                anchors[number] = anchor.group(1)
+    return anchors
+
+
+def contract_taken(contracts_text, gone):
+    """({line index}, [first line of each key or item]) of what a deletion of the entries "gone" takes out of the router
+    contracts: the units of those entries, bar the items of a list that would be left with none, which all stay, unless
+    the list is a router's of "placements:" and holds nothing else, whose key then goes too, as long as another router
+    stays there."""
+    lines = contracts_text.split("\n")
+    units, siblings, routers, by_subject = contract_structure(contracts_text)
+    taken, firsts, emptied = set(), [], set()
+    for unit in sorted((unit for name in gone for unit in by_subject.get(name, ())), key=lambda unit: unit["first"]):
+        if unit["kind"] == "item" and all(each["subject"] in gone for each in siblings[unit["parent"]]):
+            emptied.add(unit["parent"])
+            continue
+        taken.update(range(unit["first"], unit["last"] + 1))
+        firsts.append(unit["first"])
+    for parent in sorted(emptied & routers):
+        last = parent
+        while last + 1 < len(lines) and lines[last + 1].strip() and line_indent(lines[last + 1]) > 2:
+            last += 1
+        held = set().union(*(range(each["first"], each["last"] + 1) for each in siblings[parent]))
+        if held == set(range(parent + 1, last + 1)) and routers - emptied:
+            taken.update(range(parent, last + 1))
+            firsts.append(parent)
+    return taken, sorted(firsts)
+
+
+@functools.lru_cache(maxsize=16)
+def contract_structure(contracts_text):
+    """(units, {parent: [item]}, {line of a router of "placements:"}, {subject: [unit]}) of the router contracts."""
+    lines = contracts_text.split("\n")
+    units = contract_units(contracts_text)
+    siblings, by_subject = collections.defaultdict(list), collections.defaultdict(list)
+    for unit in units:
+        by_subject[unit["subject"]].append(unit)
+        if unit["kind"] == "item":
+            siblings[unit["parent"]].append(unit)
+    routers, section = set(), None
+    for number, line in enumerate(lines):
+        if re.match(r"[A-Za-z_]", line):
+            section = line.split(":", 1)[0]
+        elif section == "placements" and CONTRACT_ROUTER.fullmatch(line):
+            routers.add(number)
+    return units, siblings, routers, by_subject
+
+
+@functools.lru_cache(maxsize=16)
+def contract_document(contracts_text):
+    """({line index: path}, the document) of the router contracts: the path, in the loaded document, of the outermost
+    key or list item that starts on each line."""
+    paths = {}
+
+    def walk(node, path):
+        if isinstance(node, yaml.MappingNode):
+            for key, value in node.value:
+                paths.setdefault(key.start_mark.line, path + (key.value,))
+                walk(value, path + (key.value,))
+        elif isinstance(node, yaml.SequenceNode):
+            for index, value in enumerate(node.value):
+                paths.setdefault(value.start_mark.line, path + (index,))
+                walk(value, path + (index,))
+
+    walk(yaml.compose(contracts_text, Loader=YAML_LOADER), ())
+    return paths, yaml.load(contracts_text, Loader=YAML_LOADER)
+
+
+def contract_read_back(lines, taken, document, paths):
+    """Whether the router contracts, whose "lines" load as "document", read once the lines "taken" are out as
+    "document" without the keys and the items at "paths" and nothing else. Only the top-level sections that lose lines
+    are loaded again: the others are the same lines."""
+    sections, current = collections.defaultdict(list), None
+    for number, line in enumerate(lines):
+        if re.match(r"[A-Za-z_]", line):
+            current = line.split(":", 1)[0]
+        if number not in taken:
+            sections[current].append(line)
+    for section in sorted({path[0] for path in paths}):
+        try:
+            loaded = yaml.load("\n".join(sections[section]), Loader=YAML_LOADER)
+        except yaml.YAMLError:
+            return False
+        if not isinstance(loaded, dict) or list(loaded) != [section] or loaded[section] != pruned(
+                document.get(section), {path[1:] for path in paths if path[0] == section}):
+            return False
+    return True
+
+
+def pruned(document, paths):
+    """"document" without the keys and the list items at "paths", what is left shared with it."""
+    if not paths:
+        return document
+    here = {path[0] for path in paths if len(path) == 1}
+    under = collections.defaultdict(set)
+    for path in paths:
+        if len(path) > 1:
+            under[path[0]].add(path[1:])
+    if isinstance(document, dict):
+        return {key: pruned(value, under.get(key)) for key, value in document.items() if key not in here}
+    return [pruned(value, under.get(index)) for index, value in enumerate(document) if index not in here]
+
+
+def called_by_name_table(compose_text):
+    """(first, last) line indices of LITELLM_CALLED_BY_NAME in check_compose_template.py, from the line that opens it to
+    the first bare "}" after it, or None."""
+    lines = compose_text.split("\n")
+    start = next((number for number, line in enumerate(lines) if line == NAMED_TABLE_OPEN), None)
+    close = None if start is None else next(
+        (number for number in range(start + 1, len(lines)) if lines[number] == WINDOW_TABLE_CLOSE), None)
+    return None if close is None else (start, close)
+
+
+@functools.lru_cache(maxsize=16)
+def called_by_name_units(compose_text):
+    """[unit] of the declarations of LITELLM_CALLED_BY_NAME, each {"first", "last", "subject"}: its line, four spaces
+    and the quoted name, and the lines under it indented further."""
+    table = called_by_name_table(compose_text)
+    if table is None:
+        return ()
+    lines, units, number = compose_text.split("\n"), [], table[0] + 1
+    while number < table[1]:
+        last = number
+        while last + 1 < table[1] and lines[last + 1].strip() and line_indent(lines[last + 1]) > 4:
+            last += 1
+        head = CALLED_BY_NAME_ITEM.fullmatch(lines[number])
+        if head:
+            units.append({"first": number, "last": last, "subject": head.group(1)})
+        number = last + 1
+    return tuple(units)
+
+
+def called_by_name_pairs(compose_text):
+    """[(name or None, the item as Python reads it)] of LITELLM_CALLED_BY_NAME, or None where it cannot be read."""
+    table = called_by_name_table(compose_text)
+    if table is None:
+        return None
+    try:
+        node = ast.parse("\n".join(compose_text.split("\n")[table[0]:table[1] + 1])).body[0].value
+    except (SyntaxError, IndexError, AttributeError):
+        return None
+    if not isinstance(node, ast.Dict):
+        return None
+    return [(key.value if isinstance(key, ast.Constant) else None, ast.dump(key) if key else None, ast.dump(value))
+            for key, value in zip(node.keys, node.values)]
+
+
+def companion_taken(kind, body, names, gone):
+    """({line index}, {name}) of what a deletion of the entries "gone" takes out of "body", the file COMPANION_PATHS
+    gives for "kind", "names" being every entry of the template before it: its lines, and the entries they were
+    taken for. Each is read back, and a file that does not read as itself less those entries' lines alone loses none."""
+    lines = body.split("\n")
+    taken, subjects = set(), set()
+    if kind == "routing":
+        for number, named in line_mentions(body, names).items():
+            if lines[number].startswith("|") and named <= gone:
+                taken.add(number)
+                subjects |= named
+        return taken, subjects
+    if kind == "contracts":
+        taken, firsts = contract_taken(body, gone)
+        if not taken:
+            return set(), set()
+        try:
+            paths, document = contract_document(body)
+        except yaml.YAMLError:
+            return set(), set()
+        if any(first not in paths for first in firsts) or not contract_read_back(lines, taken, document,
+                                                                               [paths[first] for first in firsts]):
+            return set(), set()
+        units = {unit["first"]: unit for unit in contract_units(body)}
+        return taken, {unit["subject"] for first, unit in units.items() if first in taken}
+    units = [unit for unit in called_by_name_units(body) if unit["subject"] in gone]
+    for unit in units:
+        taken.update(range(unit["first"], unit["last"] + 1))
+    if not taken:
+        return set(), set()
+    pairs = called_by_name_pairs(body)
+    new_pairs = called_by_name_pairs("\n".join(line for number, line in enumerate(lines) if number not in taken))
+    subjects = {unit["subject"] for unit in units}
+    if pairs is None or new_pairs != [pair for pair in pairs if pair[0] not in subjects]:
+        return set(), set()
+    return taken, subjects
+
+
+def deletion_companions(text, new_text, routing_text, contracts_text, compose_text=None):
+    """{"routing", "contracts", "compose", "mentions", "removed"} of a deletion: each of the three files of
+    COMPANION_PATHS without the lines of the entries "new_text" no longer has (None where the file is not given), the
+    names of the entries each lost lines for, and the lines that name such an entry still, read back from the files as
+    the deletion leaves them (of check_compose_template.py, those of LITELLM_CALLED_BY_NAME), each
+    {"file", "line", "first", "subject"}: what a person reads."""
+    names = frozenset(entry_header_names(text))
+    gone = frozenset(names - entry_header_names(new_text))
+    out = {"routing": None, "contracts": None, "compose": None, "mentions": [],
+           "removed": {kind: [] for kind in COMPANION_PATHS}}
+    for kind, body in (("routing", routing_text), ("contracts", contracts_text), ("compose", compose_text)):
         if body is None:
             continue
-        out[key] = strip(body, gone) if gone else body
-        taken = collections.Counter(body.split("\n")) - collections.Counter(out[key].split("\n"))
-        out["removed"][key] = sorted({named(line).group(1) for line in taken if named(line)})
-        out["mentions"] += companion_mentions(path, out[key], gone)
+        taken, subjects = companion_taken(kind, body, names, gone) if gone else (set(), set())
+        lines = body.split("\n")
+        out[kind] = "\n".join(line for number, line in enumerate(lines) if number not in taken)
+        out["removed"][kind] = sorted(subjects & gone)
+        read = range(len(lines))
+        if kind == "compose":
+            table = called_by_name_table(body)
+            read = range(table[0], table[1] + 1) if table else range(0)
+        before = sorted(taken)
+        named_lines = line_mentions(body, names)
+        for number in sorted(number for number, named in named_lines.items() if named & gone):
+            named = named_lines[number] & gone
+            if number in read and number not in taken:
+                out["mentions"].append({"file": COMPANION_PATHS[kind],
+                                        "line": number - bisect.bisect_left(before, number) + 1,
+                                        "first": lines[number].strip()[:100], "subject": min(named)})
     return out
 
 
@@ -8154,11 +8420,13 @@ def deletion_companions(text, new_text, routing_text, contracts_text):
 # What a deletion would leave for a person to read, one entry at a time
 # ------------------------------------------------------------------------------------------------
 # The deletion pull request merges itself only when its body leaves nothing under "À relire", and what lands there is
-# what review_items and deletion_companions find: a comment that speaks of another entry than the one below it. So the
-# offline check deletes every entry in turn, with the very code the run deletes with, and refuses the file wherever
-# that leaves something to read, bar the cross-references of CROSS_REFERENCE_FORMS and the lines of the two companion
-# files that are structure rather than prose (a row of a table, a key or a plain value of the contracts), which no
-# rewording takes away. Nothing is rendered: what a person is asked to read depends on the lines of the file alone.
+# what review_items and deletion_companions find: a comment that speaks of another entry than the one below it, and a
+# line of a companion file that names a deleted entry and is none of its own (a placement written "after:" it, a row
+# that also names an entry that stays). So the offline check deletes every entry in turn, with the very code the run
+# deletes with, and refuses the file wherever that leaves something to read, bar the cross-references of
+# CROSS_REFERENCE_FORMS and the "after:" line of another entry's placement, which is a person's decision rather than a
+# line written wrong: the deletion still lists it, so that a person decides it again. Nothing is rendered: what a
+# person is asked to read depends on the lines of the files alone.
 LONE_DELETION_WHY = {
     "left": "stays above where the entry was, since it names an entry that stays, holds a \"drift-ignore:\" line or "
             "may describe the entry after it",
@@ -8166,7 +8434,6 @@ LONE_DELETION_WHY = {
     "banner": "is a section banner left over no entry",
     "mention": "names %s",
 }
-QUOTED_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 
 
 def comment_block(layout, number):
@@ -8186,24 +8453,13 @@ def is_cross_reference(layout, number, token):
     return not mention_pattern(token).search(without_cross_references(text, token))
 
 
-def is_companion_structure(path, line, token):
-    """Whether "line" of a companion file names "token" as structure: a row of a table of docs/ROUTING.md, or a key
-    or a plain value of the contracts (a placement, a last resort, a mapping), rather than the words of a quoted
-    string or of a comment."""
-    if path.endswith(".md"):
-        return line.lstrip().startswith("|")
-    if line.lstrip().startswith("#"):
-        return False
-    if re.match(r"\s*(?:-\s+)?%s\s*:" % re.escape(token), line):
-        return True
-    return not any(mention_pattern(token).search(quoted) for quoted in QUOTED_STRING.findall(line))
-
-
-def lone_deletion_problems(text, template, routing_text=None, contracts_text=None):
+def lone_deletion_problems(text, template, routing_text=None, contracts_text=None, compose_text=None):
     """[problem] of what the drift run would leave for a person to read if a provider retired any one model of
     "text", whose rendering read_template gave as "template": each model is deleted alone, by plan_lines and
-    finished, and what review_items and deletion_companions find is a problem, bar the exceptions above. The
-    companion files are read only when given."""
+    finished, and what review_items finds in the model list is a problem, bar the cross-references above, and so is
+    every line of the companion files that deletion_companions leaves naming a deleted entry, bar the "after:" line
+    of another entry's placement (placement_anchors), which the deletion pull request still lists under "À relire".
+    The companion files are read only when given."""
     layout, why = read_layout(text, template, for_deletion=False)
     if layout is None:
         return ["the model list cannot be located for a deletion: %s" % why]
@@ -8223,13 +8479,15 @@ def lone_deletion_problems(text, template, routing_text=None, contracts_text=Non
             what = LONE_DELETION_WHY[item["why"]]
             problems.append("Model list, %s: %s, the comment there %s: %s" % (
                 where, deleting, what % item["subject"] if "%s" in what else what, item["first"][:100]))
-        companions = deletion_companions(text, new_text, routing_text, contracts_text)
+        companions, anchors = deletion_companions(text, new_text, routing_text, contracts_text, compose_text), None
         for mention in companions["mentions"]:
-            body = companions["routing" if mention["file"].endswith(".md") else "contracts"].split("\n")
-            if is_companion_structure(mention["file"], body[mention["line"] - 1], mention["subject"]):
-                continue
-            problems.append("%s, line %d once the deletion has taken its rows: %s, the line there names %s: %s" % (
-                mention["file"], mention["line"], deleting, mention["subject"], mention["first"]))
+            if mention["file"] == COMPANION_PATHS["contracts"]:
+                anchors = placement_anchors(companions["contracts"]) if anchors is None else anchors
+                if anchors.get(mention["line"] - 1) == mention["subject"]:
+                    continue
+            problems.append("%s, line %d once the deletion has taken the lines of its entries: %s, the line there "
+                            "names %s: %s" % (mention["file"], mention["line"], deleting, mention["subject"],
+                                              mention["first"]))
     return problems
 
 
@@ -9467,9 +9725,10 @@ def render_pr_body(result, link=None):
         "",
         "Elle se fusionne seule quand aucune section « À relire » n'y figure, que les lignes "
         "supprimées du modèle sont uniquement des entrées entières, les places de cascade qui les "
-        "nomment, des commentaires ou des lignes vides, que les lignes supprimées de `docs/ROUTING.md` et de "
-        "`.github/LiteLLM_router_contracts.yaml`, quand il y en a, sont celles des entrées supprimées (une ligne de "
-        "tableau de routeur, une correspondance entière) et rien d'autre, %s, qu'elle reste sous "
+        "nomment, des commentaires ou des lignes vides, que les lignes supprimées de `docs/ROUTING.md`, de "
+        "`.github/LiteLLM_router_contracts.yaml` et de `.github/scripts/check_compose_template.py`, quand il y en a, "
+        "sont celles des entrées supprimées (une ligne de tableau qui ne nomme qu'elles, une correspondance, un élément "
+        "de liste ou une déclaration, entiers) et rien d'autre, %s, qu'elle reste sous "
         "les plafonds d'entrées et de lignes fixés par `.github/workflows/dependabot-auto-merge.yml`, "
         "que sa branche contient tout `main` et que les contrôles que ce workflow attend sont verts. "
         "Sinon elle attend une personne." % GENERATED_FILES_CONDITION,
@@ -9491,12 +9750,14 @@ def render_pr_body(result, link=None):
             line += ", avec ses places dans " + slots_text(removal["slots"])
         line += ". Absent du catalogue <%s>, lu le %s." % (catalogue_url(report["name"]),
                                                           result["date"])
-        companions = [what for what, names_of in (("sa ligne dans `docs/ROUTING.md`", "routing"),
-                                                   ("sa correspondance dans les contrats des routeurs", "contracts"))
+        companions = [what for what, names_of in (("ses lignes de tableau dans `docs/ROUTING.md`", "routing"),
+                                                   ("ses lignes dans les contrats des routeurs", "contracts"),
+                                                   ("sa déclaration dans `LITELLM_CALLED_BY_NAME`", "compose"))
                       if any(entry["name"] in (result.get("removals", {}).get("companion_names", {}).get(names_of) or ())
                              for entry in removal["entries"])]
         if companions:
-            line += " Supprimées avec elle : %s." % " et ".join(companions)
+            line += " Supprimées avec elle : %s." % " et ".join([", ".join(companions[:-1])] * (len(companions) > 1)
+                                                               + companions[-1:])
         if finding.get("confirmed"):
             line += " Interrogé sur ce modèle, le fournisseur répond qu'il n'existe pas."
         lines.append(line)
@@ -12159,18 +12420,22 @@ def main(argv=None, opener=urllib_opener, environment=None):
         if path.resolve() != CONFIG.resolve():
             return 0
         companions = [companion.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None
-                      for companion in (ROUTING, CONTRACTS)]
+                      for companion in (ROUTING, CONTRACTS, COMPOSE_CHECK)]
         problems = lone_deletion_problems(text, template, *companions)
         if problems:
             print("\nComments about other entries: %d place(s) a deletion pull request would leave for a person to "
                   "read.\n    A comment describes only the entry right below it, and a section heading names no entry "
                   "and counts\n    nothing (CLAUDE.md), so that the drift run's deletion takes the comment with its "
-                  "entry and its\n    pull request merges alone.\n" % len(problems))
+                  "entry and its\n    pull request merges alone. A line of the routing document, the router contracts "
+                  "or LITELLM_CALLED_BY_NAME\n    goes with an entry only when it is its own: a row that names it and no "
+                  "other, its mapping,\n    its item or its declaration.\n" % len(problems))
             for problem in problems:
                 print(problem + "\n")
             return 1
-        print("Deletions: no model deleted alone leaves a comment%s for a person to read."
-              % (" or a line of the routing document or the contracts" if companions[0] is not None else ""))
+        print("Deletions: no model deleted alone leaves a comment%s for a person to read%s."
+              % ((" or a line of the routing document, the contracts or LITELLM_CALLED_BY_NAME",
+                  ", but for the placement of another entry written \"after:\" it")
+                 if companions[0] is not None else ("", "")))
         return 0
 
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
@@ -12208,12 +12473,14 @@ def main(argv=None, opener=urllib_opener, environment=None):
         new_text = apply_to_result(text, result)
         if new_text != text:
             path.write_bytes(new_text.encode("utf-8"))
-            # The rows and the mappings of the entries deleted go with them, where the files are the repository's.
+            # The lines of the entries deleted go with them, where the files are the repository's.
             routing_file = ROUTING if contracts_file == CONTRACTS else None
+            compose_file = COMPOSE_CHECK if routing_file else None
             companions = deletion_companions(
                 text, new_text, routing_file.read_bytes().decode("utf-8") if routing_file else None,
-                contracts_file.read_bytes().decode("utf-8") if contracts_file else None)
-            for target, key in ((routing_file, "routing"), (contracts_file, "contracts")):
+                contracts_file.read_bytes().decode("utf-8") if contracts_file else None,
+                compose_file.read_bytes().decode("utf-8") if compose_file else None)
+            for target, key in ((routing_file, "routing"), (contracts_file, "contracts"), (compose_file, "compose")):
                 if target is not None and companions[key] is not None:
                     target.write_bytes(companions[key].encode("utf-8"))
             result["removals"]["mentions"] = companions["mentions"]

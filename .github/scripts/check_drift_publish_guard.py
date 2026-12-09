@@ -62,14 +62,18 @@ ones again pushing nothing, other values moving the branch, closed only when no 
 left and every catalogue it draws on was read and the report trusted, a person's commit leaving the open pull
 request alone, and sheets of another shape refused.
 
-The deletions may take out of "docs/ROUTING.md" and ".github/LiteLLM_router_contracts.yaml" the rows of the entries
-they delete, and the step pushes those files only if the function between the "BEGIN/END companion guard" markers
-finds each the repository's own with nothing taken out but the table rows that name an entry the template lost and
-the whole mappings of such entries. The gate holds the same block, so this check refuses two copies that differ and
-plays both on the drift script's own deletion of entries of the real files -- one entry, two -- and on what they must
-refuse: a row of an entry that stays, a line of prose, a line added or a row changed, a file that loses nothing, a
-mapping cut short or taken without its head, a router's contract, a line of the header, a block outside "models:"
-named like a deleted entry, a carriage return and a file that is neither of the two. The additions write, beside their
+The deletions may take out of "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml" and the compose check the
+lines that speak only of an entry they delete, and the step pushes those files only if the function between the
+"BEGIN/END companion guard" markers finds each the repository's own with whole lines taken out and nothing added,
+changed or moved, each line taken naming an entry the template lost: a table row that names no other entry, the
+whole mapping of such an entry under "models:" or "speech:", its whole item of a list, its placement, a router of
+"placements:" left with no item, its whole declaration of LITELLM_CALLED_BY_NAME. The gate holds the same block, so
+this check refuses two copies that differ and plays both on the drift script's own deletion of entries of the real
+files -- an entry of each kind of line, two at once -- and on what they must refuse: a row of an entry that stays, a
+line of prose, the placement of another entry anchored on the deleted one, a line added or a row changed, a file that
+loses nothing, a mapping or an item cut short or taken without its head, a list or "placements:" emptied, a router's
+contract, a line of the header, a declaration outside LITELLM_CALLED_BY_NAME, a carriage return and a file that is none
+of the three. The additions write, beside their
 template, a row of the table of each text router a slot is given in and, for a member whose catalogue states no
 window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull request to verify, or in the ready
 one once a person kept it, gets no slot but a row of the section of the entries called by name and one of
@@ -588,27 +592,35 @@ ROUTING_DOCUMENT = ROOT / "docs" / "ROUTING.md"
 CONTRACTS_FILE = ROOT / ".github" / "LiteLLM_router_contracts.yaml"
 COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 ROUTING_PATH, CONTRACTS_PATH = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
+COMPOSE_PATH = ".github/scripts/check_compose_template.py"
 
+# The texts of the cases are sent once, in "texts", and each case names the ones it reads: the real files are large,
+# and the cases are played again for each broken guard.
 COMPANION_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { companionProblem, companionNames } = new Function(input.guard + '\nreturn { companionProblem, companionNames };')();
+const names = new Map();
+const namesOf = (key) => { if (!names.has(key)) names.set(key, companionNames(input.texts[key])); return names.get(key); };
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
-  const kept = companionNames(c.newTemplate);
-  const gone = new Set([...companionNames(c.baseTemplate)].filter((name) => !kept.has(name)));
-  return companionProblem(c.path, c.base, c.new, gone);
+  const kept = namesOf(c.newTemplate);
+  const gone = new Set([...namesOf(c.baseTemplate)].filter((name) => !kept.has(name)));
+  return companionProblem(c.path, input.texts[c.base], input.texts[c.new], gone, kept);
 })));
 """
 
 
 def load_companion_guard():
     """The block of the step, after checking that the step asks it of each file the other job handed over, against
-    the file on the commit it worked on and the entries the template lost, and that a problem stops the push."""
+    the file on the commit it worked on, the entries the template lost and those it keeps, and that a problem stops
+    the push."""
     _, step = step_document()
     script = step["with"]["script"]
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the step's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
     for pattern, what in (
-            (r"const flaw = asked === baseText && path === routingDocument \? null : companionProblem\(path, baseText, asked, gone\);\s*"
+            (r"for \(const \[path, file\] of \[\[routingDocument, process\.env\.ROUTING_FILE\], \[contracts, process\.env\.CONTRACTS_FILE\],"
+             r"\s*\[composeCheck, process\.env\.COMPOSE_FILE\]\]\)", "read the three files the other job may hand over"),
+            (r"const flaw = asked === baseText && path === routingDocument \? null : companionProblem\(path, baseText, asked, gone, kept\);\s*"
              r"if \(flaw\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}\s*companionFiles\.push\(\[path, handedText\]\);",
              "ask the companion guard of each file it was handed, and stop at a problem"),
             (r"\[scores, scoresText\], \.\.\.companionFiles\], message,", "push the files the guard passed")):
@@ -625,7 +637,7 @@ def load_gate_companion_guard():
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
     if not re.search(r"const baseText = await read\(mergeBase, each\.filename\);\s*let headText = await read\(headSha, each\.filename\);"
-                     r"[\s\S]*?const problem = companionProblem\(each\.filename, baseText, headText, gone\);", script):
+                     r"[\s\S]*?const problem = companionProblem\(each\.filename, baseText, headText, gone, kept\);", script):
         raise SystemExit("the gate does not ask the companion guard of each file, on the merge base and the head")
     return script.split(COMPANION_BEGIN, 1)[1].split(COMPANION_END, 1)[0]
 
@@ -643,119 +655,259 @@ def companion_guards(publish=None, gate=None):
 
 
 def companion_scenarios():
-    """[(name, case, expected)], a case being the base and new template and the base and new file of a path, and
-    expected None (accepted) or a text the reason contains. The files are the repository's, and the deletion the
-    drift script's own, so that the guard is held to what the script takes out."""
+    """({key: text}, [(name, case, expected)]), a case naming the base and new template and the base and new file of a
+    path among the texts, and expected None (accepted) or a text the reason contains. The deletions accepted are the
+    drift script's own, of entries of the real files chosen for the kinds of lines they take, so that the guard is held
+    to what the script takes out; what must be refused is made from the real files where they hold the shape, and from
+    files in miniature where they hold it nowhere stable."""
     drift = drift_module()
     real = TEMPLATE.read_text(encoding="utf-8")
-    routing = ROUTING_DOCUMENT.read_text(encoding="utf-8")
-    contracts = CONTRACTS_FILE.read_text(encoding="utf-8")
-    lines = real.split("\n")
+    files = {ROUTING_PATH: ROUTING_DOCUMENT.read_text(encoding="utf-8"),
+             CONTRACTS_PATH: CONTRACTS_FILE.read_text(encoding="utf-8"),
+             COMPOSE_PATH: COMPOSE_CHECK.read_text(encoding="utf-8")}
+    kinds = {ROUTING_PATH: "routing", CONTRACTS_PATH: "contracts", COMPOSE_PATH: "compose"}
+    texts, keys, out = {}, {}, []
 
-    def without(name):
-        start = lines.index("  - model_name: %s" % name)
-        end = start + 1
-        while end < len(lines) and lines[end].startswith("    "):
-            end += 1
-        return "\n".join(lines[:start] + lines[end:])
+    def key(text):
+        if text not in keys:
+            keys[text] = "t%d" % len(keys)
+            texts[keys[text]] = text
+        return keys[text]
 
-    one = without("gemma-4-26b-gemini")
-    two = "\n".join(line for line in without("gemma-4-26b-gemini").split("\n"))
-    two = two.split("\n")
-    start = two.index("  - model_name: nemotron-lightning-free")
-    end = start + 1
-    while end < len(two) and two[end].startswith("    "):
-        end += 1
-    two = "\n".join(two[:start] + two[end:])
-    out = []
+    def without(*names):
+        """The real template without the header lines of the entries "names", which is what the guard reads of it."""
+        lines = real.split("\n")
+        for name in names:
+            lines.remove("  - model_name: %s" % name)
+        return "\n".join(lines)
 
     def case(name, base_template, new_template, path, base, new, expected):
-        out.append((name, {"baseTemplate": base_template, "newTemplate": new_template, "path": path,
-                           "base": base, "new": new}, expected))
+        out.append((name, {"baseTemplate": key(base_template), "newTemplate": key(new_template), "path": path,
+                           "base": key(base), "new": key(new)}, expected))
 
-    for label, new_template in (("one entry", one), ("two entries", two)):
-        made = drift.deletion_companions(real, new_template, routing, contracts)
-        assert made["routing"] != routing and made["contracts"] != contracts, label
-        case("the rows of %s deleted, taken out of the routing document" % label, real, new_template,
-             ROUTING_PATH, routing, made["routing"], None)
-        case("the mappings of %s deleted, taken out of the contracts" % label, real, new_template,
-             CONTRACTS_PATH, contracts, made["contracts"], None)
-    made = drift.deletion_companions(real, one, routing, contracts)
+    def taking(text, *indexes):
+        lines = text.split("\n")
+        return "\n".join(line for number, line in enumerate(lines) if number not in indexes)
+
+    def line_of(text, line, after=0):
+        return text.split("\n").index(line, after)
+
+    # What the script takes out, one deletion per kind of line: the rows of the router tables and a mapping under
+    # "models:"; two entries at once; a row of a table that is no router's and a declaration of LITELLM_CALLED_BY_NAME
+    # over two lines; the placements of an entry, the keys of the routers of "placements:" it was the only item of
+    # with them; a mapping of "speech:" on one line; a candidate in flow form; a member of a list in block form.
+    made = {}
+    for label, names, takes in (
+            ("one entry", ("gemma-4-26b-gemini",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("two entries", ("gemma-4-26b-gemini", "nemotron-lightning-free"), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry called by name", ("olala-translate-ovh",), (ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH)),
+            ("an entry placed by hand", ("gemini-3-7-flash",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry of the speech section", ("gemini-3-5-transcribe",), (CONTRACTS_PATH,)),
+            ("an entry that is a candidate of a floor", ("gemini-3-5-flash-lite",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry of a last resort", ("kilo-auto-free",), (ROUTING_PATH, CONTRACTS_PATH))):
+        new_template = without(*names)
+        made[label] = drift.deletion_companions(real, new_template, files[ROUTING_PATH], files[CONTRACTS_PATH],
+                                                files[COMPOSE_PATH])
+        for path in takes:
+            assert made[label][kinds[path]] != files[path], "the drift script takes nothing of %s out of %s" % (label, path)
+            case("the lines of %s deleted, taken out of %s" % (label, path), real, new_template, path, files[path],
+                 made[label][kinds[path]], None)
+    one, routing, contracts, compose = without("gemma-4-26b-gemini"), files[ROUTING_PATH], files[CONTRACTS_PATH], files[COMPOSE_PATH]
+    taken_routing = made["one entry"]["routing"]
+    row = "is no table row that names deleted entries and no other"
+    own = "is no line of a deleted entry's own"
+
+    # The routing document.
     kept_row = next(line for line in routing.split("\n") if line.startswith("| ") and "`gemma-4-31b-gemini`" in line)
     case("a row of an entry that stays taken out", real, one, ROUTING_PATH, routing,
-         made["routing"].replace(kept_row + "\n", "", 1), "is no table row of a deleted entry")
-    case("a line of prose taken out", real, one, ROUTING_PATH, routing,
-         made["routing"].replace("## Les routeurs\n", "", 1), "is no table row of a deleted entry")
+         taken_routing.replace(kept_row + "\n", "", 1), row)
+    case("a line of prose taken out", real, one, ROUTING_PATH, routing, taken_routing.replace("## Les routeurs\n", "", 1), row)
+    header = next(line for line in routing.split("\n") if line.startswith("| Rang |"))
+    case("the header of a table taken out", real, one, ROUTING_PATH, routing, taken_routing.replace(header + "\n", "", 1), row)
     case("a line added to the routing document", real, one, ROUTING_PATH, routing,
-         made["routing"] + "\n| 1 | `gemma-4-26b-gemini` | x |", "holds a line its base does not hold")
+         taken_routing + "\n| 1 | `gemma-4-26b-gemini` | x |", "holds a line its base does not hold")
     case("a row changed rather than taken out", real, one, ROUTING_PATH, routing,
-         made["routing"].replace(kept_row, kept_row.replace("|", "| ", 1), 1), "holds a line its base does not hold")
+         taken_routing.replace(kept_row, kept_row.replace("|", "| ", 1), 1), "holds a line its base does not hold")
     case("the routing document with nothing taken out", real, one, ROUTING_PATH, routing, routing, "takes out no line")
-    case("a row of an entry the template did not lose", real, real, ROUTING_PATH, routing, made["routing"],
-         "is no table row of a deleted entry")
+    case("a row of an entry the template did not lose", real, real, ROUTING_PATH, routing, taken_routing, row)
     case("a routing document with a carriage return", real, one, ROUTING_PATH, routing,
-         made["routing"].replace("\n", "\r\n", 1), "carriage return")
-    mapping = contracts.split("\n")
+         taken_routing.replace("\n", "\r\n", 1), "carriage return")
+    # A row names an entry where the name stands alone, as the drift script reads it: not inside a longer id, though a
+    # full stop or a colon that ends a clause does not make it part of one, and not inside a page address; a name that
+    # is a plain word only quoted or in backticks.
+    pair, single = "model_list:\n  - model_name: a\n  - model_name: b\n", "model_list:\n  - model_name: b\n"
+    named_pair = "model_list:\n  - model_name: a1\n  - model_name: b1\n  - model_name: auto\n"
+    named_single = "model_list:\n  - model_name: b1\n  - model_name: auto\n"
+    rows = "| Entrée | Raison |\n| --- | --- |\n| `a1` | un modèle |\n| `b1` | comme `a1` |\n| `xa1` | un modèle |\n" \
+           "| `a1-turbo` | un modèle |\n| `a1.5` | un modèle |\n| un modèle nommé a1. |\nUne ligne de prose qui cite `a1`.\n" \
+           "| `a1` | auto, en prose |\n| `a1` | comme `auto` |\n| `a1` | lu sur example.invalid/models/b1 |\n" \
+           "| `a1` | lu sur https://example.invalid/b1, comme b1 |\n| `a1` | le modèle \"auto\" |\n"
+    case("a row of the entry deleted, in miniature", named_pair, named_single, ROUTING_PATH, rows, taking(rows, 2), None)
+    case("a row that names the entry deleted at the end of a clause", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 7), None)
+    case("a row that names the entry deleted and an entry that stays", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 3), row)
+    case("a line of prose that names the entry deleted alone", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 8), row)
+    case("a row of a name that only ends like the entry deleted", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 4), row)
+    case("a row of a name that only starts like the entry deleted", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 5), row)
+    case("a row of a name that holds the entry deleted before a full stop", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 6), row)
+    case("a row that holds an entry that stays, a plain word, unquoted", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 9), None)
+    case("a row that names an entry that stays, a plain word, in backticks", named_pair, named_single, ROUTING_PATH,
+         rows, taking(rows, 10), row)
+    case("a row that names an entry that stays, a plain word, in double quotes", named_pair, named_single, ROUTING_PATH,
+         rows, taking(rows, 13), row)
+    case("a row that holds an entry that stays only inside a page address", named_pair, named_single, ROUTING_PATH,
+         rows, taking(rows, 11), None)
+    case("a row that names an entry that stays outside a page address too", named_pair, named_single, ROUTING_PATH,
+         rows, taking(rows, 12), row)
+
+    # The router contracts.
+    taken_contracts = made["one entry"]["contracts"]
+    kept_head = line_of(taken_contracts, "  gemma-4-31b-gemini:")
+    kept_end = kept_head + 1
+    while taken_contracts.split("\n")[kept_end].startswith("    "):
+        kept_end += 1
     case("the mapping of an entry that stays taken out", real, one, CONTRACTS_PATH, contracts,
-         "\n".join(made["contracts"].split("\n")[:made["contracts"].split("\n").index("  gemma-4-31b-gemini:")]
-                   + made["contracts"].split("\n")[made["contracts"].split("\n").index("  gemma-4-31b-gemini:") + 1:]),
-         "is no line of the whole mapping of a deleted entry")
-    deleted_head = mapping.index("  gemma-4-26b-gemini:")
+         taking(taken_contracts, *range(kept_head, kept_end)), "which the template keeps")
+    deleted_head = line_of(contracts, "  gemma-4-26b-gemini:")
     case("a mapping of a deleted entry cut short", real, one, CONTRACTS_PATH, contracts,
-         "\n".join(mapping[:deleted_head] + mapping[deleted_head + 2:]), "cut short")
+         taking(contracts, deleted_head, deleted_head + 1), "are not taken whole")
     case("the line under a mapping taken without its head", real, one, CONTRACTS_PATH, contracts,
-         "\n".join(mapping[:deleted_head + 1] + mapping[deleted_head + 2:]), "is no line of the whole mapping")
+         taking(contracts, deleted_head + 1), "are not taken whole")
     case("a router's contract taken out", real, one, CONTRACTS_PATH, contracts,
-         contracts.replace("  code-agent:\n    derives_from: code\n", "", 1), "is no line of the whole mapping")
-    case("a line of the header comment taken out", real, one, CONTRACTS_PATH, contracts,
-         "\n".join(mapping[:5] + mapping[6:]), "is no line of the whole mapping")
-    case("a file that is neither of the two", real, one, ".github/scripts/check_compose_template.py",
-         contracts, made["contracts"], "is no file a deletion may change")
-    # A block outside "models:" whose key is the name of a deleted entry is no mapping of it.
-    quota = mapping.index("  quota:")
-    end = quota + 1
-    while mapping[end].startswith("    "):
-        end += 1
-    case("a block outside the models named like a deleted entry", "model_list:\n  - model_name: quota\n", "model_list:\n",
-         CONTRACTS_PATH, contracts, "\n".join(mapping[:quota] + mapping[end:]), "is no line of the whole mapping")
-    return out
+         contracts.replace("  code-agent:\n    derives_from: code\n", "", 1), own)
+    case("a line of the header comment taken out", real, one, CONTRACTS_PATH, contracts, taking(contracts, 5), own)
+    case("a contracts file with nothing taken out", real, one, CONTRACTS_PATH, contracts, contracts, "takes out no line")
+    # The placement of an entry that stays, written after the entry deleted, is that entry's and stays.
+    anchored = without("gemini-3-8-flash")
+    placement = line_of(contracts, "    - entry: gemini-3-7-flash", line_of(contracts, "placements:"))
+    case("the placement of an entry that stays, written after the entry deleted, taken out", real, anchored,
+         CONTRACTS_PATH, contracts, taking(contracts, *range(placement, placement + 4)), "which the template keeps")
+    case("the line of that placement that names the entry deleted, taken out alone", real, anchored, CONTRACTS_PATH,
+         contracts, taking(contracts, placement + 1), "which the template keeps")
+    transcribe = without("gemini-3-5-transcribe")
+    stt = line_of(contracts, "  stt:", line_of(contracts, "placements:"))
+    case("the key of a router of placements taken without the item under it", real, transcribe, CONTRACTS_PATH,
+         contracts, taking(contracts, stt), "goes without every line under it")
+    case("the key of a router of placements taken without a line of its item", real, transcribe, CONTRACTS_PATH,
+         contracts, taking(contracts, stt, stt + 1, stt + 2, stt + 3), "goes without every line under it")
+    case("a placement taken without its key, which would hold no item", real, transcribe, CONTRACTS_PATH, contracts,
+         taking(contracts, stt + 1, stt + 2, stt + 3, stt + 4), "is left with no item")
+    # Shapes the real file holds nowhere stable, in miniature.
+    little = ("routers:\n  pro:\n    shared_with: [a, b]\n    last_resort:\n      members:\n        - a\n  flash:\n"
+              "    last_resort:\n      members:\n        - a\n        - b\nranked_by:\n  pro:\n    - a\n    - b\n"
+              "inputs:\n  a:\n    quota: 1\nplacements:\n  pro:\n  code:\n    - entry: a\n      rank: 1\n"
+              "      reason: \"r\"\n    - entry: b\n      rank: 2\n")
+    case("the member of a list that keeps one taken out", pair, single, CONTRACTS_PATH, little,
+         taking(little, little.split("\n").index("        - a", 9)), None)
+    case("the only member of a list taken out", pair, single, CONTRACTS_PATH, little, taking(little, 5), "is left with no item")
+    case("a list in flow form with the entry deleted cut out of its line", pair, single, CONTRACTS_PATH, little,
+         little.replace("[a, b]", "[b]"), "holds a line its base does not hold")
+    case("an item of a list outside the routers and the placements", pair, single, CONTRACTS_PATH, little,
+         taking(little, 13), own)
+    case("a mapping outside the models and the speech section", pair, single, CONTRACTS_PATH, little,
+         taking(little, 16, 17), own)
+    case("a placement cut short", pair, single, CONTRACTS_PATH, little, taking(little, 21, 22), "are not taken whole")
+    case("the key of a router of placements that holds no item", pair, single, CONTRACTS_PATH, little, taking(little, 19),
+         "holds no item")
+    alone = "placements:\n  code:\n    - entry: a\n      rank: 1\n"
+    case("the key of the last router of placements taken out", pair, single, CONTRACTS_PATH, alone, taking(alone, 1, 2, 3),
+         "is left with no router")
+
+    # The compose check: the declarations of LITELLM_CALLED_BY_NAME, and no other line of it.
+    called = without("olala-translate-ovh")
+    declaration, summary = (next(number for number, line in enumerate(compose.split("\n")) if line.startswith('    "%s":' % name))
+                            for name in ("olala-translate-ovh", "olala-summarise-ovh"))
+    case("the declaration of an entry that stays taken out", real, called, COMPOSE_PATH, compose,
+         taking(compose, declaration, declaration + 1, summary), "which the template keeps")
+    case("a declaration cut short", real, called, COMPOSE_PATH, compose, taking(compose, declaration), "are not taken whole")
+    case("the comment above LITELLM_CALLED_BY_NAME taken out", real, called, COMPOSE_PATH, compose,
+         taking(compose, declaration, declaration + 1, line_of(compose, "LITELLM_CALLED_BY_NAME = {") - 1), own)
+    tables = 'A = {\n    "a": 1,\n}\nLITELLM_CALLED_BY_NAME = {\n    "a": "x",\n    "b": "y",\n}\nB = {\n    "a": 2,\n}\n'
+    case("the declaration of the entry deleted, in miniature", pair, single, COMPOSE_PATH, tables, taking(tables, 4), None)
+    case("a line of a table before LITELLM_CALLED_BY_NAME", pair, single, COMPOSE_PATH, tables, taking(tables, 1), own)
+    case("a line of a table after LITELLM_CALLED_BY_NAME", pair, single, COMPOSE_PATH, tables, taking(tables, 8), own)
+    case("a compose check with no LITELLM_CALLED_BY_NAME", pair, single, COMPOSE_PATH, 'A = {\n    "a": 1,\n}\n',
+         'A = {\n}\n', own)
+    case("a file that is none of the three", real, one, "docs/PROVIDERS.md", contracts, taken_contracts,
+         "is no file a deletion may change")
+    return texts, out
 
 
-def play_companion_guard(guard, cases):
-    payload = {"guard": guard, "cases": [case for _, case, _ in cases]}
+def play_companion_guard(guard, scenarios):
+    texts, cases = scenarios
+    payload = {"guard": guard, "texts": texts, "cases": [case for _, case, _ in cases]}
     results = node(COMPANION_HARNESS, payload)
     if len(results) != len(cases):
         raise SystemExit("node answered %d companion scenario(s) out of %d." % (len(results), len(cases)))
     return results
 
 
+@functools.lru_cache(maxsize=None)
+def shared_companion_scenarios():
+    """The companion scenarios, built once for every break: they depend on the real files and the drift script alone,
+    and the drift script's deletion of each entry is the slow part of them."""
+    return companion_scenarios()
+
+
 def companion_guard_wrong(guard=None):
     guard = load_companion_guard() if guard is None else guard
-    cases = companion_scenarios()
-    results = play_companion_guard(guard, cases)
+    scenarios = shared_companion_scenarios()
+    results = play_companion_guard(guard, scenarios)
     wrong = []
-    for (name, _, expected), got in zip(cases, results):
+    for (name, _, expected), got in zip(scenarios[1], results):
         if expected is None and got is not None:
             wrong.append((name, "refused: %s" % got))
         elif expected is not None and (got is None or expected not in got):
             wrong.append((name, "accepted" if got is None else "refused for another reason: %s" % got))
-    return wrong, len(cases)
+    return wrong, len(scenarios[1])
 
 
 # What breaks in the companion guard, one at a time: (what it stops doing, the text of the function, its replacement).
 COMPANION_GUARD_MUTATIONS = [
     ("refuse a line added or moved", "if (at === before.length) return", "if (at === before.length) break; if (false) return"),
     ("refuse a file with nothing taken out", "if (removed.size === 0) return", "if (false) return"),
-    ("refuse a row of an entry that stays", "if (!row || !gone.has(row[1])) return", "if (!row) return"),
-    ("refuse a line of the routing document that is no row", "if (!row || !gone.has(row[1])) return",
-     "if (row && !gone.has(row[1])) return"),
-    ("refuse the mapping of an entry that stays", "if (head && gone.has(head[1])) dropping = true;", "if (head) dropping = true;"),
-    ("refuse a mapping cut short", "if (dropping && body) return `the mapping", "if (false) return `the mapping"),
-    ("refuse a line under a mapping taken without its head", "else if (!(dropping && body)) return", "else if (!body) return"),
-    ("refuse a line out of the models", "models = line.trimEnd() === 'models:';", "models = true;"),
     ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return", "if (false) return"),
-    ("refuse a file that is neither of the two", "return `${path} is no file a deletion may change beside the template`;",
+    ("refuse a row that names an entry that stays", "named.some((name) => !gone.has(name))", "false"),
+    ("refuse a line of the routing document that is no table row", "!before[index].startsWith('|') || ", ""),
+    ("refuse a table row that names no entry", "named.length === 0 || ", ""),
+    ("read no name inside a longer id that ends with it", "if (at > 0 && /[A-Za-z0-9_.-]/.test(read[at - 1])) continue;", ""),
+    ("read no name inside a longer id that starts with it", "/[A-Za-z0-9_-]/.test(read[end]) || ", ""),
+    ("read no name followed by a full stop or a colon inside an id",
+     "('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? ''))", "false"),
+    ("read a name at the end of a clause", "('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? ''))",
+     "'.:'.includes(read[end])"),
+    ("read no name inside a page address", "(address) => ' '.repeat(address.length)", "(address) => address"),
+    ("read a plain word as a name only quoted", "if (/^\\p{L}+$/u.test(name)) {", "if (false) {"),
+    ("read a plain word as a name quoted", "if (at > 0 && '\"\\'`'.includes(read[at - 1]) && end < read.length && "
+     "'\"\\'`'.includes(read[end])) return true;", ""),
+    ("refuse a file that is none of the three", "return `${path} is no file a deletion may change beside the template`;",
      "return null;"),
+    ("refuse a line of an entry the template keeps", "if (!gone.has(unit.subject)) return", "if (false) return"),
+    ("refuse the lines of an entry not taken whole", "if (!removed.has(each)) return `the lines of",
+     "if (false) return `the lines of"),
+    ("refuse the key of a router of placements taken without every line under it",
+     "if (!removed.has(each)) return `the router of", "if (false) return `the router of"),
+    ("refuse the key of a router of placements that holds no item", "if (last === index) return", "if (false) return"),
+    ("refuse a line that is no line of a deleted entry's own",
+     "return `${quoted(index)} is no line of a deleted entry's own: ${before[index].slice(0, 120)}`;", "continue;"),
+    ("refuse a list left with no item", "!removed.has(parent) && items.every((unit) => removed.has(unit.first))", "false"),
+    ("refuse placements left with no router", "[...read.routers].every((index) => removed.has(index))", "false"),
+    ("read a mapping only under the models and the speech section", "['models', 'speech'].includes(section)", "true"),
+    ("read an item only under the routers and the placements", "['routers', 'placements'].includes(section)", "true"),
+    ("read a declaration only from the line that opens LITELLM_CALLED_BY_NAME",
+     "const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');", "const open = 0;"),
+    ("read a declaration only up to the brace that closes LITELLM_CALLED_BY_NAME", "lines.indexOf('}', open + 1)",
+     "lines.length"),
+    ("hold the lines under a mapping to it", "lines[last + 1].startsWith('    ')) last += 1;",
+     "lines[last + 1].startsWith('      ')) last += 1;"),
+    ("hold the lines under an item to it", "companionIndent(lines[last + 1]) > dash) last += 1;", "false) last += 1;"),
+    ("hold the lines under a declaration to it", "companionIndent(lines[last + 1]) > 4) last += 1;", "false) last += 1;"),
 ]
 
 
@@ -2492,7 +2644,7 @@ def step_scenarios(real, drift, folder):
                            PR_BODY=str(where / "none"), COMMIT_MESSAGE=str(where / "none"),
                            TEMPLATE_FILE=str(where / "none"), CATALOG_FILE=str(where / "none"),
                            SCORES_FILE=str(where / "none"), ROUTING_FILE=str(where / "none"),
-                           CONTRACTS_FILE=str(where / "none"))
+                           CONTRACTS_FILE=str(where / "none"), COMPOSE_FILE=str(where / "none"))
         environment.update(env or {})
         environment.update(env_files(str(where)) if env_files else {})
         play = {"env": environment, "refs": refs or {}, "pulls": pulls or [], "ancestry": "ahead"}
@@ -2866,6 +3018,41 @@ def step_scenarios(real, drift, folder):
                  ([[entry["path"] for entry in args["tree"]] for args in calls(r, "git.createTree")]
                   == [files_of_a_commit + [ROUTING_PATH, CONTRACTS_PATH]], "the commit does not hold the five files")),
              parts=empty_parts, files=with_companions, env_files=companion_env)
+    # An entry called by name also loses its declaration in LITELLM_CALLED_BY_NAME of the compose check, whole.
+    compose_base = COMPOSE_CHECK.read_text(encoding="utf-8")
+    template_lines = real.split("\n")
+    named_at = template_lines.index("  - model_name: olala-translate-ovh")
+    named_end = named_at + 1
+    while template_lines[named_end].startswith("    "):
+        named_end += 1
+    named_deleted = "\n".join(template_lines[:named_at] + template_lines[named_end:])
+    named_taken = drift.deletion_companions(real, named_deleted, routing_base, contracts_base, compose_base)
+    assert named_taken["compose"] != compose_base, "the drift script takes no declaration of olala-translate-ovh out"
+    with_declaration = dict(removal_files, **{"removed.j2": named_deleted, "ROUTING.md": named_taken["routing"],
+                                              "LiteLLM_router_contracts.yaml": named_taken["contracts"],
+                                              "check_compose_template.py": named_taken["compose"]})
+
+    def declaration_env(where_files):
+        return dict(companion_env(where_files), COMPOSE_FILE=where_files + "/check_compose_template.py")
+
+    scenario("the deletions: the lines of an entry called by name, taken out of the routing document, the contracts and "
+             "the compose check, are pushed with the template",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [named_deleted, removal_catalog, removal_figures, named_taken["routing"],
+                                    named_taken["contracts"], named_taken["compose"]],
+                  "it pushed another text than the template, its catalogue, its figures and the three files"),
+                 ([[entry["path"] for entry in args["tree"]] for args in calls(r, "git.createTree")]
+                  == [files_of_a_commit + [ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH]],
+                  "the commit does not hold the six files")),
+             parts=empty_parts, files=with_declaration, env_files=declaration_env)
+    summary_line = next(line for line in named_taken["compose"].split("\n") if line.startswith('    "olala-summarise-ovh":'))
+    scenario("the deletions: a compose check that also loses the declaration of an entry that stays is not pushed, nor "
+             "anything else",
+             lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
+                             (any("nothing is pushed" in failure for failure in r["failures"]), "it did not fail")),
+             parts=empty_parts, files=dict(with_declaration, **{"check_compose_template.py": named_taken["compose"].replace(
+                 summary_line + "\n", "", 1)}), env_files=declaration_env)
     # The deletion with the cascades written in another order, the rows of the routing document following: pushed as it
     # is when nothing but the order moved, refused when a member or a row is not the base's.
     turned_deleted = turned_text(deleted)
@@ -3739,8 +3926,8 @@ ADDITION_MUTATIONS = [
      "[[template, content], [catalog, catalogText],"),
     ("commit the rows the deletions took out of the two files", "[scores, scoresText], ...companionFiles]",
      "[scores, scoresText]]"),
-    ("refuse a file of rows that is not the base's with rows of deleted entries taken out",
-     "const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone);",
+    ("refuse a companion file that is not the base's with lines of deleted entries taken out",
+     "const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone, kept);",
      "const flaw = null;"),
     ("read the figures each proposal is handed with", "fs.readFileSync(`${folder}/${kind}_scores.json`, 'utf8')", "''"),
     ("refuse figures that are not JSON", "JSON.parse(text);", "{};"),
