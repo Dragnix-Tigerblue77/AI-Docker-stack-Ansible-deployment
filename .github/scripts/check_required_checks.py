@@ -69,6 +69,12 @@ WHAT IT CHECKS
    are the ones the gate merges, and the `if:` of the gate's job lets a run on each through. The gate
    merges those pull requests by itself, and a branch named differently on either side would leave
    one open for ever with every check green, which shows as nothing at all.
+9. The workflow that starts the drift run again once main has left one of those pull requests behind
+   (REBUILD) names the same three branches as the drift workflow, the same section a person has to
+   read as the gate (REVIEW_HEADING), and the drift workflow's file to start; it listens to the gate
+   and to at least one workflow that runs on a push, each a workflow that exists, and its job filter
+   names the path of each. A name or a path out of step leaves it asleep, which shows as nothing at
+   all: the pull requests simply wait for the next day again.
 
 WHAT IT DELIBERATELY DOES NOT CHECK
 -----------------------------------
@@ -101,6 +107,7 @@ RULESET = ROOT / ".github" / "rulesets" / "main.json"
 WORKFLOWS = ROOT / ".github" / "workflows"
 GATE = "dependabot-auto-merge.yml"
 DRIFT = "LiteLLM_model_drift.yml"
+REBUILD = "LiteLLM_model_drift_rebuild.yml"
 # The id of the GitHub Actions app, the "source" the ruleset's settings page sets per check. Left out,
 # a check run of the same name posted by any integration would satisfy the ruleset, while the gate
 # reads GitHub Actions' runs only.
@@ -128,6 +135,12 @@ DISPATCH_ENV = "WORKFLOW_FILES"
 # The branches of the pull requests the gate merges (the deletions, the sheet corrections, the ready
 # additions), each written where it is made and where it is merged.
 BRANCH_ENVS = ("REMOVALS_BRANCH", "SHEETS_BRANCH", "ADDITIONS_BRANCH")
+# The section of a pull request's body that asks a person to read it: the gate's name for it, one per
+# pull request it merges, and the rebuild's, which leaves alone a pull request that carries it.
+REVIEW_HEADING_ENVS = ("REMOVALS_REVIEW_HEADING", "SHEETS_REVIEW_HEADING", "ADDITIONS_REVIEW_HEADING")
+REBUILD_REVIEW_ENV = "REVIEW_HEADING"
+# The file of the workflow the rebuild starts.
+REBUILD_DRIFT_ENV = "DRIFT_WORKFLOW"
 
 
 def triggers(workflow):
@@ -320,6 +333,61 @@ def problems(ruleset, workflows, not_required=NOT_REQUIRED, not_dispatched=NOT_D
                          "a rename of that workflow would leave the gate waiting for ever."
                          % (GATE, ", ".join(sorted(set(env_values(workflows[GATE], branch_env)))), DRIFT))
 
+    found.extend(rebuild_problems(workflows))
+    return found
+
+
+def rebuild_problems(workflows):
+    """Item 9: the workflow that starts the drift run again, held to the drift workflow and the gate."""
+    found = []
+    rebuild = workflows.get(REBUILD)
+    if rebuild is None:
+        return found
+    if DRIFT not in workflows:
+        found.append("%s starts %s again, and there is no such workflow." % (REBUILD, DRIFT))
+        return found
+    for branch_env in BRANCH_ENVS:
+        made = sorted(set(env_values(workflows[DRIFT], branch_env)))
+        watched = sorted(set(env_values(rebuild, branch_env)))
+        if watched != made:
+            found.append("%s watches the branch %s for %s, and %s makes it on %s: they must be the same "
+                         "branch, or its pull request waits for the next day again."
+                         % (REBUILD, ", ".join(watched) or "(none)", branch_env, DRIFT,
+                            ", ".join(made) or "(none)"))
+    started = sorted(set(env_values(rebuild, REBUILD_DRIFT_ENV)))
+    if started != [DRIFT]:
+        found.append("%s starts %s (%s), expected %s." % (REBUILD, ", ".join(started) or "nothing",
+                                                          REBUILD_DRIFT_ENV, DRIFT))
+    elif "workflow_dispatch" not in trigger_names(workflows[DRIFT] or {}):
+        found.append("%s starts %s, which has no workflow_dispatch trigger: GitHub refuses it."
+                     % (REBUILD, DRIFT))
+    if GATE in workflows:
+        headings = sorted({value for name in REVIEW_HEADING_ENVS
+                           for value in env_values(workflows[GATE], name)})
+        skipped = sorted(set(env_values(rebuild, REBUILD_REVIEW_ENV)))
+        if skipped != headings or len(headings) != 1:
+            found.append("%s leaves alone a pull request carrying %s, and %s waits for a human on %s: "
+                         "they must be the one same heading." % (REBUILD, " or ".join(map(repr, skipped)) or "nothing",
+                                                                 GATE, " or ".join(map(repr, headings)) or "nothing"))
+    run = triggers(rebuild).get("workflow_run") or {}
+    listened = list(run.get("workflows") or [])
+    by_name = {workflow_name(file_name, workflow or {}): file_name for file_name, workflow in workflows.items()}
+    files = []
+    for name in listened:
+        if name not in by_name:
+            found.append('%s listens to "%s", and no workflow carries that name.' % (REBUILD, name))
+        else:
+            files.append(by_name[name])
+    if GATE not in files:
+        found.append("%s does not listen to %s, so a merge the gate makes leaves the other pull requests "
+                     "behind until the next day." % (REBUILD, GATE))
+    if not any("push" in trigger_names(workflows[file_name] or {}) for file_name in files):
+        found.append("%s listens to no workflow that runs on a push, so a person's merge leaves the pull "
+                     "requests behind until the next day." % REBUILD)
+    for file_name in files:
+        if not filtered_on(rebuild, "'.github/workflows/%s'" % file_name):
+            found.append("%s listens to %s, and the `if:` of its job does not name its path, so its "
+                         "completion starts nothing." % (REBUILD, file_name))
     return found
 
 
@@ -421,6 +489,50 @@ jobs:
         env:
           WORKFLOW_FILES: ci.yml
 """
+
+
+# The rebuild as the cases want it, with the gate it is held to and a CI that runs on a push.
+SELFTEST_REBUILD = """
+name: Rebuild
+on:
+  workflow_run:
+    workflows: ["CI", "Dependabot auto-merge"]
+    types: [completed]
+jobs:
+  rebuild:
+    name: Rebuild
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event.workflow.path == '.github/workflows/ci.yml' && github.event.workflow_run.head_branch == 'main') ||
+      github.event.workflow.path == '.github/workflows/dependabot-auto-merge.yml'
+    steps:
+      - name: Start
+        env:
+          REMOVALS_BRANCH: removals
+          SHEETS_BRANCH: sheets
+          ADDITIONS_BRANCH: additions
+          DRIFT_WORKFLOW: LiteLLM_model_drift.yml
+          REVIEW_HEADING: '## Read'
+"""
+
+SELFTEST_GATE_WITH_HEADINGS = SELFTEST_GATE.replace(
+    "          ADDITIONS_BRANCH: additions\n",
+    "          ADDITIONS_BRANCH: additions\n          REMOVALS_REVIEW_HEADING: '## Read'\n"
+    "          SHEETS_REVIEW_HEADING: '## Read'\n          ADDITIONS_REVIEW_HEADING: '## Read'\n", 1)
+
+SELFTEST_CI_ON_PUSH = SELFTEST_CI.replace("on:\n", "on:\n  push:\n    branches: [main]\n", 1)
+
+SELFTEST_DRIFT_DISPATCHABLE = SELFTEST_DRIFT.replace('    - cron: "0 5 * * 1"\n', '    - cron: "0 5 * * 1"\n  workflow_dispatch:\n', 1)
+
+
+def rebuild_workflows(rebuild=SELFTEST_REBUILD, gate=SELFTEST_GATE_WITH_HEADINGS, ci=SELFTEST_CI_ON_PUSH,
+                      drift=SELFTEST_DRIFT_DISPATCHABLE):
+    """The workflows of a rebuild case: the baseline, with one of them replaced."""
+    workflows = selftest_workflows(ci=ci, gate=gate, drift=drift)
+    workflows[REBUILD] = yaml.safe_load(rebuild)
+    if drift is None:
+        workflows.pop(DRIFT, None)
+    return workflows
 
 
 def selftest_ruleset(*contexts, **overrides):
@@ -635,6 +747,35 @@ def selftest_cases():
          selftest_workflows(drift=SELFTEST_DRIFT.replace("REMOVALS_BRANCH: removals",
                                                          "OTHER: removals")),
          "must give REMOVALS_BRANCH one value"),
+        ("a rebuild held to the drift workflow and the gate passes",
+         selftest_ruleset(*good), rebuild_workflows(), None),
+        ("a rebuild watching another branch than the one the drift workflow makes is refused",
+         selftest_ruleset(*good), rebuild_workflows(rebuild=SELFTEST_REBUILD.replace("SHEETS_BRANCH: sheets", "SHEETS_BRANCH: other")),
+         "watches the branch other for SHEETS_BRANCH"),
+        ("a rebuild that watches no branch of the ready additions is refused",
+         selftest_ruleset(*good), rebuild_workflows(rebuild=SELFTEST_REBUILD.replace("ADDITIONS_BRANCH: additions", "OTHER: additions")),
+         "watches the branch (none) for ADDITIONS_BRANCH"),
+        ("a rebuild with no drift workflow to start is refused",
+         selftest_ruleset(*good), rebuild_workflows(drift=None, gate=SELFTEST_GATE_PLAIN), "there is no such workflow"),
+        ("a rebuild starting another workflow file is refused",
+         selftest_ruleset(*good), rebuild_workflows(rebuild=SELFTEST_REBUILD.replace("DRIFT_WORKFLOW: LiteLLM_model_drift.yml", "DRIFT_WORKFLOW: other.yml")),
+         "starts other.yml"),
+        ("a rebuild starting a drift workflow that cannot be dispatched is refused",
+         selftest_ruleset(*good), rebuild_workflows(drift=SELFTEST_DRIFT), "has no workflow_dispatch trigger: GitHub refuses it"),
+        ("a rebuild skipping another heading than the gate's is refused",
+         selftest_ruleset(*good), rebuild_workflows(rebuild=SELFTEST_REBUILD.replace("'## Read'", "'## Lire'")),
+         "they must be the one same heading"),
+        ("a rebuild that does not listen to the gate is refused",
+         selftest_ruleset(*good), rebuild_workflows(rebuild=SELFTEST_REBUILD.replace('["CI", "Dependabot auto-merge"]', '["CI"]')),
+         "does not listen to dependabot-auto-merge.yml"),
+        ("a rebuild that listens to no workflow running on a push is refused",
+         selftest_ruleset(*good), rebuild_workflows(ci=SELFTEST_CI), "listens to no workflow that runs on a push"),
+        ("a rebuild listening to a name no workflow carries is refused",
+         selftest_ruleset(*good), rebuild_workflows(rebuild=SELFTEST_REBUILD.replace('["CI", ', '["Ci", ')),
+         'listens to "Ci", and no workflow carries that name'),
+        ("a rebuild whose job filter does not name the path of a workflow it listens to is refused",
+         selftest_ruleset(*good), rebuild_workflows(rebuild=SELFTEST_REBUILD.replace("'.github/workflows/ci.yml'", "'.github/workflows/gitleaks.yml'")),
+         "listens to ci.yml, and the `if:` of its job does not name its path"),
         ('"on:" written as a single event, other than "workflow_dispatch", is refused',
          selftest_ruleset(*good),
          selftest_workflows(ci=SELFTEST_CI.replace("on:\n  pull_request:\n  workflow_dispatch:\n",

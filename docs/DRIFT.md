@@ -65,6 +65,13 @@ flowchart TD
 | Un catalogue illisible après trois tentatives | une issue | Elle se ferme à la première lecture réussie |
 | Les rapprochements douteux, un commentaire chacun, à trancher d'une réaction | l'issue « Rapprochements douteux à trancher » | Elle se ferme quand il n'en reste aucun |
 
+> [!NOTE]
+> **Dès que `main` avance, la veille repart.** La porte ne fusionne pas une pull request en retard sur `main`, et toute fusion
+> (d'une personne, de Dependabot ou de la porte elle-même) laisse les autres en retard. `.github/workflows/LiteLLM_model_drift_rebuild.yml`
+> relance alors la veille, en une seule tentative comme une exécution lancée à la main, qui les reconstruit sur `main`. Il ne la
+> relance pas pour un brouillon ni pour une pull request qui a une section « À relire », que la porte ne fusionne jamais, ni quand une
+> exécution tourne déjà sur le dernier commit de `main`.
+
 > [!TIP]
 > Les sections qui suivent détaillent chaque ligne de ce tableau. Les paragraphes les plus techniques (les contrats par routeur, les cas de Z AI et de Cloudflare) sont repliés.
 
@@ -337,7 +344,12 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   Mistral, DeepSeek, et tout modèle que la page de Groq ou de Z AI ne liste pas), une lecture des deux classements qui a échoué, ou, hors chat, une
   route que le fichier ne sert encore chez aucune entrée du même fournisseur et que la recherche dans LiteLLM n'a pas tranchée. L'entrée est écrite quand même, avec le `mode`
   de LiteLLM pour son type, dans aucune cascade s'il n'a pas de routeur, et la personne la garde ou l'écarte par une
-  ligne `drift-ignore`. Son corps dit, pour chaque
+  ligne `drift-ignore`. Y va aussi, quoi que l'exécution sache de lui, un **modèle spécialisé** (un traducteur, un
+  résumeur, un classifieur, un modèle affiné pour un domaine et les autres de `SPECIALISED_USAGES`) : son type se lit
+  sur sa fiche ou son identifiant, ce qu'une personne confirme. Il est écrit comme une entrée de chat, sans place dans
+  une cascade, appelée par son nom, avec à côté sa ligne de `LITELLM_CALLED_BY_NAME` et sa ligne de la section des
+  entrées appelées par leur nom de [`ROUTING.md`](ROUTING.md), et il se tranche par une réaction comme les autres
+  (voir plus bas). Son corps dit, pour chaque
   modèle, ce qui manque et comment l'obtenir : la page de tarifs à ouvrir et ce qu'il faut y chercher,
   l'endroit du classement où le chercher, une commande qui lit le modèle dans le catalogue du
   fournisseur sans rien afficher de secret (celles qui demandent une clé se lancent en root sur la
@@ -380,8 +392,14 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   Une ligne réécrite sans terme neuf (l'ordre que donnent les chiffres) reste tenue par ce que la CI dit de l'ordre ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
 >   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit, le fournisseur y étant sa pastille seule, comme dans toutes les autres lignes : `![Google Gemini][badge-Gemini]`, et `![OpenRouter][badge-OpenRouter] (:free)` pour OpenRouter, dont les modèles sont tous `:free`) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
->   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
->   ces deux fichiers ne perdent aucune ligne ;
+>   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place ; et, pour un
+>   **modèle spécialisé qu'une personne a gardé** (une nouvelle entrée active de chat, sans place, sous la note
+>   `# Verified by ...` d'une décision), une ligne à la fin de la section des entrées appelées par leur nom de
+>   `docs/ROUTING.md` et une ligne à la fin de `LITELLM_CALLED_BY_NAME`, dans les mots exacts du constructeur pour le
+>   jour de cette note. Rien d'autre : aucune de ces deux lignes pour une entrée sans cette note, pour une entrée qui a
+>   une place ou que `main` a déjà, deux fois pour la même, ni ailleurs, et ces deux fichiers ne perdent aucune ligne.
+>   La note suffit au garde parce que seul le job qui écrit de la veille pousse sur cette branche, et qu'il n'écrit cette
+>   note que pour une décision que le `gate` de la veille a lue sur une réaction ;
 > - **son corps n'a pas de section « À relire »**, sa tête contient tout `main`, elle porte un seul commit du bot Actions, et chaque
 >   contrôle du jeu de règles est vert sur le dernier commit, `sign-off` compris ; le catalogue et les scores sont réécrits à
 >   côté comme pour les autres pull requests.
@@ -440,7 +458,7 @@ Sur la pull request des ajouts à vérifier, le workflow poste **un commentaire 
 
 | Réaction de tigerblue77 | Ce que l'exécution écrit | Où |
 | --- | --- | --- |
-| 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire ; pour un modèle spécialisé, sans place dans une cascade, avec ses deux déclarations d'entrée appelée par son nom, qui disent « confirmé par une personne le <jour> » | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
 | 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by tigerblue77 on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
 | Les deux, ou aucune | Rien : le modèle reste tel quel, et le corps le dit sous « Décisions lues » quand les deux sont là | |
 
@@ -454,8 +472,10 @@ Les deux lignes nomment la personne qui a tranché, pour que la décision reste 
 - La réaction doit être de tigerblue77, de type 👍 ou 👎, et postée **après** la dernière modification du commentaire : une édition du texte par une autre personne, après coup, annule ce qui a été réagi avant.
 - Le workflow réécrit son commentaire plutôt que d'en poster un autre, et seulement quand son texte change ; il ne le réécrit pas à chaque exécution, ce qui ferait tomber les réactions.
 - Le jour d'une décision est celui de la réaction, lu dans les données de GitHub.
-- Ce que la réaction provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
+- Ce que la réaction provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne, sinon, pour un modèle spécialisé gardé, ses deux déclarations d'entrée appelée par son nom. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
 - La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot. Le commentaire du modèle, lui, est supprimé quand le modèle n'est plus à vérifier : ce qui a été décidé vit dans le modèle de la branche des ajouts prêts, et un commentaire laissé en place ne ferait que noyer ceux qui attendent encore une réaction.
+
+Un modèle spécialisé se tranche de même : 👍 confirme le type que la veille a lu sur sa fiche ou son identifiant, et le modèle passe dans la pull request des ajouts prêts, appelé par son nom, sans place dans une cascade, avec sa ligne de `LITELLM_CALLED_BY_NAME` et sa ligne de la section des entrées appelées par leur nom de `docs/ROUTING.md` ; ces deux lignes disent qu'une personne l'a confirmé, et quel jour, sans la nommer, et le garde de la fusion automatique les accepte pour cette seule entrée. 👎 l'écarte par sa ligne `drift-ignore`, comme un autre.
 
 Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseur dont toutes les entrées sont commentées, une route que le fichier ne sert pas) reste à vérifier, et « Décisions lues » en donne la raison.
 
