@@ -1950,7 +1950,7 @@ jobs:
               vercel: { prefix: 'vercel_ai_gateway/', label: 'Vercel AI Gateway', free: 'vercel.com/ai-gateway/models?freeTier=true', data: 'Public-Data-Only', cell: '![Vercel AI Gateway][badge-Vercel_AI_Gateway]' },
               anthropic: { prefix: 'anthropic/', label: 'Anthropic', data: 'Private-Data', cell: '![Anthropic][badge-Anthropic]' },
               voyageai: { prefix: 'voyage/', label: 'Voyage AI', data: 'Public-Data-Only', cell: '![Voyage AI][badge-Voyage_AI]' },
-              axforge: { prefix: 'openai/', label: 'AxForge', data: 'Private-Data', cell: '![AxForge][badge-AxForge]' },
+              axforge: { prefix: 'openai/', label: 'AxForge', free: 'axforge.ai/pricing/', data: 'Private-Data', cell: '![AxForge][badge-AxForge]' },
             };
             // The usages other than chat an item may carry, each with the "model_info.mode" and the access
             // group the template holds its entries to (check_compose_template.py). The first five are served
@@ -2132,7 +2132,7 @@ jobs:
             };
             const ADDITION_KINDS = ['ready', 'to_verify'];
             const ADDITION_LIMIT = 25;
-            const ADDITION_ID = /^(?!.*(?:::|\/\/))(?:@cf\/)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
+            const ADDITION_ID = /^(?!.*(?:::|\/\/))(?:@cf\/|~)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
             const ADDITION_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
             const ADDITION_CREDENTIAL = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
             const ADDITION_MARKER = /^[a-z][a-z0-9-]{0,63}$/;
@@ -2283,7 +2283,7 @@ jobs:
                 else if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
                 else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
                 else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
-                else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
+                else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
                 else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
                 const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
                 if (usage) block.push(`${lead}    mode: ${usage.mode}`);

@@ -3696,8 +3696,6 @@ model_list:
       litellm_credential_name: "axforge"
 
   # Looked at on 2026-11-24 and turned down: the drift report stops listing these ids, and each line says why.
-  # drift-ignore: axforge/whisper -- priced per minute of audio (0.005 euro) and not per token: the allowance of "3M free serverless tokens" says nothing of it, so nothing here shows it free; it would be an "audio_transcription" entry of "Auto-STT" the day a page says so
-  # drift-ignore: axforge/piper -- priced per million characters (2.95 euro) and not per token, so not shown free by an allowance counted in tokens; its voices were not read
   # drift-ignore: axforge/ernie-image-turbo -- priced per image (0.05 euro), not free under an allowance counted in tokens, and the gateway serves no image model
   # drift-ignore: axforge/flux2-klein-4b -- priced per edit (0.06 euro), not free under an allowance counted in tokens, and the gateway serves no image model
   # drift-ignore: axforge/ocr-eu -- priced per page (0.003 euro), not free under an allowance counted in tokens, and its "/v1/ocr" route is no route LiteLLM calls

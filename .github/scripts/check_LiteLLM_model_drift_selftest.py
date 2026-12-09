@@ -603,6 +603,19 @@ def ovhcloud_page(models):
     return "<!DOCTYPE html><html><body><p>\"models\":[]</p>%s</body></html>" % scripts
 
 
+def axforge_page(rows, free_tier=True):
+    """The HTML of AxForge's pricing page: the sentence of its free tier, a table of plans that names a model and a token
+    count the reader must not take for a price, and a price table of (name, unit) rows."""
+    cells = "".join("<tr><td>%s</td><td>%s</td><td>&euro;0.10</td><td>eu-se-1 &middot; Stockholm</td><td>Available</td></tr>"
+                    % row for row in rows)
+    return ("<!DOCTYPE html><html><body><p>%s with every new account.</p>"
+            '<table class="spec"><tr><th>Plan</th><th>Price</th><th>Tokens</th><th>Calls at once</th></tr>'
+            "<tr><td>AxForge Plan Model : input</td><td>Free</td><td>1M tokens</td><td>1</td></tr></table>"
+            '<table class="spec"><thead><tr><th>Model</th><th>Unit</th><th>Price</th><th>Region</th><th>Status</th></tr></thead>'
+            "<tbody>%s</tbody></table></body></html>" % (
+                "3M free serverless\n tokens every 30 days" if free_tier else "No free tokens", cells))
+
+
 def ovhcloud_page_of(answer):
     """The catalogue page that goes with a canned answer of OVHcloud's API when a case serves none of its own: every model of
     it, a chat one and priced in no unit, and one paid model nobody knows, so that a page of an API that lists nothing
@@ -878,6 +891,13 @@ def canned_opener(answers, calls):
             return answer if isinstance(answer, bytes) else answer.encode()
         if url == drift.CLOUDFLARE_FREE_PAGE:
             answer = answers.get("cloudflare_page", CLOUDFLARE_PRICING)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else answer.encode()
+        if url == drift.AXFORGE_FREE_PAGE:
+            # AxForge's pricing page: a case serves one in "answers", and the others get one that prices by the token a
+            # model nobody knows, so that none of theirs is free or paid.
+            answer = answers.get("axforge_page") or axforge_page([("AxForge Selftest Unknown : input", "1M tokens")])
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else answer.encode()
@@ -1354,7 +1374,8 @@ def online_cases():
          [("retired", "axforge-one")], 1, axforge_asked_without_a_key),
         ("an active AxForge id the catalogue still lists is kept, and the public catalogue is read once without a key",
          SELFTEST_TEMPLATE, SELFTEST_KEYS, base, no_drift, 0, axforge_asked_without_a_key),
-        ("a new AxForge chat model is NEW and never free, since its catalogue states no price and no free tier",
+        ("a new AxForge chat model its pricing page does not price is NEW and never free, since its catalogue states "
+         "no price and no free tier",
          SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("axforge", axforge_with(axforge_model("axforge-two"))),
          [("new", "axforge-two")], 1, axforge_new_to_examine),
         ("a new AxForge embedding model is NEW with its usage, by its type",
@@ -4376,13 +4397,13 @@ def proposal_answers(text=SELFTEST_TEMPLATE):
     """Catalogues that list what "text" holds, and one NEW model of every provider: three free on
     OpenRouter -- one the ranking matches for certain, one it matches onto an entry whose name marks
     a variant, one it does not know --, Cerebras' with no entry of its provider to model one on, and
-    one per provider of a spelling the pull requests do not write (it starts with "~", or ends with
+    one per provider of a spelling the pull requests do not write (it starts with two "~", or ends with
     "-"). The ranking also knows the Gemini one for certain, which does not make its free tier known. Kilo has
     two free ones, one the ranking matches for certain and one it does not know."""
     answers = answers_listing(text)
     fresh = openrouter_model("vendor/fresh:free")
     fresh["name"] = "Vendor: Fresh @bob <img src=x> `x` ::error:: (free)"
-    answers["openrouter"]["data"] += [fresh, openrouter_model("~vendor/odd:free"),
+    answers["openrouter"]["data"] += [fresh, openrouter_model("~~vendor/odd:free"),
                                       openrouter_model("vendor/rough-cut:free"),
                                       openrouter_model("vendor/unmeasured:free")]
     answers["rankings"] = ranking_page(ranking_model("fresh", "Fresh", 40, 30, 200, 0.0),
@@ -4462,7 +4483,7 @@ def run_proposal_cases():
            first_wrong(
                ("aucune entrée de ce fournisseur" in (unproposed.get(("cerebras", "cb-new")) or ""),
                 "cerebras: %r" % unproposed.get(("cerebras", "cb-new"))),
-               ("forme" in (unproposed.get(("openrouter", "~vendor/odd:free")) or ""), "the odd id was proposed"),
+               ("forme" in (unproposed.get(("openrouter", "~~vendor/odd:free")) or ""), "the odd id was proposed"),
                ("forme" in (unproposed.get(("gemini", "gemini-odd-")) or ""), "the odd Gemini id was proposed"),
                ("`cerebras/cb-new`" in summary and "pas proposé par pull request" in summary,
                 "the summary does not list what is not proposed"),
@@ -4935,8 +4956,8 @@ def run_proposal_cases():
                (addition_problem(ADDITIONS_TEMPLATE, aion_text, aion_items) is None, "the file does not read back"),
                ("free tier, and only" in (build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", aion_items)[1] or ""),
                 "a ready addition of a provider whose catalogue flags no model free was let through")))
-    # An entry of a provider whose catalogue flags no model free: modelled on its own entry, in the group every text
-    # model is in, and never ready.
+    # An entry of a provider whose catalogue flags no model free, and whose pricing page does: modelled on its own entry, in
+    # the group every text model is in, and ready citing that page.
     axforge_items = [{"provider": "axforge", "id": "axforge-two", "name": "axforge-two-axforge"}]
     axforge_text, axforge_problem = build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "to_verify", axforge_items)
     judged("an entry of AxForge is modelled on its own entry, with its credential and its base, in the group LLM",
@@ -4948,8 +4969,9 @@ def run_proposal_cases():
                 in axforge_text, "the entry lost the key or the base of its provider's, or is not in the groups LLM and Private-Data"),
                (addition_problem(ADDITIONS_TEMPLATE, axforge_text, axforge_items) is None,
                 "the file does not read back"),
-               ("free tier, and only" in (build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", axforge_items)[1] or ""),
-                "a ready addition of a provider whose catalogue flags no model free was let through")))
+               ('  # Proposed by the drift run on 2026-01-01: listed free by "axforge.ai/pricing/" that day.\n'
+                "  - model_name: axforge-two-axforge\n" in (build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", axforge_items)[0] or ""),
+                "a ready addition of AxForge does not cite the pricing page that states its free tier")))
     entries = addition_entries(ADDITIONS_TEMPLATE.split("\n"))
     # An OpenRouter embedding entry written last is not the one a new chat model is written after.
     with_embedding = addition_entries(ADDITIONS_TEMPLATE.replace(
@@ -5578,6 +5600,85 @@ def run_free_page_cases():
                    % drift.ROUTING_REASON,
                    "| 3 | `gem-tail` | ![Google Gemini][badge-Gemini] | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
                    % drift.ROUTING_REASON], "rows to verify: %r" % rows["to_verify"])))
+
+    # AxForge's pricing page: a model priced by the token draws on the account's free tokens, one priced by what it makes
+    # does not.
+    by_token, by_unit = drift.read_axforge_prices(axforge_page([
+        ("AxForge Two : input", "1M tokens"), ("AxForge Two : cached input", "1M tokens"), ("AxForge Two : output", "1M tokens"),
+        ("AxForge Voice", "1M characters"), ("AxForge Picture edits", "edit")]))
+    judged("AxForge's pricing page is read for the models it prices by the token and those it prices by what they make, "
+           "a name less the part of its price, and the table of plans, which counts tokens too, is not a price",
+           first_wrong((by_token == {"axforge two"}, "by the token: %r" % by_token),
+                       (by_unit == {"axforge voice", "axforge picture edits"}, "by the unit: %r" % by_unit)))
+    for label, page, expected in (
+            ("a page that no longer states the free tier", axforge_page([("AxForge Two : input", "1M tokens")], False),
+             "no longer states the free tier"),
+            ("a page that prices no model by the token", axforge_page([("AxForge Voice", "1M characters")]),
+             "prices no model by the token"),
+            ("a page with no price table", "<p>3M free serverless tokens every 30 days</p>", "prices no model by the token")):
+        try:
+            drift.read_axforge_prices(page)
+            why = "it was read"
+        except FetchError as error:
+            why = None if expected in str(error) else "the error says %r" % str(error)
+        judged("%s is a failed read of AxForge's pricing page, where nothing is free or paid" % label, why)
+    catalogue = drift.read_axforge([{"data": [
+        {"id": "ax-two", "display_name": "AxForge Two", "type": "chat"},
+        {"id": "ax-picture", "display_name": "AxForge Picture", "type": "image"},
+        {"id": "ax-picture-pro", "display_name": "AxForge Picture Pro", "type": "image"},
+        {"id": "ax-twin-a", "display_name": "AxForge Twin", "type": "chat"},
+        {"id": "ax-twin-b", "display_name": "AxForge Twin", "type": "chat"}]}])
+    found = drift.axforge_priced_ids(catalogue, {"axforge two", "axforge picture pro edits", "axforge twin", "nobody"})
+    judged("a name of AxForge's pricing page is the model whose display name it is, or else the one whose display name "
+           "begins it, the longest, and a display name two models share names neither",
+           first_wrong((found == {"ax-two", "ax-picture-pro"}, "found %r" % sorted(found))))
+
+    def axforge_run(page):
+        answers = selftest_answers()
+        answers["axforge"]["data"] += [
+            {"id": "axforge-two", "object": "model", "owned_by": "axforge", "display_name": "AxForge Two", "type": "chat"},
+            {"id": "axforge-voice", "object": "model", "owned_by": "axforge", "display_name": "AxForge Voice", "type": "speech"},
+            {"id": "axforge-reader", "object": "model", "owned_by": "axforge", "display_name": "AxForge Reader", "type": "chat"}]
+        answers["axforge_page"] = page
+        calls = []
+        result = run_online(SELFTEST_TEMPLATE, SELFTEST_KEYS, canned_opener(answers, calls), "2026-01-01")
+        proposals = propose_additions(SELFTEST_TEMPLATE, result)
+        report = next(each for each in result["providers"] if each["name"] == "axforge")
+        return result, proposals, report, calls, render_text(result, "selftest")
+
+    priced_page = axforge_page([("AxForge Two : input", "1M tokens"), ("AxForge Two : output", "1M tokens"),
+                                ("AxForge Voice", "1M characters")])
+    result, proposals, report, calls, text = axforge_run(priced_page)
+    findings = {finding["id"]: finding for finding in report["findings"]}
+    voice = next((item for item in proposals["ready"]["items"] if item["id"] == "axforge-voice"), None)
+    judged("a NEW AxForge model its pricing page prices by the token is free, one it prices by what it makes is written "
+           "paid with the page and the day, and one it prices neither way stays to examine; the page is asked for without "
+           "a key",
+           first_wrong(
+               (report["status"] == "read", "the status is %r" % report["status"]),
+               (sorted(findings) == ["axforge-reader", "axforge-two", "axforge-voice"], "findings %r" % sorted(findings)),
+               (findings.get("axforge-two", {}).get("free") is True, "the model priced by the token is not free"),
+               ("free" not in [what for what, _ in findings.get("axforge-two", {}).get("missing", [])],
+                "the free tier of the model priced by the token is still missing"),
+               (findings.get("axforge-voice", {}).get("free") is False and findings.get("axforge-voice", {}).get("priced") is True,
+                "the model priced by the unit is not paid"),
+               (voice is not None and "AxForge prices it on its pricing page (axforge.ai/pricing/, 2026-01-01)" in voice.get("paid", ""),
+                "the paid model is not written paid: %r" % (voice,)),
+               (findings.get("axforge-reader", {}).get("free") is False and not findings.get("axforge-reader", {}).get("priced"),
+                "the model the page does not price is read free or paid"),
+               ("openai/axforge-reader on AxForge: to examine, its free tier is not machine-readable" in text,
+                "the model the page does not price is not to examine"),
+               ([headers.get("Authorization") for url, headers in calls if url == drift.AXFORGE_FREE_PAGE] == [None],
+                "the page is not asked for once without a key")))
+    result, proposals, report, calls, text = axforge_run(http_error(500))
+    findings = {finding["id"]: finding for finding in report["findings"]}
+    judged("an AxForge pricing page that cannot be read is AxForge's error, and leaves every NEW model to examine, none "
+           "free and none paid",
+           first_wrong(
+               (report["status"] == "error" and "its pricing page" in report.get("error", ""), "the report: %r" % report.get("error")),
+               (sorted(findings) == ["axforge-reader", "axforge-two", "axforge-voice"], "findings %r" % sorted(findings)),
+               (not any(finding.get("free") or finding.get("priced") for finding in findings.values()),
+                "a model is free or paid: %r" % findings)))
     return failures
 
 
@@ -5823,7 +5924,7 @@ def run_carried_cases():
            first_wrong(
                ("`cerebras/cb-new`" in left and "aucune entrée de ce fournisseur" in left,
                 "a provider with no entry is not carried: %r" % left[:300]),
-               ("`openrouter/~vendor/odd:free`" in left and "`gemini/gemini-odd-`" in left and "forme" in left,
+               ("`openrouter/~~vendor/odd:free`" in left and "`gemini/gemini-odd-`" in left and "forme" in left,
                 "an id of another spelling is not carried"),
                (left.count("```yaml") == 3 and "model: cerebras/cb-new" in left
                 and 'litellm_credential_name: "cerebras-<ACCOUNT>"' in left, "the entries to complete are missing"),
@@ -9453,6 +9554,35 @@ def run_cloudflare_cases():
                ("cloudflare/@cf/vendor/new-text: to examine, its free tier is not machine-readable" in report,
                 "the model is not said to be one to examine: %s" % report),
                (no_mention(body) is None, no_mention(body))))
+    result, _, report, body = run(cloudflare_catalogue(
+        cloudflare_model("@cf/vendor/translate-9", task="Translation"),
+        cloudflare_model("@cf/vendor/classify-9", task="Text Classification"),
+        cloudflare_model("@cf/vendor/see-9", task="Image-to-Text"),
+        cloudflare_model("@cf/vendor/embed-10", task="Text Embeddings")), page=http_error(500))
+    proposals = propose_additions(CLOUDFLARE_TEMPLATE, result)
+    reasons = {finding["id"]: finding.get("unproposed") for each in result["providers"] for finding in each["findings"]}
+    unwritten = "no entry is written: LiteLLM reaches no Cloudflare model of this task (CLOUDFLARE_RUN_ONLY)"
+    judged("a Cloudflare model of a task LiteLLM reaches on no route, a translation one included though translation "
+           "is a specialised usage, is a report line that says no entry is written, never proposed and never given "
+           "an entry to paste, and a model of a task it reaches is not",
+           first_wrong(
+               *[(("cloudflare/@cf/vendor/%s: to examine, its free tier is not machine-readable -- usage: %s, %s"
+                   % (identifier, usage, unwritten)) in report, "%s is not said to be unwritable: %s" % (identifier, report))
+                 for identifier, usage in (("translate-9", "translation"), ("classify-9", "text classification"),
+                                           ("see-9", "image-to-text"))],
+               ("embed-10" in report and "embed-10: to examine, its free tier is not machine-readable -- usage: "
+                "embeddings, " + unwritten not in report, "an embedding model is said to be unwritable"),
+               (all("CLOUDFLARE_RUN_ONLY" in (reasons.get("@cf/vendor/%s" % identifier) or "")
+                    for identifier in ("translate-9", "classify-9", "see-9")), "the reasons: %r" % reasons),
+               ("CLOUDFLARE_RUN_ONLY" not in (reasons.get("@cf/vendor/embed-10") or ""), "the embedding model's reason"),
+               (not any("translate-9" in item.get("id", "") for kind in proposals for item in proposals[kind]["items"]),
+                "the translation model is proposed"),
+               ("translate-9`" in drift.new_model_line(cloudflare_report(result), next(
+                   finding for finding in cloudflare_report(result)["findings"] if finding["id"] == "@cf/vendor/translate-9"),
+                   True, set()) and "```yaml" not in drift.new_model_line(cloudflare_report(result), next(
+                       finding for finding in cloudflare_report(result)["findings"]
+                       if finding["id"] == "@cf/vendor/translate-9"), True, set()), "the translation model gets an entry to paste"),
+               (no_mention(body) is None, no_mention(body))))
     judged("a deprecated flag or a planned deprecation date on an active entry is a NOTICE with its date",
            first_wrong(
                (found(run([cloudflare_page(cloudflare_model("@cf/vendor/large", planned="2026-12-01"),
@@ -9608,6 +9738,13 @@ def run_cloudflare_cases():
                          for identifier in ("@evil/x", "x@cf/y", "@cf/@cf/x", "@cf/", "@cf/x@y", "@@cf/x", "@cf//x",
                                             "@cf/x::y", " @cf/x", "@cf/x ")]
                        + [(ADDITION_ID.fullmatch("@cf/meta/x-9") and SAFE_MODEL_ID.fullmatch("@cf/meta/x-9"), "good")]))
+    judged("an OpenRouter id of the latest version of a model, one \"~\" in front, is proposed, and two are not",
+           first_wrong(*[(ADDITION_ID.fullmatch(identifier) and SAFE_MODEL_ID.fullmatch(identifier), identifier)
+                         for identifier in ("~recursive/flint-latest:free", "~perplexity/pplx-decider-latest:free")]
+                       + [(not ADDITION_ID.fullmatch(identifier), identifier)
+                          for identifier in ("~~vendor/odd:free", "~@cf/x", "@cf/~x", "~", "~-x")]
+                       + [(propose_name("openrouter", "~recursive/flint-latest:free", set()) == "flint-latest-free",
+                           "the name of a latest id is %r" % propose_name("openrouter", "~recursive/flint-latest:free", set()))]))
     judged("an entry's \"cloudflare/@cf/...\" is attributed to Cloudflare, and a catalogue id is the \"@cf/...\" part",
            first_wrong((attribute("cloudflare/@cf/openai/gpt-oss-120b", None) == ("cloudflare", "@cf/openai/gpt-oss-120b"),
                         "attribute"),
