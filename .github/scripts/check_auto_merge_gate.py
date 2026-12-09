@@ -42,11 +42,21 @@ WHAT IT RUNS
   wait for a human, and every other condition holds for the App's pull request as for the Actions
   bot's (a wrong branch, a second commit, a commit that is not the Actions bot's, a draft, a line
   added, a check red or missing, a sign-off that never started or started and is not green);
-* the deletions that take the rows of the entries they delete out of "docs/ROUTING.md" and the router
-  contracts, read whole at the merge base and the head: the row and the mapping, the row alone, the two beside
-  the generated files merge; a row of an entry that stays, a line of prose, a mapping cut short or of an entry
-  that stays, a row taken while the template keeps its entry, a line added, a file added rather than modified
-  or listed twice, the rows with no template, and a row taken beside sheet values wait for a human;
+* the deletions that take the lines of the entries they delete out of "docs/ROUTING.md", the router contracts
+  and the compose check, read whole at the merge base and the head: the row and the mapping, the row alone, the
+  two beside the generated files, a row of a table that is no router's, a row that names the entry at the end of a
+  clause, a mapping of the speech section, a member of a list in block form that keeps another, a candidate in
+  flow form, a placement with the lines under it, the key of a router of placements whose every item goes, a
+  declaration of LITELLM_CALLED_BY_NAME over two lines, and all of them at once merge; a row of an entry that
+  stays, a line of prose, a row that also names an entry that stays, a row of a name that only starts, ends or
+  holds like the entry's, a mapping cut short or of an entry that stays, lines taken while the template keeps
+  their entry (a row, a declaration, a placement), the placement of an entry that stays written after the one
+  deleted or its one line that names it, a placement cut short, the key of a router of placements without its
+  item or holding none, the only member of a list, the last router of placements, a flow list cut in its line,
+  an item or a mapping outside the sections that hold them, the declaration of an entry that stays or cut short,
+  a line of another table of the compose check or the comment above LITELLM_CALLED_BY_NAME, a line added to any
+  of the three, a file added rather than modified or listed twice, the rows with no template, and a row taken
+  beside sheet values wait for a human;
 * the sheet corrections, which merge themselves, alone or with the two generated files beside the template: one value rewritten, an image flag turned over, a value
   before its comment, as many values as the cap allows, and, opened by the workflow's GitHub App as by the
   Actions bot, every shape that must not: a pull request opened by a person or on another branch, in a fork
@@ -1170,72 +1180,179 @@ def scenarios():
             removals(patch, files=[lost, figures, with_template], env={"DRIFT_GENERATED_MAX_CHANGES": text}),
             failed=True, needle="must be a positive whole number")
 
-    # --- the deletions that take the rows of the entries they delete out of the two files that name them -------
-    # The routing document keeps a row for an entry in the table of each router it is a member of, and the router
-    # contracts a mapping of it under "models:". A deletion takes those out with the entry, and nothing else of them;
-    # the gate reads the two whole files and the whole template, at the merge base and at the head.
+    # --- the deletions that take the lines of the entries they delete out of the three files that name them -----
+    # The routing document keeps a row for an entry in the table of each router it is a member of, and in other tables;
+    # the router contracts a mapping of it under "models:" or "speech:", an item of it in the lists of "routers:" and
+    # its placements; the compose check a declaration of it in LITELLM_CALLED_BY_NAME. A deletion takes the lines that
+    # speak of it alone out with the entry, each whole, and nothing else of them; the gate reads the three whole files
+    # and the whole template, at the merge base and at the head. Here "m1" is deleted.
     routing_lines = ["# Routage", "", "### `Auto-Flash-Lite`", "", "| Rang | Entrée | Niveau |", "| --- | --- | --- |",
                      "| 1 | `m1` | défaut du fournisseur |", "| 2 | `m2` | défaut du fournisseur |", "",
-                     "Une ligne de prose qui cite `m1`.", ""]
-    contracts_lines = ["routers:", "  flash-lite:", "    reason: x", "models:", "  m1:", "    slug: one",
-                       "    tools: {support: \"yes\"}", "  m2:", "    slug: two", ""]
-    routing_name, contracts_name = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
+                     "Une ligne de prose qui cite `m1`.", "", "### Entrées appelées par leur nom", "",
+                     "| Entrée | Raison |", "| --- | --- |", "| `m1` | un modèle de traduction |",
+                     "| `m4` | un modèle de traduction, comme `m1` |", "| `m1-turbo` | un modèle de traduction |",
+                     "| `xm1` | un modèle de traduction |", "| `m1.5` | un modèle de traduction |",
+                     "| un modèle de traduction nommé m1. |", "| `m1` | gone, en prose |", "| `m1` | comme `gone` |",
+                     "| `m1` | lu sur example.invalid/models/m2 |", ""]
+    contracts_lines = ["routers:", "  flash-lite:", "    reason: x", "    candidates:", "      - {entry: m1}",
+                       "      - {entry: m3}", '      - {epoch: "Gemini 3 Pro"}', "    shared_with: [m1, m3]",
+                       "    last_resort:", "      members:", "        - m1", "        - m2", "      reason: y",
+                       "  flash:", "    last_resort:", "      members:", "        - m1", "models:", "  m1:",
+                       "    slug: one", '    tools: {support: "yes"}', "  m2:", "    slug: two", "speech:",
+                       '  m1: {id: "One", kind: stt}', '  m3: {id: "Three", kind: stt}', "ranked_by:", "  pro:",
+                       "    - m1", "    - m3", "inputs:", "  m1:", "    quota: 1", "placements:", "  pro:",
+                       "    - entry: m1", "      after: m0", '      reason: "r"', "  flash:", "    - entry: m2",
+                       "      after: m1", '      reason: "r"', "  code:", "    - entry: m1", "      rank: 1",
+                       '      reason: "r"', '    - {entry: m3, rank: 2, reason: "r"}', "  fiction:", ""]
+    compose_lines = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", '    "m1": "Gemini",', "}",
+                     "# The entries called by name.", "LITELLM_CALLED_BY_NAME = {",
+                     '    "m1": "a translation model that asks for a field of its own, "',
+                     '          "which no cascade holds",', '    "m4": "a summary model, which no cascade holds",', "}",
+                     "OTHER = {", '    "m1": 1,', "}", ""]
+    routing_name, contracts_name, compose_name = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml", COMPOSE
     ROUTING_NAME = routing_name
+
+    def at(lines, *texts, after=0):
+        """The indexes of the lines "texts" of "lines", each the first one at or after "after"."""
+        return tuple(lines.index(text, after) for text in texts)
 
     def companion(name, lines, remove=(), add_lines=(), **changes):
         file = generated_file(name, lines, remove, add_lines)
         file.update(changes)
         return file
 
-    def companion_texts(routing_remove=(6,), contracts_remove=(4, 5, 6), routing_add=(), template_new=None):
-        return {"byPath": {
-            DRIFT_FILE: {"base": "\n".join(base), "head": "\n".join(template_new or deletion(base, whole)[1])},
-            routing_name: {"base": "\n".join(routing_lines),
-                           "head": "\n".join([line for index, line in enumerate(routing_lines) if index not in routing_remove]
-                                             + list(routing_add))},
-            contracts_name: {"base": "\n".join(contracts_lines),
-                             "head": "\n".join(line for index, line in enumerate(contracts_lines)
-                                               if index not in contracts_remove)}}}
+    m1_row = at(routing_lines, "| 1 | `m1` | défaut du fournisseur |")
+    m1_mapping = at(contracts_lines, "  m1:", "    slug: one", '    tools: {support: "yes"}')
+    m1_named = at(routing_lines, "| `m1` | un modèle de traduction |")
+    m1_speech = at(contracts_lines, '  m1: {id: "One", kind: stt}')
+    m1_member = at(contracts_lines, "        - m1")
+    m1_candidate = at(contracts_lines, "      - {entry: m1}")
+    placements = contracts_lines.index("placements:")
+    m1_router = tuple(range(contracts_lines.index("  pro:", placements), contracts_lines.index("  flash:", placements)))
+    m1_placement = tuple(range(contracts_lines.index("    - entry: m1", contracts_lines.index("  code:", placements)),
+                               contracts_lines.index('    - {entry: m3, rank: 2, reason: "r"}')))
+    m1_declaration = at(compose_lines, '    "m1": "a translation model that asks for a field of its own, "',
+                        '          "which no cascade holds",')
+    m1_all = {routing_name: m1_row + m1_named,
+              contracts_name: m1_candidate + m1_member + m1_mapping + m1_speech + m1_router + m1_placement,
+              compose_name: m1_declaration}
 
-    rows_out = companion(routing_name, routing_lines, (6,))
-    mapping_out = companion(contracts_name, contracts_lines, (4, 5, 6))
+    def taking(*taken, template_new=None, extra=(), listed=None, contracts=None):
+        """A deletion of "m1" (of the entry "template_new" leaves, when it is given) whose companions are, for each
+        (path, indexes taken out[, lines put in at the end]), the base of that path without those lines, listed as
+        GitHub lists it and read whole by the step; "contracts" stands in for the base of the router contracts."""
+        bases = {routing_name: routing_lines, contracts_name: contracts or contracts_lines, compose_name: compose_lines}
+        template_patch, template_head = deletion(base, whole) if template_new is None else template_new
+        by_path = {DRIFT_FILE: {"base": "\n".join(base), "head": "\n".join(template_head)}}
+        files = []
+        for path, remove, *put in taken:
+            lines = bases[path]
+            files.append(companion(path, lines, remove, put[0] if put else ()))
+            by_path[path] = {"base": "\n".join(lines),
+                             "head": "\n".join([line for index, line in enumerate(lines) if index not in remove]
+                                               + list(put[0] if put else ()))}
+        listed = files if listed is None else listed
+        return removals(template_patch, files=list(extra) + listed + [
+            file_of(patch=template_patch, deletions=counts(template_patch)[1])], texts={"byPath": by_path})
+
+    rows_out = companion(routing_name, routing_lines, m1_row)
+    mapping_out = companion(contracts_name, contracts_lines, m1_mapping)
+    lines_of = "more than the lines of the entries it deletes"
+    keeps_m2 = deletion(base, set(block_of(base, "m2")))
     add("deletion, rows: the row and the mapping of the entry deleted taken out beside it", "merged",
-        removals(patch, files=[rows_out, mapping_out, file_of()], texts=companion_texts()))
-    add("deletion, rows: the row alone, the contracts having none", "merged",
-        removals(patch, files=[rows_out, file_of()], texts=companion_texts()))
+        taking((routing_name, m1_row), (contracts_name, m1_mapping)))
+    add("deletion, rows: the row alone, the contracts having none", "merged", taking((routing_name, m1_row)))
     add("deletion, rows: beside the catalogue and the figures file", "merged",
-        removals(patch, files=[lost, figures, rows_out, mapping_out, file_of()], texts=companion_texts()))
+        taking((routing_name, m1_row), (contracts_name, m1_mapping), extra=[lost, figures]))
+    add("deletion, lines: a row of a table that is no router's", "merged", taking((routing_name, m1_named)))
+    add("deletion, lines: a row that names the entry deleted at the end of a clause", "merged",
+        taking((routing_name, at(routing_lines, "| un modèle de traduction nommé m1. |"))))
+    add("deletion, lines: the mapping of the speech section, on one line", "merged", taking((contracts_name, m1_speech)))
+    add("deletion, lines: a member of a list in block form that keeps another", "merged", taking((contracts_name, m1_member)))
+    add("deletion, lines: a candidate in flow form", "merged", taking((contracts_name, m1_candidate)))
+    add("deletion, lines: a placement with the lines under it, beside another", "merged",
+        taking((contracts_name, m1_placement)))
+    add("deletion, lines: the key of a router of placements whose every item goes, with them", "merged",
+        taking((contracts_name, m1_router)))
+    add("deletion, lines: the declaration of LITELLM_CALLED_BY_NAME, over two lines", "merged",
+        taking((compose_name, m1_declaration)))
+    add("deletion, lines: every line of its own the entry deleted has, in the three files", "merged",
+        taking(*((path, indexes) for path, indexes in m1_all.items()), extra=[lost, figures]))
     add("deletion, rows: the row of an entry that stays", "not merged",
-        removals(patch, files=[companion(routing_name, routing_lines, (7,)), file_of()],
-                 texts=companion_texts(routing_remove=(7,))), needle="more than the rows of the entries it deletes")
+        taking((routing_name, at(routing_lines, "| 2 | `m2` | défaut du fournisseur |"))), needle=lines_of)
     add("deletion, rows: a line of prose that names the entry deleted", "not merged",
-        removals(patch, files=[companion(routing_name, routing_lines, (9,)), file_of()],
-                 texts=companion_texts(routing_remove=(9,))), needle="more than the rows of the entries it deletes")
-    add("deletion, rows: a mapping cut short", "not merged",
-        removals(patch, files=[companion(contracts_name, contracts_lines, (4, 5)), file_of()],
-                 texts=companion_texts(contracts_remove=(4, 5))), needle="more than the rows of the entries it deletes")
+        taking((routing_name, at(routing_lines, "Une ligne de prose qui cite `m1`."))), needle=lines_of)
+    add("deletion, lines: a row that names the entry deleted and an entry that stays", "not merged",
+        taking((routing_name, at(routing_lines, "| `m4` | un modèle de traduction, comme `m1` |"))), needle=lines_of)
+    for row, what in (("| `m1-turbo` | un modèle de traduction |", "starts"), ("| `xm1` | un modèle de traduction |", "ends"),
+                      ("| `m1.5` | un modèle de traduction |", "holds before a full stop")):
+        add("deletion, lines: a row of a name that only %s like the entry deleted" % what, "not merged",
+            taking((routing_name, at(routing_lines, row))), needle=lines_of)
+    # "gone", the commented-out entry, is a plain word: a name only quoted or in backticks. A page address names nothing.
+    add("deletion, lines: a row that holds an entry that stays, a plain word, unquoted", "merged",
+        taking((routing_name, at(routing_lines, "| `m1` | gone, en prose |"))))
+    add("deletion, lines: a row that names an entry that stays, a plain word, in backticks", "not merged",
+        taking((routing_name, at(routing_lines, "| `m1` | comme `gone` |"))), needle=lines_of)
+    add("deletion, lines: a row that holds an entry that stays only inside a page address", "merged",
+        taking((routing_name, at(routing_lines, "| `m1` | lu sur example.invalid/models/m2 |"))))
+    add("deletion, rows: a mapping cut short", "not merged", taking((contracts_name, m1_mapping[:2])), needle=lines_of)
     add("deletion, rows: the mapping of an entry that stays", "not merged",
-        removals(patch, files=[companion(contracts_name, contracts_lines, (7, 8)), file_of()],
-                 texts=companion_texts(contracts_remove=(7, 8))), needle="more than the rows of the entries it deletes")
+        taking((contracts_name, at(contracts_lines, "  m2:", "    slug: two"))), needle=lines_of)
     add("deletion, rows: the row taken out while the template keeps the entry", "not merged",
-        removals(deletion(base, set(block_of(base, "m2")))[0], files=[rows_out, file_of(
-            patch=deletion(base, set(block_of(base, "m2")))[0])],
-            texts=companion_texts(template_new=deletion(base, set(block_of(base, "m2")))[1])),
-        needle="more than the rows of the entries it deletes")
+        taking((routing_name, m1_row), template_new=keeps_m2), needle=lines_of)
+    add("deletion, lines: the declaration taken out while the template keeps the entry", "not merged",
+        taking((compose_name, m1_declaration), template_new=keeps_m2), needle=lines_of)
+    add("deletion, lines: the placement taken out while the template keeps the entry", "not merged",
+        taking((contracts_name, m1_placement), template_new=keeps_m2), needle=lines_of)
+    flash_placement = tuple(range(contracts_lines.index("    - entry: m2"), contracts_lines.index("  code:", placements)))
+    add("deletion, lines: the placement of an entry that stays, written after the entry deleted", "not merged",
+        taking((contracts_name, flash_placement)), needle=lines_of)
+    add("deletion, lines: the line of that placement that names the entry deleted, alone", "not merged",
+        taking((contracts_name, at(contracts_lines, "      after: m1"))), needle=lines_of)
+    add("deletion, lines: a placement cut short", "not merged", taking((contracts_name, m1_placement[:2])), needle=lines_of)
+    add("deletion, lines: the key of a router of placements without the item under it", "not merged",
+        taking((contracts_name, m1_router[:1])), needle=lines_of)
+    add("deletion, lines: the key of a router of placements that holds no item", "not merged",
+        taking((contracts_name, at(contracts_lines, "  fiction:"))), needle=lines_of)
+    add("deletion, lines: the only member of a list", "not merged",
+        taking((contracts_name, at(contracts_lines, "        - m1", after=contracts_lines.index("  flash:")))),
+        needle=lines_of)
+    alone = ["placements:", "  code:", "    - entry: m1", "      rank: 1", ""]
+    add("deletion, lines: the key of the last router of placements", "not merged",
+        taking((contracts_name, (1, 2, 3)), contracts=alone), needle=lines_of)
+    add("deletion, lines: a list in flow form with the entry deleted cut out of its line", "not merged",
+        taking((contracts_name, at(contracts_lines, "    shared_with: [m1, m3]"), ["    shared_with: [m3]"])),
+        needle="otherwise than by taking lines out")
+    add("deletion, lines: an item of a list outside the routers and the placements", "not merged",
+        taking((contracts_name, at(contracts_lines, "    - m1"))), needle=lines_of)
+    add("deletion, lines: a mapping outside the models and the speech section", "not merged",
+        taking((contracts_name, at(contracts_lines, "  m1:", "    quota: 1", after=contracts_lines.index("inputs:")))),
+        needle=lines_of)
+    add("deletion, lines: the declaration of an entry that stays", "not merged",
+        taking((compose_name, at(compose_lines, '    "m4": "a summary model, which no cascade holds",'))), needle=lines_of)
+    add("deletion, lines: a declaration cut short", "not merged", taking((compose_name, m1_declaration[:1])), needle=lines_of)
+    add("deletion, lines: a line of a table of the compose check before LITELLM_CALLED_BY_NAME", "not merged",
+        taking((compose_name, at(compose_lines, '    "m1": "Gemini",'))), needle=lines_of)
+    add("deletion, lines: a line of a table of the compose check after LITELLM_CALLED_BY_NAME", "not merged",
+        taking((compose_name, at(compose_lines, '    "m1": 1,'))), needle=lines_of)
+    add("deletion, lines: the comment above LITELLM_CALLED_BY_NAME", "not merged",
+        taking((compose_name, m1_declaration + at(compose_lines, "# The entries called by name."))), needle=lines_of)
     add("deletion, rows: a line added to the routing document", "not merged",
-        removals(patch, files=[companion(routing_name, routing_lines, (6,), ("| 3 | `m3` | x |",)), file_of()],
-                 texts=companion_texts(routing_add=("| 3 | `m3` | x |",))), needle="holds a line its base does not hold")
+        taking((routing_name, m1_row, ["| 3 | `m3` | x |"])), needle="holds a line its base does not hold")
     add("deletion, rows: a line added to the contracts", "not merged",
-        removals(patch, files=[companion(contracts_name, contracts_lines, (4, 5, 6), ("  m9:",)), file_of()],
-                 texts=companion_texts()), needle="otherwise than by taking lines out")
+        taking((contracts_name, m1_mapping, ["  m9:"])), needle="otherwise than by taking lines out")
+    add("deletion, lines: a line added to the compose check", "not merged",
+        taking((compose_name, m1_declaration, ['    "m9": "x",'])), needle="otherwise than by taking lines out")
     add("deletion, rows: the routing document added rather than modified", "not merged",
-        removals(patch, files=[dict(rows_out, status="added"), file_of()], texts=companion_texts()),
-        needle="otherwise than by taking lines out")
+        taking((routing_name, m1_row), listed=[dict(rows_out, status="added")]), needle="otherwise than by taking lines out")
+    add("deletion, lines: the compose check added rather than modified", "not merged",
+        taking((compose_name, m1_declaration), listed=[dict(companion(compose_name, compose_lines, m1_declaration),
+                                                             status="added")]), needle="otherwise than by taking lines out")
     add("deletion, rows: the routing document listed twice", "not merged",
-        removals(patch, files=[rows_out, rows_out, file_of()], texts=companion_texts()),
-        needle="otherwise than by taking lines out")
+        taking((routing_name, m1_row), listed=[rows_out, rows_out]), needle="otherwise than by taking lines out")
     add("deletion, rows: the rows alone, with no template", "not merged",
-        removals(patch, files=[rows_out, mapping_out], texts=companion_texts()), needle="is not a deletion of lines from")
+        removals(patch, files=[rows_out, mapping_out], texts=taking((routing_name, m1_row), (contracts_name, m1_mapping))["texts"]),
+        needle="is not a deletion of lines from")
 
     # --- the sheet corrections, which merge themselves ----------------------------------------------
     sheet_base = sheeted(base)
@@ -1452,7 +1569,7 @@ def scenarios():
     add("sheets, rows: a row of the routing document taken out beside the sheet values", "not merged",
         with_generated(sheet_rows, rows_out), needle="loses a row")
     add("sheets, rows: the contracts losing lines beside the sheet values", "not merged",
-        with_generated(sheets(sheet_base, one_value), companion(contracts_name, contracts_lines, (4, 5, 6))),
+        with_generated(sheets(sheet_base, one_value), companion(contracts_name, contracts_lines, m1_mapping)),
         needle="otherwise than by taking lines out")
     add("sheets, generated: the catalogue and the figures file beside the template, as the workflow opens them", "merged",
         with_generated(sheets(sheet_base, one_value), lost, figures))
@@ -2131,7 +2248,7 @@ def scenarios():
     add("additions: a rewritten sheet value on the ready branch", "not merged",
         sheets(sheet_base, rewritten_values(1), branch=additions_branch()), needle="new entries written in")
     add("additions: entries added on the branch of the deletions", "not merged",
-        addition(a_new, a_rows, a_window, branch="claude/LiteLLM-model-drift-removals"), needle="is not a deletion of lines from")
+        addition(a_new, a_rows, a_window, branch="claude/LiteLLM-model-drift-removals"), needle="otherwise than by taking lines out")
     add("additions: entries added on the branch of the sheet corrections", "not merged",
         addition(a_new, a_rows, a_window, branch=sheet_branch()), needle="is not a rewrite of sheet values in")
 
@@ -2273,7 +2390,7 @@ def scenarios():
                  "order, rows: the figure of one row rewritten", "merged")
     with_routing(routing_new + ["| 5 | `m9` | défaut du fournisseur |"][:0] + [], "order, rows: the table loses no row it should keep", "merged")
     with_routing([line for line in routing_new if "m3" not in line], "order, rows: a row of an entry that stays taken out",
-                 "not merged", "more than the rows of the entries it deletes")
+                 "not merged", "more than the lines of the entries it deletes")
     with_routing(routing_new[:6] + [routing_new[6], routing_new[7], routing_new[7]] + routing_new[9:],
                  "order, rows: a row written twice", "not merged", "twice")
     with_routing([line.replace("### `Auto-Pro`", "### `Auto-Flash`") for line in routing_new],
@@ -2493,14 +2610,55 @@ def judge(cases, results):
 # model list can reach (a cascade slot next to an entry's header, a comment indented under an entry)
 # are backstops for a layout it does not have today.
 MUTATIONS = [
-    ("a file a deletion takes rows out of is not read against the entries the template lost", [
+    ("a file a deletion takes lines out of is not read against the entries the template lost", [
         ("const problem = companionProblem(each.filename,", "const problem = null && companionProblem(each.filename,")]),
-    ("a file a deletion takes rows out of may gain lines", [("each.additions === 0 &&", "")]),
-    ("a file a deletion takes rows out of may be added", [("each.status === 'modified' &&", "")]),
-    ("a file a deletion takes rows out of may be listed twice", [
+    ("a file a deletion takes lines out of may gain lines", [("each.additions === 0 &&", "")]),
+    ("a file a deletion takes lines out of may be added", [("each.status === 'modified' &&", "")]),
+    ("a file a deletion takes lines out of may be listed twice", [
         ("new Set(companions.map((each) => each.filename)).size !== companions.length", "false")]),
     ("the sheet corrections may take rows out of the two files", [
         ("const companionPaths = removals ?", "const companionPaths = true ?")]),
+    # The companion guard, a condition at a time: what it reads as a line of a deleted entry's own, and what it refuses.
+    ("a deletion may take out a row that names an entry that stays", [("named.some((name) => !gone.has(name))", "false")]),
+    ("a deletion may take out of the routing document a line that is no table row", [
+        ("!before[index].startsWith('|') || ", "")]),
+    ("a deletion may take out a table row that names no entry", [("named.length === 0 || ", "")]),
+    ("a name read inside a longer id that ends with it", [
+        ("if (at > 0 && /[A-Za-z0-9_.-]/.test(read[at - 1])) continue;", "")]),
+    ("a name read inside a longer id that starts with it", [("/[A-Za-z0-9_-]/.test(read[end]) || ", "")]),
+    ("a name read before a full stop inside an id", [
+        ("('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? ''))", "false")]),
+    ("a name at the end of a clause not read", [
+        ("('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? ''))", "'.:'.includes(read[end])")]),
+    ("a name read inside a page address", [("(address) => ' '.repeat(address.length)", "(address) => address")]),
+    ("a plain word read as a name unquoted", [("if (/^\\p{L}+$/u.test(name)) {", "if (false) {")]),
+    ("a plain word not read as a name quoted", [
+        ("if (at > 0 && '\"\\'`'.includes(read[at - 1]) && end < read.length && '\"\\'`'.includes(read[end])) return true;",
+         "")]),
+    ("a deletion may take out a line of an entry the template keeps", [
+        ("if (!gone.has(unit.subject)) return", "if (false) return")]),
+    ("a deletion may take the lines of an entry out cut short", [
+        ("if (!removed.has(each)) return `the lines of", "if (false) return `the lines of")]),
+    ("a deletion may take the key of a router of placements out without the lines under it", [
+        ("if (!removed.has(each)) return `the router of", "if (false) return `the router of")]),
+    ("a deletion may take out the key of a router of placements that holds no item", [
+        ("if (last === index) return `the router of", "if (false) return `the router of")]),
+    ("a deletion may take out a line that is no line of a deleted entry's own", [
+        ("return `${quoted(index)} is no line of a deleted entry's own: ${before[index].slice(0, 120)}`;", "continue;")]),
+    ("a deletion may leave a list with no item", [
+        ("!removed.has(parent) && items.every((unit) => removed.has(unit.first))", "false")]),
+    ("a deletion may leave the placements with no router", [
+        ("[...read.routers].every((index) => removed.has(index))", "false")]),
+    ("a mapping read outside the models and the speech section", [("['models', 'speech'].includes(section)", "true")]),
+    ("an item read outside the routers and the placements", [("['routers', 'placements'].includes(section)", "true")]),
+    ("a declaration read before LITELLM_CALLED_BY_NAME", [
+        ("const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');", "const open = 0;")]),
+    ("a declaration read after LITELLM_CALLED_BY_NAME", [("lines.indexOf('}', open + 1)", "lines.length")]),
+    ("the lines under a mapping not held to it", [
+        ("lines[last + 1].startsWith('    ')) last += 1;", "lines[last + 1].startsWith('      ')) last += 1;")]),
+    ("the lines under an item not held to it", [("companionIndent(lines[last + 1]) > dash) last += 1;", "false) last += 1;")]),
+    ("the lines under a declaration not held to it", [
+        ("companionIndent(lines[last + 1]) > 4) last += 1;", "false) last += 1;")]),
     ("the shape of the deleted lines is not asked", [
         ("const shape = removalsPatchProblem(patch);", "const shape = null;")]),
     ("a head behind the default branch passes", [("comparison.behind_by !== 0", "false")]),

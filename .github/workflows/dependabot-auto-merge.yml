@@ -57,7 +57,7 @@ name: Dependabot auto-merge
 #     cases: the pull request's author widens with the App, the commit's does not. An App only the
 #     repository's administrator can install is what opens it, and nobody else can name it here;
 #   * it changes the model list's template, and beside it, in no other way, the two files generated in
-#     the same run (and, for the deletions alone, the two files named below that lose the rows of the
+#     the same run (and, for the deletions alone, the three files named below that lose the lines of the
 #     entries deleted, and for the additions alone the two files that gain the rows of the entries added):
 #     the catalogue of what the gateway serves and the figures file that catalogue shows
 #     (the Artificial Analysis and Epoch AI figures of each entry, which the drift workflow reads online
@@ -105,14 +105,22 @@ name: Dependabot auto-merge
 #     of the cascade of that router under exactly that key, one term to a provider, and the terms of the base stay as
 #     they were, in their order. Any other form of a changed row is refused, a row written again with no new term
 #     excepted: the order the figures give is held by the check every pull request runs;
-#   * beside the template, it may take out of "docs/ROUTING.md" and ".github/LiteLLM_router_contracts.yaml"
-#     the rows of the entries it deletes, which both checks would otherwise only notice: the contracts
-#     exist, gain no line and lose at least one, and, read whole at the merge base and at the head,
-#     lose nothing but the whole mappings of such entries under "models:". The routing document is the one
-#     companion the rules also write the order of: its rows may stand in another order, with another rank,
-#     each otherwise the base's row whole ("routingOrderProblem" of the order guard), and, put back in the
-#     base's order, it loses nothing but the table rows that name an entry the template lost. The function that asks it is the "companion guard" of
-#     "LiteLLM_model_drift.yml", copied byte for byte, which "check_drift_publish_guard.py" holds equal;
+#   * beside the template, it may take out of "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml" and
+#     ".github/scripts/check_compose_template.py" the lines of the entries it deletes, which the checks would
+#     otherwise only notice: the contracts and the compose check exist, gain no line and lose at least one,
+#     and, read whole at the merge base and at the head, lose whole lines only, each a line of an entry the
+#     template lost in the same pull request, and nothing is added, changed or moved. In the contracts, that
+#     is the whole mapping of such an entry under "models:" or "speech:", its whole item in a list of
+#     "routers:" or "placements:" as long as the list keeps one, and the key of a router of "placements:"
+#     with every item under it when all of them go and another router stays; in the compose check, its whole
+#     declaration in LITELLM_CALLED_BY_NAME. The placement of an entry that stays, written after the one
+#     deleted, is that entry's line and is refused. The routing document is the one companion the rules also
+#     write the order of: its rows may stand in another order, with another rank, each otherwise the base's
+#     row whole ("routingOrderProblem" of the order guard), and, put back in the base's order, it loses
+#     nothing but table rows that name entries the template lost and no entry it keeps, a name read as the
+#     drift script reads one (alone, outside a page address, a plain word only quoted). The function that
+#     asks it is the "companion guard" of "LiteLLM_model_drift.yml", copied byte for byte, which
+#     "check_drift_publish_guard.py" holds equal;
 #   * what it takes away is read line by line in the diff, not counted: whole model entries, the
 #     cascade slots that name an entry going in the same diff, comments and blank lines, and
 #     nothing else. A setting, an address, or the model of an entry that stays is not a model, and
@@ -287,7 +295,8 @@ jobs:
           DRIFT_CATALOG_FILE: docs/CATALOG.md
           DRIFT_SCORES_FILE: docs/catalog_scores.json
           DRIFT_GENERATED_MAX_CHANGES: '4000'
-          # The two files a deletion takes the rows of the entries it deletes out of, and nothing else.
+          # Two of the three files a deletion takes the lines of the entries it deletes out of, and nothing else; the third
+          # is the compose check below.
           DRIFT_ROUTING_FILE: docs/ROUTING.md
           DRIFT_CONTRACTS_FILE: .github/LiteLLM_router_contracts.yaml
           REMOVALS_MAX_ENTRIES: '5'
@@ -301,7 +310,8 @@ jobs:
           # looks first.
           SHEETS_MAX_LINKS: '80'
           # What a ready addition may write beside the template. The routing document is the one the deletions take rows
-          # out of too; the compose check holds the table of windows the catalogue of a provider does not state.
+          # out of too; the compose check holds the table of windows the catalogue of a provider does not state, and
+          # LITELLM_CALLED_BY_NAME, which an addition writes into and a deletion takes the declaration of its entry out of.
           DRIFT_COMPOSE_FILE: .github/scripts/check_compose_template.py
           # The title of the section of the body of each that asks a person to read.
           # "check_auto_merge_gate.py" reads the script that writes them, and fails if it stops
@@ -484,19 +494,91 @@ jobs:
             // END sheet guard
 
             // BEGIN companion guard
-            // What a deletion may take out of the two files that name entries besides the template: the table rows
-            // of docs/ROUTING.md that name an entry the template lost, each row whole, and the mapping of such an
-            // entry in the router contracts, its line under "models:" and every line under it. Nothing is added,
-            // changed or moved. "gone" is the set of the names of the entries the template lost. Returns why, or null.
+            // What a deletion may take out of the three files that name entries besides the template: the lines that speak
+            // of a deleted entry alone, each whole, and nothing else. In docs/ROUTING.md, a table row that names deleted
+            // entries and no entry that stays. In the router contracts, the mapping of a deleted entry under "models:" or
+            // "speech:" (its key and every line under it that starts with four spaces), the item of a deleted entry in a
+            // list of "routers:" or "placements:" ("- name", "- {entry: name, ...}" or "- entry: name", and every line under
+            // it indented further than its dash) as long as its list keeps an item, and the key of a router of
+            // "placements:" with every item under it, when they are all items of deleted entries and another router stays.
+            // In check_compose_template.py, the declaration of a deleted entry in LITELLM_CALLED_BY_NAME, with the lines
+            // under it indented further. Nothing is added, changed or moved, and a line that names a deleted entry without
+            // being one of its own (the placement of an entry that stays, written after it) is never taken. "gone" is the
+            // set of the names of the entries the template lost, "kept" of those it keeps. Returns why, or null.
             // The same block stands in LiteLLM_model_drift.yml, where the job that writes asks it of the files it was
             // handed, and in dependabot-auto-merge.yml, where the gate asks it of a pull request: neither can load a
             // file of the repository, so each holds its copy. "check_drift_publish_guard.py" plays both on the same
             // cases and refuses a pair that differs. Keep the markers.
-            const COMPANION_ROW = /^\|[^|\n]*\|[ \t]*`([^`\n]+)`[ \t]*\|/;
-            const COMPANION_MAPPING = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*$/;
+            const COMPANION_MAPPING = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):(?:[ \t].*)?$/;
+            const COMPANION_ITEM = /^( *)-[ \t]+(?:\{[ \t]*entry:[ \t]*([A-Za-z0-9][A-Za-z0-9._-]*)[ \t]*[,}].*|entry:[ \t]*([A-Za-z0-9][A-Za-z0-9._-]*)(?:[ \t]+#.*)?[ \t]*|([A-Za-z0-9][A-Za-z0-9._-]*)(?:[ \t]+#.*)?[ \t]*)$/;
+            const COMPANION_ROUTER = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*$/;
+            const COMPANION_DECLARATION = /^ {4}"([A-Za-z0-9][A-Za-z0-9._-]*)":(?:[ \t].*)?$/;
             const companionNames = (text) =>
               new Set([...text.matchAll(/^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
-            const companionProblem = (path, baseText, newText, gone) => {
+            const companionIndent = (line) => line.length - line.replace(/^ +/, '').length;
+            // The names among "names" that "line" names standing alone: not inside a longer id, though the full stop or the
+            // colon that ends a clause does not make them part of one, not inside a page address, and, for a name that is a
+            // plain word, only quoted or in backticks.
+            const companionMentions = (line, names) => {
+              const read = line.replace(/(?<![A-Za-z0-9_.@\/-])(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\/[^\s"'`)>\]]*/g, (address) => ' '.repeat(address.length));
+              return [...names].filter((name) => {
+                for (let at = read.indexOf(name); at !== -1; at = read.indexOf(name, at + 1)) {
+                  const end = at + name.length;
+                  if (/^\p{L}+$/u.test(name)) {
+                    if (at > 0 && '"\'`'.includes(read[at - 1]) && end < read.length && '"\'`'.includes(read[end])) return true;
+                    continue;
+                  }
+                  if (at > 0 && /[A-Za-z0-9_.-]/.test(read[at - 1])) continue;
+                  if (end < read.length && (/[A-Za-z0-9_-]/.test(read[end]) || ('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? '')))) continue;
+                  return true;
+                }
+                return false;
+              });
+            };
+            // The units of the lines of "lines" that speak of one entry alone, each {first, last, subject, kind, parent}, and
+            // the lines of the keys of the routers of "placements:", read as the drift script reads them.
+            const companionUnits = (path, lines) => {
+              const units = [];
+              const routers = new Set();
+              if (path === '.github/scripts/check_compose_template.py') {
+                const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');
+                const close = open < 0 ? -1 : lines.indexOf('}', open + 1);
+                for (let number = open + 1; number < close;) {
+                  let last = number;
+                  while (last + 1 < close && lines[last + 1].trim() !== '' && companionIndent(lines[last + 1]) > 4) last += 1;
+                  const head = COMPANION_DECLARATION.exec(lines[number]);
+                  if (head) units.push({ first: number, last, subject: head[1], kind: 'declaration', parent: open });
+                  number = last + 1;
+                }
+                return { units, routers };
+              }
+              let section = null;
+              for (let number = 0; number < lines.length;) {
+                const line = lines[number];
+                if (/^[A-Za-z_]/.test(line)) section = line.split(':')[0];
+                const head = ['models', 'speech'].includes(section) ? COMPANION_MAPPING.exec(line) : null;
+                const item = ['routers', 'placements'].includes(section) ? COMPANION_ITEM.exec(line) : null;
+                let last = number;
+                if (head) {
+                  while (last + 1 < lines.length && lines[last + 1].startsWith('    ')) last += 1;
+                  units.push({ first: number, last, subject: head[1], kind: 'mapping', parent: null });
+                } else if (item) {
+                  const dash = item[1].length;
+                  while (last + 1 < lines.length && lines[last + 1].trim() !== '' && companionIndent(lines[last + 1]) > dash) last += 1;
+                  let parent = number - 1;
+                  while (parent >= 0 && (lines[parent].trim() === '' || lines[parent].trimStart().startsWith('#') || companionIndent(lines[parent]) >= dash)) parent -= 1;
+                  units.push({ first: number, last, subject: item[2] ?? item[3] ?? item[4], kind: 'item', parent });
+                }
+                number = last + 1;
+              }
+              section = null;
+              lines.forEach((line, number) => {
+                if (/^[A-Za-z_]/.test(line)) section = line.split(':')[0];
+                else if (section === 'placements' && COMPANION_ROUTER.test(line)) routers.add(number);
+              });
+              return { units, routers };
+            };
+            const companionProblem = (path, baseText, newText, gone, kept) => {
               if (typeof baseText !== 'string' || typeof newText !== 'string') return `${path} is no text`;
               if (baseText.includes('\r') || newText.includes('\r')) return `${path} holds a carriage return`;
               const before = baseText.split('\n');
@@ -510,35 +592,52 @@ jobs:
               }
               for (; at < before.length; at += 1) removed.add(at);
               if (removed.size === 0) return `${path} takes out no line`;
+              const quoted = (index) => `line ${index + 1} of ${path}`;
               if (path === 'docs/ROUTING.md') {
+                const names = new Set([...gone, ...kept]);
                 for (const index of removed) {
-                  const row = COMPANION_ROW.exec(before[index]);
-                  if (!row || !gone.has(row[1])) return `line ${index + 1} of ${path} is no table row of a deleted entry: ${before[index].slice(0, 120)}`;
-                }
-                return null;
-              }
-              if (path === '.github/LiteLLM_router_contracts.yaml') {
-                let models = false;
-                let dropping = false;
-                for (let index = 0; index < before.length; index += 1) {
-                  const line = before[index];
-                  if (/^[A-Za-z_]/.test(line)) {
-                    models = line.trimEnd() === 'models:';
-                    dropping = false;
-                  }
-                  const head = models ? COMPANION_MAPPING.exec(line) : null;
-                  const body = models && line.startsWith('    ');
-                  if (removed.has(index)) {
-                    if (head && gone.has(head[1])) dropping = true;
-                    else if (!(dropping && body)) return `line ${index + 1} of ${path} is no line of the whole mapping of a deleted entry: ${line.slice(0, 120)}`;
-                  } else {
-                    if (dropping && body) return `the mapping of a deleted entry is cut short at line ${index + 1} of ${path}`;
-                    dropping = false;
+                  const named = companionMentions(before[index], names);
+                  if (!before[index].startsWith('|') || named.length === 0 || named.some((name) => !gone.has(name))) {
+                    return `${quoted(index)} is no table row that names deleted entries and no other: ${before[index].slice(0, 120)}`;
                   }
                 }
                 return null;
               }
-              return `${path} is no file a deletion may change beside the template`;
+              if (path !== '.github/LiteLLM_router_contracts.yaml' && path !== '.github/scripts/check_compose_template.py') {
+                return `${path} is no file a deletion may change beside the template`;
+              }
+              const read = companionUnits(path, before);
+              const owner = new Map();
+              const lists = new Map();
+              for (const unit of read.units) {
+                for (let index = unit.first; index <= unit.last; index += 1) owner.set(index, unit);
+                if (unit.kind === 'item') lists.set(unit.parent, [...(lists.get(unit.parent) ?? []), unit]);
+              }
+              for (const index of [...removed].sort((a, b) => a - b)) {
+                const unit = owner.get(index);
+                if (unit) {
+                  if (!gone.has(unit.subject)) return `${quoted(index)} is a line of "${unit.subject}", which the template keeps: ${before[index].slice(0, 120)}`;
+                  for (let each = unit.first; each <= unit.last; each += 1) {
+                    if (!removed.has(each)) return `the lines of "${unit.subject}" are not taken whole: ${quoted(each)} stays`;
+                  }
+                } else if (read.routers.has(index)) {
+                  let last = index;
+                  while (last + 1 < before.length && before[last + 1].trim() !== '' && companionIndent(before[last + 1]) > 2) last += 1;
+                  if (last === index) return `the router of ${quoted(index)} holds no item`;
+                  for (let each = index + 1; each <= last; each += 1) {
+                    if (!removed.has(each)) return `the router of ${quoted(index)} goes without every line under it: ${quoted(each)} stays`;
+                  }
+                } else {
+                  return `${quoted(index)} is no line of a deleted entry's own: ${before[index].slice(0, 120)}`;
+                }
+              }
+              for (const [parent, items] of lists) {
+                if (!removed.has(parent) && items.every((unit) => removed.has(unit.first))) {
+                  return `the list under ${quoted(parent)} is left with no item`;
+                }
+              }
+              if (read.routers.size > 0 && [...read.routers].every((index) => removed.has(index))) return `${path} is left with no router under "placements:"`;
+              return null;
             };
             // END companion guard
 
@@ -1515,13 +1614,13 @@ jobs:
               // template's patch alone.
               const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE];
               const generated = files.filter((each) => generatedNames.includes(each.filename));
-              // A deletion may also take, out of the routing document and the router contracts, the rows of the
-              // entries it deletes: the contracts must exist and lose lines and gain none, and what they lose is read in
-              // the whole files below. The routing document may also have its rows in another order and with other ranks,
+              // A deletion may also take, out of the routing document, the router contracts and the compose check, the lines
+              // of the entries it deletes: the contracts and the compose check must exist and lose lines and gain none, and what
+              // they lose is read in the whole files below. The routing document may also have its rows in another order and with other ranks,
               // which the rules write, for a deletion, a sheet correction and an addition alike, and is read in the whole files
               // too. The sheet corrections change nothing else. An addition puts lines into the routing document and into the
               // compose check, read in the whole files below as well.
-              const companionPaths = removals ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE]
+              const companionPaths = removals ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE, process.env.DRIFT_COMPOSE_FILE]
                 : adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE]
                   : [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE];
               const companions = files.filter((each) => companionPaths.includes(each.filename));
@@ -1546,14 +1645,14 @@ jobs:
                 return;
               }
               const reordered = (each) => each.filename === process.env.DRIFT_ROUTING_FILE;
-              // The router contracts: a deletion takes lines out of them, and the sheet corrections put links into them, read in the
-              // whole files below. A link may take the place of the dated "no_record" line it answers, so the sheet corrections may
+              // The router contracts and the compose check: a deletion takes lines out of them, and the sheet corrections put links into
+              // the contracts, read in the whole files below. A link may take the place of the dated "no_record" line it answers, so the sheet corrections may
               // lose lines too, and the links guard is what says which.
               if ((!adds && companions.some((each) => !(each.status === 'modified' &&
                     (reordered(each) ? each.changes >= 1
                       : contractsLinked(each) ? each.additions >= 1 : each.additions === 0 && each.deletions >= 1)))) ||
                   new Set(companions.map((each) => each.filename)).size !== companions.length) {
-                core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of the contracts (a deletion), putting links into them (the sheet corrections) or writing the rows of the routing document in another order. It is waiting for a human.`);
+                core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by taking lines out of the contracts or the compose check (a deletion), putting links into the contracts (the sheet corrections) or writing the rows of the routing document in another order. It is waiting for a human.`);
                 return;
               }
               // What an addition writes beside the template is lines put in, never taken out, bar the rows of the routing document
@@ -1699,9 +1798,9 @@ jobs:
                     }
                     continue;
                   }
-                  const problem = companionProblem(each.filename, baseText, headText, gone);
+                  const problem = companionProblem(each.filename, baseText, headText, gone, kept);
                   if (problem) {
-                    core.notice(`${label} takes out of ${each.filename} more than the rows of the entries it deletes: ${problem}. It is waiting for a human.`);
+                    core.notice(`${label} takes out of ${each.filename} more than the lines of the entries it deletes: ${problem}. It is waiting for a human.`);
                     return;
                   }
                 }

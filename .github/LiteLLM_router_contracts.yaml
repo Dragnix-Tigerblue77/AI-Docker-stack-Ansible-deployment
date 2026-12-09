@@ -267,7 +267,8 @@ routers:
       tie_margin_points: 2
       reason: "The template ranks pro by capability and the index is the one general figure the free API gives; under 2 points two members are not told apart (Gemini 3.8 Flash at Medium and High differ by 0.7), so the shorter time decides."
     last_resort:
-      members: [omniroute-free-reasoning]
+      members:
+        - omniroute-free-reasoning
       reason: "The template places the keyless local entry after every free one on purpose, and it has no record to be judged on."
   flash:
     intelligence_floor:
@@ -288,7 +289,11 @@ routers:
       tie_margin_points: 2
       reason: "The template ranks flash by capability; under 2 points two members are not told apart, so the shorter time decides."
     last_resort:
-      members: [openrouter-auto-free, kilo-auto-free, kilo-openrouter-free, omniroute-free-auto]
+      members:
+        - openrouter-auto-free
+        - kilo-auto-free
+        - kilo-openrouter-free
+        - omniroute-free-auto
       reason: "The virtual routes, which pick a model of their own at each request and have no record, close the cascade by design: OpenRouter's free router, Kilo's two (its own free router and OpenRouter's through it, a second quota) and the keyless local entry."
   flash-lite:
     intelligence_floor:
@@ -302,7 +307,8 @@ routers:
       shared_quota_with: [pro, flash]
       reason: "The router serves simple, short asks, so the time to the first answer token stays its measure; but when two models answer about as fast the smarter one goes first, so a member is worth its intelligence index less 3 points for each second of its mean time to the first answer token (3 being the rate validated above for the levels of one model, used here between models). The members with a time and no index come after those with both, shortest time first, and the members with no time stay where they are, flagged. A member that is the same model of the same provider as a member of pro or flash comes last, after every member with a quota of its own: Gemini's free quota is counted per model, 20 requests a day for Gemini 4 Hydrogen and Gemini 3.8 Flash against 500 for Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite (see inputs, read 2026-11-22), so a Gemini 3.8 Flash at Low at the head of this router, worth more than any of its own members, would spend in a few requests the quota the heads of pro and flash need. Changed by the maintainer on 2026-11-22: it ranked by the shortest time alone, and put each Gemini model's own entry ahead of the Flash-Lite models whatever its level."
     last_resort:
-      members: [omniroute-free-fast]
+      members:
+        - omniroute-free-fast
       reason: "The keyless local entry, OmniRoute's latency-first route, closes the cascade after the members that share a quota, as the local entry closes pro and flash."
   code:
     intelligence_floor:
@@ -339,7 +345,8 @@ routers:
       tie_margin_points: 2
       reason: "Artificial Analysis publishes no coding index, so the median position over Epoch AI's code benchmarks orders the members, the shorter time deciding between two members less than 2 points of position apart, and a member with no position of its own is placed on one estimated from its intelligence index. The intelligence index orders the whole cascade, as a stand-in, when the data is not read; under 2 points two members are not told apart, so the shorter time decides."
     last_resort:
-      members: [omniroute-free-code]
+      members:
+        - omniroute-free-code
       reason: "The keyless local entry closes the cascade by design, and it has no record."
   code-agent:
     derives_from: code

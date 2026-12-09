@@ -3382,7 +3382,7 @@ router_settings:
 """
 
 # (what the case proves, the changes made to LONE_TEMPLATE, a piece of each problem lone_deletion_problems must give, in
-# its order). None of these needs the companion files, whose lines is_companion_structure decides, below.
+# its order). None of these needs the companion files, whose cases are LONE_COMPANION_CASES, below.
 LONE_DELETION_CASES = (
     ("a list whose comments each describe the entry below them, with a heading and the two cross-references, leaves "
      "nothing to read whichever model goes", (), []),
@@ -3410,10 +3410,92 @@ LONE_DELETION_CASES = (
 )
 
 
+# The three companion files in miniature, for LONE_TEMPLATE: every line that names an entry is a line of that entry's
+# own, which a deletion takes with it, so that a deletion of any one model leaves nothing to read.
+LONE_ROUTING = """\
+### `Auto-Flash`
+
+| Rang | Entrée | Raison |
+| --- | --- | --- |
+| 1 | `beta-groq` | indice 40,1 |
+| 2 | `alpha-groq` | indice 30,0 |
+
+La tête attend 180 s.
+"""
+LONE_CONTRACTS = """\
+routers:
+  flash:
+    last_resort:
+      members:
+        - alpha-groq
+        - beta-groq
+models:
+  alpha-groq:
+    slug: alpha
+  beta-groq:
+    slug: beta
+placements:
+  pro:
+    - entry: alpha-groq
+      rank: 1
+  flash:
+    - entry: gamma-groq
+      rank: 2
+"""
+LONE_COMPOSE = """\
+X = "beta-groq"
+LITELLM_CALLED_BY_NAME = {
+    "gamma-groq": "a model kept "
+                  "for whoever names it",
+}
+"""
+# (what the case proves, (file, old, new) changes made to the three, a piece of each problem lone_deletion_problems must
+# give, in its order). A line that names a deleted entry and is none of its own is left for a person, bar the "after:"
+# line of another entry's placement, which the deletion still lists, as run_lone_deletion_cases checks too.
+LONE_COMPANION_CASES = (
+    ("the lines of an entry's own in the three files go with it, and a line outside LITELLM_CALLED_BY_NAME is not read",
+     (), []),
+    ("a row that names an entry that stays too is left to read, whichever of the two goes",
+     (("routing", "| 2 | `alpha-groq` | indice 30,0 |\n", "| 2 | `alpha-groq` | indice 30,0 |\n| 3 | `gamma-groq` | comme `beta-groq` |\n"),),
+     ["docs/ROUTING.md, line 6 once the deletion has taken the lines of its entries: deleting beta-groq (groq/vendor/beta), "
+      "the line there names beta-groq", "docs/ROUTING.md, line 7 once the deletion has taken the lines of its entries: "
+      "deleting gamma-groq (groq/vendor/gamma), the line there names gamma-groq"]),
+    ("a row whose other name stands only inside a page address goes with its entry",
+     (("routing", "| 1 | `beta-groq` | indice 40,1 |", "| 1 | `beta-groq` | lu sur example.invalid/models/alpha-groq |"),),
+     []),
+    ("a line of prose that names an entry is left to read",
+     (("routing", "La tête attend 180 s.", "La tête, `beta-groq`, attend 180 s."),),
+     ["docs/ROUTING.md, line 7 once the deletion has taken the lines of its entries: deleting beta-groq (groq/vendor/beta)"]),
+    ("the placement of an entry that stays, written after the entry deleted, is no problem of the plain check",
+     (("contracts", "      rank: 2\n", "      after: beta-groq\n"),), []),
+    ("the same placement written on the line of its item is left to read",
+     (("contracts", "    - entry: gamma-groq\n      rank: 2\n", "    - {entry: gamma-groq, after: beta-groq}\n"),),
+     [".github/LiteLLM_router_contracts.yaml, line 14 once the deletion has taken the lines of its entries: deleting "
+      "beta-groq (groq/vendor/beta), the line there names beta-groq"]),
+    ("any other line of a placement that names the entry deleted is left to read",
+     (("contracts", "      rank: 2\n", "      after: beta-groq\n      reason: \"behind beta-groq\"\n"),),
+     [".github/LiteLLM_router_contracts.yaml, line 16 once the deletion has taken the lines of its entries: deleting "
+      "beta-groq (groq/vendor/beta), the line there names beta-groq: reason:"]),
+    ("the only member of a list stays, and is left to read",
+     (("contracts", "        - beta-groq\n", ""),),
+     [".github/LiteLLM_router_contracts.yaml, line 5 once the deletion has taken the lines of its entries: deleting "
+      "alpha-groq (groq/vendor/alpha), the line there names alpha-groq: - alpha-groq"]),
+    ("the item of the last router of placements stays, and is left to read",
+     (("contracts", "  pro:\n    - entry: alpha-groq\n      rank: 1\n", ""),),
+     [".github/LiteLLM_router_contracts.yaml, line 14 once the deletion has taken the lines of its entries: deleting "
+      "gamma-groq (groq/vendor/gamma), the line there names gamma-groq: - entry: gamma-groq"]),
+    ("a declaration of LITELLM_CALLED_BY_NAME that names another entry is left to read",
+     (("compose", "}\n", '    "alpha-groq": "the same as gamma-groq",\n}\n'),),
+     [".github/scripts/check_compose_template.py, line 3 once the deletion has taken the lines of its entries: deleting "
+      "gamma-groq (groq/vendor/gamma), the line there names gamma-groq"]),
+)
+
+
 def run_lone_deletion_cases():
-    """lone_deletion_problems against LONE_TEMPLATE and its variants, then is_companion_structure against lines of the
-    two companion files: what a deletion would leave for a person to read is refused, a heading and the two
-    cross-references are not, and neither is a row of a table, a key or a plain value of the contracts."""
+    """lone_deletion_problems against LONE_TEMPLATE and its variants, then with the three companion files: what a
+    deletion would leave for a person to read is refused, a heading and the two cross-references of the model list are
+    not, the lines of an entry's own in the companion files go with it, and the "after:" line of another entry's
+    placement is let through while the deletion still lists it."""
     failures = 0
     for purpose, changes, expected in LONE_DELETION_CASES:
         text = edited(LONE_TEMPLATE, changes, purpose)
@@ -3428,22 +3510,6 @@ def run_lone_deletion_cases():
             print("selftest: FAILED (%s) -- got %r, read as %r" % (purpose, got, problems))
         else:
             print("selftest: ok -- %s" % purpose)
-    routing, contracts = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
-    for path, line, structure in (
-            (routing, "| 1 | `beta-groq` | 40.1 | Artificial Analysis |", True),
-            (routing, "La tête, `beta-groq`, attend 180 s.", False),
-            (contracts, "  beta-groq:", True),
-            (contracts, "    - beta-groq", True),
-            (contracts, "    after: beta-groq", True),
-            (contracts, '    source: "beta-groq lists them"', False),
-            (contracts, "  # beta-groq is the fastest", False)):
-        if drift.is_companion_structure(path, line, "beta-groq") != structure:
-            failures += 1
-            print("selftest: FAILED (a line of %s) -- %r is%s taken for structure" % (
-                path, line, "" if not structure else " not"))
-    if not failures:
-        print("selftest: ok -- rows of a table, keys and plain values of the contracts are structure, and the words "
-              "of a quoted string or of a comment are not")
     for token, text, mentioned in (
             ("Auto", "Kilo's Auto Free router rotates through them", False),
             ("Auto", 'Kilo\'s "Auto" router', True),
@@ -3461,6 +3527,40 @@ def run_lone_deletion_cases():
                 text, "" if not mentioned else " not", token))
     if not failures:
         print("selftest: ok -- a plain word is a name only quoted, and a page address names nothing")
+    template, _ = drift.read_template(LONE_TEMPLATE)
+    for purpose, changes, expected in LONE_COMPANION_CASES:
+        files = {"routing": LONE_ROUTING, "contracts": LONE_CONTRACTS, "compose": LONE_COMPOSE}
+        for name, old, new in changes:
+            if files[name].count(old) != 1:
+                failures += 1
+                print("selftest: FAILED (%s) -- the text to change is not once in the %s file: %r" % (purpose, name, old))
+                break
+            files[name] = files[name].replace(old, new)
+        else:
+            got = drift.lone_deletion_problems(LONE_TEMPLATE, template, files["routing"], files["contracts"],
+                                               files["compose"])
+            if len(got) != len(expected) or any(piece not in problem for piece, problem in zip(expected, got)):
+                failures += 1
+                print("selftest: FAILED (%s) -- got %r" % (purpose, got))
+            else:
+                print("selftest: ok -- %s" % purpose)
+    # The plain check lets that placement through, and the deletion still lists it for a person to decide again.
+    layout, _ = drift.read_layout(LONE_TEMPLATE, template, for_deletion=False)
+    key = next(key for key, entries in layout["by_key"].items() if key and any(entry["name"] == "beta-groq"
+                                                                               for entry in entries))
+    new_text, _ = drift.finished(layout, drift.plan_lines(layout, {key})[0])
+    listed = drift.deletion_companions(LONE_TEMPLATE, new_text, None,
+                                       LONE_CONTRACTS.replace("      rank: 2\n", "      after: beta-groq\n"))["mentions"]
+    body = drift.render_pr_body({"date": "2026-01-01", "providers": [], "removals": {
+        "mentions": listed, "outcomes": [], "changed": True, "heads": []}})
+    if [(item["file"], item["line"], item["subject"]) for item in listed] != [
+            (".github/LiteLLM_router_contracts.yaml", 15, "beta-groq")] or REVIEW_HEADING not in body \
+            or "`.github/LiteLLM_router_contracts.yaml`, ligne 15" not in body:
+        failures += 1
+        print("selftest: FAILED (the deletion lists the placement written after the entry it takes) -- got %r" % listed)
+    else:
+        print("selftest: ok -- the deletion lists the placement written after the entry it takes, under the heading "
+              "that keeps it for a person")
     return failures
 
 
@@ -12144,24 +12244,82 @@ def run_addition_companion_cases():
     after = cascaded.replace("  - model_name: free-one\n    litellm_params:\n      model: openrouter/vendor/one:free\n"
                              '      litellm_credential_name: "openrouter"\n', "", 1)
     taken = drift.deletion_companions(before, after, COMPANION_ROUTING, COMPANION_CONTRACTS)
-    judged("a deletion takes the row and the mapping of the entry it takes, and nothing else",
-           first_wrong((taken["routing"] == COMPANION_ROUTING.replace(
-               "| 2 | `free-one` | OpenRouter | défaut du fournisseur | une raison, et le même modèle que `gem-one` |\n", ""),
-               taken["routing"]),
+    judged("a deletion takes the mapping of the entry it takes, and leaves its row, which names an entry that stays too",
+           first_wrong((taken["routing"] == COMPANION_ROUTING, taken["routing"]),
                (taken["contracts"] == COMPANION_CONTRACTS.replace("  free-one:\n    slug: free-one\n    epoch:\n      a: [b]\n", ""),
                 taken["contracts"]),
-               (taken["removed"] == {"routing": ["free-one"], "contracts": ["free-one"]}, taken["removed"])))
+               (taken["removed"] == {"routing": [], "contracts": ["free-one"], "compose": []}, taken["removed"])))
     judged("a line of either file that still names the entry deleted is listed for a person, not rewritten",
            first_wrong(([(item["file"], item["line"], item["subject"]) for item in taken["mentions"]]
-                        == [(".github/LiteLLM_router_contracts.yaml", 4, "free-one")], taken["mentions"])))
+                        == [("docs/ROUTING.md", 8, "free-one"), (".github/LiteLLM_router_contracts.yaml", 4, "free-one")],
+                        taken["mentions"])))
     named = COMPANION_ROUTING + "\n### Entrées appelées par leur nom\n\n| Rang | Entrée | Niveau |\n| --- | --- | --- |\n| 1 | `free-one` | x |\n"
-    judged("the row of an entry called by name stays, for the person who edits its declaration too",
-           first_wrong(("| 1 | `free-one` | x |" in drift.deletion_companions(before, after, named, None)["routing"],
-                        "the row was taken")))
+    judged("the row of an entry called by name goes too, as every row that names deleted entries alone",
+           first_wrong(("| 1 | `free-one` | x |" not in drift.deletion_companions(before, after, named, None)["routing"],
+                        "the row stayed")))
     judged("nothing is taken where nothing was deleted, and a file not given is left alone",
            first_wrong((drift.deletion_companions(before, before, COMPANION_ROUTING, COMPANION_CONTRACTS)["routing"]
                         == COMPANION_ROUTING, "a row was taken"),
-                       (drift.deletion_companions(before, after, None, None)["routing"] is None, "a file was made up")))
+                       (drift.deletion_companions(before, after, None, None)["routing"] is None, "a file was made up"),
+                       (drift.deletion_companions(before, after, None, None)["compose"] is None, "a file was made up")))
+    # The lines of the contracts that speak of one entry alone, whatever list or section holds them, and those that stay.
+    lists = """\
+routers:
+  flash-lite:
+    candidates:
+      - {entry: free-one}
+      - {entry: gem-one}
+      - {epoch: "Gemini 3 Pro"}
+    last_resort:
+      members:
+        - gem-one
+        - free-one # the keyless one
+      reason: "x"
+  pro:
+    last_resort:
+      members:
+        - free-one
+speech:
+  free-one: {id: "One", kind: stt}
+  gem-one: {id: "Gem", kind: tts}
+placements:
+  flash-lite:
+    - entry: free-one
+      rank: 1
+      reason: "r"
+  pro:
+    - {entry: gem-one, after: free-one, reason: "r"}
+"""
+    listed = drift.deletion_companions(before, after, None, lists)
+    judged("a deletion takes the items, the speech mapping and the router of placements of the entry it takes, and leaves "
+           "a list it would empty and the placement of another entry written after it",
+           first_wrong((listed["contracts"] == "\n".join(line for number, line in enumerate(lists.split("\n"))
+                                                           if number not in {3, 9, 16, 19, 20, 21, 22}), listed["contracts"]),
+                       ([(item["line"], item["first"]) for item in listed["mentions"]]
+                        == [(13, "- free-one"), (18, "- {entry: gem-one, after: free-one, reason: \"r\"}")],
+                        listed["mentions"])))
+    alone = lists.replace('  pro:\n    - {entry: gem-one, after: free-one, reason: "r"}\n', "")
+    judged("the last router of placements stays, with its item, for a person to read",
+           first_wrong(("    - entry: free-one" in drift.deletion_companions(before, after, None, alone)["contracts"],
+                        "the router was taken")))
+    judged("a contracts file that does not read back as itself less the entry's lines loses none",
+           first_wrong((drift.deletion_companions(before, after, None, lists.replace(
+               "  free-one: {id", "  free-one: &one {id").replace('reason: "r"}', "reason: *one}"))["removed"]["contracts"] == [],
+               "lines were taken")))
+    # The declaration of an entry in LITELLM_CALLED_BY_NAME, whole, and no line of the compose check outside the table.
+    declared = ('X = {"free-one": 1}\nLITELLM_CALLED_BY_NAME = {\n    "free-one": "a model "\n                "kept by name",\n'
+                '    "gem-one": "the same as free-one",\n}\n')
+    dropped = drift.deletion_companions(before, after, None, None, declared)
+    judged("a deletion takes the declaration of the entry it takes in LITELLM_CALLED_BY_NAME, and lists the one that "
+           "names it, not a line outside the table",
+           first_wrong((dropped["compose"] == declared.replace('    "free-one": "a model "\n                "kept by name",\n', ""),
+                        dropped["compose"]),
+                       (dropped["removed"]["compose"] == ["free-one"], dropped["removed"]),
+                       ([(item["file"], item["line"]) for item in dropped["mentions"]]
+                        == [(".github/scripts/check_compose_template.py", 3)], dropped["mentions"])))
+    broken = declared.replace('    "free-one": "a model "\n                "kept by name",\n', '    "free-one": (\n    "a model"),\n')
+    judged("a compose check that does not read back as itself less the declaration loses none",
+           first_wrong((drift.deletion_companions(before, after, None, None, broken)["compose"] == broken, "lines were taken")))
     result = {"date": "2026-01-01", "providers": [], "removals": {"mentions": taken["mentions"]}}
     body = drift.render_pr_body(dict(result, removals=dict(result["removals"], outcomes=[], changed=True, heads=[])))
     judged("the deletion's body lists those lines under the heading that keeps it for a person",

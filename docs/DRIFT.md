@@ -145,7 +145,7 @@ supprimer ».
 > de ce que le workflow y a écrit, sauf une : `.github/workflows/dependabot-auto-merge.yml`, le même qui
 > fusionne les mises à jour de Dependabot, la fusionne quand elle est ouverte par le bot Actions ou par
 > l'App du workflow (dont la variable `MODEL_DRIFT_APP_SLUG` donne le nom) et porte un seul commit, celui
-> du bot Actions dans les deux cas ; qu'elle ne touche que le modèle de configuration, sans y ajouter aucune ligne, `docs/ROUTING.md` et `.github/LiteLLM_router_contracts.yaml` quand ils perdent les lignes des entrées supprimées (une ligne de tableau de routeur qui nomme une entrée supprimée, la correspondance entière d'une telle entrée sous `models:`, et rien d'autre : la fusion relit les deux fichiers entiers, sur `main` et sur la tête), et les deux fichiers générés avec lui, le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json` d'Artificial Analysis et d'Epoch AI, que le job de lecture réécrit dans chaque pull request qu'il ouvre : chacun doit être réécrit (modifié, ni ajouté, ni supprimé, ni renommé, une ligne au moins et au plus 4 000), quelles que soient les lignes qu'il gagne ou perd, jamais sans le modèle, et c'est le contrôle des règles du dépôt, exigé vert, qui prouve que les scores sont des nombres pour des entrées du modèle et que le catalogue est ce que le modèle, les contrats et les scores produisent. Ce que cela ouvre : un job de lecture compromis pourrait publier de faux scores, sans que personne les voie, dans une pull request qui fusionne seule ; ils ne pilotent aucun routage ; que les
+> du bot Actions dans les deux cas ; qu'elle ne touche que le modèle de configuration, sans y ajouter aucune ligne, `docs/ROUTING.md`, `.github/LiteLLM_router_contracts.yaml` et `.github/scripts/check_compose_template.py` quand ils perdent les lignes propres aux entrées supprimées (des lignes entières, chacune nommant une entrée que le modèle perd dans la même pull request, rien d'ajouté, rien de changé, rien de déplacé : la fusion relit les trois fichiers entiers, sur `main` et sur la tête, et le détail est plus bas), et les deux fichiers générés avec lui, le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json` d'Artificial Analysis et d'Epoch AI, que le job de lecture réécrit dans chaque pull request qu'il ouvre : chacun doit être réécrit (modifié, ni ajouté, ni supprimé, ni renommé, une ligne au moins et au plus 4 000), quelles que soient les lignes qu'il gagne ou perd, jamais sans le modèle, et c'est le contrôle des règles du dépôt, exigé vert, qui prouve que les scores sont des nombres pour des entrées du modèle et que le catalogue est ce que le modèle, les contrats et les scores produisent. Ce que cela ouvre : un job de lecture compromis pourrait publier de faux scores, sans que personne les voie, dans une pull request qui fusionne seule ; ils ne pilotent aucun routage ; que les
 > lignes qu'elle retire sont, une à une, des entrées de modèle entières, les places de cascade qui
 > nomment une entrée retirée dans la même pull request, des commentaires ou des lignes vides, et rien
 > d'autre (un réglage, une adresse ou le modèle d'une entrée qui reste n'en sont pas) ; qu'elle
@@ -190,12 +190,20 @@ massif), et tout ce dont le résultat, relu, n'est pas le fichier d'origine moin
 Les instructions Jinja qui entourent une entrée supprimée restent : le bloc d'un fournisseur dont
 la dernière entrée part est laissé vide, et le rendu n'en change pas.
 
-La ligne de chaque entrée supprimée dans le tableau de chaque routeur de [`ROUTING.md`](ROUTING.md), et sa
-correspondance dans `.github/LiteLLM_router_contracts.yaml`, partent avec elle : les deux contrôles ne feraient que
-les signaler, et elles attendraient une personne. La ligne de la section des entrées appelées par leur nom reste, son
-entrée étant aussi déclarée dans `check_compose_template.py`, qu'une personne modifie. Le job qui pousse ne pousse ces
-deux fichiers que s'ils sont ceux de `main` moins ces lignes-là, et la fusion automatique ne les accepte qu'ainsi (le
-« companion guard » que portent les deux workflows, que `check_drift_publish_guard.py` tient identiques).
+Les lignes qui ne parlent que d'une entrée supprimée partent avec elle, chacune entière : les contrôles ne feraient
+que les signaler, et elles attendraient une personne. Ce sont, dans [`ROUTING.md`](ROUTING.md), toute ligne de tableau
+qui ne nomme que des entrées supprimées (celle de chaque routeur dont elle était membre, celle de la section des
+entrées appelées par leur nom) ; dans `.github/LiteLLM_router_contracts.yaml`, sa correspondance sous `models:` ou
+`speech:` avec les lignes en dessous, son élément d'une liste de `routers:` (un dernier recours, un candidat, en bloc
+ou en ligne `{entry: ...}`) et son placement avec ses lignes, ainsi que la clé d'un routeur de `placements:` dont elle
+était le seul élément ; dans `check_compose_template.py`, sa déclaration de `LITELLM_CALLED_BY_NAME`, sur une ligne ou
+plus. Chaque fichier est relu comme lui-même moins ces lignes, ou garde toutes les siennes ; un élément qui viderait sa
+liste reste. Un nom se lit comme partout ailleurs dans la veille : seul, pas dans un identifiant plus long, pas dans
+l'adresse d'une page, et, pour un nom qui est un mot ordinaire (`Auto`), entre guillemets ou entre accents graves
+seulement. Le job qui pousse ne pousse ces trois fichiers que s'ils sont ceux de `main` avec des lignes entières en
+moins, chacune nommant une entrée que le modèle perd, rien d'ajouté, de changé ou de déplacé, et la fusion automatique
+ne les accepte qu'ainsi (le « companion guard » que portent les deux workflows, que `check_drift_publish_guard.py`
+tient identiques et que `check_auto_merge_gate.py` joue, une condition à la fois).
 
 Aucun commentaire n'est réécrit, et la relecture du résultat porte sur la structure du fichier, pas
 sur sa prose. Un commentaire qui ne peut décrire que l'entrée supprimée part avec elle : le bloc collé juste au-dessus
@@ -208,8 +216,9 @@ version qui le remplace ou le modèle vers lequel son fournisseur le redirige, p
 `# drift-ignore:`, ou précède une entrée qui reste sans commentaire à elle), la raison gardée au-dessus des entrées
 commentées qui restent d'un groupe dont certaines sont parties (elle peut les compter), l'en-tête
 d'une section restée sans entrée, toute ligne de commentaire qui cite un nom ou un identifiant
-supprimé, et toute ligne de `docs/ROUTING.md` ou des contrats qui nomme encore une entrée supprimée (la
-raison d'une autre ligne, un dernier recours). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
+supprimé, et toute ligne de `docs/ROUTING.md`, des contrats ou de `check_compose_template.py` qui nomme encore une
+entrée supprimée sans être l'une des siennes (le placement d'une entrée qui reste, écrit `after:` elle, une ligne de
+tableau qui nomme aussi une entrée qui reste, une ligne de prose, le seul élément d'une liste). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
 personne de quoi relire. Les autres partent, elles, sans que personne n'ait rien à faire.
 
 Pour que cette section reste vide, un commentaire de la liste ne décrit que l'entrée juste en dessous : il ne nomme
@@ -219,8 +228,10 @@ vide, qui ne nomme ni ne compte aucune entrée (CLAUDE.md). Deux renvois restent
 to <id>`, `route to <id>` ou `names <id> as its replacement` pour un modèle que son fournisseur redirige. Le contrôle
 hors ligne, `check_LiteLLM_model_drift.py` sans option, y tient le modèle de la passerelle : il supprime chaque modèle
 seul, avec le code du run, et échoue partout où la pull request aurait quelque chose à mettre sous « À relire »,
-dans le modèle, dans `docs/ROUTING.md` ou dans les contrats (une ligne de tableau, une clé ou une valeur simple des
-contrats étant de la structure et non de la prose).
+dans le modèle, dans `docs/ROUTING.md`, dans les contrats ou dans `check_compose_template.py`. Une ligne de ces trois
+fichiers qui nomme une entrée sans être l'une des siennes fait échouer le contrôle, sauf la ligne `after:` du placement
+d'une autre entrée : c'est une décision d'une personne, pas une ligne mal écrite, et la pull request des suppressions la
+liste toujours sous « À relire », pour qu'une personne la reprenne.
 
 ## L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI
 
@@ -803,8 +814,8 @@ modèle, que la valeur de lignes de fiche existantes (le catalogue et les scores
 suppressions), ou les deux pull requests d'ajout, avec des entrées d'une forme fixe,
 calquées sur celles du fichier (une clé et une adresse qu'il a déjà, un identifiant et un nom d'une orthographe
 étroite, des valeurs de fiche qui sont des nombres ou un drapeau) et des lignes d'une forme fixe qui les nomment ;
-celle des modèles à vérifier, une personne seule la fusionne, celle des modèles prêts se fusionne seule sous les conditions de l'encadré des ajouts. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md` et des
-contrats les lignes des entrées supprimées, et rien d'autre. Il ne garde pas les clés de PyYAML et de Jinja2, avec qui elles
+celle des modèles à vérifier, une personne seule la fusionne, celle des modèles prêts se fusionne seule sous les conditions de l'encadré des ajouts. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md`, des
+contrats et de `check_compose_template.py` les lignes propres aux entrées supprimées, et rien d'autre. Il ne garde pas les clés de PyYAML et de Jinja2, avec qui elles
 partagent `read` : c'est pourquoi elles doivent être dédiées et révocables, comme dit plus haut. L'en-tête du workflow développe le pourquoi. Il ne
 s'exécute que sur `main`, jamais sur une pull request : cela protège d'un lancement fait par erreur
 depuis une autre branche, pas d'une personne qui peut pousser sur le dépôt, `main` n'y étant pas

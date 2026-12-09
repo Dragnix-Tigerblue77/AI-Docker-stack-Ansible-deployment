@@ -131,9 +131,9 @@ name: LiteLLM model drift
 #              among two, a flag among three, a count, a commit of
 #              main, a template it uploads only once it has checked that it is main's own with
 #              lines deleted, and rows of its "head" table written again in the one form that names
-#              only models and providers the file has, the routing document and the router contracts it
-#              pushes only once each is main's own without the rows of the entries deleted (its "companion
-#              guard"), the catalogue generated from that template and
+#              only models and providers the file has, the routing document, the router contracts and the
+#              compose check it pushes only once each is main's own without the lines of the entries
+#              deleted, each whole (its "companion guard"), the catalogue generated from that template and
 #              the figures file it shows, which it commits with it once it has checked each is no
 #              larger than such a file is and the figures file is a JSON object, for each pull request
 #              of additions a list of a provider, an id and a name per model, with a usage or the sheet its
@@ -151,8 +151,8 @@ name: LiteLLM model drift
 # (one list request per provider per run, no model called), they are dedicated to this workflow and
 # revocable without touching LiteLLM's own. What a compromised "read" can make "publish" do is open
 # a pull request that deletes lines of the template and re-points a router among models and
-# providers the template already has, and takes out of the routing document and the router contracts
-# the rows of the entries it deletes and nothing else, open two that add entries of a fixed shape,
+# providers the template already has, and takes out of the routing document, the router contracts and the
+# compose check the lines of the entries it deletes and nothing else, open two that add entries of a fixed shape,
 # modelled on the template's own (a key name and an address it already has, an id and a name of a
 # narrow spelling, sheet values that are counts or a flag), with rows of a fixed shape naming them,
 # and one that replaces the value of sheet lines of entries it has (a count or a flag, which no template
@@ -265,8 +265,8 @@ name: LiteLLM model drift
 #
 # The pull request: one branch (REMOVALS_BRANCH, below), one pull request, assigned to tigerblue77
 # and never a draft. The branch is main plus ONE commit, which holds the template, the catalogue
-# generated from it and the figures file, and the routing document and the router contracts without the
-# rows of the entries deleted when they had any, made through the API with the token the paragraphs below
+# generated from it and the figures file, and the routing document, the router contracts and the compose check
+# without the lines of the entries deleted when they had any, made through the API with the token the paragraphs below
 # describe and rewritten at every run that finds something to delete, so that it
 # follows main and what the providers list; the title and the body are rewritten with it, and an
 # edit made to either by hand is lost at the next run. A run that finds nothing leaves the branch
@@ -942,8 +942,9 @@ jobs:
           beside "$out/sheets" sheets
 
       # What the script changed in the checkout. It edits the template, and the catalogue and the
-      # figures file follow it, as the routing document and the router contracts do when they had a row
-      # for an entry it deleted: those five files and no other, the template always among them.
+      # figures file follow it, as the routing document, the router contracts and the compose check do
+      # when they had lines of an entry it deleted: those six files and no other, the template always
+      # among them.
       # Anything else modified here is a bug to stop at, not a change to push, and so is a catalogue
       # that changed with no change of the template, or a template that changed with a catalogue that
       # could not be generated; the next job says so.
@@ -959,7 +960,7 @@ jobs:
             case "$line" in
               "$template") ;;
               " M docs/CATALOG.md" | " M docs/catalog_scores.json") ;;
-              " M docs/ROUTING.md" | " M .github/LiteLLM_router_contracts.yaml") ;;
+              " M docs/ROUTING.md" | " M .github/LiteLLM_router_contracts.yaml" | " M .github/scripts/check_compose_template.py") ;;
               *) rest=true ;;
             esac
           done <<< "$changed"
@@ -973,7 +974,7 @@ jobs:
             cp templates/LiteLLM_config.yaml.j2 "$RUNNER_TEMP/drift/LiteLLM_config.yaml.j2"
             cp docs/CATALOG.md "$RUNNER_TEMP/drift/CATALOG.md"
             cp docs/catalog_scores.json "$RUNNER_TEMP/drift/catalog_scores.json"
-            # The rows of the entries deleted, taken out of the files that name entries besides the template, go with
+            # The lines of the entries deleted, taken out of the files that name entries besides the template, go with
             # it, and only a file that changed is handed over.
             if grep -qxF " M docs/ROUTING.md" <<< "$changed"; then
               cp docs/ROUTING.md "$RUNNER_TEMP/drift/ROUTING.md"
@@ -981,8 +982,11 @@ jobs:
             if grep -qxF " M .github/LiteLLM_router_contracts.yaml" <<< "$changed"; then
               cp .github/LiteLLM_router_contracts.yaml "$RUNNER_TEMP/drift/LiteLLM_router_contracts.yaml"
             fi
+            if grep -qxF " M .github/scripts/check_compose_template.py" <<< "$changed"; then
+              cp .github/scripts/check_compose_template.py "$RUNNER_TEMP/drift/check_compose_template.py"
+            fi
           else
-            echo "::error::The drift check changed something other than templates/LiteLLM_config.yaml.j2, the docs/CATALOG.md and docs/catalog_scores.json that follow it and the docs/ROUTING.md and .github/LiteLLM_router_contracts.yaml that lose the rows of the entries it deleted, or left the template alone. Nothing will be pushed."
+            echo "::error::The drift check changed something other than templates/LiteLLM_config.yaml.j2, the docs/CATALOG.md and docs/catalog_scores.json that follow it and the docs/ROUTING.md, .github/LiteLLM_router_contracts.yaml and .github/scripts/check_compose_template.py that lose the lines of the entries it deleted, or left the template alone. Nothing will be pushed."
             echo "changed=invalid" >> "$GITHUB_OUTPUT"
           fi
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -1254,10 +1258,11 @@ jobs:
           # go in the same commit.
           CATALOG_FILE: ${{ runner.temp }}/drift/CATALOG.md
           SCORES_FILE: ${{ runner.temp }}/drift/catalog_scores.json
-          # The routing document and the router contracts without the rows of the entries deleted, when the deletion
-          # took any: the other job hands them over only then.
+          # The routing document, the router contracts and the compose check without the lines of the entries deleted,
+          # when the deletion took any: the other job hands each over only then.
           ROUTING_FILE: ${{ runner.temp }}/drift/ROUTING.md
           CONTRACTS_FILE: ${{ runner.temp }}/drift/LiteLLM_router_contracts.yaml
+          COMPOSE_FILE: ${{ runner.temp }}/drift/check_compose_template.py
           # What the script proposes to add: "proposals.json", and per pull request its body, its
           # commit message, the template as the script built it, the figures of its entries and the
           # catalogue generated from both.
@@ -1289,9 +1294,9 @@ jobs:
             const template = 'templates/LiteLLM_config.yaml.j2';
             const catalog = 'docs/CATALOG.md';
             const scores = 'docs/catalog_scores.json';
-            // The two files that name entries besides the template: the deletions take the rows of the entries they
-            // delete out of both (the companion guard below), and the additions write rows into the first and, for a
-            // window no catalogue states, into the check that holds the template to it.
+            // The three files that name entries besides the template: the deletions take the lines of the entries they
+            // delete out of them (the companion guard below), and the additions write rows into the first and, for a
+            // window no catalogue states or a model called by name, into the check that holds the template to it.
             const routingDocument = 'docs/ROUTING.md';
             const contracts = '.github/LiteLLM_router_contracts.yaml';
             const composeCheck = '.github/scripts/check_compose_template.py';
@@ -1403,19 +1408,91 @@ jobs:
             // END sheet guard
 
             // BEGIN companion guard
-            // What a deletion may take out of the two files that name entries besides the template: the table rows
-            // of docs/ROUTING.md that name an entry the template lost, each row whole, and the mapping of such an
-            // entry in the router contracts, its line under "models:" and every line under it. Nothing is added,
-            // changed or moved. "gone" is the set of the names of the entries the template lost. Returns why, or null.
+            // What a deletion may take out of the three files that name entries besides the template: the lines that speak
+            // of a deleted entry alone, each whole, and nothing else. In docs/ROUTING.md, a table row that names deleted
+            // entries and no entry that stays. In the router contracts, the mapping of a deleted entry under "models:" or
+            // "speech:" (its key and every line under it that starts with four spaces), the item of a deleted entry in a
+            // list of "routers:" or "placements:" ("- name", "- {entry: name, ...}" or "- entry: name", and every line under
+            // it indented further than its dash) as long as its list keeps an item, and the key of a router of
+            // "placements:" with every item under it, when they are all items of deleted entries and another router stays.
+            // In check_compose_template.py, the declaration of a deleted entry in LITELLM_CALLED_BY_NAME, with the lines
+            // under it indented further. Nothing is added, changed or moved, and a line that names a deleted entry without
+            // being one of its own (the placement of an entry that stays, written after it) is never taken. "gone" is the
+            // set of the names of the entries the template lost, "kept" of those it keeps. Returns why, or null.
             // The same block stands in LiteLLM_model_drift.yml, where the job that writes asks it of the files it was
             // handed, and in dependabot-auto-merge.yml, where the gate asks it of a pull request: neither can load a
             // file of the repository, so each holds its copy. "check_drift_publish_guard.py" plays both on the same
             // cases and refuses a pair that differs. Keep the markers.
-            const COMPANION_ROW = /^\|[^|\n]*\|[ \t]*`([^`\n]+)`[ \t]*\|/;
-            const COMPANION_MAPPING = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*$/;
+            const COMPANION_MAPPING = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):(?:[ \t].*)?$/;
+            const COMPANION_ITEM = /^( *)-[ \t]+(?:\{[ \t]*entry:[ \t]*([A-Za-z0-9][A-Za-z0-9._-]*)[ \t]*[,}].*|entry:[ \t]*([A-Za-z0-9][A-Za-z0-9._-]*)(?:[ \t]+#.*)?[ \t]*|([A-Za-z0-9][A-Za-z0-9._-]*)(?:[ \t]+#.*)?[ \t]*)$/;
+            const COMPANION_ROUTER = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*$/;
+            const COMPANION_DECLARATION = /^ {4}"([A-Za-z0-9][A-Za-z0-9._-]*)":(?:[ \t].*)?$/;
             const companionNames = (text) =>
               new Set([...text.matchAll(/^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
-            const companionProblem = (path, baseText, newText, gone) => {
+            const companionIndent = (line) => line.length - line.replace(/^ +/, '').length;
+            // The names among "names" that "line" names standing alone: not inside a longer id, though the full stop or the
+            // colon that ends a clause does not make them part of one, not inside a page address, and, for a name that is a
+            // plain word, only quoted or in backticks.
+            const companionMentions = (line, names) => {
+              const read = line.replace(/(?<![A-Za-z0-9_.@\/-])(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\/[^\s"'`)>\]]*/g, (address) => ' '.repeat(address.length));
+              return [...names].filter((name) => {
+                for (let at = read.indexOf(name); at !== -1; at = read.indexOf(name, at + 1)) {
+                  const end = at + name.length;
+                  if (/^\p{L}+$/u.test(name)) {
+                    if (at > 0 && '"\'`'.includes(read[at - 1]) && end < read.length && '"\'`'.includes(read[end])) return true;
+                    continue;
+                  }
+                  if (at > 0 && /[A-Za-z0-9_.-]/.test(read[at - 1])) continue;
+                  if (end < read.length && (/[A-Za-z0-9_-]/.test(read[end]) || ('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? '')))) continue;
+                  return true;
+                }
+                return false;
+              });
+            };
+            // The units of the lines of "lines" that speak of one entry alone, each {first, last, subject, kind, parent}, and
+            // the lines of the keys of the routers of "placements:", read as the drift script reads them.
+            const companionUnits = (path, lines) => {
+              const units = [];
+              const routers = new Set();
+              if (path === '.github/scripts/check_compose_template.py') {
+                const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');
+                const close = open < 0 ? -1 : lines.indexOf('}', open + 1);
+                for (let number = open + 1; number < close;) {
+                  let last = number;
+                  while (last + 1 < close && lines[last + 1].trim() !== '' && companionIndent(lines[last + 1]) > 4) last += 1;
+                  const head = COMPANION_DECLARATION.exec(lines[number]);
+                  if (head) units.push({ first: number, last, subject: head[1], kind: 'declaration', parent: open });
+                  number = last + 1;
+                }
+                return { units, routers };
+              }
+              let section = null;
+              for (let number = 0; number < lines.length;) {
+                const line = lines[number];
+                if (/^[A-Za-z_]/.test(line)) section = line.split(':')[0];
+                const head = ['models', 'speech'].includes(section) ? COMPANION_MAPPING.exec(line) : null;
+                const item = ['routers', 'placements'].includes(section) ? COMPANION_ITEM.exec(line) : null;
+                let last = number;
+                if (head) {
+                  while (last + 1 < lines.length && lines[last + 1].startsWith('    ')) last += 1;
+                  units.push({ first: number, last, subject: head[1], kind: 'mapping', parent: null });
+                } else if (item) {
+                  const dash = item[1].length;
+                  while (last + 1 < lines.length && lines[last + 1].trim() !== '' && companionIndent(lines[last + 1]) > dash) last += 1;
+                  let parent = number - 1;
+                  while (parent >= 0 && (lines[parent].trim() === '' || lines[parent].trimStart().startsWith('#') || companionIndent(lines[parent]) >= dash)) parent -= 1;
+                  units.push({ first: number, last, subject: item[2] ?? item[3] ?? item[4], kind: 'item', parent });
+                }
+                number = last + 1;
+              }
+              section = null;
+              lines.forEach((line, number) => {
+                if (/^[A-Za-z_]/.test(line)) section = line.split(':')[0];
+                else if (section === 'placements' && COMPANION_ROUTER.test(line)) routers.add(number);
+              });
+              return { units, routers };
+            };
+            const companionProblem = (path, baseText, newText, gone, kept) => {
               if (typeof baseText !== 'string' || typeof newText !== 'string') return `${path} is no text`;
               if (baseText.includes('\r') || newText.includes('\r')) return `${path} holds a carriage return`;
               const before = baseText.split('\n');
@@ -1429,35 +1506,52 @@ jobs:
               }
               for (; at < before.length; at += 1) removed.add(at);
               if (removed.size === 0) return `${path} takes out no line`;
+              const quoted = (index) => `line ${index + 1} of ${path}`;
               if (path === 'docs/ROUTING.md') {
+                const names = new Set([...gone, ...kept]);
                 for (const index of removed) {
-                  const row = COMPANION_ROW.exec(before[index]);
-                  if (!row || !gone.has(row[1])) return `line ${index + 1} of ${path} is no table row of a deleted entry: ${before[index].slice(0, 120)}`;
-                }
-                return null;
-              }
-              if (path === '.github/LiteLLM_router_contracts.yaml') {
-                let models = false;
-                let dropping = false;
-                for (let index = 0; index < before.length; index += 1) {
-                  const line = before[index];
-                  if (/^[A-Za-z_]/.test(line)) {
-                    models = line.trimEnd() === 'models:';
-                    dropping = false;
-                  }
-                  const head = models ? COMPANION_MAPPING.exec(line) : null;
-                  const body = models && line.startsWith('    ');
-                  if (removed.has(index)) {
-                    if (head && gone.has(head[1])) dropping = true;
-                    else if (!(dropping && body)) return `line ${index + 1} of ${path} is no line of the whole mapping of a deleted entry: ${line.slice(0, 120)}`;
-                  } else {
-                    if (dropping && body) return `the mapping of a deleted entry is cut short at line ${index + 1} of ${path}`;
-                    dropping = false;
+                  const named = companionMentions(before[index], names);
+                  if (!before[index].startsWith('|') || named.length === 0 || named.some((name) => !gone.has(name))) {
+                    return `${quoted(index)} is no table row that names deleted entries and no other: ${before[index].slice(0, 120)}`;
                   }
                 }
                 return null;
               }
-              return `${path} is no file a deletion may change beside the template`;
+              if (path !== '.github/LiteLLM_router_contracts.yaml' && path !== '.github/scripts/check_compose_template.py') {
+                return `${path} is no file a deletion may change beside the template`;
+              }
+              const read = companionUnits(path, before);
+              const owner = new Map();
+              const lists = new Map();
+              for (const unit of read.units) {
+                for (let index = unit.first; index <= unit.last; index += 1) owner.set(index, unit);
+                if (unit.kind === 'item') lists.set(unit.parent, [...(lists.get(unit.parent) ?? []), unit]);
+              }
+              for (const index of [...removed].sort((a, b) => a - b)) {
+                const unit = owner.get(index);
+                if (unit) {
+                  if (!gone.has(unit.subject)) return `${quoted(index)} is a line of "${unit.subject}", which the template keeps: ${before[index].slice(0, 120)}`;
+                  for (let each = unit.first; each <= unit.last; each += 1) {
+                    if (!removed.has(each)) return `the lines of "${unit.subject}" are not taken whole: ${quoted(each)} stays`;
+                  }
+                } else if (read.routers.has(index)) {
+                  let last = index;
+                  while (last + 1 < before.length && before[last + 1].trim() !== '' && companionIndent(before[last + 1]) > 2) last += 1;
+                  if (last === index) return `the router of ${quoted(index)} holds no item`;
+                  for (let each = index + 1; each <= last; each += 1) {
+                    if (!removed.has(each)) return `the router of ${quoted(index)} goes without every line under it: ${quoted(each)} stays`;
+                  }
+                } else {
+                  return `${quoted(index)} is no line of a deleted entry's own: ${before[index].slice(0, 120)}`;
+                }
+              }
+              for (const [parent, items] of lists) {
+                if (!removed.has(parent) && items.every((unit) => removed.has(unit.first))) {
+                  return `the list under ${quoted(parent)} is left with no item`;
+                }
+              }
+              if (read.routers.size > 0 && [...read.routers].every((index) => removed.has(index))) return `${path} is left with no router under "placements:"`;
+              return null;
             };
             // END companion guard
 
@@ -2775,13 +2869,14 @@ jobs:
                 return;
               }
 
-              // The rows and the mappings of the entries deleted, which the other job took out of the two files that
-              // name entries besides the template: pushed only when they are the files on that commit with those taken
-              // out and nothing else (see "companionProblem" above).
+              // The lines of the entries deleted, which the other job took out of the three files that name entries
+              // besides the template: pushed only when they are the files on that commit with those taken out and
+              // nothing else (see "companionProblem" above).
               const kept = companionNames(content.toString('utf8'));
               const gone = new Set([...companionNames(baseTemplate)].filter((name) => !kept.has(name)));
               const companionFiles = [];
-              for (const [path, file] of [[routingDocument, process.env.ROUTING_FILE], [contracts, process.env.CONTRACTS_FILE]]) {
+              for (const [path, file] of [[routingDocument, process.env.ROUTING_FILE], [contracts, process.env.CONTRACTS_FILE],
+                [composeCheck, process.env.COMPOSE_FILE]]) {
                 if (!fs.existsSync(file)) continue;
                 const handedText = fs.readFileSync(file, 'utf8');
                 const baseText = await templateAt(base, path);
@@ -2795,9 +2890,9 @@ jobs:
                   }
                   asked = rows.rebuilt;
                 }
-                const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone);
+                const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone, kept);
                 if (flaw) {
-                  core.setFailed(`The ${path} the other job handed over is not the one on ${base} without the rows of the entries deleted, and nothing is pushed: ${flaw}.`);
+                  core.setFailed(`The ${path} the other job handed over is not the one on ${base} without the lines of the entries deleted, and nothing is pushed: ${flaw}.`);
                   return;
                 }
                 companionFiles.push([path, handedText]);
