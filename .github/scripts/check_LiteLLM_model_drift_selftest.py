@@ -3317,6 +3317,135 @@ def run_jinja_net_cases():
     return failures
 
 
+# A model list each of whose models a deletion takes alone with nothing left for a person to read: every comment is
+# about the entry right below it, the facts of a group are a heading that a blank line parts from the entries, and the
+# only names of other entries are the cross-references CLAUDE.md allows (the version that replaces a model, the model
+# its provider routes its requests to). Its drift-ignore line and the commented-out entries of other providers name the
+# ids of entries of Groq, which a deletion of those must not read as prose about them.
+LONE_TEMPLATE = """\
+model_list:
+  # The router every request names.
+  - model_name: router
+    litellm_params:
+      model: gemini/gemini-9-pro
+      api_key: "os.environ/GEMINI_API_KEY_SELFTEST"
+
+  # ============================================================================
+  # Groq
+  # ============================================================================
+  # Every model below has the limits of Groq's free tier on its own.
+  # drift-ignore: openrouter/vendor/beta -- selftest: looked at and turned down
+
+  # Alpha on the free tier.
+  - model_name: alpha-groq
+    litellm_params:
+      model: groq/vendor/alpha
+      api_key: "os.environ/GROQ_API_KEY_SELFTEST"
+
+  # Beta on the free tier.
+  - model_name: beta-groq
+    litellm_params:
+      model: groq/vendor/beta
+      api_key: "os.environ/GROQ_API_KEY_SELFTEST"
+
+  # Gamma, still listed: Groq routes its requests to beta-groq.
+  - model_name: gamma-groq
+    litellm_params:
+      model: groq/vendor/gamma
+      api_key: "os.environ/GROQ_API_KEY_SELFTEST"
+
+  # Served, but not routed to: replaced by "beta-groq", which reads the same text for less.
+  # - model_name: old-beta-groq
+  #   litellm_params:
+  #     model: groq/vendor/old-beta
+  #     api_key: "os.environ/GROQ_API_KEY_SELFTEST"
+
+  # Served, but not routed to: paid only.
+  # - model_name: alpha-openrouter
+  #   litellm_params:
+  #     model: openrouter/vendor/alpha
+  #     api_key: "os.environ/OPENROUTER_API_KEY_SELFTEST"
+
+  # Served, but not routed to: a gateway with no catalogue here, which serves Gamma through Groq.
+  # - model_name: gamma-elsewhere
+  #   litellm_params:
+  #     model: openai/groq/vendor/gamma
+  #     api_base: "https://gateway.example.invalid/v1"
+
+router_settings:
+  fallbacks:
+    - router:
+        - alpha-groq
+        - beta-groq
+        - gamma-groq
+"""
+
+# (what the case proves, the changes made to LONE_TEMPLATE, a piece of each problem lone_deletion_problems must give, in
+# its order). None of these needs the companion files, whose lines is_companion_structure decides, below.
+LONE_DELETION_CASES = (
+    ("a list whose comments each describe the entry below them, with a heading and the two cross-references, leaves "
+     "nothing to read whichever model goes", (), []),
+    ("a comment about two entries is refused where it would stay above the second",
+     (("  # Alpha on the free tier.\n", "  # Alpha and Beta, both on the free tier.\n"),
+      ("  # Beta on the free tier.\n", "")),
+     ["deleting alpha-groq (groq/vendor/alpha), the comment there stays above where the entry was"]),
+    ("a comment that names another entry is refused, for the deletion of either of the two",
+     (("  # Alpha on the free tier.\n", "  # Alpha on the free tier, faster than beta-groq.\n"),),
+     ["deleting alpha-groq (groq/vendor/alpha), the comment there stays above where the entry was",
+      "deleting beta-groq (groq/vendor/beta), the comment there names beta-groq"]),
+    ("a heading that names an entry is refused",
+     (("on its own.\n", "on its own; beta-groq is the fastest.\n"),),
+     ["deleting beta-groq (groq/vendor/beta), the comment there names beta-groq"]),
+    ("the name of the replacement written a second time, outside the form, is refused",
+     (("reads the same text for less.", "reads the same text for less; beta-groq is faster."),),
+     ["deleting beta-groq (groq/vendor/beta), the comment there names beta-groq"]),
+    ("a redirect written in another form is refused",
+     (("Groq routes its requests to beta-groq", "Groq answers it as beta-groq"),),
+     ["deleting beta-groq (groq/vendor/beta), the comment there names beta-groq",
+      "deleting gamma-groq (groq/vendor/gamma), the comment there stays above where the entry was"]),
+    ("a comment that names its own id as another provider serves it goes with its entry",
+     (("  # Alpha on the free tier.\n", "  # Alpha on the free tier. Verified on 2026-12-09: vendor/alpha.\n"),),
+     []),
+)
+
+
+def run_lone_deletion_cases():
+    """lone_deletion_problems against LONE_TEMPLATE and its variants, then is_companion_structure against lines of the
+    two companion files: what a deletion would leave for a person to read is refused, a heading and the two
+    cross-references are not, and neither is a row of a table, a key or a plain value of the contracts."""
+    failures = 0
+    for purpose, changes, expected in LONE_DELETION_CASES:
+        text = edited(LONE_TEMPLATE, changes, purpose)
+        if text is None:
+            failures += 1
+            continue
+        template, problems = drift.read_template(text)
+        got = drift.lone_deletion_problems(text, template) if template is not None and not problems else None
+        if got is None or len(got) != len(expected) or any(piece not in problem
+                                                            for piece, problem in zip(expected, got)):
+            failures += 1
+            print("selftest: FAILED (%s) -- got %r, read as %r" % (purpose, got, problems))
+        else:
+            print("selftest: ok -- %s" % purpose)
+    routing, contracts = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
+    for path, line, structure in (
+            (routing, "| 1 | `beta-groq` | 40.1 | Artificial Analysis |", True),
+            (routing, "La tête, `beta-groq`, attend 180 s.", False),
+            (contracts, "  beta-groq:", True),
+            (contracts, "    - beta-groq", True),
+            (contracts, "    after: beta-groq", True),
+            (contracts, '    source: "beta-groq lists them"', False),
+            (contracts, "  # beta-groq is the fastest", False)):
+        if drift.is_companion_structure(path, line, "beta-groq") != structure:
+            failures += 1
+            print("selftest: FAILED (a line of %s) -- %r is%s taken for structure" % (
+                path, line, "" if not structure else " not"))
+    if not failures:
+        print("selftest: ok -- rows of a table, keys and plain values of the contracts are structure, and the words "
+              "of a quoted string or of a comment are not")
+    return failures
+
+
 def run_review_cases():
     failures = 0
     for purpose, setup, wanted, expected in REVIEW_CASES:
@@ -13122,6 +13251,7 @@ GROUPS_OF_THE_PARTS = (
     (
         run_contract_cases,
         run_review_cases,
+        run_lone_deletion_cases,
         run_canned_catalogue_cases,
         run_epoch_cases,
         run_deprecation_cases,

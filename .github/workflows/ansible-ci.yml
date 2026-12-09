@@ -482,8 +482,10 @@ jobs:
         run: python3 .github/scripts/check_LiteLLM_account_isolation.py
 
       # The offline half of the drift check: cascades and aliases name active entries, no name twice, every
-      # commented-out entry gives its reason. The online half reads the providers' catalogues with
-      # their keys, and so never runs on a pull request -- "LiteLLM_model_drift.yml" runs it.
+      # commented-out entry gives its reason, and no model deleted alone leaves a comment for a person to read,
+      # which is what lets the drift run's deletion pull request merge without one. The online half reads the
+      # providers' catalogues with their keys, and so never runs on a pull request -- "LiteLLM_model_drift.yml"
+      # runs it.
       # The check's own verification cases are the four jobs "LiteLLM drift check: verification cases, part N of 4".
       - name: "LiteLLM model list: hold it to its rule"
         if: ${{ !cancelled() }}

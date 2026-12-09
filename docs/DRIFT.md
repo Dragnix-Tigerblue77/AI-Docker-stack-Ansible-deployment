@@ -196,13 +196,24 @@ d'une entrée active (le bandeau de section reste), s'il ne contient aucune lign
 modèle qui reste, et si aucune entrée qui reste ne le partage (celle qui suit, au-delà des lignes vides et des
 instructions Jinja, a son propre commentaire, ou n'existe pas, ou part aussi). La pull request les liste sous
 « Commentaires supprimés avec elles ». Ce qui reste est listé sous « À relire », car une suppression a pu le rendre faux
--- un commentaire d'entrée qu'il n'était pas sûr de retirer (il nomme un modèle qui reste, porte une ligne
+-- un commentaire d'entrée qu'il n'était pas sûr de retirer (il nomme un modèle qui reste autrement que comme la
+version qui le remplace ou le modèle vers lequel son fournisseur le redirige, porte une ligne
 `# drift-ignore:`, ou précède une entrée qui reste sans commentaire à elle), la raison gardée au-dessus des entrées
 commentées qui restent d'un groupe dont certaines sont parties (elle peut les compter), l'en-tête
 d'une section restée sans entrée, toute ligne de commentaire qui cite un nom ou un identifiant
 supprimé, et toute ligne de `docs/ROUTING.md` ou des contrats qui nomme encore une entrée supprimée (la
 raison d'une autre ligne, un dernier recours). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
 personne de quoi relire. Les autres partent, elles, sans que personne n'ait rien à faire.
+
+Pour que cette section reste vide, un commentaire de la liste ne décrit que l'entrée juste en dessous : il ne nomme
+aucune autre entrée et ne compte rien, et ce qui vaut pour un groupe est un en-tête séparé des entrées par une ligne
+vide, qui ne nomme ni ne compte aucune entrée (CLAUDE.md). Deux renvois restent permis, sous ces formes seulement :
+`replaced by "<model_name>"` pour une version plus ancienne, et `routes API requests to <id>`, `routes its requests
+to <id>`, `route to <id>` ou `names <id> as its replacement` pour un modèle que son fournisseur redirige. Le contrôle
+hors ligne, `check_LiteLLM_model_drift.py` sans option, y tient le modèle de la passerelle : il supprime chaque modèle
+seul, avec le code du run, et échoue partout où la pull request aurait quelque chose à mettre sous « À relire »,
+dans le modèle, dans `docs/ROUTING.md` ou dans les contrats (une ligne de tableau, une clé ou une valeur simple des
+contrats étant de la structure et non de la prose).
 
 ## L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI
 

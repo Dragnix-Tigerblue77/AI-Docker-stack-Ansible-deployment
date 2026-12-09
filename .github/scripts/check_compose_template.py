@@ -3653,7 +3653,7 @@ LITELLM_FREE_API_TIER = {
     "MISTRAL_API_KEY": (
         False,
         "the free mode does not include API access and a key needs billing activated; called through the deployed "
-        "gateway with one message, mistral-small-latest and codestral-latest both answered 402 'You need a "
+        "gateway with one message, Mistral Small and Codestral both answered 402 'You need a "
         "subscription to access this API'",
         "docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29"),
     "GROQ_API_KEY": (True, "a free plan with its own limits", "console.groq.com/docs/rate-limits, 2026-09-27"),

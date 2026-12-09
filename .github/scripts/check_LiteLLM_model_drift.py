@@ -105,7 +105,10 @@ Offline, the default, run on every pull request. It reads the file and nothing e
   (d) every "# drift-ignore:" line is well formed and gives its reason;
   (e) every active entry belongs to a provider whose catalogue this check reads, OmniRoute's virtual
       routes apart (see "HOW EACH PROVIDER IS READ"): a model of a provider nobody reads is one that
-      nothing would ever report retired.
+      nothing would ever report retired;
+  (f) for the repository's own template only, every model can be deleted alone with nothing left
+      under "À relire", the routing document and the router contracts read with it (see "DELETING
+      WHAT A PROVIDER HAS RETIRED"): a comment describes only the entry right below it.
 
 "--online" reads each provider's model catalogue as well, and reports the drift: it prints a
 plain-text report and, with "--summary PATH", writes the whole report that
@@ -611,18 +614,34 @@ the places a deletion may have made false:
 * the comment above a deleted ACTIVE entry when it was not safe to delete it with the entry (it
   names a model that stays, holds a "drift-ignore:" line, or an entry that stays follows with no
   comment of its own, so that it may describe that one as well), and the reason above a statement
-  over a deleted run that it was not safe to delete with it;
+  over a deleted run that it was not safe to delete with it. A model that stays named only as the
+  version that replaces the entry or as the model its provider routes its requests to, in the forms
+  of CROSS_REFERENCE_FORMS, does not hold the comment back: that comment is still about its own
+  entry. The entry's own names are read away first, so that its id as another provider writes it
+  ("Verified by ...: <provider>/<id>") is not taken for that provider's entry;
 * the reason over a run of commented-out entries some of which are gone, kept over the ones that
   stay, which may count them ("All seven ids below") or name one that is gone;
 * a section banner left over no entry at all;
 * any other comment line naming a deleted model_name, or a deleted id that no entry that stays
-  carries (a word match, so "gemini-3-8-flash" is found and "gemini-3-8-flash-lite" is not).
+  carries (a word match, so "gemini-3-8-flash" is found and "gemini-3-8-flash-lite" is not). The
+  lines of a commented-out entry are YAML and not prose, and of a "drift-ignore:" line only the
+  reason is: the provider/id it sets aside may end in the id of another provider's model.
 
 That list is what the tool can find, not everything a deletion may have made false. It does not
 see a heading that names a provider none of whose entries is left ("Cerebras & Groq" over the
 Groq entries alone), nor a provider-qualified mention ("distinct from Groq's qwen3.8-27b") of an
 id that a surviving entry of another provider carries too, which the bare-id match leaves alone.
 The pull request is read by a person, whose job this is.
+
+The plain offline run holds the repository's template to giving that list nothing for any model
+deleted alone (lone_deletion_problems): it deletes each in turn with the code above, nothing
+rendered, and fails wherever review_items or deletion_companions would put something under "À
+relire", bar a cross-reference in the forms of CROSS_REFERENCE_FORMS and the lines of the two
+companion files that are structure (a row of a table of "docs/ROUTING.md", a key or a plain value
+of the contracts), which no rewording can take away. That is CLAUDE.md's rule that a comment
+describes only the entry right below it, and what lets a deletion merge alone. It reads no other
+file given with --config: a fixture's run of commented-out entries under one reason is there to
+test how a deletion handles one.
 
 What it refuses to delete, leaving the finding in the summary and in the body of the deletion pull
 request with the reason, and writing nothing
@@ -7258,11 +7277,41 @@ def left_behind(layout, entry):
     return found
 
 
+# The two ways a comment may name another entry, since CLAUDE.md asks for both: an older version names the version
+# that replaces it, and a model its provider redirects names its target. Each is a form of words around the name
+# ("{}"); only the name inside the form is the exception, and any other mention of it in the same comment is not.
+CROSS_REFERENCE_FORMS = (
+    r'replaced by "{}"',
+    r"(?:routes (?:API|its) requests|route) to {}",
+    r"nam(?:es?|ing) {}(?:, routed above,)? as its replacement",
+)
+
+
+@functools.lru_cache(maxsize=None)
+def cross_reference_pattern(token):
+    """The forms of CROSS_REFERENCE_FORMS that name "token", as one pattern, compiled once per name."""
+    name = mention_pattern(token).pattern
+    return re.compile("|".join("(?:%s)" % form.format(name) for form in CROSS_REFERENCE_FORMS))
+
+
+def without_cross_references(text, token):
+    """"text" without the forms of CROSS_REFERENCE_FORMS that name "token"."""
+    return cross_reference_pattern(token).sub(" ", text)
+
+
 def names_a_model_that_stays(layout, keys, text):
-    """Whether "text" names, by its model_name or by its id, an entry that stays when "keys" go."""
+    """Whether "text" names, by its model_name or by its id, an entry that stays when "keys" go, other than as
+    the version that replaces it or the model it is redirected to: a comment that names one only so is about
+    its own entry still, and goes with it. The names and ids of the entries that go are read away first, so
+    that an id another provider serves too ("Verified by ...: axforge/<id>") is the entry's own."""
+    own = {token for entry in layout["entries"] if entry["key"] in keys
+           for token in (entry["name"], entry["key"] and entry["key"][1]) if isinstance(token, str)}
+    for token in sorted(own, key=len, reverse=True):
+        text = mention_pattern(token).sub(" ", text)
     return any(
         entry["key"] not in keys and any(
             isinstance(token, str) and mention_pattern(token).search(text)
+            and mention_pattern(token).search(without_cross_references(text, token))
             for token in (entry["name"], entry["key"] and entry["key"][1]))
         for entry in layout["entries"])
 
@@ -7716,9 +7765,11 @@ def banner_blocks(layout):
     return blocks
 
 
+@functools.lru_cache(maxsize=None)
 def mention_pattern(token):
     """A regular expression for "token" standing alone in prose: not inside a longer id, though the
-    full stop or the colon that ends a clause does not make it part of one."""
+    full stop or the colon that ends a clause does not make it part of one. Cached: a deletion asks it
+    for every entry of the file, more names than the module "re" keeps compiled."""
     return re.compile(r"(?<![A-Za-z0-9_.-])%s(?![A-Za-z0-9_-]|[.:][A-Za-z0-9])" % re.escape(token))
 
 
@@ -7792,8 +7843,15 @@ def review_items(layout, accepted, notes, slot_names, position):
                                          for token in dict.fromkeys(called)]
     for number in sorted(position):
         content = comment_content(lines[number])
-        if content is None:
+        # A commented-out entry is YAML and not prose: its own "model:" naming the same id at another
+        # provider says nothing that the deletion made false.
+        if content is None or number in layout["owner"]:
             continue
+        # A "drift-ignore:" line names the provider/id it sets aside, whose last part may be the id of a
+        # model of another provider: only its reason is prose.
+        ignored = DRIFT_IGNORE.match(content)
+        if ignored:
+            content = ignored.group("reason")
         for key in sorted(names):
             hit = next((token for token, pattern in names[key] if pattern.search(content)), None)
             if hit:
@@ -8030,6 +8088,89 @@ def deletion_companions(text, new_text, routing_text, contracts_text):
         out["removed"][key] = sorted({named(line).group(1) for line in taken if named(line)})
         out["mentions"] += companion_mentions(path, out[key], gone)
     return out
+
+
+# ------------------------------------------------------------------------------------------------
+# What a deletion would leave for a person to read, one entry at a time
+# ------------------------------------------------------------------------------------------------
+# The deletion pull request merges itself only when its body leaves nothing under "À relire", and what lands there is
+# what review_items and deletion_companions find: a comment that speaks of another entry than the one below it. So the
+# offline check deletes every entry in turn, with the very code the run deletes with, and refuses the file wherever
+# that leaves something to read, bar the cross-references of CROSS_REFERENCE_FORMS and the lines of the two companion
+# files that are structure rather than prose (a row of a table, a key or a plain value of the contracts), which no
+# rewording takes away. Nothing is rendered: what a person is asked to read depends on the lines of the file alone.
+LONE_DELETION_WHY = {
+    "left": "stays above where the entry was, since it names an entry that stays, holds a \"drift-ignore:\" line or "
+            "may describe the entry after it",
+    "kept": "is the reason of a run of commented-out entries, kept over the ones that stay",
+    "banner": "is a section banner left over no entry",
+    "mention": "names %s",
+}
+QUOTED_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+
+
+def comment_block(layout, number):
+    """The comment lines around line "number", none of them a commented-out entry: the prose it belongs to."""
+    lines, owner = layout["lines"], layout["owner"]
+    first = last = number
+    while first > 0 and is_comment(lines[first - 1]) and first - 1 not in owner:
+        first -= 1
+    while last + 1 < len(lines) and is_comment(lines[last + 1]) and last + 1 not in owner:
+        last += 1
+    return range(first, last + 1)
+
+
+def is_cross_reference(layout, number, token):
+    """Whether the comment that line "number" belongs to names "token" in the forms of CROSS_REFERENCE_FORMS alone."""
+    text = " ".join(comment_content(layout["lines"][each]).strip() for each in comment_block(layout, number))
+    return not mention_pattern(token).search(without_cross_references(text, token))
+
+
+def is_companion_structure(path, line, token):
+    """Whether "line" of a companion file names "token" as structure: a row of a table of docs/ROUTING.md, or a key
+    or a plain value of the contracts (a placement, a last resort, a mapping), rather than the words of a quoted
+    string or of a comment."""
+    if path.endswith(".md"):
+        return line.lstrip().startswith("|")
+    if line.lstrip().startswith("#"):
+        return False
+    if re.match(r"\s*(?:-\s+)?%s\s*:" % re.escape(token), line):
+        return True
+    return not any(mention_pattern(token).search(quoted) for quoted in QUOTED_STRING.findall(line))
+
+
+def lone_deletion_problems(text, template, routing_text=None, contracts_text=None):
+    """[problem] of what the drift run would leave for a person to read if a provider retired any one model of
+    "text", whose rendering read_template gave as "template": each model is deleted alone, by plan_lines and
+    finished, and what review_items and deletion_companions find is a problem, bar the exceptions above. The
+    companion files are read only when given."""
+    layout, why = read_layout(text, template, for_deletion=False)
+    if layout is None:
+        return ["the model list cannot be located for a deletion: %s" % why]
+    problems = []
+    for key in sorted(each for each in layout["by_key"] if each):
+        marks, notes, slot_names = plan_lines(layout, {key})
+        new_text, kept = finished(layout, marks)
+        position = {number: index + 1 for index, number in enumerate(kept)}
+        original = {new: old for old, new in position.items()}
+        names = ", ".join(sorted({str(entry["name"]) for entry in layout["by_key"][key]}))
+        deleting = "deleting %s (%s)" % (names, litellm_id(*key)[0])
+        for item in review_items(layout, {key}, notes, slot_names, position)[key]:
+            first, last = original[item["line"]], original[item["last"]]
+            if item["why"] == "mention" and is_cross_reference(layout, first, item["subject"]):
+                continue
+            where = "line %d" % (first + 1) if first == last else "lines %d to %d" % (first + 1, last + 1)
+            what = LONE_DELETION_WHY[item["why"]]
+            problems.append("Model list, %s: %s, the comment there %s: %s" % (
+                where, deleting, what % item["subject"] if "%s" in what else what, item["first"][:100]))
+        companions = deletion_companions(text, new_text, routing_text, contracts_text)
+        for mention in companions["mentions"]:
+            body = companions["routing" if mention["file"].endswith(".md") else "contracts"].split("\n")
+            if is_companion_structure(mention["file"], body[mention["line"] - 1], mention["subject"]):
+                continue
+            problems.append("%s, line %d once the deletion has taken its rows: %s, the line there names %s: %s" % (
+                mention["file"], mention["line"], deleting, mention["subject"], mention["first"]))
+    return problems
 
 
 # ------------------------------------------------------------------------------------------------
@@ -11811,6 +11952,23 @@ def main(argv=None, opener=urllib_opener, environment=None):
                 print(notice)
             print("Router contracts: %s holds a contract for each router, and its mappings are well formed."
                   % contracts_file.name)
+        # The rule is how this repository writes its own model list; another file given with --config is a
+        # fixture, whose runs of commented-out entries under one reason test how a deletion handles them.
+        if path.resolve() != CONFIG.resolve():
+            return 0
+        companions = [companion.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None
+                      for companion in (ROUTING, CONTRACTS)]
+        problems = lone_deletion_problems(text, template, *companions)
+        if problems:
+            print("\nComments about other entries: %d place(s) a deletion pull request would leave for a person to "
+                  "read.\n    A comment describes only the entry right below it, and a section heading names no entry "
+                  "and counts\n    nothing (CLAUDE.md), so that the drift run's deletion takes the comment with its "
+                  "entry and its\n    pull request merges alone.\n" % len(problems))
+            for problem in problems:
+                print(problem + "\n")
+            return 1
+        print("Deletions: no model deleted alone leaves a comment%s for a person to read."
+              % (" or a line of the routing document or the contracts" if companions[0] is not None else ""))
         return 0
 
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
