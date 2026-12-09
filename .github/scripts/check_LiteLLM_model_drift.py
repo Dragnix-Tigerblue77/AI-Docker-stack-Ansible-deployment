@@ -7144,7 +7144,9 @@ def read_layout(text, template, for_deletion=True):
         first = text.count("\n", 0, match.start())
         for offset, row in enumerate(match.group(0).split("\n")):
             for name in names:
-                if re.search(r"[\"']%s[\"']" % re.escape(name), row):
+                # The substring test first: a pattern per name is more than re's cache holds, so
+                # each search would compile again, for every name and every row.
+                if name in row and re.search(r"[\"']%s[\"']" % re.escape(name), row):
                     strays.setdefault(name, []).append(first + offset + 1)
     # The rows of the "head" table are written again after a deletion (rewrite_heads), so a name that
     # only they hold is not out of reach: every other place a Jinja statement names it still is.

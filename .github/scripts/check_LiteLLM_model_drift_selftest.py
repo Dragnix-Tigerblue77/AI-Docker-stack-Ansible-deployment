@@ -13187,29 +13187,27 @@ def run_pool_cases():
     return failures
 
 
-# The groups of cases, each in the part that runs it, so that the four take about as long: the real
-# model list is dealt out between them by real_parts, and what is listed here is the rest. A group
-# listed in no part is a group nobody runs, which run_selftest_cases refuses.
+# The groups of cases, each in the part that runs it: the real model list is dealt out between the parts
+# by real_parts, and what is listed here is the rest. A group listed in no part is a group nobody runs,
+# which run_selftest_cases refuses.
 #
-# What each costs, measured as the CPU seconds one process spends on it, on a machine far slower than a
-# runner and shared, so that only the ratios mean anything:
+# What each costs, measured as the CPU seconds one process spends on it, on a shared machine, so that only
+# the ratios mean anything:
 #
-#   a deletion from the real model list    about 46 for one or two entries, 105 for four, 210 to 250 for twelve
-#                                          to twenty; the scenarios are dealt out by real_parts, which puts
-#                                          about the same in each part
-#   run_head_cases                         369
-#   run_apply_cases                        13
-#   run_coverage_cases                     1.1
-#   run_contract_cases, run_review_cases   0.9, 0.8
-#   run_online_apply_cases                 0.7
-#   run_litellm_route_cases                0.7
-#   each of the others                     0.5 or less, about 4 in all
+#   a deletion from the real model list    5 to 8 whatever it deletes, about 23 for the largest; real_parts
+#                                          deals them out one in turn, which gives each part about 1,150
+#   run_head_cases                         6
+#   run_coverage_cases                     5
+#   run_apply_cases                        4
+#   run_contract_cases,
+#   run_ovhcloud_page_cases,
+#   run_canned_catalogue_cases             about 2 each
+#   each of the others                     1.3 or less, about 16 in all
 #
-# The deletions come to about 2,400 per part, so the groups are what evens the parts out: the one group
-# that costs as much as eight deletions goes alone to the part whose deletions cost least, and the rest
-# are spread over the other three, the heaviest first. A part's tuple lists its groups heaviest first, since
-# that is the order they start in. A new group goes to the part that is lightest once its own cost is
-# counted, with its weight added here.
+# The groups of a part come to between 7 and 13, about a hundredth of its deletions, so they do not decide
+# how long a part takes, and their order within a part does not matter: they all start before the
+# deletions. A new group goes to the part whose groups weigh least once its own cost is counted, and one
+# that costs as much as a few deletions gets its line here.
 GROUPS_OF_THE_PARTS = (
     (
         run_paid_provider_cases,
