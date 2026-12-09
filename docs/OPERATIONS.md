@@ -118,8 +118,8 @@ echo "open_webui_postgres : $POSTGRES ; volume : $NOUVEAU_VOLUME"   # un identif
 ```bash
 # Sous Compose
 docker stop "$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)"
-# Sous Swarm
-docker service scale "${PILE}_open_webui=0"
+# Sous Swarm : la commande rend la main avant que le conteneur soit arrêté, d'où l'attente
+docker service scale "${PILE}_open_webui=0" >/dev/null && until [ -z "$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)" ]; do sleep 1; done
 ```
 
 **2. Exporter l'ancienne base**, avec son propre rôle :
@@ -222,8 +222,11 @@ la mémoire et les sauvegardes des deux applications. Redéployer avec la versio
 vecteurs, dans Qdrant, ne bougent pas : rien d'autre n'est à copier ni à réindexer, et ses réglages sont ceux du stack.
 
 > [!WARNING]
-> Entre le redéploiement (étape 3) et la restauration (étape 5), Open WebUI répond sur une base vide, où **le premier
-> compte créé devient administrateur**, inscriptions fermées ou non. Enchaîner les étapes 3 à 5 sans attendre.
+> Entre le redéploiement (étape 3) et la restauration (étape 5), Open WebUI tourne sur une base vide, où **le premier
+> compte créé devient administrateur**, inscriptions fermées ou non. Sous Swarm, le garde de l'étape 3 le ramène à zéro
+> dès que le déploiement lui donne son nouveau serveur, avant qu'il réponde. Sous Compose, le déploiement attend
+> qu'Open WebUI soit sain, ce qu'un garde ferait échouer : la fenêtre va de ce moment à son arrêt, et les étapes 3 à 5
+> s'enchaînent sans attendre.
 
 ```bash
 # Aux défauts du rôle : à changer seulement si l'appel du rôle les change. Les deux PostgreSQL ont par défaut le même
@@ -239,8 +242,8 @@ BASE_OPEN_WEBUI=open_webui
 ```bash
 # Sous Compose
 docker stop "$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)"
-# Sous Swarm
-docker service scale "${PILE}_open_webui=0"
+# Sous Swarm : la commande rend la main avant que le conteneur soit arrêté, d'où l'attente
+docker service scale "${PILE}_open_webui=0" >/dev/null && until [ -z "$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)" ]; do sleep 1; done
 ```
 
 **2. Exporter sa base** du PostgreSQL de LiteLLM, que l'ancienne version étiquetait `postgres` tant qu'Open WebUI
@@ -253,7 +256,28 @@ ls -l open_webui.dump
 ```
 
 **3. Redéployer avec la version actuelle du rôle** : `open_webui_postgres` s'initialise sur son volume vide, et Open
-WebUI y démarre. L'arrêter aussitôt (commandes de l'étape 1), puis trouver son PostgreSQL :
+WebUI y démarre. Sous Swarm, lancer d'abord, dans un second terminal, ce garde : chaque seconde, une fois que le
+déploiement a donné à Open WebUI son nouveau serveur, il le ramène à zéro et tue son conteneur, qui ignore l'arrêt
+pendant son démarrage. Il tient aussi quand le déployeur supprime et recrée la pile, et le déploiement qui attend ses
+services aboutit quand même. Il ne s'arrête que par Ctrl-C, à l'étape 6.
+
+```bash
+PILE=Artificial_Intelligence   # le même qu'en tête de la procédure : ce terminal ne le connaît pas
+while :; do
+  if docker service inspect "${PILE}_open_webui" --format '{{json .Spec.TaskTemplate.ContainerSpec.Env}}' 2>/dev/null | grep -q '@open_webui_postgres:5432/'; then
+    if [ "$(docker service inspect "${PILE}_open_webui" --format '{{.Spec.Mode.Replicated.Replicas}}')" != 0 ]; then
+      docker service scale -d "${PILE}_open_webui=0" >/dev/null && echo "Open WebUI ramené à zéro à $(date +%T)"
+    fi
+    K=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui)
+    if [ -n "$K" ]; then
+      echo "$K" | xargs docker kill >/dev/null && echo "Open WebUI tué à $(date +%T)"
+    fi
+  fi
+  sleep 1
+done
+```
+
+Sous Compose, arrêter Open WebUI dès la fin du déploiement (commande de l'étape 1). Puis trouver son PostgreSQL :
 
 ```bash
 POSTGRES=$(docker ps -q --filter "label=artificial_intelligence.stack=$PILE" --filter label=artificial_intelligence.service=open_webui_postgres)
@@ -272,8 +296,8 @@ docker exec "$POSTGRES" psql -U "$SUPERUTILISATEUR" -d postgres -v ON_ERROR_STOP
 docker exec -i "$POSTGRES" pg_restore -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" --no-owner --no-privileges --exit-on-error < open_webui.dump && echo restauré
 ```
 
-**6. Relancer Open WebUI** (`docker start <son conteneur>` sous Compose, `docker service scale "${PILE}_open_webui=1"`
-sous Swarm), puis vérifier ce qui est passé :
+**6. Relancer Open WebUI** (`docker start <son conteneur>` sous Compose ; sous Swarm, arrêter le garde par Ctrl-C, puis
+`docker service scale "${PILE}_open_webui=1"`), puis vérifier ce qui est passé :
 
 ```bash
 docker exec "$POSTGRES" psql -U "$ROLE_OPEN_WEBUI" -d "$BASE_OPEN_WEBUI" -Atc 'SELECT (SELECT count(*) FROM "user") AS comptes, (SELECT count(*) FROM chat) AS conversations, (SELECT count(*) FROM file) AS fichiers, (SELECT count(*) FROM knowledge) AS connaissances'
