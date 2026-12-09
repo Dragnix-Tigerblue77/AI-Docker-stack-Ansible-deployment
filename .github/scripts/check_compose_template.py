@@ -3338,6 +3338,7 @@ LITELLM_CALLED_BY_NAME = {
                     "omniroute-ddgw-mistral-small-2603",
                     "omniroute-ddgw-tinfoil-gemma4-31b",
                     "omniroute-ddgw-tinfoil-gpt-oss-120b")},
+    "ai-synthetic-video-detector-nvidia": "a detector of generated content, deepfakes or other, by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request

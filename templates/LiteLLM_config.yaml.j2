@@ -3481,6 +3481,16 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
+  # Proposed by the drift run on 2026-12-09: its free tier on NVIDIA is not verified yet; a detector of generated content, deepfakes or other by its card or its id, called by name and in no general cascade.
+  - model_name: ai-synthetic-video-detector-nvidia
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: nvidia_nim/nvidia/ai-synthetic-video-detector
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
+      litellm_credential_name: "nvidia-nim"
+
   # Not routed to: proposed by the drift run on 2026-12-06, LiteLLM cannot call it: litellm.decisions refuses the nvidia_nim prefix (read 2026-12-06).
   # - model_name: pplx-decider-v1-3-nvidia
   #   model_info:
