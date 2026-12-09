@@ -1950,6 +1950,16 @@ def scenarios():
     refused("a window row for an entry that is called by name, with no slot", with_entries(a_base, ("g0", a_block(FREE_NOTE, embedding))),
             "neither its base's nor a row", compose=with_rows(COMPOSE_BASE, [window_row("g2")], 3))
     refused("a routing document that gains no row", a_new, "gains no row", routing=ROUTING_BASE, lie_about=(ROUTING,))
+    # The figures of the day may reorder a cascade while every entry added is commented out: the routing document then only
+    # has its rows in another order, numbered again, and gains none.
+    only_commented = with_entries(a_base, ("g0", a_block(PAID_NOTE, a_entry("c1", "gemini/c1", commented=True))))
+    rows_moved = ROUTING_BASE[:6] + ["| 1 | `o0` | OpenRouter | gratuit | haut | 1 | 1 | x | y |",
+                                     "| 2 | `g0` | Gemini | payant | haut | 1 | 1 | x | y |"] + ROUTING_BASE[8:]
+    add("additions: entries all commented out, beside a routing document whose rows only moved", "merged",
+        addition(only_commented, routing=rows_moved))
+    refused("entries all commented out, beside a routing document whose rows moved and one changed", only_commented,
+            "is not the base's but for its rank", routing=[line.replace("| haut | 1 | 1 | x | y |", "| bas | 1 | 1 | x | y |")
+                                                           if "`o0`" in line else line for line in rows_moved])
     refused("a window row for an entry that states its window", with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, a_entry(
         "g1", "gemini/g1", sheet=["max_input_tokens: 131072"])))), "Auto-Flash-Lite", *wrapped_slot("g1")),
             "holds a line that is neither its base's nor a row", compose=a_window)
@@ -2616,7 +2626,11 @@ MUTATIONS = [
     ("the head of the additions is read as main is", [
         ("additionsProblem(baseTemplate, ordered.rebuilt)", "additionsProblem(baseTemplate, baseTemplate)")]),
     ("the two files beside the additions are not read", [
-        ("const problem = additionsCompanionProblem(each.filename,", "const problem = null && additionsCompanionProblem(each.filename,")]),
+        ("onlyMoved ? null : additionsCompanionProblem(each.filename,", "onlyMoved ? null : null && additionsCompanionProblem(each.filename,")]),
+    ("a routing document is taken for one whose rows only moved whatever rows it gains", [
+        ("const onlyMoved = reordered(each) && headText === baseText && ", "const onlyMoved = reordered(each) && ")]),
+    ("a routing document GitHub lists unchanged is taken for one whose rows only moved", [
+        ("headText === baseText && headTextRead !== baseText;", "headText === baseText;")]),
     ("a line taken out of the template passes beside additions", [
         ("(adds && !(file.additions >= 1)) ||", "")]),
     ("a file that an addition may change beside the template is not told from another", [

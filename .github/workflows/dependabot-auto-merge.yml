@@ -1650,7 +1650,10 @@ jobs:
                     }
                     headText = rows.rebuilt;
                   }
-                  const problem = additionsCompanionProblem(each.filename, baseText, headText, found);
+                  // A routing document whose rows only moved gains no row: the figures of the day reordered a cascade while the
+                  // additions route nothing into a router it has a table for (every one of them commented out, say).
+                  const onlyMoved = reordered(each) && headText === baseText && headTextRead !== baseText;
+                  const problem = onlyMoved ? null : additionsCompanionProblem(each.filename, baseText, headText, found);
                   if (problem) {
                     core.notice(`${label} puts into ${each.filename} more than the rows of the entries it adds: ${problem}. It is waiting for a human.`);
                     return;
