@@ -942,7 +942,7 @@ python3 .github/scripts/check_required_checks.py --selftest
 python3 .github/scripts/check_required_checks.py
 python3 .github/scripts/check_workflow_installs.py --selftest
 python3 .github/scripts/check_workflow_installs.py
-python3 .github/scripts/check_drift_publish_guard.py --selftest
+python3 .github/scripts/check_drift_publish_guard.py --selftest   # its breaks on every core; "--workers 1" one after the other
 python3 .github/scripts/check_drift_publish_guard.py
 python3 .github/scripts/check_auto_merge_gate.py --selftest   # needs node on the PATH
 python3 .github/scripts/check_auto_merge_gate.py
