@@ -115,7 +115,8 @@ earlier time is no time.
 "--selftest" proves the scenarios can fail: it breaks the function one guard at a time and requires
 some scenario to notice each, then does the same to the sheet guard, the builder and the step, to the gate and to the
 issue step, and reorders the crons without the gate. A guard no scenario notices is one this check
-cannot vouch for.
+cannot vouch for. The breaks of one guard are played on every core at once, since each spends its time waiting on
+Node, and reported in their order; "--selftest --workers 1" plays them one after the other.
 
 WHAT IT DOES NOT PROVE
 ----------------------
@@ -130,11 +131,15 @@ draft is matched on its status and the word "draft" alone. Node is needed on the
 and Jinja2, since the drift script is imported to compare its build with the step's.
 """
 
+import atexit
 import base64
+import concurrent.futures
+import copy
 import functools
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -339,18 +344,16 @@ def run_selftest():
             print("  %s: %s" % (name, why))
         return 1
     failures = 0
-    for label, old, new in MUTATIONS:
-        if guard.count(old) != 1:
+    noticed_each = breaks_noticed(guard, MUTATIONS, lambda broken: judge(cases, play(broken, cases)))
+    for (label, old, _), noticed in zip(MUTATIONS, noticed_each):
+        if noticed is None:
             failures += 1
             print("selftest: the text of the guard that should %s has moved: %r" % (label, old))
             continue
-        broken = guard.replace(old, new, 1)
-        try:
-            noticed = bool(judge(cases, play(broken, cases)))
-        except SystemExit as error:
+        if isinstance(noticed, SystemExit):
             failures += 1
             print("selftest: breaking the guard that should %s left a script that does not run: %s"
-                  % (label, str(error)[:200]))
+                  % (label, str(noticed)[:200]))
             continue
         if noticed:
             print("selftest: ok -- some scenario notices a guard that stops: %s" % label)
@@ -543,17 +546,16 @@ def run_sheet_guard_selftest():
     # A pair that differs is refused whatever the difference, so a break made to one copy alone is noticed
     # by that alone: each copy is broken in turn, and the scenarios play it.
     for where, guard in guards:
-        for label, old, new in SHEET_GUARD_MUTATIONS:
-            if guard.count(old) != 1:
+        noticed_each = breaks_noticed(guard, SHEET_GUARD_MUTATIONS, lambda broken: sheet_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(SHEET_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
                 failures += 1
                 print("selftest: the text of the sheet guard of %s that should %s has moved: %r" % (where, label, old))
                 continue
-            try:
-                noticed = bool(sheet_guard_wrong(guard.replace(old, new, 1))[0])
-            except SystemExit as error:
+            if isinstance(noticed, SystemExit):
                 failures += 1
                 print("selftest: breaking the sheet guard of %s that should %s left a script that does not run: %s"
-                      % (where, label, str(error)[:200]))
+                      % (where, label, str(noticed)[:200]))
                 continue
             if noticed:
                 print("selftest: ok -- some scenario notices a sheet guard that stops, in %s: %s" % (where, label))
@@ -767,17 +769,16 @@ def run_companion_guard_selftest():
             return 1
     failures = 0
     for where, guard in guards:
-        for label, old, new in COMPANION_GUARD_MUTATIONS:
-            if guard.count(old) != 1:
+        noticed_each = breaks_noticed(guard, COMPANION_GUARD_MUTATIONS, lambda broken: companion_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(COMPANION_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
                 failures += 1
                 print("selftest: the text of the companion guard of %s that should %s has moved: %r" % (where, label, old))
                 continue
-            try:
-                noticed = bool(companion_guard_wrong(guard.replace(old, new, 1))[0])
-            except SystemExit as error:
+            if isinstance(noticed, SystemExit):
                 failures += 1
                 print("selftest: breaking the companion guard of %s that should %s left a script that does not run: %s"
-                      % (where, label, str(error)[:200]))
+                      % (where, label, str(noticed)[:200]))
                 continue
             if noticed:
                 print("selftest: ok -- some scenario notices a companion guard that stops, in %s: %s" % (where, label))
@@ -1159,17 +1160,16 @@ def run_order_guard_selftest():
             return 1
     failures = 0
     for where, guard in guards:
-        for label, old, new in ORDER_GUARD_MUTATIONS:
-            if guard.count(old) != 1:
+        noticed_each = breaks_noticed(guard, ORDER_GUARD_MUTATIONS, lambda broken: order_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(ORDER_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
                 failures += 1
                 print("selftest: the text of the order guard of %s that should %s has moved: %r" % (where, label, old))
                 continue
-            try:
-                noticed = bool(order_guard_wrong(guard.replace(old, new, 1))[0])
-            except SystemExit as error:
+            if isinstance(noticed, SystemExit):
                 failures += 1
                 print("selftest: breaking the order guard of %s that should %s left a script that does not run: %s"
-                      % (where, label, str(error)[:200]))
+                      % (where, label, str(noticed)[:200]))
                 continue
             if noticed:
                 print("selftest: ok -- some scenario notices an order guard that stops, in %s: %s" % (where, label))
@@ -1434,16 +1434,15 @@ def run_links_guard_selftest():
             return 1
     failures = 0
     for where, guard in guards:
-        for label, old, new in LINKS_GUARD_MUTATIONS:
-            if guard.count(old) != 1:
+        noticed_each = breaks_noticed(guard, LINKS_GUARD_MUTATIONS, lambda broken: links_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(LINKS_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
                 failures += 1
                 print("selftest: the text of the links guard of %s that should %s has moved: %r" % (where, label, old))
                 continue
-            try:
-                noticed = bool(links_guard_wrong(guard.replace(old, new, 1))[0])
-            except SystemExit as error:
+            if isinstance(noticed, SystemExit):
                 failures += 1
-                print("selftest: breaking the links guard of %s that should %s left a script that does not run: %s" % (where, label, str(error)[:200]))
+                print("selftest: breaking the links guard of %s that should %s left a script that does not run: %s" % (where, label, str(noticed)[:200]))
                 continue
             if noticed:
                 print("selftest: ok -- some scenario notices a links guard that stops, in %s: %s" % (where, label))
@@ -1657,18 +1656,26 @@ def load_module(name, path):
     return module
 
 
+@functools.lru_cache(maxsize=None)
 def drift_module():
-    """The drift script, imported: its build_additions is what the builder of the step must agree with."""
+    """The drift script, imported once: its build_additions is what the builder of the step must agree with."""
     return load_module("check_LiteLLM_model_drift", DRIFT_SCRIPT)
 
 
+@functools.lru_cache(maxsize=None)
 def drift_selftest_module():
-    """The module of the drift script's verification cases, imported: it holds the miniature template."""
+    """The module of the drift script's verification cases, imported once: it holds the miniature template."""
     return load_module("check_LiteLLM_model_drift_selftest", DRIFT_SELFTEST)
 
 
+@functools.lru_cache(maxsize=None)
+def workflow_document():
+    """The drift workflow, parsed once: every break reads it again, and the file does not change during a run."""
+    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+
+
 def step_document():
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    document = copy.deepcopy(workflow_document())
     steps = document["jobs"]["publish"]["steps"]
     step = next((step for step in steps if step.get("name") == STEP), None)
     if step is None:
@@ -1713,6 +1720,26 @@ def node(harness, payload):
     if done.returncode != 0:
         raise SystemExit("node failed:\n%s" % (done.stderr or done.stdout)[-1500:])
     return json.loads(done.stdout)
+
+
+# How many breaks are played at once: "--workers" sets it, every core by default.
+WORKERS = os.cpu_count() or 1
+
+
+def breaks_noticed(text, mutations, wrong_of):
+    """For each (label, old, new) of "mutations", in their order: None when "old" is not in "text" exactly once, the
+    SystemExit "wrong_of" raised on the text broken by it, or the list of what it found wrong in that text. A break
+    spends its time waiting on Node, so threads play WORKERS of them at once."""
+    def notice(mutation):
+        _, old, new = mutation
+        if text.count(old) != 1:
+            return None
+        try:
+            return wrong_of(text.replace(old, new, 1))
+        except SystemExit as error:
+            return error
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        return list(pool.map(notice, mutations))
 
 
 def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False, uncallable=None, verified=None, dropped=None):
@@ -3468,10 +3495,19 @@ def additions_wrong(script=None, builder=None):
     problem = specialised_problem(builder, drift)
     if problem:
         wrong.append(("the kinds of specialised model are the ones the script writes", problem))
-    with tempfile.TemporaryDirectory() as folder:
-        steps = step_scenarios(real, drift, folder)
-        wrong += judge_step(steps, play_step(script, real, steps))
+    steps = shared_step_scenarios()
+    wrong += judge_step(steps, play_step(script, real, steps))
     return wrong, len(cases)
+
+
+@functools.lru_cache(maxsize=None)
+def shared_step_scenarios():
+    """The step scenarios, built once for every break: they depend on the real template and the drift script alone,
+    and the step only reads their files, so one folder serves every break, kept until the check exits."""
+    real, drift, _ = additions_cases()
+    folder = tempfile.mkdtemp(prefix="drift-step-scenarios-")
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    return step_scenarios(real, drift, folder)
 
 
 # Breaks of the builder and of the step, one at a time: (what stops being done, text, replacement).
@@ -3825,19 +3861,17 @@ def run_additions_selftest():
         return 1
     script = step_document()[1]["with"]["script"]
     failures = 0
-    for label, old, new in ADDITION_MUTATIONS:
-        if script.count(old) != 1:
+    noticed_each = breaks_noticed(script, ADDITION_MUTATIONS, lambda broken: additions_wrong(
+        broken, broken.split(BUILDER_BEGIN, 1)[1].split(BUILDER_END, 1)[0])[0])
+    for (label, old, _), noticed in zip(ADDITION_MUTATIONS, noticed_each):
+        if noticed is None:
             failures += 1
             print("selftest: the text of the step that should %s has moved: %r" % (label, old))
             continue
-        broken = script.replace(old, new, 1)
-        builder = broken.split(BUILDER_BEGIN, 1)[1].split(BUILDER_END, 1)[0]
-        try:
-            noticed = bool(additions_wrong(broken, builder)[0])
-        except SystemExit as error:
+        if isinstance(noticed, SystemExit):
             failures += 1
             print("selftest: breaking the step that should %s left a script that does not run: %s"
-                  % (label, str(error)[:200]))
+                  % (label, str(noticed)[:200]))
             continue
         if noticed:
             print("selftest: ok -- some scenario notices a step that stops: %s" % label)
@@ -3935,7 +3969,7 @@ async function play(scenario) {
 
 
 def named_step(job, name):
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    document = copy.deepcopy(workflow_document())
     step = next((step for step in document["jobs"][job]["steps"] if step.get("name") == name), None)
     if step is None:
         raise SystemExit("the step %r is not in the job %r of %s" % (name, job, WORKFLOW.name))
@@ -4562,12 +4596,14 @@ def run_additions_guard_selftest():
             print("  %s: %s" % (name, why))
         return 1
     failures = 0
-    for label, old, new in ADDITIONS_GUARD_BREAKS:
-        if guard.count(old) != 1:
+    noticed_each = breaks_noticed(guard, ADDITIONS_GUARD_BREAKS, lambda broken: additions_guard_wrong(broken)[0])
+    for (label, old, _), broken in zip(ADDITIONS_GUARD_BREAKS, noticed_each):
+        if broken is None:
             print("selftest: the text of the additions guard that should %s has moved: %r" % (label, old))
             failures += 1
             continue
-        broken, _ = additions_guard_wrong(guard.replace(old, new))
+        if isinstance(broken, SystemExit):
+            raise broken
         if broken:
             print("selftest: ok -- some scenario notices an additions guard that stops to %s: %s" % (label, broken[0][0]))
         else:
@@ -5043,16 +5079,15 @@ def run_decisions_selftest():
         return 1
     script = decisions_script()[1].split(DECISIONS_BEGIN, 1)[1].split(DECISIONS_END, 1)[0]
     failures = 0
-    for label, old, new in DECISION_MUTATIONS:
-        if script.count(old) != 1:
+    noticed_each = breaks_noticed(script, DECISION_MUTATIONS, lambda broken: decisions_wrong(broken)[0])
+    for (label, old, _), noticed in zip(DECISION_MUTATIONS, noticed_each):
+        if noticed is None:
             failures += 1
             print("selftest: the text of the decisions step that should %s has moved: %r" % (label, old[:80]))
             continue
-        try:
-            noticed = bool(decisions_wrong(script.replace(old, new, 1))[0])
-        except SystemExit as error:
+        if isinstance(noticed, SystemExit):
             failures += 1
-            print("selftest: breaking the decisions step that should %s left a script that does not run: %s" % (label, str(error)[:200]))
+            print("selftest: breaking the decisions step that should %s left a script that does not run: %s" % (label, str(noticed)[:200]))
             continue
         if noticed:
             print("selftest: ok -- some scenario notices a decisions step that stops: %s" % label)
@@ -5067,11 +5102,15 @@ def run_decisions_selftest():
 
 
 def main(argv):
+    global WORKERS
+    if argv[1:2] == ["--selftest"] and len(argv) == 4 and argv[2] == "--workers" and argv[3].isdigit() and int(argv[3]) > 0:
+        WORKERS = int(argv[3])
+        argv = argv[:2]
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
                 or run_links_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
-        print("usage: check_drift_publish_guard.py [--selftest]", file=sys.stderr)
+        print("usage: check_drift_publish_guard.py [--selftest [--workers N]]", file=sys.stderr)
         return 2
     cases = scenarios()
     wrong = judge(cases, play(load_guard(), cases))
