@@ -2542,9 +2542,9 @@ model_list:
 
   # Added 2026-11-24, in "Auto-Flash": the catalogue, read that day, flags "kilo-auto/free" free, with a 256,000-token
   # context and "tools" among its supported parameters, and a call without a key answered the same day, by a model of
-  # the free list. It picks a model of that list at each request (Kilo's free router rotates through them, per the
-  # "Models and providers" page of the Kilo gateway documentation, read 2026-11-22), so no figure places it, and it
-  # draws on the same 200 requests an hour per IP address as every entry of this section.
+  # the free list. It picks a model of that list at each request ("Auto Free" rotates through them, per the "Models
+  # and providers" page of the Kilo gateway documentation, read 2026-11-22), so no figure places it, and it draws on
+  # the same 200 requests an hour per IP address as every entry of this section.
   - model_name: kilo-auto-free
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -3647,8 +3647,8 @@ model_list:
       litellm_credential_name: "axforge"
       # Stopgap until AxForge samples this model as Qwen advises for answers without thinking, the ones it gives unless
       # a request asks for thinking: sampled more loosely, they drew an end token of a few percent in the middle of a
-      # word. These are the card's values for that mode (Qwen's model card of Qwen3.8 27B on huggingface.co, read
-      # 2026-12-07); a client's own value replaces each of them.
+      # word. These are the card's values for that mode (huggingface.co/Qwen/Qwen3.8-27B, read 2026-12-07); a client's
+      # own value replaces each of them.
       temperature: 0.7
       top_p: 0.8
       top_k: 20

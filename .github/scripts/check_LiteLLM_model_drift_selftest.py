@@ -3444,6 +3444,23 @@ def run_lone_deletion_cases():
     if not failures:
         print("selftest: ok -- rows of a table, keys and plain values of the contracts are structure, and the words "
               "of a quoted string or of a comment are not")
+    for token, text, mentioned in (
+            ("Auto", "Kilo's Auto Free router rotates through them", False),
+            ("Auto", 'Kilo\'s "Auto" router', True),
+            ("Auto", "Kilo's 'Auto' router", True),
+            ("Auto", "| `Auto` | 40.1 |", True),
+            ("beta-groq", "beta-groq is the fastest", True),
+            ("gemini-2.5-pro", "see ai.google.dev/gemini-api/docs/models/gemini-2.5-pro for it", False),
+            ("gemini-2.5-pro", 'priced at "ai.google.dev/pricing/gemini-2.5-pro" today', False),
+            ("gemini-2.5-pro", "read https://ai.google.dev/models/gemini-2.5-pro today", False),
+            ("gemini-2.5-pro", "see ai.google.dev/pricing, where gemini-2.5-pro is free", True),
+            ("gemini-2.5-pro", "gemini-2.5-pro is free", True)):
+        if bool(drift.mention_pattern(token).search(text)) != mentioned:
+            failures += 1
+            print("selftest: FAILED (a mention) -- %r is%s read as naming %r" % (
+                text, "" if not mentioned else " not", token))
+    if not failures:
+        print("selftest: ok -- a plain word is a name only quoted, and a page address names nothing")
     return failures
 
 

@@ -7791,12 +7791,46 @@ def banner_blocks(layout):
     return blocks
 
 
+# A page address as a comment cites it, with or without its scheme: a host with a dot, then a path. What stands in
+# its path is the page's, never a mention of an entry.
+PAGE_ADDRESS = re.compile(r"(?<![A-Za-z0-9_.@/-])(?:[A-Za-z][A-Za-z0-9+.-]*://)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/[^\s\"'`)>\]]*")
+
+
+@functools.lru_cache(maxsize=4096)
+def without_page_addresses(text):
+    """"text" with the page addresses it cites blanked out. Cached: a deletion reads one text for every name of
+    the file."""
+    return PAGE_ADDRESS.sub(" ", text)
+
+
+class MentionPattern:
+    """What mention_pattern gives: the compiled pattern of a token, applied to a text read without the page
+    addresses it cites. Every reader of prose goes through it, so none has to remember to."""
+
+    def __init__(self, token):
+        self.token = token
+        # A name that is a plain word is an ordinary word of prose until it is quoted or in backticks.
+        quoted = r"(?<=[\"'`])" if token.isalpha() else ""
+        after = r"(?=[\"'`])" if token.isalpha() else ""
+        self.pattern = r"(?<![A-Za-z0-9_.-])%s%s%s(?![A-Za-z0-9_-]|[.:][A-Za-z0-9])" % (quoted, re.escape(token), after)
+        self.compiled = re.compile(self.pattern)
+
+    def search(self, text):
+        # Most texts do not hold the token at all, and a substring test is far cheaper than a pattern.
+        if self.token not in text:
+            return None
+        return self.compiled.search(without_page_addresses(text))
+
+    def sub(self, replacement, text):
+        return self.compiled.sub(replacement, without_page_addresses(text))
+
+
 @functools.lru_cache(maxsize=None)
 def mention_pattern(token):
-    """A regular expression for "token" standing alone in prose: not inside a longer id, though the
-    full stop or the colon that ends a clause does not make it part of one. Cached: a deletion asks it
-    for every entry of the file, more names than the module "re" keeps compiled."""
-    return re.compile(r"(?<![A-Za-z0-9_.-])%s(?![A-Za-z0-9_-]|[.:][A-Za-z0-9])" % re.escape(token))
+    """A MentionPattern for "token" standing alone in prose: not inside a longer id, though the full stop or the
+    colon that ends a clause does not make it part of one, and not inside a page address. Cached: a deletion
+    asks it for every entry of the file, more names than the module "re" keeps compiled."""
+    return MentionPattern(token)
 
 
 def review_items(layout, accepted, notes, slot_names, position):
