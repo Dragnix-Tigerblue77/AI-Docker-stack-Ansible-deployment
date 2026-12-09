@@ -45,43 +45,43 @@
 {% endfor %}
 {% endmacro %}
 
-# Each service issue adds its block here, on the commented model below, and its variables in
-# "defaults/main.yml".
-services:
-
-  # ------------------------------------------------------------------------------------------------
-  # PostgreSQL -- the gateway's store (#1). It holds the virtual keys, the teams and the usage
-  # ledger, which is the entire reason the gateway runs with a database rather than in file mode.
-  # ------------------------------------------------------------------------------------------------
-  postgres:
+{# A PostgreSQL server and the ONE application it serves: LiteLLM's "postgres", and Open WebUI's "open_webui_postgres"
+   while Open WebUI is deployed. Never one server for two applications: each pins its own major, is dumped, restored and
+   upgraded on its own, and fails on its own, and an init script that only runs on an empty volume creates what a second
+   application needs on none that already exists. "role_variable" names the two environment variables the init script
+   reads the application's role and password from, and "role_script" the file it is written to, both kept as LiteLLM's
+   server has always had them, so that it renders unchanged. "labels" writes the container labels a procedure of
+   docs/OPERATIONS.md or docs/OPEN_WEBUI.md finds the container by. A Jinja comment, since it leaves nothing in the
+   rendered file; the comments inside the macro land there once per server. #}
+{% macro postgres_service(service, database, superuser, superuser_password, role, password, role_variable, role_script, volume, memory_limit, networks, labels=false) %}
+  {{ service }}:
     # A database, so pinned on purpose to the major its volume was initialised with: a major bump
     # lands on a layout the new image does not read and imposes a pg_dump / restore (docs/OPERATIONS.md,
     # "Monter PostgreSQL d'un majeur"), so it must never happen because a tag moved under us. Check the
-    # major is one the Prisma schema of the running LiteLLM supports before raising it. The major only,
+    # major is one the running application supports before raising it. The major only,
     # on the Debian image: the Alpine variant sorts text with another C library, so it would be one more
     # thing to keep unchanged on a volume for no gain.
     image: postgres:18
-{% if Artificial_Intelligence_Open_WebUI_enabled %}
-    # The handle "tasks/main.yml" finds this container by to create Open WebUI's database on a volume that
-    # already exists: see the note on the "librechat" service for why a label of this file's own.
+{% if labels %}
+    # The handle a procedure of the documentation finds this container by: see the note on the "librechat" service
+    # for why a label of this file's own.
     labels:
       artificial_intelligence.stack: "{{ Artificial_Intelligence_Docker_stack_name }}"
-      artificial_intelligence.service: "postgres"
+      artificial_intelligence.service: "{{ service }}"
 {% endif %}
 
-    # LiteLLM is NOT this cluster's superuser (#159). The image makes "POSTGRES_USER" the bootstrap
+    # The application is NOT this cluster's superuser. The image makes "POSTGRES_USER" the bootstrap
     # superuser, and that role can never lose the attribute ("The bootstrap superuser must have the
-    # SUPERUSER attribute"), so LiteLLM gets a role of its own instead: LOGIN and nothing else, owner
-    # of its database -- which, since PostgreSQL 15, also gives it that database's "public" schema,
-    # owned by "pg_database_owner", and that is all Prisma's migrations need. As the superuser, a
-    # pre-authenticated SQL injection through the gateway (LiteLLM had one in 2026) reached a shell in
-    # this container through "COPY ... PROGRAM" and any file through "pg_read_file"; as this role,
-    # both are refused.
+    # SUPERUSER attribute"), so the application gets a role of its own instead: LOGIN and nothing else, owner
+    # of its database -- which also gives it that database's "public" schema, owned by "pg_database_owner",
+    # and that is all its migrations need. As the superuser, an SQL injection through the application
+    # (LiteLLM had one in 2026) reaches a shell in this container through "COPY ... PROGRAM" and any file
+    # through "pg_read_file"; as this role, both are refused.
     #
     # The role is created by an init script the image's entrypoint runs, and written here, by "sh",
     # just before handing over to that entrypoint -- which "exec" keeps as PID 1, signals included.
     # Not a mounted file: a bind mount needs its host path on whichever node runs the task, and
-    # "/tmp", this role's default directory, does not keep a file (#137). Not "configs.content"
+    # "/tmp", this role's default directory, does not keep a file. Not "configs.content"
     # either: Compose reads it, "docker stack" refuses it ("Additional property content is not
     # allowed"). The script holds no secret and no "$": "\getenv" reads both values from the
     # environment below, and psql's ":'...'" and ':"..."' quote them, whatever they contain.
@@ -90,45 +90,32 @@ services:
     # major is written in this file, not in a variable, so nothing checks it: "\getenv" is new in
     # psql 15, and so is a "public" schema owned by "pg_database_owner". On 14 the first boot stops
     # on "invalid command \getenv" once the data directory is already initialised; every restart
-    # then skips the init scripts and serves a healthy-looking cluster with no role LiteLLM can log
-    # in as, and only removing the volume undoes it.
+    # then skips the init scripts and serves a healthy-looking cluster with no role the application can
+    # log in as, and only removing the volume undoes it.
     #
-    # ! The image runs "/docker-entrypoint-initdb.d/" on an EMPTY data directory only. On a volume
-    # initialised before this, nothing below runs: LiteLLM keeps its old superuser role and keeps
-    # working. docs/OPERATIONS.md, "Un volume créé avant le rôle dédié de LiteLLM", gives the way across.
+    # ! The image runs "/docker-entrypoint-initdb.d/" on an EMPTY data directory only. Each server's volume is
+    # created with the application it serves, so the script always finds it empty the first time. A volume of
+    # LiteLLM's initialised before its role existed keeps its old superuser and keeps working: docs/OPERATIONS.md,
+    # "Un volume créé avant le rôle dédié de LiteLLM", gives the way across.
     #
     # "tcp_keepalives_idle=300": Swarm's service address is IPVS, which forgets a connection after
-    # 900 s without a packet, and LiteLLM keeps pooled connections that sit idle longer than that. A
+    # 900 s without a packet, and an application keeps pooled connections that sit idle longer than that. A
     # forgotten one is dead without either end knowing: the next query on it waits out TCP's
     # retransmissions before failing. A keepalive every five minutes keeps the address's entry alive.
     # Measured on a Swarm: idle through the service address, a connection survived 600 s and was lost
     # at 960 s; idle straight to the task, it survived 960 s. Under Compose there is no IPVS, and the
     # setting costs a probe every five minutes on an idle connection.
-    #
-    # Open WebUI's database and role are created the same way, by a second script, and only while Open WebUI is
-    # deployed. That script checks before it creates, so "tasks/main.yml" runs the very same file again, with
-    # "docker exec", on a volume initialised without it: the image would never run it there.
     command:
       - "sh"
       - "-c"
       - |
-        cat > /docker-entrypoint-initdb.d/10_LiteLLM_role.sql <<'EOF'
-        \getenv role POSTGRES_LITELLM_USER
-        \getenv password POSTGRES_LITELLM_PASSWORD
+        cat > /docker-entrypoint-initdb.d/{{ role_script }} <<'EOF'
+        \getenv role {{ role_variable }}_USER
+        \getenv password {{ role_variable }}_PASSWORD
         \getenv database POSTGRES_DB
         CREATE ROLE :"role" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'password';
         ALTER DATABASE :"database" OWNER TO :"role";
         EOF
-{% if Artificial_Intelligence_Open_WebUI_enabled %}
-        cat > /docker-entrypoint-initdb.d/20_Open_WebUI_database.sql <<'EOF'
-        \getenv role POSTGRES_OPEN_WEBUI_USER
-        \getenv password POSTGRES_OPEN_WEBUI_PASSWORD
-        \getenv database POSTGRES_OPEN_WEBUI_DB
-        SELECT format('CREATE ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L', :'role', :'password') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \gexec
-        SELECT format('CREATE DATABASE %I OWNER %I', :'database', :'role') WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') \gexec
-        REVOKE ALL ON DATABASE :"database" FROM PUBLIC;
-        EOF
-{% endif %}
         exec docker-entrypoint.sh postgres -c tcp_keepalives_idle=300
 
     environment:
@@ -138,56 +125,48 @@ services:
       # unchanged: Ansible renders this file the same way regardless of which one reads it next. The
       # literal value never appears anywhere else -- it is why the caller's deployment role has to
       # write THIS file "0600" and with "diff: false".
-      POSTGRES_DB: {{ Artificial_Intelligence_PostgreSQL_database | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      POSTGRES_DB: {{ database | replace('$', '$$') | to_json(ensure_ascii=False) }}
       # The cluster's superuser, and nothing connects as it: it exists for the init above and for a
-      # human at "docker exec ... psql". Its password is not LiteLLM's -- "tasks/main.yml" refuses the
-      # same value for both, or LiteLLM's own environment would hold the superuser's login.
+      # human at "docker exec ... psql". Its password is not the application's -- "tasks/main.yml" refuses the
+      # same value for both, or the application's own environment would hold the superuser's login.
       #
       # "$" is doubled in every value added here, because Compose and Swarm both run this file
       # through their own "${VAR}" interpolation after Ansible has rendered it.
-      POSTGRES_USER: {{ Artificial_Intelligence_PostgreSQL_superuser | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      POSTGRES_PASSWORD: {{ Artificial_Intelligence_PostgreSQL_superuser_password | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      # LiteLLM's own role, the one "DATABASE_URL" logs in as. Read by the init script above, and only
+      POSTGRES_USER: {{ superuser | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      POSTGRES_PASSWORD: {{ superuser_password | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      # The application's own role, the one its "DATABASE_URL" logs in as. Read by the init script above, and only
       # there: the entrypoint unsets every "POSTGRES_*" before it starts the server.
-      POSTGRES_LITELLM_USER: {{ Artificial_Intelligence_PostgreSQL_user | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      POSTGRES_LITELLM_PASSWORD: {{ Artificial_Intelligence_PostgreSQL_password | replace('$', '$$') | to_json(ensure_ascii=False) }}
-{% if Artificial_Intelligence_Open_WebUI_enabled %}
-      # Open WebUI's, read by the second init script, and by the same file when the role runs it again: "docker
-      # exec" starts from the environment this file gives the container, whatever the entrypoint unsets for the
-      # server, so the script finds them there too.
-      POSTGRES_OPEN_WEBUI_USER: {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_user | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      POSTGRES_OPEN_WEBUI_PASSWORD: {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_password | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      POSTGRES_OPEN_WEBUI_DB: {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_database | replace('$', '$$') | to_json(ensure_ascii=False) }}
-{% endif %}
+      {{ role_variable }}_USER: {{ role | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      {{ role_variable }}_PASSWORD: {{ password | replace('$', '$$') | to_json(ensure_ascii=False) }}
 
     volumes:
-      # A NAMED volume, not a bind mount: surviving a container recreation is an acceptance criterion
-      # of #1, not a hope. A bind mount would also tie the stack to a host path, which this
+      # A NAMED volume, not a bind mount: surviving a container recreation is an acceptance criterion,
+      # not a hope. A bind mount would also tie the stack to a host path, which this
       # repository does not get to choose.
       #
-      # ! Its TARGET follows the major pinned above, because the official image moved its data directory at 18
-      #   (docker-library/postgres#1259). Up to 17, PGDATA is "/var/lib/postgresql/data" and that is
+      # ! Its TARGET follows the major pinned above, because the official image moved its data directory.
+      #   Up to 17, PGDATA is "/var/lib/postgresql/data" and that is
       #   the image's volume. From 18, PGDATA is "/var/lib/postgresql/18/docker" and the volume is
       #   "/var/lib/postgresql", one level up, so that a later "pg_upgrade --link" finds both majors'
       #   clusters inside a single mount. A volume still mounted at ".../data" under 18 is not merely
       #   left unused: the entrypoint refuses it as an "unused mount/volume" and exits 1, on an EMPTY
-      #   volume on a fresh machine too -- measured with "postgres:18-alpine" (#168).
+      #   volume on a fresh machine too.
       #
       #   The pin is 18, so the target is the "/var/lib/postgresql" one. Lowering the pin to 17 or
       #   earlier, or raising it past a major that moves the directory again, means changing this
       #   target in the same commit. A volume that already holds another major's cluster is refused at
       #   either path, by the image itself: raising the major on one is a migration, spelt out in
       #   docs/OPERATIONS.md.
-      - "{{ Artificial_Intelligence_PostgreSQL_data_Docker_volume_name }}:/var/lib/postgresql:rw"
+      - "{{ volume }}:/var/lib/postgresql:rw"
 
     healthcheck:
       # "pg_isready" ships with the image, so this needs nothing the container does not already have.
       #
-      # ! Over TCP, on the port "DATABASE_URL" below names -- never over the Unix socket, which is
+      # ! Over TCP, on the port the application's "DATABASE_URL" names -- never over the Unix socket, which is
       #   what "pg_isready" picks without "-h". On a first boot the image initialises the store on a
       #   TEMPORARY server started with "listen_addresses=''", the socket only, then stops it and
       #   starts the real one. The socket probe answers "accepting connections" all through that
-      #   window, while port 5432 still refuses every other container (#153). Measured with the
+      #   window, while port 5432 still refuses every other container. Measured with the
       #   window held open for 20 s: healthy at 5 s, TCP open at 21 s, and a container gated on
       #   "service_healthy" started in between and found nothing. "127.0.0.1" rather than
       #   "localhost", so the probe does not depend on what that name resolves to.
@@ -204,7 +183,7 @@ services:
       # not for a shell. Neither value is a secret -- they are ordinary defaults of this role -- so
       # writing them into the rendered file costs nothing, and "CMD" without a shell is one less
       # thing between the probe and its answer.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", {{ Artificial_Intelligence_PostgreSQL_user | replace('$', '$$') | to_json(ensure_ascii=False) }}, "-d", {{ Artificial_Intelligence_PostgreSQL_database | replace('$', '$$') | to_json(ensure_ascii=False) }}]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", {{ role | replace('$', '$$') | to_json(ensure_ascii=False) }}, "-d", {{ database | replace('$', '$$') | to_json(ensure_ascii=False) }}]
       interval: 5s
       timeout: 5s
       start_period: 10s
@@ -219,15 +198,40 @@ services:
         # Swarm only (Compose ignores it): a failed update goes back to the previous image instead of
         # leaving the service paused on the broken one.
         failure_action: rollback
-{% if Artificial_Intelligence_PostgreSQL_memory_limit is string %}
+{% if memory_limit is string %}
       resources:
         limits:
-          memory: "{{ Artificial_Intelligence_PostgreSQL_memory_limit }}"
+          memory: "{{ memory_limit }}"
 {% endif %}
 
     networks:
-      - {{ Artificial_Intelligence_internal_Docker_network_name }}
+{% for network in networks %}
+      - {{ network }}
+{% endfor %}
+{% endmacro %}
 
+# Each service issue adds its block here, on the commented model below, and its variables in
+# "defaults/main.yml".
+services:
+
+  # ------------------------------------------------------------------------------------------------
+  # PostgreSQL -- the gateway's store. It holds the virtual keys, the teams and the usage
+  # ledger, which is the entire reason the gateway runs with a database rather than in file mode.
+  # LiteLLM's alone: Open WebUI has a server of its own, "open_webui_postgres" below. The block is the
+  # "postgres_service" macro at the top of this file.
+  # ------------------------------------------------------------------------------------------------
+{{ postgres_service(
+     service='postgres',
+     database=Artificial_Intelligence_PostgreSQL_database,
+     superuser=Artificial_Intelligence_PostgreSQL_superuser,
+     superuser_password=Artificial_Intelligence_PostgreSQL_superuser_password,
+     role=Artificial_Intelligence_PostgreSQL_user,
+     password=Artificial_Intelligence_PostgreSQL_password,
+     role_variable='POSTGRES_LITELLM',
+     role_script='10_LiteLLM_role.sql',
+     volume=Artificial_Intelligence_PostgreSQL_data_Docker_volume_name,
+     memory_limit=Artificial_Intelligence_PostgreSQL_memory_limit,
+     networks=[Artificial_Intelligence_internal_Docker_network_name]) }}
   # ------------------------------------------------------------------------------------------------
   # Redis -- LiteLLM's shared cooldown state between workers (#71). Not a response cache: that stays
   # off, since LiteLLM's exact cache answers one account from another's (#79, see the note at the
@@ -803,6 +807,26 @@ services:
 {% if Artificial_Intelligence_Open_WebUI_enabled %}
 
   # ------------------------------------------------------------------------------------------------
+  # Open WebUI's PostgreSQL -- its accounts, conversations, settings and knowledge bases, on a server of
+  # its own and on a network it shares with Open WebUI alone. Born with Open WebUI, so the image's init
+  # script creates its database and role on the volume's first start. The block is the "postgres_service"
+  # macro at the top of this file.
+  # ------------------------------------------------------------------------------------------------
+{{ postgres_service(
+     service='open_webui_postgres',
+     database=Artificial_Intelligence_Open_WebUI_PostgreSQL_database,
+     superuser=Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser,
+     superuser_password=Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password,
+     role=Artificial_Intelligence_Open_WebUI_PostgreSQL_user,
+     password=Artificial_Intelligence_Open_WebUI_PostgreSQL_password,
+     role_variable='POSTGRES_OPEN_WEBUI',
+     role_script='10_Open_WebUI_role.sql',
+     volume=Artificial_Intelligence_Open_WebUI_PostgreSQL_data_Docker_volume_name,
+     memory_limit=Artificial_Intelligence_Open_WebUI_PostgreSQL_memory_limit,
+     networks=[Artificial_Intelligence_Open_WebUI_PostgreSQL_Docker_network_name],
+     labels=true) }}
+
+  # ------------------------------------------------------------------------------------------------
   # Open WebUI -- a second chat interface, with documents and web search, on the same gateway. Off
   # unless the caller switches it on; see "Artificial_Intelligence_Open_WebUI_enabled".
   # ------------------------------------------------------------------------------------------------
@@ -827,10 +851,10 @@ services:
       CORS_ALLOW_ORIGIN: {{ (['https://' ~ Artificial_Intelligence_Open_WebUI_FQDN] + Artificial_Intelligence_Open_WebUI_additional_origins) | join(';') | replace('$', '$$') | to_json(ensure_ascii=False) }}
 {% endif %}
       WEBUI_SECRET_KEY: {{ Artificial_Intelligence_Open_WebUI_secret_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
-      # Its own role and database in the stack's PostgreSQL, created by the init script of "postgres". The user
-      # and the password are percent-encoded for the reason given at LiteLLM's "DATABASE_URL"; SQLAlchemy decodes
+      # Its own role and database on its own server, "open_webui_postgres", created by that server's init script. The
+      # user and the password are percent-encoded for the reason given at LiteLLM's "DATABASE_URL"; SQLAlchemy decodes
       # them, Alembic included.
-      DATABASE_URL: {{ ('postgresql://' ~ (Artificial_Intelligence_Open_WebUI_PostgreSQL_user | urlencode | replace('/', '%2F')) ~ ':' ~ (Artificial_Intelligence_Open_WebUI_PostgreSQL_password | urlencode | replace('/', '%2F')) ~ '@postgres:5432/' ~ Artificial_Intelligence_Open_WebUI_PostgreSQL_database) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+      DATABASE_URL: {{ ('postgresql://' ~ (Artificial_Intelligence_Open_WebUI_PostgreSQL_user | urlencode | replace('/', '%2F')) ~ ':' ~ (Artificial_Intelligence_Open_WebUI_PostgreSQL_password | urlencode | replace('/', '%2F')) ~ '@open_webui_postgres:5432/' ~ Artificial_Intelligence_Open_WebUI_PostgreSQL_database) | replace('$', '$$') | to_json(ensure_ascii=False) }}
       # Written out, so that the admin panel's settings outlast a restart whatever the image's default. The price:
       # each value below that Open WebUI keeps as a setting only seeds its "config" table, which every start fills
       # with the keys it lacks and reads from then on, and an imported database brings its own keys. Changing such a
@@ -959,7 +983,7 @@ services:
 
     # Short form only -- see the note on "litellm"'s "depends_on" for why the long one is refused.
     depends_on:
-      - postgres
+      - open_webui_postgres
       - litellm
       - qdrant
 {% if Artificial_Intelligence_Docling_enabled %}
@@ -986,8 +1010,9 @@ services:
 {% endif %}
 
     networks:
-      # The internal network for the gateway, PostgreSQL and Qdrant, and one network per other service it calls.
+      # The internal network for the gateway and Qdrant, its database's own, and one network per other service it calls.
       - {{ Artificial_Intelligence_internal_Docker_network_name }}
+      - {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_Docker_network_name }}
 {% if Artificial_Intelligence_Docling_enabled %}
       - {{ Artificial_Intelligence_document_extraction_Docker_network_name }}
 {% endif %}
@@ -1537,8 +1562,9 @@ volumes:
   # Redis's own persistence (#71) -- "--save 60 1" above is worthless without a volume behind it.
   {{ Artificial_Intelligence_Redis_data_Docker_volume_name }}:
 {% if Artificial_Intelligence_Open_WebUI_enabled %}
-  # Open WebUI's uploaded files. Named, so they survive a container recreation.
+  # Open WebUI's uploaded files, and its PostgreSQL's store. Named, so both survive a container recreation.
   {{ Artificial_Intelligence_Open_WebUI_data_Docker_volume_name }}:
+  {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_data_Docker_volume_name }}:
 {% endif %}
 {% if Artificial_Intelligence_SearXNG_enabled %}
   # SearXNG's cache, named only so that a recreation leaves no anonymous volume behind.
@@ -1555,6 +1581,11 @@ networks:
   # reaches the Valkey, and neither shares the internal network, which SearXNG has no reason to reach.
   {{ Artificial_Intelligence_web_search_Docker_network_name }}:
   {{ Artificial_Intelligence_SearXNG_Valkey_Docker_network_name }}:
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_enabled %}
+
+  # Open WebUI and its PostgreSQL, and nothing else.
+  {{ Artificial_Intelligence_Open_WebUI_PostgreSQL_Docker_network_name }}:
 {% endif %}
 {% if Artificial_Intelligence_Docling_enabled %}
 

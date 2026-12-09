@@ -1416,25 +1416,6 @@ model_list:
   # At "xhigh" from its default "high": no figure times either level, so it keeps the router's timeouts.
 
   # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
-  # 1,024,000-token context, "tools" and "tool_choice" among its supported parameters and no
-  # "expiration_date". Neither Artificial Analysis nor Epoch AI lists it, so it has no figure, and it is in
-  # "Auto-Flash" and nowhere else. It is a preview
-  # checkpoint, free "for as long as the preview lasts" with no end date (Baidu's own "Introducing
-  # ERNIE 5.5 Flash Preview"), served by Baidu's platform. Tried by hand the same day, nine requests:
-  # all but one answered (the other was refused with a 429 by the shared upstream), the first answer
-  # token came in about 1.5 s, and the tool call was well formed. The probes were easy and rank nothing.
-  - model_name: ernie-5-5-flash-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1024000
-      max_output_tokens: 921600
-      supports_vision: false
-    litellm_params:
-      model: openrouter/baidu/ernie-5.5-flash-preview:free
-      litellm_credential_name: "openrouter"
-      reasoning_effort: high
-
-  # Added 2026-11-21. "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0), with a
   # 262,144-token context and "tools" among its supported parameters; its listing says prompts and
   # outputs may be retained and used to train Liquid models. Artificial Analysis measures it at 6.0 on
   # its intelligence index, with 230 tokens/s but 13.8 s to the first answer token for a model that
@@ -1509,6 +1490,17 @@ model_list:
       model: openrouter/recursive/flint-v1.1:free
       litellm_credential_name: "openrouter"
 
+  # Proposed by the drift run on 2026-12-08: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: muse-ember-1-1-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: true
+    litellm_params:
+      model: openrouter/meta/muse-ember-1.1:free
+      litellm_credential_name: "openrouter"
+
   # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: lingdt-decision-fast-1-0-free
     model_info:
@@ -1577,24 +1569,17 @@ model_list:
   # rate-limited upstream"), so it often costs a refusal before the next member answers; it answers on the days the
   # pool has room, and a refusal is the cascade's cue to move on.
 
-  # Three embedding models, added 2026-11-24, in no cascade and behind no alias, for the reason given at
+  # The embedding models below, added 2026-11-24, in no cascade and behind no alias, for the reason given at
   # "gemini-embedding-2" above. The catalogue "openrouter.ai/api/v1/embeddings/models", read that day, lists
-  # all three with a price of 0 in and out and "/api/v1/embeddings" as their endpoint. LiteLLM's "openrouter/" provider has
+  # each with a price of 0 in and out and "/api/v1/embeddings" as its endpoint. LiteLLM's "openrouter/" provider has
   # an embedding route of its own (its source, read that day, strips the "openrouter/" prefix and posts to
   # that path), which takes "dimensions" and "encoding_format". Context, from the catalogue and the pages:
-  # 4,096 tokens per input for the 3 Embed 1B, 32,768 for each 3.5 (text and page images, which this entry
+  # 32,768 tokens per input for each 3.5 (text and page images, which this entry
   # does not exercise). No page read states a vector size: create a collection from the length of a first
   # answer, not from a number written here. They count in the limit of the section above, which every ":free"
   # model shares. Each page warns that the free endpoint logs requests and that NVIDIA collects and uses
   # what is sent under its API trial terms, with "do not upload any confidential information or personal
   # data": not for private documents, as for every free tier of this file. Nothing was tried with a call.
-  - model_name: nemotron-3-embed-1b-free
-    litellm_params:
-      model: openrouter/nvidia/nemotron-3-embed-1b:free
-      litellm_credential_name: "openrouter"
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
 
   - model_name: nemotron-3-5-embed-1b-free
     litellm_params:
@@ -2367,8 +2352,7 @@ model_list:
   #
   # Second sources, each a twin, of the OpenRouter entries above for the same ids: that they
   # are the same weights behind both gateways rests on the ids alone. Tried by hand on 2026-11-22 with a tool
-  # request each: every entry below answered with a well formed tool call, "ernie-5-5-flash-kilo" four times
-  # out of five, the other being a 429 "Provider returned error".
+  # request each: every entry below answered with a well formed tool call.
   # ============================================================================
   - model_name: nemotron-ultra-kilo
     model_info:
@@ -2429,21 +2413,6 @@ model_list:
 
   # At "max", which LiteLLM sends unchanged to this gateway where it turns it into "xhigh" for OpenRouter: no
   # figure times either level, so it keeps the router's timeouts.
-
-  - model_name: ernie-5-5-flash-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1024000
-      max_output_tokens: 921600
-      supports_vision: false
-    litellm_params:
-      model: openai/baidu/ernie-5.5-flash-preview:free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      reasoning_effort: high
-      extra_headers:
-        Authorization: ""
 
   - model_name: lfm-3-1-7b-kilo
     model_info:
@@ -2559,15 +2528,30 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Proposed by the drift run on 2026-12-06: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
-  - model_name: tinsel-alpha-kilo
+  # Proposed by the drift run on 2026-12-08: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: gemma-4-31b-it-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      max_output_tokens: 32768
+      supports_vision: true
+    litellm_params:
+      model: openai/google/gemma-4-31b-it:free
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-08: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: muse-ember-1-1-kilo
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
       max_input_tokens: 1048576
       max_output_tokens: 943718
       supports_vision: true
     litellm_params:
-      model: openai/stealth/tinsel-alpha
+      model: openai/meta/muse-ember-1.1:free
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -3473,22 +3457,35 @@ model_list:
 
 {% if has.Cent_AI %}
   # ============================================================================
-  # Cent AI ("openai/" through its OpenAI-compatible endpoint), no entry
+  # Cent AI ("openai/" through its OpenAI-compatible endpoint), commented-out entries only
   #
   # Not routed to: Cent AI has no free tier any more. Its home page and "cent-ai.dev/pricing" (read 2026-12-02) bill
   # every model from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is
-  # over, and the ":free" id of Hy4 Flash is gone from its catalogue. The one free model left is the "event" model
-  # of the day ("cent-ai.dev/event", read 2026-12-02), drawn anew every day with a pool shared by every user, which
-  # a day's traffic can exhaust within hours: its id changes every day, so it cannot be routed.
+  # over. The one free model left is the "event" model of the day ("cent-ai.dev/event", read 2026-12-02), drawn anew
+  # every day with a pool shared by every user, which a day's traffic can exhaust within hours: its id, the drawn
+  # model's with ":free" appended, changes every day, so it cannot be routed, and the drift run does not read it.
   #
-  # The key stays given with no entry, so that the drift run keeps reading Cent AI's catalogue and proposes a model
-  # the day one is free again. LiteLLM has no provider of that name: an entry is "openai/<id>" with an "api_base",
-  # and LiteLLM cuts the prefix once, so the id reaches Cent AI as written.
+  # The key stays given, so that the drift run keeps reading Cent AI's catalogue. The entry below is commented out
+  # and is there to be followed: the drift run models a new entry on an entry of the same provider, and records each
+  # new model of a provider whose entries are all commented out, and whose API has no free tier, as paid. LiteLLM has
+  # no provider of that name: an entry is "openai/<id>" with an "api_base", and LiteLLM cuts the prefix once, so the
+  # id reaches Cent AI as written.
   #
   # The operator is an individual whose terms are a draft, and the requests are relayed to vendors it does not
   # name: whoever gives the key lets a third party read the prompts, so its entries are "Public-Data-Only". One
   # account only.
   # ============================================================================
+
+  # Not routed to: paid, every model being billed from a prepaid balance or a one-time pack (cent-ai.dev home page and
+  # cent-ai.dev/pricing, 2026-12-02).
+  # - model_name: hy4-flash-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/hy4-flash
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
 
 {% endif %}
 
@@ -3664,6 +3661,17 @@ model_list:
       max_retries: 0
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
+
+  # Not routed to: proposed by the drift run on 2026-12-08, LiteLLM cannot call it: litellm.ocr refuses the openai prefix (read 2026-12-08).
+  # - model_name: ovisocr3-axforge
+  #   model_info:
+  #     mode: ocr
+  #     access_groups: ["OCR", "Private-Data"]
+  #   litellm_params:
+  #     model: openai/ovisocr3
+  #     max_retries: 0
+  #     api_base: "https://api.axforge.ai/v1"
+  #     litellm_credential_name: "axforge"
 
   # An embedding model, in no cascade and behind no alias, reached by its own name alone, for the reason given at
   # "gemini-embedding-2" above, and a reranker, a member of "Auto-Rerank" and still reached by its own name. Both are on AxForge's public catalogue ("api.axforge.ai/v1/public/models",
@@ -5408,6 +5416,100 @@ model_list:
       model: vercel_ai_gateway/amazon/ergo-1.0
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: gemini-3-8-live-extended-thinking-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/google/gemini-3.8-live-extended-thinking
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: gpt-live-1-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/openai/gpt-live-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: gpt-live-1-1-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/openai/gpt-live-1.1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: gpt-realtime-1-5-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/openai/gpt-realtime-1.5
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: gpt-realtime-2-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/openai/gpt-realtime-2
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: gpt-realtime-2-1-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/openai/gpt-realtime-2.1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: gpt-realtime-mini-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/openai/gpt-realtime-mini
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: flint-v1-1-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      max_output_tokens: 262144
+      supports_vision: false
+    litellm_params:
+      model: vercel_ai_gateway/recursive/flint-v1.1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: beam-contributor-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: vercel_ai_gateway/reflection/beam-contributor
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: grok-voice-3-0-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/spacexai/grok-voice-3.0
+      litellm_credential_name: "vercel-ai-gateway"
+
   # Proposed by the drift run on 2026-12-07: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
   - model_name: bison-1-vercel
     model_info:
@@ -5505,6 +5607,141 @@ model_list:
       access_groups: ["Decisions", "Public-Data-Only"]
     litellm_params:
       model: vercel_ai_gateway/convaiinnovations/laya
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: heygen-decision-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/heygen/heygen-decision-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: heygen-decision-1-turbo-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/heygen/heygen-decision-1-turbo
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: d1-2-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/liquid/d1.2
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: d1-2-ultra-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/liquid/d1.2-ultra
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: d1-3-ultra-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/liquid/d1.3-ultra
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: decision-1-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/microsoft/decision-1.1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: mo-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/modaic/mo
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: drex-max-v1-2-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/nace-ai/drex-max-v1.2
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: parallel-decisions-fast-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/parallel/parallel-decisions-fast
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: pplx-decider-flash-v1-2-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/perplexity/pplx-decider-flash-v1.2
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: pplx-decider-flash-v1-3-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/perplexity/pplx-decider-flash-v1.3
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: pplx-decider-v1-2-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/perplexity/pplx-decider-v1.2
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: pplx-decider-v1-3-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/perplexity/pplx-decider-v1.3
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: scaledown-classify-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/scaledown/scaledown-classify-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: subq-snap-1-2-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/subquadratic/subq-snap-1.2
       litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
@@ -8144,14 +8381,14 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - ling-3-1-flash-1019-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -8238,14 +8475,14 @@ router_settings:
         - ling-3-1-flash-1019-vercel
         - muse-ember-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -8282,6 +8519,8 @@ router_settings:
 {% endif %}
         - qwen3-8-27b-ovh
 {% if has.Vercel_AI_Gateway %}
+        - glm-4-7-flash-vercel
+        - glm-4-5v-vercel
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
         - gpt-5-1-thinking-fast-vercel
@@ -8296,14 +8535,10 @@ router_settings:
 {% endif %}
 {% endif %}
         - nemotron-super-vl-kilo
-{% if has.Vercel_AI_Gateway %}
-        - glm-4-7-flash-vercel
-{% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - inkling-vercel
-        - glm-4-5v-vercel
         - o3-pro-vercel
         - qwen3-5-plus-vercel
         - o3-vercel
@@ -8367,10 +8602,6 @@ router_settings:
         - llama-3-1-8b-vercel
         - mistral-nemo-vercel
 {% endif %}
-{% if has.OpenRouter %}
-        - ernie-5-5-flash-free
-{% endif %}
-        - ernie-5-5-flash-kilo
         - glyph-cluster-kilo
 {% if has.Vercel_AI_Gateway %}
         - qwen3-coder-30b-a3b-vercel
@@ -8440,13 +8671,20 @@ router_settings:
         - nemotron-lightning-vercel
 {% endif %}
         - nemotron-lightning-kilo
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
+{% if has.AxForge %}
+        - inkling-2-mini-axforge
+{% endif %}
 {% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
+        - inkling-2-small-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - qwen3-next-80b-a3b-instruct-vercel
         - gpt-4-1-nano-vercel
 {% endif %}
 {% if has.Cloudflare %}
@@ -8457,11 +8695,15 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
-        - qwen3-next-80b-a3b-instruct-vercel
         - llama-4-maverick-vercel
         - nova-micro-vercel
         - qwen3-coder-next-vercel
         - nova-lite-vercel
+        - gpt-4o-mini-fast-vercel
+        - gpt-4o-mini-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -8471,26 +8713,24 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4o-mini-fast-vercel
-        - gpt-4o-mini-vercel
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - nova-pro-vercel
         - mistral-large-3-vercel
-        - ling-3-0-flash-vercel
         - command-a-vercel
-        - gpt-5-1-codex-vercel
+        - ling-3-0-flash-vercel
         - gpt-5-1-codex-mini-vercel
         - step-3-7-flash-vercel
+        - gpt-5-1-codex-vercel
         - minimax-m2-7-vercel
         - deepseek-r1-vercel
         - minimax-m2-5-vercel
@@ -8561,23 +8801,26 @@ router_settings:
 {% endif %}
         - particle-1-kilo
         - flint-v1-1-kilo
-{% if has.NVIDIA %}
-        - inkling-2-small-nvidia
-{% endif %}
 {% if has.AxForge %}
         - deepseek-v4-1-flash-axforge
         - gemma-4-26b-a4b-axforge
-        - inkling-2-mini-axforge
-        - nemotron-3-5-lightning-axforge
         - phi-4-axforge
         - qwen4-35b-a3b-axforge
 {% endif %}
         - beam-contributor-kilo
-        - tinsel-alpha-kilo
 {% if has.Vercel_AI_Gateway %}
         - qwen4-35b-a3b-vercel
         - ergo-1-0-vercel
 {% endif %}
+        - gemma-4-31b-it-kilo
+{% if has.Vercel_AI_Gateway %}
+        - flint-v1-1-vercel
+        - beam-contributor-vercel
+{% endif %}
+{% if has.OpenRouter %}
+        - muse-ember-1-1-free
+{% endif %}
+        - muse-ember-1-1-kilo
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -8773,6 +9016,21 @@ router_settings:
         - joey-1-vercel
         - mammoth-1-vercel
         - laya-vercel
+        - heygen-decision-1-vercel
+        - heygen-decision-1-turbo-vercel
+        - d1-2-vercel
+        - d1-2-ultra-vercel
+        - d1-3-ultra-vercel
+        - decision-1-1-vercel
+        - mo-vercel
+        - drex-max-v1-2-vercel
+        - parallel-decisions-fast-vercel
+        - pplx-decider-flash-v1-2-vercel
+        - pplx-decider-flash-v1-3-vercel
+        - pplx-decider-v1-2-vercel
+        - pplx-decider-v1-3-vercel
+        - scaledown-classify-1-vercel
+        - subq-snap-1-2-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
@@ -8865,9 +9123,9 @@ router_settings:
         - omniroute-aihorde-krea2-turbo-fp8
 {% if has.Vercel_AI_Gateway %}
         - seedream-5-0-lite-vercel
-        - flux-2-pro-vercel
         - recraft-v4-vercel
         - seedream-4-0-vercel
+        - flux-2-pro-vercel
         - recraft-v4-1-flash-v2-vercel
         - recraft-v4-1-flash-vercel
 {% endif %}

@@ -289,11 +289,12 @@ CLAUDE_CODE_TOKEN_STATE = f"{CLAUDE_CODE_STATE}, GitHub token set"
 # optional value given too -- the published network, the names served, labels for the reverse proxy, a reranker.
 # Fake but well-formed values, under no domain a host could be read from.
 OPEN_WEBUI_SERVICE = "open_webui"
+OPEN_WEBUI_POSTGRES_SERVICE = "open_webui_postgres"
 SEARXNG_SERVICE = "searxng"
 SEARXNG_VALKEY_SERVICE = "searxng_valkey"
 DOCLING_SERVICE = "docling"
-FEATURE_SERVICES = (OPEN_WEBUI_SERVICE, SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE, DOCLING_SERVICE,
-                    "open_webui_folder_sync")
+FEATURE_SERVICES = (OPEN_WEBUI_SERVICE, OPEN_WEBUI_POSTGRES_SERVICE, SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE,
+                    DOCLING_SERVICE, "open_webui_folder_sync")
 REVERSE_PROXY_LABELS_VARIABLES = (
     "Artificial_Intelligence_Open_WebUI_reverse_proxy_labels",
     "Artificial_Intelligence_SearXNG_reverse_proxy_labels",
@@ -308,6 +309,7 @@ FEATURES_MANDATORY = {
     "Artificial_Intelligence_Open_WebUI_secret_key": "selftest-secret",
     "Artificial_Intelligence_Open_WebUI_virtual_key": "sk-selftest-open-webui",
     "Artificial_Intelligence_Open_WebUI_PostgreSQL_password": "selftest-password",
+    "Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password": "selftest-superuser-password",
     "Artificial_Intelligence_SearXNG_secret_key": "selftest-searxng-secret",
 }
 FEATURES_ENABLED = {
@@ -394,6 +396,7 @@ FREE_FORM_WITH_A_DEFAULT = (
     CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE,
     "Artificial_Intelligence_Claude_code_workspace_directory",
     CLAUDE_CODE_GITHUB_TOKEN_VARIABLE,
+    "Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser",
     "Artificial_Intelligence_Open_WebUI_PostgreSQL_user",
     "Artificial_Intelligence_Open_WebUI_PostgreSQL_database",
     "Artificial_Intelligence_Open_WebUI_embedding_model",
@@ -955,8 +958,64 @@ def check_features_off(document, state, names, failures):
     leaked += [variable for variable in mapping(mapping(services, "librechat"), "environment") if "SEARXNG" in variable]
     for variable in leaked:
         failures.append(f"[{state}] {variable} is in an environment although the service it is for is switched off")
-    if "labels" in mapping(services, "postgres"):
-        failures.append(f"[{state}] 'postgres' carries labels, which only Open WebUI's database creation reads")
+
+
+# The labels the procedures of docs/OPERATIONS.md find Open WebUI's running PostgreSQL container by, to import or move
+# its database: a container's name differs between Compose and Swarm, a label of this file's own does not.
+POSTGRES_LABELS = ("artificial_intelligence.stack", "artificial_intelligence.service")
+
+
+def check_postgres_labels(document, state, stack_name, failures):
+    """Hold Open WebUI's PostgreSQL, where it is rendered, to carrying as container labels the stack and service names
+    the documented procedures look it up by."""
+    services = mapping(document, "services")
+    if OPEN_WEBUI_POSTGRES_SERVICE not in services:
+        return
+    labels = mapping(services, OPEN_WEBUI_POSTGRES_SERVICE).get("labels")
+    expected = {POSTGRES_LABELS[0]: stack_name, POSTGRES_LABELS[1]: OPEN_WEBUI_POSTGRES_SERVICE}
+    if not isinstance(labels, dict) or any(labels.get(name) != value for name, value in expected.items()):
+        failures.append(f"[{state}] {OPEN_WEBUI_POSTGRES_SERVICE!r} does not carry the container labels {expected!r}: "
+                        "the procedures that import or move Open WebUI's database would not find it")
+
+
+# The images whose service is a database: what it holds lives in its own volume, and the application it serves is the
+# only one that may reach it. Matched on the last part of the image's repository, before any tag.
+DATABASE_IMAGES = {"postgres", "mongo", "redis", "valkey", "qdrant", "mariadb", "mysql"}
+
+
+def database_clients(document):
+    """{database service: {the other services that call it}} of a rendered document: a service calls a database when
+    it lists it under "depends_on" or names it as the host of an address in its environment."""
+    services = mapping(document, "services")
+    databases = [name for name, block in services.items()
+                 if isinstance(block, dict)
+                 and str(block.get("image", "")).split("@")[0].rsplit("/", 1)[-1].split(":")[0] in DATABASE_IMAGES]
+    clients = {name: set() for name in databases}
+    for name, block in services.items():
+        if not isinstance(block, dict):
+            continue
+        environment = block.get("environment") or {}
+        values = [str(value) for value in (environment.values() if isinstance(environment, dict) else environment)]
+        for database in databases:
+            if database == name:
+                continue
+            host = re.compile(rf"(?://|@){re.escape(database)}(?::|/|$)")
+            if database in (block.get("depends_on") or []) or any(host.search(value) for value in values):
+                clients[database].add(name)
+    return clients
+
+
+def check_one_database_per_application(document, state, failures):
+    """Hold every database service to serving one application at most.
+
+    A database server shared between two applications ties them together: the major it is pinned to, its upgrades,
+    its failures, its memory and its backups are then theirs to share, and one of them cannot be restored without
+    the other. Each application gets its own server, its own volume and its own network.
+    """
+    for database, clients in sorted(database_clients(document).items()):
+        if len(clients) > 1:
+            failures.append(f"[{state}] database service {database!r} serves {sorted(clients)}: one database server "
+                            "per application, each with its own volume and network")
 
 
 def check_librechat_off(on, off, state, names, failures):
@@ -2666,7 +2725,8 @@ def _features_document(**changes):
     """Open WebUI, SearXNG, Valkey and Docling as the template renders them on, beside LibreChat and the services Open
     WebUI calls, every service on the networks it should be on."""
     document = {"services": {
-        "open_webui": {"networks": ["internal", "Web_search", "Document_extraction", "DMZ"]},
+        "open_webui": {"networks": ["internal", "Open_WebUI_PostgreSQL", "Web_search", "Document_extraction", "DMZ"]},
+        "open_webui_postgres": {"networks": ["Open_WebUI_PostgreSQL"]},
         "searxng": {"networks": ["Web_search", "SearXNG_Valkey"]},
         "searxng_valkey": {"networks": ["SearXNG_Valkey"]},
         "docling": {"networks": ["Document_extraction"]},
@@ -2684,14 +2744,16 @@ _EXPECTED_MEMBERS = {
     "Web_search": {"searxng", "open_webui", "librechat"},
     "SearXNG_Valkey": {"searxng", "searxng_valkey"},
     "Document_extraction": {"docling", "open_webui"},
+    "Open_WebUI_PostgreSQL": {"open_webui", "open_webui_postgres"},
     "DMZ": {"open_webui"},
 }
-_KEPT_OFF = {"internal": {"searxng", "searxng_valkey", "docling"}}
+_KEPT_OFF = {"internal": {"searxng", "searxng_valkey", "docling", "open_webui_postgres"}}
 # (what it is, the document, a fragment every run must report -- None when it must pass)
 NETWORK_MEMBER_CASES = [
     ("every service on its networks and no other", _features_document(), None),
     ("a client of SearXNG on the network of its Valkey",
-     _features_document(open_webui=["internal", "Web_search", "Document_extraction", "DMZ", "SearXNG_Valkey"]),
+     _features_document(open_webui=["internal", "Open_WebUI_PostgreSQL", "Web_search", "Document_extraction", "DMZ",
+                                     "SearXNG_Valkey"]),
      "network 'SearXNG_Valkey' carries ['open_webui', 'searxng', 'searxng_valkey'], expected exactly"),
     ("SearXNG on the internal network", _features_document(searxng=["Web_search", "SearXNG_Valkey", "internal"]),
      "service 'searxng' joins 'internal'"),
@@ -2700,19 +2762,79 @@ NETWORK_MEMBER_CASES = [
     ("SearXNG published although it was given no name",
      _features_document(searxng=["Web_search", "SearXNG_Valkey", "DMZ"]),
      "network 'DMZ' carries ['open_webui', 'searxng'], expected exactly ['open_webui']"),
+    ("Open WebUI's PostgreSQL on the internal network too",
+     _features_document(open_webui_postgres=["Open_WebUI_PostgreSQL", "internal"]),
+     "service 'open_webui_postgres' joins 'internal'"),
 ]
-_PAIRS = (("open_webui", "litellm"), ("open_webui", "docling"), ("librechat", "searxng"), ("searxng", "searxng_valkey"))
+_PAIRS = (("open_webui", "litellm"), ("open_webui", "open_webui_postgres"), ("open_webui", "docling"),
+          ("librechat", "searxng"), ("searxng", "searxng_valkey"))
 REACH_CASES = [
     ("each client shares a network with what it calls", _features_document(), None),
     ("LibreChat left off the network of web search", _features_document(librechat=["internal"]),
      "'librechat' calls 'searxng' by its name, and they share no network"),
     ("Valkey on a network of its own", _features_document(searxng_valkey=["Elsewhere"]),
      "'searxng' calls 'searxng_valkey' by its name"),
+    ("Open WebUI left off the network of its PostgreSQL",
+     _features_document(open_webui=["internal", "Web_search", "Document_extraction", "DMZ"]),
+     "'open_webui' calls 'open_webui_postgres' by its name, and they share no network"),
     ("a service the render does not have", {"services": {"open_webui": {"networks": ["internal"]}}},
      "and the render has not both of them"),
 ]
-_FEATURE_NAMES = {"Web_search", "SearXNG_Valkey", "Document_extraction", "SearXNG_settings", "SearXNG_limiter",
-                  "Open_WebUI_data", "SearXNG_cache"}
+_FEATURE_NAMES = {"Web_search", "SearXNG_Valkey", "Document_extraction", "Open_WebUI_PostgreSQL", "SearXNG_settings",
+                  "SearXNG_limiter", "Open_WebUI_data", "Open_WebUI_PostgreSQL_data", "SearXNG_cache"}
+# (name, document, expected substring or None), judged against the stack name "Stack".
+POSTGRES_LABELS_CASES = [
+    ("both labels", {"services": {"open_webui_postgres": {"labels": {
+        "artificial_intelligence.stack": "Stack", "artificial_intelligence.service": "open_webui_postgres"}}}}, None),
+    ("Open WebUI off, so no PostgreSQL of its own to label", {"services": {"postgres": {}}}, None),
+    ("no labels", {"services": {"open_webui_postgres": {}}}, "'open_webui_postgres' does not carry the container labels"),
+    ("labels under deploy, on the service and not its containers",
+     {"services": {"open_webui_postgres": {"deploy": {"labels": {
+         "artificial_intelligence.stack": "Stack", "artificial_intelligence.service": "open_webui_postgres"}}}}},
+     "'open_webui_postgres' does not carry the container labels"),
+    ("another stack's name", {"services": {"open_webui_postgres": {"labels": {
+        "artificial_intelligence.stack": "Other", "artificial_intelligence.service": "open_webui_postgres"}}}},
+     "'open_webui_postgres' does not carry the container labels"),
+    ("LiteLLM's service name", {"services": {"open_webui_postgres": {"labels": {
+        "artificial_intelligence.stack": "Stack", "artificial_intelligence.service": "postgres"}}}},
+     "'open_webui_postgres' does not carry the container labels"),
+    ("labels as a list, which docker reads but this check does not",
+     {"services": {"open_webui_postgres": {"labels": [
+         "artificial_intelligence.stack=Stack", "artificial_intelligence.service=open_webui_postgres"]}}},
+     "'open_webui_postgres' does not carry the container labels"),
+]
+# (name, document, expected substring or None)
+ONE_DATABASE_CASES = [
+    ("each database serving its own application",
+     {"services": {"postgres": {"image": "postgres:18"}, "litellm": {"depends_on": ["postgres"]},
+                   "open_webui_postgres": {"image": "postgres:18"},
+                   "open_webui": {"depends_on": ["open_webui_postgres", "litellm"],
+                                  "environment": {"DATABASE_URL": "postgresql://u:p@open_webui_postgres:5432/d"}},
+                   "claude_code": {"depends_on": ["litellm"]}}}, None),
+    ("one application calling its database both ways",
+     {"services": {"mongo": {"image": "mongo:9"},
+                   "librechat": {"depends_on": ["mongo"], "environment": ["MONGO_URI=mongodb://mongo:27017/x"]}}}, None),
+    ("a PostgreSQL two applications depend on",
+     {"services": {"postgres": {"image": "postgres:18"}, "litellm": {"depends_on": ["postgres"]},
+                   "open_webui": {"depends_on": ["postgres"]}}},
+     "database service 'postgres' serves ['litellm', 'open_webui']"),
+    ("a second application that only names it in its address",
+     {"services": {"postgres": {"image": "docker.io/library/postgres:18"}, "litellm": {"depends_on": ["postgres"]},
+                   "open_webui": {"environment": {"DATABASE_URL": "postgresql://u:p@postgres:5432/open_webui"}}}},
+     "database service 'postgres' serves ['litellm', 'open_webui']"),
+    ("a Valkey two applications reach",
+     {"services": {"cache": {"image": "valkey/valkey"}, "searxng": {"environment": {"URL": "valkey://cache:6379/0"}},
+                   "librechat": {"environment": {"REDIS_URI": "redis://cache:6379"}}}},
+     "database service 'cache' serves ['librechat', 'searxng']"),
+    ("a name that only ends like the database's",
+     {"services": {"postgres": {"image": "postgres:18"}, "litellm": {"depends_on": ["postgres"]},
+                   "open_webui": {"environment": {"DATABASE_URL": "postgresql://u:p@open_webui_postgres:5432/d"}}}},
+     None),
+    ("a service that is no database, called by two", {"services": {"litellm": {"image": "ghcr.io/berriai/litellm"},
+                                                                    "a": {"depends_on": ["litellm"]},
+                                                                    "b": {"depends_on": ["litellm"]}}}, None),
+]
+
 FEATURES_OFF_CASES = [
     ("nothing of theirs", {"services": {"postgres": {"environment": {"POSTGRES_DB": "litellm"}}, "librechat": {}},
                            "networks": {"internal": None}, "volumes": {"PostgreSQL_data": None}}, None),
@@ -2724,7 +2846,6 @@ FEATURES_OFF_CASES = [
      {"services": {"postgres": {"environment": {"POSTGRES_OPEN_WEBUI_DB": "x"}}}}, "POSTGRES_OPEN_WEBUI_DB is in an environment"),
     ("SearXNG's address left in LibreChat",
      {"services": {"librechat": {"environment": {"SEARXNG_INSTANCE_URL": "x"}}}}, "SEARXNG_INSTANCE_URL is in an environment"),
-    ("labels left on PostgreSQL", {"services": {"postgres": {"labels": {"a": "b"}}}}, "'postgres' carries labels"),
 ]
 
 _LIBRECHAT_ON = {
@@ -6420,6 +6541,16 @@ def selftest():
         check_features_off(document, "selftest", _FEATURE_NAMES, failures)
         problems.extend(_verdict(name, failures, expected))
 
+    for name, document, expected in POSTGRES_LABELS_CASES:
+        failures = []
+        check_postgres_labels(document, "selftest", "Stack", failures)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, document, expected in ONE_DATABASE_CASES:
+        failures = []
+        check_one_database_per_application(document, "selftest", failures)
+        problems.extend(_verdict(name, failures, expected))
+
     for name, on, off, expected in LIBRECHAT_OFF_CASES:
         failures = []
         check_librechat_off(on, off, "selftest", _LIBRECHAT_NAMES, failures)
@@ -6569,7 +6700,7 @@ def selftest():
         f"case(s), {len(LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES)} LibreChat gateway key models default "
         f"case(s), {len(OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES)} Open WebUI gateway key models default "
         f"case(s), {len(NETWORK_MEMBER_CASES)} network member case(s), {len(REACH_CASES)} reachability case(s), "
-        f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(LIBRECHAT_OFF_CASES)} LibreChat switched-off case(s), "
+        f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(POSTGRES_LABELS_CASES)} PostgreSQL label case(s), {len(ONE_DATABASE_CASES)} one database per application case(s), {len(LIBRECHAT_OFF_CASES)} LibreChat switched-off case(s), "
         f"{len(FOLDER_SYNC_CASES)} folder sync case(s), "
         f"{len(OPEN_WEBUI_ENVIRONMENT_CASES)} Open WebUI environment "
         f"case(s), {len(LIBRECHAT_SPEECH_CASES)} LibreChat speech case(s), "
@@ -6652,6 +6783,8 @@ def main():
             failures.append(f"[{state}] the rendered file is not valid YAML: {error}")
             continue
         check_conventions(documents[state], state, failures)
+        check_postgres_labels(documents[state], state, context["Artificial_Intelligence_Docker_stack_name"], failures)
+        check_one_database_per_application(documents[state], state, failures)
 
     if FEATURES_STATE in documents and "mounted configuration checksums set" in documents:
         check_mounted_configs(documents[FEATURES_STATE], documents["mounted configuration checksums set"], failures)
@@ -6666,6 +6799,7 @@ def main():
     web_search = defaults["Artificial_Intelligence_web_search_Docker_network_name"]
     valkey_network = defaults["Artificial_Intelligence_SearXNG_Valkey_Docker_network_name"]
     extraction = defaults["Artificial_Intelligence_document_extraction_Docker_network_name"]
+    open_webui_database = defaults["Artificial_Intelligence_Open_WebUI_PostgreSQL_Docker_network_name"]
     for state, with_options, wired, librechat, beside in (
         (FEATURES_STATE, True, True, True, False), (FEATURES_HOST_PORTS_STATE, True, True, True, True),
         (FEATURES_MANDATORY_STATE, False, True, True, False), (FEATURES_UNWIRED_STATE, False, False, True, False),
@@ -6679,15 +6813,17 @@ def main():
                 web_search: {SEARXNG_SERVICE, OPEN_WEBUI_SERVICE} | ({"librechat"} if librechat else set()),
                 valkey_network: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE},
                 extraction: {DOCLING_SERVICE, OPEN_WEBUI_SERVICE},
+                open_webui_database: {OPEN_WEBUI_POSTGRES_SERVICE, OPEN_WEBUI_SERVICE},
                 **({published: {OPEN_WEBUI_SERVICE, SEARXNG_SERVICE}} if with_options else {}),
             },
-            {internal: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE, DOCLING_SERVICE}},
+            {internal: {SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE, DOCLING_SERVICE, OPEN_WEBUI_POSTGRES_SERVICE}},
             failures,
         )
         check_open_webui_publication(documents[state], state, published if with_options else None, failures, beside)
         check_searxng_publication(documents[state], state, with_options and beside, failures)
         check_reaches(documents[state], state, (
-            (OPEN_WEBUI_SERVICE, "litellm"), (OPEN_WEBUI_SERVICE, "postgres"), (OPEN_WEBUI_SERVICE, "qdrant"),
+            (OPEN_WEBUI_SERVICE, "litellm"), (OPEN_WEBUI_SERVICE, OPEN_WEBUI_POSTGRES_SERVICE),
+            (OPEN_WEBUI_SERVICE, "qdrant"),
             (OPEN_WEBUI_SERVICE, DOCLING_SERVICE), (OPEN_WEBUI_SERVICE, SEARXNG_SERVICE),
             (SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE), *((("librechat", SEARXNG_SERVICE),) if librechat else ()),
         ), failures)
@@ -6702,9 +6838,10 @@ def main():
         if origins != expected:
             failures.append(f"[{FEATURES_HOST_PORTS_STATE}] {OPEN_WEBUI_SERVICE!r} answers a browser from {origins!r}, "
                             f"expected {expected!r}: its websocket refuses a page opened on any other origin")
-    feature_names = {web_search, valkey_network, extraction, "SearXNG_settings", "SearXNG_limiter",
+    feature_names = {web_search, valkey_network, extraction, open_webui_database, "SearXNG_settings", "SearXNG_limiter",
                      defaults["Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name"],
                      defaults["Artificial_Intelligence_Open_WebUI_data_Docker_volume_name"],
+                     defaults["Artificial_Intelligence_Open_WebUI_PostgreSQL_data_Docker_volume_name"],
                      defaults["Artificial_Intelligence_SearXNG_cache_Docker_volume_name"]}
     for state in ("published network unset", "published network set", CLAUDE_CODE_STATE, LIBRECHAT_OFF_STATE):
         if state in documents:

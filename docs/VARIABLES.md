@@ -214,20 +214,25 @@ Et celles d'Open WebUI, de SearXNG et de Docling -- **éteints par défaut** tou
 [« Open WebUI »](OPEN_WEBUI.md#ce-que-le-rôle-déploie) ; éteints, le fichier rendu est celui que le stack avait sans eux :
 
 <details>
-<summary><strong>Open WebUI</strong> : 13 variables</summary>
+<summary><strong>Open WebUI</strong> : 18 variables</summary>
 
 | Variable | Défaut | Description |
 |---|---|---|
-| `Artificial_Intelligence_Open_WebUI_enabled` | `false` | Déploie Open WebUI, crée son rôle et sa base dans PostgreSQL et enregistre sa clé dans LiteLLM. Un booléen. |
+| `Artificial_Intelligence_Open_WebUI_enabled` | `false` | Déploie Open WebUI et son propre PostgreSQL, et enregistre sa clé dans LiteLLM. Un booléen. |
 | `Artificial_Intelligence_Open_WebUI_secret_key` | aucun | **Obligatoire si activé, généré s'il n'est pas donné.** `WEBUI_SECRET_KEY`, qui signe les sessions : la changer déconnecte tous les comptes. |
 | `Artificial_Intelligence_Open_WebUI_virtual_key` | aucun | **Obligatoire si activé, générée si elle n'est pas donnée** (`sk-` suivi de lettres et de chiffres). La **valeur** de la clé virtuelle d'Open WebUI, que le rôle enregistre lui-même dans LiteLLM sous l'alias `<hôte> - Open WebUI` (voir `Artificial_Intelligence_LiteLLM_key_alias_host`). Commence par `sk-`, au moins 16 caractères, aucun `;` (Open WebUI coupe ses clés sur ce caractère), ni la clé maîtresse ni celle de l'agent. |
-| `Artificial_Intelligence_Open_WebUI_PostgreSQL_password` | aucun | **Obligatoire si activé, généré s'il n'est pas donné.** Le mot de passe de son rôle PostgreSQL, différent de ceux du superutilisateur et de LiteLLM. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_password` | aucun | **Obligatoire si activé, généré s'il n'est pas donné.** Le mot de passe de son rôle PostgreSQL, différent de celui du superutilisateur de son PostgreSQL. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password` | aucun | **Obligatoire si activé, généré s'il n'est pas donné.** Celui du superutilisateur de son PostgreSQL, qui ne sert qu'à un humain par `docker exec … psql`. |
 | `Artificial_Intelligence_Open_WebUI_FQDN` | `false` | **Facultatif.** Le nom que le proxy inverse de l'appelant sert en HTTPS, sur lequel Open WebUI bâtit ses liens et n'accepte que lui comme origine. `false` : Open WebUI prend l'adresse sur laquelle on l'ouvre. |
 | `Artificial_Intelligence_Open_WebUI_port_to_expose` | `3000` | Le port de l'hôte où Open WebUI est publié quand l'appelant ne donne **pas** de réseau publié, comme LibreChat : le cas du quickstart. Avec un réseau publié, son proxy inverse le joint par ce réseau, et ce port n'est publié que si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande. |
 | `Artificial_Intelligence_Open_WebUI_additional_origins` | `[]` | **Facultatif.** Les origines, écrites `schéma://hôte:port`, d'où Open WebUI accepte aussi un navigateur, en plus du nom ci-dessus : l'adresse de son port de l'hôte, quand l'appelant en publie un à côté du proxy inverse. Une fois un nom donné, sa connexion temps réel refuse toute autre origine, et une page ouverte ailleurs ne peut pas discuter. Lu seulement avec un nom. |
 | `Artificial_Intelligence_Open_WebUI_reverse_proxy_labels` | `{}` | Les étiquettes du proxy inverse, un dictionnaire nom → valeur, écrites sur les conteneurs et sur le service Swarm. Vide, aucune. |
-| `Artificial_Intelligence_Open_WebUI_PostgreSQL_user` · `Artificial_Intelligence_Open_WebUI_PostgreSQL_database` | `open_webui` · `open_webui` | Son rôle et sa base dans le PostgreSQL du stack, distincts de ceux de LiteLLM et du superutilisateur ; le nom de la base est tenu aux mêmes caractères que celui de LiteLLM. Lus à la **création** seulement. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser` | `postgres` | Le superutilisateur de son PostgreSQL, qui crée son rôle à l'initialisation. Doit différer de ce rôle. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_user` · `Artificial_Intelligence_Open_WebUI_PostgreSQL_database` | `open_webui` · `open_webui` | Son rôle et sa base dans son propre PostgreSQL ; le nom de la base est tenu aux mêmes caractères que celui de LiteLLM. Lus, comme les deux mots de passe, à l'**initialisation** du volume seulement. |
 | `Artificial_Intelligence_Open_WebUI_data_Docker_volume_name` | `Open_WebUI_data` | Le volume nommé de `/app/backend/data`, où sont les fichiers envoyés. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_data_Docker_volume_name` | `Open_WebUI_PostgreSQL_data` | Le volume de son PostgreSQL, monté sur `/var/lib/postgresql`. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_Docker_network_name` | `Open_WebUI_PostgreSQL` | Le réseau d'Open WebUI et de son PostgreSQL, et de rien d'autre. |
+| `Artificial_Intelligence_Open_WebUI_PostgreSQL_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`1g`) limite son PostgreSQL à cette taille. |
 | `Artificial_Intelligence_Open_WebUI_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`2g`) limite le service à cette taille. |
 | `Artificial_Intelligence_Open_WebUI_gateway_key_models` | `[LLM, Auto-Pro, Auto-Flash, Auto-Flash-Lite, Auto-Code, Auto-Paid]` | Ce que sa clé peut appeler pour une conversation : la liste d'un compte LibreChat, pour les mêmes raisons. Les modèles qu'Open WebUI appelle par son nom pour ses documents, ses enregistrements et ses images, et les routeurs de ses images, de leur retouche et de sa voix avec le groupe de leurs membres (`Images`, `Image-Edit`, `TTS`), s'y ajoutent quoi qu'elle dise : chacun avec le réglage qui le demande. Le rôle remet la clé à cette liste à chaque passage ; `check_compose_template.py` tient le défaut aux groupes et aux routeurs du template. |
 | `Artificial_Intelligence_Open_WebUI_embedding_model` | `gemini-embedding-2` | L'entrée d'embedding de ses documents, appelée par son nom : la mieux notée au MTEB multilingue des entrées `Private-Data` dont le quota gratuit encaisse une ingestion. Gratuite, en `Private-Data` ; le rôle exige la clé Gemini tant que c'est le défaut. En changer impose de réindexer chaque document, et n'atteint une instance déjà démarrée qu'une fois la ligne `rag.embedding_model` de sa table `config` supprimée (voir la note ci-dessous). |
@@ -322,7 +327,7 @@ Un secret du stack que l'appelant ne donne pas est généré, une fois, par `ans
 | `..._LibreChat_voice_key` | `sk-` et 40 caractères, **LibreChat activé seulement** : LiteLLM refuse une clé virtuelle qui ne commence pas ainsi |
 | `..._Claude_code_virtual_key` | `sk-` et 40 caractères, **agent activé seulement** : LiteLLM refuse une clé virtuelle qui ne commence pas ainsi |
 | `..._Open_WebUI_virtual_key` | `sk-` et 40 caractères, **Open WebUI activé seulement**, pour la même raison |
-| `..._Open_WebUI_secret_key` · `..._Open_WebUI_PostgreSQL_password` | 64 et 32 caractères, **Open WebUI activé seulement** |
+| `..._Open_WebUI_secret_key` · `..._Open_WebUI_PostgreSQL_password` · `..._Open_WebUI_PostgreSQL_superuser_password` | 64, 32 et 32 caractères, **Open WebUI activé seulement** |
 | `..._Open_WebUI_private_data_virtual_key` | `sk-` et 40 caractères, **seconde connexion d'Open WebUI activée seulement** ; le fichier garde les 40 caractères, sans le `sk-` |
 | `..._SearXNG_secret_key` | 64 caractères, **SearXNG activé seulement** |
 

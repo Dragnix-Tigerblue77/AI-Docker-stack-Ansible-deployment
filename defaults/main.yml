@@ -784,15 +784,17 @@ Artificial_Intelligence_LibreChat_API_URL: "http://localhost:{{ Artificial_Intel
 # docs/OPEN_WEBUI.md lists the keys each variable sets.
 Artificial_Intelligence_Open_WebUI_enabled: false
 
-# Needed while it is enabled, and without a default, all three: a default secret is a published one. One the caller
+# Needed while it is enabled, and without a default, all four: a default secret is a published one. One the caller
 # does not give is generated once and kept with the stack's other generated secrets (see "vars/main.yml").
 # "secret_key" signs its sessions ("WEBUI_SECRET_KEY"): changing it signs every account out. "virtual_key" is the
 # VALUE of its gateway key, which the role registers in LiteLLM itself, as it does the Claude Code agent's: it
 # starts with "sk-", holds at least 16 characters and no ";" (Open WebUI splits its keys on that character), and
-# differs from the master key and from the agent's. "PostgreSQL_password" is its database role's.
+# differs from the master key and from the agent's. "PostgreSQL_password" is its database role's, and
+# "PostgreSQL_superuser_password" its PostgreSQL server's superuser's, which must differ from it, as LiteLLM's do.
 # Artificial_Intelligence_Open_WebUI_secret_key:
 # Artificial_Intelligence_Open_WebUI_virtual_key:
 # Artificial_Intelligence_Open_WebUI_PostgreSQL_password:
+# Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password:
 
 # OPTIONAL: the name the caller's reverse proxy serves it on, over HTTPS, which Open WebUI builds its links on and
 # answers a browser from. "false" leaves both to Open WebUI, which takes the address it is opened on.
@@ -814,11 +816,23 @@ Artificial_Intelligence_Open_WebUI_additional_origins: []
 # and on its Swarm service. Empty by default, which writes none: a reverse proxy configured elsewhere needs none.
 Artificial_Intelligence_Open_WebUI_reverse_proxy_labels: {}
 
-# Its role and database in the stack's PostgreSQL: LOGIN and owner of that database, nothing else, as LiteLLM's.
-# The database name is held to the same characters as LiteLLM's, since it is written into a connection string.
-# Read when the role or the database is CREATED only: renaming one afterwards leaves the old one in place.
+# Its PostgreSQL is a server of its own, "open_webui_postgres", never LiteLLM's: two applications on one server share
+# its major, its upgrades, its restores and its failures. On it, its role and database: LOGIN and owner of that
+# database, nothing else, as LiteLLM's on its server. The database name is held to the same characters as LiteLLM's,
+# since it is written into a connection string. The superuser is the role the image bootstraps, which nothing
+# connects as, and must differ from Open WebUI's role. All three, and both passwords, are read at the volume's FIRST
+# initialisation only: changing one afterwards is an "ALTER ROLE" or a rename by hand, at "docker exec ... psql".
 Artificial_Intelligence_Open_WebUI_PostgreSQL_user: "open_webui"
 Artificial_Intelligence_Open_WebUI_PostgreSQL_database: "open_webui"
+Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser: "postgres"
+
+# The volume its PostgreSQL's store lives in, written without the stack's prefix as every volume of this file is,
+# and the network Open WebUI shares with that server and with nothing else.
+Artificial_Intelligence_Open_WebUI_PostgreSQL_data_Docker_volume_name: "Open_WebUI_PostgreSQL_data"
+Artificial_Intelligence_Open_WebUI_PostgreSQL_Docker_network_name: "Open_WebUI_PostgreSQL"
+
+# Unlimited by default (for example "1g").
+Artificial_Intelligence_Open_WebUI_PostgreSQL_memory_limit: false
 
 # Its data directory, "/app/backend/data": the uploaded files, under the path its database records for each.
 Artificial_Intelligence_Open_WebUI_data_Docker_volume_name: "Open_WebUI_data"

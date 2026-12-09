@@ -854,6 +854,16 @@ def canned_opener(answers, calls):
 
     def opener(url, headers, limit=None, data=None):
         calls.append((url, dict(headers)))
+        if url in drift.PROVIDER_ROUTES.values():
+            # An endpoint of a provider, asked with no key: a case serves its status in "answers" ("routes", by address), and
+            # the others get one that says nothing of it, so that the models of its kind stay where they were.
+            answers.setdefault("route_requests", []).append((url, dict(headers), data))
+            status = answers.get("routes", {}).get(url, 503)
+            if isinstance(status, Exception):
+                raise status
+            if status == 200:
+                return b"{}"
+            raise http_error(status)
         if data is not None:
             # A probe: the model it asks about is in its body, and a probe nobody wrote is a call too far.
             answers.setdefault("probe_requests", []).append((url, dict(headers), data))
@@ -6400,6 +6410,16 @@ router_settings:
     judged("a thumbs down writes that it is not that record, so that it is not put up again",
            None if [item["entry"] for item in down["doubtful"]] == ["aa-twin", "aa-twin"] and {"entry": "aa-near", "key": "not_slug", "match": "nearmodel", "value": "nearmodel",
                                                "note": "👎 de tigerblue77 le 2026-11-30"} in down["certain"] else "%r" % down)
+    judged("a candidate a reaction decided keeps the shape of a doubtful one, so that its comment stays until main has the decision",
+           None if up["decided"] == down["decided"] == [dict(item, name="nearmodel") for item in aa_plan["doubtful"] if item["entry"] == "aa-near"]
+           and aa_plan["decided"] == [] else "%r / %r" % (up["decided"], down["decided"]))
+    read_state = {"status": "read"}
+    sources = {"epoch": dict(read_state, eci=[{"model": "x"}]), "arena": read_state, "speech": {"status": "no key"}, "rankings": read_state}
+    judged("a comment is deleted only on a run that read every source of a match, a missing key being a setting and not a failure",
+           None if drift.relink_sources_read(sources)
+           and not drift.relink_sources_read(dict(sources, arena={"status": "error"}))
+           and not drift.relink_sources_read(dict(sources, epoch=dict(read_state, eci=[])))
+           and not drift.relink_sources_read(dict(sources, rankings=None)) else "wrong reading of the sources")
     rejected_contracts = {"models": dict(aa_contracts["models"], **{"aa-near": dict(row(dated), not_slug_nearmodel="nearmodel")})}
     judged("a candidate a person said is not that model is not put up again",
            None if not any(item["entry"] == "aa-near" for item in relink_plan(aa_template, rejected_contracts, {"entries": {}}, None, None, None,
@@ -9635,7 +9655,7 @@ COVERAGE_BLOCK = """\
 
   - model_name: cent-one
     litellm_params:
-      model: openai/hy9-flash:free
+      model: openai/hy9-flash
       api_base: "https://api.cent-ai.dev/v1"
       litellm_credential_name: "cent-ai"
 
@@ -9672,7 +9692,7 @@ def coverage_answers(**changes):
                                                 requesty_model("vendor/req-other-paid", (1e-06, 2e-06))]},
         "zai": {"object": "list", "data": [{"id": "glm-9-flash", "object": "model", "owned_by": "z-ai"},
                                            {"id": "glm-9-set"}]},
-        "centai": {"object": "list", "data": [{"id": "hy9-flash:free"}, {"id": "hy9-set"}]},
+        "centai": {"object": "list", "data": [{"id": "hy9-flash"}, {"id": "hy9-set"}]},
         "vercel": {"object": "list", "data": [vercel_model("vendor/vc-one"),
                                               vercel_model("vendor/vc-free-listed", price="0", free=False),
                                               vercel_model("vendor/vc-painter", "image", free=False)]},
@@ -9785,7 +9805,7 @@ def run_coverage_cases():
                                                                        requesty_model("vendor/req-paid", (1, 1))]},
              "openai/vendor/req-one"),
             ("zai", "glm-9-flash", {"object": "list", "data": [{"id": "glm-9-set"}]}, "zai/glm-9-flash"),
-            ("centai", "hy9-flash:free", {"object": "list", "data": [{"id": "hy9-set"}]}, "openai/hy9-flash:free"),
+            ("centai", "hy9-flash", {"object": "list", "data": [{"id": "hy9-set"}]}, "openai/hy9-flash"),
             ("vercel", "vendor/vc-one", {"object": "list", "data": [vercel_model("vendor/vc-painter", "image", free=False)]},
              "vercel_ai_gateway/vendor/vc-one")):
         incomplete = name in drift.INCOMPLETE_CATALOGUES
@@ -9934,7 +9954,7 @@ def run_coverage_cases():
     answers["ovhcloud"]["data"] += [{"id": "Ovh-New.2", "pricing": {"prompt": "0", "completion": "0"}}]
     answers["nvidia"]["data"] += [{"id": "vendor/nv-new.1"}]
     answers["zai"]["data"] += [{"id": "glm-9-new"}]
-    answers["centai"]["data"] += [{"id": "hy9-new:free"}]
+    answers["centai"]["data"] += [{"id": "hy9-new"}]
     result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
     part = proposals["to_verify"]
     judged("new models of OVHcloud, NVIDIA, Z AI and Cent AI are proposed to verify only, each modelled on its provider's "
@@ -9942,7 +9962,7 @@ def run_coverage_cases():
            "reads back",
            first_wrong(
                (proposals["ready"]["items"] == [], "one was ready"),
-               (sorted(item["id"] for item in part["items"]) == ["Ovh-New.2", "glm-9-new", "hy9-new:free", "vendor/nv-new.1"],
+               (sorted(item["id"] for item in part["items"]) == ["Ovh-New.2", "glm-9-new", "hy9-new", "vendor/nv-new.1"],
                 "items %r" % part["items"]),
                ('  - model_name: ovh-new-2-ovh\n    model_info:\n      access_groups: ["LLM", "Private-Data"]\n    litellm_params:\n'
                 '      model: openai/Ovh-New.2\n      max_retries: 0\n      api_base: "http://ovhcloud_relay:8080/v1"\n'
@@ -9953,7 +9973,7 @@ def run_coverage_cases():
                 '      model: nvidia_nim/vendor/nv-new.1\n      max_retries: 0\n      allowed_openai_params: ["max_retries"]\n      litellm_credential_name: "nvidia-nim"\n' in part["text"],
                 "the NVIDIA entry"),
                ('      model: zai/glm-9-new\n      max_retries: 0\n      allowed_openai_params: ["max_retries"]\n      litellm_credential_name: "zai"\n' in part["text"], "the Z AI entry"),
-               ('      model: openai/hy9-new:free\n      max_retries: 0\n      api_base: "https://api.cent-ai.dev/v1"\n'
+               ('      model: openai/hy9-new\n      max_retries: 0\n      api_base: "https://api.cent-ai.dev/v1"\n'
                 '      litellm_credential_name: "cent-ai"\n' in part["text"], "the Cent AI entry"),
                ("  - model_name: hy9-new-cent-ai\n" in part["text"], "the Cent AI name"),
                (addition_problem(COVERAGE_TEMPLATE, part["text"], part["items"]) is None, "it does not read back"),
@@ -11027,7 +11047,8 @@ def run_sheet_rewrite_cases():
                first_wrong((status == 0, "the status is %r" % status),
                            (files() == ["sheets.json", "sheets_body.md", "sheets_commit.txt", "sheets_template.j2"],
                             "files %r" % files()),
-                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0, "links": 0, "decisions": []},
+                           (data == {"date": data["date"], "complete": True, "changes": 5, "left": 0, "links": 0, "decisions": [],
+                                     "relinked": False},
                             "sheets.json %r" % data),
                            (Path(folder, "sheets_template.j2").read_text(encoding="utf-8") == expected, "the file differs"),
                            (Path(config).read_text(encoding="utf-8") == SHEET_TEMPLATE, "the file read was changed")))
@@ -11925,6 +11946,148 @@ def run_paid_provider_cases():
     return failures
 
 
+def run_provider_route_cases():
+    """A kind of model LiteLLM sends through its generic OpenAI client, where its dispatch says neither yes nor no: the run asks
+    the provider's endpoint with no key, writes the new models of that kind commented out as uncallable when the endpoint is
+    absent, leaves them where they were when it answers or cannot be read, and says the day it answers. Also the kind LiteLLM's
+    table answers for typed extraction, an entry written uncallable that never shows a route, and the models an entry routes
+    coming before those written commented out under the cap."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    speech_url = drift.PROVIDER_ROUTES[("speech", "vercel")]
+    hearing_url = drift.PROVIDER_ROUTES[("transcription", "vercel")]
+    lookup = drift.LiteLLMLookup({("speech", "vercel_ai_gateway"): "unknown", ("transcription", "vercel_ai_gateway"): "unknown",
+                                  ("extraction", "vercel_ai_gateway"): "unsupported", ("rerank", "vercel_ai_gateway"): "unsupported",
+                                  ("image", "openai"): "supported"}, "9.9.9")
+    one = ("vendor/vc-one", True, "chat")
+
+    def run(fresh, routes=None, text=COVERAGE_TEMPLATE):
+        """One online run on "text" with the new Vercel models "fresh" ([(id, kind)]) free, the endpoints answering "routes"
+        ({address: status}), and the proposals built with the stand-in lookup."""
+        calls = []
+        listed = {"object": "list", "data": coverage_answers()["vercel"]["data"] + [
+            vercel_model(identifier, "language" if kind == "chat" else kind) for identifier, kind in fresh]}
+        answers = coverage_answers(vercel=listed, vercel_page=vercel_page([one] + [(identifier, True, kind) for identifier, kind in fresh]),
+                                   routes=routes or {})
+        result = run_online(text, COVERAGE_KEYS, canned_opener(answers, calls), "2026-01-01")
+        result["litellm_routes"] = {"version": "9.9.9", "error": None}
+        proposals = drift.propose_additions(text, result, lookup=lookup)
+        new = {finding["id"]: finding for report in result["providers"] if report["name"] == "vercel"
+               for finding in report["findings"] if finding["kind"] == "new"}
+        return result, proposals, new, answers, render_summary(result, "selftest", link=None)
+
+    audio = [("vendor/vc-say-9", "speech"), ("vendor/vc-hear-9", "transcription")]
+    result, proposals, new, answers, summary = run(audio, {speech_url: 404, hearing_url: 404})
+    items = {item["id"]: item for item in proposals["ready"]["items"]}
+    text = proposals["ready"].get("text") or ""
+    asked = answers.get("route_requests", [])
+    judged("an endpoint of the provider that answers 404 where LiteLLM sends a kind writes its new models commented out as "
+           "uncallable, with the host, the path and the day, and they leave the report",
+           first_wrong((sorted(url for url, _, _ in asked) == sorted([speech_url, hearing_url]), "asked %r" % asked),
+                       (all("Authorization" not in headers and data == b"{}" for _, headers, data in asked),
+                        "a key or a body was sent: %r" % asked),
+                       (items.get("vendor/vc-say-9", {}).get("uncallable")
+                        == "ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-01-01)",
+                        "item %r" % items.get("vendor/vc-say-9")),
+                       (items.get("vendor/vc-hear-9", {}).get("uncallable", "").startswith(
+                           "ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions"), "item %r" % items.get("vendor/vc-hear-9")),
+                       (all(new[each].get("set_aside") and new[each].get("proposed") == "ready" and not new[each].get("unproposed")
+                            for each in ("vendor/vc-say-9", "vendor/vc-hear-9")), "findings %r" % new),
+                       ("  # Not routed to: proposed by the drift run on 2026-01-01, LiteLLM cannot call it: ai-gateway.vercel.sh answers "
+                        "404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-01-01)." in text.split("\n"), "the comment"),
+                       ("  #     mode: audio_speech" in text and "  #     model: vercel_ai_gateway/vendor/vc-say-9" in text,
+                        "the entry is not written commented out in its mode"),
+                       (drift.UNCALLABLE_NOTE.fullmatch("  # Not routed to: proposed by the drift run on 2026-01-01, LiteLLM cannot call it: "
+                                                        "%s." % items.get("vendor/vc-say-9", {}).get("uncallable", "")),
+                        "the comment is not one the run re-reads"),
+                       ("**absente**" in summary and speech_url in summary, "the report does not say it")))
+
+    for purpose, status, state in (("answers 400, showing an endpoint there", 400, "elle répond"),
+                                   ("refuses for want of a key, which says nothing of the path", 401, "non lue"),
+                                   ("fails", 503, "non lue")):
+        result, proposals, new, answers, summary = run(audio, {speech_url: status, hearing_url: status})
+        judged("an endpoint that %s leaves the new models of its kind where they were, and the report says so" % purpose,
+               first_wrong((not any(item.get("uncallable") for item in proposals["ready"]["items"]), "written as uncallable"),
+                           (all(new[each].get("unproposed") and not new[each].get("set_aside") for each in ("vendor/vc-say-9", "vendor/vc-hear-9")),
+                            "findings %r" % new),
+                           (state in summary, "the report: %s" % "\n".join(line for line in summary.split("\n") if "Route" in line))))
+
+    result, proposals, new, answers, summary = run([("vendor/vc-chat-9", "chat")], {speech_url: 404, hearing_url: 404})
+    judged("no endpoint is asked when the run has no new model of its kind and the file no entry written for want of it",
+           first_wrong((answers.get("route_requests", []) == [], "asked %r" % answers.get("route_requests")),
+                       ("Route `POST" not in summary, "the report names a route")))
+
+    # An entry written as uncallable for want of the endpoint: the endpoint is asked again with no new model, and the day it
+    # answers the report says the entry is to be read again.
+    written, problem = drift.build_additions(COVERAGE_TEMPLATE, "2025-12-31", "ready", [
+        {"provider": "vercel", "id": "vendor/vc-said-8", "name": "vc-said-8-vercel", "usage": "speech",
+         "uncallable": "ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2025-12-31)"}])
+    result, proposals, new, answers, summary = run([], {speech_url: 400}, text=written or COVERAGE_TEMPLATE)
+    route_lines = [line for line in summary.split("\n") if line.startswith("Route ")]
+    judged("an endpoint entries were written uncallable for is asked at every run, and the day it answers the report says they "
+           "are to be read again, and no entry is re-activated by itself",
+           first_wrong((problem is None, "the template does not build: %s" % problem),
+                       ([url for url, _, _ in answers.get("route_requests", [])] == [speech_url], "asked %r" % answers.get("route_requests")),
+                       (len(route_lines) == 1 and "elle répond" in route_lines[0] and "à relire" in route_lines[0], "report %r" % route_lines),
+                       (not proposals["ready"]["items"], "items %r" % proposals["ready"]["items"])))
+    result, proposals, new, answers, summary = run([("vendor/vc-say-10", "speech")], {speech_url: 404}, text=written or COVERAGE_TEMPLATE)
+    judged("an entry written uncallable shows no route: the next new model of its kind is written uncallable as well",
+           first_wrong((not drift.route_known(addition_entries((written or "").split("\n")), "vercel", "speech"), "it shows a route"),
+                       ({item["id"]: item for item in proposals["ready"]["items"]}.get("vendor/vc-say-10", {}).get("uncallable", "")
+                        .startswith("ai-gateway.vercel.sh answers 404"), "items %r" % proposals["ready"]["items"]),
+                       (drift.addition_anchor(addition_entries((written or "").split("\n")), "vercel", "speech")["name"] == "vc-one",
+                        "an uncallable entry is the anchor")))
+
+    # The same for a kind LiteLLM's dispatch refuses: an entry an earlier run wrote for it does not make the next one routable.
+    reranker, problem = drift.build_additions(COVERAGE_TEMPLATE, "2025-12-31", "ready", [
+        {"provider": "vercel", "id": "cohere/rank-8", "name": "rank-8-vercel", "usage": "rerank",
+         "uncallable": "litellm.rerank refuses the vercel_ai_gateway prefix (read 2025-12-31)"}])
+    result, proposals, new, answers, summary = run([("voyage/rank-9", "reranking")], text=reranker or COVERAGE_TEMPLATE)
+    judged("a reranker that follows one written uncallable is written uncallable too, not refused a slot of its router",
+           first_wrong((problem is None, "the template does not build: %s" % problem),
+                       ({item["id"]: item for item in proposals["ready"]["items"]}.get("voyage/rank-9", {}).get("uncallable")
+                        == "litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-01-01)",
+                        "finding %r" % new.get("voyage/rank-9"))))
+
+    # Typed extraction: LiteLLM's table answers for it, as it does for decisions.
+    result, proposals, new, answers, summary = run([("vendor/vc-extract-9", "extraction")])
+    judged("a new extraction model of a provider LiteLLM has no extraction configuration for is written uncallable",
+           first_wrong((drift.LITELLM_DISPATCH.get("extraction") == "litellm.extraction", "extraction has no lookup"),
+                       ({item["id"]: item for item in proposals["ready"]["items"]}.get("vendor/vc-extract-9", {}).get("uncallable")
+                        == "litellm.extraction refuses the vercel_ai_gateway prefix (read 2026-01-01)",
+                        "finding %r" % new.get("vendor/vc-extract-9")),
+                       ("  #     mode: extraction" in (proposals["ready"].get("text") or ""), "not written in its mode")))
+
+    # Under the cap, a model an entry routes comes before one written commented out, whatever order the catalogue gives.
+    saved = drift.PROPOSAL_LIMIT
+    drift.PROPOSAL_LIMIT = 1
+    try:
+        result, proposals, new, answers, summary = run([("vendor/vc-a-say-9", "speech"), ("vendor/vc-z-pic-9", "image")],
+                                                       {speech_url: 404})
+    finally:
+        drift.PROPOSAL_LIMIT = saved
+    order = [finding["id"] for report in result["providers"] if report["name"] == "vercel" for finding in report["findings"]
+             if finding["kind"] == "new"]
+    judged("under the cap, the model an entry routes is proposed and the one written commented out waits a run",
+           first_wrong((order.index("vendor/vc-a-say-9") < order.index("vendor/vc-z-pic-9"),
+                        "the case no longer puts the uncallable model first: %r" % order),
+                       ([item["id"] for item in proposals["ready"]["items"]] == ["vendor/vc-z-pic-9"],
+                        "items %r" % proposals["ready"]["items"]),
+                       ("au-delà" in (new["vendor/vc-a-say-9"].get("unproposed") or ""), "finding %r" % new["vendor/vc-a-say-9"])))
+    return failures
+
+
 def run_litellm_route_cases():
     """The route of a NEW model that is not a chat one, settled by what LiteLLM's own dispatch says of its kind under its
     provider's prefix: a handler of its own makes it ready, a refusal sets it aside with the function and the version
@@ -12112,6 +12275,7 @@ def run_litellm_route_cases():
     # whatever is not exactly what the probe writes is refused whole.
     answers = {"rerank cohere": "supported", "rerank openrouter": "unsupported", "image openrouter": "supported",
                "speech groq": "unknown", "decision openrouter": "supported", "decision groq": "unsupported",
+               "extraction cloudflare": "supported", "extraction groq": "unsupported",
                "realtime gemini": "supported", "realtime openai": "supported", "realtime groq": "unsupported"}
     good_said = {"version": "9.9.9", "canaries": True, "answers": answers}
     good = json.dumps(good_said)
@@ -12160,6 +12324,9 @@ def run_litellm_route_cases():
             ("the second canary says the wrong thing", with_(answers=dict(answers, **{"rerank openrouter": "supported"})), "cas témoins"),
             ("a decision canary is missing", without("decision openrouter"), "cas témoins"),
             ("the decision canary of a provider with no route is missing", without("decision groq"), "cas témoins"),
+            ("an extraction canary is missing", without("extraction cloudflare"), "cas témoins"),
+            ("the extraction canary of a provider with no route says supported",
+             with_(answers=dict(answers, **{"extraction groq": "supported"})), "cas témoins"),
             ("a realtime canary is missing", without("realtime gemini"), "cas témoins"),
             ("a realtime canary of an explicit branch is missing", without("realtime openai"), "cas témoins"),
             ("the realtime canary of a provider with no route is missing", without("realtime groq"), "cas témoins"),
@@ -12508,6 +12675,49 @@ def run_ovhcloud_page_cases():
     return failures
 
 
+def run_cent_ai_event_cases():
+    """Cent AI's model of the day: its catalogue lists it under the drawn model's id with ":free" appended, which
+    changes every day, so the run reads it as no model at all; and the commented-out entry of the real template is what
+    every new model of Cent AI is modelled on, and recorded as paid from."""
+    failures = 0
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    read = drift.read_centai([{"object": "list", "data": [{"id": "hy9-flash"}, {"id": "hy9-flash:free"},
+                                                          {"id": "cent-painter-image"}]}])
+    judged("Cent AI's list is read whole but for the model of the day",
+           first_wrong((read["members"] == {"hy9-flash", "cent-painter-image"}, "members %r" % sorted(read["members"])),
+                       ("hy9-flash:free" not in read["usages"], "usages %r" % read["usages"])))
+
+    answers = coverage_answers()
+    answers["centai"]["data"] += [{"id": "hy9-new"}, {"id": "hy9-event:free"}]
+    result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
+    found = [finding["id"] for report in result["providers"] if report["name"] == "centai"
+             for finding in report["findings"]]
+    judged("the model of the day is neither found nor proposed, and a model of Cent AI's catalogue still is",
+           first_wrong((found == ["hy9-new"], "found %r" % found),
+                       (not any(item["id"].endswith(":free") for kind in ("ready", "to_verify")
+                                for item in proposals[kind]["items"]), "the model of the day was proposed")))
+
+    lines = CONFIG.read_text(encoding="utf-8").split("\n")
+    anchor = drift.addition_anchor(drift.addition_entries(lines), "centai")
+    row = drift.free_api_tier_table()["CENT_AI_API_KEY"]
+    judged("the template holds a commented-out entry of Cent AI, from which its new models are recorded as paid",
+           first_wrong((anchor is not None and anchor["commented"], "anchor %r" % anchor),
+                       (anchor is None or drift.paid_reason("centai", anchor) == "%s (%s)" % (row[1], row[2]),
+                        "its new models would not be recorded as paid")))
+    return failures
+
+
 def run_nvidia_route_cases():
     """What NVIDIA's list says of a model's routes: a model that lists them and not the chat one is of the usage they say,
     never a chat model proposed for a chat cascade, and one that lists none, or the chat one among them, is what its id
@@ -12732,6 +12942,7 @@ GROUPS_OF_THE_PARTS = (
         run_comment_only_block_cases,
         run_free_page_cases,
         run_litellm_route_cases,
+        run_provider_route_cases,
         run_ovhcloud_page_cases,
     ),
     (
@@ -12754,6 +12965,7 @@ GROUPS_OF_THE_PARTS = (
         run_anthropic_cases,
         run_specialised_usage_cases,
         run_nvidia_route_cases,
+        run_cent_ai_event_cases,
     ),
     (
         run_head_cases,
