@@ -655,6 +655,15 @@ model_list:
       model: gemini/gemini-4-live-translate
       litellm_credential_name: "gemini"
 
+  # Proposed by the drift run on 2026-12-10: its free tier on Gemini is not verified yet.
+  - model_name: gemini-transcribe-live-1
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-transcribe-live-1
+      litellm_credential_name: "gemini"
+
   # An embedding model, added 2026-11-22, in no cascade and behind no alias, reached by its own name
   # alone: the vectors of two models are not comparable, so a fallback or an alias that followed the
   # keys given would silently change the vector space of a collection that is already filled.
@@ -799,6 +808,15 @@ model_list:
     model_info:
       mode: audio_transcription
       access_groups: ["STT", "Private-Data"]
+
+  # Proposed by the drift run on 2026-12-10: its free tier on Gemini is not verified yet.
+  - model_name: gemini-transcribe-1
+    model_info:
+      mode: audio_transcription
+      access_groups: ["STT", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-transcribe-1
+      litellm_credential_name: "gemini"
 
 {% endif %}
   # ============================================================================
@@ -10074,6 +10092,7 @@ router_settings:
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-5-transcribe
+        - gemini-transcribe-1
 {% endif %}
 {% endfilter %}
 {% endif %}
