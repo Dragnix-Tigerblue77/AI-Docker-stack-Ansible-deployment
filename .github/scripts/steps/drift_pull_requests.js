@@ -14,6 +14,7 @@ const {
   orderFixed, orderTables, routingOrderProblem,
   LINK_NAME, LINK_KEY, LINK_NOT, LINK_SLUG, LINK_LEVEL, linkSource, LINK_ROW, LINK_NO_RECORD, LINK_TOOLS,
   LINK_SPEECH, LINK_LINKABLE, linksProblem,
+  HISTORY_DAY, historyCanonical, historyDays, historyProblem,
 } = require('./drift_guards.js');
 const fs = require('fs');
 const { owner, repo } = context.repo;
@@ -21,6 +22,7 @@ const baseBranch = 'main';
 const template = 'templates/LiteLLM_config.yaml.j2';
 const catalog = 'docs/CATALOG.md';
 const scores = 'docs/catalog_scores.json';
+const history = 'docs/catalog_history.json';
 // The three files that name entries besides the template: the deletions take the lines of the entries they
 // delete out of them (the companion guard below), and the additions write rows into the first and, for a
 // window no catalogue states or a model called by name, into the check that holds the template to it.
@@ -29,6 +31,8 @@ const contracts = '.github/LiteLLM_router_contracts.yaml';
 const composeCheck = '.github/scripts/check_compose_template.py';
 // The catalogue and the figures file are text, a few hundred lines each; a file past this is not that.
 const CATALOG_MAX_BYTES = 1000000;
+// The history keeps a point for every day a measure changed, for up to ten years: a few megabytes at most.
+const HISTORY_MAX_BYTES = 16000000;
 const workflows = process.env.WORKFLOW_FILES.split(/\s+/).filter(Boolean);
 const bot = { name: 'github-actions[bot]', email: '41898282+github-actions[bot]@users.noreply.github.com' };
 const status = process.env.DRIFT_STATUS;
@@ -111,6 +115,27 @@ const scoresProblem = (text) => {
     return 'it is not JSON';
   }
   return null;
+};
+
+// The history the other job wrote beside a catalogue, when it wrote one: it is written only when a measure of the catalogue
+// changed. Pushed when it is a history of a size a history has that keeps every day of main's but the newest, which the
+// gate asks too ("historyProblem"); the check that runs on the pull request holds the newest point to the sources. It is
+// read raw, since a file past a megabyte comes with no content otherwise, and it is missing from main only until the
+// first one is merged.
+const handedHistory = async (path, baseRef) => {
+  if (!fs.existsSync(path)) return { files: [] };
+  const text = fs.readFileSync(path, 'utf8');
+  if (!text) return { problem: 'it is empty' };
+  if (Buffer.byteLength(text, 'utf8') > HISTORY_MAX_BYTES) return { problem: `it is longer than ${HISTORY_MAX_BYTES} bytes` };
+  let baseText = null;
+  try {
+    ({ data: baseText } = await github.rest.repos.getContent({ owner, repo, path: history, ref: baseRef, mediaType: { format: 'raw' } }));
+  } catch (error) {
+    if (error.status !== 404) throw error;
+  }
+  const days = historyDays(text, 'handed');
+  const flaw = typeof days === 'string' ? days : baseText === null ? null : historyProblem(baseText, text, new Date());
+  return flaw ? { problem: flaw } : { files: [[history, text]] };
 };
 
 // BEGIN additions builder
@@ -967,6 +992,11 @@ const removals = async () => {
     core.setFailed(`The figures file the other job handed over is refused, and nothing is pushed: ${scoresFlaw}.`);
     return;
   }
+  const historyHanded = await handedHistory(process.env.HISTORY_FILE, base);
+  if (historyHanded.problem) {
+    core.setFailed(`The history the other job handed over is refused, and nothing is pushed: ${historyHanded.problem}.`);
+    return;
+  }
 
   // The lines of the entries deleted, which the other job took out of the three files that name entries
   // besides the template: pushed only when they are the files on that commit with those taken out and
@@ -997,7 +1027,7 @@ const removals = async () => {
     companionFiles.push([path, handedText]);
   }
 
-  await publish(branch, head, [[template, content], [catalog, catalogText], [scores, scoresText], ...companionFiles], message,
+  await publish(branch, head, [[template, content], [catalog, catalogText], [scores, scoresText], ...historyHanded.files, ...companionFiles], message,
     { title, body, existing, draft: false });
 };
 
@@ -1151,6 +1181,11 @@ const additions = async (kind) => {
     core.setFailed(`The figures file handed over for ${spec.branch} is refused, and nothing is pushed: ${scoresFlaw}.`);
     return;
   }
+  const historyHanded = await handedHistory(`${folder}/${kind}_history.json`, base);
+  if (historyHanded.problem) {
+    core.setFailed(`The history handed over for ${spec.branch} is refused, and nothing is pushed: ${historyHanded.problem}.`);
+    return;
+  }
   // The rules write the order of the cascades and the rows that follow it ("generate_cascade_order.py"), and the job
   // that built the template wrote them beside it, the catalogue being generated from that order: pushed only when
   // each is the file built here with nothing moved but the order (see "orderProblem" above).
@@ -1180,7 +1215,7 @@ const additions = async (kind) => {
   const content = kept !== null && onlyDaysDiffer(kept, { text: orderedText, notes: built.notes }) ? kept : orderedText;
 
   const pr = await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
-    [routingDocument, orderedRouting], [composeCheck, companions.compose]], message, {
+    ...historyHanded.files, [routingDocument, orderedRouting], [composeCheck, companions.compose]], message, {
     title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
   });
   // One comment per model of the pull request to verify, which a person reacts to.
@@ -1408,10 +1443,15 @@ const sheetCorrections = async () => {
     core.setFailed(`The figures file handed over for ${sheetBranch} is refused, and nothing is pushed: ${sheetScoresFlaw}.`);
     return;
   }
+  const sheetHistory = await handedHistory(`${folder}/sheets_history.json`, base);
+  if (sheetHistory.problem) {
+    core.setFailed(`The history handed over for ${sheetBranch} is refused, and nothing is pushed: ${sheetHistory.problem}.`);
+    return;
+  }
   // The rules' order, written beside the template by the job that made it, is pushed in its place when it is that
   // template with nothing moved but the order of the cascades (see "orderProblem" above), and the routing
   // document with it when it is the one on main with nothing moved but its rows.
-  const pushed = [[template, content], [catalog, sheetCatalog], [scores, sheetScores]];
+  const pushed = [[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files];
   // The links the relinking found go into the router contracts, which the job that made them handed over whole: pushed
   // only when it is main's file with nothing but links written in (see "linksProblem" above).
   if (sheetContracts !== null) {

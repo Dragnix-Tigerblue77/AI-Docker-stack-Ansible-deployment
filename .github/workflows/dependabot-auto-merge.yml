@@ -58,19 +58,23 @@ name: Dependabot auto-merge
 #     App is configured), and carries one commit, which the Actions bot is the author of in both
 #     cases: the pull request's author widens with the App, the commit's does not. An App only the
 #     repository's administrator can install is what opens it, and nobody else can name it here;
-#   * it changes the model list's template, and beside it, in no other way, the two files generated in
+#   * it changes the model list's template, and beside it, in no other way, the files generated in
 #     the same run (and, for the deletions alone, the three files named below that lose the lines of the
 #     entries deleted, and for the additions alone the two files that gain the rows of the entries added):
-#     the catalogue of what the gateway serves and the figures file that catalogue shows
+#     the catalogue of what the gateway serves, the figures file that catalogue shows
 #     (the Artificial Analysis and Epoch AI figures of each entry, which the drift workflow reads online
-#     and the CI cannot). What is allowed of the template is the one thing each kind adds, below. The two
+#     and the CI cannot) and, when a measure of the catalogue changed, the history its charts read. What is
+#     allowed of the template is the one thing each kind adds, below. The
 #     generated files are not held to lines: each is let through for its identity, which must be a file
 #     that exists and is modified, not added, removed or renamed, with at least one changed line and at
 #     most DRIFT_GENERATED_MAX_CHANGES, whatever lines it gains or loses, and the template must be there
 #     with them, never they alone. What they say is proved by the check every pull request runs, which
 #     the last bullet below requires green: it refuses a figures file that is not numbers, within
-#     bounds, for entries of the template, and a catalogue that is not what the template, the contracts
-#     and those figures produce. This is what the gate opens, and it is said here so that nobody reads
+#     bounds, for entries of the template, a catalogue that is not what the template, the contracts, those
+#     figures and the history produce, and a history whose newest point is not what they measure. The days
+#     before that point no source can tell again, so the gate reads the history whole on main and on the head
+#     ("historyProblem"): every one of them stays as it is, and the head rewrites the newest point or adds one
+#     day after it, no later than tomorrow. This is what the gate opens, and it is said here so that nobody reads
 #     it as less: a compromised job that reads the two sites could publish wrong figures, in the
 #     figures file and the catalogue, in a pull request that merges unseen. The order of the cascades is
 #     computed from them, so they can reorder the members of a cascade, heads included, never add,
@@ -310,6 +314,7 @@ jobs:
           DRIFT_FILE: templates/LiteLLM_config.yaml.j2
           DRIFT_CATALOG_FILE: docs/CATALOG.md
           DRIFT_SCORES_FILE: docs/catalog_scores.json
+          DRIFT_HISTORY_FILE: docs/catalog_history.json
           DRIFT_GENERATED_MAX_CHANGES: '4000'
           # Two of the three files a deletion takes the lines of the entries it deletes out of, and nothing else; the third
           # is the compose check below.

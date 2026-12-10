@@ -319,6 +319,27 @@ CATALOG = "docs/CATALOG.md"
 SCORES_LINES = ["{", ' "artificial_analysis_read": "2026-11-17",', ' "epoch_read": "2026-11-17",', ' "entries": {',
                 '  "m1": {', '   "aa_index": 10.5', "  },", '  "m2": {', '   "aa_index": 20.5', "  }", " }", "}", ""]
 SCORES = "docs/catalog_scores.json"
+# The history of the catalogue in miniature: two days of measures, the newest last. The drift run rewrites the newest
+# point, or keeps it and adds the day it runs; the gate holds every day before the newest.
+HISTORY = "docs/catalog_history.json"
+HISTORY_DAYS = {"2026-11-27": {"models": 9, "cascades": {"Auto-Pro": {"members": 4, "best": 40.5}}},
+                "2026-11-28": {"models": 8, "cascades": {"Auto-Pro": {"members": 3, "best": 40.5}}}}
+
+
+def history_text(days):
+    """A history written the one way the generator writes it."""
+    return json.dumps({"days": days}, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def history_days(*changes, base=None):
+    """HISTORY_DAYS (or "base") with each (day, point) of "changes" written in, a point of None taking the day out."""
+    days = json.loads(json.dumps(HISTORY_DAYS if base is None else base))
+    for day, point in changes:
+        if point is None:
+            days.pop(day, None)
+        else:
+            days[day] = point
+    return days
 
 
 def patch_between(old, new):
@@ -1233,6 +1254,79 @@ def scenarios():
             removals(patch, files=[lost, figures, with_template], env={"DRIFT_GENERATED_MAX_CHANGES": text}),
             failed=True, needle="must be a positive whole number")
 
+    # --- the history beside the deletions ------------------------------------------------------------
+    # The run hands the history over only when a measure changed, so it may be missing; when it is there, the gate reads it
+    # whole at the merge base and the head, and lets through only the point of the day: the newest rewritten, or one day
+    # added after it.
+    def with_history(scenario, head, base_days=None, text=None, parsed=False, **changes):
+        """The scenario with the history going from "base_days" (HISTORY_DAYS) to "head" listed beside its files, and read
+        whole: as text, or as the objects a JSON file can come parsed into."""
+        base_days = HISTORY_DAYS if base_days is None else base_days
+        old_text, new_text = history_text(base_days), text if text is not None else history_text(head)
+        scenario["files"] = [file_between(HISTORY, old_text.split("\n"), new_text.split("\n"), **changes)] + scenario["files"]
+        texts = scenario.get("texts") or {}
+        by_path = texts["byPath"] if "byPath" in texts else {DRIFT_FILE: texts}
+        by_path[HISTORY] = ({"base": {"days": base_days}, "head": {"days": head}} if parsed
+                            else {"base": old_text, "head": new_text})
+        scenario["texts"] = {"byPath": by_path}
+        return scenario
+
+    def deletion_with_history(head, **changes):
+        return with_history(removals(patch, files=[lost, figures, with_template]), head, **changes)
+
+    rewritten_newest = history_days(("2026-11-28", {"models": 7, "cascades": {"Auto-Pro": {"members": 2, "best": 40.5}}}))
+    one_more = history_days(("2026-11-29", {"models": 7, "cascades": {"Auto-Pro": {"members": 2, "best": 40.5}}}))
+    flaw = "otherwise than by writing the point of the day"
+    add("history: the newest point rewritten beside the deletion", "merged", deletion_with_history(rewritten_newest))
+    add("history: a day added after the newest beside the deletion", "merged", deletion_with_history(one_more))
+    add("history: a day added, the history read as the objects a JSON file can come parsed into", "merged",
+        deletion_with_history(one_more, parsed=True))
+    add("history: a day added, opened by the App", "merged", with_history(by_app(files=[lost, figures, with_template]), one_more))
+    add("history: beside the template alone", "merged", with_history(removals(patch), one_more))
+    add("history: a day before the newest changed", "not merged",
+        deletion_with_history(history_days(("2026-11-27", {"models": 10}))), needle="before the newest, is changed or gone")
+    add("history: a day before the newest changed in a value its point is written with", "not merged",
+        deletion_with_history(history_days(("2026-11-27", {"models": 9, "cascades": {"Auto-Pro": {"members": 4, "best": 41}}}))),
+        needle="before the newest, is changed or gone")
+    add("history: a day before the newest taken out", "not merged",
+        deletion_with_history(history_days(("2026-11-27", None))), needle="before the newest, is changed or gone")
+    add("history: the newest point taken out", "not merged",
+        deletion_with_history(history_days(("2026-11-28", None))), needle="is gone")
+    add("history: the newest point replaced by a later day", "not merged",
+        deletion_with_history(history_days(("2026-11-28", None), ("2026-11-29", {"models": 7}))), needle="is gone")
+    add("history: two days added", "not merged",
+        deletion_with_history(history_days(("2026-11-29", {"models": 7}), ("2026-11-30", {"models": 7}))),
+        needle="where a run adds one")
+    add("history: a day added before the newest", "not merged",
+        deletion_with_history(history_days(("2026-11-20", {"models": 7}))), needle="is not after the newest")
+    add("history: a day added and the newest rewritten", "not merged",
+        deletion_with_history(history_days(("2026-11-28", {"models": 1}), ("2026-11-29", {"models": 7}))),
+        needle="also changes the point")
+    add("history: a day added far ahead of the day the gate runs", "not merged",
+        deletion_with_history(history_days(("2999-01-01", {"models": 7}))), needle="is after")
+    add("history: a file that is not JSON", "not merged",
+        deletion_with_history(one_more, text="{days: nothing}\n"), needle="is not JSON")
+    add("history: a list of days", "not merged",
+        deletion_with_history(one_more, text=json.dumps({"days": [one_more]})), needle='is not a mapping of one key, "days"')
+    add("history: a key beside the days", "not merged",
+        deletion_with_history(one_more, text=json.dumps({"days": one_more, "note": "x"})), needle='is not a mapping of one key, "days"')
+    add("history: a key that is not a day", "not merged",
+        deletion_with_history(history_days(("tomorrow", {"models": 7}))), needle="a key that is not a day")
+    add("history: no day left", "not merged", deletion_with_history({}), needle="holds no day")
+    add("history: a base that is not a history", "not merged",
+        deletion_with_history(one_more, base_days={"2026-11-28": {"models": 8}, "later": {}}), needle="the base history holds")
+    for status in ("added", "removed", "renamed"):
+        add("history: the file is %s" % status, "not merged", deletion_with_history(one_more, status=status), needle=rewrites)
+    add("history: the file is a mode change, no line of it changed", "not merged",
+        deletion_with_history(one_more, additions=0, deletions=0, changes=0, patch=None), needle=rewrites)
+    add("history: the file changes more lines than the cap", "not merged",
+        deletion_with_history(one_more, changes=5000), needle=rewrites)
+    doubled = deletion_with_history(one_more)
+    doubled["files"] = [doubled["files"][0]] + doubled["files"]
+    add("history: two entries for the file", "not merged", doubled, needle=rewrites)
+    add("history: alone, with no template", "not merged",
+        with_history(removals(patch, files=[]), one_more), needle=needle)
+
     # --- the deletions that take the lines of the entries they delete out of the three files that name them -----
     # The routing document keeps a row for an entry in the table of each router it is a member of, and in other tables;
     # the router contracts a mapping of it under "models:" or "speech:", an item of it in the lists of "routers:" and
@@ -1697,6 +1791,15 @@ def scenarios():
     add("sheets, generated: a sheet line outside a model_info beside them", "not merged",
         with_generated(sheets(sheet_base, changed("      max_input_tokens: 5", "      max_input_tokens: 6")), lost, figures),
         needle="is not in a model_info")
+    add("sheets, history: the newest point rewritten beside the sheet values", "merged",
+        with_history(with_generated(sheets(sheet_base, one_value), lost, figures), rewritten_newest))
+    add("sheets, history: a day added beside the sheet values", "merged",
+        with_history(with_generated(sheets(sheet_base, one_value), lost, figures), one_more))
+    add("sheets, history: a day before the newest changed beside the sheet values", "not merged",
+        with_history(with_generated(sheets(sheet_base, one_value), lost, figures), history_days(("2026-11-27", {"models": 10}))),
+        needle="before the newest, is changed or gone")
+    add("sheets, history: the file is added", "not merged",
+        with_history(with_generated(sheets(sheet_base, one_value), lost, figures), one_more, status="added"), needle=rewrites)
     add("sheets, generated: the three, and a check red", "not merged",
         with_generated(sheets(sheet_base, one_value, checks=checks_of(contexts(), failing="yamllint")), lost, figures),
         needle="concluded failure")
@@ -2511,6 +2614,11 @@ def scenarios():
     add("links, sheets: links alone with no catalogue", "not merged", links_only(generated=(False, True)),
         needle="does not rewrite")
     add("links, sheets: links alone with no figures file", "not merged", links_only(generated=(True, False)), needle="does not rewrite")
+    add("links, sheets: links alone, the history beside the catalogue and the figures", "merged", with_history(links_only(), one_more))
+    add("links, sheets: links alone and the history, with no catalogue", "not merged",
+        with_history(links_only(generated=(False, True)), one_more), needle="does not rewrite")
+    add("links, sheets: links alone and a day before the newest changed", "not merged",
+        with_history(links_only(), history_days(("2026-11-27", {"models": 10}))), needle="before the newest, is changed or gone")
     add("links, sheets: links alone beside another file", "not merged",
         links_only(extra=[{"filename": "tasks/main.yml", "status": "modified", "additions": 1, "deletions": 0, "changes": 1, "patch": "@@ -1 +1,2 @@\n x\n+y"}]),
         needle="is not a rewrite of sheet values in")
@@ -2875,8 +2983,16 @@ MUTATIONS = [
         ("!(each.changes <= maxGenerated)", "each.changes > maxGenerated"),
         ("!Number.isInteger(maxGenerated) ||", ""), ("|| maxGenerated < 1", "")]),
     ("the figures file is not told from another file", [
-        ("const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE];",
-         "const generatedNames = [process.env.DRIFT_CATALOG_FILE];")]),
+        ("const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE];",
+         "const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_HISTORY_FILE];")]),
+    ("the history is not told from another file", [
+        ("const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE];",
+         "const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE];")]),
+    ("the history is not read", [("if (generated.some((each) => each.filename === historyName)) {", "if (false) {")]),
+    ("the history is read the wrong way round", [
+        ("historyProblem(await read(mergeBase, historyName), await read(headSha, historyName), new Date())",
+         "historyProblem(await read(headSha, historyName), await read(mergeBase, historyName), new Date())")]),
+    ("the history is required beside links alone", [("generatedNames[at] !== historyName && ", "")]),
     ("a renamed file passes", [("file.status !== 'modified' ||", "")]),
     ("a second commit passes", [("commits.length !== 1 ||", "")]),
     ("a person's commit passes", [("commits[0].author?.login !== 'github-actions[bot]'", "false")]),
@@ -3023,7 +3139,7 @@ MUTATIONS = [
     ("GitHub's account of the template's growth is not asked", [("if (file.additions - file.deletions !== grown ||", "if (false ||")]),
     ("the additions guard is asked of the head as written, not of the head put back in order", [
         ("additionsProblem(baseTemplate, ordered.rebuilt)", "additionsProblem(baseTemplate, headTemplate)")]),
-    ("a pull request of links alone needs not hold the two generated files", [("same.length > 1 || (linksOnly && same.length !== 1) ||", "same.length > 1 ||")]),
+    ("a pull request of links alone needs not hold the two generated files", [("same.length > 1 || (linksOnly && generatedNames[at] !== historyName && same.length !== 1) ||", "same.length > 1 ||")]),
     ("a pull request of links alone may change the template", [("if (baseTemplate !== headTemplate) {", "if (false) {")]),
     ("a pull request of links alone may hold any other file", [
         ("const linksOnly = sheets && !removals && !adds && others.length === 0 && companions.some(contractsLinked);",
@@ -3055,6 +3171,7 @@ MUTATIONS = [
     ("the cap on sheet values is raised", [], {"SHEETS_MAX_VALUES": "50"}),
     ("the catalogue is another file", [], {"DRIFT_CATALOG_FILE": "docs/elsewhere.md"}),
     ("the figures file is another file", [], {"DRIFT_SCORES_FILE": "docs/elsewhere.json"}),
+    ("the history is another file", [], {"DRIFT_HISTORY_FILE": "docs/elsewhere_history.json"}),
     ("the cap on the generated files is raised", [], {"DRIFT_GENERATED_MAX_CHANGES": "1000000"}),
     ("the heading that asks for a reading is another", [], {"REMOVALS_REVIEW_HEADING": "## Elsewhere"}),
     ("the heading that asks for a reading of the sheet corrections is another", [], {"SHEETS_REVIEW_HEADING": "## Elsewhere"}),
