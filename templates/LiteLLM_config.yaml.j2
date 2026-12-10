@@ -1564,17 +1564,6 @@ model_list:
   #     litellm_credential_name: "openrouter"
 
   # Proposed by the drift run on 2026-12-04: listed free by "openrouter.ai/api/v1/models" that day.
-  - model_name: particle-1-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 943718
-      supports_vision: true
-    litellm_params:
-      model: openrouter/particle-ai/particle-1:free
-      litellm_credential_name: "openrouter"
-
-  # Proposed by the drift run on 2026-12-04: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: flint-v1-1-free
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -2612,21 +2601,6 @@ model_list:
       supports_vision: true
     litellm_params:
       model: openai/openrouter/free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Proposed by the drift run on 2026-12-04: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
-  - model_name: particle-1-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 943718
-      supports_vision: true
-    litellm_params:
-      model: openai/particle-ai/particle-1:free
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -9521,14 +9495,14 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - ling-3-1-flash-1019-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -9615,14 +9589,14 @@ router_settings:
         - ling-3-1-flash-1019-vercel
         - muse-ember-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -9840,8 +9814,6 @@ router_settings:
         - nova-lite-vercel
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
-        - gpt-4o-mini-fast-vercel
-        - gpt-4o-mini-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -9851,6 +9823,8 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
+        - gpt-4o-mini-fast-vercel
+        - gpt-4o-mini-vercel
         - gpt-4-1-fast-vercel
         - gpt-4-1-vercel
         - gpt-4o-fast-vercel
@@ -9933,10 +9907,8 @@ router_settings:
         - gemini-3-7-flash
 {% endif %}
 {% if has.OpenRouter %}
-        - particle-1-free
         - flint-v1-1-free
 {% endif %}
-        - particle-1-kilo
         - flint-v1-1-kilo
 {% if has.AxForge %}
         - deepseek-v4-1-flash-axforge
