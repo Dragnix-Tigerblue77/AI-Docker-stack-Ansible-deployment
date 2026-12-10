@@ -1,7 +1,7 @@
 {
  "artificial_analysis_read": "2026-12-10",
  "epoch_read": "2026-12-10",
- "lmarena_read": "2026-12-09",
+ "lmarena_read": "2026-12-10",
  "artificial_analysis_speech_read": "2026-12-10",
  "floors": {
   "code": 83.1,
@@ -53,23 +53,18 @@
    "epoch_eci": 159.23
   },
   "flux-2-flex-vercel": {
-   "lmarena_rating": 1156.5,
    "aa_image_elo": 1025.0
   },
   "flux-2-klein-4b-vercel": {
-   "lmarena_rating": 1029.84,
    "aa_image_elo": 836.0
   },
   "flux-2-klein-9b-vercel": {
-   "lmarena_rating": 1070.2,
    "aa_image_elo": 930.0
   },
   "flux-2-max-vercel": {
-   "lmarena_rating": 1160.92,
    "aa_image_elo": 1019.0
   },
   "flux-2-pro-vercel": {
-   "lmarena_rating": 1152.63,
    "aa_image_elo": 1002.0
   },
   "flux-kontext-max-edit-vercel": {
@@ -77,7 +72,6 @@
    "aa_image_elo": 931.0
   },
   "flux-kontext-max-vercel": {
-   "lmarena_rating": 1074.94,
    "aa_image_elo": 928.0
   },
   "flux-kontext-pro-edit-vercel": {
@@ -85,14 +79,12 @@
    "aa_image_elo": 907.0
   },
   "flux-kontext-pro-vercel": {
-   "lmarena_rating": 1058.84,
    "aa_image_elo": 926.0
   },
   "flux-pro-1-1-ultra-vercel": {
    "aa_image_elo": 856.0
   },
   "flux-pro-1-1-vercel": {
-   "lmarena_rating": 1015.6,
    "aa_image_elo": 872.0
   },
   "gemini-2-5-flash-lite-vercel": {
@@ -348,7 +340,6 @@
    "aa_image_elo": 1075.0
   },
   "grok-imagine-image-vercel": {
-   "lmarena_rating": 1168.79,
    "aa_image_elo": 1022.0
   },
   "hy3-vercel": {
@@ -363,7 +354,8 @@
   "inkling-2-mini-nvidia": {
    "aa_index": 20.0,
    "aa_first_answer_seconds": 42.31,
-   "epoch_eci": 151.67
+   "epoch_eci": 151.67,
+   "lmarena_rating": 1343.68
   },
   "inkling-2-mini-vercel": {
    "aa_index": 20.0,
@@ -441,14 +433,12 @@
    "aa_image_elo": 1122.0
   },
   "mai-image-2-6-vercel": {
-   "lmarena_rating": 1328.73,
    "aa_image_elo": 1167.0
   },
   "mai-image-2-7-flash-vercel": {
    "aa_image_elo": 1160.0
   },
   "mai-image-2-7-vercel": {
-   "lmarena_rating": 1377.01,
    "aa_image_elo": 1206.0
   },
   "mimo-v2-6-flash-axforge": {
@@ -593,11 +583,9 @@
    "aa_image_elo": 743.0
   },
   "omniroute-aihorde-krea2-turbo-fp8": {
-   "lmarena_rating": 1114.58,
    "aa_image_elo": 1018.0
   },
   "omniroute-aihorde-z-image-turbo": {
-   "lmarena_rating": 1081.63,
    "aa_image_elo": 935.0
   },
   "omniroute-cfp-gemma-4-26b": {
@@ -694,35 +682,19 @@
    "aa_first_answer_seconds": 1.04,
    "lmarena_rating": 1417.22
   },
-  "recraft-v3-vercel": {
-   "lmarena_rating": 1021.83
-  },
-  "recraft-v4-1-flash-v2-vercel": {
-   "lmarena_rating": 1099.21
-  },
   "recraft-v4-1-flash-vercel": {
-   "lmarena_rating": 1098.47,
    "aa_image_elo": 947.0
   },
   "recraft-v4-1-utility-vercel": {
    "aa_image_elo": 1026.0
   },
-  "recraft-v4-vercel": {
-   "lmarena_rating": 1116.81
-  },
-  "seedream-4-0-vercel": {
-   "lmarena_rating": 1115.71
-  },
   "seedream-4-5-vercel": {
-   "lmarena_rating": 1147.6,
    "aa_image_elo": 1031.0
   },
   "seedream-5-0-lite-vercel": {
-   "lmarena_rating": 1142.08,
    "aa_image_elo": 1018.0
   },
   "seedream-5-0-pro-vercel": {
-   "lmarena_rating": 1246.87,
    "aa_image_elo": 1102.0
   },
   "step-3-7-flash-vercel": {

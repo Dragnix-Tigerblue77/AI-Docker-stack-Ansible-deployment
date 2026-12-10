@@ -2336,6 +2336,7 @@ models:
     eci: "Phi-4"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   inkling-2-mini-nvidia:
+    lmarena: "Inkling 2 Mini"
     eci: "Inkling 2 Mini"
     slug: "inkling-2-mini"
     level: n/a

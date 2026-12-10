@@ -518,19 +518,19 @@ Les modèles d'image que la passerelle sait appeler et qui sont gratuits, pour `
 | 11 | `omniroute-aihorde-krea2-turbo-fp8` | ![OmniRoute][badge-OmniRoute] (AI Horde) | gratuit, file d'attente anonyme, limite non lue | Elo AA 1018 |
 | 12 | `seedream-5-0-lite-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1018 |
 | 13 | `flux-2-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 1002 |
-| 14 | `recraft-v4-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo estimé 969,83 d'après le score LMArena 1116,8 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
-| 15 | `seedream-4-0-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo estimé 968,46 d'après le score LMArena 1115,7 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
-| 16 | `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo estimé 947,92 d'après le score LMArena 1099,2 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
-| 17 | `recraft-v4-1-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 947 |
-| 18 | `omniroute-aihorde-z-image-turbo` | ![OmniRoute][badge-OmniRoute] (AI Horde) | gratuit, file d'attente anonyme, limite non lue | Elo AA 935 |
-| 19 | `flux-2-klein-9b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 930 |
-| 20 | `flux-kontext-max-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 928 |
-| 21 | `flux-kontext-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 926 |
-| 22 | `flux-pro-1-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 872 |
-| 23 | `flux-pro-1-1-ultra-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 856 |
-| 24 | `recraft-v3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo estimé 852,23 d'après le score LMArena 1021,8 (LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0) |
-| 25 | `flux-2-klein-4b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 836 |
-| 26 | `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute][badge-OmniRoute] (AI Horde) | gratuit, file d'attente anonyme, limite non lue | Elo AA 743 |
+| 14 | `recraft-v4-1-flash-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 947 |
+| 15 | `omniroute-aihorde-z-image-turbo` | ![OmniRoute][badge-OmniRoute] (AI Horde) | gratuit, file d'attente anonyme, limite non lue | Elo AA 935 |
+| 16 | `flux-2-klein-9b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 930 |
+| 17 | `flux-kontext-max-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 928 |
+| 18 | `flux-kontext-pro-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 926 |
+| 19 | `flux-pro-1-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 872 |
+| 20 | `flux-pro-1-1-ultra-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 856 |
+| 21 | `flux-2-klein-4b-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | Elo AA 836 |
+| 22 | `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute][badge-OmniRoute] (AI Horde) | gratuit, file d'attente anonyme, limite non lue | Elo AA 743 |
+| 23 | `recraft-v4-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | non mesuré : en queue des gratuits |
+| 24 | `seedream-4-0-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | non mesuré : en queue des gratuits |
+| 25 | `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | non mesuré : en queue des gratuits |
+| 26 | `recraft-v3-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | non mesuré : en queue des gratuits |
 | 27 | `stable-diffusion-xl-base-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | gratuit, 2 par minute et par adresse IP | non mesuré : en queue des gratuits |
 | 28 | `recraft-v2-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | non mesuré : en queue des gratuits |
 | 29 | `recraft-v4-1-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun, 0,007 à 0,09 $ l'image | non mesuré : en queue des gratuits |
