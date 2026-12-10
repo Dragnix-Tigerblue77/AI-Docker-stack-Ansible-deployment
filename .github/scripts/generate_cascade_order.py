@@ -289,7 +289,7 @@ def fr(value):
 
 def fr_media(value):
     """A figure of the media endpoints as the document writes it: the decimals the figures file keeps, a comma. One decimal
-    would write a word error rate of 0.03 as 0,0."""
+    would write a word error rate of 2.65 % as 2,6 %."""
     return "{:g}".format(value).replace(".", ",")
 
 
@@ -769,7 +769,7 @@ def selftest_cases():
     speech_placed = copy.deepcopy(speech)
     speech_placed["placements"]["stt"] = [{"entry": "one", "rank": 1, "reason": "x", "source": "x"}]
     speech_scores = copy.deepcopy(SELFTEST_SCORES)
-    speech_scores["entries"].update({"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 0.03}})
+    speech_scores["entries"].update({"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 2.65}})
     cascade_orders(SELFTEST_TEMPLATE, speech_placed, speech_scores, speech_explained)
     speech_cells = {name: dict(generated_cells(facts)) for name, facts in speech_explained["stt"].items()}
 
@@ -787,7 +787,7 @@ def selftest_cases():
         drift.ARENA_MIN_PAIRS = saved
     return [
         ("a speech member's figure is written with the decimals it has, a placed member's included",
-         speech_cells["two"].get(WER_COLUMN) == "0,03 %" and speech_cells["one"].get(WER_COLUMN) == "5 %"),
+         speech_cells["two"].get(WER_COLUMN) == "2,65 %" and speech_cells["one"].get(WER_COLUMN) == "5 %"),
         ("a speech router is ranked on its figure, the lowest word error rate first", speech_of(
             {"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 3.0}}) == ["two", "one"]),
         ("a speech member with no figure goes after those that have one", speech_of({"two": {"aa_wer_index": 3.0}}) == ["two", "one"]

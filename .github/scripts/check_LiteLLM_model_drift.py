@@ -4595,6 +4595,10 @@ SPEECH_URLS = {"stt": "https://artificialanalysis.ai/api/v2/media/speech-to-text
 # The figure each speech kind is ranked on, the key of the answer that holds it and the key of the figures file.
 SPEECH_FIGURES = {"stt": ("aa_wer_index", "aa_wer_index"), "tts": ("elo", "aa_elo"), "image": ("elo", "aa_image_elo"),
                  "image_edit": ("elo", "aa_image_elo")}
+# What a figure of the answer is multiplied by before it is kept. Artificial Analysis gives the word error rate as a fraction
+# of the words (0.045 for 4.5 %), and the figures file keeps two decimals: a fraction so kept would read 1.73 % and 1.95 % as
+# the same 0.02, and the documents write it as a percentage.
+SPEECH_SCALES = {"stt": 100}
 # The second leaderboard of each image router, LMArena's text-to-image and image-edit ones, in the dataset of the text leaderboard.
 LMARENA_IMAGE_CONFIGS = {"image": "text_to_image", "image_edit": "image_edit"}
 LMARENA_IMAGE_KEYS = {"image": "image_models", "image_edit": "image_edit_models"}
@@ -4677,7 +4681,7 @@ def read_arena(opener, today):
 
 def read_speech_models(payload, kind):
     """{"id", "name", "value"} for each model of one page of a speech endpoint with the figure that ranks the kind, at the
-    top of the object or among its "evaluations"; a model with no such figure is left out."""
+    top of the object or among its "evaluations", a word error rate as a percentage; a model with no such figure is left out."""
     items = payload.get("data") if isinstance(payload, dict) else None
     if not isinstance(items, list):
         raise FetchError('the answer holds no "data" list')
@@ -4688,6 +4692,8 @@ def read_speech_models(payload, kind):
             continue
         evaluations = item.get("evaluations") if isinstance(item.get("evaluations"), dict) else {}
         value = figure(item.get(answer_key) if item.get(answer_key) is not None else evaluations.get(answer_key))
+        if value is not None and kind in SPEECH_SCALES:
+            value = round(value * SPEECH_SCALES[kind], 4)
         slug = item.get("slug") if isinstance(item.get("slug"), str) else ""
         if value is not None:
             models.append({"slug": slug.lower() if SAFE_ID.fullmatch(slug) else "", "name": safe_text(item["name"], 80), "value": value})

@@ -481,7 +481,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | --- | --- | --- | --- | --- |
 | `whisper-large-v3-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | — | — | tête, appelée par l'alias |
 | `whisper-large-v3-turbo-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | — | — | — |
-| `gemini-3-5-transcribe` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 0,03 % | — |
+| `gemini-3-5-transcribe` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 3 % | — |
 
 ### `Auto-TTS`
 
@@ -1432,7 +1432,7 @@ Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enreg
 - **ECI Epoch** : l'indice de capacités du modèle, plus haut est meilleur.
 - **Position de code Epoch** : la médiane, en pour cent, de la position du modèle dans les benchmarks de code où il a un score, deux au moins, où 100 est le dernier : plus petit est meilleur.
 - **Score LMArena** : la note du modèle au classement de texte de LMArena, catégorie générale, au niveau que dit son nom : plus haut est meilleur. Une préférence de votants, jamais une moyenne avec les autres sources : elle ne sert qu'à un membre que ni Artificial Analysis ni Epoch AI ne mesure, converti à l'échelle de l'indice et dit « estimé ».
-- **Taux d'erreur AA** et **Elo AA** : les chiffres des modèles de voix d'Artificial Analysis, le taux d'erreur de mots d'une transcription (plus petit est meilleur) et la note Elo d'une synthèse vocale ou d'une image (plus haut est meilleur).
+- **Taux d'erreur AA** et **Elo AA** : les chiffres des modèles de voix d'Artificial Analysis, le taux d'erreur de mots d'une transcription, en pourcentage (plus petit est meilleur), et la note Elo d'une synthèse vocale ou d'une image (plus haut est meilleur).
 
 Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data, CC BY 4.0 et LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0.
 
@@ -1454,7 +1454,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `gemma-4-26b-gemini` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,57 | — | — | — | — | — |
 | `gemini-3-8-flash-tts` | — | — | — | — | — | — | — | — | — | 1284 |
 | `gemini-3-8-flash-lite-tts` | — | — | — | — | — | — | — | — | — | 1269 |
-| `gemini-3-5-transcribe` | — | — | — | — | — | — | — | — | 0,03 | — |
+| `gemini-3-5-transcribe` | — | — | — | — | — | — | — | — | 3 | — |
 | `gpt-oss-120b-groq` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,26 | 84,27 | `gpt-oss-120b` | 1365,42 | — | — |
 | `gpt-oss-20b-groq` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 134,97 | 89,69 | `gpt-oss-20b` | 1287,57 | — | — |
 | `qwen3-8-27b-groq` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,34 | `Qwen 3.8 27B` | 152,56 | — | `Qwen3.8-27B` | 1437,71 | — | — |
