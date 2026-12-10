@@ -947,6 +947,8 @@ python3 .github/scripts/check_workflow_installs.py --selftest
 python3 .github/scripts/check_workflow_installs.py
 python3 .github/scripts/check_workflow_script_size.py --selftest
 python3 .github/scripts/check_workflow_script_size.py
+python3 .github/scripts/check_workflow_step_files.py --selftest   # needs node on the PATH
+python3 .github/scripts/check_workflow_step_files.py
 python3 .github/scripts/check_drift_publish_guard.py --selftest   # its breaks on every core; "--workers 1" one after the other
 python3 .github/scripts/check_drift_publish_guard.py
 python3 .github/scripts/check_auto_merge_gate.py --selftest   # needs node on the PATH
@@ -1123,9 +1125,13 @@ the role.
    merge a later head nobody read. A direct merge without the checking would still be refused by
    GitHub while a required check is red, but it would drop the guards on what the deletion pull
    request may change, which are this workflow's and no ruleset's. It runs on
-   `workflow_run`, from `main`'s definition, and checks nothing out, because its jobs hold a write
-   token and no job may both hold one and run code from a pull request -- a freshly bumped
-   dependency is exactly that code. The gate's merge, a push made with `GITHUB_TOKEN`, starts no
+   `workflow_run`, from `main`'s definition, and checks out nothing but the scripts of its steps,
+   from the commit that definition is read from, because its jobs hold a write token and no job may
+   both hold one and run code from a pull request -- a freshly bumped dependency is exactly that
+   code. Those scripts live in `.github/scripts/steps/` rather than in the workflow, since a
+   github-script step receives its script in one environment variable, which Linux caps at 128 KiB:
+   a job that writes checks that directory alone out, at `github.sha`, keeping no credential, and
+   `check_workflow_step_files.py` holds every such job to it. The gate's merge, a push made with `GITHUB_TOKEN`, starts no
    workflow, so its second job dispatches `ansible-ci.yml` and `gitleaks.yml` on `main` right after
    (#180): without it, that merge commit is the one head of `main` no run ever checks. Both keep a
    `workflow_dispatch:` trigger for it, and `check_required_checks.py` refuses a workflow the gate
@@ -1159,7 +1165,7 @@ the role.
    read whole at the merge base and the head and losing nothing but whole lines, nothing added, changed or moved, each
    a line of an entry the template lost: a table row that names no other entry, its whole mapping, list item or
    placement, the key of a router of `placements:` it leaves with no item, its whole declaration of
-   `LITELLM_CALLED_BY_NAME`, which the "companion guard" both workflows copy asks, a line of another entry that names it,
+   `LITELLM_CALLED_BY_NAME`, which the "companion guard" both workflows load asks, a line of another entry that names it,
    such as a placement written `after:` it, staying a person's to read; for the ready additions, `docs/ROUTING.md` and the
    compose check, which only gain lines), each of those generated ones only rewritten (modified, never added, removed or renamed, at
    least one line and at most the cap changed, whatever lines it gains or loses) and never without the
@@ -1186,8 +1192,8 @@ the role.
    lines to read: the two whole template files, on `main` and on its head, equal but for the value of at most
    ten sheet lines, each in the `model_info` of an entry, with the same key, indentation and comment
    (the patch alone shows too few lines to tell which entry a line is in). The function that asks it
-   is written twice, in the publish job and in the gate, neither being able to load a file of the
-   repository, and `check_drift_publish_guard.py` refuses two copies that differ. `check_auto_merge_gate.py`
+   is written once, in `.github/scripts/steps/drift_guards.js`, which the publish job and the gate both
+   load, and `check_drift_publish_guard.py` plays it. `check_auto_merge_gate.py`
    plays the step against made-up pull requests and breaks its script a guard at a time, so a guard
    that stops guarding fails CI instead of going unseen. The ready additions merge themselves too, and that
    is a risk taken knowingly: an addition routes traffic to one more model nobody has read. Its figures may rank

@@ -7,10 +7,10 @@
 WHY THIS CHECK EXISTS
 ---------------------
 That step decides whether the drift run starts again, which reads every provider's catalogue and
-rewrites the pull requests it opens. It is JavaScript inside a YAML string, which nothing else ever
-executes: a condition dropped in an edit would either start a run on every merge for nothing, or
-never start one, which shows only as pull requests waiting for the next day again. This check
-extracts the step's script and its environment from the workflow itself, runs it with Node over a
+rewrites the pull requests it opens. Nothing else ever executes its script: a condition dropped in an
+edit would either start a run on every merge for nothing, or never start one, which shows only as pull
+requests waiting for the next day again. This check reads the step's script from the file the step
+runs and its environment from the workflow, runs it with Node over a
 GitHub that answers what each situation says, and compares what it started with what it should have.
 
 WHAT IT RUNS
@@ -44,6 +44,9 @@ import subprocess
 import sys
 
 import yaml
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check_workflow_step_files as step_files  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "LiteLLM_model_drift_rebuild.yml"
@@ -129,7 +132,7 @@ async function play(script, scenario) {
 
 def step():
     """The script and the environment of the one github-script step of the workflow."""
-    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    workflow = step_files.load(WORKFLOW)
     steps = [each for job in workflow["jobs"].values() for each in job.get("steps", [])
              if str(each.get("uses", "")).startswith("actions/github-script@")]
     if len(steps) != 1:

@@ -350,6 +350,8 @@ jobs:
             '^\.github/scripts/check_drift_publish_guard\.py$'
             '^\.github/workflows/dependabot-auto-merge\.yml$'
             '^\.github/scripts/check_auto_merge_gate\.py$'
+            # The scripts those two workflows' steps run.
+            '^\.github/scripts/steps/'
             # This job's own definition: a change to how the cases are split or started is tried by them.
             '^\.github/workflows/ansible-ci\.yml$'
             # The interpreter and the pinned PyYAML, Jinja2 and ansible-core they run on.
@@ -579,8 +581,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_workflow_script_size.py
 
-      # The merge step is JavaScript in a YAML string, with a write token: nothing else here ever
-      # runs it, so a guard that stopped guarding would be found on the day it should have refused.
+      # The scripts of ".github/scripts/steps/", which steps holding a write token run: each run by one
+      # step, loaded from a checkout of the workflow's own commit alone, and parsed by Node.
+      - name: "Workflow step files: check the check itself"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check_workflow_step_files.py --selftest
+
+      - name: "Workflow step files: every one wired to the step that runs it"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check_workflow_step_files.py
+
+      # The merge step runs with a write token, and nothing else here ever runs its script, so a guard
+      # that stopped guarding would be found on the day it should have refused.
       - name: "Dependabot merge step: check the check itself"
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_auto_merge_gate.py --selftest
@@ -589,8 +601,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_auto_merge_gate.py
 
-      # The step that starts the drift run again once main has left one of its pull requests behind is
-      # JavaScript in a YAML string as well: a condition lost in an edit would start a run on every merge
+      # Nothing else runs the script of the step that starts the drift run again once main has left one
+      # of its pull requests behind either: a condition lost in an edit would start a run on every merge
       # for nothing, or never start one.
       - name: "Drift rebuild step: check the check itself"
         if: ${{ !cancelled() }}
@@ -602,7 +614,7 @@ jobs:
 
       # The step of "LiteLLM_model_drift.yml" that pushes the deletion pull request holds a write token
       # and accepts a template only in one shape: main's with lines deleted and rows of its "head"
-      # table written again. That rule is JavaScript in a YAML string too, and runs with the same Node.
+      # table written again. Nothing else runs that rule either, and it runs with the same Node.
       - name: "Drift pull request guard: check the check itself"
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_drift_publish_guard.py --selftest

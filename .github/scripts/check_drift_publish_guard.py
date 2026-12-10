@@ -9,11 +9,10 @@ WHY THIS CHECK EXISTS
 "LiteLLM_model_drift.yml" has two jobs, and the one that writes holds the only token that can: it
 takes the template the other job made, which ran a script and two libraries nobody has reviewed yet,
 and pushes it only if it is the template on main with lines taken out and the rows of its "head"
-table written again, in one form that names only entries and providers the file already has. That
-rule is JavaScript inside a YAML string. Nothing else ever runs it, so a comparison turned the wrong
-way would be found on the day it should have refused. This extracts the function between the
-"BEGIN/END template guard" markers of the workflow itself and runs it with Node on templates that
-must pass and templates that must not.
+table written again, in one form that names only entries and providers the file already has.
+Nothing else ever runs that rule, so a comparison turned the wrong way would be found on the day it
+should have refused. This extracts the function between the "BEGIN/END template guard" markers of the
+script the step runs and runs it with Node on templates that must pass and templates that must not.
 
 WHAT IT RUNS
 ------------
@@ -26,12 +25,12 @@ exchanged, a row moved, a row repeated, a table the base did not have.
 The same step keeps the pull request of the sheet corrections, whose template the other job writes and the step
 pushes only if the function between the "BEGIN/END sheet guard" markers finds it equal to main's but for the value
 of lines of a sheet. The gate, "dependabot-auto-merge.yml", asks the same question of that pull request before it
-merges it, and holds the same block between the same markers: neither workflow can load a file of the repository,
-so each carries a copy, and this check refuses a pair that differs by a character and plays both on the same
-cases. That function is played on a miniature template and on the real one: one value, several and
-one before a comment rewritten, accepted; a line added or removed, another key, an entry's name or a comment
-changed, a value that is no number or flag, is zero or has too many digits, a key, a spacing, an indentation or a
-comment after the value changed, a carriage return, and a sheet line outside the "model_info" of an entry refused.
+merges it: both load the block from ".github/scripts/steps/drift_guards.js", so this check plays it once, after
+refusing a step whose block is not that one. That function is played on a miniature template and on the real one:
+one value, several and one before a comment rewritten, accepted; a line added or removed, another key, an entry's
+name or a comment changed, a value that is no number or flag, is zero or has too many digits, a key, a spacing, an
+indentation or a comment after the value changed, a carriage return, and a sheet line outside the "model_info" of an
+entry refused.
 
 The same step keeps the two pull requests of additions, and builds the template each carries from a
 provider, an id and a name per model, between the "BEGIN/END additions builder" markers. That builder
@@ -67,20 +66,19 @@ lines that speak only of an entry they delete, and the step pushes those files o
 "BEGIN/END companion guard" markers finds each the repository's own with whole lines taken out and nothing added,
 changed or moved, each line taken naming an entry the template lost: a table row that names no other entry, the
 whole mapping of such an entry under "models:" or "speech:", its whole item of a list, its placement, a router of
-"placements:" left with no item, its whole declaration of LITELLM_CALLED_BY_NAME. The gate holds the same block, so
-this check refuses two copies that differ and plays both on the drift script's own deletion of entries of the real
-files -- an entry of each kind of line, two at once -- and on what they must refuse: a row of an entry that stays, a
-line of prose, the placement of another entry anchored on the deleted one, a line added or a row changed, a file that
-loses nothing, a mapping or an item cut short or taken without its head, a list or "placements:" emptied, a router's
-contract, a line of the header, a declaration outside LITELLM_CALLED_BY_NAME, a carriage return and a file that is none
-of the three. The additions write, beside their
-template, a row of the table of each text router a slot is given in and, for a member whose catalogue states no
-window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull request to verify, or in the ready
-one once a person kept it, gets no slot but a row of the section of the entries called by name and one of
-LITELLM_CALLED_BY_NAME, in the words of the script's SPECIALISED_KINDS and SPECIALISED_USAGES and of its reasons, to
-verify or kept, which this compares with the builder's. The builder's
-"additionCompanions" is held to the script's addition_companions() on every scenario, and the step's commit to holding
-the five files.
+"placements:" left with no item, its whole declaration of LITELLM_CALLED_BY_NAME. The gate loads the same block, so
+this check plays it once on the drift script's own deletion of entries of the real files -- an entry of each kind of
+line, two at once -- and on what they must refuse: a row of an entry that stays, a line of prose, the placement of
+another entry anchored on the deleted one, a line added or a row changed, a file that loses nothing, a mapping or an
+item cut short or taken without its head, a list or "placements:" emptied, a router's contract, a line of the
+header, a declaration outside LITELLM_CALLED_BY_NAME, a carriage return and a file that is none of the three. The
+additions write, beside their template, a row of the table of each text router a slot is given in and, for a member
+whose catalogue states no window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull
+request to verify, or in the ready one once a person kept it, gets no slot but a row of the section of the entries
+called by name and one of LITELLM_CALLED_BY_NAME, in the words of the script's SPECIALISED_KINDS and
+SPECIALISED_USAGES and of its reasons, to verify or kept, which this compares with the builder's. The builder's
+"additionCompanions" is held to the script's addition_companions() on every scenario, and the step's commit to
+holding the five files.
 
 The order of the cascades is written by "generate_cascade_order.py", and the pull requests of the drift run carry it: the
 function between the "BEGIN/END order guard" markers, held equal in this workflow and in the gate, reads the template and the
@@ -154,22 +152,17 @@ import tempfile
 
 import yaml
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check_workflow_step_files as step_files  # noqa: E402
+
+# Where the guards both steps ask stand, one text that both scripts load.
+SHARED_GUARDS = "%s/drift_guards.js" % step_files.DIRECTORY
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "LiteLLM_model_drift.yml"
 GATE_WORKFLOW = ROOT / ".github" / "workflows" / "dependabot-auto-merge.yml"
 TEMPLATE = ROOT / "templates" / "LiteLLM_config.yaml.j2"
 STEP = "Open, update or close the drift pull requests"
-# GitHub hands a github-script step its script in one environment variable, which Linux caps, and this step's is longer:
-# the step before it writes it to a file from the workflow's own text, and the step loads that file. Everything below
-# reads the script where it is written, once "written_script" has checked the two steps are wired so.
-WRITER = "Write the script of the drift pull requests to a file"
-SCRIPT_FILE = "drift_pull_requests.js"
-SCRIPT_END = "END_OF_DRIFT_PULL_REQUESTS_SCRIPT"
-WRITER_HEAD = ("cat > \"$RUNNER_TEMP/%s\" <<'%s'\n" % (SCRIPT_FILE, SCRIPT_END)
-               + "module.exports = async ({ github, context, core, getOctokit }) => {\n")
-WRITER_TAIL = "};\n%s\n" % SCRIPT_END
-LOADER = ("const run = require(`${process.env.RUNNER_TEMP}/%s`);\n" % SCRIPT_FILE
-          + "return await run({ github, context, core, getOctokit });\n")
 BEGIN, END = "// BEGIN template guard", "// END template guard"
 
 HARNESS = r"""
@@ -346,56 +339,6 @@ MUTATIONS = [
 ]
 
 
-def run_wiring_selftest():
-    """The two steps as they are, which must give the script, and wired every other way, which must each be refused:
-    a script that would not be the file the step runs, or a file the step would not run alone."""
-    steps = workflow_document()["jobs"]["publish"]["steps"]
-    try:
-        written_script(copy.deepcopy(steps))
-    except SystemExit as refused:
-        print("selftest: FAILED -- the two steps as they are are refused: %s" % refused)
-        return 1
-    names = [step.get("name") for step in steps]
-
-    def altered(change):
-        copied = copy.deepcopy(steps)
-        change(copied, names.index(WRITER), names.index(STEP))
-        return copied
-
-    def swap(copied, writer, step):
-        copied[writer], copied[step] = copied[step], copied[writer]
-
-    def body(copied, writer, line):
-        copied[writer]["run"] = copied[writer]["run"].replace(WRITER_HEAD, WRITER_HEAD + line + "\n", 1)
-
-    breaks = [
-        ("the loader runs one more line", lambda c, w, s: c[s]["with"].update(script=LOADER + "return 1;\n")),
-        ("the loader names another file", lambda c, w, s: c[s]["with"].update(script=LOADER.replace(SCRIPT_FILE, "x.js"))),
-        ("the writer after the step", swap),
-        ("the writer in another shell", lambda c, w, s: c[w].update(shell="sh")),
-        ("the writer with an environment", lambda c, w, s: c[w].update(env={"A": "b"})),
-        ("the writer under another condition", lambda c, w, s: c[w].update({"if": "${{ always() }}"})),
-        ("the step run whatever the writer did", lambda c, w, s: c[s].update({"if": c[w]["if"]})),
-        ("an expression in the script", lambda c, w, s: body(c, w, "const token = '${{ github.token }}';")),
-        ("the delimiter inside the script", lambda c, w, s: body(c, w, SCRIPT_END)),
-        ("the file written elsewhere", lambda c, w, s: c[w].update(run=c[w]["run"].replace("$RUNNER_TEMP/", "/tmp/", 1))),
-        ("the file not closed", lambda c, w, s: c[w].update(run=c[w]["run"][:-len(WRITER_TAIL)])),
-    ]
-    failures = 0
-    for label, change in breaks:
-        try:
-            written_script(altered(change))
-        except SystemExit:
-            continue
-        failures += 1
-        print("selftest: FAILED -- the two steps are accepted with %s" % label)
-    if failures:
-        return 1
-    print("selftest: ok -- the step that writes the script and the step that runs it, wired %d wrong ways, refused"
-          % len(breaks))
-    return 0
-
-
 def run_selftest():
     guard = load_guard()
     cases = scenarios()
@@ -459,7 +402,7 @@ def load_sheet_guard():
 def load_gate_sheet_guard():
     """The same block as the step's, as the gate holds it, after checking that the gate calls it on the two
     files it read: the merge base and the head."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     steps = [step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge"]
     if len(steps) != 1:
         raise SystemExit("%s holds %d step(s) with the id 'merge', expected one." % (GATE_WORKFLOW.name, len(steps)))
@@ -472,15 +415,17 @@ def load_gate_sheet_guard():
 
 
 def sheet_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_sheet_guard() if publish is None else publish
     gate = load_gate_sheet_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the sheet guard of %s is not the one of %s, character for character (the first difference is "
-                         "on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def sheet_scenarios():
@@ -605,8 +550,6 @@ def run_sheet_guard_selftest():
                 print("  %s: %s" % (name, why))
             return 1
     failures = 0
-    # A pair that differs is refused whatever the difference, so a break made to one copy alone is noticed
-    # by that alone: each copy is broken in turn, and the scenarios play it.
     for where, guard in guards:
         noticed_each = breaks_noticed(guard, SHEET_GUARD_MUTATIONS, lambda broken: sheet_guard_wrong(broken)[0])
         for (label, old, _), noticed in zip(SHEET_GUARD_MUTATIONS, noticed_each):
@@ -624,19 +567,19 @@ def run_sheet_guard_selftest():
             else:
                 failures += 1
                 print("selftest: FAILED -- no scenario notices a sheet guard that stops, in %s: %s" % (where, label))
-    # A pair of copies that differs, by one character, is refused.
+    # A step whose block differs from the other's, by one character, is refused.
     for where, guard in guards:
         try:
             sheet_guards(guard + " ", guard)
         except SystemExit:
-            print("selftest: ok -- a pair of copies that differs is refused (%s changed)" % where)
+            print("selftest: ok -- a pair of blocks that differs is refused (%s changed)" % where)
         else:
             failures += 1
-            print("selftest: FAILED -- a pair of copies that differs is accepted")
+            print("selftest: FAILED -- a pair of blocks that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the sheet guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(SHEET_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the sheet guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(SHEET_GUARD_MUTATIONS))
     return 0
 
 
@@ -689,7 +632,7 @@ def load_companion_guard():
 def load_gate_companion_guard():
     """The same block, as the gate holds it, after checking that the gate asks it of each companion file of a
     deletion, on the merge base and the head it read."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
@@ -700,15 +643,17 @@ def load_gate_companion_guard():
 
 
 def companion_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_companion_guard() if publish is None else publish
     gate = load_gate_companion_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the companion guard of %s is not the one of %s, character for character (the first difference "
-                         "is on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "is on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def companion_scenarios():
@@ -1005,8 +950,8 @@ def run_companion_guard_selftest():
             print("selftest: FAILED -- a pair of companion guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the companion guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(COMPANION_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the companion guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(COMPANION_GUARD_MUTATIONS))
     return 0
 
 
@@ -1055,7 +1000,7 @@ def load_order_guard():
 def load_gate_order_guard():
     """The same block, as the gate holds it, after checking that the gate asks it of the template and of the routing
     document, on the merge base and the head it read."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(ORDER_BEGIN) != 1 or script.count(ORDER_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ORDER_BEGIN, ORDER_END))
@@ -1072,15 +1017,17 @@ def load_gate_order_guard():
 
 
 def order_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_order_guard() if publish is None else publish
     gate = load_gate_order_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the order guard of %s is not the one of %s, character for character (the first difference is "
-                         "on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def order_scenarios():
@@ -1396,8 +1343,8 @@ def run_order_guard_selftest():
             print("selftest: FAILED -- a pair of order guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the order guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(ORDER_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the order guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(ORDER_GUARD_MUTATIONS))
     return 0
 
 
@@ -1432,7 +1379,7 @@ def load_links_guard():
 
 def load_gate_links_guard():
     """The same block, as the gate holds it, after checking that the gate asks it of the contracts of a pull request of the sheets."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(LINKS_BEGIN) != 1 or script.count(LINKS_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (LINKS_BEGIN, LINKS_END))
@@ -1443,15 +1390,16 @@ def load_gate_links_guard():
 
 
 def links_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_links_guard() if publish is None else publish
     gate = load_gate_links_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the links guard of %s is not the one of %s, character for character (the first difference is on its line %d): "
-                         "change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "both load it from %s." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def links_scenarios():
@@ -1669,7 +1617,7 @@ def run_links_guard_selftest():
             print("selftest: FAILED -- a pair of links guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the links guard, in both workflows, as expected, %d broken guard(s) noticed in each."
+    print("check_drift_publish_guard selftest: the links guard both workflows load, as expected, %d broken guard(s) noticed."
           % len(LINKS_GUARD_MUTATIONS))
     return 0
 
@@ -1881,49 +1829,15 @@ def drift_selftest_module():
 @functools.lru_cache(maxsize=None)
 def workflow_document():
     """The drift workflow, parsed once: every break reads it again, and the file does not change during a run."""
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-
-
-def written_script(steps):
-    """The script of the step, as the step right before it writes it to a file, after checking that the one writes
-    the whole of it, under the same condition, and that the other only loads that file and runs it with what
-    github-script gives a script."""
-    names = [step.get("name") for step in steps]
-    if names.count(STEP) != 1 or names.count(WRITER) != 1:
-        raise SystemExit("%s must hold the steps %r and %r once each" % (WORKFLOW.name, WRITER, STEP))
-    index = names.index(STEP)
-    if names[index - 1] != WRITER:
-        raise SystemExit("the step %r must come right after %r" % (STEP, WRITER))
-    writer, step = steps[index - 1], steps[index]
-    # Nothing but the script: another shell, or an environment, would change what writes the file.
-    if set(writer) != {"name", "id", "if", "run"}:
-        raise SystemExit("the step %r must hold a name, an id, a condition and a run, and nothing else" % WRITER)
-    condition = writer["if"]
-    if not (condition.startswith("${{ ") and condition.endswith(" }}")) or \
-            step.get("if") != "%s && steps.%s.outcome == 'success' }}" % (condition[:-3], writer["id"]):
-        raise SystemExit("the step %r must run under the condition of %r and only once it succeeded" % (STEP, WRITER))
-    run = writer["run"]
-    if not run.startswith(WRITER_HEAD) or not run.endswith(WRITER_TAIL) or len(run) < len(WRITER_HEAD + WRITER_TAIL):
-        raise SystemExit("the step %r must write the script, whole, between the lines %r and %r"
-                         % (WRITER, WRITER_HEAD.splitlines()[0], SCRIPT_END))
-    script = run[len(WRITER_HEAD):len(run) - len(WRITER_TAIL)]
-    # A line that is the delimiter would end the file there, and GitHub would write the value of an expression
-    # into the file before the shell reads it.
-    if SCRIPT_END in script.split("\n") or "${{" in run:
-        raise SystemExit("the script the step %r writes holds the line %r or an expression" % (WRITER, SCRIPT_END))
-    if (step.get("with") or {}).get("script") != LOADER:
-        raise SystemExit("the script of the step %r must be the two lines that load %s and run it" % (STEP, SCRIPT_FILE))
-    return script
+    return step_files.load(WORKFLOW)
 
 
 def step_document():
-    """The drift workflow, and its step with the script it runs put back in its "script", where every function of
-    this check reads it."""
     document = copy.deepcopy(workflow_document())
     steps = document["jobs"]["publish"]["steps"]
-    script = written_script(steps)
-    step = next(step for step in steps if step.get("name") == STEP)
-    step["with"]["script"] = script
+    step = next((step for step in steps if step.get("name") == STEP), None)
+    if step is None:
+        raise SystemExit("the step %r is not in %s" % (STEP, WORKFLOW.name))
     return document, step
 
 
@@ -4802,7 +4716,7 @@ process.stdout.write(JSON.stringify({ tables, out, cells: Object.fromEntries(Obj
 def load_additions_guard():
     """The gate's block, after checking that the gate asks it of the template on the merge base and the head and of each
     file beside it, and refuses on a problem."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(ADDITIONS_GUARD_BEGIN) != 1 or script.count(ADDITIONS_GUARD_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END))
@@ -5290,7 +5204,7 @@ def decisions_wiring_problem():
     """Why the decisions the gate reads would not reach, or not come from, where they should, or None: the step's branches
     and the App's slug are the workflow's own, the gate holds only reads, the job that writes and the script take what the gate
     hands over, and the list of those who may decide is the same on the three sides."""
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(WORKFLOW)
     step, script = decisions_script()
     env = {key: str(value) for key, value in step["env"].items()}
     publish_env = document["jobs"]["publish"]["env"]
@@ -5408,7 +5322,7 @@ def main(argv):
         WORKERS = int(argv[3])
         argv = argv[:2]
     if argv[1:] == ["--selftest"]:
-        return (run_wiring_selftest() or run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
+        return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
                 or run_links_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest [--workers N]]", file=sys.stderr)

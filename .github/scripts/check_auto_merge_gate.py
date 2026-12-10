@@ -6,11 +6,11 @@
 
 WHY THIS CHECK EXISTS
 ---------------------
-That step decides, with a write token and nobody watching, whether a pull request merges. It is
-JavaScript inside a YAML string: yamllint reads it as text, "check_required_checks.py" reads the
-names around it, and nothing else ever executes it -- so a guard that stops guarding (a comparison
-turned the wrong way, a condition dropped in an edit) is seen by nobody until the day it should have
-refused. This check extracts the step's script and its environment from the workflow itself, runs it
+That step decides, with a write token and nobody watching, whether a pull request merges. Node parses
+its script and "check_required_checks.py" reads the names around it, but nothing else ever executes
+it -- so a guard that stops guarding (a comparison turned the wrong way, a condition dropped in an
+edit) is seen by nobody until the day it should have refused. This check reads the step's script from
+the file the step runs and its environment from the workflow, runs it
 with Node over a GitHub that answers what each scenario says, and compares what it merged with what
 it should have.
 
@@ -106,10 +106,10 @@ because a second guard refuses what the one it is about stopped refusing. The wi
 cannot play -- the step's HEAD_SHA, the job output that starts the job checking main after a merge,
 that job's condition -- is checked in the workflow itself.
 
-The block of the step that tells a sheet line from another is a copy of the one the job that writes the sheet
-corrections holds, which "check_drift_publish_guard.py" plays on its own cases and refuses to see differ;
-the scenarios here play the gate's use of it, and break its pieces in the selftest. The additions guard has no
-copy: only the gate asks it, "check_drift_publish_guard.py" holds its tables to the builder's and plays it on what
+The block of the step that tells a sheet line from another is the one the job that writes the sheet corrections
+loads too, from ".github/scripts/steps/drift_guards.js", which "check_drift_publish_guard.py" plays on its own
+cases; the scenarios here play the gate's use of it, and break its pieces in the selftest. The additions guard is
+the gate's alone: only the gate asks it, "check_drift_publish_guard.py" holds its tables to the builder's and plays it on what
 the builder writes, and the scenarios here play the shapes it must refuse and break each of its guards in the selftest.
 
 "--selftest" proves the scenarios can fail: it breaks the step's script, and its environment, one
@@ -137,6 +137,9 @@ import subprocess
 import sys
 
 import yaml
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check_workflow_step_files as step_files  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "dependabot-auto-merge.yml"
@@ -577,7 +580,7 @@ def review_heading():
 
 
 def drift_env():
-    workflow = yaml.safe_load(DRIFT_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = step_files.load(DRIFT_WORKFLOW)
     return workflow["jobs"]["publish"].get("env") or {}
 
 
@@ -603,7 +606,7 @@ def person_branches():
     through its job filter."""
     env = drift_env()
     branches = [env.get("ADDITIONS_TO_VERIFY_BRANCH")]
-    gate = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["merge"]
+    gate = step_files.load(WORKFLOW)["jobs"]["merge"]
     for branch in branches:
         if not isinstance(branch, str) or not branch:
             raise SystemExit("%s names no branch of additions to verify in its publish job." % DRIFT_WORKFLOW.relative_to(ROOT))
@@ -2537,7 +2540,7 @@ def scenarios():
 def load_step():
     """The script and the environment of the merge step, after checking the wiring around it that the
     scenarios cannot play: the commit it reads, and the output that starts the second job."""
-    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    workflow = step_files.load(WORKFLOW)
     job = workflow["jobs"]["merge"]
     steps = [step for step in job["steps"] if step.get("id") == "merge"]
     if len(steps) != 1:

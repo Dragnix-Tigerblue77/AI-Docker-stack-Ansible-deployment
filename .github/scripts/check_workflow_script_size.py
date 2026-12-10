@@ -12,8 +12,8 @@ reaches MAX_ARG_STRLEN, 32 pages of 4 KiB. The step then fails before its first 
 list too long", and nothing else here sees it coming: the checks that play a github-script step run
 its script with Node directly, through no environment variable. That is how the step of the
 model-drift run that opens its pull requests stopped starting, once its script had grown past the
-limit, with every check green. A script that long is written to a file by a "run" step, whose text
-the runner writes to a file of its own, and loaded from there, as that step now does.
+limit, with every check green. A script that long lives in a file of ".github/scripts/steps/", which
+the step loads, as that one's now does ("check_workflow_step_files.py").
 
 WHAT IT CHECKS
 --------------
