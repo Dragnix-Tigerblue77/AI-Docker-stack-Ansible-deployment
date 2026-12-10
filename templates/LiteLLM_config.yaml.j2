@@ -4064,6 +4064,28 @@ model_list:
   #     litellm_credential_name: "cent-ai"
 
   # Not routed to: proposed by the drift run on 2026-12-10, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: wan2-7-image-cent-ai
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/wan2.7-image
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: wan2-7-image-pro-cent-ai
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/wan2.7-image-pro
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
   # - model_name: qwen3-8-flash-cent-ai
   #   model_info:
   #     access_groups: ["LLM", "Public-Data-Only"]
@@ -6167,6 +6189,213 @@ model_list:
     litellm_params:
       model: vercel_ai_gateway/scaledown/toolcall
       litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: stt-3-7-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/assemblyai/stt-3.7
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: tts-1-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/assemblyai/tts-1
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: universal-2-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/assemblyai/universal-2
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: eleven-flash-v2-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-flash-v2
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: eleven-flash-v2-5-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-flash-v2.5
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: eleven-multilingual-v2-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-multilingual-v2
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: eleven-v3-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-v3
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: eleven-v3-conversational-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-v3-conversational
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: eleven-v4-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-v4
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: eleven-v4-turbo-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/eleven-v4-turbo
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: scribe-v2-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/scribe-v2
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: scribe-v2-realtime-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/scribe-v2-realtime
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: s3-pro-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/fish-audio/s3-pro
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: s3-pro-free-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/fish-audio/s3-pro-free
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: transcribe-2-pro-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/fish-audio/transcribe-2-pro
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: gemini-3-5-transcribe-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/google/gemini-3.5-transcribe
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: gemini-3-5-transcribe-live-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/google/gemini-3.5-transcribe-live
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: mai-transcribe-2-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/microsoft/mai-transcribe-2
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: mai-transcribe-2-streaming-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/microsoft/mai-transcribe-2-streaming
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: mai-transcribe-2-5-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/microsoft/mai-transcribe-2.5
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: mai-voice-2-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/microsoft/mai-voice-2
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: mai-voice-2-flash-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/microsoft/mai-voice-2-flash
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-10).
+  # - model_name: mai-voice-2-1-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/microsoft/mai-voice-2.1
+  #     litellm_credential_name: "vercel-ai-gateway"
 
   # Vercel's rerankers, called through LiteLLM's "cohere/" provider on Vercel's bare host, which serves Cohere's Rerank API: a
   # stopgap while LiteLLM's rerank refuses the "vercel_ai_gateway/" prefix, which COHERE_RERANK_ROUTES of the drift script
