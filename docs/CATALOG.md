@@ -175,9 +175,9 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `inkling-2-small-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 31,0 | — |
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 31,5 (estimé) | — |
 | `ling-3-1-flash-1019-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 30,0 | — |
+| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | — |
 | `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 29,0 | — |
 | `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 29,0 | — |
-| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | 28,0 | — |
 | `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | — |
 | `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : high | 26,0 | — |
@@ -219,9 +219,9 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 31,5 (estimé) | — |
 | `ling-3-1-flash-1019-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 30,0 | — |
 | `muse-ember-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 29,8 (estimé) | — |
+| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | — |
 | `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 29,0 | — |
 | `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 29,0 | — |
-| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | — |
 | `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | 28,0 | — |
 | `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | — |
 | `mistral-large-4-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : high | 26,0 | — |
@@ -346,11 +346,11 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `nova-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `gpt-4-1-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `gpt-4-1-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
-| `gpt-4o-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
-| `gpt-4o-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — | — |
 | `llama-3-3-70b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `omniroute-cfp-llama-3-3-70b` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | — |
+| `gpt-4o-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
+| `gpt-4o-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `gpt-4-1-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `gpt-4-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `gpt-4o-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
@@ -397,9 +397,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `qwen3-5-9b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — | — |
 | `olala-mini-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — | — |
 | `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — |
-| `particle-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — | — |
 | `flint-v1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — | — |
-| `particle-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | — |
 | `flint-v1-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | — |
 | `deepseek-v4-1-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — | — |
 | `gemma-4-26b-a4b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — | — |
@@ -845,7 +843,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (571 entrées)</summary>
+<summary>Le tableau des modèles (569 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -897,7 +895,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemma-4-26b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 32 768 | — | — | — |
 | `openrouter-auto-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | — | — | — | — | — |
 | `lfm-3-1-7b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 8 192 | — | — | — |
-| `particle-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 943 718 | — | — | — |
 | `flint-v1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 235 929 | — | — | — |
 | `muse-ember-1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 524 288 | — | — | — |
 | `toolcall-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | — | — | 1 000 000 | 900 000 | — | — | — |
@@ -947,7 +944,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `glyph-cluster-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 256 000 | 256 000 | — | — | — |
 | `kilo-auto-free` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 256 000 | 32 768 | — | — | — |
 | `kilo-openrouter-free` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 200 000 | — | — | — | — |
-| `particle-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 943 718 | — | — | — |
 | `flint-v1-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 235 929 | — | — | — |
 | `beam-contributor-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 131 072 | — | — | — |
 | `gemma-4-31b-it-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 32 768 | — | — | — |
@@ -1441,13 +1437,13 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) | Nom LMArena | Score LMArena | Taux d'erreur AA (%) | Elo AA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | `gemini-4-hydrogen` (`xhigh`) | 54 | 42,1 | `Gemini 4 Hydrogen` | 166,29 | 10,53 | — | — | — | — |
-| `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` (`low`) | 27 | 5,73 | `Gemini 4 Hydrogen` | 166,29 | — | — | — | — | — |
+| `gemini-4-hydrogen` | `gemini-4-hydrogen` (`xhigh`) | 54 | 40,77 | `Gemini 4 Hydrogen` | 166,29 | 10,53 | — | — | — | — |
+| `gemini-4-hydrogen-low` | `gemini-4-hydrogen-low` (`low`) | 27 | 5,89 | `Gemini 4 Hydrogen` | 166,29 | — | — | — | — | — |
 | `gemini-3-8-flash` | `gemini-3-8-flash-medium` (`high`) | 31 | 19,44 | `Gemini 3.8 Flash` | 158,6 | 18 | `Gemini 3.8 Flash (High)` | 1500,88 | — | — |
 | `gemini-3-8-flash-low` | `gemini-3-8-flash-low` (`low`) | 22 | 5,94 | `Gemini 3.8 Flash` | 158,6 | — | — | — | — | — |
 | `gemini-3-7-flash` | `gemini-3-7-flash` | — | — | `Gemini 3.7 Flash` | 158,21 | 46,16 | — | — | — | — |
 | `gemini-3-6-flash` | `gemini-3-6-flash` (`high`) | — | 10,49 | `Gemini 3.6 Flash` | 155,14 | 71,75 | `Gemini 3.6 Flash (High)` | 1479,3 | — | — |
-| `gemini-3-5-flash-lite` | `gemini-3-5-flash-lite` (`minimal`) | 12 | 5,35 | `Gemini 3.5 Flash-Lite` | 145,58 | — | — | — | — | — |
+| `gemini-3-5-flash-lite` | `gemini-3-5-flash-lite` (`minimal`) | 12 | 5,23 | `Gemini 3.5 Flash-Lite` | 145,58 | — | — | — | — | — |
 | `gemini-3-1-flash-lite` | `gemini-3-1-flash-lite-preview` (`minimal`) | 6 | 9,56 | `Gemini 3.1 Flash-Lite` | 145,01 | — | — | — | — | — |
 | `gemini-3-flash-preview` | `gemini-3-flash-reasoning` (`reasoning`) | — | 8,28 | `Gemini 3 Flash` | 152,31 | 27,7 | — | — | — | — |
 | `gemma-4-31b-gemini` | `gemma-4-31b` | — | — | `Gemma 4 31B IT` | 144,09 | — | — | — | — | — |
@@ -1458,26 +1454,26 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `gpt-oss-120b-groq` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,26 | 84,27 | `gpt-oss-120b` | 1365,42 | — | — |
 | `gpt-oss-20b-groq` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 134,97 | 89,69 | `gpt-oss-20b` | 1287,57 | — | — |
 | `qwen3-8-27b-groq` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,56 | `Qwen 3.8 27B` | 152,56 | — | `Qwen3.8-27B` | 1437,71 | — | — |
-| `nemotron-ultra-free` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 4,41 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
+| `nemotron-ultra-free` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 4,27 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
 | `nemotron-reasoning-free` | `nemotron-3-nano-omni-30b-a3b` | — | — | — | — | — | — | — | — | — |
-| `nemotron-lightning-free` | `nemotron-3-5-lightning` | 6 | 12,89 | — | — | — | — | — | — | — |
-| `nemotron-super-vl-free` | `nemotron-3-5-super-vl` | 14 | 9,5 | — | — | — | — | — | — | — |
+| `nemotron-lightning-free` | `nemotron-3-5-lightning` | 6 | 12,04 | — | — | — | — | — | — | — |
+| `nemotron-super-vl-free` | `nemotron-3-5-super-vl` | 14 | 9,14 | — | — | — | — | — | — | — |
 | `gemma-4-31b-free` | `gemma-4-31b` | — | — | `Gemma 4 31B IT` | 144,09 | — | — | — | — | — |
 | `gemma-4-26b-free` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,57 | — | — | — | — | — |
-| `lfm-3-1-7b-free` | `lfm3-1-7b` | 6 | 10,35 | — | — | — | — | — | — | — |
+| `lfm-3-1-7b-free` | `lfm3-1-7b` | 6 | 9,86 | — | — | — | — | — | — | — |
 | `gpt-oss-120b-cloudflare` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,26 | 84,27 | `gpt-oss-120b` | 1365,42 | — | — |
 | `gpt-oss-20b-cloudflare` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 134,97 | 89,69 | `gpt-oss-20b` | 1287,57 | — | — |
 | `gemma-4-26b-cloudflare` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,57 | — | — | — | — | — |
-| `llama-3-3-70b-cloudflare` | `llama-3-3-instruct-70b` | — | 1,67 | `Llama 3.3 70B` | 126,2 | — | — | — | — | — |
+| `llama-3-3-70b-cloudflare` | `llama-3-3-instruct-70b` | — | 1,66 | `Llama 3.3 70B` | 126,2 | — | — | — | — | — |
 | `glm-4-7-flash-cloudflare` | `glm-4-7-flash` | — | — | — | — | — | `GLM-4.7-Flash` | 1350,71 | — | — |
-| `llama-4-scout-17b-16e-instruct-cloudflare` | `llama-4-scout` | — | 1,08 | `Llama 4 Scout` | 127,71 | — | `Llama 4 Scout 17B 16E Instruct` | 1279,07 | — | — |
+| `llama-4-scout-17b-16e-instruct-cloudflare` | `llama-4-scout` | — | 1,07 | `Llama 4 Scout` | 127,71 | — | `Llama 4 Scout 17B 16E Instruct` | 1279,07 | — | — |
 | `qwen3-8-27b-cloudflare` | `qwen3-8-27b` (`xhigh`) | 20 | 118,14 | `Qwen 3.8 27B` | 152,56 | — | `Qwen3.8-27B` | 1437,71 | — | — |
 | `glm-4-7-flash-zai` | `glm-4-7-flash` | — | — | — | — | — | `GLM-4.7-Flash` | 1350,71 | — | — |
-| `nemotron-ultra-kilo` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 4,41 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
+| `nemotron-ultra-kilo` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 4,27 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
 | `nemotron-reasoning-kilo` | `nemotron-3-nano-omni-30b-a3b` | — | — | — | — | — | — | — | — | — |
-| `nemotron-lightning-kilo` | `nemotron-3-5-lightning` | 6 | 12,89 | — | — | — | — | — | — | — |
-| `nemotron-super-vl-kilo` | `nemotron-3-5-super-vl` | 14 | 9,5 | — | — | — | — | — | — | — |
-| `lfm-3-1-7b-kilo` | `lfm3-1-7b` | 6 | 10,35 | — | — | — | — | — | — | — |
+| `nemotron-lightning-kilo` | `nemotron-3-5-lightning` | 6 | 12,04 | — | — | — | — | — | — | — |
+| `nemotron-super-vl-kilo` | `nemotron-3-5-super-vl` | 14 | 9,14 | — | — | — | — | — | — | — |
+| `lfm-3-1-7b-kilo` | `lfm3-1-7b` | 6 | 9,86 | — | — | — | — | — | — | — |
 | `gemma-4-31b-it-kilo` | — | — | — | `Gemma 4 31B IT` | 144,09 | — | — | — | — | — |
 | `deepseek-v4-1-flash-ovh` | `deepseek-v4-1-flash-1017-high` | — | — | `DeepSeek V4.1 Flash 1017` | 159,23 | — | — | — | — | — |
 | `qwen3-5-397b-ovh` | — | — | — | `Qwen3.5 397B-A17B` | 147,88 | — | `Qwen3.5-397B-A17B` | 1437,6 | — | — |
@@ -1488,41 +1484,41 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `gpt-oss-20b-ovh` | `gpt-oss-20b` | — | — | `gpt-oss-20b` | 134,97 | 89,69 | `gpt-oss-20b` | 1287,57 | — | — |
 | `gemma-4-26b-ovh` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,57 | — | `Gemma 4 26B A4B` | 1434,18 | — | — |
 | `qwen3-5-9b-ovh` | — | — | — | `Qwen3.5-9B` | 139,52 | — | — | — | — | — |
-| `nemotron-ultra-requesty` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 4,41 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
+| `nemotron-ultra-requesty` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 4,27 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
 | `nemotron-reasoning-requesty` | `nemotron-3-nano-omni-30b-a3b` (`max`) | — | — | — | — | — | — | — | — | — |
-| `nemotron-lightning-requesty` | `nemotron-3-5-lightning` | 6 | 12,89 | — | — | — | — | — | — | — |
-| `gemma-4-31b-requesty` | `gemma-4-31b` (`reasoning`) | 4 | 24,82 | `Gemma 4 31B IT` | 144,09 | — | — | — | — | — |
-| `kimi-k3-1-pro-nvidia` | `kimi-k3-1-pro` | 47 | 151,33 | `Kimi K3.1 Pro` | 160,92 | — | — | — | — | — |
-| `mistral-large-4-nvidia` | `mistral-large-4` (`high`) | 26 | 35,82 | `Mistral Large 4` | 154,48 | — | — | — | — | — |
-| `nemotron-ultra-nvidia` | `nvidia-nemotron-3-ultra-550b-a55b` | 12 | 4,41 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
+| `nemotron-lightning-requesty` | `nemotron-3-5-lightning` | 6 | 12,04 | — | — | — | — | — | — | — |
+| `gemma-4-31b-requesty` | `gemma-4-31b` (`reasoning`) | 4 | 24,63 | `Gemma 4 31B IT` | 144,09 | — | — | — | — | — |
+| `kimi-k3-1-pro-nvidia` | `kimi-k3-1-pro` | 47 | 155,35 | `Kimi K3.1 Pro` | 160,92 | — | — | — | — | — |
+| `mistral-large-4-nvidia` | `mistral-large-4` (`high`) | 26 | 36,28 | `Mistral Large 4` | 154,48 | — | — | — | — | — |
+| `nemotron-ultra-nvidia` | `nvidia-nemotron-3-ultra-550b-a55b` | 12 | 4,27 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
 | `nemotron-reasoning-nvidia` | `nemotron-3-nano-omni-30b-a3b` | — | — | — | — | — | — | — | — | — |
-| `nemotron-lightning-nvidia` | `nemotron-3-5-lightning` | 6 | 12,89 | — | — | — | — | — | — | — |
-| `nemotron-super-vl-nvidia` | `nemotron-3-5-super-vl` | 14 | 9,5 | — | — | — | — | — | — | — |
-| `glm-5-3-flash-nvidia` | `glm-5-3-flash` (`max`) | 28 | 80,97 | `GLM-5.3-Flash` | 153,58 | 68,36 | `GLM-5.3-Flash` | 1471,74 | — | — |
-| `minimax-m3-1-flash-nvidia` | `minimax-m3-1-flash` | 29 | 44,84 | — | — | — | — | — | — | — |
-| `step-5-preview-nvidia` | `step-5` | 40 | 25,46 | — | — | — | `Step 5 Preview` | 1443,8 | — | — |
+| `nemotron-lightning-nvidia` | `nemotron-3-5-lightning` | 6 | 12,04 | — | — | — | — | — | — | — |
+| `nemotron-super-vl-nvidia` | `nemotron-3-5-super-vl` | 14 | 9,14 | — | — | — | — | — | — | — |
+| `glm-5-3-flash-nvidia` | `glm-5-3-flash` (`max`) | 28 | 81,13 | `GLM-5.3-Flash` | 153,58 | 68,36 | `GLM-5.3-Flash` | 1471,74 | — | — |
+| `minimax-m3-1-flash-nvidia` | `minimax-m3-1-flash` | 29 | 45,48 | — | — | — | — | — | — | — |
+| `step-5-preview-nvidia` | `step-5` | 40 | 25,11 | — | — | — | `Step 5 Preview` | 1443,8 | — | — |
 | `gemma-3-12b-nvidia` | `gemma-3-12b` | — | 2,31 | — | — | — | `Gemma 3 12B IT` | 1334,17 | — | — |
 | `gemma-3-4b-nvidia` | `gemma-3-4b` | — | 2,29 | — | — | — | `Gemma 3 4B IT` | 1290,76 | — | — |
-| `inkling-2-small-nvidia` | `inkling-2-small` | 31 | 38,22 | — | — | — | `Inkling 2 Small` | 1402,83 | — | — |
-| `inkling-2-mini-nvidia` | `inkling-2-mini` | 20 | 42,31 | `Inkling 2 Mini` | 151,67 | — | `Inkling 2 Mini` | 1343,68 | — | — |
+| `inkling-2-small-nvidia` | `inkling-2-small` | 31 | 35,78 | — | — | — | `Inkling 2 Small` | 1402,83 | — | — |
+| `inkling-2-mini-nvidia` | `inkling-2-mini` | 20 | 39,54 | `Inkling 2 Mini` | 151,67 | — | `Inkling 2 Mini` | 1343,68 | — | — |
 | `qwen3-8-27b-axforge` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,56 | `Qwen 3.8 27B` | 152,56 | — | `Qwen3.8-27B` | 1437,71 | — | — |
-| `qwen3-8-flash-next-axforge` | `qwen3-8-flash-next` | 28 | 45,61 | — | — | — | — | — | — | — |
-| `glm-5-3-flash-axforge` | `glm-5-3-flash` | 28 | 80,97 | `GLM-5.3-Flash` | 153,58 | 68,36 | `GLM-5.3-Flash` | 1471,74 | — | — |
-| `mimo-v2-6-flash-axforge` | `mimo-v2-6-flash` | 27 | 37,89 | — | — | — | `MiMo-V2.6-Flash` | 1450,33 | — | — |
+| `qwen3-8-flash-next-axforge` | `qwen3-8-flash-next` | 28 | 43,51 | — | — | — | — | — | — | — |
+| `glm-5-3-flash-axforge` | `glm-5-3-flash` | 28 | 81,13 | `GLM-5.3-Flash` | 153,58 | 68,36 | `GLM-5.3-Flash` | 1471,74 | — | — |
+| `mimo-v2-6-flash-axforge` | `mimo-v2-6-flash` | 27 | 36,53 | — | — | — | `MiMo-V2.6-Flash` | 1450,33 | — | — |
 | `deepseek-v4-1-flash-axforge` | — | — | — | `DeepSeek V4.1 Flash` | 156,86 | — | — | — | — | — |
 | `gemma-4-26b-a4b-axforge` | — | — | — | `Gemma 4 26B A4B` | 141,57 | — | `Gemma 4 26B A4B` | 1434,18 | — | — |
-| `inkling-2-mini-axforge` | `inkling-2-mini` | 20 | 42,31 | `Inkling 2 Mini` | 151,67 | — | `Inkling 2 Mini` | 1343,68 | — | — |
-| `nemotron-3-5-lightning-axforge` | `nemotron-3-5-lightning` | 6 | 12,89 | — | — | — | — | — | — | — |
+| `inkling-2-mini-axforge` | `inkling-2-mini` | 20 | 39,54 | `Inkling 2 Mini` | 151,67 | — | `Inkling 2 Mini` | 1343,68 | — | — |
+| `nemotron-3-5-lightning-axforge` | `nemotron-3-5-lightning` | 6 | 12,04 | — | — | — | — | — | — | — |
 | `phi-4-axforge` | — | — | — | `Phi-4` | 129,29 | — | `Phi-4` | 1216,68 | — | — |
-| `muse-spark-open-vercel` | `muse-spark-open` | 25 | 9,32 | `Muse Spark Open` | 155,42 | — | — | — | — | — |
-| `inkling-2-small-vercel` | `inkling-2-small` | 31 | 38,22 | — | — | — | `Inkling 2 Small` | 1402,83 | — | — |
-| `mimo-v2-6-flash-vercel` | `mimo-v2-6-flash` | 27 | 37,89 | — | — | — | `MiMo-V2.6-Flash` | 1450,33 | — | — |
+| `muse-spark-open-vercel` | `muse-spark-open` | 25 | 8,98 | `Muse Spark Open` | 155,42 | — | — | — | — | — |
+| `inkling-2-small-vercel` | `inkling-2-small` | 31 | 35,78 | — | — | — | `Inkling 2 Small` | 1402,83 | — | — |
+| `mimo-v2-6-flash-vercel` | `mimo-v2-6-flash` | 27 | 36,53 | — | — | — | `MiMo-V2.6-Flash` | 1450,33 | — | — |
 | `ling-3-1-flash-1019-vercel` | `ling-3-1-flash` | 30 | — | — | — | — | — | — | — | — |
 | `inkling-vercel` | `inkling` | — | — | `Inkling` | 148,35 | — | `Inkling` | 1444 | — | — |
 | `gpt-5-2-vercel` | `gpt-5-2` | — | — | `GPT-5.2` | 154,46 | 32,43 | `GPT-5.2` | 1411,93 | — | — |
 | `gpt-5-mini-vercel` | `gpt-5-mini` | — | — | `GPT-5 mini` | 146,04 | 66,1 | — | — | — | — |
 | `gpt-5-4-nano-vercel` | `gpt-5-4-nano` | — | — | `GPT-5.4 Nano` | 146,39 | — | — | — | — | — |
-| `o3-vercel` | `o3` | — | 5,76 | `o3` | 147,03 | 69,11 | — | — | — | — |
+| `o3-vercel` | `o3` | — | 5,67 | `o3` | 147,03 | 69,11 | — | — | — | — |
 | `o4-mini-vercel` | `o4-mini` | — | — | `o4-mini` | 145,24 | — | — | — | — | — |
 | `qwen3-6-plus-vercel` | `qwen3-6-plus` | — | 45,31 | `Qwen 3.6 Plus` | 148,9 | 81,6 | `Qwen3.6-Plus` | 1436,13 | — | — |
 | `qwen3-5-plus-vercel` | — | — | — | `Qwen 3.5 Plus (hosted 397B-A17B)` | 147,24 | — | — | — | — | — |
@@ -1530,29 +1526,29 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `qwen3-6-35b-vercel` | — | — | — | `Qwen 3.6 35B-A3B` | 144,11 | — | — | — | — | — |
 | `deepseek-v3-2-thinking-vercel` | `deepseek-v3-2-reasoning` | — | — | `DeepSeek-V3.2` | 146,21 | — | — | — | — | — |
 | `deepseek-v3-1-vercel` | `deepseek-v3-1-reasoning` | — | — | `DeepSeek-V3.1` | 140,83 | — | — | — | — | — |
-| `kimi-k2-7-code-vercel` | `kimi-k2-7-code` | — | 26,62 | `Kimi K2.7 Code` | 151,11 | 73,98 | — | — | — | — |
+| `kimi-k2-7-code-vercel` | `kimi-k2-7-code` | — | 25,15 | `Kimi K2.7 Code` | 151,11 | 73,98 | — | — | — | — |
 | `kimi-k2-vercel` | `kimi-k2` | — | 51,09 | `Kimi K2 (Jul 2025)` | 141,2 | — | — | — | — | — |
 | `glm-4-7-vercel` | `glm-4-7` | — | — | `GLM-4.7` | 143,37 | 77,48 | `GLM-4.7` | 1435,39 | — | — |
-| `mistral-medium-3-5-vercel` | `mistral-medium-3-5` | 5 | 23,95 | `Mistral Medium 3.5` | 141,58 | — | — | — | — | — |
+| `mistral-medium-3-5-vercel` | `mistral-medium-3-5` | 5 | 24,43 | `Mistral Medium 3.5` | 141,58 | — | — | — | — | — |
 | `gemini-2-5-flash-vercel` | `gemini-2-5-flash-reasoning` | — | — | `Gemini 2.5 Flash (Jun 2025)` | 140,78 | 83,1 | — | — | — | — |
 | `gpt-oss-120b-vercel` | `gpt-oss-120b` | — | — | `gpt-oss-120b` | 140,26 | 84,27 | `gpt-oss-120b` | 1365,42 | — | — |
 | `gpt-oss-20b-vercel` | `gpt-oss-20b` | — | — | `gpt-oss-20b` | 134,97 | 89,69 | `gpt-oss-20b` | 1287,57 | — | — |
 | `gemini-2-5-flash-lite-vercel` | `gemini-2-5-flash-lite` | — | — | `Gemini 2.5 Flash-Lite (Jun 2025)` | 133,02 | — | — | — | — | — |
 | `gemma-4-26b-vercel` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,57 | — | — | — | — | — |
-| `nemotron-ultra-vercel` | `nvidia-nemotron-3-ultra-550b-a55b` | 12 | 4,41 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
-| `nemotron-super-vl-vercel` | `nemotron-3-5-super-vl` | 14 | 9,5 | — | — | — | — | — | — | — |
-| `nemotron-lightning-vercel` | `nemotron-3-5-lightning` | 6 | 12,89 | — | — | — | — | — | — | — |
-| `minimax-m3-1-flash-vercel` | `minimax-m3-1-flash` | 29 | 44,84 | — | — | — | — | — | — | — |
-| `llama-4-scout-vercel` | `llama-4-scout` | — | 1,08 | `Llama 4 Scout` | 127,71 | — | — | — | — | — |
-| `llama-3-3-70b-vercel` | `llama-3-3-instruct-70b` | — | 1,67 | `Llama 3.3 70B` | 126,2 | — | — | — | — | — |
+| `nemotron-ultra-vercel` | `nvidia-nemotron-3-ultra-550b-a55b` | 12 | 4,27 | `Nemotron 3 Ultra` | 146,97 | — | — | — | — | — |
+| `nemotron-super-vl-vercel` | `nemotron-3-5-super-vl` | 14 | 9,14 | — | — | — | — | — | — | — |
+| `nemotron-lightning-vercel` | `nemotron-3-5-lightning` | 6 | 12,04 | — | — | — | — | — | — | — |
+| `minimax-m3-1-flash-vercel` | `minimax-m3-1-flash` | 29 | 45,48 | — | — | — | — | — | — | — |
+| `llama-4-scout-vercel` | `llama-4-scout` | — | 1,07 | `Llama 4 Scout` | 127,71 | — | — | — | — | — |
+| `llama-3-3-70b-vercel` | `llama-3-3-instruct-70b` | — | 1,66 | `Llama 3.3 70B` | 126,2 | — | — | — | — | — |
 | `qwen-3-14b-vercel` | — | — | — | `Qwen3-14B` | 136,13 | — | — | — | — | — |
 | `qwen-3-30b-vercel` | — | — | — | `Qwen3-30B-A3B` | 134,26 | — | — | — | — | — |
 | `qwen-3-32b-vercel` | — | — | — | `Qwen3-32B` | 136,87 | — | `Qwen3-32B` | 1340,04 | — | — |
-| `qwen3-coder-next-vercel` | `qwen3-coder-next` | — | 1,56 | — | — | — | — | — | — | — |
+| `qwen3-coder-next-vercel` | `qwen3-coder-next` | — | 1,61 | — | — | — | — | — | — | — |
 | `qwen3-next-80b-a3b-instruct-vercel` | `qwen3-next-80b-a3b-instruct` | — | 1,04 | — | — | — | `Qwen3-Next-80B-A3B-Instruct` | 1417,22 | — | — |
 | `qwen3-6-27b-vercel` | `qwen3-6-27b` | — | — | `Qwen3.6 27B` | 146,77 | — | — | — | — | — |
 | `nova-lite-vercel` | `nova-lite` | — | 1,63 | — | — | — | — | — | — | — |
-| `nova-micro-vercel` | `nova-micro` | — | 1,26 | — | — | — | — | — | — | — |
+| `nova-micro-vercel` | `nova-micro` | — | 1,25 | — | — | — | — | — | — | — |
 | `nova-pro-vercel` | `nova-pro` | — | 3,07 | — | — | — | — | — | — | — |
 | `command-a-vercel` | `command-a` | — | 6,24 | — | — | — | — | — | — | — |
 | `deepseek-r1-vercel` | `deepseek-r1-0120` | — | 18,14 | `DeepSeek-R1` | 138,57 | — | — | — | — | — |
@@ -1560,7 +1556,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `ling-3-0-flash-fin-vercel` | `ling-3-0-flash-fin` | — | — | — | — | — | — | — | — | — |
 | `ling-3-0-flash-vl-vercel` | `ling-3-0-flash-vl` | — | — | — | — | — | — | — | — | — |
 | `llama-3-1-8b-vercel` | — | — | — | `Llama 3.1-8B` | 110,97 | — | — | — | — | — |
-| `llama-4-maverick-vercel` | `llama-4-maverick` | — | 1,21 | `Llama 4 Maverick` | 132,2 | — | — | — | — | — |
+| `llama-4-maverick-vercel` | `llama-4-maverick` | — | 1,19 | `Llama 4 Maverick` | 132,2 | — | — | — | — | — |
 | `muse-ember-vercel` | `muse-ember` | — | — | `Muse Ember` | 158,14 | — | — | — | — | — |
 | `minimax-m2-5-vercel` | `minimax-m2-5` | — | 17,09 | — | — | — | — | — | — | — |
 | `minimax-m2-7-vercel` | `minimax-m2-7` | — | 18,07 | — | — | — | — | — | — | — |
@@ -1582,7 +1578,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `gpt-5-1-thinking-vercel` | — | — | — | `GPT-5.1` | 150,91 | — | — | — | — | — |
 | `gpt-5-1-thinking-fast-vercel` | — | — | — | `GPT-5.1` | 150,91 | — | — | — | — | — |
 | `gpt-5-2-fast-vercel` | `gpt-5-2` | — | — | `GPT-5.2` | 154,46 | — | — | — | — | — |
-| `o3-fast-vercel` | `o3` | — | 5,76 | `o3` | 147,03 | — | — | — | — | — |
+| `o3-fast-vercel` | `o3` | — | 5,67 | `o3` | 147,03 | — | — | — | — | — |
 | `o3-pro-vercel` | `o3-pro` | — | — | `o3-pro` | 147,43 | — | — | — | — | — |
 | `sonar-vercel` | `sonar` | — | — | — | — | — | — | — | — | — |
 | `step-3-7-flash-vercel` | `step-3-7-flash` | — | 8,73 | — | — | — | — | — | — | — |
@@ -1592,7 +1588,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `glm-4-7-flash-vercel` | `glm-4-7-flash` | — | — | — | — | — | `GLM-4.7-Flash` | 1350,71 | — | — |
 | `glm-5v-turbo-vercel` | `glm-5v-turbo` | — | — | — | — | — | — | — | — | — |
 | `mistral-small-vercel` | `mistral-small-4` | — | — | — | — | — | — | — | — | — |
-| `inkling-2-mini-vercel` | `inkling-2-mini` | 20 | 42,31 | `Inkling 2 Mini` | 151,67 | — | `Inkling 2 Mini` | 1343,68 | — | — |
+| `inkling-2-mini-vercel` | `inkling-2-mini` | 20 | 39,54 | `Inkling 2 Mini` | 151,67 | — | `Inkling 2 Mini` | 1343,68 | — | — |
 | `flux-2-flex-vercel` | — | — | — | — | — | — | `FLUX.2 [flex]` | 1156,5 | — | 1025 |
 | `flux-2-klein-4b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 4B` | 1029,84 | — | 836 |
 | `flux-2-klein-9b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 9B` | 1070,2 | — | 930 |
@@ -1619,15 +1615,15 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `flux-kontext-pro-edit-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [pro]` | 1177,27 | — | 907 |
 | `grok-imagine-image-edit-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1328,05 | — | 1075 |
 | `flux-kontext-max-edit-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [max]` | 1182,12 | — | 931 |
-| `claude-fable-5-2-anthropic` | `claude-fable-5-2-high` (`high`) | 62 | 22,05 | `Claude Fable 5.2` | 172,87 | 7,08 | — | — | — | — |
-| `claude-opus-5-5-anthropic` | `claude-opus-5-5-medium` (`medium`) | 48 | 14,52 | `Claude Opus 5.5` | 168,27 | 11,6 | — | — | — | — |
-| `claude-sonnet-5-5-anthropic` | `claude-sonnet-5-5-high` (`high`) | 41 | 9,63 | `Claude Sonnet 5.5` | 166,15 | 23,13 | — | — | — | — |
-| `claude-haiku-5-5-anthropic` | `claude-haiku-5-5-medium` (`medium`) | 25 | 8,9 | `Claude Haiku 5.5` | 160,08 | 32,17 | — | — | — | — |
+| `claude-fable-5-2-anthropic` | `claude-fable-5-2-high` (`high`) | 62 | 21,35 | `Claude Fable 5.2` | 172,87 | 7,08 | — | — | — | — |
+| `claude-opus-5-5-anthropic` | `claude-opus-5-5-medium` (`medium`) | 48 | 13,35 | `Claude Opus 5.5` | 168,27 | 11,6 | — | — | — | — |
+| `claude-sonnet-5-5-anthropic` | `claude-sonnet-5-5-high` (`high`) | 41 | 9,08 | `Claude Sonnet 5.5` | 166,15 | 23,13 | — | — | — | — |
+| `claude-haiku-5-5-anthropic` | `claude-haiku-5-5-medium` (`medium`) | 25 | 8,89 | `Claude Haiku 5.5` | 160,08 | 32,17 | — | — | — | — |
 | `omniroute-cfp-gpt-oss-120b` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,26 | 84,27 | — | — | — | — |
 | `omniroute-cfp-gpt-oss-20b` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 134,97 | 89,69 | — | — | — | — |
 | `omniroute-cfp-gemma-4-26b` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,57 | — | — | — | — | — |
-| `omniroute-cfp-llama-3-3-70b` | `llama-3-3-instruct-70b` | — | 1,67 | `Llama 3.3 70B` | 126,2 | — | — | — | — | — |
-| `omniroute-cfp-llama-4-scout` | `llama-4-scout` | — | 1,08 | `Llama 4 Scout` | 127,71 | — | — | — | — | — |
+| `omniroute-cfp-llama-3-3-70b` | `llama-3-3-instruct-70b` | — | 1,66 | `Llama 3.3 70B` | 126,2 | — | — | — | — | — |
+| `omniroute-cfp-llama-4-scout` | `llama-4-scout` | — | 1,07 | `Llama 4 Scout` | 127,71 | — | — | — | — | — |
 | `omniroute-cfp-glm-4-7-flash` | `glm-4-7-flash` | — | — | — | — | — | — | — | — | — |
 | `omniroute-aihorde-flux-1-schnell-fp8-compact` | — | — | — | — | — | — | — | — | — | 743 |
 | `omniroute-aihorde-krea2-turbo-fp8` | — | — | — | — | — | — | `Krea 2 Turbo` | 1114,58 | — | 1018 |
