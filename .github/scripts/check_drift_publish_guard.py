@@ -159,6 +159,17 @@ WORKFLOW = ROOT / ".github" / "workflows" / "LiteLLM_model_drift.yml"
 GATE_WORKFLOW = ROOT / ".github" / "workflows" / "dependabot-auto-merge.yml"
 TEMPLATE = ROOT / "templates" / "LiteLLM_config.yaml.j2"
 STEP = "Open, update or close the drift pull requests"
+# GitHub hands a github-script step its script in one environment variable, which Linux caps, and this step's is longer:
+# the step before it writes it to a file from the workflow's own text, and the step loads that file. Everything below
+# reads the script where it is written, once "written_script" has checked the two steps are wired so.
+WRITER = "Write the script of the drift pull requests to a file"
+SCRIPT_FILE = "drift_pull_requests.js"
+SCRIPT_END = "END_OF_DRIFT_PULL_REQUESTS_SCRIPT"
+WRITER_HEAD = ("cat > \"$RUNNER_TEMP/%s\" <<'%s'\n" % (SCRIPT_FILE, SCRIPT_END)
+               + "module.exports = async ({ github, context, core, getOctokit }) => {\n")
+WRITER_TAIL = "};\n%s\n" % SCRIPT_END
+LOADER = ("const run = require(`${process.env.RUNNER_TEMP}/%s`);\n" % SCRIPT_FILE
+          + "return await run({ github, context, core, getOctokit });\n")
 BEGIN, END = "// BEGIN template guard", "// END template guard"
 
 HARNESS = r"""
@@ -279,11 +290,7 @@ def scenarios():
 
 
 def load_guard():
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-    steps = document["jobs"]["publish"]["steps"]
-    script = next((step["with"]["script"] for step in steps if step.get("name") == STEP), None)
-    if script is None:
-        raise SystemExit("the step %r is not in %s" % (STEP, WORKFLOW.name))
+    script = step_document()[1]["with"]["script"]
     if script.count(BEGIN) != 1 or script.count(END) != 1:
         raise SystemExit("the step's script must hold the markers %r and %r once each" % (BEGIN, END))
     guard = script.split(BEGIN, 1)[1].split(END, 1)[0]
@@ -337,6 +344,56 @@ MUTATIONS = [
     ("read a row in the one form only",
      "(?:'[^']+'[ \\t]+if[ \\t]+has\\.\\w+[ \\t]+else[ \\t]+)*(?:'[^']+'|false))", ".*)"),
 ]
+
+
+def run_wiring_selftest():
+    """The two steps as they are, which must give the script, and wired every other way, which must each be refused:
+    a script that would not be the file the step runs, or a file the step would not run alone."""
+    steps = workflow_document()["jobs"]["publish"]["steps"]
+    try:
+        written_script(copy.deepcopy(steps))
+    except SystemExit as refused:
+        print("selftest: FAILED -- the two steps as they are are refused: %s" % refused)
+        return 1
+    names = [step.get("name") for step in steps]
+
+    def altered(change):
+        copied = copy.deepcopy(steps)
+        change(copied, names.index(WRITER), names.index(STEP))
+        return copied
+
+    def swap(copied, writer, step):
+        copied[writer], copied[step] = copied[step], copied[writer]
+
+    def body(copied, writer, line):
+        copied[writer]["run"] = copied[writer]["run"].replace(WRITER_HEAD, WRITER_HEAD + line + "\n", 1)
+
+    breaks = [
+        ("the loader runs one more line", lambda c, w, s: c[s]["with"].update(script=LOADER + "return 1;\n")),
+        ("the loader names another file", lambda c, w, s: c[s]["with"].update(script=LOADER.replace(SCRIPT_FILE, "x.js"))),
+        ("the writer after the step", swap),
+        ("the writer in another shell", lambda c, w, s: c[w].update(shell="sh")),
+        ("the writer with an environment", lambda c, w, s: c[w].update(env={"A": "b"})),
+        ("the writer under another condition", lambda c, w, s: c[w].update({"if": "${{ always() }}"})),
+        ("the step run whatever the writer did", lambda c, w, s: c[s].update({"if": c[w]["if"]})),
+        ("an expression in the script", lambda c, w, s: body(c, w, "const token = '${{ github.token }}';")),
+        ("the delimiter inside the script", lambda c, w, s: body(c, w, SCRIPT_END)),
+        ("the file written elsewhere", lambda c, w, s: c[w].update(run=c[w]["run"].replace("$RUNNER_TEMP/", "/tmp/", 1))),
+        ("the file not closed", lambda c, w, s: c[w].update(run=c[w]["run"][:-len(WRITER_TAIL)])),
+    ]
+    failures = 0
+    for label, change in breaks:
+        try:
+            written_script(altered(change))
+        except SystemExit:
+            continue
+        failures += 1
+        print("selftest: FAILED -- the two steps are accepted with %s" % label)
+    if failures:
+        return 1
+    print("selftest: ok -- the step that writes the script and the step that runs it, wired %d wrong ways, refused"
+          % len(breaks))
+    return 0
 
 
 def run_selftest():
@@ -1827,12 +1884,46 @@ def workflow_document():
     return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
 
 
+def written_script(steps):
+    """The script of the step, as the step right before it writes it to a file, after checking that the one writes
+    the whole of it, under the same condition, and that the other only loads that file and runs it with what
+    github-script gives a script."""
+    names = [step.get("name") for step in steps]
+    if names.count(STEP) != 1 or names.count(WRITER) != 1:
+        raise SystemExit("%s must hold the steps %r and %r once each" % (WORKFLOW.name, WRITER, STEP))
+    index = names.index(STEP)
+    if names[index - 1] != WRITER:
+        raise SystemExit("the step %r must come right after %r" % (STEP, WRITER))
+    writer, step = steps[index - 1], steps[index]
+    # Nothing but the script: another shell, or an environment, would change what writes the file.
+    if set(writer) != {"name", "id", "if", "run"}:
+        raise SystemExit("the step %r must hold a name, an id, a condition and a run, and nothing else" % WRITER)
+    condition = writer["if"]
+    if not (condition.startswith("${{ ") and condition.endswith(" }}")) or \
+            step.get("if") != "%s && steps.%s.outcome == 'success' }}" % (condition[:-3], writer["id"]):
+        raise SystemExit("the step %r must run under the condition of %r and only once it succeeded" % (STEP, WRITER))
+    run = writer["run"]
+    if not run.startswith(WRITER_HEAD) or not run.endswith(WRITER_TAIL) or len(run) < len(WRITER_HEAD + WRITER_TAIL):
+        raise SystemExit("the step %r must write the script, whole, between the lines %r and %r"
+                         % (WRITER, WRITER_HEAD.splitlines()[0], SCRIPT_END))
+    script = run[len(WRITER_HEAD):len(run) - len(WRITER_TAIL)]
+    # A line that is the delimiter would end the file there, and GitHub would write the value of an expression
+    # into the file before the shell reads it.
+    if SCRIPT_END in script.split("\n") or "${{" in run:
+        raise SystemExit("the script the step %r writes holds the line %r or an expression" % (WRITER, SCRIPT_END))
+    if (step.get("with") or {}).get("script") != LOADER:
+        raise SystemExit("the script of the step %r must be the two lines that load %s and run it" % (STEP, SCRIPT_FILE))
+    return script
+
+
 def step_document():
+    """The drift workflow, and its step with the script it runs put back in its "script", where every function of
+    this check reads it."""
     document = copy.deepcopy(workflow_document())
     steps = document["jobs"]["publish"]["steps"]
-    step = next((step for step in steps if step.get("name") == STEP), None)
-    if step is None:
-        raise SystemExit("the step %r is not in %s" % (STEP, WORKFLOW.name))
+    script = written_script(steps)
+    step = next(step for step in steps if step.get("name") == STEP)
+    step["with"]["script"] = script
     return document, step
 
 
@@ -5317,7 +5408,7 @@ def main(argv):
         WORKERS = int(argv[3])
         argv = argv[:2]
     if argv[1:] == ["--selftest"]:
-        return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
+        return (run_wiring_selftest() or run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
                 or run_links_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest [--workers N]]", file=sys.stderr)

@@ -569,6 +569,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_workflow_installs.py
 
+      # GitHub hands an action each input and each environment value in one environment variable, which
+      # Linux caps at 128 KiB: a script past it stops its step before it starts, and only a run finds out.
+      - name: "Workflow values: check the check itself"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check_workflow_script_size.py --selftest
+
+      - name: "Workflow values: every value an action is handed fits in its environment"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check_workflow_script_size.py
+
       # The merge step is JavaScript in a YAML string, with a write token: nothing else here ever
       # runs it, so a guard that stopped guarding would be found on the day it should have refused.
       - name: "Dependabot merge step: check the check itself"
