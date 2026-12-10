@@ -123,11 +123,14 @@ name: Dependabot auto-merge
 #     drift script reads one (alone, outside a page address, a plain word only quoted). The function that
 #     asks it is the "companion guard", which "LiteLLM_model_drift.yml" loads from the same file
 #     (".github/scripts/steps/drift_guards.js");
-#   * what it takes away is read line by line in the diff, not counted: whole model entries, the
-#     cascade slots that name an entry going in the same diff, comments and blank lines, and
-#     nothing else. A setting, an address, or the model of an entry that stays is not a model, and
-#     a person reads a diff that deletes one. Counting alone would let settings through under the
-#     name of a deletion, as long as there were few enough;
+#   * what it takes away is read line by line, not counted, in the patch of the two whole files rather
+#     than GitHub's, whose context may stop short of the line that tells an entry cut short: whole
+#     model entries, the cascade slots that name an entry going in the same diff, comments and blank
+#     lines, and nothing else. A whole entry is its header and every line indented under it, whatever
+#     key that line writes, and the first line after it that is neither blank nor a comment is not
+#     indented under it. A setting, a section's heading, a line of Jinja, or a line of an entry that
+#     stays is not a model, and a person reads a diff that deletes one. Counting alone would let
+#     settings through under the name of a deletion, as long as there were few enough;
 #   * it deletes at least one and at most REMOVALS_MAX_ENTRIES entries and REMOVALS_MAX_LINES
 #     lines, counted in the diff, the entries a commented-out one included: a run that would delete
 #     more has read a catalogue that is wrong, or is being made to, and a person looks first.
@@ -199,7 +202,9 @@ name: Dependabot auto-merge
 # "check_auto_merge_gate.py" runs the step below against made-up pull requests -- those that must
 # merge and, one by one, the shapes that must not -- and breaks its script and its environment a
 # guard at a time to prove a scenario notices each. A guard that stops guarding is otherwise seen by
-# nobody.
+# nobody. It also deletes every model of the real template alone, as the drift run deletes one, and
+# fails where the step would leave that deletion to a person: an entry that grows a line the guard
+# does not read is otherwise noticed only when a deletion that should have merged waits for a person.
 #
 # Each branch name is written here, in the "if:" of the job and in the step below, and in
 # "LiteLLM_model_drift.yml", where it is made: "check_required_checks.py" fails CI when they differ.
