@@ -300,14 +300,16 @@ modalités de sortie chez OpenRouter et Kilo Gateway, dont `speech`, `transcript
 méthodes chez Gemini, où `bidiGenerateContent` seul est une session de l'API Live, `completion_chat` chez
 Mistral) et de la fin de l'identifiant sinon (`USAGE_MARKERS` dans `check_LiteLLM_model_drift.py` ; le nom du
 vendeur, comme `fish-audio/`, ne compte pas) ; un modèle que ni l'un ni l'autre ne classe est dit « unclassified ».
-Un agent (Deep Research, Antigravity, qu'on n'atteint que par l'API Interactions de Gemini) et un modèle de musique
-n'ont aucun `model_info.mode` de LiteLLM qui leur convienne : ils restent des lignes du rapport, qui disent ce
-qu'ils sont. Seul un modèle de chat va plus loin : le
+Un agent (Deep Research, Antigravity, qu'on n'atteint que par l'API Interactions de Gemini), un modèle de musique
+et un détecteur qui lit une vidéo, une image ou un son (le détecteur de vidéos synthétiques de NVIDIA) n'ont aucun
+`model_info.mode` de LiteLLM qui leur convienne : ils restent des lignes du rapport, qui disent ce qu'ils sont ; un
+détecteur de texte généré, lui, est un modèle spécialisé, appelé par son nom. Seul un modèle de chat va plus loin : le
 classement d'Artificial Analysis et l'entrée à coller ne portent que lui. Les pull requests d'ajout
 ci-dessous écrivent, elles, l'entrée de **tous** les usages, avec le `model_info.mode` de leur usage et
 le groupe d'accès qui va avec (voir [« Les groupes d'accès »](GATEWAY.md#les-groupes-daccès--limiter-une-clé-à-un-type-de-modèles)) ; seul un modèle dont l'exécution ne sait
 pas dire le type (un usage qu'elle ne classe pas, une tâche Cloudflare qu'elle ne connaît pas), ou dont le type n'a
-pas de `mode` (un agent, un modèle de musique), reste une ligne du rapport, son entrée s'écrivant alors à la main.
+pas de `mode` (un agent, un modèle de musique, un détecteur de vidéos, d'images ou de sons), reste une ligne du
+rapport, son entrée s'écrivant alors à la main.
 
 **Les ajouts arrivent en deux pull requests : celle des modèles prêts se fusionne seule, à des conditions strictes, celle des modèles à vérifier reste à une personne.** Le workflow les
 tient à jour comme celle des suppressions (`main` plus un commit du bot Actions, refaite à chaque

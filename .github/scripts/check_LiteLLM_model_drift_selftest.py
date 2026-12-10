@@ -3742,7 +3742,10 @@ def run_hardening_cases():
                       ("MiniMax-M3.1-Flash", "chat"), ("gemini-pro-latest", "chat"),
                       ("allam-2-7b", "chat"), ("labs-leanstral-1-5", "chat"),
                       ("gemini-2.5-flash-native-audio-latest", "realtime"), ("gemini-3.8-live", "realtime"),
-                      ("fish-audio/s2.1-pro-free:free", "chat"), ("tts-labs/plain-9", "chat")))
+                      ("fish-audio/s2.1-pro-free:free", "chat"), ("tts-labs/plain-9", "chat"),
+                      ("ai-synthetic-video-detector", "media-detector"), ("ai-image-detector-9", "media-detector"),
+                      ("deepfake-speech-9", "media-detector"), ("voice-detector-9", "media-detector"),
+                      ("ai-text-detector-9", "detector")))
                   and usage_of_id("zz-unknown", "unclassified") == "unclassified"
                   and usage_of_id("zz-whisper", "unclassified") == "transcription"))
     cases.append(("a cascade named by a Jinja expression is not named in a message of its own",
@@ -5959,7 +5962,8 @@ def run_specialised_usage_cases():
              "@cf/aisingapore/gemma-sea-lion-v4-27b-it": "domain", "openai/gpt-oss-safeguard-20b": "moderation",
              "perplexity/sonar-deep-research": "agent", "openai/gpt-4o-mini-tts": "speech", "qwen/qwen3.8-27b": "chat",
              "scaledown/toolcall:free": "tool-calls", "nvidia/gliner2-pii": "extractor",
-             "nvidia/ai-synthetic-video-detector": "detector", "openai/gpt-oss-120b": "chat", "mistral/codestral": "chat", "openai/gpt-5.1-codex": "chat"}
+             "nvidia/ai-synthetic-video-detector": "media-detector", "vendor/ai-text-detector-9": "detector",
+             "openai/gpt-oss-120b": "chat", "mistral/codestral": "chat", "openai/gpt-5.1-codex": "chat"}
     judged("an id names the specialised families, after every marker that was there before",
            first_wrong(*[(usage_of_id(identifier) == usage, "%s: %r, expected %r" % (identifier, usage_of_id(identifier), usage))
                          for identifier, usage in sorted(by_id.items())]))
@@ -5999,7 +6003,11 @@ def run_specialised_usage_cases():
         "A model that only returns tool calls for the functions you supply.": "tool-calls",
         "GLiNER2 PII detection model for masking personal data": "extractor",
         "A named entity recognition model for any entity type.": "extractor",
-        "Detects AI-generated video and flags synthetic media; an AI synthetic video detector.": "detector",
+        "Detects AI-generated video and flags synthetic media; an AI synthetic video detector.": "media-detector",
+        "Detects deepfake audio and cloned voices in a recording.": "media-detector",
+        "A synthetic image detection model.": "media-detector",
+        "An AI-generated text detector for essays.": "detector",
+        "A vision model for OCR, image detection and captioning.": "chat",
         "A prompt injection classifier for agent inputs.": "classifier",
         "A model with native tool calls and function calling, and it can generate text and code.": "chat",
         "It never stops improving at reasoning; supports tool calls.": "chat",
@@ -12170,13 +12178,15 @@ def run_addition_companion_cases():
                          for identifier, usage in (("session-9", "realtime"), ("gemini-9-native-audio-latest", "realtime"),
                                                    ("antigravity-preview-latest", "agent"), ("plain-9", "chat"))]))
     judged("a Live API session is written in its mode and the text models' group, served by name and in no router; an "
-           "agent or a music model is written nowhere, with what it is",
+           "agent, a music model or a detector of a video, an image or a sound is written nowhere, with what it is",
            first_wrong((drift.servable("gemini", "realtime") and drift.USAGE_MODES["realtime"] == "realtime"
                         and drift.addition_group("gemini", "realtime") == "LLM" and "realtime" in drift.SERVED_USAGES
                         and drift.slot_router("gemini", "realtime") is None, "the session"),
                        (not drift.servable("gemini", "agent") and not drift.servable("gemini", "music"), "an agent is written"),
-                       ("API Interactions" in drift.by_hand_reason("agent") and "musique" in drift.by_hand_reason("music"),
-                        "the reasons")))
+                       (not drift.servable("nvidia", "media-detector") and "media-detector" not in drift.SPECIALISED_USAGES,
+                        "a media detector is written"),
+                       ("API Interactions" in drift.by_hand_reason("agent") and "musique" in drift.by_hand_reason("music")
+                        and "une vidéo, une image ou un son" in drift.by_hand_reason("media-detector"), "the reasons")))
 
     # Vercel's sheet is read from its API, as the template's Vercel entries hold it.
     vercel = drift.read_vercel([{"data": [
@@ -13355,7 +13365,8 @@ def run_nvidia_route_cases():
 
     # The run: the decision model is found as one, and no chat entry is written for it.
     answers = coverage_answers()
-    answers["nvidia"]["data"] += [{"id": "vendor/nv-decide-12", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]}]
+    answers["nvidia"]["data"] += [{"id": "vendor/nv-decide-12", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]},
+                                  {"id": "vendor/ai-synthetic-video-detector-12"}]
     result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
     findings = [finding for report in result["providers"] if report["name"] == "nvidia"
                 for finding in report["findings"] if finding["id"] == "vendor/nv-decide-12"]
@@ -13366,6 +13377,16 @@ def run_nvidia_route_cases():
                (len(findings) == 1 and findings[0]["kind"] == "new" and findings[0].get("usage") == "decision",
                 "found %r" % findings),
                (all(item.get("usage") == "decision" for item in items), "proposed as %r" % items)))
+    detector = [finding for report in result["providers"] if report["name"] == "nvidia"
+                for finding in report["findings"] if finding["id"] == "vendor/ai-synthetic-video-detector-12"]
+    judged("a video detector of NVIDIA, which lists no route, is a line saying what it is and never an entry",
+           first_wrong(
+               (len(detector) == 1 and detector[0].get("usage") == "media-detector", "found %r" % detector),
+               ("une vidéo, une image ou un son" in (detector[0].get("unproposed") or "") if detector else False,
+                "the reason: %r" % (detector[0].get("unproposed") if detector else None)),
+               (not any(item["id"] == "vendor/ai-synthetic-video-detector-12"
+                        for part in (proposals["ready"], proposals["to_verify"]) for item in part["items"]),
+                "the detector is proposed")))
     return failures
 
 
