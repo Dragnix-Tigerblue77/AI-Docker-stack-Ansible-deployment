@@ -479,7 +479,8 @@ whatever the run knows of it, since its kind is a reading of its card or its id:
 slot, beside its row of `LITELLM_CALLED_BY_NAME` and its row of the section of `docs/ROUTING.md` that lists the entries
 called by name; a person's thumbs up on its comment moves it to the ready pull request with the same two rows, which
 then say a person confirmed it and on which day, naming nobody. A model the run cannot tell the kind of, one no mode
-of LiteLLM fits (an agent of Gemini's Interactions API, a music model), one whose router does not route to its provider,
+of LiteLLM fits (an agent of Gemini's Interactions API, a music model, a detector that reads a video, an image or a
+sound), one whose router does not route to its provider,
 and a Groq or Cloudflare text model, whose length of answer `check_compose_template.py` requires and no catalogue
 gives, stays a report line. An announced retirement stays a
 person's, from the body of the deletion pull request, and has two sources: the provider's own signal

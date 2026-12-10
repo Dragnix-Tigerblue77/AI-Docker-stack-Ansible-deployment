@@ -258,9 +258,9 @@ where it has one. A text entry is written with the sheet its catalogue states (T
 window, which check_compose_template.py requires of a cascade member, its pull request declares the entry in
 LITELLM_WINDOW_UNPUBLISHED of that check, for a person to replace by the window the provider's page gives. A Live
 API model ("realtime") is written in LiteLLM's mode for a session and in the group of the text models, as the
-template's own Live entries are, and in no cascade. An agent ("agent") and a music model ("music") have no mode of
-LiteLLM's that fits and do not answer the chat route: they are report lines with what they are
-(UNWRITTEN_USAGES). Cloudflare's Clef and Clairic families are
+template's own Live entries are, and in no cascade. An agent ("agent"), a music model ("music") and a detector that
+reads a video, an image or a sound ("media-detector") have no mode of LiteLLM's that fits and do not answer the chat
+route: they are report lines with what they are (UNWRITTEN_USAGES). Cloudflare's Clef and Clairic families are
 read as "decision" and "extraction" by their id (CLOUDFLARE_FAMILY_USAGES), since their task is not
 documented. Only a model of which the run cannot tell the kind (a usage it did not classify, a Cloudflare
 task it does not know) has no mode to write, and is a report line with that reason. The filters narrow
@@ -1159,6 +1159,10 @@ JINJA_BLOCKS = ("if", "for", "macro", "call", "filter", "block", "with", "raw", 
 # before "audio"). Only the last segment of an id is read: a vendor's name ("fish-audio/...") says nothing of what
 # one of its models is for. They name a NEW model's usage only, and never touch RETIRED.
 USAGE_MARKERS = (
+    # A detector that reads a video, an image or a sound answers no route LiteLLM calls: these come before the
+    # markers of those media ("image", "speech", "audio") and before the text detector it would otherwise read as.
+    ("video-detect", "media-detector"), ("image-detect", "media-detector"), ("audio-detect", "media-detector"),
+    ("speech-detect", "media-detector"), ("voice-detect", "media-detector"), ("deepfake", "media-detector"),
     ("whisper", "transcription"), ("transcribe", "transcription"),
     ("tts", "speech"), ("speech", "speech"), ("orpheus", "speech"), ("playai", "speech"),
     ("embed", "embeddings"), ("rerank", "rerank"),
@@ -1453,6 +1457,8 @@ UNWRITTEN_USAGES = {
     "agent": "un agent (Gemini le sert par l'API Interactions, et « You cannot access it through generate_content » : "
              "ni la route de chat des cascades ni aucun `model_info.mode` de LiteLLM ne l'atteignent)",
     "music": "un modèle de musique ou d'effets sonores, qui ne répond pas en texte et pour lequel LiteLLM n'a aucun `model_info.mode`",
+    "media-detector": "un détecteur qui lit une vidéo, une image ou un son et non du texte, et que ni la route de chat des "
+                      "cascades ni aucun `model_info.mode` de LiteLLM n'atteignent",
 }
 KEPT_APART_PROVIDERS = {"aionlabs"}
 # The specialised models, which CLAUDE.md keeps out of the general cascades ("A specialised model stays out of the
@@ -1506,8 +1512,13 @@ SPECIALISED_DESCRIPTIONS = tuple((re.compile(pattern), usage) for pattern, usage
     (r"\bextract(?:ing|s|ion of)? structured data\b|\bstructured data extraction\b"
      r"|\bpii (?:detection|recognition|extraction|redaction)\b|\b(?:named )?entity (?:recognition|extraction)\b"
      r"|\bdetects? (?:and (?:masks?|redacts?) )?(?:pii|personally identifiable)\b", "extractor"),
-    (r"\b(?:ai[- ]generated|synthetic|deepfake|fake|manipulated)(?: (?:image|video|audio|text|media|content))? "
-     r"detect(?:or|ion)\b|\bdetectors?\b", "detector"),
+    # A detector of a medium other than text is no specialised chat model but a report line (UNWRITTEN_USAGES).
+    (r"\b(?:ai[- ]generated|synthetic|deepfake|fake|manipulated|forged) (?:image|video|audio|speech|voice|media)s? "
+     r"detect(?:or|ion)s?\b|\b(?:image|video|audio|speech|voice|media) detectors?\b|\bdeepfake detect(?:or|ion)s?\b"
+     r"|\bdetects? (?:ai[- ]generated|synthetic|deepfake|fake|manipulated|forged) (?:images?|videos?|audio|speech|voices?"
+     r"|media)\b", "media-detector"),
+    (r"\b(?:ai[- ]generated|synthetic|fake|manipulated)(?: (?:text|content))? detect(?:or|ion)\b|\bdetectors?\b",
+     "detector"),
     (r"\b(?:text|document|content|intent|topic|sentiment|toxicity|spam|prompt[- ]injection) classifier\b"
      r"|\bclassification model\b|\bguard (?:model|rail)s?\b|\bjailbreak (?:detection|classifier)\b", "classifier"),
     (r"\bsvg\b|\b(?:image|video) captioning\b", "svg-or-caption"),
