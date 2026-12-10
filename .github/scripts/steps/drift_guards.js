@@ -631,6 +631,55 @@ const linksProblem = (baseText, headText, names, cap) => {
 };
 // END links guard
 
+// BEGIN history guard
+// Why the history of the catalogue on a head may not follow the one on its base, or null. The generator adds a point for the
+// day it runs, or rewrites the newest one, and the check every pull request runs holds that newest point to what the sources
+// measure; the days before it are what no source can tell again, so they are held here. Every day of the base but the newest
+// stays as it is, and the head either rewrites the newest or keeps it and adds one day after it, no later than the day after
+// "today": a day written ahead of time would make every later run rewrite it rather than add its own. A text may come parsed
+// already, which is what a JSON file read through the API can be.
+const HISTORY_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const historyCanonical = (value) => (value !== null && typeof value === 'object' && !Array.isArray(value)
+  ? `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${historyCanonical(value[key])}`).join(',')}}`
+  : JSON.stringify(value));
+const historyDays = (text, which) => {
+  let value = text;
+  if (typeof text === 'string') {
+    try {
+      value = JSON.parse(text);
+    } catch (error) {
+      return `the ${which} history is not JSON`;
+    }
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).join() !== 'days' ||
+      value.days === null || typeof value.days !== 'object' || Array.isArray(value.days)) {
+    return `the ${which} history is not a mapping of one key, "days", holding a mapping`;
+  }
+  const keys = Object.keys(value.days).sort();
+  if (keys.length === 0 || keys.some((day) => !HISTORY_DAY.test(day))) return `the ${which} history holds no day, or a key that is not a day`;
+  return { keys, points: value.days };
+};
+const historyProblem = (baseText, headText, today) => {
+  const base = historyDays(baseText, 'base');
+  if (typeof base === 'string') return base;
+  const head = historyDays(headText, 'head');
+  if (typeof head === 'string') return head;
+  const same = (day) => Object.hasOwn(head.points, day) && historyCanonical(head.points[day]) === historyCanonical(base.points[day]);
+  const newest = base.keys[base.keys.length - 1];
+  const changed = base.keys.slice(0, -1).find((day) => !same(day));
+  if (changed !== undefined) return `the point of ${changed}, before the newest, is changed or gone`;
+  if (!Object.hasOwn(head.points, newest)) return `the newest point of the base, that of ${newest}, is gone`;
+  const added = head.keys.filter((day) => !Object.hasOwn(base.points, day));
+  if (added.length === 0) return null;
+  if (added.length > 1) return `it adds ${added.length} days, where a run adds one`;
+  if (!(added[0] > newest)) return `the day it adds, ${added[0]}, is not after the newest of the base, ${newest}`;
+  if (!same(newest)) return `it adds ${added[0]} and also changes the point of ${newest}`;
+  const latest = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1)).toISOString().slice(0, 10);
+  if (added[0] > latest) return `the day it adds, ${added[0]}, is after ${latest}`;
+  return null;
+};
+// END history guard
+
 module.exports = {
   SHEET_LINE, sheetValueFits, sheetIndent, sheetParent, sheetProblem,
   COMPANION_MAPPING, COMPANION_ITEM, COMPANION_ROUTER, COMPANION_DECLARATION, companionNames, companionIndent,
@@ -640,4 +689,5 @@ module.exports = {
   orderFixed, orderTables, routingOrderProblem,
   LINK_NAME, LINK_KEY, LINK_NOT, LINK_SLUG, LINK_LEVEL, linkSource, LINK_ROW, LINK_NO_RECORD, LINK_TOOLS,
   LINK_SPEECH, LINK_LINKABLE, linksProblem,
+  HISTORY_DAY, historyCanonical, historyDays, historyProblem,
 };

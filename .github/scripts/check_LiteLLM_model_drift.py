@@ -1558,12 +1558,13 @@ CLOUDFLARE_FAMILY_USAGES = (("@cf/cloudflare/clef", "decision"), ("@cf/cloudflar
 # "dependabot-auto-merge.yml" lets the pull request merge itself only when the body has no section
 # of this title, and "check_auto_merge_gate.py" holds the two to the same text.
 REVIEW_HEADING = "## À relire"
-# What the gate of "dependabot-auto-merge.yml" asks of the two files generated with the template, in the bodies of the
+# What the gate of "dependabot-auto-merge.yml" asks of the files generated with the template, in the bodies of the
 # two pull requests it merges: said once, since it is the same for both.
 GENERATED_FILES_CONDITION = (
     "que le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json`, commités avec le modèle, ne sont "
     "que réécrits (jamais ajoutés, supprimés ni renommés), quelles que soient les lignes qu'ils gagnent ou perdent "
-    "et sous un plafond de lignes modifiées")
+    "et sous un plafond de lignes modifiées, et que l'historique `docs/catalog_history.json`, quand il vient avec eux, "
+    "garde chaque jour de `main` sauf le dernier et ne fait que réécrire celui-ci ou ajouter le jour du passage")
 
 # The exit status of a crash: 0, 1 and 2 mean something, and the status of an uncaught exception
 # (1) would be read as drift.

@@ -15,6 +15,7 @@ const {
   orderFixed, orderTables, routingOrderProblem,
   LINK_NAME, LINK_KEY, LINK_NOT, LINK_SLUG, LINK_LEVEL, linkSource, LINK_ROW, LINK_NO_RECORD, LINK_TOOLS,
   LINK_SPEECH, LINK_LINKABLE, linksProblem,
+  HISTORY_DAY, historyCanonical, historyDays, historyProblem,
 } = require('./drift_guards.js');
 const { owner, repo } = context.repo;
 const headSha = process.env.HEAD_SHA;
@@ -652,8 +653,8 @@ if (dependabot) {
     owner, repo, pull_number: pr.number, per_page: 100,
   });
   // The template is the one file whose lines are read below. Beside it, the catalogue generated
-  // from it and the figures file the catalogue shows are the two files the same run rewrites,
-  // and they are let through for their identity, not their lines: each must be a file that
+  // from it, the figures file the catalogue shows and the history its charts read are the three files
+  // the same run rewrites, and they are let through for their identity, not their lines: each must be a file that
   // exists and is changed as text (modified, not added, removed or renamed, and at least one
   // line of it, so that no binary or mode-only change passes), under a cap, whatever lines it
   // gains or loses. What they say is held by the check every pull request runs, which this
@@ -661,9 +662,12 @@ if (dependabot) {
   // the template, and a catalogue that is not what the template, the contracts and those
   // figures produce. So what a compromised reader could still do through them is put wrong
   // figures, which reorder the members of the cascades and move nothing else (the order guard holds
-  // that), a risk accepted on purpose. Every count and rule below is of the
-  // template's patch alone.
-  const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE];
+  // that), a risk accepted on purpose. The history is the one of the three read further: the check holds its newest
+  // point to the sources, and "historyProblem" holds the days before it, which no source can tell again. It changes only
+  // when a measure of the catalogue does, so it may be missing where the other two are asked for. Every count and rule
+  // below is of the template's patch alone.
+  const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE];
+  const historyName = process.env.DRIFT_HISTORY_FILE;
   const generated = files.filter((each) => generatedNames.includes(each.filename));
   // A deletion may also take, out of the routing document, the router contracts and the compose check, the lines
   // of the entries it deletes: the contracts and the compose check must exist and lose lines and gain none, and what
@@ -714,7 +718,7 @@ if (dependabot) {
     return;
   }
   const rewritten = generatedNames.map((name) => generated.filter((each) => each.filename === name));
-  if (rewritten.some((same) => same.length > 1 || (linksOnly && same.length !== 1) ||
+  if (rewritten.some((same, at) => same.length > 1 || (linksOnly && generatedNames[at] !== historyName && same.length !== 1) ||
       same.some((each) => each.status !== 'modified' || !(each.changes >= 1) || !(each.changes <= maxGenerated)))) {
     core.notice(`${label} does not rewrite ${generatedNames.join(' and ')} as files that exist, changed as text and under ${maxGenerated} changed lines each. It is waiting for a human.`);
     return;
@@ -738,6 +742,13 @@ if (dependabot) {
     return text;
   };
   const mergeBase = comparison.merge_base_commit.sha;
+  if (generated.some((each) => each.filename === historyName)) {
+    const historyFlaw = historyProblem(await read(mergeBase, historyName), await read(headSha, historyName), new Date());
+    if (historyFlaw) {
+      core.notice(`${label} changes ${historyName} otherwise than by writing the point of the day: ${historyFlaw}. It is waiting for a human.`);
+      return;
+    }
+  }
   const baseTemplate = await read(mergeBase);
   const headTemplate = await read(headSha);
   // The order of the cascades, and the rows of the "head" table written from it, are the rules': the check this

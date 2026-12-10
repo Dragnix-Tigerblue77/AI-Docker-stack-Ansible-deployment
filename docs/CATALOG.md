@@ -8,9 +8,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 [README](../README.md) · [Services](SERVICES.md) · [Variables](VARIABLES.md) · [Passerelle](GATEWAY.md) · [Routage](ROUTING.md) · [Fournisseurs](PROVIDERS.md) · **Catalogue** · [Veille](DRIFT.md) · [LibreChat](LIBRECHAT.md) · [Open WebUI](OPEN_WEBUI.md) · [Claude Code](CLAUDE_CODE.md) · [Exploitation](OPERATIONS.md)
 
 > [!NOTE]
-> Ce fichier est généré par `python3 .github/scripts/generate_catalog.py` à partir du modèle de configuration de LiteLLM (`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs (`.github/LiteLLM_router_contracts.yaml`), des scores lus en ligne (`docs/catalog_scores.json`) et des quotas gratuits des fournisseurs (`.github/LiteLLM_free_quotas.yaml`). Ne le modifiez pas à la main : la CI refuse un fichier qui n'est pas ce que ces sources produisent, et un changement de l'une d'elles le régénère dans le même commit.
+> Ce fichier est généré par `python3 .github/scripts/generate_catalog.py` à partir du modèle de configuration de LiteLLM (`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs (`.github/LiteLLM_router_contracts.yaml`), des scores lus en ligne (`docs/catalog_scores.json`), des quotas gratuits des fournisseurs (`.github/LiteLLM_free_quotas.yaml`) et de son historique (`docs/catalog_history.json`). Ne le modifiez pas à la main : la CI refuse un fichier qui n'est pas ce que ces sources produisent, et un changement de l'une d'elles le régénère dans le même commit.
 
-Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les routeurs et leurs membres, les fournisseurs, et chaque modèle, avec ses limites et ses scores. Il décrit la configuration rendue avec la clé de tous les fournisseurs donnée.
+Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les routeurs et leurs membres, les fournisseurs, et chaque modèle, avec ses limites et ses scores. Il décrit la configuration rendue avec la clé de tous les fournisseurs donnée. Sous chaque tableau, « Évolution » déplie ses mesures jour par jour sur les 90 derniers jours, lues dans `docs/catalog_history.json` : un point par jour où une mesure a changé, que le générateur ajoute quand une source change, et chaque jour sans point garde la valeur du précédent.
 
 ## Sommaire
 
@@ -51,6 +51,35 @@ Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par
 | dont requêtes garanties | 184 875 | 1 294 125 | 5 546 250 |
 | Jetons, jusqu'à | 2 366 473 866 | 16 565 317 062 | 70 994 215 980 |
 | dont jetons garantis | 1 010 359 946 | 7 072 519 622 | 30 310 798 380 |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Requêtes gratuites par jour"
+    x-axis "du 29/11/2026 au 10/12/2026, un point par jour" ["29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "requêtes par jour" 120000 --> 260000
+    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475]
+    line [143975, 143975, 143975, 143975, 146855, 146855, 146855, 184875, 184875, 184875, 184875, 184875]
+```
+
+La courbe bleue est le maximum, l'orange sa part garantie.
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Jetons gratuits par jour, en millions"
+    x-axis "du 29/11/2026 au 10/12/2026, un point par jour" ["29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "millions de jetons par jour" 600 --> 2600
+    line [2293.27, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47]
+    line [936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36]
+```
+
+La courbe bleue est le maximum, l'orange sa part garantie.
+
+</details>
 
 ```mermaid
 xychart-beta
@@ -125,6 +154,20 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 | `Public-Data-Only` | `STT` |
 | `Public-Data-Only` | `TTS` |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Lignes des deux tableaux des groupes"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "groupes" 10 --> 35
+    line [13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 25, 25, 25, 25, 25, 29, 29, 29, 29, 31, 31, 31, 32, 32, 32, 32, 32]
+```
+
+</details>
+
 [↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
 ## Les routeurs
@@ -148,6 +191,20 @@ Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie le
 | `Auto-Rerank` | Rerankers, for "/v1/rerank" | `rerank-3-voyage` |
 | `Auto-Image` | Image generation, for "/v1/images/generations" | `mai-image-2-7-vercel` |
 | `Auto-Image-Edit` | — | `grok-imagine-image-edit-vercel` |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Routeurs"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "routeurs" 4 --> 16
+    line [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 9, 11, 11, 12, 12, 12, 12, 13, 13, 13, 15, 15, 15, 15, 15, 15, 15, 15]
+```
+
+</details>
 
 ### `Auto`
 
@@ -202,6 +259,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `nemotron-reasoning-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — | — |
 | `nemotron-reasoning-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | — |
 | `omniroute-free-reasoning` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | dernier recours |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-Pro"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 0 --> 40
+    line [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 25, 25, 27, 36, 36, 36, 36, 37, 37, 37, 36, 35, 35, 35, 35, 35, 35, 35, 35]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-Pro"
+    x-axis "du 02/12/2026 au 10/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "indice d'intelligence" 20 --> 60
+    line [51, 51, 51, 51, 54, 54, 54, 54, 54]
+    line [26.1, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5]
+```
+
+La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
+
+</details>
 
 ### `Auto-Flash`
 
@@ -313,6 +396,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `kilo-openrouter-free` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | dernier recours |
 | `omniroute-free-auto` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | dernier recours |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-Flash"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 0 --> 160
+    line [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16, 41, 42, 55, 146, 138, 138, 138, 111, 111, 109, 108, 104, 104, 104, 104, 104, 102, 102, 102]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-Flash"
+    x-axis "du 02/12/2026 au 10/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "indice d'intelligence" 0 --> 60
+    line [51, 51, 51, 51, 54, 54, 54, 54, 54]
+    line [13.6, 13.39, 13.39, 14, 14, 13.18, 13.79, 13.79, 13.79]
+```
+
+La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
+
+</details>
+
 ### `Auto-Flash-Lite`
 
 - Classement : indice d'intelligence, moins le temps jusqu'au premier jeton de la réponse
@@ -414,6 +523,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `flint-latest-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — | — |
 | `omniroute-free-fast` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | dernier recours |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-Flash-Lite"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 0 --> 120
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-Flash-Lite"
+    x-axis "du 02/12/2026 au 10/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "indice d'intelligence" 0 --> 35
+    line [26.9, 27, 27, 27, 27, 27, 31, 31, 31]
+    line [6, 6, 6, 6, 6, 6, 6, 6, 6]
+```
+
+La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
+
+</details>
+
 ### `Auto-Code`
 
 - Classement : position dans les benchmarks de code
@@ -447,6 +582,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `laguna-xs-2-1-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — | — | — |
 | `omniroute-free-code` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | — | dernier recours |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-Code"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 5 --> 30
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 10, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 23, 24, 27, 27, 27, 27, 27, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-Code"
+    x-axis "du 02/12/2026 au 10/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "position de code (%)" 0 --> 60
+    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53]
+    line [42.42, 42.87, 42.87, 46.63, 46.63, 54.42, 47.08, 47.08, 47.08]
+```
+
+La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
+
+</details>
+
 ### `Auto-Code-Agent`
 
 - Dérive de : `Auto-Code`, ordonné de la même façon, sans les membres qui ne répondent pas aux exigences ci-dessous
@@ -472,6 +633,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `laguna-xs-2-1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — | — | — |
 | `glm-4-5-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | — | — | — | — |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-Code-Agent"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 4 --> 22
+    line [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 16, 17, 20, 20, 20, 20, 20, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-Code-Agent"
+    x-axis "du 06/12/2026 au 10/12/2026, un point par jour" ["06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "position de code (%)" 5 --> 55
+    line [10.53, 10.53, 10.53, 10.53, 10.53]
+    line [46.16, 47.17, 47.08, 47.08, 47.08]
+```
+
+La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
+
+</details>
+
 ### `Auto-STT`
 
 
@@ -482,6 +669,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemini-3-5-transcribe` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 2,6 % | — |
 | `gemini-transcribe-1-gemini` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-STT"
+    x-axis "du 22/11/2026 au 10/12/2026, un point par jour" ["22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 2 --> 5
+    line [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-STT"
+    x-axis "du 05/12/2026 au 10/12/2026, un point par jour" ["05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "taux d'erreur de mots (%)" 0 --> 3
+    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6]
+    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6]
+```
+
+La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
+
+</details>
+
 ### `Auto-TTS`
 
 
@@ -491,6 +704,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `gemini-3-8-flash-lite-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 1269 | — |
 | `gemini-2-5-flash-preview-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — |
 | `gemini-3-1-flash-tts-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-TTS"
+    x-axis "du 22/11/2026 au 10/12/2026, un point par jour" ["22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 1 --> 5
+    line [2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-TTS"
+    x-axis "du 05/12/2026 au 10/12/2026, un point par jour" ["05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "note Elo" 1274 --> 1288
+    line [1286, 1286, 1286, 1284, 1284, 1286]
+    line [1276.5, 1276.5, 1276.5, 1276, 1276.5, 1277.5]
+```
+
+La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
+
+</details>
 
 ### `Auto-Decision`
 
@@ -529,6 +768,20 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `pplx-decider-flash-latest-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
 | `pplx-decider-latest-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-Decision"
+    x-axis "du 23/11/2026 au 10/12/2026, un point par jour" ["23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 0 --> 35
+    line [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 14, 29, 31, 31]
+```
+
+</details>
+
 ### `Auto-Extraction`
 
 
@@ -536,6 +789,20 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | --- | --- | --- | --- |
 | `clairic-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | tête, appelée par l'alias |
 | `clairic-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-Extraction"
+    x-axis "du 23/11/2026 au 10/12/2026, un point par jour" ["23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 1 --> 3
+    line [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+```
+
+</details>
 
 ### `Auto-Fiction`
 
@@ -547,6 +814,20 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | — | — | — |
 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | — | — | — |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Membres de Auto-Fiction"
+    x-axis "du 24/11/2026 au 10/12/2026, un point par jour" ["24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 2 --> 7
+    line [6, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+```
+
+</details>
+
 ### `Auto-Paid`
 
 - Classement : indice d'intelligence
@@ -557,6 +838,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `claude-opus-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 48,0 | — |
 | `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : high | 41,0 | — |
 | `claude-haiku-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 25,0 | — |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Membres de Auto-Paid"
+    x-axis "du 26/11/2026 au 10/12/2026, un point par jour" ["26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 3 --> 5
+    line [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-Paid"
+    x-axis "du 02/12/2026 au 10/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "indice d'intelligence" 40 --> 65
+    line [61.9, 62, 62, 62, 62, 62, 62, 62, 62]
+    line [44.9, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5]
+```
+
+La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
+
+</details>
 
 ### `Auto-Rerank`
 
@@ -573,6 +880,20 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `rerank-v5-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `rerank-3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 | `rerank-3-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Membres de Auto-Rerank"
+    x-axis "du 30/11/2026 au 10/12/2026, un point par jour" ["30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 2 --> 11
+    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 10, 10]
+```
+
+</details>
 
 ### `Auto-Image`
 
@@ -717,6 +1038,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `omniroute-aihorde-pony-diffusion-xl` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | — |
 | `omniroute-aihorde-yiffy` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | — |
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Membres de Auto-Image"
+    x-axis "du 03/12/2026 au 10/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 134 --> 140
+    line [137, 137, 137, 137, 137, 137, 137, 137]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-Image"
+    x-axis "du 03/12/2026 au 10/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "note Elo" 950 --> 1250
+    line [1215, 1215, 1215, 1215, 1214, 1214, 1206, 1206]
+    line [994.21, 994.21, 994.21, 994.21, 994.21, 1018, 985.91, 985.91]
+```
+
+La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
+
+</details>
+
 ### `Auto-Image-Edit`
 
 
@@ -725,6 +1072,32 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 | `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1075 | tête, appelée par l'alias |
 | `flux-kontext-max-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 931 | — |
 | `flux-kontext-pro-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 907 | — |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Membres de Auto-Image-Edit"
+    x-axis "du 03/12/2026 au 10/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "membres" 2 --> 4
+    line [3, 3, 3, 3, 3, 3, 3, 3]
+```
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+xychart-beta
+    title "Meilleur membre et médiane de Auto-Image-Edit"
+    x-axis "du 03/12/2026 au 10/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "note Elo" 900 --> 1100
+    line [1076, 1076, 1076, 1076, 1076, 1076, 1075, 1075]
+    line [930, 930, 930, 930, 930, 931, 931, 931]
+```
+
+La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
+
+</details>
 
 [↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
@@ -735,6 +1108,20 @@ Une entrée dont le modèle de configuration fixe un `reasoning_effort` et dont 
 | Entrée | Niveau fixé |
 | --- | --- |
 | `nemotron-reasoning-requesty` | `max` |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Entrées à niveau fixé sans délai mesuré"
+    x-axis "du 24/11/2026 au 10/12/2026, un point par jour" ["24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "entrées" 0 --> 18
+    line [15, 15, 15, 15, 15, 5, 5, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1]
+```
+
+</details>
 
 [↑ Retour en haut](#catalogue-de-la-passerelle-litellm)
 
@@ -761,6 +1148,20 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | sans clé |
 | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | sans clé |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | sans clé |
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Fournisseurs"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "fournisseurs" 4 --> 18
+    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15]
+```
+
+</details>
 
 ### ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF)
 
@@ -1422,6 +1823,20 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 
 </details>
 
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Entrées de la liste des modèles"
+    x-axis "du 13/09/2026 au 10/12/2026, un point par jour" ["13/09", "14/09", "15/09", "16/09", "17/09", "18/09", "19/09", "20/09", "21/09", "22/09", "23/09", "24/09", "25/09", "26/09", "27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10", "04/10", "05/10", "06/10", "07/10", "08/10", "09/10", "10/10", "11/10", "12/10", "13/10", "14/10", "15/10", "16/10", "17/10", "18/10", "19/10", "20/10", "21/10", "22/10", "23/10", "24/10", "25/10", "26/10", "27/10", "28/10", "29/10", "30/10", "31/10", "01/11", "02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11", "09/11", "10/11", "11/11", "12/11", "13/11", "14/11", "15/11", "16/11", "17/11", "18/11", "19/11", "20/11", "21/11", "22/11", "23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "entrées" 0 --> 700
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571]
+```
+
+</details>
+
 ### Les scores d'Artificial Analysis, d'Epoch AI et de LMArena
 
 Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enregistrement et le niveau d'Artificial Analysis, le modèle d'Epoch AI et le nom au classement de LMArena sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La CI ne peut lire aucun de ces sites : la vérification quotidienne des modèles les lit et réécrit [`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. Jours de lecture : Artificial Analysis le 2026-12-10, Epoch AI le 2026-12-10, LMArena le 2026-12-10, la voix d'Artificial Analysis le 2026-12-10. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est introuvable ou n'est pas celui du niveau où l'entrée est appelée, le modèle n'est pas à l'indice d'Epoch AI, ou moins de deux de ses benchmarks de code ont un score pour lui.
@@ -1631,6 +2046,20 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `omniroute-aihorde-flux-1-schnell-fp8-compact` | — | — | — | — | — | — | — | — | — | 743 |
 | `omniroute-aihorde-krea2-turbo-fp8` | — | — | — | — | — | — | `Krea 2 Turbo` | 1114,58 | — | 1018 |
 | `omniroute-aihorde-z-image-turbo` | — | — | — | — | — | — | `Z-Image-Turbo` | 1081,63 | — | 935 |
+
+</details>
+
+<details>
+<summary>Évolution</summary>
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+xychart-beta
+    title "Entrées du tableau des scores"
+    x-axis "du 24/11/2026 au 10/12/2026, un point par jour" ["24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12"]
+    y-axis "entrées" 40 --> 220
+    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191]
+```
 
 </details>
 

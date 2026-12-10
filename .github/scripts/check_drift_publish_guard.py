@@ -61,6 +61,15 @@ ones again pushing nothing, other values moving the branch, closed only when no 
 left and every catalogue it draws on was read and the report trusted, a person's commit leaving the open pull
 request alone, and sheets of another shape refused.
 
+Each pull request may carry the history of the catalogue, "docs/catalog_history.json", which the other job hands over
+only when a measure changed. The step pushes it only if the function between the "BEGIN/END history guard" markers
+finds every day of main's history but the newest unchanged, and the newest either rewritten or kept with one day added
+after it, no later than the day after the run; the gate loads the same block. This check plays it, with a fixed day,
+on both sides as text and as the objects they parse into: the newest rewritten, the day of the run or the next one
+added, and the keys of a point in another order accepted; a day before the newest changed, even in type alone, or
+taken out, the newest taken out, two days added, a day before the newest, a day added with the newest rewritten, a
+day past the next one, a text that is not JSON or not a mapping of days, and a key that is not a day refused.
+
 The deletions may take out of "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml" and the compose check the
 lines that speak only of an entry they delete, and the step pushes those files only if the function between the
 "BEGIN/END companion guard" markers finds each the repository's own with whole lines taken out and nothing added,
@@ -623,7 +632,7 @@ def load_companion_guard():
             (r"const flaw = asked === baseText && path === routingDocument \? null : companionProblem\(path, baseText, asked, gone, kept\);\s*"
              r"if \(flaw\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}\s*companionFiles\.push\(\[path, handedText\]\);",
              "ask the companion guard of each file it was handed, and stop at a problem"),
-            (r"\[scores, scoresText\], \.\.\.companionFiles\], message,", "push the files the guard passed")):
+            (r"\[scores, scoresText\], \.\.\.historyHanded\.files, \.\.\.companionFiles\], message,", "push the files the guard passed")):
         if not re.search(pattern, script):
             raise SystemExit("the step does not %s" % what)
     return script.split(COMPANION_BEGIN, 1)[1].split(COMPANION_END, 1)[0]
@@ -1622,6 +1631,206 @@ def run_links_guard_selftest():
     return 0
 
 # ---------------------------------------------------------------------------------------------------
+# The history of the catalogue: the guard on the days a run hands over
+# ---------------------------------------------------------------------------------------------------
+
+HISTORY_BEGIN, HISTORY_END = "// BEGIN history guard", "// END history guard"
+HISTORY_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const { historyProblem } = new Function(input.guard + '\nreturn { historyProblem };')();
+process.stdout.write(JSON.stringify(input.cases.map((c) => historyProblem(c.base, c.head, new Date(c.today)))));
+"""
+
+
+def history_block(script, where):
+    if script.count(HISTORY_BEGIN) != 1 or script.count(HISTORY_END) != 1:
+        raise SystemExit("%s must hold the markers %r and %r once each" % (where, HISTORY_BEGIN, HISTORY_END))
+    return script.split(HISTORY_BEGIN, 1)[1].split(HISTORY_END, 1)[0]
+
+
+def load_history_guard():
+    """The block of the step that pushes, after checking that the step asks it of the history each pull request is handed,
+    on main's, stops at a problem and pushes the history only once it passed."""
+    _, step = step_document()
+    script = step["with"]["script"]
+    stop = r"\s*if \(%s\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}"
+    for pattern, what in (
+            (r"const days = historyDays\(text, 'handed'\);\s*const flaw = typeof days === 'string' \? days : baseText === null \? null "
+             r": historyProblem\(baseText, text, new Date\(\)\);\s*return flaw \? \{ problem: flaw \} : \{ files: \[\[history, text\]\] \};",
+             "ask the history guard of the history it is handed, on main's"),
+            (r"const historyHanded = await handedHistory\(process\.env\.HISTORY_FILE, base\);" + stop % "historyHanded",
+             "stop the deletions at a history the guard refuses"),
+            (r"const historyHanded = await handedHistory\(`\$\{folder\}/\$\{kind\}_history\.json`, base\);" + stop % "historyHanded",
+             "stop an addition at a history the guard refuses"),
+            (r"const sheetHistory = await handedHistory\(`\$\{folder\}/sheets_history\.json`, base\);" + stop % "sheetHistory",
+             "stop the sheet corrections at a history the guard refuses"),
+            (r"\[scores, sheetScores\], \.\.\.sheetHistory\.files\];", "push the history of the sheet corrections the guard passed")):
+        if not re.search(pattern, script):
+            raise SystemExit("the step does not %s" % what)
+    return history_block(script, "the step's script")
+
+
+def load_gate_history_guard():
+    """The same block, as the gate holds it, after checking that the gate asks it of the history of a pull request, on the
+    merge base and the head it read, and leaves the pull request to a person at a problem."""
+    document = step_files.load(GATE_WORKFLOW)
+    script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
+    if not re.search(r"const historyFlaw = historyProblem\(await read\(mergeBase, historyName\), await read\(headSha, historyName\), new Date\(\)\);"
+                     r"\s*if \(historyFlaw\) \{\s*core\.notice\([^;]*\);\s*return;\s*\}", script):
+        raise SystemExit("the gate does not ask the history guard of the history of a pull request, on the merge base and the head")
+    return history_block(script, "the gate's script")
+
+
+def history_guards(publish=None, gate=None):
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text."""
+    publish = load_history_guard() if publish is None else publish
+    gate = load_gate_history_guard() if gate is None else gate
+    if publish != gate:
+        raise SystemExit("the history guard of %s is not the one of %s, character for character: both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
+
+
+def history_scenarios():
+    """[(name, case, expected)]: a run's own output, rewriting the newest day or adding the day it runs, is what the guard must
+    accept, and each refusal is one thing wrong with it. The day the guard runs is fixed, so that the day after it is tested at
+    its edge."""
+    today = "2026-12-10T12:00:00Z"
+    older = {"models": 9, "cascades": {"Auto-Pro": {"best": 40.5, "members": 4}}}
+    newest = {"models": 8, "cascades": {"Auto-Pro": {"best": 40.5, "members": 3}}}
+    base = {"2026-12-08": older, "2026-12-09": newest}
+
+    def text(days):
+        return json.dumps({"days": days}, indent=1, sort_keys=True) + "\n"
+
+    def days(*changes):
+        out = json.loads(json.dumps(base))
+        for day, point in changes:
+            if point is None:
+                out.pop(day, None)
+            else:
+                out[day] = point
+        return out
+
+    out = []
+
+    def case(name, head, expected, base_text=None, when=today):
+        """"head" is the days of the head's history, or its whole text."""
+        out.append((name, {"base": text(base) if base_text is None else base_text,
+                           "head": head if isinstance(head, str) else text(head), "today": when}, expected))
+
+    point = {"models": 7}
+    case("the newest rewritten", days(("2026-12-09", point)), None)
+    case("nothing changed", base, None)
+    case("the day the guard runs added", days(("2026-12-10", point)), None)
+    case("the day after it added", days(("2026-12-11", point)), None)
+    case("two days after it added", days(("2026-12-12", point)), "is after 2026-12-11")
+    case("the day after it in UTC, late in the evening west of Greenwich", days(("2026-12-12", point)), None,
+         when="2026-12-10T23:30:00-05:00")
+    case("a day before the newest changed", days(("2026-12-08", point)), "before the newest, is changed or gone")
+    case("a day before the newest changed in type alone", days(("2026-12-08", dict(older, models="9"))), "before the newest, is changed or gone")
+    case("a day before the newest taken out", days(("2026-12-08", None)), "before the newest, is changed or gone")
+    case("the newest taken out", days(("2026-12-09", None)), "is gone")
+    case("two days added", days(("2026-12-10", point), ("2026-12-11", point)), "where a run adds one")
+    case("a day added before the newest", days(("2026-12-01", point)), "is not after the newest")
+    case("a day added and the newest rewritten", days(("2026-12-09", point), ("2026-12-10", point)), "also changes the point")
+    case("the keys of a point in another order", json.dumps({"days": {
+        "2026-12-08": {"cascades": {"Auto-Pro": {"members": 4, "best": 40.5}}, "models": 9}, "2026-12-09": point}}), None)
+    case("days written out of order in the base", days(("2026-12-09", point)), None,
+         base_text=json.dumps({"days": {"2026-12-09": newest, "2026-12-08": older}}))
+    case("a base that is not JSON", base, "the base history is not JSON", base_text="{days:")
+    case("a head that is not JSON", "{days:", "the head history is not JSON")
+    case("a key beside the days", json.dumps({"days": base, "note": 1}), 'is not a mapping of one key, "days"')
+    case("days in a list", json.dumps({"days": [base]}), 'is not a mapping of one key, "days"')
+    case("no day", {}, "holds no day")
+    case("a key that is not a day", days(("2026-12-10x", point)), "a key that is not a day")
+    case("a base with a key that is not a day", days(("2026-12-10", point)), "the base history holds",
+         base_text=text(dict(base, later=point)))
+    return out
+
+
+def history_guard_wrong(guard=None):
+    guard = load_history_guard() if guard is None else guard
+    cases = history_scenarios()
+    # The API may hand a JSON file over parsed: every case is played a second time with both sides as the objects they parse
+    # into, where they parse.
+    parsed = []
+    for name, case, expected in cases:
+        try:
+            parsed.append((name + ", read parsed", dict(case, base=json.loads(case["base"]), head=json.loads(case["head"])), expected))
+        except ValueError:
+            continue
+    cases = cases + parsed
+    wrong = []
+    results = node(HISTORY_HARNESS, {"guard": guard, "cases": [case for _, case, _ in cases]})
+    if len(results) != len(cases):
+        raise SystemExit("node answered %d history scenario(s) out of %d." % (len(results), len(cases)))
+    for (name, _, expected), got in zip(cases, results):
+        if expected is None and got is not None:
+            wrong.append((name, "refused: %s" % got))
+        elif expected is not None and (got is None or expected not in got):
+            wrong.append((name, "accepted" if got is None else "refused for another reason: %s" % got))
+    return wrong, len(cases)
+
+
+# What breaks in the history guard, one at a time: (what it stops doing, the text of the function, its replacement).
+HISTORY_GUARD_MUTATIONS = [
+    ("keep every day before the newest", "if (changed !== undefined) return `the point of ${changed}, before the newest, is changed or gone`;", ""),
+    ("keep the newest day", "if (!Object.hasOwn(head.points, newest)) return `the newest point of the base, that of ${newest}, is gone`;", ""),
+    ("add one day at most", "if (added.length > 1) return `it adds ${added.length} days, where a run adds one`;", ""),
+    ("add a day after the newest", "if (!(added[0] > newest)) return `the day it adds, ${added[0]}, is not after the newest of the base, ${newest}`;", ""),
+    ("keep the newest when a day is added", "if (!same(newest)) return `it adds ${added[0]} and also changes the point of ${newest}`;", ""),
+    ("add no day past the day after the run", "if (added[0] > latest) return `the day it adds, ${added[0]}, is after ${latest}`;", ""),
+    ("count the day after the run in UTC", "today.getUTCDate() + 1", "today.getUTCDate() + 2"),
+    ("compare points whatever the order of their keys", "Object.keys(value).sort().map(", "Object.keys(value).map("),
+    ("read the days in their order", "const keys = Object.keys(value.days).sort();", "const keys = Object.keys(value.days);"),
+    ("ask a mapping of one key", "Object.keys(value).join() !== 'days' ||", ""),
+    ("ask day-shaped keys", "keys.some((day) => !HISTORY_DAY.test(day))", "false"),
+    ("ask at least one day", "keys.length === 0 || ", ""),
+]
+
+
+def run_history_guard_selftest():
+    guards = history_guards()
+    for where, guard in guards:
+        wrong, _ = history_guard_wrong(guard)
+        if wrong:
+            print("the history guard of %s fails its own scenarios before anything is broken:" % where)
+            for name, why in wrong:
+                print("  %s: %s" % (name, why))
+            return 1
+    failures = 0
+    for where, guard in guards:
+        noticed_each = breaks_noticed(guard, HISTORY_GUARD_MUTATIONS, lambda broken: history_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(HISTORY_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
+                failures += 1
+                print("selftest: the text of the history guard of %s that should %s has moved: %r" % (where, label, old))
+            elif isinstance(noticed, SystemExit):
+                failures += 1
+                print("selftest: breaking the history guard of %s that should %s left a script that does not run: %s"
+                      % (where, label, str(noticed)[:200]))
+            elif noticed:
+                print("selftest: ok -- some scenario notices a history guard that stops, in %s: %s" % (where, label))
+            else:
+                failures += 1
+                print("selftest: FAILED -- no scenario notices a history guard that stops, in %s: %s" % (where, label))
+    for where, guard in guards:
+        try:
+            history_guards(guard + " ", guard)
+        except SystemExit:
+            print("selftest: ok -- a pair of history guards that differs is refused (%s changed)" % where)
+        else:
+            failures += 1
+            print("selftest: FAILED -- a pair of history guards that differs is accepted")
+    if failures:
+        return 1
+    print("check_drift_publish_guard selftest: the history guard both workflows load, as expected, %d broken guard(s) noticed."
+          % len(HISTORY_GUARD_MUTATIONS))
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------------
 # The additions: the builder of the template, and the step's handling of the two pull requests
 # ---------------------------------------------------------------------------------------------------
 
@@ -1863,7 +2072,7 @@ def load_builder():
             (r"if \(kind === 'to_verify' && pr\) await syncDecisionComments\(pr, part\.items\);",
              "give every model of the pull request to verify, a specialised one included, its comment to react to"),
             (r"publish\(spec\.branch, head, \[\[template, content\], \[catalog, handedCatalog\], \[scores, handedScores\],\s*"
-             r"\[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
+             r"\.\.\.historyHanded\.files, \[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
              "push that text, the catalogue generated from it, the figures it shows and the rows its slots call for")):
         if not re.search(pattern, script):
             raise SystemExit("the step does not %s" % what)
@@ -3929,13 +4138,13 @@ ADDITION_MUTATIONS = [
     ("commit the figures of the deletions with their template",
      "[[template, content], [catalog, catalogText], [scores, scoresText],",
      "[[template, content], [catalog, catalogText],"),
-    ("commit the rows the deletions took out of the two files", "[scores, scoresText], ...companionFiles]",
-     "[scores, scoresText]]"),
+    ("commit the rows the deletions took out of the two files", "[scores, scoresText], ...historyHanded.files, ...companionFiles]",
+     "[scores, scoresText], ...historyHanded.files]"),
     ("refuse a companion file that is not the base's with lines of deleted entries taken out",
      "const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone, kept);",
      "const flaw = null;"),
     ("read the figures each proposal is handed with", "fs.readFileSync(`${folder}/${kind}_scores.json`, 'utf8')", "''"),
-    ("refuse figures that are not JSON", "JSON.parse(text);", "{};"),
+    ("refuse figures that are not JSON", "const parsed = JSON.parse(text);", "const parsed = {};"),
     ("refuse figures that are not an object", "parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)",
      "false"),
     ("refuse the figures of an addition that are refused", "const scoresFlaw = scoresProblem(handedScores);",
@@ -4032,10 +4241,11 @@ ADDITION_MUTATIONS = [
     ("keep the sheet pull request open when a provider could not be read", "if (status === '2' || !sheets.complete",
      "if (!sheets.complete"),
     ("commit the catalogue and the figures of the sheet corrections with their template",
-     "[[template, content], [catalog, sheetCatalog], [scores, sheetScores]]", "[[template, content]]"),
+     "[[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files]",
+     "[[template, content], ...sheetHistory.files]"),
     ("commit the figures of the sheet corrections with their template",
-     "[[template, content], [catalog, sheetCatalog], [scores, sheetScores]]",
-     "[[template, content], [catalog, sheetCatalog]]"),
+     "[[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files]",
+     "[[template, content], [catalog, sheetCatalog], ...sheetHistory.files]"),
     ("read the catalogue the sheet corrections are handed with", "fs.readFileSync(`${folder}/sheets_catalog.md`, 'utf8')", "''"),
     ("read the figures the sheet corrections are handed with", "fs.readFileSync(`${folder}/sheets_scores.json`, 'utf8')", "''"),
     ("refuse the catalogue of the sheet corrections that is refused", "const sheetCatalogFlaw = catalogProblem(sheetCatalog);", "const sheetCatalogFlaw = null;"),
@@ -5323,7 +5533,7 @@ def main(argv):
         argv = argv[:2]
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
-                or run_links_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
+                or run_links_guard_selftest() or run_history_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
         print("usage: check_drift_publish_guard.py [--selftest [--workers N]]", file=sys.stderr)
         return 2
@@ -5367,6 +5577,14 @@ def main(argv):
                 print("  %s: %s" % (name, why))
             return 1
         print("Links guard of %s: %d scenario(s) judged as expected." % (where, played))
+    for where, guard in history_guards():
+        wrong, played = history_guard_wrong(guard)
+        if wrong:
+            print("%d of %d scenario(s) of the history guard of %s went the wrong way:\n" % (len(wrong), played, where))
+            for name, why in wrong:
+                print("  %s: %s" % (name, why))
+            return 1
+        print("History guard of %s: %d scenario(s) judged as expected." % (where, played))
     wrong, played = additions_guard_wrong()
     if wrong:
         print("%d scenario(s) of the additions guard of %s went the wrong way:\n" % (len(wrong), GATE_WORKFLOW.name))
