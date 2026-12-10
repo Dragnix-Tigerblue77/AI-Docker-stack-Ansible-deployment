@@ -25,12 +25,12 @@ exchanged, a row moved, a row repeated, a table the base did not have.
 The same step keeps the pull request of the sheet corrections, whose template the other job writes and the step
 pushes only if the function between the "BEGIN/END sheet guard" markers finds it equal to main's but for the value
 of lines of a sheet. The gate, "dependabot-auto-merge.yml", asks the same question of that pull request before it
-merges it, and holds the same block between the same markers: neither workflow can load a file of the repository,
-so each carries a copy, and this check refuses a pair that differs by a character and plays both on the same
-cases. That function is played on a miniature template and on the real one: one value, several and
-one before a comment rewritten, accepted; a line added or removed, another key, an entry's name or a comment
-changed, a value that is no number or flag, is zero or has too many digits, a key, a spacing, an indentation or a
-comment after the value changed, a carriage return, and a sheet line outside the "model_info" of an entry refused.
+merges it: both load the block from ".github/scripts/steps/drift_guards.js", so this check plays it once, after
+refusing a step whose block is not that one. That function is played on a miniature template and on the real one:
+one value, several and one before a comment rewritten, accepted; a line added or removed, another key, an entry's
+name or a comment changed, a value that is no number or flag, is zero or has too many digits, a key, a spacing, an
+indentation or a comment after the value changed, a carriage return, and a sheet line outside the "model_info" of an
+entry refused.
 
 The same step keeps the two pull requests of additions, and builds the template each carries from a
 provider, an id and a name per model, between the "BEGIN/END additions builder" markers. That builder
@@ -66,20 +66,19 @@ lines that speak only of an entry they delete, and the step pushes those files o
 "BEGIN/END companion guard" markers finds each the repository's own with whole lines taken out and nothing added,
 changed or moved, each line taken naming an entry the template lost: a table row that names no other entry, the
 whole mapping of such an entry under "models:" or "speech:", its whole item of a list, its placement, a router of
-"placements:" left with no item, its whole declaration of LITELLM_CALLED_BY_NAME. The gate holds the same block, so
-this check refuses two copies that differ and plays both on the drift script's own deletion of entries of the real
-files -- an entry of each kind of line, two at once -- and on what they must refuse: a row of an entry that stays, a
-line of prose, the placement of another entry anchored on the deleted one, a line added or a row changed, a file that
-loses nothing, a mapping or an item cut short or taken without its head, a list or "placements:" emptied, a router's
-contract, a line of the header, a declaration outside LITELLM_CALLED_BY_NAME, a carriage return and a file that is none
-of the three. The additions write, beside their
-template, a row of the table of each text router a slot is given in and, for a member whose catalogue states no
-window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull request to verify, or in the ready
-one once a person kept it, gets no slot but a row of the section of the entries called by name and one of
-LITELLM_CALLED_BY_NAME, in the words of the script's SPECIALISED_KINDS and SPECIALISED_USAGES and of its reasons, to
-verify or kept, which this compares with the builder's. The builder's
-"additionCompanions" is held to the script's addition_companions() on every scenario, and the step's commit to holding
-the five files.
+"placements:" left with no item, its whole declaration of LITELLM_CALLED_BY_NAME. The gate loads the same block, so
+this check plays it once on the drift script's own deletion of entries of the real files -- an entry of each kind of
+line, two at once -- and on what they must refuse: a row of an entry that stays, a line of prose, the placement of
+another entry anchored on the deleted one, a line added or a row changed, a file that loses nothing, a mapping or an
+item cut short or taken without its head, a list or "placements:" emptied, a router's contract, a line of the
+header, a declaration outside LITELLM_CALLED_BY_NAME, a carriage return and a file that is none of the three. The
+additions write, beside their template, a row of the table of each text router a slot is given in and, for a member
+whose catalogue states no window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull
+request to verify, or in the ready one once a person kept it, gets no slot but a row of the section of the entries
+called by name and one of LITELLM_CALLED_BY_NAME, in the words of the script's SPECIALISED_KINDS and
+SPECIALISED_USAGES and of its reasons, to verify or kept, which this compares with the builder's. The builder's
+"additionCompanions" is held to the script's addition_companions() on every scenario, and the step's commit to
+holding the five files.
 
 The order of the cascades is written by "generate_cascade_order.py", and the pull requests of the drift run carry it: the
 function between the "BEGIN/END order guard" markers, held equal in this workflow and in the gate, reads the template and the
@@ -155,6 +154,9 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import check_workflow_step_files as step_files  # noqa: E402
+
+# Where the guards both steps ask stand, one text that both scripts load.
+SHARED_GUARDS = "%s/drift_guards.js" % step_files.DIRECTORY
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "LiteLLM_model_drift.yml"
@@ -413,15 +415,17 @@ def load_gate_sheet_guard():
 
 
 def sheet_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_sheet_guard() if publish is None else publish
     gate = load_gate_sheet_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the sheet guard of %s is not the one of %s, character for character (the first difference is "
-                         "on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def sheet_scenarios():
@@ -546,8 +550,6 @@ def run_sheet_guard_selftest():
                 print("  %s: %s" % (name, why))
             return 1
     failures = 0
-    # A pair that differs is refused whatever the difference, so a break made to one copy alone is noticed
-    # by that alone: each copy is broken in turn, and the scenarios play it.
     for where, guard in guards:
         noticed_each = breaks_noticed(guard, SHEET_GUARD_MUTATIONS, lambda broken: sheet_guard_wrong(broken)[0])
         for (label, old, _), noticed in zip(SHEET_GUARD_MUTATIONS, noticed_each):
@@ -565,19 +567,19 @@ def run_sheet_guard_selftest():
             else:
                 failures += 1
                 print("selftest: FAILED -- no scenario notices a sheet guard that stops, in %s: %s" % (where, label))
-    # A pair of copies that differs, by one character, is refused.
+    # A step whose block differs from the other's, by one character, is refused.
     for where, guard in guards:
         try:
             sheet_guards(guard + " ", guard)
         except SystemExit:
-            print("selftest: ok -- a pair of copies that differs is refused (%s changed)" % where)
+            print("selftest: ok -- a pair of blocks that differs is refused (%s changed)" % where)
         else:
             failures += 1
-            print("selftest: FAILED -- a pair of copies that differs is accepted")
+            print("selftest: FAILED -- a pair of blocks that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the sheet guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(SHEET_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the sheet guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(SHEET_GUARD_MUTATIONS))
     return 0
 
 
@@ -641,15 +643,17 @@ def load_gate_companion_guard():
 
 
 def companion_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_companion_guard() if publish is None else publish
     gate = load_gate_companion_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the companion guard of %s is not the one of %s, character for character (the first difference "
-                         "is on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "is on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def companion_scenarios():
@@ -946,8 +950,8 @@ def run_companion_guard_selftest():
             print("selftest: FAILED -- a pair of companion guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the companion guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(COMPANION_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the companion guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(COMPANION_GUARD_MUTATIONS))
     return 0
 
 
@@ -1013,15 +1017,17 @@ def load_gate_order_guard():
 
 
 def order_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_order_guard() if publish is None else publish
     gate = load_gate_order_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the order guard of %s is not the one of %s, character for character (the first difference is "
-                         "on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def order_scenarios():
@@ -1337,8 +1343,8 @@ def run_order_guard_selftest():
             print("selftest: FAILED -- a pair of order guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the order guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(ORDER_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the order guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(ORDER_GUARD_MUTATIONS))
     return 0
 
 
@@ -1384,15 +1390,16 @@ def load_gate_links_guard():
 
 
 def links_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_links_guard() if publish is None else publish
     gate = load_gate_links_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the links guard of %s is not the one of %s, character for character (the first difference is on its line %d): "
-                         "change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "both load it from %s." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def links_scenarios():
@@ -1610,7 +1617,7 @@ def run_links_guard_selftest():
             print("selftest: FAILED -- a pair of links guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the links guard, in both workflows, as expected, %d broken guard(s) noticed in each."
+    print("check_drift_publish_guard selftest: the links guard both workflows load, as expected, %d broken guard(s) noticed."
           % len(LINKS_GUARD_MUTATIONS))
     return 0
 

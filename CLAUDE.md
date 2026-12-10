@@ -1165,7 +1165,7 @@ the role.
    read whole at the merge base and the head and losing nothing but whole lines, nothing added, changed or moved, each
    a line of an entry the template lost: a table row that names no other entry, its whole mapping, list item or
    placement, the key of a router of `placements:` it leaves with no item, its whole declaration of
-   `LITELLM_CALLED_BY_NAME`, which the "companion guard" both workflows copy asks, a line of another entry that names it,
+   `LITELLM_CALLED_BY_NAME`, which the "companion guard" both workflows load asks, a line of another entry that names it,
    such as a placement written `after:` it, staying a person's to read; for the ready additions, `docs/ROUTING.md` and the
    compose check, which only gain lines), each of those generated ones only rewritten (modified, never added, removed or renamed, at
    least one line and at most the cap changed, whatever lines it gains or loses) and never without the
@@ -1192,8 +1192,8 @@ the role.
    lines to read: the two whole template files, on `main` and on its head, equal but for the value of at most
    ten sheet lines, each in the `model_info` of an entry, with the same key, indentation and comment
    (the patch alone shows too few lines to tell which entry a line is in). The function that asks it
-   is written twice, in the publish job and in the gate, neither being able to load a file of the
-   repository, and `check_drift_publish_guard.py` refuses two copies that differ. `check_auto_merge_gate.py`
+   is written once, in `.github/scripts/steps/drift_guards.js`, which the publish job and the gate both
+   load, and `check_drift_publish_guard.py` plays it. `check_auto_merge_gate.py`
    plays the step against made-up pull requests and breaks its script a guard at a time, so a guard
    that stops guarding fails CI instead of going unseen. The ready additions merge themselves too, and that
    is a risk taken knowingly: an addition routes traffic to one more model nobody has read. Its figures may rank

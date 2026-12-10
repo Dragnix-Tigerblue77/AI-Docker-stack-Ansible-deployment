@@ -52,7 +52,7 @@ name: LiteLLM model drift
 # the rows of the routing document in the template it edited, and beside the template of each pull request of additions and of
 # the sheet corrections, as "<kind>_template_ordered.j2" and "<kind>_routing_ordered.md", from which the catalogue is generated.
 # "publish" pushes them only when each is the file it was handed or built with nothing moved but the order, the members
-# standing under the same conditions (the "order guard" below, held equal to the gate's copy by "check_drift_publish_guard.py").
+# standing under the same conditions (the "order guard" of ".github/scripts/steps/drift_guards.js", which the gate loads too).
 #
 # What a person has to read rides on the pull request it concerns, which notifies them: an announced
 # retirement in the body of the deletion pull request, a model free again in the body of the pull

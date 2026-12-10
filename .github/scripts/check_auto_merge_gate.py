@@ -106,10 +106,10 @@ because a second guard refuses what the one it is about stopped refusing. The wi
 cannot play -- the step's HEAD_SHA, the job output that starts the job checking main after a merge,
 that job's condition -- is checked in the workflow itself.
 
-The block of the step that tells a sheet line from another is a copy of the one the job that writes the sheet
-corrections holds, which "check_drift_publish_guard.py" plays on its own cases and refuses to see differ;
-the scenarios here play the gate's use of it, and break its pieces in the selftest. The additions guard has no
-copy: only the gate asks it, "check_drift_publish_guard.py" holds its tables to the builder's and plays it on what
+The block of the step that tells a sheet line from another is the one the job that writes the sheet corrections
+loads too, from ".github/scripts/steps/drift_guards.js", which "check_drift_publish_guard.py" plays on its own
+cases; the scenarios here play the gate's use of it, and break its pieces in the selftest. The additions guard is
+the gate's alone: only the gate asks it, "check_drift_publish_guard.py" holds its tables to the builder's and plays it on what
 the builder writes, and the scenarios here play the shapes it must refuse and break each of its guards in the selftest.
 
 "--selftest" proves the scenarios can fail: it breaks the step's script, and its environment, one

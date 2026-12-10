@@ -95,7 +95,7 @@ name: Dependabot auto-merge
 #     model, an address or a key, whatever made it. The one thing that is not a line taken away is the ORDER
 #     of the cascades, which the rules write ("generate_cascade_order.py"): the check this step requires
 #     green proves the order is theirs, so the whole files are read here for what it cannot prove, that
-#     nothing but the order moved. The "order guard" below reads the template on the merge base and on the
+#     nothing but the order moved. The "order guard" (".github/scripts/steps/drift_guards.js") reads the template on the merge base and on the
 #     head and puts the head back in the base's order, the cascades and the rows of the "head" table as the
 #     base has them, less the slots of the members a deletion takes out; it refuses a member the base does
 #     not hold, one under other conditions, one twice, a line in a cascade that is no member, a cascade not
@@ -121,8 +121,8 @@ name: Dependabot auto-merge
 #     row whole ("routingOrderProblem" of the order guard), and, put back in the base's order, it loses
 #     nothing but table rows that name entries the template lost and no entry it keeps, a name read as the
 #     drift script reads one (alone, outside a page address, a plain word only quoted). The function that
-#     asks it is the "companion guard" of "LiteLLM_model_drift.yml", copied byte for byte, which
-#     "check_drift_publish_guard.py" holds equal;
+#     asks it is the "companion guard", which "LiteLLM_model_drift.yml" loads from the same file
+#     (".github/scripts/steps/drift_guards.js");
 #   * what it takes away is read line by line in the diff, not counted: whole model entries, the
 #     cascade slots that name an entry going in the same diff, comments and blank lines, and
 #     nothing else. A setting, an address, or the model of an entry that stays is not a model, and
@@ -143,17 +143,16 @@ name: Dependabot auto-merge
 #     is on main and as it is on the head, not in the patch alone, which shows too few lines to tell which entry
 #     a line is in: the same number of lines, and on each changed line the same key, indentation,
 #     spacing and trailing comment, a positive whole number or true or false, in the "model_info" of
-#     an entry. Nothing is added, removed or moved. The function that asks it is the "sheet guard" of
-#     "LiteLLM_model_drift.yml", copied byte for byte: neither workflow can load a file of the
-#     repository, and "check_drift_publish_guard.py" plays both copies on the same cases and refuses
-#     a pair that differs;
+#     an entry. Nothing is added, removed or moved. The function that asks it is the "sheet guard",
+#     which both workflows load from ".github/scripts/steps/drift_guards.js" and
+#     "check_drift_publish_guard.py" plays;
 #   * it rewrites at least one and at most SHEETS_MAX_VALUES values, one line taken out and one put
 #     in for each, counted in the diff: a catalogue that turns wrong all at once (a renamed field,
 #     a unit changed) has one cause and many values, and a person looks first.
 #
 # What the daily relinking adds to the sheet corrections. The pull request may also carry the router contracts, with the links the
 # run found for the entries that had no figure: an "lmarena" or an "eci" line under the row of an entry, a new row for an entry
-# that had none, a line of "speech". The "links guard" below reads the two whole files, on main and on the head: every line of
+# that had none, a line of "speech". The "links guard" (".github/scripts/steps/drift_guards.js") reads the two whole files, on main and on the head: every line of
 # main is in the head, in its order, and every line the head adds is of the shape the writer gives it, where it gives it, in
 # a row that does not say why no record can describe the entry, at most SHEETS_MAX_LINKS of them. The figures, the order
 # and the catalogue that follow are held by the check every pull request runs, which this step requires green. A pull request
@@ -164,7 +163,7 @@ name: Dependabot auto-merge
 # What the additions add. This is a risk taken on purpose: a model is routed to with nobody having read it.
 # What bounds it is that the pull request can only put in what the job that writes it builds from nothing but
 # a provider, an id and a name, and that this step asks it again of the two whole template files, on main and
-# on the head, with the "additions guard" below:
+# on the head, with the "additions guard" of the step's script (".github/scripts/steps/auto_merge.js"):
 #
 #   * the head is main with lines put in and none changed or moved, in the template, and in the routing document
 #     and the compose check beside it, which gain lines and lose none. The one thing the template may lose is the
