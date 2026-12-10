@@ -2335,3 +2335,9 @@ models:
     no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
     eci: "Phi-4"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  inkling-2-mini-nvidia:
+    eci: "Inkling 2 Mini"
+    slug: "inkling-2-mini"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}

@@ -8891,14 +8891,14 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - ling-3-1-flash-1019-vercel
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
-{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -8906,14 +8906,14 @@ router_settings:
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
 {% endif %}
+{% if has.NVIDIA %}
+        - mistral-large-4-nvidia
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - mimo-v2-6-flash-vercel
 {% endif %}
 {% if has.AxForge %}
         - mimo-v2-6-flash-axforge
-{% endif %}
-{% if has.NVIDIA %}
-        - mistral-large-4-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - muse-spark-open-vercel
@@ -8985,14 +8985,14 @@ router_settings:
         - ling-3-1-flash-1019-vercel
         - muse-ember-vercel
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
-{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -9000,14 +9000,14 @@ router_settings:
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
 {% endif %}
+{% if has.NVIDIA %}
+        - mistral-large-4-nvidia
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - mimo-v2-6-flash-vercel
 {% endif %}
 {% if has.AxForge %}
         - mimo-v2-6-flash-axforge
-{% endif %}
-{% if has.NVIDIA %}
-        - mistral-large-4-nvidia
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
@@ -9158,6 +9158,7 @@ router_settings:
     - Auto-Flash-Lite:
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
+        - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
         - lfm-3-1-7b-free
@@ -9179,9 +9180,6 @@ router_settings:
 {% if has.AxForge %}
         - nemotron-3-5-lightning-axforge
 {% endif %}
-{% if has.Gemini %}
-        - gemini-3-1-flash-lite
-{% endif %}
 {% if has.NVIDIA %}
         - inkling-2-small-nvidia
 {% endif %}
@@ -9191,8 +9189,12 @@ router_settings:
 {% if has.AxForge %}
         - inkling-2-mini-axforge
 {% endif %}
+{% if has.NVIDIA %}
+        - inkling-2-mini-nvidia
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - qwen3-next-80b-a3b-instruct-vercel
+        - gpt-4-1-nano-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
@@ -9202,16 +9204,14 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-nano-vercel
         - llama-4-maverick-vercel
         - nova-micro-vercel
         - qwen3-coder-next-vercel
         - nova-lite-vercel
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -9221,26 +9221,25 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
-        - gpt-4o-fast-vercel
-        - gpt-4o-vercel
         - gpt-4-1-fast-vercel
         - gpt-4-1-vercel
+        - gpt-4o-fast-vercel
+        - gpt-4o-vercel
 {% endif %}
 {% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - mistral-large-3-vercel
         - nova-pro-vercel
         - command-a-vercel
+        - step-3-7-flash-vercel
         - gpt-5-1-codex-mini-vercel
         - ling-3-0-flash-vercel
-        - step-3-7-flash-vercel
         - gpt-5-1-codex-vercel
-        - minimax-m2-7-vercel
         - minimax-m2-5-vercel
+        - minimax-m2-7-vercel
         - deepseek-r1-vercel
         - glm-4-5-air-vercel
         - hy3-vercel
@@ -9329,9 +9328,6 @@ router_settings:
         - muse-ember-1-1-free
 {% endif %}
         - muse-ember-1-1-kilo
-{% if has.NVIDIA %}
-        - inkling-2-mini-nvidia
-{% endif %}
 {% if has.OpenRouter %}
         - flint-latest-free
 {% endif %}
