@@ -1228,66 +1228,16 @@ jobs:
             echo "The App is \"$ACTUAL\", as MODEL_DRIFT_APP_SLUG says."
           fi
 
-      # Runs even if the issue step failed, since the two have nothing to do with each other, but not
-      # without what the other job made. One step for the four pull requests, so that they share the
-      # code that reads a branch, writes its commit, opens the pull request and dispatches its checks;
-      # each is handled apart, and an error in one leaves the others to be done.
-      - name: Open, update or close the drift pull requests
-        id: pull-request
+      # GitHub hands a github-script step its script in one environment variable, which Linux caps
+      # at 128 KiB, and the script of the drift pull requests is longer: this step writes it to a file,
+      # from this workflow's own text and from no file of the repository, and the next step loads it.
+      # "check_workflow_script_size.py" measures every script still written inline.
+      - name: Write the script of the drift pull requests to a file
+        id: pull-request-script
         if: ${{ !cancelled() && steps.receive.outcome == 'success' }}
-        uses: actions/github-script@v9
-        env:
-          # "true" when the App's token writes: GitHub then starts the pull request's checks itself
-          # and this step dispatches none. Anything else is the GITHUB_TOKEN fallback.
-          NATIVE_CHECKS: ${{ steps.app-token.outputs.token != '' && 'true' || 'false' }}
-          DRIFT_STATUS: ${{ needs.read.outputs.status }}
-          COVERED: ${{ needs.read.outputs.covered }}
-          # Whether the step that keeps the issue found the report well formed (see the header): a
-          # pull request is closed over "nothing left to delete" or "nothing left to propose" only
-          # on a report that was.
-          ISSUE_OUTCOME: ${{ steps.issue.outcome }}
-          CHANGED: ${{ needs.read.outputs.changed }}
-          # How many retired models the script did not delete: a pull request is closed over
-          # "nothing left to delete" only at "0".
-          UNDELETED: ${{ needs.read.outputs.undeleted }}
-          BASE_SHA: ${{ needs.read.outputs.base }}
-          PR_BODY: ${{ runner.temp }}/drift/pull_request.md
-          COMMIT_MESSAGE: ${{ runner.temp }}/drift/commit.txt
-          TEMPLATE_FILE: ${{ runner.temp }}/drift/LiteLLM_config.yaml.j2
-          # The catalogue the other job generated from that template and the figures file it shows, which
-          # go in the same commit.
-          CATALOG_FILE: ${{ runner.temp }}/drift/CATALOG.md
-          SCORES_FILE: ${{ runner.temp }}/drift/catalog_scores.json
-          # The routing document, the router contracts and the compose check without the lines of the entries deleted,
-          # when the deletion took any: the other job hands each over only then.
-          ROUTING_FILE: ${{ runner.temp }}/drift/ROUTING.md
-          CONTRACTS_FILE: ${{ runner.temp }}/drift/LiteLLM_router_contracts.yaml
-          COMPOSE_FILE: ${{ runner.temp }}/drift/check_compose_template.py
-          # What the script proposes to add: "proposals.json", and per pull request its body, its
-          # commit message, the template as the script built it, the figures of its entries and the
-          # catalogue generated from both.
-          PROPOSALS: ${{ runner.temp }}/drift/proposals
-          # What it proposes to correct: "sheets.json", and when a sheet can be rewritten the body, the
-          # commit message and the template with those values rewritten.
-          SHEETS: ${{ runner.temp }}/drift/sheets
-          # The FILES of the workflows a pull request is checked by, which GITHUB_TOKEN starts none
-          # of: the very list "dependabot-auto-merge.yml" dispatches after a merge, each carrying the
-          # "workflow_dispatch" trigger. "check_required_checks.py" fails CI when the two differ.
-          WORKFLOW_FILES: ansible-ci.yml gitleaks.yml
-          # What the gate job attested of the decisions a person took by reacting to the comment of a model of the pull request to verify: the
-          # only source an item of the ready pull request may say "verified" or "dropped" on.
-          DECISIONS: ${{ needs.gate.outputs.decisions }}
-          # The App's slug, when one writes: its bot's comments are the ones the decisions are read from.
-          APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
-          # The issue of the doubtful links is written with GITHUB_TOKEN, which holds the Issues permission
-          # the App is not asked for: the issue and its comments are the Actions bot's, the one author the
-          # gate reads them from.
-          VOTES_TOKEN: ${{ github.token }}
-        with:
-          # The App's token when there is one, GITHUB_TOKEN otherwise: a pull request is then the
-          # App bot's or the Actions bot's, and the gate accepts both for the deletions and the sheet corrections alone.
-          github-token: ${{ steps.app-token.outputs.token || github.token }}
-          script: |
+        run: |
+            cat > "$RUNNER_TEMP/drift_pull_requests.js" <<'END_OF_DRIFT_PULL_REQUESTS_SCRIPT'
+            module.exports = async ({ github, context, core, getOctokit }) => {
             const fs = require('fs');
             const { owner, repo } = context.repo;
             const baseBranch = 'main';
@@ -3362,6 +3312,72 @@ jobs:
               }
             }
             core.setOutput('numbers', numbers.join(' '));
+            };
+            END_OF_DRIFT_PULL_REQUESTS_SCRIPT
+
+      # Runs even if the issue step failed, since the two have nothing to do with each other, but not
+      # without what the other job made. One step for the four pull requests, so that they share the
+      # code that reads a branch, writes its commit, opens the pull request and dispatches its checks;
+      # each is handled apart, and an error in one leaves the others to be done. Its script is the file the
+      # step above writes.
+      - name: Open, update or close the drift pull requests
+        id: pull-request
+        if: ${{ !cancelled() && steps.receive.outcome == 'success' && steps.pull-request-script.outcome == 'success' }}
+        uses: actions/github-script@v9
+        env:
+          # "true" when the App's token writes: GitHub then starts the pull request's checks itself
+          # and this step dispatches none. Anything else is the GITHUB_TOKEN fallback.
+          NATIVE_CHECKS: ${{ steps.app-token.outputs.token != '' && 'true' || 'false' }}
+          DRIFT_STATUS: ${{ needs.read.outputs.status }}
+          COVERED: ${{ needs.read.outputs.covered }}
+          # Whether the step that keeps the issue found the report well formed (see the header): a
+          # pull request is closed over "nothing left to delete" or "nothing left to propose" only
+          # on a report that was.
+          ISSUE_OUTCOME: ${{ steps.issue.outcome }}
+          CHANGED: ${{ needs.read.outputs.changed }}
+          # How many retired models the script did not delete: a pull request is closed over
+          # "nothing left to delete" only at "0".
+          UNDELETED: ${{ needs.read.outputs.undeleted }}
+          BASE_SHA: ${{ needs.read.outputs.base }}
+          PR_BODY: ${{ runner.temp }}/drift/pull_request.md
+          COMMIT_MESSAGE: ${{ runner.temp }}/drift/commit.txt
+          TEMPLATE_FILE: ${{ runner.temp }}/drift/LiteLLM_config.yaml.j2
+          # The catalogue the other job generated from that template and the figures file it shows, which
+          # go in the same commit.
+          CATALOG_FILE: ${{ runner.temp }}/drift/CATALOG.md
+          SCORES_FILE: ${{ runner.temp }}/drift/catalog_scores.json
+          # The routing document, the router contracts and the compose check without the lines of the entries deleted,
+          # when the deletion took any: the other job hands each over only then.
+          ROUTING_FILE: ${{ runner.temp }}/drift/ROUTING.md
+          CONTRACTS_FILE: ${{ runner.temp }}/drift/LiteLLM_router_contracts.yaml
+          COMPOSE_FILE: ${{ runner.temp }}/drift/check_compose_template.py
+          # What the script proposes to add: "proposals.json", and per pull request its body, its
+          # commit message, the template as the script built it, the figures of its entries and the
+          # catalogue generated from both.
+          PROPOSALS: ${{ runner.temp }}/drift/proposals
+          # What it proposes to correct: "sheets.json", and when a sheet can be rewritten the body, the
+          # commit message and the template with those values rewritten.
+          SHEETS: ${{ runner.temp }}/drift/sheets
+          # The FILES of the workflows a pull request is checked by, which GITHUB_TOKEN starts none
+          # of: the very list "dependabot-auto-merge.yml" dispatches after a merge, each carrying the
+          # "workflow_dispatch" trigger. "check_required_checks.py" fails CI when the two differ.
+          WORKFLOW_FILES: ansible-ci.yml gitleaks.yml
+          # What the gate job attested of the decisions a person took by reacting to the comment of a model of the pull request to verify: the
+          # only source an item of the ready pull request may say "verified" or "dropped" on.
+          DECISIONS: ${{ needs.gate.outputs.decisions }}
+          # The App's slug, when one writes: its bot's comments are the ones the decisions are read from.
+          APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
+          # The issue of the doubtful links is written with GITHUB_TOKEN, which holds the Issues permission
+          # the App is not asked for: the issue and its comments are the Actions bot's, the one author the
+          # gate reads them from.
+          VOTES_TOKEN: ${{ github.token }}
+        with:
+          # The App's token when there is one, GITHUB_TOKEN otherwise: a pull request is then the
+          # App bot's or the Actions bot's, and the gate accepts both for the deletions and the sheet corrections alone.
+          github-token: ${{ steps.app-token.outputs.token || github.token }}
+          script: |
+            const run = require(`${process.env.RUNNER_TEMP}/drift_pull_requests.js`);
+            return await run({ github, context, core, getOctokit });
 
       # The assignee is an issue's: set with GITHUB_TOKEN, which this job holds with "issues: write",
       # whoever wrote the pull requests, so that a GitHub App is not asked for the Issues permission.
