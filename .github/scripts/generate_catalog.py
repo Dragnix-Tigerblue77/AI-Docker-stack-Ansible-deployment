@@ -78,8 +78,8 @@ member and the median of those a source measures. They are read in "docs/catalog
 a measure changed: the plain run, the one that writes the catalogue in "docs/", measures the sources ("metrics") and adds
 the point of the day, or rewrites the newest one when the day is the same, and leaves the file alone when the newest
 point already says the same. A day with no point keeps the value of the one before. The charts are Mermaid line charts
-of the last HISTORY_DAYS days, starting where every line of a chart has a value; the history before this script wrote
-it was measured once, with this code, on the last commit of each day of main.
+of every day from the first point to the newest, starting where every line of a chart has a value; the history before
+this script wrote it was measured once, with this code, on the last commit of each day of main.
 
 "--check" stays independent of the day it runs: it holds the history to its shape and its newest point to what the
 sources measure, which keeps a history written by anyone true of the day it lands, and the catalogue to what the sources
@@ -819,9 +819,6 @@ def models_section(document, entries, contracts, scores, history=None):
 
 HISTORY = ROOT / "docs" / "catalog_history.json"
 HISTORY_NAME = "docs/catalog_history.json"
-# The charts show this many calendar days, ending on the newest point: enough to see a trend, few enough for a day's label
-# to stay readable.
-HISTORY_DAYS = 90
 # A bound on the file, which only grows: ten years of a point a day.
 HISTORY_MAX_DAYS = 3660
 HISTORY_COUNTS = ("groups", "routers", "fallbacks", "unfigured", "providers", "models", "scores")
@@ -833,15 +830,16 @@ LOWER_IS_BETTER = {"code_position", "aa_wer_index"}
 FIGURE_WORDS = {"intelligence": "indice d'intelligence", "code_position": "position de code (%)",
                 "aa_wer_index": "taux d'erreur de mots (%)", "aa_elo": "note Elo", "aa_image_elo": "note Elo"}
 HISTORY_NOTE = (
-    " Sous chaque tableau, « Évolution » déplie ses mesures jour par jour sur les %d derniers jours, lues dans "
+    " Sous chaque tableau, « Évolution » déplie ses mesures jour par jour depuis le premier point, lues dans "
     "`docs/catalog_history.json` : un point par jour où une mesure a changé, que le générateur ajoute quand une source "
-    "change, et chaque jour sans point garde la valeur du précédent." % HISTORY_DAYS)
+    "change, et chaque jour sans point garde la valeur du précédent.")
 CAPACITY_NOTE = "La courbe bleue est le maximum, l'orange sa part garantie."
 # The colours of the lines, first and second, which read on GitHub's light and dark backgrounds alike: Mermaid's own first
 # colour is too pale to see on a white page.
 CHART_COLOURS = ("#2f6fd6", "#e08a00")
-# Up to this many days, each day's date is written under the axis; beyond it the dates would overlap, so the axis says the
-# first and the last day instead.
+# Up to this many days, each day's date is written under the axis. Beyond it the dates would overlap, so the axis title
+# says the first and the last day, and the axis counts the days rather than naming them: a day and month come back each
+# year, and Mermaid draws a line wrong over a category named twice.
 LABELLED_DAYS = 15
 
 
@@ -991,9 +989,9 @@ def value_at(point, path):
 
 
 def window(history):
-    """The calendar days the charts show: the HISTORY_DAYS days that end on the newest point."""
-    last = datetime.date.fromisoformat(max(history["days"]))
-    return [(last - datetime.timedelta(days=back)).isoformat() for back in range(HISTORY_DAYS - 1, -1, -1)]
+    """The calendar days the charts show: every day from the first point to the newest."""
+    first, last = (datetime.date.fromisoformat(day) for day in (min(history["days"]), max(history["days"])))
+    return [(first + datetime.timedelta(days=forward)).isoformat() for forward in range((last - first).days + 1)]
 
 
 def series(history, path, days):
@@ -1049,10 +1047,13 @@ def line_chart(history, paths, title, axis, note="", scale=1):
     config = {"themeVariables": {"xyChart": {"plotColorPalette": ", ".join(CHART_COLOURS)}}}
     if not labelled:
         config["xyChart"] = {"xAxis": {"showLabel": False}}
-    labels = ", ".join('"%s"' % datetime.date.fromisoformat(day).strftime("%d/%m") for day in shown)
+    if labelled:
+        labels = "[%s]" % ", ".join('"%s"' % datetime.date.fromisoformat(day).strftime("%d/%m") for day in shown)
+    else:
+        labels = "1 --> %d" % len(shown)
     span = "du %s au %s, un point par jour" % (french_day(shown[0]), french_day(shown[-1]))
     chart = "\n".join(["```mermaid", "%%%%{init: %s}%%%%" % json.dumps(config, sort_keys=True), "xychart-beta",
-                       '    title "%s"' % title, '    x-axis "%s" [%s]' % (span, labels),
+                       '    title "%s"' % title, '    x-axis "%s" %s' % (span, labels),
                        '    y-axis "%s" %s --> %s' % (axis, plain(bottom), plain(top))]
                       + ["    line [%s]" % ", ".join(plain(value) for value in line) for line in lines] + ["```"])
     return chart + ("\n\n" + note if note else "")
@@ -1889,10 +1890,13 @@ def history_cases():
                           and '"03/11", "04/11"]' in line_chart(gappy, [("models",), ("capacity", "requests")], "t", "a")
                           and '"01/11"' not in line_chart(gappy, [("models",), ("capacity", "requests")], "t", "a"))
          else "the gap or the forward fill is wrong"),
-        ("a chart needs two days, shows at most the last HISTORY_DAYS, and dates each day only while they fit",
+        ("a chart needs two days, shows every day from the first, and dates each day only while they fit",
          lambda: None if (line_chart({"days": {SELFTEST_DAY: point}}, [("models",)], "t", "a") == ""
-                          and line_chart(days(HISTORY_DAYS + 30), [("models",)], "t", "a").count('", "') == HISTORY_DAYS - 1
+                          and chart_lines(line_chart(days(400), [("models",)], "t", "a"))[0].count(", ") == 399
+                          and '" 1 --> 400\n' in line_chart(days(400), [("models",)], "t", "a")
+                          and '"01/09", "02/09"' in line_chart(days(LABELLED_DAYS), [("models",)], "t", "a")
                           and '"showLabel": false' in line_chart(long_history, [("models",)], "t", "a")
+                          and '"01/09"' not in line_chart(long_history, [("models",)], "t", "a")
                           and "au 20/09/2026, un point par jour" in line_chart(long_history, [("models",)], "t", "a")
                           and '"showLabel"' not in line_chart(days(LABELLED_DAYS), [("models",)], "t", "a")
                           and chart_lines(line_chart(long_history, [("models",)], "t", "a"))[0].endswith(", 1]"))
