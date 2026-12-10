@@ -23,10 +23,12 @@ WHAT IT RUNS
 * the shape of the ruleset it reads (no rule of required checks, two, none required);
 * the model deletions: the ones that must merge (one entry, five, a commented-out entry, an entry with
   the comment above it, a diff that placed the deletion a few identical lines away from where an
-  entry starts, the entry
-  together with the cascade slots that named it) and every shape that must not (a setting, even one
-  with a comment after it, or an address deleted, an entry cut short, a slot of an entry that stays,
-  a line added, six entries, a body that asks for a reading, a head behind the default branch, caps
+  entry starts, the entry together with the cascade slots that named it, an entry whatever keys it
+  writes under it, whatever its groups and the value of its header, with comments written inside it)
+  and every shape that must not (a setting, even one with a comment after it, or an address deleted,
+  an entry cut short, above comments or a blank line written inside it too, out of the reach of the
+  context GitHub's patch shows, an entry that holds a line of Jinja, a slot of an entry that stays, a
+  line added, six entries, a body that asks for a reading, a head behind the default branch, caps
   that are not numbers, and so on);
 * the two files generated beside the template, the catalogue and the figures file it shows, which a deletion and a
   sheet correction rewrite: each merges rewritten whatever lines it gains or loses, together or alone beside the template, in
@@ -95,6 +97,18 @@ WHAT IT RUNS
   one is noticed; a check posted by another app; and the latest of several runs of one check,
   whichever order the API lists them in.
 
+THE REAL MODEL LIST
+-------------------
+The scenarios are written on a miniature template, and the real one grows lines the miniature does
+not have: the gate once read as part of an entry only the keys it knew, and when the entries grew a
+mode, a sheet and limits, most deletions the drift run opened waited for a person with nothing
+failing. So the check also deletes every model of "templates/LiteLLM_config.yaml.j2" alone, with the
+drift run's own code (what "check_LiteLLM_model_drift.py" deletes for a model, and takes out of the
+routing document, the router contracts and the compose check with it), and reads each deletion with
+the step's own functions: the deletion guard on the template, the companion guard on the three
+files. One the step would refuse fails the check, naming the model and the reason. The models the
+drift run refuses to delete alone are left out, since it never opens their pull request.
+
 The checks the ruleset names are read from the real ".github/rulesets/main.json", and the heading of
 the body from the real script that writes it, so that renaming the heading in one place only fails
 here. The made-up GitHub does not answer whatever it is asked: every call is compared with
@@ -113,19 +127,26 @@ the gate's alone: only the gate asks it, "check_drift_publish_guard.py" holds it
 the builder writes, and the scenarios here play the shapes it must refuse and break each of its guards in the selftest.
 
 "--selftest" proves the scenarios can fail: it breaks the step's script, and its environment, one
-guard at a time and requires some scenario to notice each. A guard no scenario notices is a guard
-this check cannot vouch for; a guard whose text has moved fails the selftest too, so the list below
-follows the script instead of rotting beside it; and a break that leaves a script which throws proves
-nothing and fails.
+guard at a time and requires some scenario to notice each. It proves the pass over the real model
+list can fail too, with a guard that reads as part of an entry only the keys the gate once read. A
+guard no scenario notices is a guard this check cannot vouch for; a guard whose text has moved fails
+the selftest too, so the list below follows the script instead of rotting beside it; and a break
+that leaves a script which throws proves nothing and fails.
 
 WHAT IT DOES NOT PROVE
 ----------------------
 That GitHub answers as the scenarios say. It does not call GitHub: the shape of its answers is
 octokit's as github-script returns it, written from the documentation and the runs seen so far, not
 recorded. It does not play the job that checks main afterwards, only the output that starts it. And
-the checks inside the function that reads the deleted lines which no layout of the real model list
-can reach are backstops without a scenario of their own. Node is needed: the workflow's own runner
-has one for the action, but this check wants "node" on the PATH, which the CI job installs.
+the checks inside the function that reads the deleted lines which the patch the step makes of two
+whole files cannot reach (a line added, slots mixed with an entry) are backstops without a scenario
+of their own. The pass over the real model list does not ask the order of the cascades: the rows of
+the "head" table a deletion writes again cost the drift run a rendering for every set of provider
+keys, which takes minutes, and "check_drift_publish_guard.py" plays the order guard. For the same
+reason, the deletion of a model that would empty a cascade for some sets of keys alone is read there
+like any other, though the drift run does not make it. Node is needed: the workflow's own runner has
+one for the action, but this check wants "node" on the PATH, which the CI job installs. PyYAML and
+Jinja2 are needed for the drift run's code, which the CI job installs from "requirements.txt".
 """
 
 import difflib
@@ -645,8 +666,9 @@ def apply_patch(lines, patch):
     return out + lines[at:]
 
 
-def removals(patch, branch=None, author="github-actions[bot]", **overrides):
-    """A scenario for the deletion pull request carrying "patch" in its one file."""
+def removals(patch, branch=None, author="github-actions[bot]", base=None, **overrides):
+    """A scenario for the deletion pull request carrying "patch" in its one file, made of "base" (the miniature
+    template when it is not given)."""
     added, deleted = counts(patch) if patch else (0, 0)
     file = {"filename": "templates/LiteLLM_config.yaml.j2", "status": "modified", "additions": added,
             "deletions": deleted, "patch": patch}
@@ -662,10 +684,10 @@ def removals(patch, branch=None, author="github-actions[bot]", **overrides):
         "behind_by": 0,
         "env": {},
     }
-    # The whole files the step reads at the merge base and at the head: the template of the miniature, and that template
-    # with this patch applied, unless the scenario gives its own.
+    # The whole files the step reads at the merge base and at the head: the template the patch was made of, and that
+    # template with this patch applied, unless the scenario gives its own.
     if patch:
-        base = miniature()[1]
+        base = miniature()[1] if base is None else base
         scenario["texts"] = {"base": "\n".join(base), "head": "\n".join(apply_patch(base, patch))}
     scenario.update(overrides)
     return scenario
@@ -862,9 +884,10 @@ def scenarios():
     cloudflare[at + 4] = "      model: cloudflare/@cf/vendor/m1"
     cloudflare[at + 5] = '      litellm_credential_name: "cloudflare"'
     add("deletion: a whole Cloudflare entry, whose model starts with \"@cf/\"", "merged",
-        removals(deletion(cloudflare, set(block_of(cloudflare, "m1")))[0]))
+        removals(deletion(cloudflare, set(block_of(cloudflare, "m1")))[0], base=cloudflare))
     add("deletion: a Cloudflare entry and the model line of one that stays", "not merged",
-        removals(deletion(cloudflare, set(block_of(cloudflare, "m1")) | {cloudflare.index("      model: provider/m2")})[0]),
+        removals(deletion(cloudflare, set(block_of(cloudflare, "m1")) | {cloudflare.index("      model: provider/m2")})[0],
+                 base=cloudflare),
         needle="starts inside an entry")
     six = set(five) | set(block_of(base, names[5]))
     add("deletion: six whole entries", "not merged", removals(deletion(base, six)[0]), needle="only 1 to")
@@ -893,27 +916,54 @@ def scenarios():
     add("deletion: an entry, and the header lines of one that stays", "not merged",
         removals(deletion(base, whole | {base.index("      extra_headers:"), base.index('        Authorization: ""')})[0]),
         needle="starts inside an entry")
+    # A whole entry is its header and every line under it, whatever key it writes and whatever its groups say: the
+    # lines are main's own, and which of them go is what is asked.
     valued = [line.replace('Authorization: ""', 'Authorization: "Bearer x"') for line in base]
-    add("deletion: an entry of a keyless gateway whose header carries a value", "not merged",
-        removals(deletion(valued, set(block_of(valued, "m7")))[0]), needle="is not a model entry")
+    add("deletion: an entry of a keyless gateway whose header carries a value", "merged",
+        removals(deletion(valued, set(block_of(valued, "m7")))[0], base=valued))
     other_group = [line.replace('access_groups: ["LLM", "Public-Data-Only"]', 'access_groups: ["STT", "Public-Data-Only"]')
                    for line in base]
-    add("deletion: an entry in an access group other than LLM", "not merged",
-        removals(deletion(other_group, set(block_of(other_group, "m1")))[0]), needle="is not a model entry")
+    add("deletion: an entry in an access group other than LLM", "merged",
+        removals(deletion(other_group, set(block_of(other_group, "m1")))[0], base=other_group))
     private = [line.replace('"Public-Data-Only"', '"Private-Data"') for line in base]
     add("deletion: an entry of a provider that is Private-Data", "merged",
-        removals(deletion(private, set(block_of(private, "m1")))[0]))
+        removals(deletion(private, set(block_of(private, "m1")))[0], base=private))
     agent = [line.replace('["LLM", "Public-Data-Only"]', '["LLM", "Public-Data-Only", "Code-Agent"]') for line in base]
     add("deletion: an entry of the agent's cascade, in its three groups", "merged",
-        removals(deletion(agent, set(block_of(agent, "m1")))[0]))
-    for what, groups in (("with no data group", '["LLM"]'),
-                         ("with its agent group before its data group", '["LLM", "Code-Agent", "Public-Data-Only"]'),
-                         ("with its agent group and no data group", '["LLM", "Code-Agent"]'), ("with a data group of its own making", '["LLM", "Public"]'),
-                         ("with its data group first", '["Public-Data-Only", "LLM"]'),
-                         ("with both data groups", '["LLM", "Private-Data", "Public-Data-Only"]')):
-        odd = [line.replace('["LLM", "Public-Data-Only"]', groups) for line in base]
-        add("deletion: an entry %s" % what, "not merged",
-            removals(deletion(odd, set(block_of(odd, "m1")))[0]), needle="is not a model entry")
+        removals(deletion(agent, set(block_of(agent, "m1")))[0], base=agent))
+    odd = [line.replace('["LLM", "Public-Data-Only"]', '["Public-Data-Only", "LLM", "Images"]') for line in base]
+    add("deletion: an entry whose groups are in an order the template does not write", "merged",
+        removals(deletion(odd, set(block_of(odd, "m1")))[0], base=odd))
+    # What the real entries write beside their groups and their route: a mode, a sheet, limits, a setting of the
+    # call, and a comment inside the entry, deep or not.
+    at = base.index("  - model_name: m1")
+    sheeted_entry = list(base)
+    sheeted_entry[at + 2:at + 2] = ["      mode: chat", "      max_input_tokens: 131072", "      max_output_tokens: 8192",
+                                    "      supports_vision: true  # read on its page", "      # The limits its provider gives.",
+                                    "      rpm: 30", "      tpd: 1000000"]
+    sheeted_entry[at + 13:at + 13] = ["      max_retries: 0", "      timeout: 300", "      cache_control:",
+                                      "        type: ephemeral", "        # Read on the provider's page.",
+                                      "      allowed_openai_params: [\"reasoning_effort\"]"]
+    add("deletion: an entry with a mode, a sheet, limits, settings of its call and comments inside it", "merged",
+        removals(deletion(sheeted_entry, set(block_of(sheeted_entry, "m1")))[0], base=sheeted_entry))
+    # The line after a deletion tells an entry cut short, however many comments are written between: three, which
+    # put it out of the reach of the three lines of context GitHub's patch shows.
+    commented_inside = list(base)
+    commented_inside[at + 3:at + 3] = ["  # One.", "      # Two.", "      # Three."]
+    add("deletion: an entry cut short right above comments written inside it", "not merged",
+        removals(deletion(commented_inside, set(range(at, at + 3)))[0], base=commented_inside), needle="is cut short")
+    add("deletion: an entry with comments written inside it, deleted whole", "merged",
+        removals(deletion(commented_inside, set(range(at, at + 10)))[0], base=commented_inside))
+    blank_inside = list(base)
+    blank_inside[at + 3:at + 3] = [""]
+    add("deletion: an entry cut short right above a blank line written inside it", "not merged",
+        removals(deletion(blank_inside, set(range(at, at + 3)))[0], base=blank_inside), needle="is cut short")
+    jinja_inside = list(base)
+    jinja_inside[at + 4:at + 4] = ["      {% if has.Gemini %}", "      api_base: http://gateway.invalid:1234/v1",
+                                   "      {% endif %}"]
+    add("deletion: an entry that holds a line of Jinja", "not merged",
+        removals(deletion(jinja_inside, set(block_of(jinja_inside, "m1")))[0], base=jinja_inside),
+        needle="is not a model entry")
     add("deletion: an entry, and a setting that carries a comment", "not merged",
         removals(deletion(base, whole | {base.index(SETTING)})[0]), needle="is not a model entry")
     add("deletion: an entry, and the heading of a section", "not merged",
@@ -951,7 +1001,7 @@ def scenarios():
     with_added = patch + "\n+  - model_name: evil"
     add("deletion: a line is added, and GitHub counts it", "not merged",
         removals(with_added, files=[file_of(additions=1, patch=with_added)]),
-        needle="and none is added")
+        needle="a line is added")
     add("deletion: GitHub counts no addition, the patch holds one", "not merged",
         removals(with_added, files=[file_of(additions=0, patch=with_added)]), needle="a line is added")
     asking = removals(patch)
@@ -1079,7 +1129,7 @@ def scenarios():
     add("App: the one commit is a person's", "not merged", by_app(commits=[
         {"sha": "c1", "author": {"login": "someone"}, "commit": {"message": "x"}}]),
         needle="the one commit the workflow made")
-    add("App: a line is added", "not merged",
+    add("App: a line GitHub counts as added, which the two files do not hold", "not merged",
         by_app(files=[file_of(additions=1, patch=with_added)]), needle="and none is added")
     asked = by_app()
     asked["pr"]["body"] = "Models their provider has retired.\n\n%s\n\n- a comment names m1" % heading
@@ -1168,7 +1218,7 @@ def scenarios():
     add("generated: a third file beside the catalogue", "not merged",
         removals(patch, files=[lost, file_of(filename="docs/PROVIDERS.md"), with_template]), needle=needle)
     add("generated: a line added to the template beside them", "not merged",
-        removals(with_added, files=[lost, figures, file_of(additions=1, patch=with_added)]), needle="and none is added")
+        removals(with_added, files=[lost, figures, file_of(additions=1, patch=with_added)]), needle="a line is added")
     add("generated: lines taken out of the three, and the entry of the template cut short", "not merged",
         removals(deletion(base, set(block_of(base, "m1")[:3]))[0], files=[lost, figures, file_of(
             patch=deletion(base, set(block_of(base, "m1")[:3]))[0], deletions=3)]), needle="is cut short")
@@ -1554,7 +1604,7 @@ def scenarios():
         removals(patch, branch=sheet_branch(), texts={"base": "\n".join(base), "head": "\n".join(deletion(base, whole)[1])}),
         needle="sheet values merge themselves")
     add("sheets: a sheet rewritten on the deletions' branch", "not merged",
-        sheets(sheet_base, rewritten_values(1), branch=removals(patch)["pr"]["head"]["ref"]), needle="only 1 to")
+        sheets(sheet_base, rewritten_values(1), branch=removals(patch)["pr"]["head"]["ref"]), needle="a line is added")
 
     # --- the sheet corrections with the two files generated beside them -----------------------------
     # The workflow carries the regenerated catalogue and figures file in the pull request of the sheet corrections
@@ -2605,13 +2655,142 @@ def judge(cases, results):
     return wrong
 
 
+# ---------------------------------------------------------------------------------------------------
+# The real model list: every model deleted alone, as the drift run deletes it, and read as the gate reads it.
+# ---------------------------------------------------------------------------------------------------
+
+DELETION_BEGIN, DELETION_END = "// BEGIN deletion guard", "// END deletion guard"
+SHARED_GUARDS = ROOT / step_files.DIRECTORY / "drift_guards.js"
+
+# Reads each deletion of the real template as the step reads a deletion pull request: the lines it deletes and the
+# lines it takes out of the companion files, with the step's own functions. The order of the cascades is not asked
+# here: "check_drift_publish_guard.py" plays the order guard, and the rows of the "head" table a deletion writes again
+# cost the drift run a rendering for every set of provider keys. A template is sent once with, for each deletion, the
+# lines it keeps, which is what the drift run's deletion makes of it.
+REAL_PASS = r"""
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const { routingOrderProblem, companionNames, companionProblem } = require(input.shared);
+const { deletionPatch, removalsPatchProblem } = new Function(input.guard + '\nreturn { deletionPatch, removalsPatchProblem };')();
+const raw = input.template.match(/[^\n]*\n|[^\n]+$/g);
+const baseNames = companionNames(input.template);
+const out = [];
+for (const each of input.deletions) {
+  const lines = [];
+  for (const [first, last] of each.kept) for (let at = first; at <= last; at += 1) lines.push(raw[at]);
+  const head = lines.join('');
+  const problems = [];
+  const patch = deletionPatch(input.template, head);
+  const shape = patch === null ? 'a line is added' : removalsPatchProblem(patch);
+  if (shape) problems.push(shape);
+  const kept = companionNames(head);
+  const gone = new Set([...baseNames].filter((name) => !kept.has(name)));
+  for (const [path, removed] of Object.entries(each.companions)) {
+    if (removed.length === 0) continue;
+    const before = input.companions[path];
+    const taken = new Set(removed);
+    let after = before.split('\n').filter((line, index) => !taken.has(index)).join('\n');
+    if (path === input.routing) {
+      const rows = routingOrderProblem(before, after, true);
+      if (rows.problem) { problems.push(`${path}: ${rows.problem}`); continue; }
+      after = rows.rebuilt;
+    }
+    const problem = companionProblem(path, before, after, gone, kept);
+    if (problem) problems.push(`${path}: ${problem}`);
+  }
+  out.push(problems);
+}
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def deletion_guard(script):
+    """The text between the markers of the deletion guard in the step's script."""
+    if script.count(DELETION_BEGIN) != 1 or script.count(DELETION_END) != 1:
+        raise SystemExit("the step's script must hold the markers %r and %r once each" % (DELETION_BEGIN, DELETION_END))
+    return script[script.index(DELETION_BEGIN):script.index(DELETION_END)]
+
+
+def real_deletions(env):
+    """The real template, its companion files, and [(what is deleted, kept line ranges, {companion path: [line index
+    taken]})] of every model of it deleted alone, the way the drift run deletes one: the
+    models it refuses to delete alone (a cascade it would empty, a block of Jinja it would break) are left out, since
+    it never opens their pull request. The template is read as the drift check reads it for the same pass, without the
+    rendering for every set of provider keys, which takes minutes: the rows of the "head" table are not written again,
+    and a cascade only some sets of keys would empty is not told, neither of which changes the lines a deletion takes.
+    Needs PyYAML and Jinja2, as the drift check does."""
+    import check_LiteLLM_model_drift as drift  # noqa: E402  (its imports are this pass's alone)
+    for kind, variable in (("routing", "DRIFT_ROUTING_FILE"), ("contracts", "DRIFT_CONTRACTS_FILE"),
+                           ("compose", "DRIFT_COMPOSE_FILE")):
+        if env.get(variable) != drift.COMPANION_PATHS[kind]:
+            raise SystemExit("%s: the step reads %s as %r and the drift run writes %r" % (
+                WORKFLOW.relative_to(ROOT), variable, env.get(variable), drift.COMPANION_PATHS[kind]))
+    text = (ROOT / DRIFT_FILE).read_bytes().decode("utf-8")
+    template, problems = drift.read_template(text)
+    if template is None:
+        raise SystemExit("%s cannot be read: %s" % (DRIFT_FILE, problems[0]))
+    layout, why = drift.read_layout(text, template, for_deletion=False)
+    if layout is None:
+        raise SystemExit("%s cannot be located for a deletion: %s" % (DRIFT_FILE, why))
+    raw = layout["raw"]
+    # Node cuts the template at its line feeds alone, and the drift run at every line break Python knows.
+    if raw != re.findall(r"[^\n]*\n|[^\n]+$", text):
+        raise SystemExit("%s holds a line break other than a line feed, which this pass does not read" % DRIFT_FILE)
+    unset = dict(layout, keysets=[])
+    names = drift.entry_header_names(text)
+    bodies = {path: (ROOT / path).read_bytes().decode("utf-8") for path in drift.COMPANION_PATHS.values()}
+    out = []
+    for key in sorted(each for each in layout["by_key"] if each):
+        if drift.static_refusals(unset, {key}):
+            continue
+        marks = drift.plan_lines(layout, {key})[0]
+        if drift.jinja_refusal(layout, marks):
+            continue
+        new_text, kept = drift.finished(layout, marks)
+        if new_text != "".join(raw[number] for number in kept):
+            raise SystemExit("deleting %s: the text left is not the template's lines kept" % (key,))
+        ranges = []
+        for number in kept:
+            if ranges and ranges[-1][1] == number - 1:
+                ranges[-1][1] = number
+            else:
+                ranges.append([number, number])
+        gone = names - drift.entry_header_names(new_text)
+        companions = {path: sorted(drift.companion_taken(kind, bodies[path], names, gone)[0]) if gone else []
+                      for kind, path in drift.COMPANION_PATHS.items()}
+        label = "%s (%s)" % (", ".join(sorted({str(entry["name"]) for entry in layout["by_key"][key]})),
+                             drift.litellm_id(*key)[0])
+        out.append((label, ranges, companions))
+    return text, bodies, out
+
+
+def real_problems(script, env):
+    """["deleting <entries> (<id>): why the step would refuse it"] over the real template, and how many deletions
+    were read."""
+    if shutil.which("node") is None:
+        raise SystemExit("node is not on the PATH: this check runs the step's script with it.")
+    text, bodies, deletions = real_deletions(env)
+    payload = {"shared": str(SHARED_GUARDS), "guard": deletion_guard(script), "template": text, "companions": bodies,
+               "routing": env["DRIFT_ROUTING_FILE"],
+               "deletions": [{"kept": ranges, "companions": companions} for _label, ranges, companions in deletions]}
+    done = subprocess.run(["node", "-e", REAL_PASS], input=json.dumps(payload), capture_output=True, text=True,
+                          timeout=600, check=False)
+    if done.returncode != 0:
+        raise SystemExit("node failed:\n%s" % (done.stderr or done.stdout)[-1500:])
+    results = json.loads(done.stdout)
+    if len(results) != len(deletions):
+        raise SystemExit("node answered %d deletion(s) out of %d." % (len(results), len(deletions)))
+    return ["deleting %s: %s" % (label, problem)
+            for (label, _ranges, _companions), found in zip(deletions, results) for problem in found], \
+        len(deletions)
+
+
 # One entry per guard: (what it is, [(text in the step's script, what it is replaced with)], and
 # optionally {step environment variable: another value}). Every text must occur once in the script and
 # every variable must exist, which is how a guard that moved is noticed here. A guard that another one
 # makes redundant is not listed, since breaking it alone proves nothing: the missing patch, for one,
-# would throw further down; and inside removalsPatchProblem, the checks that no layout of the real
-# model list can reach (a cascade slot next to an entry's header, a comment indented under an entry)
-# are backstops for a layout it does not have today.
+# would throw further down; and inside removalsPatchProblem, the checks that the patch the step makes
+# of the two whole files cannot reach (a line added, a run of cascade slots mixed with something else)
+# are backstops for a patch it does not make today.
 MUTATIONS = [
     ("a file a deletion takes lines out of is not read against the entries the template lost", [
         ("const problem = companionProblem(each.filename,", "const problem = null && companionProblem(each.filename,")]),
@@ -2669,13 +2848,12 @@ MUTATIONS = [
         ("basehead: `${defaultBranch}...${headSha}`", "basehead: `${headSha}...${defaultBranch}`")]),
     ("a line added to the file passes", [
         ("(!ordered.moved && (file.additions !== 0 || deleted.length !== file.deletions))", "false"),
-        ("if (hunks.some((each) => each.added)) return 'a line is added';", "")]),
+        ("return at === after.length ? rows.join('\\n') : null;", "return rows.join('\\n');")]),
     ("GitHub's count of deleted lines is not compared", [("|| deleted.length !== file.deletions", "")]),
     ("a patch with no model entry passes", [("entries === 0 ||", "")]),
-    ("the header lines of a keyless gateway's entry are not part of an entry", [
-        (' {6}extra_headers:| {8}Authorization:\\s*"")', ')')]),
-    ("any value of the Authorization header is part of an entry", [
-        ('{8}Authorization:\\s*"")', '{8}Authorization:.*)')]),
+    ("a line at the indentation of a setting is part of an entry", [
+        ("const INSIDE = /^ {4,}(?![{][%#{])\\S/;", "const INSIDE = /^ {2,}(?![{][%#{])\\S/;")]),
+    ("a line of Jinja under an entry is part of it", [("const INSIDE = /^ {4,}(?![{][%#{])\\S/;", "const INSIDE = /^ {4,}\\S/;")]),
     ("a commented-out entry is not counted as an entry", [("(?:#\\s*)?", "")]),
     ("the cap on entries is not applied", [
         ("!(entries <= maxEntries)", "false"),
@@ -2796,7 +2974,10 @@ MUTATIONS = [
     ("the order of the cascades is not asked", [
         ("const ordered = orderProblem(baseTemplate, headTemplate, removals, adds);", "const ordered = { rebuilt: headTemplate, moved: false };")]),
     ("a moved head is read through GitHub's patch, which counts the lines moved", [
-        ("const patch = ordered.moved ? deletionPatch(baseTemplate, ordered.rebuilt) : file.patch;", "const patch = file.patch;")]),
+        ("const patch = deletionPatch(baseTemplate, ordered.rebuilt);", "const patch = file.patch;")]),
+    ("a deletion is read through GitHub's patch when nothing moved, whose context may stop short of the line after it", [
+        ("const patch = deletionPatch(baseTemplate, ordered.rebuilt);",
+         "const patch = ordered.moved ? deletionPatch(baseTemplate, ordered.rebuilt) : file.patch;")]),
     ("a line added to a head put back in the base's order passes", [
         ("return at === after.length ? rows.join('\\n') : null;", "return rows.join('\\n');")]),
     ("a member the base does not hold passes", [
@@ -3012,21 +3193,19 @@ MUTATIONS = [
     ("a row may be written elsewhere than at the end of a table", [
         ("if (!(after[index - 1] ?? '').startsWith('|') || (after[last + 1] ?? '').startsWith('|')) return", "if (false) return")]),
     # inside removalsPatchProblem
-    ("a line added in the patch is not seen by the shape check", [
-        ("if (hunks.some((each) => each.added)) return 'a line is added';", "")]),
     ("a comment is anything with a '#' in it", [("const COMMENT = /^\\s*#/;", "const COMMENT = /#/;")]),
     ("the shape check lets a deletion start inside an entry", [
         ("if (significant[0] !== 'header') return { problem: 'a run of deleted lines starts inside an entry, not at its first line' };", "")]),
     ("the shape check lets an entry be cut short", [
-        ("if (next !== undefined && /^ {3,}\\S/.test(next) && !COMMENT.test(next)) {", "if (false) {")]),
+        ("if (next !== undefined && /^ {3,}\\S/.test(next)) {", "if (false) {")]),
+    ("the shape check reads a comment after a deletion as the line that tells an entry cut short", [
+        ("(BLANK.test(lines[at]) || COMMENT.test(lines[at]))", "BLANK.test(lines[at])")]),
+    ("the shape check reads a blank line after a deletion as the line that tells an entry cut short", [
+        ("(BLANK.test(lines[at]) || COMMENT.test(lines[at]))", "COMMENT.test(lines[at])")]),
     ("the shape check does not ask that a deleted slot's entry goes too", [
         ("if (!entryNames.has(name)) return", "if (false) return")]),
     ("the shape check accepts a line that is none of its kinds", [
         ("if (odd >= 0) return", "if (false) return")]),
-    ("the shape check reads the placement git chose and no other", [
-        ("shift <= 2 * REACH", "shift <= 0")]),
-    ("the shape check accepts any placement, not only those that leave the same file", [
-        ("if (move !== 0 && without(start) !== result) continue;", "")]),
     ("an entry with no note of a person's decision may be declared called by name", [
         ("const kept = ADD_NOTE_VERIFIED.exec(note)?.[1] ?? null;",
          "const kept = ADD_NOTE_VERIFIED.exec(note)?.[1] ?? '2026-11-30';")]),
@@ -3050,10 +3229,29 @@ MUTATIONS = [
 ]
 
 
+# The break that proves the pass over the real template can fail: a guard that reads as part of an entry only the
+# lines of a few keys, as the gate did before the entries grew others, refuses the deletion of most real models.
+REAL_BREAK = ("const INSIDE = /^ {4,}(?![{][%#{])\\S/;",
+              "const INSIDE = /^ {4,}(?:model_info|access_groups|litellm_params|model|litellm_credential_name|api_base):/;")
+
+
 def run_selftest():
     script, env = load_step()
     cases = scenarios()
     failures = 0
+    if script.count(REAL_BREAK[0]) != 1:
+        print("selftest: FAILED (the pass over the real template) -- the script no longer holds exactly one: %r"
+              % REAL_BREAK[0])
+        failures += 1
+    else:
+        found, read = real_problems(script.replace(*REAL_BREAK), env)
+        if found:
+            print("selftest: ok -- the pass over the real template sees a guard that reads only some keys under an "
+                  "entry (%d of %d deletions refused)" % (len(found), read))
+        else:
+            print("selftest: FAILED (the pass over the real template) -- a guard that reads only some keys under an "
+                  "entry refuses none of its %d deletions" % read)
+            failures += 1
     base_wrong = judge(cases, play(script, env, cases))
     if base_wrong:
         print("selftest: FAILED -- the unmodified script already fails %d scenario(s):" % len(base_wrong))
@@ -3110,10 +3308,20 @@ def main():
         print("%s %s" % ("FAIL" if name in wrong else "ok  ", name))
         if name in wrong:
             print("       %s" % wrong[name])
+    real, read = real_problems(script, env)
+    for problem in real:
+        print("FAIL %s" % problem)
     if wrong:
         print("%d of %d scenario(s) went otherwise than the step should have gone." % (len(wrong), len(cases)))
+    if real:
+        print("%d of the %d models of %s the drift run would delete alone: the step would leave the pull request to a "
+              "person. Make the guard read them as whole entries, or the drift run delete them as the guard reads one."
+              % (len(real), read, DRIFT_FILE))
+    if wrong or real:
         return 1
     print("%d scenarios: the step merges what it should and nothing else." % len(cases))
+    print("%d models of %s deleted alone, as the drift run deletes one: the step reads each as whole entries, and what "
+          "it takes out of the companion files as theirs." % (read, DRIFT_FILE))
     return 0
 
 

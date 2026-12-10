@@ -19,21 +19,19 @@ const {
 const { owner, repo } = context.repo;
 const headSha = process.env.HEAD_SHA;
 
-// The question this answers: is every line the patch deletes part of a whole model entry, a
-// cascade slot of one of those entries, a comment or a blank line? Anything else -- a setting,
-// the "model:" of an entry that stays, an "api_base" -- is not a model, whatever else the patch
-// is, and a person reads it. The entries of a keyless gateway hold two lines more, the header that
-// blanks Authorization, which are part of the entry only written as the template writes them. Every entry also holds the two lines of its
-// groups, "LLM" for a text model and the one that says what its provider does with the data, and "Code-Agent" after
-// them for a member of the agent's cascade: one in another type group, or in an order the template does not write,
-// has other lines and is a person's. A
-// diff may put one deletion a few identical lines higher or lower
-// than another would: the question is asked of the file that results, so any placement that is
-// a whole deletion counts.
+// BEGIN deletion guard
+// The question this answers: is every line the patch deletes part of a whole model entry, a cascade slot of one of
+// those entries, a comment or a blank line? A whole entry is its header and every line indented under it, whatever
+// key that line writes: the deleted lines are main's own, so which lines go is the question, and not what they say.
+// A line at the indentation of a setting, a section's heading, a line of Jinja and the "model:" of an entry that
+// stays are no model, and a person reads them. "check_auto_merge_gate.py" deletes every entry of the real template
+// alone, as the drift run does, and asks this of each.
 // A patch, as GitHub writes one, of "afterText" against "beforeText", where the second is the first with lines taken
 // out and nothing else: every line of the first is a context line or a deleted one, and the lines of the second
 // are matched in order. Null when the second holds a line the first does not, or holds the lines in another order,
-// that is, when a line is added.
+// that is, when a line is added. A line is kept as long as it is the next one the second holds, which puts every
+// deletion as low as the identical lines around it allow: a whole entry starts at its header, or at the blank and
+// comment lines above it, wherever the tool that deleted it said it was.
 function deletionPatch(beforeText, afterText) {
   const before = beforeText.split('\n');
   const rows = ['@@ -1,' + before.length + ' +1 @@'];
@@ -54,9 +52,9 @@ function removalsPatchProblem(patch) {
   const BLANK = /^\s*$/;
   const COMMENT = /^\s*#/;
   const HEADER = /^ {2}- model_name:\s*(\S.*?)\s*$/;
-  const BODY = /^( {4}model_info:| {6}access_groups:\s*\["LLM", "(?:Private-Data|Public-Data-Only)"(?:, "Code-Agent")?\]| {4}litellm_params:| {6}(model|api_key|litellm_credential_name|api_base):\s*\S.*?| {6}extra_headers:| {8}Authorization:\s*"")\s*$/;
   const SLOT = /^ {8}- ([A-Za-z0-9_.:/-]+)\s*$/;
-  const REACH = 3;
+  // A line indented under an entry's header, whatever it writes, but a line of Jinja, whose output no text shows.
+  const INSIDE = /^ {4,}(?![{][%#{])\S/;
   const cut = (text) => (text.length > 60 ? text.slice(0, 57) + '...' : text);
 
   // Each hunk is read as the lines it holds of the old file, with the runs of deleted ones marked.
@@ -65,7 +63,7 @@ function removalsPatchProblem(patch) {
   let after = false;
   const rows = patch.split('\n');
   rows.forEach((row, index) => {
-    if (row.startsWith('@@')) { hunk = { old: [], owner: [], runs: [] }; hunks.push(hunk); after = false; return; }
+    if (row.startsWith('@@')) { hunk = { old: [], runs: [] }; hunks.push(hunk); after = false; return; }
     if (!hunk || row.startsWith('\\') || (row === '' && index === rows.length - 1)) return;
     const tag = row.charAt(0);
     if (tag === '+') hunk.added = true;
@@ -73,10 +71,8 @@ function removalsPatchProblem(patch) {
     if (tag === '-') {
       if (!after) hunk.runs.push({ start: hunk.old.length - 1, length: 0 });
       hunk.runs[hunk.runs.length - 1].length += 1;
-      hunk.owner.push(hunk.runs.length - 1);
       after = true;
     } else {
-      hunk.owner.push(-1);
       after = false;
     }
   });
@@ -85,9 +81,11 @@ function removalsPatchProblem(patch) {
 
   const kindOf = (line) => (
     BLANK.test(line) ? 'blank' : COMMENT.test(line) ? 'comment' : HEADER.test(line) ? 'header'
-      : BODY.test(line) ? 'body' : SLOT.test(line) ? 'slot' : null);
+      : SLOT.test(line) ? 'slot' : INSIDE.test(line) ? 'inside' : null);
 
-  // What a run of deleted lines is, if it is something the tool deletes: whole entries, or cascade slots.
+  // What a run of deleted lines is, if it is something the tool deletes: whole entries, or cascade slots. "next" is
+  // the first line after it that is neither blank nor a comment, the one that tells an entry cut short: a line
+  // indented under an entry, left behind, would be read as part of the entry above.
   const judge = (lines, next) => {
     const kinds = lines.map(kindOf);
     const odd = kinds.indexOf(null);
@@ -99,40 +97,25 @@ function removalsPatchProblem(patch) {
       return { entries: [], slots: lines.filter((line, i) => kinds[i] === 'slot').map((line) => SLOT.exec(line)[1]) };
     }
     if (significant[0] !== 'header') return { problem: 'a run of deleted lines starts inside an entry, not at its first line' };
-    if (significant.includes('slot')) return { problem: 'a run of deleted lines mixes entries and cascade slots' };
-    if (next !== undefined && /^ {3,}\S/.test(next) && !COMMENT.test(next)) {
+    if (next !== undefined && /^ {3,}\S/.test(next)) {
       return { problem: `the deleted entry is cut short: "${cut(next.trim())}" is left behind` };
     }
     return { entries: lines.filter((line, i) => kinds[i] === 'header').map((line) => HEADER.exec(line)[1].replace(/^["']|["']$/g, '')), slots: [] };
+  };
+  const nextAfter = (lines, index) => {
+    let at = index;
+    while (at < lines.length && (BLANK.test(lines[at]) || COMMENT.test(lines[at]))) at += 1;
+    return lines[at];
   };
 
   const entryNames = new Set();
   const slotNames = [];
   for (const each of hunks) {
-    each.runs.forEach((run, id) => {
-      if (run.verdict) return;
-      // A diff may put the same deletion a few identical lines higher or lower (the "api_key" of the entry
-      // above instead of the entry below): the file that results is the same, so any placement that is a
-      // whole deletion makes it one.
-      const without = (start) => each.old.slice(0, start).concat(each.old.slice(start + run.length)).join('\n');
-      const result = without(run.start);
-      let first = null;
-      for (let shift = 0; shift <= 2 * REACH && !run.verdict; shift++) {
-        const move = shift === 0 ? 0 : (shift % 2 === 1 ? 1 : -1) * Math.ceil(shift / 2);
-        const start = run.start + move;
-        if (start < 0 || start + run.length > each.old.length) continue;
-        if (each.owner.slice(start, start + run.length).some((owner) => owner !== -1 && owner !== id)) continue;
-        if (move !== 0 && without(start) !== result) continue;
-        const verdict = judge(each.old.slice(start, start + run.length), each.old[start + run.length]);
-        if (first === null) first = verdict;
-        if (!verdict.problem) run.verdict = verdict;
-      }
-      if (!run.verdict) run.verdict = first;
-    });
     for (const run of each.runs) {
-      if (run.verdict.problem) return run.verdict.problem;
-      run.verdict.entries.forEach((name) => entryNames.add(name));
-      slotNames.push(...run.verdict.slots);
+      const verdict = judge(each.old.slice(run.start, run.start + run.length), nextAfter(each.old, run.start + run.length));
+      if (verdict.problem) return verdict.problem;
+      verdict.entries.forEach((name) => entryNames.add(name));
+      slotNames.push(...verdict.slots);
     }
   }
   for (const name of slotNames) {
@@ -140,6 +123,7 @@ function removalsPatchProblem(patch) {
   }
   return null;
 }
+// END deletion guard
 
 
 // BEGIN additions guard
@@ -775,10 +759,11 @@ if (dependabot) {
       core.setFailed(`REMOVALS_MAX_ENTRIES ("${process.env.REMOVALS_MAX_ENTRIES}") and REMOVALS_MAX_LINES ("${process.env.REMOVALS_MAX_LINES}") must be positive whole numbers: no deletion pull request merges until they are.`);
       return;
     }
-    // What the pull request deletes, as a patch of the whole files: GitHub's own when the order of nothing moved,
-    // and else the one between the base and the head put back in the base's order, which the same rules read, a
-    // moved line being neither a deletion nor an addition of the model list.
-    const patch = ordered.moved ? deletionPatch(baseTemplate, ordered.rebuilt) : file.patch;
+    // What the pull request deletes, as a patch of the whole files: between the base and the head put back in the
+    // base's order, a moved line being neither a deletion nor an addition of the model list. Not GitHub's patch, whose
+    // three lines of context may not reach the line that tells an entry cut short, past the comments written inside
+    // it; GitHub's counts are still compared with it below when nothing moved.
+    const patch = deletionPatch(baseTemplate, ordered.rebuilt);
     if (patch === null) {
       core.notice(`${label}: a line is added. It is waiting for a human.`);
       return;
