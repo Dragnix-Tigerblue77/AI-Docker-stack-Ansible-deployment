@@ -588,17 +588,27 @@ def describe_template_error(error):
 
 
 def template_environment(**options):
-    """A Jinja2 environment carrying the one Ansible filter the template uses, Ansible's own."""
+    """A Jinja2 environment set up as Ansible's "template" module sets it, with the one Ansible filter the template uses.
+
+    Ansible's module turns "trim_blocks" on (the first newline after a block tag is dropped) and leaves
+    "lstrip_blocks" off, and it keeps the newlines at the end of the source, which "keep_trailing_newline" does for
+    a source ending in one. Jinja2's own defaults are the opposite on the first and the last, so an environment
+    built with them reads a file with blank lines Ansible never writes. A caller overrides one only where the
+    task that deploys the template does, none of this role's does.
+    """
     # Imported here and not at the top: the tables of this file are read by "generate_catalog.py", which runs in the
     # job of the drift workflow that has Jinja2 and PyYAML and no ansible-core, and never renders through this.
     from ansible.plugins.filter.core import to_json
+    options.setdefault("trim_blocks", True)
+    options.setdefault("lstrip_blocks", False)
+    options.setdefault("keep_trailing_newline", True)
     environment = Environment(**options)
     environment.filters["to_json"] = to_json
     return environment
 
 
 def render(context):
-    environment = template_environment(loader=FileSystemLoader(str(ROLE / "templates")), keep_trailing_newline=True)
+    environment = template_environment(loader=FileSystemLoader(str(ROLE / "templates")))
     template = environment.get_template(f"{context['Artificial_Intelligence_Docker_compose_file_name']}.j2")
     return template.render(**context)
 
@@ -3623,6 +3633,10 @@ LITELLM_CALLED_BY_NAME = {
                     "omniroute-ddgw-mistral-small-2603",
                     "omniroute-ddgw-tinfoil-gemma4-31b",
                     "omniroute-ddgw-tinfoil-gpt-oss-120b")},
+    "toolcall-free": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "toolcall-kilo": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "gliner2-pii-nvidia": "an extractor of structured data, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "toolcall-vercel": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
@@ -3673,6 +3687,7 @@ LITELLM_WINDOW_UNPUBLISHED = {
     "nemotron-3-5-lightning-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "phi-4-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "qwen4-35b-a3b-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "inkling-2-mini-nvidia": "the catalogue of NVIDIA, read by the drift run that proposed it, states no window: to be read on the provider's page",
 }
 
 
@@ -3938,7 +3953,7 @@ LITELLM_FREE_API_TIER = {
     "MISTRAL_API_KEY": (
         False,
         "the free mode does not include API access and a key needs billing activated; called through the deployed "
-        "gateway with one message, mistral-small-latest and codestral-latest both answered 402 'You need a "
+        "gateway with one message, Mistral Small and Codestral both answered 402 'You need a "
         "subscription to access this API'",
         "docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29"),
     "GROQ_API_KEY": (True, "a free plan with its own limits", "console.groq.com/docs/rate-limits, 2026-09-27"),
@@ -4051,8 +4066,6 @@ def litellm_template(as_written=False):
     if as_written not in _LITELLM_TEMPLATES:
         environment = template_environment(
             undefined=jinja2.StrictUndefined,  # the file reads the provider keys' variables and nothing else
-            trim_blocks=True,  # the "template" module's default, which the compose render does not need
-            keep_trailing_newline=True,
         )
         source = (ROLE / "templates" / LITELLM_CONFIG_TEMPLATE).read_text(encoding="utf-8")
         if as_written:

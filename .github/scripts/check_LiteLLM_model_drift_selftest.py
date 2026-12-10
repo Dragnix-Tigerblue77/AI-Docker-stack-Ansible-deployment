@@ -20,6 +20,7 @@ its file name, which is what puts this directory on the path whichever way this 
 """
 
 import argparse
+import ast
 import collections
 import concurrent.futures
 import concurrent.futures.process
@@ -603,6 +604,19 @@ def ovhcloud_page(models):
     return "<!DOCTYPE html><html><body><p>\"models\":[]</p>%s</body></html>" % scripts
 
 
+def axforge_page(rows, free_tier=True):
+    """The HTML of AxForge's pricing page: the sentence of its free tier, a table of plans that names a model and a token
+    count the reader must not take for a price, and a price table of (name, unit) rows."""
+    cells = "".join("<tr><td>%s</td><td>%s</td><td>&euro;0.10</td><td>eu-se-1 &middot; Stockholm</td><td>Available</td></tr>"
+                    % row for row in rows)
+    return ("<!DOCTYPE html><html><body><p>%s with every new account.</p>"
+            '<table class="spec"><tr><th>Plan</th><th>Price</th><th>Tokens</th><th>Calls at once</th></tr>'
+            "<tr><td>AxForge Plan Model : input</td><td>Free</td><td>1M tokens</td><td>1</td></tr></table>"
+            '<table class="spec"><thead><tr><th>Model</th><th>Unit</th><th>Price</th><th>Region</th><th>Status</th></tr></thead>'
+            "<tbody>%s</tbody></table></body></html>" % (
+                "3M free serverless\n tokens every 30 days" if free_tier else "No free tokens", cells))
+
+
 def ovhcloud_page_of(answer):
     """The catalogue page that goes with a canned answer of OVHcloud's API when a case serves none of its own: every model of
     it, a chat one and priced in no unit, and one paid model nobody knows, so that a page of an API that lists nothing
@@ -878,6 +892,13 @@ def canned_opener(answers, calls):
             return answer if isinstance(answer, bytes) else answer.encode()
         if url == drift.CLOUDFLARE_FREE_PAGE:
             answer = answers.get("cloudflare_page", CLOUDFLARE_PRICING)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else answer.encode()
+        if url == drift.AXFORGE_FREE_PAGE:
+            # AxForge's pricing page: a case serves one in "answers", and the others get one that prices by the token a
+            # model nobody knows, so that none of theirs is free or paid.
+            answer = answers.get("axforge_page") or axforge_page([("AxForge Selftest Unknown : input", "1M tokens")])
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else answer.encode()
@@ -1354,7 +1375,8 @@ def online_cases():
          [("retired", "axforge-one")], 1, axforge_asked_without_a_key),
         ("an active AxForge id the catalogue still lists is kept, and the public catalogue is read once without a key",
          SELFTEST_TEMPLATE, SELFTEST_KEYS, base, no_drift, 0, axforge_asked_without_a_key),
-        ("a new AxForge chat model is NEW and never free, since its catalogue states no price and no free tier",
+        ("a new AxForge chat model its pricing page does not price is NEW and never free, since its catalogue states "
+         "no price and no free tier",
          SELFTEST_TEMPLATE, SELFTEST_KEYS, changed("axforge", axforge_with(axforge_model("axforge-two"))),
          [("new", "axforge-two")], 1, axforge_new_to_examine),
         ("a new AxForge embedding model is NEW with its usage, by its type",
@@ -3296,6 +3318,252 @@ def run_jinja_net_cases():
     return failures
 
 
+# A model list each of whose models a deletion takes alone with nothing left for a person to read: every comment is
+# about the entry right below it, the facts of a group are a heading that a blank line parts from the entries, and the
+# only names of other entries are the cross-references CLAUDE.md allows (the version that replaces a model, the model
+# its provider routes its requests to). Its drift-ignore line and the commented-out entries of other providers name the
+# ids of entries of Groq, which a deletion of those must not read as prose about them.
+LONE_TEMPLATE = """\
+model_list:
+  # The router every request names.
+  - model_name: router
+    litellm_params:
+      model: gemini/gemini-9-pro
+      api_key: "os.environ/GEMINI_API_KEY_SELFTEST"
+
+  # ============================================================================
+  # Groq
+  # ============================================================================
+  # Every model below has the limits of Groq's free tier on its own.
+  # drift-ignore: openrouter/vendor/beta -- selftest: looked at and turned down
+
+  # Alpha on the free tier.
+  - model_name: alpha-groq
+    litellm_params:
+      model: groq/vendor/alpha
+      api_key: "os.environ/GROQ_API_KEY_SELFTEST"
+
+  # Beta on the free tier.
+  - model_name: beta-groq
+    litellm_params:
+      model: groq/vendor/beta
+      api_key: "os.environ/GROQ_API_KEY_SELFTEST"
+
+  # Gamma, still listed: Groq routes its requests to beta-groq.
+  - model_name: gamma-groq
+    litellm_params:
+      model: groq/vendor/gamma
+      api_key: "os.environ/GROQ_API_KEY_SELFTEST"
+
+  # Served, but not routed to: replaced by "beta-groq", which reads the same text for less.
+  # - model_name: old-beta-groq
+  #   litellm_params:
+  #     model: groq/vendor/old-beta
+  #     api_key: "os.environ/GROQ_API_KEY_SELFTEST"
+
+  # Served, but not routed to: paid only.
+  # - model_name: alpha-openrouter
+  #   litellm_params:
+  #     model: openrouter/vendor/alpha
+  #     api_key: "os.environ/OPENROUTER_API_KEY_SELFTEST"
+
+  # Served, but not routed to: a gateway with no catalogue here, which serves Gamma through Groq.
+  # - model_name: gamma-elsewhere
+  #   litellm_params:
+  #     model: openai/groq/vendor/gamma
+  #     api_base: "https://gateway.example.invalid/v1"
+
+router_settings:
+  fallbacks:
+    - router:
+        - alpha-groq
+        - beta-groq
+        - gamma-groq
+"""
+
+# (what the case proves, the changes made to LONE_TEMPLATE, a piece of each problem lone_deletion_problems must give, in
+# its order). None of these needs the companion files, whose cases are LONE_COMPANION_CASES, below.
+LONE_DELETION_CASES = (
+    ("a list whose comments each describe the entry below them, with a heading and the two cross-references, leaves "
+     "nothing to read whichever model goes", (), []),
+    ("a comment about two entries is refused where it would stay above the second",
+     (("  # Alpha on the free tier.\n", "  # Alpha and Beta, both on the free tier.\n"),
+      ("  # Beta on the free tier.\n", "")),
+     ["deleting alpha-groq (groq/vendor/alpha), the comment there stays above where the entry was"]),
+    ("a comment that names another entry is refused, for the deletion of either of the two",
+     (("  # Alpha on the free tier.\n", "  # Alpha on the free tier, faster than beta-groq.\n"),),
+     ["deleting alpha-groq (groq/vendor/alpha), the comment there stays above where the entry was",
+      "deleting beta-groq (groq/vendor/beta), the comment there names beta-groq"]),
+    ("a heading that names an entry is refused",
+     (("on its own.\n", "on its own; beta-groq is the fastest.\n"),),
+     ["deleting beta-groq (groq/vendor/beta), the comment there names beta-groq"]),
+    ("the name of the replacement written a second time, outside the form, is refused",
+     (("reads the same text for less.", "reads the same text for less; beta-groq is faster."),),
+     ["deleting beta-groq (groq/vendor/beta), the comment there names beta-groq"]),
+    ("a redirect written in another form is refused",
+     (("Groq routes its requests to beta-groq", "Groq answers it as beta-groq"),),
+     ["deleting beta-groq (groq/vendor/beta), the comment there names beta-groq",
+      "deleting gamma-groq (groq/vendor/gamma), the comment there stays above where the entry was"]),
+    ("a comment that names its own id as another provider serves it goes with its entry",
+     (("  # Alpha on the free tier.\n", "  # Alpha on the free tier. Verified on 2026-12-09: vendor/alpha.\n"),),
+     []),
+)
+
+
+# The three companion files in miniature, for LONE_TEMPLATE: every line that names an entry is a line of that entry's
+# own, which a deletion takes with it, so that a deletion of any one model leaves nothing to read.
+LONE_ROUTING = """\
+### `Auto-Flash`
+
+| Rang | Entrée | Raison |
+| --- | --- | --- |
+| 1 | `beta-groq` | indice 40,1 |
+| 2 | `alpha-groq` | indice 30,0 |
+
+La tête attend 180 s.
+"""
+LONE_CONTRACTS = """\
+routers:
+  flash:
+    last_resort:
+      members:
+        - alpha-groq
+        - beta-groq
+models:
+  alpha-groq:
+    slug: alpha
+  beta-groq:
+    slug: beta
+placements:
+  pro:
+    - entry: alpha-groq
+      rank: 1
+  flash:
+    - entry: gamma-groq
+      rank: 2
+"""
+LONE_COMPOSE = """\
+X = "beta-groq"
+LITELLM_CALLED_BY_NAME = {
+    "gamma-groq": "a model kept "
+                  "for whoever names it",
+}
+"""
+# (what the case proves, (file, old, new) changes made to the three, a piece of each problem lone_deletion_problems must
+# give, in its order). A line that names a deleted entry and is none of its own is left for a person, bar the "after:"
+# line of another entry's placement, which the deletion still lists, as run_lone_deletion_cases checks too.
+LONE_COMPANION_CASES = (
+    ("the lines of an entry's own in the three files go with it, and a line outside LITELLM_CALLED_BY_NAME is not read",
+     (), []),
+    ("a row that names an entry that stays too is left to read, whichever of the two goes",
+     (("routing", "| 2 | `alpha-groq` | indice 30,0 |\n", "| 2 | `alpha-groq` | indice 30,0 |\n| 3 | `gamma-groq` | comme `beta-groq` |\n"),),
+     ["docs/ROUTING.md, line 6 once the deletion has taken the lines of its entries: deleting beta-groq (groq/vendor/beta), "
+      "the line there names beta-groq", "docs/ROUTING.md, line 7 once the deletion has taken the lines of its entries: "
+      "deleting gamma-groq (groq/vendor/gamma), the line there names gamma-groq"]),
+    ("a row whose other name stands only inside a page address goes with its entry",
+     (("routing", "| 1 | `beta-groq` | indice 40,1 |", "| 1 | `beta-groq` | lu sur example.invalid/models/alpha-groq |"),),
+     []),
+    ("a line of prose that names an entry is left to read",
+     (("routing", "La tête attend 180 s.", "La tête, `beta-groq`, attend 180 s."),),
+     ["docs/ROUTING.md, line 7 once the deletion has taken the lines of its entries: deleting beta-groq (groq/vendor/beta)"]),
+    ("the placement of an entry that stays, written after the entry deleted, is no problem of the plain check",
+     (("contracts", "      rank: 2\n", "      after: beta-groq\n"),), []),
+    ("the same placement written on the line of its item is left to read",
+     (("contracts", "    - entry: gamma-groq\n      rank: 2\n", "    - {entry: gamma-groq, after: beta-groq}\n"),),
+     [".github/LiteLLM_router_contracts.yaml, line 14 once the deletion has taken the lines of its entries: deleting "
+      "beta-groq (groq/vendor/beta), the line there names beta-groq"]),
+    ("any other line of a placement that names the entry deleted is left to read",
+     (("contracts", "      rank: 2\n", "      after: beta-groq\n      reason: \"behind beta-groq\"\n"),),
+     [".github/LiteLLM_router_contracts.yaml, line 16 once the deletion has taken the lines of its entries: deleting "
+      "beta-groq (groq/vendor/beta), the line there names beta-groq: reason:"]),
+    ("the only member of a list stays, and is left to read",
+     (("contracts", "        - beta-groq\n", ""),),
+     [".github/LiteLLM_router_contracts.yaml, line 5 once the deletion has taken the lines of its entries: deleting "
+      "alpha-groq (groq/vendor/alpha), the line there names alpha-groq: - alpha-groq"]),
+    ("the item of the last router of placements stays, and is left to read",
+     (("contracts", "  pro:\n    - entry: alpha-groq\n      rank: 1\n", ""),),
+     [".github/LiteLLM_router_contracts.yaml, line 14 once the deletion has taken the lines of its entries: deleting "
+      "gamma-groq (groq/vendor/gamma), the line there names gamma-groq: - entry: gamma-groq"]),
+    ("a declaration of LITELLM_CALLED_BY_NAME that names another entry is left to read",
+     (("compose", "}\n", '    "alpha-groq": "the same as gamma-groq",\n}\n'),),
+     [".github/scripts/check_compose_template.py, line 3 once the deletion has taken the lines of its entries: deleting "
+      "gamma-groq (groq/vendor/gamma), the line there names gamma-groq"]),
+)
+
+
+def run_lone_deletion_cases():
+    """lone_deletion_problems against LONE_TEMPLATE and its variants, then with the three companion files: what a
+    deletion would leave for a person to read is refused, a heading and the two cross-references of the model list are
+    not, the lines of an entry's own in the companion files go with it, and the "after:" line of another entry's
+    placement is let through while the deletion still lists it."""
+    failures = 0
+    for purpose, changes, expected in LONE_DELETION_CASES:
+        text = edited(LONE_TEMPLATE, changes, purpose)
+        if text is None:
+            failures += 1
+            continue
+        template, problems = drift.read_template(text)
+        got = drift.lone_deletion_problems(text, template) if template is not None and not problems else None
+        if got is None or len(got) != len(expected) or any(piece not in problem
+                                                            for piece, problem in zip(expected, got)):
+            failures += 1
+            print("selftest: FAILED (%s) -- got %r, read as %r" % (purpose, got, problems))
+        else:
+            print("selftest: ok -- %s" % purpose)
+    for token, text, mentioned in (
+            ("Auto", "Kilo's Auto Free router rotates through them", False),
+            ("Auto", 'Kilo\'s "Auto" router', True),
+            ("Auto", "Kilo's 'Auto' router", True),
+            ("Auto", "| `Auto` | 40.1 |", True),
+            ("beta-groq", "beta-groq is the fastest", True),
+            ("gemini-2.5-pro", "see ai.google.dev/gemini-api/docs/models/gemini-2.5-pro for it", False),
+            ("gemini-2.5-pro", 'priced at "ai.google.dev/pricing/gemini-2.5-pro" today', False),
+            ("gemini-2.5-pro", "read https://ai.google.dev/models/gemini-2.5-pro today", False),
+            ("gemini-2.5-pro", "see ai.google.dev/pricing, where gemini-2.5-pro is free", True),
+            ("gemini-2.5-pro", "gemini-2.5-pro is free", True)):
+        if bool(drift.mention_pattern(token).search(text)) != mentioned:
+            failures += 1
+            print("selftest: FAILED (a mention) -- %r is%s read as naming %r" % (
+                text, "" if not mentioned else " not", token))
+    if not failures:
+        print("selftest: ok -- a plain word is a name only quoted, and a page address names nothing")
+    template, _ = drift.read_template(LONE_TEMPLATE)
+    for purpose, changes, expected in LONE_COMPANION_CASES:
+        files = {"routing": LONE_ROUTING, "contracts": LONE_CONTRACTS, "compose": LONE_COMPOSE}
+        for name, old, new in changes:
+            if files[name].count(old) != 1:
+                failures += 1
+                print("selftest: FAILED (%s) -- the text to change is not once in the %s file: %r" % (purpose, name, old))
+                break
+            files[name] = files[name].replace(old, new)
+        else:
+            got = drift.lone_deletion_problems(LONE_TEMPLATE, template, files["routing"], files["contracts"],
+                                               files["compose"])
+            if len(got) != len(expected) or any(piece not in problem for piece, problem in zip(expected, got)):
+                failures += 1
+                print("selftest: FAILED (%s) -- got %r" % (purpose, got))
+            else:
+                print("selftest: ok -- %s" % purpose)
+    # The plain check lets that placement through, and the deletion still lists it for a person to decide again.
+    layout, _ = drift.read_layout(LONE_TEMPLATE, template, for_deletion=False)
+    key = next(key for key, entries in layout["by_key"].items() if key and any(entry["name"] == "beta-groq"
+                                                                               for entry in entries))
+    new_text, _ = drift.finished(layout, drift.plan_lines(layout, {key})[0])
+    listed = drift.deletion_companions(LONE_TEMPLATE, new_text, None,
+                                       LONE_CONTRACTS.replace("      rank: 2\n", "      after: beta-groq\n"))["mentions"]
+    body = drift.render_pr_body({"date": "2026-01-01", "providers": [], "removals": {
+        "mentions": listed, "outcomes": [], "changed": True, "heads": []}})
+    if [(item["file"], item["line"], item["subject"]) for item in listed] != [
+            (".github/LiteLLM_router_contracts.yaml", 15, "beta-groq")] or REVIEW_HEADING not in body \
+            or "`.github/LiteLLM_router_contracts.yaml`, ligne 15" not in body:
+        failures += 1
+        print("selftest: FAILED (the deletion lists the placement written after the entry it takes) -- got %r" % listed)
+    else:
+        print("selftest: ok -- the deletion lists the placement written after the entry it takes, under the heading "
+              "that keeps it for a person")
+    return failures
+
+
 def run_review_cases():
     failures = 0
     for purpose, setup, wanted, expected in REVIEW_CASES:
@@ -3474,7 +3742,10 @@ def run_hardening_cases():
                       ("MiniMax-M3.1-Flash", "chat"), ("gemini-pro-latest", "chat"),
                       ("allam-2-7b", "chat"), ("labs-leanstral-1-5", "chat"),
                       ("gemini-2.5-flash-native-audio-latest", "realtime"), ("gemini-3.8-live", "realtime"),
-                      ("fish-audio/s2.1-pro-free:free", "chat"), ("tts-labs/plain-9", "chat")))
+                      ("fish-audio/s2.1-pro-free:free", "chat"), ("tts-labs/plain-9", "chat"),
+                      ("ai-synthetic-video-detector", "media-detector"), ("ai-image-detector-9", "media-detector"),
+                      ("deepfake-speech-9", "media-detector"), ("voice-detector-9", "media-detector"),
+                      ("ai-text-detector-9", "detector")))
                   and usage_of_id("zz-unknown", "unclassified") == "unclassified"
                   and usage_of_id("zz-whisper", "unclassified") == "transcription"))
     cases.append(("a cascade named by a Jinja expression is not named in a message of its own",
@@ -4376,13 +4647,13 @@ def proposal_answers(text=SELFTEST_TEMPLATE):
     """Catalogues that list what "text" holds, and one NEW model of every provider: three free on
     OpenRouter -- one the ranking matches for certain, one it matches onto an entry whose name marks
     a variant, one it does not know --, Cerebras' with no entry of its provider to model one on, and
-    one per provider of a spelling the pull requests do not write (it starts with "~", or ends with
+    one per provider of a spelling the pull requests do not write (it starts with two "~", or ends with
     "-"). The ranking also knows the Gemini one for certain, which does not make its free tier known. Kilo has
     two free ones, one the ranking matches for certain and one it does not know."""
     answers = answers_listing(text)
     fresh = openrouter_model("vendor/fresh:free")
     fresh["name"] = "Vendor: Fresh @bob <img src=x> `x` ::error:: (free)"
-    answers["openrouter"]["data"] += [fresh, openrouter_model("~vendor/odd:free"),
+    answers["openrouter"]["data"] += [fresh, openrouter_model("~~vendor/odd:free"),
                                       openrouter_model("vendor/rough-cut:free"),
                                       openrouter_model("vendor/unmeasured:free")]
     answers["rankings"] = ranking_page(ranking_model("fresh", "Fresh", 40, 30, 200, 0.0),
@@ -4462,7 +4733,7 @@ def run_proposal_cases():
            first_wrong(
                ("aucune entrée de ce fournisseur" in (unproposed.get(("cerebras", "cb-new")) or ""),
                 "cerebras: %r" % unproposed.get(("cerebras", "cb-new"))),
-               ("forme" in (unproposed.get(("openrouter", "~vendor/odd:free")) or ""), "the odd id was proposed"),
+               ("forme" in (unproposed.get(("openrouter", "~~vendor/odd:free")) or ""), "the odd id was proposed"),
                ("forme" in (unproposed.get(("gemini", "gemini-odd-")) or ""), "the odd Gemini id was proposed"),
                ("`cerebras/cb-new`" in summary and "pas proposé par pull request" in summary,
                 "the summary does not list what is not proposed"),
@@ -4935,8 +5206,8 @@ def run_proposal_cases():
                (addition_problem(ADDITIONS_TEMPLATE, aion_text, aion_items) is None, "the file does not read back"),
                ("free tier, and only" in (build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", aion_items)[1] or ""),
                 "a ready addition of a provider whose catalogue flags no model free was let through")))
-    # An entry of a provider whose catalogue flags no model free: modelled on its own entry, in the group every text
-    # model is in, and never ready.
+    # An entry of a provider whose catalogue flags no model free, and whose pricing page does: modelled on its own entry, in
+    # the group every text model is in, and ready citing that page.
     axforge_items = [{"provider": "axforge", "id": "axforge-two", "name": "axforge-two-axforge"}]
     axforge_text, axforge_problem = build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "to_verify", axforge_items)
     judged("an entry of AxForge is modelled on its own entry, with its credential and its base, in the group LLM",
@@ -4948,8 +5219,9 @@ def run_proposal_cases():
                 in axforge_text, "the entry lost the key or the base of its provider's, or is not in the groups LLM and Private-Data"),
                (addition_problem(ADDITIONS_TEMPLATE, axforge_text, axforge_items) is None,
                 "the file does not read back"),
-               ("free tier, and only" in (build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", axforge_items)[1] or ""),
-                "a ready addition of a provider whose catalogue flags no model free was let through")))
+               ('  # Proposed by the drift run on 2026-01-01: listed free by "axforge.ai/pricing/" that day.\n'
+                "  - model_name: axforge-two-axforge\n" in (build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", axforge_items)[0] or ""),
+                "a ready addition of AxForge does not cite the pricing page that states its free tier")))
     entries = addition_entries(ADDITIONS_TEMPLATE.split("\n"))
     # An OpenRouter embedding entry written last is not the one a new chat model is written after.
     with_embedding = addition_entries(ADDITIONS_TEMPLATE.replace(
@@ -5578,6 +5850,85 @@ def run_free_page_cases():
                    % drift.ROUTING_REASON,
                    "| 3 | `gem-tail` | ![Google Gemini][badge-Gemini] | à compléter | non fixé : à compléter | à compléter | à compléter | %s |"
                    % drift.ROUTING_REASON], "rows to verify: %r" % rows["to_verify"])))
+
+    # AxForge's pricing page: a model priced by the token draws on the account's free tokens, one priced by what it makes
+    # does not.
+    by_token, by_unit = drift.read_axforge_prices(axforge_page([
+        ("AxForge Two : input", "1M tokens"), ("AxForge Two : cached input", "1M tokens"), ("AxForge Two : output", "1M tokens"),
+        ("AxForge Voice", "1M characters"), ("AxForge Picture edits", "edit")]))
+    judged("AxForge's pricing page is read for the models it prices by the token and those it prices by what they make, "
+           "a name less the part of its price, and the table of plans, which counts tokens too, is not a price",
+           first_wrong((by_token == {"axforge two"}, "by the token: %r" % by_token),
+                       (by_unit == {"axforge voice", "axforge picture edits"}, "by the unit: %r" % by_unit)))
+    for label, page, expected in (
+            ("a page that no longer states the free tier", axforge_page([("AxForge Two : input", "1M tokens")], False),
+             "no longer states the free tier"),
+            ("a page that prices no model by the token", axforge_page([("AxForge Voice", "1M characters")]),
+             "prices no model by the token"),
+            ("a page with no price table", "<p>3M free serverless tokens every 30 days</p>", "prices no model by the token")):
+        try:
+            drift.read_axforge_prices(page)
+            why = "it was read"
+        except FetchError as error:
+            why = None if expected in str(error) else "the error says %r" % str(error)
+        judged("%s is a failed read of AxForge's pricing page, where nothing is free or paid" % label, why)
+    catalogue = drift.read_axforge([{"data": [
+        {"id": "ax-two", "display_name": "AxForge Two", "type": "chat"},
+        {"id": "ax-picture", "display_name": "AxForge Picture", "type": "image"},
+        {"id": "ax-picture-pro", "display_name": "AxForge Picture Pro", "type": "image"},
+        {"id": "ax-twin-a", "display_name": "AxForge Twin", "type": "chat"},
+        {"id": "ax-twin-b", "display_name": "AxForge Twin", "type": "chat"}]}])
+    found = drift.axforge_priced_ids(catalogue, {"axforge two", "axforge picture pro edits", "axforge twin", "nobody"})
+    judged("a name of AxForge's pricing page is the model whose display name it is, or else the one whose display name "
+           "begins it, the longest, and a display name two models share names neither",
+           first_wrong((found == {"ax-two", "ax-picture-pro"}, "found %r" % sorted(found))))
+
+    def axforge_run(page):
+        answers = selftest_answers()
+        answers["axforge"]["data"] += [
+            {"id": "axforge-two", "object": "model", "owned_by": "axforge", "display_name": "AxForge Two", "type": "chat"},
+            {"id": "axforge-voice", "object": "model", "owned_by": "axforge", "display_name": "AxForge Voice", "type": "speech"},
+            {"id": "axforge-reader", "object": "model", "owned_by": "axforge", "display_name": "AxForge Reader", "type": "chat"}]
+        answers["axforge_page"] = page
+        calls = []
+        result = run_online(SELFTEST_TEMPLATE, SELFTEST_KEYS, canned_opener(answers, calls), "2026-01-01")
+        proposals = propose_additions(SELFTEST_TEMPLATE, result)
+        report = next(each for each in result["providers"] if each["name"] == "axforge")
+        return result, proposals, report, calls, render_text(result, "selftest")
+
+    priced_page = axforge_page([("AxForge Two : input", "1M tokens"), ("AxForge Two : output", "1M tokens"),
+                                ("AxForge Voice", "1M characters")])
+    result, proposals, report, calls, text = axforge_run(priced_page)
+    findings = {finding["id"]: finding for finding in report["findings"]}
+    voice = next((item for item in proposals["ready"]["items"] if item["id"] == "axforge-voice"), None)
+    judged("a NEW AxForge model its pricing page prices by the token is free, one it prices by what it makes is written "
+           "paid with the page and the day, and one it prices neither way stays to examine; the page is asked for without "
+           "a key",
+           first_wrong(
+               (report["status"] == "read", "the status is %r" % report["status"]),
+               (sorted(findings) == ["axforge-reader", "axforge-two", "axforge-voice"], "findings %r" % sorted(findings)),
+               (findings.get("axforge-two", {}).get("free") is True, "the model priced by the token is not free"),
+               ("free" not in [what for what, _ in findings.get("axforge-two", {}).get("missing", [])],
+                "the free tier of the model priced by the token is still missing"),
+               (findings.get("axforge-voice", {}).get("free") is False and findings.get("axforge-voice", {}).get("priced") is True,
+                "the model priced by the unit is not paid"),
+               (voice is not None and "AxForge prices it on its pricing page (axforge.ai/pricing/, 2026-01-01)" in voice.get("paid", ""),
+                "the paid model is not written paid: %r" % (voice,)),
+               (findings.get("axforge-reader", {}).get("free") is False and not findings.get("axforge-reader", {}).get("priced"),
+                "the model the page does not price is read free or paid"),
+               ("openai/axforge-reader on AxForge: to examine, its free tier is not machine-readable" in text,
+                "the model the page does not price is not to examine"),
+               ([headers.get("Authorization") for url, headers in calls if url == drift.AXFORGE_FREE_PAGE] == [None],
+                "the page is not asked for once without a key")))
+    result, proposals, report, calls, text = axforge_run(http_error(500))
+    findings = {finding["id"]: finding for finding in report["findings"]}
+    judged("an AxForge pricing page that cannot be read is AxForge's error, and leaves every NEW model to examine, none "
+           "free and none paid",
+           first_wrong(
+               (report["status"] == "error" and "its pricing page" in report.get("error", ""), "the report: %r" % report.get("error")),
+               (sorted(findings) == ["axforge-reader", "axforge-two", "axforge-voice"], "findings %r" % sorted(findings)),
+               (not any(finding.get("free") or finding.get("priced") for finding in findings.values()),
+                "a model is free or paid: %r" % findings)))
     return failures
 
 
@@ -5586,7 +5937,8 @@ def run_specialised_usage_cases():
     """A specialised model (a translator, a summariser, a code-apply model, an extractor, an SVG generator, a
     voice-agent model, a domain fine-tune, a search model, a safety classifier) is told by its card first and its
     id second, on every reader that has a card, and never gets the slot a chat model gets: CLAUDE.md keeps it out of
-    the general cascades, and in the list."""
+    the general cascades, and in the list. A free one is written called by name in the pull request to verify, with its
+    two declarations beside it, and goes to the ready one only once a person keeps it by a reaction."""
     failures = 0
 
     def judged(purpose, why):
@@ -5610,7 +5962,8 @@ def run_specialised_usage_cases():
              "@cf/aisingapore/gemma-sea-lion-v4-27b-it": "domain", "openai/gpt-oss-safeguard-20b": "moderation",
              "perplexity/sonar-deep-research": "agent", "openai/gpt-4o-mini-tts": "speech", "qwen/qwen3.8-27b": "chat",
              "scaledown/toolcall:free": "tool-calls", "nvidia/gliner2-pii": "extractor",
-             "nvidia/ai-synthetic-video-detector": "detector", "openai/gpt-oss-120b": "chat", "mistral/codestral": "chat", "openai/gpt-5.1-codex": "chat"}
+             "nvidia/ai-synthetic-video-detector": "media-detector", "vendor/ai-text-detector-9": "detector",
+             "openai/gpt-oss-120b": "chat", "mistral/codestral": "chat", "openai/gpt-5.1-codex": "chat"}
     judged("an id names the specialised families, after every marker that was there before",
            first_wrong(*[(usage_of_id(identifier) == usage, "%s: %r, expected %r" % (identifier, usage_of_id(identifier), usage))
                          for identifier, usage in sorted(by_id.items())]))
@@ -5650,7 +6003,11 @@ def run_specialised_usage_cases():
         "A model that only returns tool calls for the functions you supply.": "tool-calls",
         "GLiNER2 PII detection model for masking personal data": "extractor",
         "A named entity recognition model for any entity type.": "extractor",
-        "Detects AI-generated video and flags synthetic media; an AI synthetic video detector.": "detector",
+        "Detects AI-generated video and flags synthetic media; an AI synthetic video detector.": "media-detector",
+        "Detects deepfake audio and cloned voices in a recording.": "media-detector",
+        "A synthetic image detection model.": "media-detector",
+        "An AI-generated text detector for essays.": "detector",
+        "A vision model for OCR, image detection and captioning.": "chat",
         "A prompt injection classifier for agent inputs.": "classifier",
         "A model with native tool calls and function calling, and it can generate text and code.": "chat",
         "It never stops improving at reasoning; supports tool calls.": "chat",
@@ -5703,8 +6060,8 @@ def run_specialised_usage_cases():
                                      "vendor/vc-general": "chat", "vendor/vc-vectors": "embeddings"},
                 "Vercel AI Gateway: %r" % vercel["usages"])))
 
-    # What becomes of one: no item, no slot, no ranking, a line with what it is and the entry to paste; a safety
-    # classifier is written in its mode, in no cascade.
+    # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
+    # safety classifier is written in its mode, in no cascade.
     answers = proposal_answers()
     answers["openrouter"]["data"] += [
         dict(openrouter_model("vendor/turn-15:free"), description="A translation model for 33 languages."),
@@ -5715,24 +6072,143 @@ def run_specialised_usage_cases():
     findings = {finding["id"]: finding for report in result["providers"] for finding in report["findings"]
                 if finding["kind"] == "new"}
     items = {item["id"]: item for kind in ("ready", "to_verify") for item in proposals[kind]["items"]}
+    ready_ids = {item["id"] for item in proposals["ready"]["items"]}
     texts = [proposals[kind].get("text") or "" for kind in ("ready", "to_verify")]
-    summary = render_summary(result, "selftest")
+    verify_text, verify_body = proposals["to_verify"].get("text") or "", proposals["to_verify"].get("body") or ""
     turn, judge = findings.get("vendor/turn-15:free", {}), findings.get("vendor/judge-15:free", {})
-    judged("a NEW specialised model is a line with what it is and its entry to paste, never an addition, a slot or a rank",
+    judged("a NEW free specialised model is an entry called by name in the pull request to verify, never in the ready one, "
+           "with no slot and no rank",
            first_wrong(
                (turn.get("usage") == "translation" and judge.get("usage") == "moderation",
                 "usages %r %r" % (turn.get("usage"), judge.get("usage"))),
-               ("vendor/turn-15:free" not in items and not turn.get("proposed"), "the translator was proposed"),
-               ("un modèle de traduction" in turn.get("unproposed", "") and "LITELLM_CALLED_BY_NAME" in turn.get(
-                   "unproposed", ""), "the reason: %r" % turn.get("unproposed")),
+               (turn.get("proposed") == "to_verify" and "unproposed" not in turn, "the finding: %r" % turn),
+               (items.get("vendor/turn-15:free") == {"provider": "openrouter", "id": "vendor/turn-15:free",
+                                                     "name": "turn-15-free", "specialised": "translation"},
+                "the item: %r" % items.get("vendor/turn-15:free")),
+               ("vendor/turn-15:free" not in ready_ids and "turn-15" not in texts[0], "the translator is ready"),
+               ("vendor/fresh:free" in ready_ids, "a free chat model the run knows everything of is no longer ready"),
+               ("  - model_name: turn-15-free\n" in verify_text and "a translation model by its card or its id, called by "
+                "name and in no general cascade." in verify_text, "the entry or its comment"),
+               (not any(re.search(r"^        - [^\n]*turn-15", text, re.M) for text in texts), "the translator has a slot"),
                (not any(row["id"] == "vendor/turn-15:free" for row in result["ranked"]), "the translator was ranked"),
-               (not any("turn-15" in text for text in texts), "the translator is in a template proposed"),
-               ("`openrouter/vendor/turn-15:free`" in summary and "usage `translation`" in summary
-                and "model: openrouter/vendor/turn-15:free" in summary, "the summary's line or its entry to paste"),
+               ("**Type.**" in verify_body and "LITELLM_CALLED_BY_NAME" in verify_body, "the body asks nobody to confirm its kind"),
+               ("Un modèle spécialisé se décide de même" in verify_body and "Réagir au commentaire du modèle" in verify_body,
+                "the body does not say that a reaction decides it"),
                ("vendor/judge-15:free" in items and items["vendor/judge-15:free"].get("usage") == "moderation",
                 "the safety classifier is not proposed in its mode: %r" % items.get("vendor/judge-15:free")),
                (not any(re.search(r"^        - [^\n]*judge-15", text, re.M) for text in texts),
                 "the safety classifier has a cascade slot")))
+
+    # A person's reaction decides it like any model to verify: kept, it is written active in the ready pull request under
+    # the note of the decision, called by name with no slot; set aside, it is its drift-ignore line there.
+    day = {"by": "tigerblue77", "on": "2026-02-02"}
+    turn_id = "openrouter/vendor/turn-15:free"
+    kept_run = propose_additions(SELFTEST_TEMPLATE, result, decisions=({turn_id: dict(action="keep", **day)}, []))
+    kept_items = {item["id"]: item for item in kept_run["ready"]["items"]}
+    kept_text, kept_body = kept_run["ready"].get("text") or "", kept_run["ready"].get("body") or ""
+    judged("a specialised model a person kept is written active in the ready pull request under the note of the decision, "
+           "called by name with no slot, and leaves the pull request to verify",
+           first_wrong(
+               (kept_items.get("vendor/turn-15:free") == {"provider": "openrouter", "id": "vendor/turn-15:free",
+                                                          "name": "turn-15-free", "specialised": "translation",
+                                                          "verified": day}, "the item: %r" % kept_items.get("vendor/turn-15:free")),
+               ("vendor/turn-15:free" not in {item["id"] for item in kept_run["to_verify"]["items"]}, "it stays to verify"),
+               ("  # Verified by tigerblue77 on 2026-02-02: %s.\n  - model_name: turn-15-free\n" % turn_id in kept_text,
+                "the entry or its note"),
+               ("a translation model by its card or its id, called by name and in no general cascade." not in kept_text,
+                "the comment still says the run alone told its kind"),
+               (not re.search(r"^        - [^\n]*turn-15", kept_text, re.M), "the translator has a slot"),
+               ("confirmé par tigerblue77 le 2026-02-02" in kept_body and "LITELLM_CALLED_BY_NAME" in kept_body,
+                "the body does not say who confirmed its kind")))
+    dropped_run = propose_additions(SELFTEST_TEMPLATE, result, decisions=({turn_id: dict(action="drop", **day)}, []))
+    dropped_text = dropped_run["ready"].get("text") or ""
+    judged("a specialised model a person set aside is its drift-ignore line in the ready pull request, and no entry",
+           first_wrong(("  # drift-ignore: %s -- set aside by tigerblue77 on 2026-02-02" % turn_id in dropped_text,
+                        "the drift-ignore line"),
+                       ("model: openrouter/vendor/turn-15:free" not in dropped_text, "an entry is written for it"),
+                       ("vendor/turn-15:free" not in {item["id"] for item in dropped_run["to_verify"]["items"]},
+                        "it stays to verify")))
+
+    # The same model where no addition can carry it stays a line with what it is and its entry to paste: after commented-out
+    # entries only, it would be the first active one of its provider, which a person writes.
+    commented = proposal_answers()
+    commented["mistral"]["data"].append(dict(id="mistral-translate-15", description="A translation model.",
+                                             capabilities={"completion_chat": True}))
+    paid_result, paid_proposals = proposal_run(paid_template("MISTRAL_API_KEY_SELFTEST", "GROQ_API_KEY_SELFTEST"), commented)
+    mistral_turn = next((finding for report in paid_result["providers"] for finding in report["findings"]
+                         if finding["id"] == "mistral-translate-15"), {})
+    judged("a specialised model no addition can carry, after commented-out entries only, is a line with what it is, never "
+           "an addition",
+           first_wrong((mistral_turn.get("usage") in drift.SPECIALISED_USAGES, "usage %r" % mistral_turn.get("usage")),
+                       (not mistral_turn.get("proposed") and "un modèle" in mistral_turn.get("unproposed", "")
+                        and "LITELLM_CALLED_BY_NAME" in mistral_turn.get("unproposed", ""), "the finding: %r" % mistral_turn),
+                       (not any("mistral-translate-15" in (paid_proposals[kind].get("text") or "")
+                                for kind in ("ready", "to_verify")), "it is in a template proposed")))
+
+    # On the repository's own files, the entry's two declarations are written and both checks of the documents read them.
+    real = CONFIG.read_text(encoding="utf-8")
+    routing, compose = drift.ROUTING.read_text(encoding="utf-8"), drift.COMPOSE_CHECK.read_text(encoding="utf-8")
+    real_items = [{"provider": "openrouter", "id": "vendor/turn-16:free", "name": "turn-16-free", "specialised": "translation"},
+                  {"provider": "vercel", "id": "vendor/sum-16", "name": "sum-16-vercel", "specialised": "summary"}]
+    real_built, real_problem = build_additions(real, "2026-01-01", "to_verify", real_items)
+    real_made, real_why = drift.addition_companions(routing, compose, real, real_items, "to_verify")
+    def called_by_name(text):
+        """{name: its reason, or "" where it is no plain text} of the literal rows of LITELLM_CALLED_BY_NAME in "text", read
+        without running the check, which reads files around it."""
+        return {key.value: value.value if isinstance(value, ast.Constant) else ""
+                for node in ast.parse(text).body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id == "LITELLM_CALLED_BY_NAME"
+                for key, value in zip(node.value.keys, node.value.values) if isinstance(key, ast.Constant)}
+
+    declared, declared_before = called_by_name((real_made or {}).get("compose", "")), called_by_name(compose)
+    named_rows = [line for line in (real_made or {}).get("routing", "").split("\n")
+                  if line.startswith("| ") and ("`turn-16-free`" in line or "`sum-16-vercel`" in line)]
+    judged("on the repository's files, a specialised model gets a row of the entries called by name and of "
+           "LITELLM_CALLED_BY_NAME, no row of a router, and both checks of the documents accept them",
+           first_wrong((real_problem is None and real_why is None, real_problem or real_why),
+                       (addition_problem(real, real_built, real_items) is None, addition_problem(real, real_built, real_items)),
+                       (len(named_rows) == 2 and all("d'après sa fiche ou son identifiant" in line and "| — | — |" in line
+                                                     for line in named_rows), named_rows),
+                       ((real_made or {}).get("routing", "").index("`turn-16-free`") > (real_made or {}).get(
+                           "routing", "").index("### Entrées appelées par leur nom") if named_rows else False,
+                        "a row is outside the section of the entries called by name"),
+                       (set(declared) - set(declared_before) == {"turn-16-free", "sum-16-vercel"}
+                        and {name: declared[name] for name in declared_before} == declared_before, "LITELLM_CALLED_BY_NAME"),
+                       (declared.get("turn-16-free", "").startswith("a translation model, "), "the reason of the row"),
+                       (drift.routing_problem(real, real_built, routing, real_made["routing"],
+                                              drift.addition_named(real_items)) is None if real_made else False,
+                        drift.routing_problem(real, real_built, routing, real_made["routing"], drift.addition_named(real_items))
+                        if real_made else "no rows"),
+                       (drift.routing_problem(real, real_built, routing, routing, drift.addition_named(real_items)) is not None,
+                        "a document without the rows reads back")))
+
+    # Kept by a person, the same models go to the ready pull request, and their declarations say a person confirmed them
+    # on the day; only a decision the gate job read makes a specialised model ready.
+    kept_items = [dict(each, verified={"by": "tigerblue77", "on": "2026-02-02"}) for each in real_items]
+    kept_built, kept_problem = build_additions(real, "2026-01-01", "ready", kept_items)
+    kept_made, kept_why = drift.addition_companions(routing, compose, real, kept_items, "ready")
+    kept_declared = called_by_name((kept_made or {}).get("compose", ""))
+    kept_rows = [line for line in (kept_made or {}).get("routing", "").split("\n")
+                 if line.startswith("| ") and ("`turn-16-free`" in line or "`sum-16-vercel`" in line)]
+    judged("on the repository's files, a specialised model a person kept is written in the ready pull request with no slot, "
+           "and its two declarations say a person confirmed it on the day, naming nobody; both checks accept them",
+           first_wrong((kept_problem is None and kept_why is None, kept_problem or kept_why),
+                       (addition_problem(real, kept_built, kept_items) is None, addition_problem(real, kept_built, kept_items)),
+                       ("# Verified by tigerblue77 on 2026-02-02: openrouter/vendor/turn-16:free." in (kept_built or ""),
+                        "the note of the decision"),
+                       (not re.search(r"^        - [^\n]*turn-16-free", kept_built or "", re.M), "the translator has a slot"),
+                       (len(kept_rows) == 2 and all("confirmé par une personne le 2026-02-02" in line for line in kept_rows)
+                        and not any("tigerblue77" in line for line in kept_rows), kept_rows),
+                       (kept_declared.get("turn-16-free") == "a translation model, " + drift.NAMED_VERIFIED_REASON % "2026-02-02",
+                        "the reason of the row: %r" % kept_declared.get("turn-16-free")),
+                       (drift.routing_problem(real, kept_built, routing, kept_made["routing"],
+                                              drift.addition_named(kept_items)) is None if kept_made else False,
+                        "the routing document does not read back")))
+    judged("a specialised model is ready only once a person kept it, and to verify only until then",
+           first_wrong((build_additions(real, "2026-01-01", "ready", real_items)[1] is not None,
+                        "a specialised model nobody kept is written ready"),
+                       (build_additions(real, "2026-01-01", "to_verify", kept_items)[1] is not None,
+                        "a specialised model a person kept is written to verify")))
     judged("a specialised kind is no mode, no slot and nothing a pull request of additions writes",
            first_wrong(*[(not drift.servable("openrouter", usage) and drift.slot_router("openrouter", usage) is None
                           and usage not in drift.USAGE_MODES and usage not in drift.UNWRITTEN_USAGES
@@ -5823,7 +6299,7 @@ def run_carried_cases():
            first_wrong(
                ("`cerebras/cb-new`" in left and "aucune entrée de ce fournisseur" in left,
                 "a provider with no entry is not carried: %r" % left[:300]),
-               ("`openrouter/~vendor/odd:free`" in left and "`gemini/gemini-odd-`" in left and "forme" in left,
+               ("`openrouter/~~vendor/odd:free`" in left and "`gemini/gemini-odd-`" in left and "forme" in left,
                 "an id of another spelling is not carried"),
                (left.count("```yaml") == 3 and "model: cerebras/cb-new" in left
                 and 'litellm_credential_name: "cerebras-<ACCOUNT>"' in left, "the entries to complete are missing"),
@@ -6466,10 +6942,10 @@ router_settings:
            None if speech_value({"status": "read", "stt": stt}, "stt", "whisper-a") == 4.0 and speech_value({"status": "read", "stt": stt}, "stt", "Whisper A") == 4.0
            and speech_value({"status": "read", "stt": stt}, "other", "whisper-a") is None and speech_value({"status": "no key"}, "stt", "whisper-a") is None
            and speech_value(speech, "tts", "a") is None else "wrong speech figure")
-    judged("a page of a speech endpoint gives the models that have the figure of the kind, at the top or among the evaluations",
-           None if read_speech_models({"data": [{"name": "A", "slug": "a-1", "aa_wer_index": 3.2}, {"name": "B", "slug": "b", "evaluations": {"aa_wer_index": 5.0}},
+    judged("a page of a speech endpoint gives the models that have the figure of the kind, at the top or among the evaluations, a word error rate as a percentage",
+           None if read_speech_models({"data": [{"name": "A", "slug": "a-1", "aa_wer_index": 0.032}, {"name": "B", "slug": "b", "evaluations": {"aa_wer_index": 0.0195}},
                                                 {"name": "C"}, {"slug": "d", "aa_wer_index": 1}, "x"]}, "stt")
-           == [{"slug": "a-1", "name": "A", "value": 3.2}, {"slug": "b", "name": "B", "value": 5.0}]
+           == [{"slug": "a-1", "name": "A", "value": 3.2}, {"slug": "b", "name": "B", "value": 1.95}]
            and read_speech_models({"data": [{"name": "T", "slug": "t", "elo": 1100, "ci_95": 9}]}, "tts") == [{"slug": "t", "name": "T", "value": 1100.0}]
            else "wrong page")
     served = []
@@ -6477,7 +6953,7 @@ router_settings:
     def speech_opener(url, headers, *limit):
         served.append((url, headers))
         kind = "stt" if "speech-to-text" in url else "image" if "text-to-image" in url else "image_edit" if "image-editing" in url else "tts"
-        return json.dumps({"data": [{"name": kind.upper(), "slug": kind, "aa_wer_index" if kind == "stt" else "elo": 3.0}]}).encode()
+        return json.dumps({"data": [{"name": kind.upper(), "slug": kind, "aa_wer_index" if kind == "stt" else "elo": 0.03 if kind == "stt" else 3.0}]}).encode()
 
     state = read_speech(speech_opener, {RANKING_KEY: "k"}, "2026-12-02")
     judged("the speech endpoints are read with the key of the ranking, one request a kind, and none is made without the key",
@@ -9453,6 +9929,35 @@ def run_cloudflare_cases():
                ("cloudflare/@cf/vendor/new-text: to examine, its free tier is not machine-readable" in report,
                 "the model is not said to be one to examine: %s" % report),
                (no_mention(body) is None, no_mention(body))))
+    result, _, report, body = run(cloudflare_catalogue(
+        cloudflare_model("@cf/vendor/translate-9", task="Translation"),
+        cloudflare_model("@cf/vendor/classify-9", task="Text Classification"),
+        cloudflare_model("@cf/vendor/see-9", task="Image-to-Text"),
+        cloudflare_model("@cf/vendor/embed-10", task="Text Embeddings")), page=http_error(500))
+    proposals = propose_additions(CLOUDFLARE_TEMPLATE, result)
+    reasons = {finding["id"]: finding.get("unproposed") for each in result["providers"] for finding in each["findings"]}
+    unwritten = "no entry is written: LiteLLM reaches no Cloudflare model of this task (CLOUDFLARE_RUN_ONLY)"
+    judged("a Cloudflare model of a task LiteLLM reaches on no route, a translation one included though translation "
+           "is a specialised usage, is a report line that says no entry is written, never proposed and never given "
+           "an entry to paste, and a model of a task it reaches is not",
+           first_wrong(
+               *[(("cloudflare/@cf/vendor/%s: to examine, its free tier is not machine-readable -- usage: %s, %s"
+                   % (identifier, usage, unwritten)) in report, "%s is not said to be unwritable: %s" % (identifier, report))
+                 for identifier, usage in (("translate-9", "translation"), ("classify-9", "text classification"),
+                                           ("see-9", "image-to-text"))],
+               ("embed-10" in report and "embed-10: to examine, its free tier is not machine-readable -- usage: "
+                "embeddings, " + unwritten not in report, "an embedding model is said to be unwritable"),
+               (all("CLOUDFLARE_RUN_ONLY" in (reasons.get("@cf/vendor/%s" % identifier) or "")
+                    for identifier in ("translate-9", "classify-9", "see-9")), "the reasons: %r" % reasons),
+               ("CLOUDFLARE_RUN_ONLY" not in (reasons.get("@cf/vendor/embed-10") or ""), "the embedding model's reason"),
+               (not any("translate-9" in item.get("id", "") for kind in proposals for item in proposals[kind]["items"]),
+                "the translation model is proposed"),
+               ("translate-9`" in drift.new_model_line(cloudflare_report(result), next(
+                   finding for finding in cloudflare_report(result)["findings"] if finding["id"] == "@cf/vendor/translate-9"),
+                   True, set()) and "```yaml" not in drift.new_model_line(cloudflare_report(result), next(
+                       finding for finding in cloudflare_report(result)["findings"]
+                       if finding["id"] == "@cf/vendor/translate-9"), True, set()), "the translation model gets an entry to paste"),
+               (no_mention(body) is None, no_mention(body))))
     judged("a deprecated flag or a planned deprecation date on an active entry is a NOTICE with its date",
            first_wrong(
                (found(run([cloudflare_page(cloudflare_model("@cf/vendor/large", planned="2026-12-01"),
@@ -9608,6 +10113,13 @@ def run_cloudflare_cases():
                          for identifier in ("@evil/x", "x@cf/y", "@cf/@cf/x", "@cf/", "@cf/x@y", "@@cf/x", "@cf//x",
                                             "@cf/x::y", " @cf/x", "@cf/x ")]
                        + [(ADDITION_ID.fullmatch("@cf/meta/x-9") and SAFE_MODEL_ID.fullmatch("@cf/meta/x-9"), "good")]))
+    judged("an OpenRouter id of the latest version of a model, one \"~\" in front, is proposed, and two are not",
+           first_wrong(*[(ADDITION_ID.fullmatch(identifier) and SAFE_MODEL_ID.fullmatch(identifier), identifier)
+                         for identifier in ("~recursive/flint-latest:free", "~perplexity/pplx-decider-latest:free")]
+                       + [(not ADDITION_ID.fullmatch(identifier), identifier)
+                          for identifier in ("~~vendor/odd:free", "~@cf/x", "@cf/~x", "~", "~-x")]
+                       + [(propose_name("openrouter", "~recursive/flint-latest:free", set()) == "flint-latest-free",
+                           "the name of a latest id is %r" % propose_name("openrouter", "~recursive/flint-latest:free", set()))]))
     judged("an entry's \"cloudflare/@cf/...\" is attributed to Cloudflare, and a catalogue id is the \"@cf/...\" part",
            first_wrong((attribute("cloudflare/@cf/openai/gpt-oss-120b", None) == ("cloudflare", "@cf/openai/gpt-oss-120b"),
                         "attribute"),
@@ -11666,13 +12178,15 @@ def run_addition_companion_cases():
                          for identifier, usage in (("session-9", "realtime"), ("gemini-9-native-audio-latest", "realtime"),
                                                    ("antigravity-preview-latest", "agent"), ("plain-9", "chat"))]))
     judged("a Live API session is written in its mode and the text models' group, served by name and in no router; an "
-           "agent or a music model is written nowhere, with what it is",
+           "agent, a music model or a detector of a video, an image or a sound is written nowhere, with what it is",
            first_wrong((drift.servable("gemini", "realtime") and drift.USAGE_MODES["realtime"] == "realtime"
                         and drift.addition_group("gemini", "realtime") == "LLM" and "realtime" in drift.SERVED_USAGES
                         and drift.slot_router("gemini", "realtime") is None, "the session"),
                        (not drift.servable("gemini", "agent") and not drift.servable("gemini", "music"), "an agent is written"),
-                       ("API Interactions" in drift.by_hand_reason("agent") and "musique" in drift.by_hand_reason("music"),
-                        "the reasons")))
+                       (not drift.servable("nvidia", "media-detector") and "media-detector" not in drift.SPECIALISED_USAGES,
+                        "a media detector is written"),
+                       ("API Interactions" in drift.by_hand_reason("agent") and "musique" in drift.by_hand_reason("music")
+                        and "une vidéo, une image ou un son" in drift.by_hand_reason("media-detector"), "the reasons")))
 
     # Vercel's sheet is read from its API, as the template's Vercel entries hold it.
     vercel = drift.read_vercel([{"data": [
@@ -11740,24 +12254,82 @@ def run_addition_companion_cases():
     after = cascaded.replace("  - model_name: free-one\n    litellm_params:\n      model: openrouter/vendor/one:free\n"
                              '      litellm_credential_name: "openrouter"\n', "", 1)
     taken = drift.deletion_companions(before, after, COMPANION_ROUTING, COMPANION_CONTRACTS)
-    judged("a deletion takes the row and the mapping of the entry it takes, and nothing else",
-           first_wrong((taken["routing"] == COMPANION_ROUTING.replace(
-               "| 2 | `free-one` | OpenRouter | défaut du fournisseur | une raison, et le même modèle que `gem-one` |\n", ""),
-               taken["routing"]),
+    judged("a deletion takes the mapping of the entry it takes, and leaves its row, which names an entry that stays too",
+           first_wrong((taken["routing"] == COMPANION_ROUTING, taken["routing"]),
                (taken["contracts"] == COMPANION_CONTRACTS.replace("  free-one:\n    slug: free-one\n    epoch:\n      a: [b]\n", ""),
                 taken["contracts"]),
-               (taken["removed"] == {"routing": ["free-one"], "contracts": ["free-one"]}, taken["removed"])))
+               (taken["removed"] == {"routing": [], "contracts": ["free-one"], "compose": []}, taken["removed"])))
     judged("a line of either file that still names the entry deleted is listed for a person, not rewritten",
            first_wrong(([(item["file"], item["line"], item["subject"]) for item in taken["mentions"]]
-                        == [(".github/LiteLLM_router_contracts.yaml", 4, "free-one")], taken["mentions"])))
+                        == [("docs/ROUTING.md", 8, "free-one"), (".github/LiteLLM_router_contracts.yaml", 4, "free-one")],
+                        taken["mentions"])))
     named = COMPANION_ROUTING + "\n### Entrées appelées par leur nom\n\n| Rang | Entrée | Niveau |\n| --- | --- | --- |\n| 1 | `free-one` | x |\n"
-    judged("the row of an entry called by name stays, for the person who edits its declaration too",
-           first_wrong(("| 1 | `free-one` | x |" in drift.deletion_companions(before, after, named, None)["routing"],
-                        "the row was taken")))
+    judged("the row of an entry called by name goes too, as every row that names deleted entries alone",
+           first_wrong(("| 1 | `free-one` | x |" not in drift.deletion_companions(before, after, named, None)["routing"],
+                        "the row stayed")))
     judged("nothing is taken where nothing was deleted, and a file not given is left alone",
            first_wrong((drift.deletion_companions(before, before, COMPANION_ROUTING, COMPANION_CONTRACTS)["routing"]
                         == COMPANION_ROUTING, "a row was taken"),
-                       (drift.deletion_companions(before, after, None, None)["routing"] is None, "a file was made up")))
+                       (drift.deletion_companions(before, after, None, None)["routing"] is None, "a file was made up"),
+                       (drift.deletion_companions(before, after, None, None)["compose"] is None, "a file was made up")))
+    # The lines of the contracts that speak of one entry alone, whatever list or section holds them, and those that stay.
+    lists = """\
+routers:
+  flash-lite:
+    candidates:
+      - {entry: free-one}
+      - {entry: gem-one}
+      - {epoch: "Gemini 3 Pro"}
+    last_resort:
+      members:
+        - gem-one
+        - free-one # the keyless one
+      reason: "x"
+  pro:
+    last_resort:
+      members:
+        - free-one
+speech:
+  free-one: {id: "One", kind: stt}
+  gem-one: {id: "Gem", kind: tts}
+placements:
+  flash-lite:
+    - entry: free-one
+      rank: 1
+      reason: "r"
+  pro:
+    - {entry: gem-one, after: free-one, reason: "r"}
+"""
+    listed = drift.deletion_companions(before, after, None, lists)
+    judged("a deletion takes the items, the speech mapping and the router of placements of the entry it takes, and leaves "
+           "a list it would empty and the placement of another entry written after it",
+           first_wrong((listed["contracts"] == "\n".join(line for number, line in enumerate(lists.split("\n"))
+                                                           if number not in {3, 9, 16, 19, 20, 21, 22}), listed["contracts"]),
+                       ([(item["line"], item["first"]) for item in listed["mentions"]]
+                        == [(13, "- free-one"), (18, "- {entry: gem-one, after: free-one, reason: \"r\"}")],
+                        listed["mentions"])))
+    alone = lists.replace('  pro:\n    - {entry: gem-one, after: free-one, reason: "r"}\n', "")
+    judged("the last router of placements stays, with its item, for a person to read",
+           first_wrong(("    - entry: free-one" in drift.deletion_companions(before, after, None, alone)["contracts"],
+                        "the router was taken")))
+    judged("a contracts file that does not read back as itself less the entry's lines loses none",
+           first_wrong((drift.deletion_companions(before, after, None, lists.replace(
+               "  free-one: {id", "  free-one: &one {id").replace('reason: "r"}', "reason: *one}"))["removed"]["contracts"] == [],
+               "lines were taken")))
+    # The declaration of an entry in LITELLM_CALLED_BY_NAME, whole, and no line of the compose check outside the table.
+    declared = ('X = {"free-one": 1}\nLITELLM_CALLED_BY_NAME = {\n    "free-one": "a model "\n                "kept by name",\n'
+                '    "gem-one": "the same as free-one",\n}\n')
+    dropped = drift.deletion_companions(before, after, None, None, declared)
+    judged("a deletion takes the declaration of the entry it takes in LITELLM_CALLED_BY_NAME, and lists the one that "
+           "names it, not a line outside the table",
+           first_wrong((dropped["compose"] == declared.replace('    "free-one": "a model "\n                "kept by name",\n', ""),
+                        dropped["compose"]),
+                       (dropped["removed"]["compose"] == ["free-one"], dropped["removed"]),
+                       ([(item["file"], item["line"]) for item in dropped["mentions"]]
+                        == [(".github/scripts/check_compose_template.py", 3)], dropped["mentions"])))
+    broken = declared.replace('    "free-one": "a model "\n                "kept by name",\n', '    "free-one": (\n    "a model"),\n')
+    judged("a compose check that does not read back as itself less the declaration loses none",
+           first_wrong((drift.deletion_companions(before, after, None, None, broken)["compose"] == broken, "lines were taken")))
     result = {"date": "2026-01-01", "providers": [], "removals": {"mentions": taken["mentions"]}}
     body = drift.render_pr_body(dict(result, removals=dict(result["removals"], outcomes=[], changed=True, heads=[])))
     judged("the deletion's body lists those lines under the heading that keeps it for a person",
@@ -12050,15 +12622,17 @@ def run_provider_route_cases():
                         "an uncallable entry is the anchor")))
 
     # The same for a kind LiteLLM's dispatch refuses: an entry an earlier run wrote for it does not make the next one routable.
-    reranker, problem = drift.build_additions(COVERAGE_TEMPLATE, "2025-12-31", "ready", [
-        {"provider": "vercel", "id": "cohere/rank-8", "name": "rank-8-vercel", "usage": "rerank",
-         "uncallable": "litellm.rerank refuses the vercel_ai_gateway prefix (read 2025-12-31)"}])
-    result, proposals, new, answers, summary = run([("voyage/rank-9", "reranking")], text=reranker or COVERAGE_TEMPLATE)
-    judged("a reranker that follows one written uncallable is written uncallable too, not refused a slot of its router",
+    extractor, problem = drift.build_additions(COVERAGE_TEMPLATE, "2025-12-31", "ready", [
+        {"provider": "vercel", "id": "vendor/vc-extract-8", "name": "vc-extract-8-vercel", "usage": "extraction",
+         "uncallable": "litellm.extraction refuses the vercel_ai_gateway prefix (read 2025-12-31)"}])
+    result, proposals, new, answers, summary = run([("vendor/vc-extract-10", "extraction")], text=extractor or COVERAGE_TEMPLATE)
+    judged("an extractor that follows one written uncallable is written uncallable too, not refused a slot of a router that does "
+           "not route to its provider",
            first_wrong((problem is None, "the template does not build: %s" % problem),
-                       ({item["id"]: item for item in proposals["ready"]["items"]}.get("voyage/rank-9", {}).get("uncallable")
-                        == "litellm.rerank refuses the vercel_ai_gateway prefix (read 2026-01-01)",
-                        "finding %r" % new.get("voyage/rank-9"))))
+                       (drift.slot_refusal("vercel", "extraction") is not None, "Vercel is a provider of the extraction router"),
+                       ({item["id"]: item for item in proposals["ready"]["items"]}.get("vendor/vc-extract-10", {}).get("uncallable")
+                        == "litellm.extraction refuses the vercel_ai_gateway prefix (read 2026-01-01)",
+                        "finding %r" % new.get("vendor/vc-extract-10"))))
 
     # Typed extraction: LiteLLM's table answers for it, as it does for decisions.
     result, proposals, new, answers, summary = run([("vendor/vc-extract-9", "extraction")])
@@ -12596,6 +13170,41 @@ def run_ovhcloud_page_cases():
                 "the prefix the dispatch sees"),
                (refusing.verdict("image", "vercel") is None, "Vercel's image model is set aside by its own prefix's refusal"),
                (refusing.verdict("image", "cloudflare") == "unsupported", "Cloudflare's image model is not refused")))
+    # A reranker of a provider LiteLLM's rerank does not route under its own prefix goes through the "cohere/" route on the bare
+    # host its provider documents for Cohere's Rerank API, and is a member of the rerank router.
+    built, problem = drift.build_additions(COVERAGE_TEMPLATE, "2026-01-01", "to_verify",
+                                           [{"provider": "vercel", "id": "voyage/rank-9", "name": "rank-9-vercel", "usage": "rerank"}])
+    reranking = drift.LiteLLMLookup({("rerank", "vercel_ai_gateway"): "unsupported", ("rerank", "cohere"): "supported"}, "9.9.9")
+    judged("a Vercel reranker is written as a \"cohere/\" entry on Vercel's bare host, in its mode and group, attributed to Vercel, "
+           "a member of the rerank router, and LiteLLM's refusal of Vercel's own prefix does not set it aside",
+           first_wrong(
+               (problem is None, "refused: %s" % problem),
+               (built is not None and '    model_info:\n      mode: rerank\n      access_groups: ["Rerank", "Public-Data-Only"]\n'
+                '    litellm_params:\n      model: cohere/voyage/rank-9\n'
+                '      api_base: "https://ai-gateway.vercel.sh"\n      litellm_credential_name: "vercel-ai-gateway"\n' in built,
+                "the entry: %s" % (built or "").split("rank-9-vercel")[-1][:400]),
+               (attribute("cohere/voyage/rank-9", "https://ai-gateway.vercel.sh") == ("vercel", "voyage/rank-9"), "the attribution"),
+               (drift.addition_model("vercel", "voyage/rank-9", "chat") == "vercel_ai_gateway/voyage/rank-9"
+                and drift.addition_model("voyageai", "rerank-9", "rerank") == "voyage/rerank-9",
+                "another entry changed its model"),
+               (drift.litellm_prefix("vercel", "rerank") == "cohere", "the prefix the dispatch sees"),
+               (reranking.verdict("rerank", "vercel") == "supported", "Vercel's reranker is set aside by its own prefix's refusal"),
+               (drift.slot_refusal("vercel", "rerank") is None and drift.ROUTER_MEMBER_PROVIDERS["rerank"] == {"vercel"},
+                "Vercel is refused a slot of the rerank router")))
+    # An entry written as uncallable under a route the run has left would never come back: the run writes, and re-activates,
+    # the model of the route it knows today.
+    old_route, problem = drift.build_additions(COVERAGE_TEMPLATE, "2025-12-31", "ready", [
+        {"provider": "vercel", "id": "voyage/rank-8", "name": "rank-8-vercel", "usage": "rerank",
+         "uncallable": "litellm.rerank refuses the vercel_ai_gateway prefix (read 2025-12-31)"}])
+    left = (old_route or "").replace("#     model: cohere/voyage/rank-8\n  #     api_base: \"https://ai-gateway.vercel.sh\"\n",
+                                     "#     model: vercel_ai_gateway/voyage/rank-8\n", 1)
+    judged("an entry written as uncallable under a route the run no longer writes for it is refused, naming the route it writes; "
+           "one written under that route is not",
+           first_wrong((problem is None and left != old_route, "the case does not build: %s" % problem),
+                       (any('"rank-8-vercel" was written as uncallable' in each and '"cohere/voyage/rank-8"' in each
+                            for each in drift.read_template(left)[1]), "not refused: %r" % drift.read_template(left)[1]),
+                       (not any("rank-8-vercel" in each for each in drift.read_template(old_route or "")[1]),
+                        "refused under the route it writes: %r" % drift.read_template(old_route or "")[1])))
     judged("an addition of a provider's decision model is accepted, and the router of its kind has more members than keys",
            first_wrong(
                (drift.ROUTER_PROVIDERS["decision"] == {"cloudflare"}, "the keys that serve the router changed"),
@@ -12756,7 +13365,8 @@ def run_nvidia_route_cases():
 
     # The run: the decision model is found as one, and no chat entry is written for it.
     answers = coverage_answers()
-    answers["nvidia"]["data"] += [{"id": "vendor/nv-decide-12", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]}]
+    answers["nvidia"]["data"] += [{"id": "vendor/nv-decide-12", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]},
+                                  {"id": "vendor/ai-synthetic-video-detector-12"}]
     result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
     findings = [finding for report in result["providers"] if report["name"] == "nvidia"
                 for finding in report["findings"] if finding["id"] == "vendor/nv-decide-12"]
@@ -12767,6 +13377,16 @@ def run_nvidia_route_cases():
                (len(findings) == 1 and findings[0]["kind"] == "new" and findings[0].get("usage") == "decision",
                 "found %r" % findings),
                (all(item.get("usage") == "decision" for item in items), "proposed as %r" % items)))
+    detector = [finding for report in result["providers"] if report["name"] == "nvidia"
+                for finding in report["findings"] if finding["id"] == "vendor/ai-synthetic-video-detector-12"]
+    judged("a video detector of NVIDIA, which lists no route, is a line saying what it is and never an entry",
+           first_wrong(
+               (len(detector) == 1 and detector[0].get("usage") == "media-detector", "found %r" % detector),
+               ("une vidéo, une image ou un son" in (detector[0].get("unproposed") or "") if detector else False,
+                "the reason: %r" % (detector[0].get("unproposed") if detector else None)),
+               (not any(item["id"] == "vendor/ai-synthetic-video-detector-12"
+                        for part in (proposals["ready"], proposals["to_verify"]) for item in part["items"]),
+                "the detector is proposed")))
     return failures
 
 
@@ -12892,29 +13512,27 @@ def run_pool_cases():
     return failures
 
 
-# The groups of cases, each in the part that runs it, so that the four take about as long: the real
-# model list is dealt out between them by real_parts, and what is listed here is the rest. A group
-# listed in no part is a group nobody runs, which run_selftest_cases refuses.
+# The groups of cases, each in the part that runs it: the real model list is dealt out between the parts
+# by real_parts, and what is listed here is the rest. A group listed in no part is a group nobody runs,
+# which run_selftest_cases refuses.
 #
-# What each costs, measured as the CPU seconds one process spends on it, on a machine far slower than a
-# runner and shared, so that only the ratios mean anything:
+# What each costs, measured as the CPU seconds one process spends on it, on a shared machine, so that only
+# the ratios mean anything:
 #
-#   a deletion from the real model list    about 46 for one or two entries, 105 for four, 210 to 250 for twelve
-#                                          to twenty; the scenarios are dealt out by real_parts, which puts
-#                                          about the same in each part
-#   run_head_cases                         369
-#   run_apply_cases                        13
-#   run_coverage_cases                     1.1
-#   run_contract_cases, run_review_cases   0.9, 0.8
-#   run_online_apply_cases                 0.7
-#   run_litellm_route_cases                0.7
-#   each of the others                     0.5 or less, about 4 in all
+#   a deletion from the real model list    5 to 8 whatever it deletes, about 23 for the largest; real_parts
+#                                          deals them out one in turn, which gives each part about 1,150
+#   run_head_cases                         6
+#   run_coverage_cases                     5
+#   run_apply_cases                        4
+#   run_contract_cases,
+#   run_ovhcloud_page_cases,
+#   run_canned_catalogue_cases             about 2 each
+#   each of the others                     1.3 or less, about 16 in all
 #
-# The deletions come to about 2,400 per part, so the groups are what evens the parts out: the one group
-# that costs as much as eight deletions goes alone to the part whose deletions cost least, and the rest
-# are spread over the other three, the heaviest first. A part's tuple lists its groups heaviest first, since
-# that is the order they start in. A new group goes to the part that is lightest once its own cost is
-# counted, with its weight added here.
+# The groups of a part come to between 7 and 13, about a hundredth of its deletions, so they do not decide
+# how long a part takes, and their order within a part does not matter: they all start before the
+# deletions. A new group goes to the part whose groups weigh least once its own cost is counted, and one
+# that costs as much as a few deletions gets its line here.
 GROUPS_OF_THE_PARTS = (
     (
         run_paid_provider_cases,
@@ -12948,6 +13566,7 @@ GROUPS_OF_THE_PARTS = (
     (
         run_contract_cases,
         run_review_cases,
+        run_lone_deletion_cases,
         run_canned_catalogue_cases,
         run_epoch_cases,
         run_deprecation_cases,

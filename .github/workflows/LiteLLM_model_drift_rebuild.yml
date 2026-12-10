@@ -1,0 +1,92 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+name: Model drift rebuild
+
+# Starts "LiteLLM_model_drift.yml" again as soon as main has moved past one of the pull requests it
+# opens that "dependabot-auto-merge.yml" merges by itself: the deletions, the sheet corrections and
+# the ready additions.
+#
+# The gate merges none of them while it is behind main, since its checks did not run on the tree
+# that would land. Whatever moves main leaves the others behind -- a person's merge, a Dependabot
+# update, or the gate's own merge of one of them -- and without this they waited for the next day's
+# run, which rebuilds each on main. A run started here is that rebuild, done now: one attempt, which
+# reads every catalogue again and rebuilds each pull request on main, and which neither opens the
+# issue of unreadable catalogues nor numbers an attempt of the day's chain.
+#
+# Woken by two workflows, because no single one sees every move of main:
+#
+#   * "Secret scan" on main, which runs on every push there, a person's merge included. Its run that
+#     the gate dispatches after its own merge wakes nothing: a run started with GITHUB_TOKEN starts
+#     no "workflow_run", which is why it cannot cover the gate's merges.
+#   * "Dependabot auto-merge" itself, which completes after every merge it makes, and after each pull
+#     request it leaves because it is behind main. The second is what rebuilds a pull request that
+#     fell behind before this workflow existed, or while a rebuild was failing.
+#
+# It rebuilds only a pull request the gate could merge: one of those three branches, open, not a
+# draft, with no "À relire" section, which the gate refuses whatever the tree. And it starts no run
+# when one is already queued or running on main's current commit, since that one builds on it.
+#
+# It holds a token that may start a workflow and read the pull requests, and runs no code of the
+# repository but the script of its step, checked out from main's commit, the one this definition is
+# read from: the run it starts is main's definition, under the same rules as a run started by hand. "check_required_checks.py" holds its branches to those of the drift workflow,
+# its file to the drift workflow's, and each workflow it listens to to the path its job filter names.
+
+on:
+  workflow_run:
+    workflows: ["Secret scan", "Dependabot auto-merge"]
+    types: [completed]
+
+permissions: {}
+
+# One at a time, so that a run finds the drift run the one before it started and starts no second.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    name: Rebuild the model drift pull requests main has left behind
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # "Secret scan" counts only on main and not on a pull request (a fork's branch may be called main
+    # too); the gate counts on any branch, since its runs on other branches are skipped and never
+    # succeed.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      ((github.event.workflow.path == '.github/workflows/gitleaks.yml' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event != 'pull_request') ||
+      github.event.workflow.path == '.github/workflows/dependabot-auto-merge.yml')
+    permissions:
+      # Starting the drift workflow and listing its runs.
+      actions: write
+      # Reading main and comparing each pull request with it.
+      contents: read
+      pull-requests: read
+    steps:
+      # The scripts this job's steps run, from the commit this workflow's own definition was read from, and nothing else:
+      # never a pull request's code, and no credential left on the disk ("check_workflow_step_files.py").
+      - name: Check out the scripts of this job's steps
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: /.github/scripts/steps/
+          sparse-checkout-cone-mode: false
+
+      - name: Start the drift run when one of its pull requests is behind main
+        uses: actions/github-script@v9
+        env:
+          # The branches "LiteLLM_model_drift.yml" opens and the gate merges.
+          REMOVALS_BRANCH: claude/LiteLLM-model-drift-removals
+          SHEETS_BRANCH: claude/LiteLLM-model-drift-sheets
+          ADDITIONS_BRANCH: claude/LiteLLM-model-additions
+          DRIFT_WORKFLOW: LiteLLM_model_drift.yml
+          # The section the gate refuses a pull request for, whatever its tree.
+          REVIEW_HEADING: '## À relire'
+        with:
+          script: |
+            const run = require('./.github/scripts/steps/drift_rebuild.js');
+            return await run({ github, context, core, getOctokit });

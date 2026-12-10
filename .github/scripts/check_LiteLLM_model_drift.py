@@ -105,7 +105,12 @@ Offline, the default, run on every pull request. It reads the file and nothing e
   (d) every "# drift-ignore:" line is well formed and gives its reason;
   (e) every active entry belongs to a provider whose catalogue this check reads, OmniRoute's virtual
       routes apart (see "HOW EACH PROVIDER IS READ"): a model of a provider nobody reads is one that
-      nothing would ever report retired.
+      nothing would ever report retired;
+  (f) for the repository's own template only, every model can be deleted alone with nothing left
+      under "À relire", the routing document, the router contracts and the compose check read with it
+      (see "DELETING WHAT A PROVIDER HAS RETIRED"): a comment describes only the entry right below it.
+      The "after:" line of another entry's placement is the one line let through, being a person's
+      decision: the deletion still lists it there.
 
 "--online" reads each provider's model catalogue as well, and reports the drift: it prints a
 plain-text report and, with "--summary PATH", writes the whole report that
@@ -205,7 +210,9 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflo
               -- Bearer and "anthropic-version"        organisation may call, none of them free
   voyageai    docs.voyageai.com/docs/choose-a-model.md and /docs/embeddings.md -- no key, Markdown pages
                                                        none: its pages call no model free
-  axforge     api.axforge.ai/v1/public/models -- no key  none: no model of it is flagged free
+  axforge     api.axforge.ai/v1/public/models -- no key  a model its pricing page prices by the token, which the
+                                                       account's free tokens pay for, read from axforge.ai/pricing/
+                                                       -- no key
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -217,7 +224,9 @@ translator, a summariser, a code-apply model, an extractor, an SVG or image-desc
 model, a domain or language fine-tune, a retrieval or search-synthesis model, a tool-call-only model, a detector, a classifier (SPECIALISED_USAGES), or a safety
 classifier, which is "moderation". CLAUDE.md keeps those out of the general cascades, so none of them gets the slot a
 chat model gets: a safety classifier is written in its mode and in no cascade, and the others, which have no mode of
-their own, are report lines with what they are, for a person to add called by name. The card is the description
+their own, are written as chat entries called by name, with no slot, in the pull request of the models to verify,
+since a person confirms what the card or the id suggests, and reach the ready one by a reaction to their comment like
+any model to verify. The card is the description
 (SPECIALISED_DESCRIPTIONS) and, on Vercel AI Gateway, the tags (SPECIALISED_TAGS); the id markers of the same kinds,
 last in USAGE_MARKERS, are the fallback where a catalogue has no card:
 
@@ -249,9 +258,9 @@ where it has one. A text entry is written with the sheet its catalogue states (T
 window, which check_compose_template.py requires of a cascade member, its pull request declares the entry in
 LITELLM_WINDOW_UNPUBLISHED of that check, for a person to replace by the window the provider's page gives. A Live
 API model ("realtime") is written in LiteLLM's mode for a session and in the group of the text models, as the
-template's own Live entries are, and in no cascade. An agent ("agent") and a music model ("music") have no mode of
-LiteLLM's that fits and do not answer the chat route: they are report lines with what they are
-(UNWRITTEN_USAGES). Cloudflare's Clef and Clairic families are
+template's own Live entries are, and in no cascade. An agent ("agent"), a music model ("music") and a detector that
+reads a video, an image or a sound ("media-detector") have no mode of LiteLLM's that fits and do not answer the chat
+route: they are report lines with what they are (UNWRITTEN_USAGES). Cloudflare's Clef and Clairic families are
 read as "decision" and "extraction" by their id (CLOUDFLARE_FAMILY_USAGES), since their task is not
 documented. Only a model of which the run cannot tell the kind (a usage it did not classify, a Cloudflare
 task it does not know) has no mode to write, and is a report line with that reason. The filters narrow
@@ -315,10 +324,12 @@ tables no model is that provider's error and deletes nothing. No model is called
 
 AxForge's public catalogue ("/v1/public/models", which answers without a key, where "/v1/models" answers 401
 without one) lists every model it serves with its "type" ("chat", "embeddings", "rerank", "transcription",
-"speech", "image", "ocr", "decision"), and no price and no free flag: its free tier is the 3 million tokens a
-period of the account. No model of it is read as free, so a NEW one is listed to examine and proposed only in the
-pull request of models to verify, with the usage its type gives it. It is read as a list and nothing else: the
-request asks the catalogue and calls no model, so no token of the allowance is spent by the run.
+"speech", "image", "ocr", "decision"), and no price and no free flag: its free tier is the free tokens of the
+account, which pay for the models priced by the token and for no other. Its pricing page, read next, tables every
+price, a row per part of it with its unit, under the display name the catalogue gives the model: a NEW model the page
+prices by the token is free, one it prices by what it makes (an image, a minute, characters, a page) is paid and
+written commented out, and one it prices neither way is listed to examine and proposed only in the pull request of
+models to verify. Both are read and nothing else: no model is called, so no token of the allowance is spent by the run.
 
 Kilo Gateway lists all of its models, paid ones included, and flags the free ones with "isFree" (and
 whether it "mayTrainOnYourPrompts"). Its entries are the keyless ones, served without an account, so only
@@ -591,13 +602,16 @@ entry is deleted only when asking the provider says the model does not exist, as
   says "not routed", names no model that stays, and no entry that stays follows the run once the
   statements are read away (the reason would then be that one's as well). Otherwise it stays, and
   is listed under "À relire".
-* when the file is the repository's template, the row of each entry deleted in the table of each router of
-  "docs/ROUTING.md" and its mapping under "models:" in the router contracts, each whole (deletion_companions). Both
-  checks only notice such a row, which would otherwise wait for a person; the row in the section of the entries
-  called by name stays, since its entry is declared in "check_compose_template.py" too, which a person edits. The
-  job of the workflow that writes pushes the two files only as main's without those rows, and the gate merges them
-  only so (the "companion guard" both carry). A line of either file that names a deleted entry elsewhere -- a reason,
-  a last resort -- is prose, and is listed under "À relire" with the comments of the template.
+* when the file is the repository's template, the lines of the other files that are a deleted entry's own, each
+  whole (deletion_companions): a row of any table of "docs/ROUTING.md" that names deleted entries and no other; in
+  the router contracts, its mapping under "models:" or "speech:" and its item in a list of "routers:" or
+  "placements:" (a last resort, a candidate, a placement, with the lines under it), with the key of a router of
+  "placements:" left with no item; and its declaration in LITELLM_CALLED_BY_NAME of "check_compose_template.py".
+  Each file is read back as itself less those keys, items and declarations, or keeps all its lines; an item that
+  would leave its list empty stays. The job of the workflow that writes pushes the three files only as main's less
+  such lines, and the gate merges them only so (the "companion guard" both carry). A line that names a deleted entry
+  and is none of its own -- the placement of an entry that stays written "after:" it, a row that also names an entry
+  that stays, a comment -- is prose, and is listed under "À relire" with the comments of the template.
 
 What it leaves where it is, because only a person can tell, is every comment: none is rewritten, and
 a comment can say what is no longer so. Verification reads the structure of the file, not its
@@ -607,18 +621,33 @@ the places a deletion may have made false:
 * the comment above a deleted ACTIVE entry when it was not safe to delete it with the entry (it
   names a model that stays, holds a "drift-ignore:" line, or an entry that stays follows with no
   comment of its own, so that it may describe that one as well), and the reason above a statement
-  over a deleted run that it was not safe to delete with it;
+  over a deleted run that it was not safe to delete with it. A model that stays named only as the
+  version that replaces the entry or as the model its provider routes its requests to, in the forms
+  of CROSS_REFERENCE_FORMS, does not hold the comment back: that comment is still about its own
+  entry. The entry's own names are read away first, so that its id as another provider writes it
+  ("Verified by ...: <provider>/<id>") is not taken for that provider's entry;
 * the reason over a run of commented-out entries some of which are gone, kept over the ones that
   stay, which may count them ("All seven ids below") or name one that is gone;
 * a section banner left over no entry at all;
 * any other comment line naming a deleted model_name, or a deleted id that no entry that stays
-  carries (a word match, so "gemini-3-8-flash" is found and "gemini-3-8-flash-lite" is not).
+  carries (a word match, so "gemini-3-8-flash" is found and "gemini-3-8-flash-lite" is not). The
+  lines of a commented-out entry are YAML and not prose, and of a "drift-ignore:" line only the
+  reason is: the provider/id it sets aside may end in the id of another provider's model.
 
 That list is what the tool can find, not everything a deletion may have made false. It does not
 see a heading that names a provider none of whose entries is left ("Cerebras & Groq" over the
 Groq entries alone), nor a provider-qualified mention ("distinct from Groq's qwen3.8-27b") of an
 id that a surviving entry of another provider carries too, which the bare-id match leaves alone.
 The pull request is read by a person, whose job this is.
+
+The plain offline run holds the repository's template to giving that list nothing for any model
+deleted alone (lone_deletion_problems): it deletes each in turn with the code above, nothing
+rendered, and fails wherever review_items or deletion_companions would put something under "À
+relire", bar a cross-reference in the forms of CROSS_REFERENCE_FORMS and the "after:" line of
+another entry's placement, a person's decision that the deletion still lists for a person to take
+again. That is CLAUDE.md's rule that a comment describes only the entry right below it, and what
+lets a deletion merge alone. It reads no other file given with --config: a fixture's run of
+commented-out entries under one reason is there to test how a deletion handles one.
 
 What it refuses to delete, leaving the finding in the summary and in the body of the deletion pull
 request with the reason, and writing nothing
@@ -782,6 +811,11 @@ row. A commented-out entry has no slot.
     could replay;
   * audio: a model that takes or gives audio beside text through LiteLLM's chat route, written as a chat entry with
     the same remark;
+  * a specialised model (SPECIALISED_USAGES): a chat entry with no slot, called by name, in the pull request of the
+    models to verify, after an active entry of its provider, whatever the run knows of it, since its kind is a reading
+    of its card or its id that a person confirms. The pull request declares it where a model called by name is declared
+    (below). A thumbs up on its comment writes it in the ready pull request, under the note of the person who kept it,
+    with its two declarations saying so, and still with no slot; a thumbs down sets it aside like any other;
   * agent, music: no mode of LiteLLM's fits them and the chat route does not reach them, so they stay report lines
     that say what they are;
   * a model of which the kind is not known has no mode to write, and stays a report line.
@@ -792,8 +826,10 @@ template (main gives "companions" the texts of "docs/ROUTING.md" and "check_comp
 also writes what the checks that hold the template require of an entry it adds: a row at the end of the table of its
 router in "docs/ROUTING.md" for each slot in "Auto-Flash-Lite", "Auto-Fiction" or "Auto-Paid", whose level says it is
 not set and whose other cells say "à compléter" for a person, and, for such a member whose catalogue states no window,
-a row of LITELLM_WINDOW_UNPUBLISHED in "check_compose_template.py" saying so. Both are built from the slots alone,
-the same way by the job that writes, carry no date and are read back by "check_routing_document.py"
+a row of LITELLM_WINDOW_UNPUBLISHED in "check_compose_template.py" saying so; for a specialised entry, a row at the end
+of the section of the entries called by name in "docs/ROUTING.md" and one of LITELLM_CALLED_BY_NAME, each saying what it
+is, and, once a person kept it, on which day. They are built from the slots and the specialised items alone, the same
+way by the job that writes, carry no day of the run and are read back by "check_routing_document.py"
 (routing_problem). A text model of Groq or Cloudflare is left a report line there: that check requires a length of
 its answer, which is a choice and which no catalogue gives (SHORT_DEFAULT_ANSWER_PROVIDERS).
 
@@ -817,7 +853,7 @@ would then say nothing.
   tier, stated by its provider's own API or page (FREE_CATALOGUES: OpenRouter's ":free", both prices
   "0", Kilo's "isFree", Requesty's two prices at 0, "availableToFreeTier" on Vercel's page, the Free plan's "freeRows"
   of Groq's rate-limits page, whose row also gives the limits the entry carries, and "Free" in both price columns of
-  Z AI's pricing page; FREE_LISTED names the two providers whose page says it model by model), and, for a model that
+  Z AI's pricing page, a price by the token on AxForge's; FREE_LISTED names the providers whose page says it), and, for a model that
   is no chat one, a route the file serves already, or one LiteLLM's own dispatch has a handler of its own for (see
   LiteLLMLookup; a refusal sets the model aside instead). A provider whose free tier becomes machine-readable is added to
   FREE_CATALOGUES, and nothing else changes;
@@ -1043,11 +1079,14 @@ and, on a checkout you can throw away, what the workflow runs:
 """
 
 import argparse
+import ast
+import bisect
 import collections
 import copy
 import csv
 import datetime
 import functools
+import html
 import http.client
 import io
 import itertools
@@ -1120,6 +1159,10 @@ JINJA_BLOCKS = ("if", "for", "macro", "call", "filter", "block", "with", "raw", 
 # before "audio"). Only the last segment of an id is read: a vendor's name ("fish-audio/...") says nothing of what
 # one of its models is for. They name a NEW model's usage only, and never touch RETIRED.
 USAGE_MARKERS = (
+    # A detector that reads a video, an image or a sound answers no route LiteLLM calls: these come before the
+    # markers of those media ("image", "speech", "audio") and before the text detector it would otherwise read as.
+    ("video-detect", "media-detector"), ("image-detect", "media-detector"), ("audio-detect", "media-detector"),
+    ("speech-detect", "media-detector"), ("voice-detect", "media-detector"), ("deepfake", "media-detector"),
     ("whisper", "transcription"), ("transcribe", "transcription"),
     ("tts", "speech"), ("speech", "speech"), ("orpheus", "speech"), ("playai", "speech"),
     ("embed", "embeddings"), ("rerank", "rerank"),
@@ -1209,7 +1252,8 @@ ROUTE_LOOKUP = None
 
 def litellm_prefix(provider, usage=None):
     """The prefix LiteLLM's dispatch sees for this provider's entries of this usage: the one "model:" starts with, "openai" for a
-    provider reached through an OpenAI-compatible base, and for the image models of OPENAI_IMAGE_ROUTES."""
+    provider reached through an OpenAI-compatible base, and for the image models of OPENAI_IMAGE_ROUTES and the rerankers of
+    COHERE_RERANK_ROUTES."""
     return addition_model(provider, "model", usage or CHAT).split("/")[0]
 
 
@@ -1413,14 +1457,16 @@ UNWRITTEN_USAGES = {
     "agent": "un agent (Gemini le sert par l'API Interactions, et « You cannot access it through generate_content » : "
              "ni la route de chat des cascades ni aucun `model_info.mode` de LiteLLM ne l'atteignent)",
     "music": "un modèle de musique ou d'effets sonores, qui ne répond pas en texte et pour lequel LiteLLM n'a aucun `model_info.mode`",
+    "media-detector": "un détecteur qui lit une vidéo, une image ou un son et non du texte, et que ni la route de chat des "
+                      "cascades ni aucun `model_info.mode` de LiteLLM n'atteignent",
 }
 KEPT_APART_PROVIDERS = {"aionlabs"}
 # The specialised models, which CLAUDE.md keeps out of the general cascades ("A specialised model stays out of the
 # general cascades, and in the list"), each with what it is, in French. They answer on the chat route, so they have no
-# mode of their own, and no pull request of additions writes them: the slot it would give a chat model is in a general
-# cascade, and the declaration a model called by name needs ("LITELLM_CALLED_BY_NAME" and the section of
-# "docs/ROUTING.md") is a person's. Each is a report line with what it is. A safety or guard classifier is
-# "moderation" instead, whose entry is written in a mode of its own and in no cascade.
+# mode of their own. The pull request of the models to verify writes each as a chat entry with no slot, called by name,
+# with the two declarations that needs ("LITELLM_CALLED_BY_NAME" and the section of "docs/ROUTING.md"), since the kind
+# is told by a heuristic a person confirms; the ready one never carries it. A safety or guard classifier is "moderation"
+# instead, whose entry is written in a mode of its own and in no cascade.
 SPECIALISED_USAGES = {
     "voice-agent": "un modèle d'agent vocal",
     "translation": "un modèle de traduction",
@@ -1434,6 +1480,21 @@ SPECIALISED_USAGES = {
     "detector": "un détecteur (contenu généré, deepfake, ou autre)",
     "classifier": "un classifieur",
     "specialised": "un modèle que sa fiche dit spécialisé",
+}
+# The same, in English, for the comment above the entry and its row of LITELLM_CALLED_BY_NAME.
+SPECIALISED_KINDS = {
+    "voice-agent": "a voice-agent model",
+    "translation": "a translation model",
+    "code-apply": "a model that applies code changes",
+    "extractor": "an extractor of structured data",
+    "svg-or-caption": "an SVG or image-description generator",
+    "summary": "a summarisation model",
+    "domain": "a model tuned for a domain or a language",
+    "search": "a search or source-synthesis model",
+    "tool-calls": "a model that returns tool calls only, never text",
+    "detector": "a detector of generated content, deepfakes or other",
+    "classifier": "a classifier",
+    "specialised": "a model its card says is specialised",
 }
 # What a chat model's own card says that makes it a specialised one, read in its description (and, on Vercel AI Gateway,
 # its tags), case and spacing ignored. The first that matches decides, so the generic phrase comes last. Each is
@@ -1451,8 +1512,13 @@ SPECIALISED_DESCRIPTIONS = tuple((re.compile(pattern), usage) for pattern, usage
     (r"\bextract(?:ing|s|ion of)? structured data\b|\bstructured data extraction\b"
      r"|\bpii (?:detection|recognition|extraction|redaction)\b|\b(?:named )?entity (?:recognition|extraction)\b"
      r"|\bdetects? (?:and (?:masks?|redacts?) )?(?:pii|personally identifiable)\b", "extractor"),
-    (r"\b(?:ai[- ]generated|synthetic|deepfake|fake|manipulated)(?: (?:image|video|audio|text|media|content))? "
-     r"detect(?:or|ion)\b|\bdetectors?\b", "detector"),
+    # A detector of a medium other than text is no specialised chat model but a report line (UNWRITTEN_USAGES).
+    (r"\b(?:ai[- ]generated|synthetic|deepfake|fake|manipulated|forged) (?:image|video|audio|speech|voice|media)s? "
+     r"detect(?:or|ion)s?\b|\b(?:image|video|audio|speech|voice|media) detectors?\b|\bdeepfake detect(?:or|ion)s?\b"
+     r"|\bdetects? (?:ai[- ]generated|synthetic|deepfake|fake|manipulated|forged) (?:images?|videos?|audio|speech|voices?"
+     r"|media)\b", "media-detector"),
+    (r"\b(?:ai[- ]generated|synthetic|fake|manipulated)(?: (?:text|content))? detect(?:or|ion)\b|\bdetectors?\b",
+     "detector"),
     (r"\b(?:text|document|content|intent|topic|sentiment|toxicity|spam|prompt[- ]injection) classifier\b"
      r"|\bclassification model\b|\bguard (?:model|rail)s?\b|\bjailbreak (?:detection|classifier)\b", "classifier"),
     (r"\bsvg\b|\b(?:image|video) captioning\b", "svg-or-caption"),
@@ -1708,11 +1774,19 @@ OPENAI_ENV_BASES = {"os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE": "cloudflare"}
 OPENAI_IMAGE_ROUTES = {"vercel": "https://ai-gateway.vercel.sh/v1"}
 # The kinds that route serves: Vercel documents generation and editing on the same OpenAI-compatible base.
 IMAGE_USAGES = ("image", "image_edit")
-# The prefixes an entry on one of those hosts may carry: "openai/" for chat, speech and vectors, and "jina_ai/" for
+# The providers whose rerankers are called through the "cohere/" route of LiteLLM, each with the bare host their documentation
+# gives for it. A stopgap, not the fix: litellm.rerank refuses the "vercel_ai_gateway" prefix, which is LiteLLM's to route, and an
+# issue of this repository follows the one asking LiteLLM for it. Vercel documents a Cohere-compatible Rerank API on its bare host,
+# "POST /v2/rerank" with the ids of its catalogue (vercel.com/docs/ai-gateway/sdks-and-apis/cohere-rerank, read 2026-12-09), and
+# LiteLLM's "cohere/" provider appends "/v2/rerank" to the base and sends the id less its prefix, with the key as a bearer token:
+# played against a local stand-in server on 2026-12-09, nothing sent to Vercel. The day LiteLLM routes the provider's own prefix,
+# the row goes and the entries are written under that prefix again.
+COHERE_RERANK_ROUTES = {"vercel": "https://ai-gateway.vercel.sh"}
+# The prefixes an entry on one of those hosts may carry: "openai/" for chat, speech and vectors, "jina_ai/" for
 # AxForge's reranker, whose route LiteLLM's "openai/" provider does not have and whose request shape its "jina_ai/"
-# provider speaks. The workflow's builder of additions reads "openai/" alone, so an entry of the second kind is never
-# the one a new model is written after.
-OPENAI_PREFIXES = ("openai", "jina_ai")
+# provider speaks, and "cohere/" for the rerankers of COHERE_RERANK_ROUTES. The workflow's builder of additions reads
+# "jina_ai/" as no provider's, so an entry of that kind is never the one a new model is written after.
+OPENAI_PREFIXES = ("openai", "jina_ai", "cohere")
 OMNIROUTE_BASE = re.compile(r"https?://omniroute[:/]")
 
 
@@ -2131,6 +2205,25 @@ def read_template(text):
                 "    serves it, delete it instead: that is the rule of CLAUDE.md, \"The model list\n"
                 '    keeps only what can be called".' % entry["shown"]
             )
+
+    # (e) An entry this run wrote as uncallable comes back only under the model the run would write for it today: one written
+    # under a route the script has since left keeps its stale reason for good, since the run re-activates the model it writes and
+    # takes the old one for a model it already holds. The change that gives a kind its route writes those entries again.
+    usages = {mode: usage for usage, mode in USAGE_MODES.items()}
+    for entry in commented:
+        number = entry["start"]
+        if number < 2 or lines[number - 2].strip() or not UNCALLABLE_NOTE.fullmatch(lines[number - 1]):
+            continue
+        info = entry["item"].get("model_info") if isinstance(entry["item"], dict) else None
+        usage = usages.get(info.get("mode") if isinstance(info, dict) else None, CHAT)
+        provider, identifier = attribute(entry["model"], entry["api_base"]) or (None, None)
+        if provider is not None and addition_model(provider, identifier, usage) != entry["model"]:
+            problems.append(
+                'the commented-out entry "%s" was written as uncallable under\n'
+                '    "%s", and the run now writes "%s" for it:\n'
+                "    it would never re-activate the entry, whose reason would stay as it is. Write it again\n"
+                "    under the route the run writes, active if LiteLLM calls it there."
+                % (entry["shown"], entry["model"], addition_model(provider, identifier, usage)))
 
     # (d) "# drift-ignore:" lines.
     ignored = []
@@ -3009,6 +3102,75 @@ def read_axforge(pages):
     return catalogue
 
 
+# AxForge's pricing page, read after its catalogue. Its free tier is the account's: free tokens every 30 days, which pay
+# for a model priced by the token ("Beyond that, usage is charged at the listed per-token prices"), and for no model priced
+# by what it makes (an image, an edit, a minute, characters, a page), each "its own price ... on the same balance". Its
+# tables name a model by the display name of the catalogue, a row per part of the price ("Qwen3.8 27B : input"), and the
+# unit says which kind of price it is.
+AXFORGE_FREE_PAGE = "https://axforge.ai/pricing/"
+AXFORGE_FREE_TIER = "3M free serverless tokens every 30 days"
+AXFORGE_PRICE_HEADER = ["Model", "Unit", "Price", "Region", "Status"]
+AXFORGE_TOKEN_UNIT = "1M tokens"
+AXFORGE_PRICE_PART = re.compile(r"\s*:\s*(?:input|cached input|output)$")
+HTML_TABLE = re.compile(r"<table\b[^>]*>(.*?)</table>", re.S | re.I)
+HTML_ROW = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.S | re.I)
+HTML_CELL = re.compile(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", re.S | re.I)
+
+
+def read_axforge_prices(page):
+    """({names priced by the token}, {names priced by the unit}) of the price tables of AxForge's pricing page, a name as
+    the row gives it less the part of the price. A page that no longer states the free tier, or prices no model by the
+    token, is a failed read: nothing is then free and nothing paid."""
+    if AXFORGE_FREE_TIER not in " ".join(page.split()):
+        raise FetchError("the pricing page no longer states the free tier this check reads")
+    by_token, by_unit = set(), set()
+    for table in HTML_TABLE.findall(page):
+        rows = [[" ".join(html.unescape(re.sub(r"<[^>]+>", " ", cell)).split()) for cell in HTML_CELL.findall(row)]
+                for row in HTML_ROW.findall(table)]
+        if not rows or rows[0] != AXFORGE_PRICE_HEADER:
+            continue
+        for cells in rows[1:]:
+            if len(cells) == len(AXFORGE_PRICE_HEADER) and cells[0]:
+                name = AXFORGE_PRICE_PART.sub("", cells[0])
+                (by_token if cells[1] == AXFORGE_TOKEN_UNIT else by_unit).add(name.casefold())
+    if not by_token:
+        raise FetchError("the pricing page prices no model by the token, where this check reads it")
+    return by_token, by_unit
+
+
+def axforge_priced_ids(catalogue, names):
+    """The ids of the catalogue the names of the pricing page are: the model whose display name the name is, or else the one
+    whose display name begins it, the longest such ("FLUX.2 Klein 4B edits" is "FLUX.2 Klein 4B"). A display name two models
+    share names neither."""
+    owners = collections.defaultdict(set)
+    for identifier, label in catalogue["candidates"].items():
+        if label:
+            owners[label.casefold()].add(identifier)
+    found = set()
+    for name in names:
+        label = name if name in owners else max((label for label in owners if name.startswith(label + " ")),
+                                                key=len, default=None)
+        if label is not None and len(owners[label]) == 1:
+            found |= owners[label]
+    return found
+
+
+def add_axforge_free_page(opener, url, catalogue):
+    """Read AxForge's pricing page: a model it prices by the token is free ("free_listed"), and one it prices by what it
+    makes is paid ("priced_listed"), whatever else the page says of it. A model the page prices neither way stays to
+    examine. The page offers no model of its own and deletes nothing. It is public and no key is sent to it."""
+    raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "text/html"}, FREE_LISTING_LIMIT)
+    if len(raw) > FREE_LISTING_LIMIT:
+        raise FetchError("the pricing page is too big to read")
+    try:
+        by_token, by_unit = read_axforge_prices(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise FetchError("the pricing page is not text") from None
+    priced = axforge_priced_ids(catalogue, by_unit)
+    catalogue["priced_listed"] = priced
+    catalogue["free_listed"] = axforge_priced_ids(catalogue, by_token) - priced
+
+
 def read_flagged(pages):
     """Cerebras and SambaNova: an OpenAI-style list, with a "deprecated" flag where there is one."""
     catalogue = new_catalogue()
@@ -3174,6 +3336,15 @@ CLOUDFLARE_PER_PAGE = 50
 CLOUDFLARE_TEXT_TASK = "Text Generation"
 CLOUDFLARE_TASK_USAGES = {"Automatic Speech Recognition": "transcription", "Text-to-Speech": "speech",
                           "Text Embeddings": "embeddings", "Text-to-Image": "image"}
+# Why a Cloudflare model of any other task (translation, a classification, voice activity detection, image-to-text and the
+# ones to come) is written by nobody: it is a report line that says so, and no pull request proposes it. The task, which
+# the catalogue states, decides, and not the usage the report names it by, which a text model can share.
+CLOUDFLARE_RUN_ONLY = (
+    "LiteLLM's cloudflare/ prefix sends a call to Cloudflare's OpenAI-compatible /ai/v1 "
+    "(litellm/llms/cloudflare/chat/transformation.py), and to the native /ai/run only for the Clef decision and Clairic "
+    "extraction models; Cloudflare serves chat completions, embeddings and GPT-OSS responses on /ai/v1 "
+    "(developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/, read 2026-12-09), and a model of any other "
+    "task on /ai/run alone, which no LiteLLM call reaches")
 
 
 def cloudflare_property(model, property_id):
@@ -3221,6 +3392,8 @@ def read_cloudflare(pages):
                                    model.get("description"))
             else:
                 usage = CLOUDFLARE_TASK_USAGES.get(task) or " ".join(task.lower().split())
+                if task not in CLOUDFLARE_TASK_USAGES:
+                    catalogue.setdefault("run_only", set()).add(name)
             offer(catalogue, name, usage=usage)
     # A last page that is full is not the end of the list: the pages this check reads ran out first, and
     # a list read in part would call the models of the rest retired.
@@ -3361,18 +3534,18 @@ ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
 FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel"}
 # The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
 # is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
-FREE_LISTED = {"groq", "zai", "cloudflare"}
+FREE_LISTED = {"groq", "zai", "cloudflare", "axforge"}
 # A second source read for a provider, after its catalogue: the page that states which of its models are free, and
 # how it is read into the catalogue. A page that cannot be read is that provider's error, and what the catalogue
 # alone says stands (see run_online).
 FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page), "groq": (GROQ_FREE_PAGE, add_groq_free_page),
               "cloudflare": (CLOUDFLARE_FREE_PAGE, add_cloudflare_free_page),
-              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page)}
+              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page), "axforge": (AXFORGE_FREE_PAGE, add_axforge_free_page)}
 # What each of those pages is called in the provider's error, and, for the one that lists models its API omits (Vercel's),
 # the reason an unread page leaves the catalogue incomplete. Groq's lists nothing its API does not: an unread page costs
 # its models their free tier, which is a finding left to verify and never a deletion held back.
 FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page", "cloudflare": "its pricing page",
-                   "ovhcloud": "its catalogue page"}
+                   "ovhcloud": "its catalogue page", "axforge": "its pricing page"}
 
 # Where each other provider says what is free, which the report links under "to examine": its API
 # does not say, so whoever checks a NEW model is sent to the page that does. Cerebras and Groq are
@@ -3722,6 +3895,7 @@ def diff(provider, catalogue, active, commented, ignored):
                          "usage": catalogue.get("usages", {}).get(identifier, CHAT),
                          "free": provider in FREE_READABLE or identifier in catalogue.get("free_listed", ()),
                          "priced": identifier in catalogue.get("priced_listed", ()),
+                         **({"run_only": True} if identifier in catalogue.get("run_only", ()) else {}),
                          **({"limits": catalogue["limits"][identifier]}
                             if identifier in catalogue.get("limits", {}) and catalogue["limits"][identifier] else {})})
     return findings
@@ -4432,6 +4606,10 @@ SPEECH_URLS = {"stt": "https://artificialanalysis.ai/api/v2/media/speech-to-text
 # The figure each speech kind is ranked on, the key of the answer that holds it and the key of the figures file.
 SPEECH_FIGURES = {"stt": ("aa_wer_index", "aa_wer_index"), "tts": ("elo", "aa_elo"), "image": ("elo", "aa_image_elo"),
                  "image_edit": ("elo", "aa_image_elo")}
+# What a figure of the answer is multiplied by before it is kept. Artificial Analysis gives the word error rate as a fraction
+# of the words (0.045 for 4.5 %), and the figures file keeps two decimals: a fraction so kept would read 1.73 % and 1.95 % as
+# the same 0.02, and the documents write it as a percentage.
+SPEECH_SCALES = {"stt": 100}
 # The second leaderboard of each image router, LMArena's text-to-image and image-edit ones, in the dataset of the text leaderboard.
 LMARENA_IMAGE_CONFIGS = {"image": "text_to_image", "image_edit": "image_edit"}
 LMARENA_IMAGE_KEYS = {"image": "image_models", "image_edit": "image_edit_models"}
@@ -4514,7 +4692,7 @@ def read_arena(opener, today):
 
 def read_speech_models(payload, kind):
     """{"id", "name", "value"} for each model of one page of a speech endpoint with the figure that ranks the kind, at the
-    top of the object or among its "evaluations"; a model with no such figure is left out."""
+    top of the object or among its "evaluations", a word error rate as a percentage; a model with no such figure is left out."""
     items = payload.get("data") if isinstance(payload, dict) else None
     if not isinstance(items, list):
         raise FetchError('the answer holds no "data" list')
@@ -4525,6 +4703,8 @@ def read_speech_models(payload, kind):
             continue
         evaluations = item.get("evaluations") if isinstance(item.get("evaluations"), dict) else {}
         value = figure(item.get(answer_key) if item.get(answer_key) is not None else evaluations.get(answer_key))
+        if value is not None and kind in SPEECH_SCALES:
+            value = round(value * SPEECH_SCALES[kind], 4)
         slug = item.get("slug") if isinstance(item.get("slug"), str) else ""
         if value is not None:
             models.append({"slug": slug.lower() if SAFE_ID.fullmatch(slug) else "", "name": safe_text(item["name"], 80), "value": value})
@@ -7006,7 +7186,9 @@ def read_layout(text, template, for_deletion=True):
         first = text.count("\n", 0, match.start())
         for offset, row in enumerate(match.group(0).split("\n")):
             for name in names:
-                if re.search(r"[\"']%s[\"']" % re.escape(name), row):
+                # The substring test first: a pattern per name is more than re's cache holds, so
+                # each search would compile again, for every name and every row.
+                if name in row and re.search(r"[\"']%s[\"']" % re.escape(name), row):
                     strays.setdefault(name, []).append(first + offset + 1)
     # The rows of the "head" table are written again after a deletion (rewrite_heads), so a name that
     # only they hold is not out of reach: every other place a Jinja statement names it still is.
@@ -7144,11 +7326,41 @@ def left_behind(layout, entry):
     return found
 
 
+# The two ways a comment may name another entry, since CLAUDE.md asks for both: an older version names the version
+# that replaces it, and a model its provider redirects names its target. Each is a form of words around the name
+# ("{}"); only the name inside the form is the exception, and any other mention of it in the same comment is not.
+CROSS_REFERENCE_FORMS = (
+    r'replaced by "{}"',
+    r"(?:routes (?:API|its) requests|route) to {}",
+    r"nam(?:es?|ing) {}(?:, routed above,)? as its replacement",
+)
+
+
+@functools.lru_cache(maxsize=None)
+def cross_reference_pattern(token):
+    """The forms of CROSS_REFERENCE_FORMS that name "token", as one pattern, compiled once per name."""
+    name = mention_pattern(token).pattern
+    return re.compile("|".join("(?:%s)" % form.format(name) for form in CROSS_REFERENCE_FORMS))
+
+
+def without_cross_references(text, token):
+    """"text" without the forms of CROSS_REFERENCE_FORMS that name "token"."""
+    return cross_reference_pattern(token).sub(" ", text)
+
+
 def names_a_model_that_stays(layout, keys, text):
-    """Whether "text" names, by its model_name or by its id, an entry that stays when "keys" go."""
+    """Whether "text" names, by its model_name or by its id, an entry that stays when "keys" go, other than as
+    the version that replaces it or the model it is redirected to: a comment that names one only so is about
+    its own entry still, and goes with it. The names and ids of the entries that go are read away first, so
+    that an id another provider serves too ("Verified by ...: axforge/<id>") is the entry's own."""
+    own = {token for entry in layout["entries"] if entry["key"] in keys
+           for token in (entry["name"], entry["key"] and entry["key"][1]) if isinstance(token, str)}
+    for token in sorted(own, key=len, reverse=True):
+        text = mention_pattern(token).sub(" ", text)
     return any(
         entry["key"] not in keys and any(
             isinstance(token, str) and mention_pattern(token).search(text)
+            and mention_pattern(token).search(without_cross_references(text, token))
             for token in (entry["name"], entry["key"] and entry["key"][1]))
         for entry in layout["entries"])
 
@@ -7602,10 +7814,46 @@ def banner_blocks(layout):
     return blocks
 
 
+# A page address as a comment cites it, with or without its scheme: a host with a dot, then a path. What stands in
+# its path is the page's, never a mention of an entry.
+PAGE_ADDRESS = re.compile(r"(?<![A-Za-z0-9_.@/-])(?:[A-Za-z][A-Za-z0-9+.-]*://)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/[^\s\"'`)>\]]*")
+
+
+@functools.lru_cache(maxsize=4096)
+def without_page_addresses(text):
+    """"text" with the page addresses it cites blanked out. Cached: a deletion reads one text for every name of
+    the file."""
+    return PAGE_ADDRESS.sub(" ", text)
+
+
+class MentionPattern:
+    """What mention_pattern gives: the compiled pattern of a token, applied to a text read without the page
+    addresses it cites. Every reader of prose goes through it, so none has to remember to."""
+
+    def __init__(self, token):
+        self.token = token
+        # A name that is a plain word is an ordinary word of prose until it is quoted or in backticks.
+        quoted = r"(?<=[\"'`])" if token.isalpha() else ""
+        after = r"(?=[\"'`])" if token.isalpha() else ""
+        self.pattern = r"(?<![A-Za-z0-9_.-])%s%s%s(?![A-Za-z0-9_-]|[.:][A-Za-z0-9])" % (quoted, re.escape(token), after)
+        self.compiled = re.compile(self.pattern)
+
+    def search(self, text):
+        # Most texts do not hold the token at all, and a substring test is far cheaper than a pattern.
+        if self.token not in text:
+            return None
+        return self.compiled.search(without_page_addresses(text))
+
+    def sub(self, replacement, text):
+        return self.compiled.sub(replacement, without_page_addresses(text))
+
+
+@functools.lru_cache(maxsize=None)
 def mention_pattern(token):
-    """A regular expression for "token" standing alone in prose: not inside a longer id, though the
-    full stop or the colon that ends a clause does not make it part of one."""
-    return re.compile(r"(?<![A-Za-z0-9_.-])%s(?![A-Za-z0-9_-]|[.:][A-Za-z0-9])" % re.escape(token))
+    """A MentionPattern for "token" standing alone in prose: not inside a longer id, though the full stop or the
+    colon that ends a clause does not make it part of one, and not inside a page address. Cached: a deletion
+    asks it for every entry of the file, more names than the module "re" keeps compiled."""
+    return MentionPattern(token)
 
 
 def review_items(layout, accepted, notes, slot_names, position):
@@ -7678,8 +7926,15 @@ def review_items(layout, accepted, notes, slot_names, position):
                                          for token in dict.fromkeys(called)]
     for number in sorted(position):
         content = comment_content(lines[number])
-        if content is None:
+        # A commented-out entry is YAML and not prose: its own "model:" naming the same id at another
+        # provider says nothing that the deletion made false.
+        if content is None or number in layout["owner"]:
             continue
+        # A "drift-ignore:" line names the provider/id it sets aside, whose last part may be the id of a
+        # model of another provider: only its reason is prose.
+        ignored = DRIFT_IGNORE.match(content)
+        if ignored:
+            content = ignored.group("reason")
         for key in sorted(names):
             hit = next((token for token, pattern in names[key] if pattern.search(content)), None)
             if hit:
@@ -7838,84 +8093,419 @@ def apply_to_result(text, result):
     return new_text
 
 
-# The two files that name entries of the template besides it, and keep a row for an entry the deletion takes away:
-# docs/ROUTING.md, a row of the table of each router it was a member of, and the router contracts, the mapping of the
-# entry to its record. Both checks only notice such a row, so it would stay for a person; the deletion takes it with
-# the entry, the row and the block whole, and nothing else of either file. The job of the workflow that writes, and the
-# gate that merges, hold the two files to that (the "companion guard" both carry). A line of either that names a
-# deleted entry elsewhere, in a reason or a last resort, is prose: it stays, and is listed for a person to read.
+# The files that name entries of the template besides it hold lines that speak of one entry alone, which a deletion takes
+# with the entry, each whole and nothing else of them: in docs/ROUTING.md, a row of any table that names deleted entries
+# and no other; in the router contracts, the mapping of a deleted entry under "models:" or "speech:" with every line
+# under it, and an item of a list of "routers:" or "placements:" whose own entry is a deleted one ("- name",
+# "- {entry: name, ...}", "- entry: name" with the lines under it), with the key of a router of "placements:" whose
+# every item goes; and in check_compose_template.py, the declaration of a deleted entry in LITELLM_CALLED_BY_NAME. A
+# line that names a deleted entry and is none of those -- the placement of an entry that stays, written "after:" the
+# deleted one, a row that names an entry that stays too -- is prose: it stays, and is listed for a person to read. The
+# job of the workflow that writes, and the gate that merges, hold the three files to that (the "companion guard" both
+# carry).
+COMPANION_PATHS = {"routing": "docs/ROUTING.md", "contracts": ".github/LiteLLM_router_contracts.yaml",
+                   "compose": ".github/scripts/check_compose_template.py"}
 ENTRY_HEADER = re.compile(r"^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$", re.M)
-ROUTING_ROW = re.compile(r"\|[^|\n]*\|[ \t]*`([^`\n]+)`[ \t]*\|")
-CONTRACT_MAPPING = re.compile(r"  ([A-Za-z0-9][A-Za-z0-9._-]*):[ \t]*")
-CONTRACT_BODY = "    "
+COMPANION_NAME = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+CONTRACT_MAPPING = re.compile(r"  (%s):(?:[ \t].*)?" % COMPANION_NAME)
+CONTRACT_MAPPING_BODY = "    "
+CONTRACT_MAPPING_SECTIONS = ("models", "speech")
+CONTRACT_ITEM = re.compile(r"( *)-[ \t]+(?:\{[ \t]*entry:[ \t]*(%s)[ \t]*[,}].*|entry:[ \t]*(%s)(?:[ \t]+#.*)?[ \t]*|"
+                           r"(%s)(?:[ \t]+#.*)?[ \t]*)" % ((COMPANION_NAME,) * 3))
+CONTRACT_ITEM_SECTIONS = ("routers", "placements")
+CONTRACT_ROUTER = re.compile(r"  (%s):[ \t]*" % COMPANION_NAME)
+CALLED_BY_NAME_ITEM = re.compile(r'    "(%s)":(?:[ \t].*)?' % COMPANION_NAME)
+YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
+@functools.lru_cache(maxsize=4)
 def entry_header_names(text):
-    """The names of the entries a template writes, active or commented out, read as written."""
-    return set(ENTRY_HEADER.findall(text))
+    """The names of the entries a template writes, active or commented out, read as written. Cached: a deletion of each
+    entry in turn asks it of the same template."""
+    return frozenset(ENTRY_HEADER.findall(text))
 
 
-def routing_without(routing_text, gone):
-    """docs/ROUTING.md without the rows of the routers' tables that name a deleted entry. A row of the section of the
-    entries called by name stays: the entry is declared in check_compose_template.py too, which a person edits."""
-    sections = {"### `%s`" % ROUTER_PUBLIC_NAMES[router] for router, _ in RANKING_ROUTERS}
-    out, section = [], False
-    for line in routing_text.split("\n"):
-        if line.startswith("#"):
-            section = line.rstrip() in sections
-        row = ROUTING_ROW.match(line)
-        if section and row and row.group(1) in gone:
-            continue
-        out.append(line)
-    return "\n".join(out)
+def line_indent(line):
+    """How many spaces "line" starts with."""
+    return len(line) - len(line.lstrip(" "))
 
 
-def contracts_without(contracts_text, gone):
-    """The router contracts without the mapping of a deleted entry: its line in "models:" and every line under it."""
-    out, models, dropping = [], False, False
-    for line in contracts_text.split("\n"):
+# The characters a name is not read inside of, before it and after it, as mention_pattern reads one.
+MENTION_BEFORE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-")
+MENTION_AFTER = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+MENTION_AFTER_PUNCTUATION = frozenset(".:")
+MENTION_ALPHANUMERIC = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+# What has to stand on both sides of a name that is a plain word, for it to be a name and not a word of prose.
+MENTION_QUOTES = frozenset("\"'`")
+
+
+@functools.lru_cache(maxsize=16)
+def line_mentions(text, names):
+    """{line index: frozenset of the names among "names" the line names}, of the lines of "text" that name one, a name
+    read as mention_pattern reads it. Cached: a deletion of each entry in turn asks it of the same files."""
+    starts = [0] + [match.end() for match in re.finditer("\n", text)]
+    # Blanked to the same length, so that a position still tells its line.
+    text = PAGE_ADDRESS.sub(lambda match: " " * len(match.group()), text)
+    found = collections.defaultdict(set)
+    for name in names:
+        position = text.find(name)
+        while position != -1:
+            end = position + len(name)
+            if name.isalpha():
+                named = position and text[position - 1] in MENTION_QUOTES and text[end:end + 1] in MENTION_QUOTES
+            else:
+                named = not (position and text[position - 1] in MENTION_BEFORE) and not (
+                    end < len(text) and (text[end] in MENTION_AFTER or (
+                        text[end] in MENTION_AFTER_PUNCTUATION and text[end + 1:end + 2] in MENTION_ALPHANUMERIC)))
+            if named:
+                found[bisect.bisect_right(starts, position) - 1].add(name)
+            position = text.find(name, position + 1)
+    return {number: frozenset(named) for number, named in found.items()}
+
+
+@functools.lru_cache(maxsize=16)
+def contract_units(text):
+    """[unit] of the lines of the router contracts that speak of one entry alone, each {"first", "last", "subject",
+    "kind", "parent"}: a "mapping", an entry's key under "models:" or "speech:" with the lines under it that start with
+    four spaces, or an "item" of a list of "routers:" or "placements:" whose own entry is "subject", with the lines under
+    it indented further than its dash, "parent" being the line the list hangs from. No unit holds another."""
+    lines = text.split("\n")
+    units, number, section = [], 0, None
+    while number < len(lines):
+        line = lines[number]
         if re.match(r"[A-Za-z_]", line):
-            models, dropping = line.rstrip() == "models:", False
-        elif models:
-            head = CONTRACT_MAPPING.fullmatch(line)
-            if head:
-                dropping = head.group(1) in gone
-            elif not line.startswith(CONTRACT_BODY):
-                dropping = False
-        if not dropping:
-            out.append(line)
-    return "\n".join(out)
+            section = line.split(":", 1)[0]
+        head = CONTRACT_MAPPING.fullmatch(line) if section in CONTRACT_MAPPING_SECTIONS else None
+        item = CONTRACT_ITEM.fullmatch(line) if section in CONTRACT_ITEM_SECTIONS else None
+        last, unit = number, None
+        if head:
+            while last + 1 < len(lines) and lines[last + 1].startswith(CONTRACT_MAPPING_BODY):
+                last += 1
+            unit = {"first": number, "last": last, "subject": head.group(1), "kind": "mapping", "parent": None}
+        elif item:
+            dash = len(item.group(1))
+            while last + 1 < len(lines) and lines[last + 1].strip() and line_indent(lines[last + 1]) > dash:
+                last += 1
+            parent = number - 1
+            while parent >= 0 and (not lines[parent].strip() or lines[parent].lstrip().startswith("#")
+                                   or line_indent(lines[parent]) >= dash):
+                parent -= 1
+            unit = {"first": number, "last": last, "subject": item.group(2) or item.group(3) or item.group(4),
+                    "kind": "item", "parent": parent}
+        if unit:
+            units.append(unit)
+        number = last + 1
+    return tuple(units)
 
 
-def companion_mentions(path, text, gone):
-    """[{"file", "line", "first", "subject"}] of the lines of a file, as the deletion leaves it, that still name a
-    deleted entry: what a person reads."""
-    patterns = {name: mention_pattern(name) for name in sorted(gone)}
-    found = []
-    for number, line in enumerate(text.split("\n"), 1):
-        named = next((name for name, pattern in patterns.items() if pattern.search(line)), None)
-        if named:
-            found.append({"file": path, "line": number, "first": line.strip()[:100], "subject": named})
-    return found
+PLACEMENT_ANCHOR = re.compile(r"[ \t]+after:[ \t]*(%s)" % COMPANION_NAME)
 
 
-def deletion_companions(text, new_text, routing_text, contracts_text):
-    """({"routing", "contracts", "mentions"}) of a deletion: the two files without the rows and the mappings of the
-    entries "new_text" no longer has, either None where the file is not given, and the lines of both that name such an
-    entry still."""
-    gone = entry_header_names(text) - entry_header_names(new_text)
-    out = {"routing": None, "contracts": None, "mentions": [], "removed": {"routing": [], "contracts": []}}
-    for key, path, body, strip, named in (
-            ("routing", "docs/ROUTING.md", routing_text, routing_without, ROUTING_ROW.match),
-            ("contracts", ".github/LiteLLM_router_contracts.yaml", contracts_text, contracts_without,
-             CONTRACT_MAPPING.fullmatch)):
+def placement_anchors(contracts_text):
+    """{line index: name} of the router contracts' lines that place one entry after another: "after: <name>" alone on
+    its line, in an item of "placements:" whose own entry is another."""
+    lines, sections, section = contracts_text.split("\n"), [], None
+    for line in lines:
+        if re.match(r"[A-Za-z_]", line):
+            section = line.split(":", 1)[0]
+        sections.append(section)
+    anchors = {}
+    for unit in contract_units(contracts_text):
+        if unit["kind"] != "item" or sections[unit["first"]] != "placements":
+            continue
+        for number in range(unit["first"] + 1, unit["last"] + 1):
+            anchor = PLACEMENT_ANCHOR.fullmatch(lines[number])
+            if anchor and anchor.group(1) != unit["subject"]:
+                anchors[number] = anchor.group(1)
+    return anchors
+
+
+def contract_taken(contracts_text, gone):
+    """({line index}, [first line of each key or item]) of what a deletion of the entries "gone" takes out of the router
+    contracts: the units of those entries, bar the items of a list that would be left with none, which all stay, unless
+    the list is a router's of "placements:" and holds nothing else, whose key then goes too, as long as another router
+    stays there."""
+    lines = contracts_text.split("\n")
+    units, siblings, routers, by_subject = contract_structure(contracts_text)
+    taken, firsts, emptied = set(), [], set()
+    for unit in sorted((unit for name in gone for unit in by_subject.get(name, ())), key=lambda unit: unit["first"]):
+        if unit["kind"] == "item" and all(each["subject"] in gone for each in siblings[unit["parent"]]):
+            emptied.add(unit["parent"])
+            continue
+        taken.update(range(unit["first"], unit["last"] + 1))
+        firsts.append(unit["first"])
+    for parent in sorted(emptied & routers):
+        last = parent
+        while last + 1 < len(lines) and lines[last + 1].strip() and line_indent(lines[last + 1]) > 2:
+            last += 1
+        held = set().union(*(range(each["first"], each["last"] + 1) for each in siblings[parent]))
+        if held == set(range(parent + 1, last + 1)) and routers - emptied:
+            taken.update(range(parent, last + 1))
+            firsts.append(parent)
+    return taken, sorted(firsts)
+
+
+@functools.lru_cache(maxsize=16)
+def contract_structure(contracts_text):
+    """(units, {parent: [item]}, {line of a router of "placements:"}, {subject: [unit]}) of the router contracts."""
+    lines = contracts_text.split("\n")
+    units = contract_units(contracts_text)
+    siblings, by_subject = collections.defaultdict(list), collections.defaultdict(list)
+    for unit in units:
+        by_subject[unit["subject"]].append(unit)
+        if unit["kind"] == "item":
+            siblings[unit["parent"]].append(unit)
+    routers, section = set(), None
+    for number, line in enumerate(lines):
+        if re.match(r"[A-Za-z_]", line):
+            section = line.split(":", 1)[0]
+        elif section == "placements" and CONTRACT_ROUTER.fullmatch(line):
+            routers.add(number)
+    return units, siblings, routers, by_subject
+
+
+@functools.lru_cache(maxsize=16)
+def contract_document(contracts_text):
+    """({line index: path}, the document) of the router contracts: the path, in the loaded document, of the outermost
+    key or list item that starts on each line."""
+    paths = {}
+
+    def walk(node, path):
+        if isinstance(node, yaml.MappingNode):
+            for key, value in node.value:
+                paths.setdefault(key.start_mark.line, path + (key.value,))
+                walk(value, path + (key.value,))
+        elif isinstance(node, yaml.SequenceNode):
+            for index, value in enumerate(node.value):
+                paths.setdefault(value.start_mark.line, path + (index,))
+                walk(value, path + (index,))
+
+    walk(yaml.compose(contracts_text, Loader=YAML_LOADER), ())
+    return paths, yaml.load(contracts_text, Loader=YAML_LOADER)
+
+
+def contract_read_back(lines, taken, document, paths):
+    """Whether the router contracts, whose "lines" load as "document", read once the lines "taken" are out as
+    "document" without the keys and the items at "paths" and nothing else. Only the top-level sections that lose lines
+    are loaded again: the others are the same lines."""
+    sections, current = collections.defaultdict(list), None
+    for number, line in enumerate(lines):
+        if re.match(r"[A-Za-z_]", line):
+            current = line.split(":", 1)[0]
+        if number not in taken:
+            sections[current].append(line)
+    for section in sorted({path[0] for path in paths}):
+        try:
+            loaded = yaml.load("\n".join(sections[section]), Loader=YAML_LOADER)
+        except yaml.YAMLError:
+            return False
+        if not isinstance(loaded, dict) or list(loaded) != [section] or loaded[section] != pruned(
+                document.get(section), {path[1:] for path in paths if path[0] == section}):
+            return False
+    return True
+
+
+def pruned(document, paths):
+    """"document" without the keys and the list items at "paths", what is left shared with it."""
+    if not paths:
+        return document
+    here = {path[0] for path in paths if len(path) == 1}
+    under = collections.defaultdict(set)
+    for path in paths:
+        if len(path) > 1:
+            under[path[0]].add(path[1:])
+    if isinstance(document, dict):
+        return {key: pruned(value, under.get(key)) for key, value in document.items() if key not in here}
+    return [pruned(value, under.get(index)) for index, value in enumerate(document) if index not in here]
+
+
+def called_by_name_table(compose_text):
+    """(first, last) line indices of LITELLM_CALLED_BY_NAME in check_compose_template.py, from the line that opens it to
+    the first bare "}" after it, or None."""
+    lines = compose_text.split("\n")
+    start = next((number for number, line in enumerate(lines) if line == NAMED_TABLE_OPEN), None)
+    close = None if start is None else next(
+        (number for number in range(start + 1, len(lines)) if lines[number] == WINDOW_TABLE_CLOSE), None)
+    return None if close is None else (start, close)
+
+
+@functools.lru_cache(maxsize=16)
+def called_by_name_units(compose_text):
+    """[unit] of the declarations of LITELLM_CALLED_BY_NAME, each {"first", "last", "subject"}: its line, four spaces
+    and the quoted name, and the lines under it indented further."""
+    table = called_by_name_table(compose_text)
+    if table is None:
+        return ()
+    lines, units, number = compose_text.split("\n"), [], table[0] + 1
+    while number < table[1]:
+        last = number
+        while last + 1 < table[1] and lines[last + 1].strip() and line_indent(lines[last + 1]) > 4:
+            last += 1
+        head = CALLED_BY_NAME_ITEM.fullmatch(lines[number])
+        if head:
+            units.append({"first": number, "last": last, "subject": head.group(1)})
+        number = last + 1
+    return tuple(units)
+
+
+def called_by_name_pairs(compose_text):
+    """[(name or None, the item as Python reads it)] of LITELLM_CALLED_BY_NAME, or None where it cannot be read."""
+    table = called_by_name_table(compose_text)
+    if table is None:
+        return None
+    try:
+        node = ast.parse("\n".join(compose_text.split("\n")[table[0]:table[1] + 1])).body[0].value
+    except (SyntaxError, IndexError, AttributeError):
+        return None
+    if not isinstance(node, ast.Dict):
+        return None
+    return [(key.value if isinstance(key, ast.Constant) else None, ast.dump(key) if key else None, ast.dump(value))
+            for key, value in zip(node.keys, node.values)]
+
+
+def companion_taken(kind, body, names, gone):
+    """({line index}, {name}) of what a deletion of the entries "gone" takes out of "body", the file COMPANION_PATHS
+    gives for "kind", "names" being every entry of the template before it: its lines, and the entries they were
+    taken for. Each is read back, and a file that does not read as itself less those entries' lines alone loses none."""
+    lines = body.split("\n")
+    taken, subjects = set(), set()
+    if kind == "routing":
+        for number, named in line_mentions(body, names).items():
+            if lines[number].startswith("|") and named <= gone:
+                taken.add(number)
+                subjects |= named
+        return taken, subjects
+    if kind == "contracts":
+        taken, firsts = contract_taken(body, gone)
+        if not taken:
+            return set(), set()
+        try:
+            paths, document = contract_document(body)
+        except yaml.YAMLError:
+            return set(), set()
+        if any(first not in paths for first in firsts) or not contract_read_back(lines, taken, document,
+                                                                               [paths[first] for first in firsts]):
+            return set(), set()
+        units = {unit["first"]: unit for unit in contract_units(body)}
+        return taken, {unit["subject"] for first, unit in units.items() if first in taken}
+    units = [unit for unit in called_by_name_units(body) if unit["subject"] in gone]
+    for unit in units:
+        taken.update(range(unit["first"], unit["last"] + 1))
+    if not taken:
+        return set(), set()
+    pairs = called_by_name_pairs(body)
+    new_pairs = called_by_name_pairs("\n".join(line for number, line in enumerate(lines) if number not in taken))
+    subjects = {unit["subject"] for unit in units}
+    if pairs is None or new_pairs != [pair for pair in pairs if pair[0] not in subjects]:
+        return set(), set()
+    return taken, subjects
+
+
+def deletion_companions(text, new_text, routing_text, contracts_text, compose_text=None):
+    """{"routing", "contracts", "compose", "mentions", "removed"} of a deletion: each of the three files of
+    COMPANION_PATHS without the lines of the entries "new_text" no longer has (None where the file is not given), the
+    names of the entries each lost lines for, and the lines that name such an entry still, read back from the files as
+    the deletion leaves them (of check_compose_template.py, those of LITELLM_CALLED_BY_NAME), each
+    {"file", "line", "first", "subject"}: what a person reads."""
+    names = frozenset(entry_header_names(text))
+    gone = frozenset(names - entry_header_names(new_text))
+    out = {"routing": None, "contracts": None, "compose": None, "mentions": [],
+           "removed": {kind: [] for kind in COMPANION_PATHS}}
+    for kind, body in (("routing", routing_text), ("contracts", contracts_text), ("compose", compose_text)):
         if body is None:
             continue
-        out[key] = strip(body, gone) if gone else body
-        taken = collections.Counter(body.split("\n")) - collections.Counter(out[key].split("\n"))
-        out["removed"][key] = sorted({named(line).group(1) for line in taken if named(line)})
-        out["mentions"] += companion_mentions(path, out[key], gone)
+        taken, subjects = companion_taken(kind, body, names, gone) if gone else (set(), set())
+        lines = body.split("\n")
+        out[kind] = "\n".join(line for number, line in enumerate(lines) if number not in taken)
+        out["removed"][kind] = sorted(subjects & gone)
+        read = range(len(lines))
+        if kind == "compose":
+            table = called_by_name_table(body)
+            read = range(table[0], table[1] + 1) if table else range(0)
+        before = sorted(taken)
+        named_lines = line_mentions(body, names)
+        for number in sorted(number for number, named in named_lines.items() if named & gone):
+            named = named_lines[number] & gone
+            if number in read and number not in taken:
+                out["mentions"].append({"file": COMPANION_PATHS[kind],
+                                        "line": number - bisect.bisect_left(before, number) + 1,
+                                        "first": lines[number].strip()[:100], "subject": min(named)})
     return out
+
+
+# ------------------------------------------------------------------------------------------------
+# What a deletion would leave for a person to read, one entry at a time
+# ------------------------------------------------------------------------------------------------
+# The deletion pull request merges itself only when its body leaves nothing under "À relire", and what lands there is
+# what review_items and deletion_companions find: a comment that speaks of another entry than the one below it, and a
+# line of a companion file that names a deleted entry and is none of its own (a placement written "after:" it, a row
+# that also names an entry that stays). So the offline check deletes every entry in turn, with the very code the run
+# deletes with, and refuses the file wherever that leaves something to read, bar the cross-references of
+# CROSS_REFERENCE_FORMS and the "after:" line of another entry's placement, which is a person's decision rather than a
+# line written wrong: the deletion still lists it, so that a person decides it again. Nothing is rendered: what a
+# person is asked to read depends on the lines of the files alone.
+LONE_DELETION_WHY = {
+    "left": "stays above where the entry was, since it names an entry that stays, holds a \"drift-ignore:\" line or "
+            "may describe the entry after it",
+    "kept": "is the reason of a run of commented-out entries, kept over the ones that stay",
+    "banner": "is a section banner left over no entry",
+    "mention": "names %s",
+}
+
+
+def comment_block(layout, number):
+    """The comment lines around line "number", none of them a commented-out entry: the prose it belongs to."""
+    lines, owner = layout["lines"], layout["owner"]
+    first = last = number
+    while first > 0 and is_comment(lines[first - 1]) and first - 1 not in owner:
+        first -= 1
+    while last + 1 < len(lines) and is_comment(lines[last + 1]) and last + 1 not in owner:
+        last += 1
+    return range(first, last + 1)
+
+
+def is_cross_reference(layout, number, token):
+    """Whether the comment that line "number" belongs to names "token" in the forms of CROSS_REFERENCE_FORMS alone."""
+    text = " ".join(comment_content(layout["lines"][each]).strip() for each in comment_block(layout, number))
+    return not mention_pattern(token).search(without_cross_references(text, token))
+
+
+def lone_deletion_problems(text, template, routing_text=None, contracts_text=None, compose_text=None):
+    """[problem] of what the drift run would leave for a person to read if a provider retired any one model of
+    "text", whose rendering read_template gave as "template": each model is deleted alone, by plan_lines and
+    finished, and what review_items finds in the model list is a problem, bar the cross-references above, and so is
+    every line of the companion files that deletion_companions leaves naming a deleted entry, bar the "after:" line
+    of another entry's placement (placement_anchors), which the deletion pull request still lists under "À relire".
+    The companion files are read only when given."""
+    layout, why = read_layout(text, template, for_deletion=False)
+    if layout is None:
+        return ["the model list cannot be located for a deletion: %s" % why]
+    problems = []
+    for key in sorted(each for each in layout["by_key"] if each):
+        marks, notes, slot_names = plan_lines(layout, {key})
+        new_text, kept = finished(layout, marks)
+        position = {number: index + 1 for index, number in enumerate(kept)}
+        original = {new: old for old, new in position.items()}
+        names = ", ".join(sorted({str(entry["name"]) for entry in layout["by_key"][key]}))
+        deleting = "deleting %s (%s)" % (names, litellm_id(*key)[0])
+        for item in review_items(layout, {key}, notes, slot_names, position)[key]:
+            first, last = original[item["line"]], original[item["last"]]
+            if item["why"] == "mention" and is_cross_reference(layout, first, item["subject"]):
+                continue
+            where = "line %d" % (first + 1) if first == last else "lines %d to %d" % (first + 1, last + 1)
+            what = LONE_DELETION_WHY[item["why"]]
+            problems.append("Model list, %s: %s, the comment there %s: %s" % (
+                where, deleting, what % item["subject"] if "%s" in what else what, item["first"][:100]))
+        companions, anchors = deletion_companions(text, new_text, routing_text, contracts_text, compose_text), None
+        for mention in companions["mentions"]:
+            if mention["file"] == COMPANION_PATHS["contracts"]:
+                anchors = placement_anchors(companions["contracts"]) if anchors is None else anchors
+                if anchors.get(mention["line"] - 1) == mention["subject"]:
+                    continue
+            problems.append("%s, line %d once the deletion has taken the lines of its entries: %s, the line there "
+                            "names %s: %s" % (mention["file"], mention["line"], deleting, mention["subject"],
+                                              mention["first"]))
+    return problems
 
 
 # ------------------------------------------------------------------------------------------------
@@ -8274,8 +8864,9 @@ def by_hand_text(usage, provider=None):
     if usage in UNWRITTEN_USAGES:
         return "its entry is written by hand, if at all: no model_info.mode of LiteLLM fits it"
     if usage in SPECIALISED_USAGES:
-        return ("its entry is written by hand and called by name: a specialised model stays out of the general "
-                "cascades")
+        return ("its entry is proposed in the pull request of the models to verify, after an active entry of its provider, "
+                "called by name and with no slot, until a reaction to its comment settles it: a specialised model stays out "
+                "of the general cascades")
     return "its entry is written by hand, the kind of model being unknown"
 
 
@@ -8289,8 +8880,11 @@ def by_hand_reason(usage, provider=None):
         return "c'est %s : l'entrée s'écrit à la main, s'il y a lieu" % UNWRITTEN_USAGES[usage]
     if usage in SPECIALISED_USAGES:
         return ("c'est %s, d'après sa fiche ou son identifiant : un modèle spécialisé reste hors des cascades générales "
-                "et dans la liste, donc une personne écrit son entrée, appelée par son nom (`LITELLM_CALLED_BY_NAME` de "
-                "`check_compose_template.py` et la section des entrées appelées par leur nom de `docs/ROUTING.md`), "
+                "et dans la liste, et le workflow écrit son entrée, appelée par son nom, dans la pull request des modèles à "
+                "vérifier, où une réaction la garde ou l'écarte, après une entrée active de son fournisseur et pour un "
+                "modèle qui n'est ni payant ni impossible à appeler ; ici, une personne écrit son entrée, appelée par son "
+                "nom (`LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et la section des entrées appelées par leur "
+                "nom de `docs/ROUTING.md`), "
                 "ou la place dans le routeur de son type s'il en a un qui l'appelle par sa route" % SPECIALISED_USAGES[usage])
     return ("le workflow ne sait pas de quel type de modèle il s'agit (`%s`), donc quel `model_info.mode` écrire : "
             "l'entrée s'écrit à la main" % usage)
@@ -8446,7 +9040,10 @@ def render_text(result, config_name):
                     line += (": free" if finding["free"]
                              else ": to examine, its free tier is not machine-readable")
                     line += " -- usage: " + finding["usage"]
-                    if finding["usage"] != CHAT:
+                    if finding.get("run_only"):
+                        line += ", no entry is written: LiteLLM reaches no %s model of this task (CLOUDFLARE_RUN_ONLY)" % (
+                            PROVIDER_LABELS[report["name"]])
+                    elif finding["usage"] != CHAT:
                         line += ", " + by_hand_text(finding["usage"], report["name"])
                 removal = finding.get("removal")
                 if removal and removal["status"] == "applied":
@@ -9068,14 +9665,15 @@ def new_model_line(report, finding, snippets, taken):
     """A NEW model no pull request of additions carries, as a list item in French: its label, why it is
     not proposed, and, with "snippets", the entry to complete, ready to paste. The summary and the pull
     request of the models to verify both list them this way. Every line says the model's usage; only a chat
-    model, or a specialised one, which answers on the chat route too, gets an entry to paste."""
+    model, or a specialised one, which answers on the chat route too, gets an entry to paste, and never one
+    LiteLLM cannot reach."""
     line = finding_line(report, finding)
     if finding.get("label"):
         line += " : `%s`" % finding["label"]
     line += " : usage `%s`" % finding["usage"]
     if finding.get("unproposed"):
         line += " : **pas proposé par pull request** : " + finding["unproposed"]
-    if snippets and (finding["usage"] == CHAT or finding["usage"] in SPECIALISED_USAGES):
+    if snippets and not finding.get("run_only") and (finding["usage"] == CHAT or finding["usage"] in SPECIALISED_USAGES):
         name = propose_name(report["name"], finding["id"], taken)
         block = snippet(report["name"], finding["id"], report["basis"], name)
         line += "\n" + "\n".join(["  ```yaml"] + ["  " + code for code in block] + ["  ```"])
@@ -9144,9 +9742,10 @@ def render_pr_body(result, link=None):
         "",
         "Elle se fusionne seule quand aucune section « À relire » n'y figure, que les lignes "
         "supprimées du modèle sont uniquement des entrées entières, les places de cascade qui les "
-        "nomment, des commentaires ou des lignes vides, que les lignes supprimées de `docs/ROUTING.md` et de "
-        "`.github/LiteLLM_router_contracts.yaml`, quand il y en a, sont celles des entrées supprimées (une ligne de "
-        "tableau de routeur, une correspondance entière) et rien d'autre, %s, qu'elle reste sous "
+        "nomment, des commentaires ou des lignes vides, que les lignes supprimées de `docs/ROUTING.md`, de "
+        "`.github/LiteLLM_router_contracts.yaml` et de `.github/scripts/check_compose_template.py`, quand il y en a, "
+        "sont celles des entrées supprimées (une ligne de tableau qui ne nomme qu'elles, une correspondance, un élément "
+        "de liste ou une déclaration, entiers) et rien d'autre, %s, qu'elle reste sous "
         "les plafonds d'entrées et de lignes fixés par `.github/workflows/dependabot-auto-merge.yml`, "
         "que sa branche contient tout `main` et que les contrôles que ce workflow attend sont verts. "
         "Sinon elle attend une personne." % GENERATED_FILES_CONDITION,
@@ -9168,12 +9767,14 @@ def render_pr_body(result, link=None):
             line += ", avec ses places dans " + slots_text(removal["slots"])
         line += ". Absent du catalogue <%s>, lu le %s." % (catalogue_url(report["name"]),
                                                           result["date"])
-        companions = [what for what, names_of in (("sa ligne dans `docs/ROUTING.md`", "routing"),
-                                                   ("sa correspondance dans les contrats des routeurs", "contracts"))
+        companions = [what for what, names_of in (("ses lignes de tableau dans `docs/ROUTING.md`", "routing"),
+                                                   ("ses lignes dans les contrats des routeurs", "contracts"),
+                                                   ("sa déclaration dans `LITELLM_CALLED_BY_NAME`", "compose"))
                       if any(entry["name"] in (result.get("removals", {}).get("companion_names", {}).get(names_of) or ())
                              for entry in removal["entries"])]
         if companions:
-            line += " Supprimées avec elle : %s." % " et ".join(companions)
+            line += " Supprimées avec elle : %s." % " et ".join([", ".join(companions[:-1])] * (len(companions) > 1)
+                                                               + companions[-1:])
         if finding.get("confirmed"):
             line += " Interrogé sur ce modèle, le fournisseur répond qu'il n'existe pas."
         lines.append(line)
@@ -9349,9 +9950,10 @@ PROPOSAL_KINDS = ("ready", "to_verify")
 PROPOSAL_LIMIT = 25  # entries per pull request, which the builder of the workflow holds too
 PROPOSAL_BRANCHES = {"ready": "ADDITIONS_BRANCH", "to_verify": "ADDITIONS_TO_VERIFY_BRANCH"}
 # What the job that writes accepts, and so all this proposes: an id that ends in a letter or a digit
-# (a trailing ":" would make a YAML key of it), a name in the file's own spelling, a key read from
+# (a trailing ":" would make a YAML key of it), with one "~" in front at most (OpenRouter's ids of the
+# latest version of a model, "~vendor/model-latest"), a name in the file's own spelling, a key read from
 # the environment, an "https" base.
-ADDITION_ID = re.compile(r"(?!.*(?:::|//))(?:@cf/)?[A-Za-z0-9][A-Za-z0-9._:/+~-]{0,198}[A-Za-z0-9]")
+ADDITION_ID = re.compile(r"(?!.*(?:::|//))(?:@cf/|~)?[A-Za-z0-9][A-Za-z0-9._:/+~-]{0,198}[A-Za-z0-9]")
 ADDITION_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ADDITION_NAME_LIMIT = 80
 ADDITION_CREDENTIAL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
@@ -9420,8 +10022,10 @@ FREE_TIER_CHECKS = {
                 "modèle. Un modèle de Voyage AI est un modèle de vecteurs ou de reclassement, jamais de texte, et "
                 "s'appelle par son nom, hors de toute cascade",
     "axforge": "la page « Pricing » : l'offre gratuite est celle du compte (3 millions de jetons par période de 30 "
-               "jours, après une vérification de carte sans débit) et non celle d'un modèle, dont le catalogue ne "
-               "donne ni prix ni gratuité ; ses conditions la disent « a launch offer » qui peut changer",
+               "jours, après une vérification de carte sans débit), qui paie les modèles tarifés au jeton et que le "
+               "workflow lit sur cette page ; un modèle à vérifier n'y est tarifé ni au jeton ni à ce qu'il produit, "
+               "et son prix se cherche ailleurs sur la page ou sur sa fiche ; ses conditions disent l'offre « a "
+               "launch offer » qui peut changer",
     "cloudflare": "la note qui nomme les modèles demandant un moyen de facturation payant : un modèle qui "
                   "n'y est pas est gratuit dans la limite des 10 000 neurons par jour de tout le compte, "
                   "mais la page ne le dit pas, et rien dans l'API ne le dit : c'est une déduction, que "
@@ -9530,7 +10134,8 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
                    "requesty": "router.eu.requesty.ai/v1/models",
                    "vercel": "vercel.com/ai-gateway/models?freeTier=true",
                    "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
-                   "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/"}
+                   "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/",
+                   "axforge": "axforge.ai/pricing/"}
 # Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
@@ -9563,7 +10168,7 @@ def paid_reason(provider, anchor):
     return "%s (%s)" % (row[1], row[2])
 
 
-# The page each provider states a price on, for a model its API does not say is paid: the three whose pricing page lists
+# The page each provider states a price on, for a model its API does not say is paid: those whose pricing page lists
 # the free models (FREE_LISTED), and OVHcloud, whose catalogue page prices every model in the unit it is billed in.
 PRICE_PAGES = {**{name: FREE_CATALOGUES[name] for name in FREE_LISTED},
                "ovhcloud": "www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/"}
@@ -9577,9 +10182,21 @@ def priced_reason(provider, finding, date):
     return "%s prices it on its pricing page (%s, %s)" % (PROVIDER_LABELS[provider], PRICE_PAGES[provider], date)
 
 
-def addition_note(kind, date, provider, commented, paid=None, uncallable=None, verified=None, identifier=None):
+def addition_note(kind, date, provider, commented, paid=None, uncallable=None, verified=None, identifier=None,
+                  specialised=None):
     """The comment written above a proposed entry. A commented-out one says "not routed", which is
-    what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does."""
+    what the offline rule asks of its reason; a paid one says what its provider's row of LITELLM_FREE_API_TIER does; a
+    specialised one adds what it is and that it is called by name."""
+    note = free_note(kind, date, provider, commented, paid, uncallable, verified, identifier)
+    # A kept one carries the note of a person's decision alone, which the gate reads as it is.
+    if specialised and not verified:
+        return "%s; %s by its card or its id, called by name and in no general cascade." % (
+            note[:-1], SPECIALISED_KINDS[specialised])
+    return note
+
+
+def free_note(kind, date, provider, commented, paid=None, uncallable=None, verified=None, identifier=None):
+    """The comment above a proposed entry as addition_note() writes it for any model: where it comes from and its free tier."""
     label = PROVIDER_LABELS[provider]
     if verified:
         return "Verified by %s on %s: %s/%s." % (verified["by"], verified["on"], provider, identifier)
@@ -9602,9 +10219,12 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
 
 def addition_model(provider, identifier, usage=CHAT):
     """The "model:" value of an entry for this id and usage: Cloudflare's embeddings go through its
-    OpenAI-compatible endpoint, since LiteLLM's "cloudflare/" provider has no embedding route."""
+    OpenAI-compatible endpoint, since LiteLLM's "cloudflare/" provider has no embedding route, the image models of
+    OPENAI_IMAGE_ROUTES through LiteLLM's "openai/" route and the rerankers of COHERE_RERANK_ROUTES through its "cohere/" one."""
     if (provider == "cloudflare" and usage == "embeddings") or (usage in IMAGE_USAGES and provider in OPENAI_IMAGE_ROUTES):
         return "openai/%s" % identifier
+    if usage == "rerank" and provider in COHERE_RERANK_ROUTES:
+        return "cohere/%s" % identifier
     return litellm_id(provider, identifier)[0]
 
 
@@ -9613,7 +10233,7 @@ def addition_block(kind, date, item, anchor):
     lead = "  # " if anchor["commented"] or "uncallable" in item or "paid" in item else "  "
     usage = item.get("usage", CHAT)
     block = ["", "  # " + addition_note(kind, date, item["provider"], anchor["commented"], item.get("paid"),
-                                       item.get("uncallable"), item.get("verified"), item["id"]),
+                                       item.get("uncallable"), item.get("verified"), item["id"], item.get("specialised")),
              "%s- model_name: %s" % (lead, item["name"]), "%s  model_info:" % lead]
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
@@ -9626,6 +10246,8 @@ def addition_block(kind, date, item, anchor):
               "%s    model: %s" % (lead, model)] + client_retries_off(model, lead + "    ")
     if usage in IMAGE_USAGES and item["provider"] in OPENAI_IMAGE_ROUTES:
         block.append('%s    api_base: "%s"' % (lead, OPENAI_IMAGE_ROUTES[item["provider"]]))
+    elif usage == "rerank" and item["provider"] in COHERE_RERANK_ROUTES:
+        block.append('%s    api_base: "%s"' % (lead, COHERE_RERANK_ROUTES[item["provider"]]))
     elif anchor["fields"].get("api_base") is not None:
         block.append('%s    api_base: "%s"' % (lead, anchor["fields"]["api_base"]))
     if item["provider"] in KEYLESS_GATEWAYS:
@@ -9659,7 +10281,7 @@ ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"
 # member of its cascade: the first member of such a provider is written together with that term (head_extension), so that
 # the router exists on that provider's key alone, and every member of the router, ROUTER_PROVIDERS' included, is written
 # under its key's condition, since the router no longer exists only when its own key is given.
-ROUTER_MEMBER_PROVIDERS = {"decision": {"gemini", "openrouter", "vercel"}}
+ROUTER_MEMBER_PROVIDERS = {"decision": {"gemini", "openrouter", "vercel"}, "rerank": {"vercel"}}
 # The routers that also hold members needing no key, which stay served whatever the keys: they take a member of any
 # provider, written under its key's condition where it needs one, since the router exists in every rendering.
 ROUTER_KEYLESS_MEMBERS = {"image"}
@@ -9777,7 +10399,10 @@ SHEET_COUNT_LIMIT = 999_999_999_999
 
 # The keys an item of an addition may carry beside its provider, its id and its name.
 ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unmeasured", "uncallable", "reactivate",
-             "verified", "dropped"}
+             "verified", "dropped", "specialised"}
+# What a specialised item may carry beside its kind: it is a chat entry with no slot, and nothing else but, in the ready pull
+# request, the decision of the person who kept it.
+SPECIALISED_ITEM_KEYS = {"id", "name", "provider", "specialised", "sheet", "limits", "verified"}
 # Who may decide a model of the pull request to verify by reacting to its comment: the maintainer, and nobody else. The
 # gate job of the workflow reads who reacted; the job that writes holds the same list.
 DECIDERS = ("tigerblue77",)
@@ -9882,6 +10507,10 @@ def build_additions(text, date, kind, items):
             return None, "only an item of the ready pull request is marked as measured by no ranking, and by true"
         if "sheet" in item and not addition_sheet_fits(item["sheet"]):
             return None, "an item's sheet is not a context window, a longest answer or an image flag its catalogue states"
+        if "specialised" in item and (not isinstance(item["specialised"], str) or item["specialised"] not in SPECIALISED_KINDS
+                                      or (kind == "ready") != ("verified" in item) or not set(item) <= SPECIALISED_ITEM_KEYS):
+            return None, ("a specialised model goes in the pull request to verify, or in the ready one once a person kept "
+                          "it, as one of the kinds it knows, with no more than its sheet and its limits")
         provider, identifier, name = item["provider"], item["id"], item["name"]
         usage = item.get("usage", CHAT)
         if not isinstance(provider, str) or provider not in PROVIDER_LABELS:
@@ -9948,7 +10577,11 @@ def build_additions(text, date, kind, items):
             continue
         if kind == "ready" and anchor["commented"] and "paid" not in item and "uncallable" not in item:
             return None, "a ready addition follows an active entry"
+        if "specialised" in item and anchor["commented"]:
+            return None, "a specialised model follows an active entry, since it is declared called by name"
         after.setdefault(anchor["last"], []).extend(addition_block(kind, date, item, anchor))
+        if "specialised" in item:
+            continue
         refusal = slot_refusal(provider, usage)
         if refusal and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             return None, refusal
@@ -9980,9 +10613,11 @@ def build_additions(text, date, kind, items):
 
 # What an addition writes beside the template, because a check holds the template to each: the table of each router
 # that "docs/ROUTING.md" keeps (check_routing_document.py), and LITELLM_WINDOW_UNPUBLISHED of
-# "check_compose_template.py", for a member of a text cascade whose catalogue states no window. Both are built from
-# the slots alone, the same way by the builder of the workflow, and carry no date, so that a branch kept for its
-# template's days is kept whole.
+# "check_compose_template.py", for a member of a text cascade whose catalogue states no window; and, for a specialised
+# model, which no router reaches, its row of the section of the entries called by name and of LITELLM_CALLED_BY_NAME.
+# They are built from the slots and the specialised items alone, the same way by the builder of the workflow, and carry
+# no day of the run, so that a branch kept for its template's days is kept whole: the one day a row may carry is that of
+# the decision of the person who kept a specialised model, which the next run writes alike.
 ROUTING = ROOT / "docs" / "ROUTING.md"
 COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 # The routers a slot goes to whose table docs/ROUTING.md keeps: the text ones.
@@ -10005,6 +10640,18 @@ ROUTING_UNMEASURED_REASON = ("non mesuré : ni Artificial Analysis ni Epoch AI n
                              "queue des membres gratuits de sa cascade")
 WINDOW_TABLE_OPEN = "LITELLM_WINDOW_UNPUBLISHED = {"
 WINDOW_TABLE_CLOSE = "}"
+# The section of docs/ROUTING.md and the table of check_compose_template.py that declare a specialised model called by
+# name, and what its row says, in French and in English, after what it is.
+NAMED_SECTION_HEADING = "### Entrées appelées par leur nom"
+NAMED_TABLE_OPEN = "LITELLM_CALLED_BY_NAME = {"
+ROUTING_SPECIALISED_REASON = ("d'après sa fiche ou son identifiant, proposé par la veille : un modèle spécialisé, appelé "
+                              "par son nom et hors des cascades générales ; à confirmer par une personne")
+NAMED_REASON = "by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold"
+# The same, once a person kept it by reacting to its comment: it no longer waits for anybody, and says on which day.
+ROUTING_SPECIALISED_VERIFIED_REASON = ("d'après sa fiche ou son identifiant, confirmé par une personne le %s : un modèle "
+                                       "spécialisé, appelé par son nom et hors des cascades générales")
+NAMED_VERIFIED_REASON = ("by its card or its id, confirmed by a person on %s: a specialised model, which the general cascades "
+                         "do not hold")
 
 
 def addition_slots(text, items):
@@ -10019,8 +10666,8 @@ def addition_slots(text, items):
         anchor = addition_anchor([entry for entry in entries if entry["name"] != item["name"] or "reactivate" not in item],
                                  item["provider"], usage)
         router = slot_router(item["provider"], usage)
-        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item or router is None
-                or cascade_tail(lines, router) in (None, "")):
+        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item or "specialised" in item
+                or router is None or cascade_tail(lines, router) in (None, "")):
             continue
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
         slotted.append((item["provider"], router, item["name"], windowless, item.get("unmeasured", False),
@@ -10033,39 +10680,78 @@ def split_table_row(line):
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def routing_rows(routing_text, slotted, kind="to_verify"):
-    """(docs/ROUTING.md with a row at the end of its router's table for each slot of a text router, None), or (None,
-    why not). The row says what the run knows, the entry and its provider, and marks the rest to be completed: its
-    level is not set, as the entry sets none."""
+def addition_named(items):
+    """[(provider, name, specialised, the day a person kept it or None)] of the specialised items, in their order: the
+    entries build_additions writes active, after an active entry, and in no cascade, which a check refuses unless they are
+    declared called by name."""
+    return [(item["provider"], item["name"], item["specialised"], (item.get("verified") or {}).get("on"))
+            for item in items if "specialised" in item]
+
+
+def table_rows(lines, heading, rows):
+    """((the index of the last line of the table under "heading", [its new rows as lines]), None), or (None, why not):
+    each of "rows" is {column: cell}, a column it does not name says ROUTING_NOT_KNOWN, and "Rang" goes on from the
+    table's last rank, or is "—" after a last rank that is no number."""
+    start = next((index for index, line in enumerate(lines) if line.rstrip() == heading), None)
+    if start is None:
+        return None, "docs/ROUTING.md has no section headed %s" % heading
+    header = next((index for index in range(start + 1, len(lines))
+                   if lines[index].startswith("|") or lines[index].startswith("#")), None)
+    if header is None or not lines[header].startswith("|"):
+        return None, "the section %s of docs/ROUTING.md has no table" % heading
+    end = header
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+    columns = split_table_row(lines[header])
+    if "Rang" not in columns or "Entrée" not in columns or "Niveau" not in columns:
+        return None, "the table of %s in docs/ROUTING.md has no column Rang, Entrée or Niveau" % heading
+    rank = 1
+    if end - header > 2:
+        last = split_table_row(lines[end - 1])[0]
+        rank = int(last) + 1 if re.fullmatch(r"[0-9]{1,4}", last) else None
+    written = []
+    for cells in rows:
+        cells = dict(cells, Rang="—" if rank is None else str(rank))
+        written.append("| %s |" % " | ".join(cells.get(column, ROUTING_NOT_KNOWN) for column in columns))
+        rank = None if rank is None else rank + 1
+    return (end - 1, written), None
+
+
+def named_row(provider, name, specialised, kept):
+    """The cells of the row of a specialised entry in the section of the entries called by name: one to verify leaves its
+    billing and its level to a person; one a person kept on the day "kept" says so, as the row of a kept member of a
+    router does."""
+    if kept is None:
+        return {"Entrée": "`%s`" % name, "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Niveau": ROUTING_LEVEL,
+                "Indice": "—", "Délai": "—", "Raison": "%s, %s" % (SPECIALISED_USAGES[specialised], ROUTING_SPECIALISED_REASON)}
+    return {"Entrée": "`%s`" % name, "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Facturation": ROUTING_VERIFIED_BILLING,
+            "Niveau": READY_ROW_CELLS["Niveau"], "Indice": "—", "Délai": "—",
+            "Raison": "%s, %s" % (SPECIALISED_USAGES[specialised], ROUTING_SPECIALISED_VERIFIED_REASON % kept)}
+
+
+def named_line(name, specialised, kept):
+    """The row of LITELLM_CALLED_BY_NAME of a specialised entry, to verify or kept by a person on the day "kept"."""
+    return '    "%s": "%s, %s",' % (name, SPECIALISED_KINDS[specialised],
+                                    NAMED_REASON if kept is None else NAMED_VERIFIED_REASON % kept)
+
+
+def routing_rows(routing_text, slotted, kind="to_verify", named=()):
+    """(docs/ROUTING.md with a row at the end of its router's table for each slot of a text router, and one at the end of
+    the section of the entries called by name for each specialised entry, None), or (None, why not). The row says what
+    the run knows, the entry and its provider, and marks the rest to be completed: its level is not set, as the entry
+    sets none."""
     lines = routing_text.split("\n")
     rows_after = {}
+    tables = []
     for router in ROUTING_TABLE_ROUTERS:
         members = [(provider, name, unmeasured, verified) for provider, slot_router_id, name, _, unmeasured, verified in slotted
                    if slot_router_id == router]
         if not members:
             continue
-        heading = "### `%s`" % ROUTER_PUBLIC_NAMES[router]
-        start = next((index for index, line in enumerate(lines) if line.rstrip() == heading), None)
-        if start is None:
-            return None, "docs/ROUTING.md has no section headed %s" % heading
-        header = next((index for index in range(start + 1, len(lines))
-                       if lines[index].startswith("|") or lines[index].startswith("#")), None)
-        if header is None or not lines[header].startswith("|"):
-            return None, "the section %s of docs/ROUTING.md has no table" % heading
-        end = header
-        while end < len(lines) and lines[end].startswith("|"):
-            end += 1
-        columns = split_table_row(lines[header])
-        if "Rang" not in columns or "Entrée" not in columns or "Niveau" not in columns:
-            return None, "the table of %s in docs/ROUTING.md has no column Rang, Entrée or Niveau" % heading
-        rank = 1
-        if end - header > 2:
-            last = split_table_row(lines[end - 1])[0]
-            rank = int(last) + 1 if re.fullmatch(r"[0-9]{1,4}", last) else None
-        written = []
+        rows = []
         for provider, name, unmeasured, verified in members:
-            cells = {"Rang": "—" if rank is None else str(rank), "Entrée": "`%s`" % name,
-                     "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Niveau": ROUTING_LEVEL, "Raison": ROUTING_REASON}
+            cells = {"Entrée": "`%s`" % name, "Fournisseur": PROVIDER_ROUTING_CELLS[provider], "Niveau": ROUTING_LEVEL,
+                     "Raison": ROUTING_REASON}
             if kind == "ready":
                 cells.update(READY_ROW_CELLS)
                 if verified:
@@ -10073,9 +10759,16 @@ def routing_rows(routing_text, slotted, kind="to_verify"):
                 if unmeasured:
                     cells.update({"Indice": ROUTING_UNMEASURED, "Délai": ROUTING_UNMEASURED,
                                   "Raison": ROUTING_UNMEASURED_REASON})
-            written.append("| %s |" % " | ".join(cells.get(column, ROUTING_NOT_KNOWN) for column in columns))
-            rank = None if rank is None else rank + 1
-        rows_after[end - 1] = written
+            rows.append(cells)
+        tables.append(("### `%s`" % ROUTER_PUBLIC_NAMES[router], rows))
+    if named:
+        tables.append((NAMED_SECTION_HEADING, [named_row(provider, name, specialised, kept)
+                                               for provider, name, specialised, kept in named]))
+    for heading, rows in tables:
+        placed, problem = table_rows(lines, heading, rows)
+        if problem:
+            return None, problem
+        rows_after[placed[0]] = placed[1]
     out = []
     for index, line in enumerate(lines):
         out.append(line)
@@ -10083,46 +10776,58 @@ def routing_rows(routing_text, slotted, kind="to_verify"):
     return "\n".join(out), None
 
 
-def window_rows(compose_text, slotted):
-    """(check_compose_template.py with a row of LITELLM_WINDOW_UNPUBLISHED for each windowless slot, None), or (None,
-    why not)."""
-    names = [(provider, name) for provider, _, name, windowless, _, _ in slotted if windowless]
-    if not names:
+def table_lines(compose_text, opening, rows):
+    """(check_compose_template.py with "rows" written at the end of the table that "opening" opens, None), or (None, why
+    not): the table is closed by the first line that is a bare "}" after it."""
+    if not rows:
         return compose_text, None
     lines = compose_text.split("\n")
-    start = next((index for index, line in enumerate(lines) if line == WINDOW_TABLE_OPEN), None)
+    start = next((index for index, line in enumerate(lines) if line == opening), None)
     close = None if start is None else next(
         (index for index in range(start + 1, len(lines)) if lines[index] == WINDOW_TABLE_CLOSE), None)
     if close is None:
-        return None, "check_compose_template.py has no table %s closed by a line %s" % (WINDOW_TABLE_OPEN,
-                                                                                         WINDOW_TABLE_CLOSE)
-    rows = ['    "%s": "the catalogue of %s, read by the drift run that proposed it, states no window: to be read on '
-            "the provider's page\"," % (name, PROVIDER_LABELS[provider]) for provider, name in names]
+        return None, "check_compose_template.py has no table %s closed by a line %s" % (opening, WINDOW_TABLE_CLOSE)
     return "\n".join(lines[:close] + rows + lines[close:]), None
+
+
+def window_rows(compose_text, slotted, named=()):
+    """(check_compose_template.py with a row of LITELLM_WINDOW_UNPUBLISHED for each windowless slot and one of
+    LITELLM_CALLED_BY_NAME for each specialised entry, None), or (None, why not)."""
+    rows = ['    "%s": "the catalogue of %s, read by the drift run that proposed it, states no window: to be read on '
+            "the provider's page\"," % (name, PROVIDER_LABELS[provider])
+            for provider, _, name, windowless, _, _ in slotted if windowless]
+    compose_text, problem = table_lines(compose_text, WINDOW_TABLE_OPEN, rows)
+    if problem:
+        return None, problem
+    return table_lines(compose_text, NAMED_TABLE_OPEN, [named_line(name, specialised, kept)
+                                                       for _, name, specialised, kept in named])
 
 
 def addition_companions(routing_text, compose_text, text, items, kind="to_verify"):
     """({"routing", "compose"}, None) of what the pull request of these items carries beside its template, built on
     those two files as main has them, or (None, why not)."""
     slotted = addition_slots(text, items)
-    routing, problem = routing_rows(routing_text, slotted, kind)
+    named = addition_named(items)
+    routing, problem = routing_rows(routing_text, slotted, kind, named)
     if problem:
         return None, problem
-    compose, problem = window_rows(compose_text, slotted)
+    compose, problem = window_rows(compose_text, slotted, named)
     if problem:
         return None, problem
     return {"routing": routing, "compose": compose}, None
 
 
-def routing_problem(text, new_text, routing_text, new_routing):
+def routing_problem(text, new_text, routing_text, new_routing, named=()):
     """Why docs/ROUTING.md with the rows of the additions says something the file with their slots does not, where
-    it said what the file said before, or None: the rows are read back by the check that holds the document."""
+    it said what the file said before, or None: the rows are read back by the check that holds the document, which
+    holds the section of the entries called by name to LITELLM_CALLED_BY_NAME with the names of "named" declared."""
     sys.modules.setdefault("check_LiteLLM_model_drift", sys.modules[__name__])
     if str(Path(__file__).resolve().parent) not in sys.path:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
     import check_routing_document
-    _, before, _ = check_routing_document.check(text, routing_text)
-    _, after, _ = check_routing_document.check(new_text, new_routing)
+    declared = set(check_routing_document.check_compose_template.LITELLM_CALLED_BY_NAME)
+    _, before, _ = check_routing_document.check(text, routing_text, declared)
+    _, after, _ = check_routing_document.check(new_text, new_routing, declared | {name for _, name, _, _ in named})
     fresh = [problem for problem in after if problem not in before]
     return fresh[0] if fresh else None
 
@@ -10193,7 +10898,7 @@ def addition_set(text, date, kind, items, companions):
     written = None
     if not problem and companions:
         written, problem = addition_companions(companions[0], companions[1], text, entries_of, kind)
-        problem = problem or routing_problem(text, built, companions[0], written["routing"])
+        problem = problem or routing_problem(text, built, companions[0], written["routing"], addition_named(entries_of))
     return built, written, problem
 
 
@@ -10223,7 +10928,7 @@ def addition_problem(text, new_text, items):
     expected = {key: list(members) for key, members in fallback_lists(before["document"]).items()}
     slotted = []
     for item in items:
-        router = slot_router(item["provider"], item.get("usage", CHAT))
+        router = None if "specialised" in item else slot_router(item["provider"], item.get("usage", CHAT))
         if router and item["name"] in active_names and cascade_tail(lines_before, router) is not None:
             key = next((key for key in expected if key[1] == router and key[0].endswith(".fallbacks")), None)
             if key is None:
@@ -10316,12 +11021,16 @@ def missing_facts(result, provider, finding, entries=(), lookup=None):
     usage through the provider, or LiteLLM's own dispatch has a handler for it under the provider's prefix. A kind with no router is no obstacle, since a free model that can be called is taken
     and called by name. A chat model needs no figure: one of Artificial Analysis or of Epoch AI places it, and without
     either it goes to the tail of the free members of its router, not measured. All it needs is that one of the two
-    sources was read, so that "not measured" is what the sources say and not a failed read."""
+    sources was read, so that "not measured" is what the sources say and not a failed read. A specialised model needs its
+    free tier alone, and goes to the pull request to verify whatever it lacks, its kind being the run's guess."""
     missing = []
     if not finding.get("free"):
         missing.append(("free", "sa gratuité ne se lit pas dans l'API de %s" % PROVIDER_LABELS[provider]
                         if provider not in FREE_LISTED else
                         "sa gratuité se lit sur la page de %s, qui ne le liste pas gratuit" % PROVIDER_LABELS[provider]))
+    # A specialised model is called by name, so no figure places it, and it answers on the chat route.
+    if finding["usage"] in SPECIALISED_USAGES:
+        return missing
     if entry_usage(finding["usage"]) != CHAT:
         if not route_known(entries, provider, finding["usage"]) and litellm_verdict(
                 provider, finding["usage"], entries, lookup) != "supported":
@@ -10474,13 +11183,21 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
             name = None
             absent = route_absence(result, report["name"], finding["usage"], entries, result["date"])
             refusal = absent is not None or litellm_verdict(report["name"], finding["usage"], entries, lookup) == "unsupported"
-            if not servable(report["name"], finding["usage"]):
+            specialised = finding["usage"] in SPECIALISED_USAGES
+            if finding.get("run_only"):
+                finding["unproposed"] = (
+                    "LiteLLM n'atteint aucun modèle de %s de cette tâche, que seule sa route `/ai/run` sert, donc l'entrée "
+                    "répondrait une erreur à chaque appel et n'est pas écrite (`CLOUDFLARE_RUN_ONLY` de "
+                    "`check_LiteLLM_model_drift.py`) : %s" % (PROVIDER_LABELS[report["name"]], CLOUDFLARE_RUN_ONLY))
+            elif not servable(report["name"], finding["usage"]) and not specialised:
                 finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
             elif not ADDITION_ID.fullmatch(finding["id"]):
                 finding["unproposed"] = "son identifiant n'a pas une forme que le workflow écrit dans le fichier"
             elif anchor is None:
                 finding["unproposed"] = "le fichier n'a aucune entrée de ce fournisseur sur laquelle modeler la sienne"
-            elif (companions and not anchor["commented"] and entry_usage(finding["usage"]) == CHAT
+            elif specialised and (anchor["commented"] or refusal or priced_reason(report["name"], finding, result["date"])):
+                finding["unproposed"] = by_hand_reason(finding["usage"], report["name"])
+            elif (companions and not anchor["commented"] and (entry_usage(finding["usage"]) == CHAT or specialised)
                   and report["name"] in SHORT_DEFAULT_ANSWER_PROVIDERS and not finding.get("priced")
                   and not (finding.get("limits") or {}).get("max_completion_tokens")):
                 finding["unproposed"] = ("`check_compose_template.py` exige d'une entrée de texte de %s la longueur de "
@@ -10519,7 +11236,9 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 finding["unmeasured"] = bool(not finding["missing"] and not finding["paid"] and not finding["uncallable"]
                                              and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]))
                 full = "%s/%s" % (report["name"], finding["id"])
-                decision = decisions.get(full) if finding["missing"] and not finding["paid"] and not finding["uncallable"] else None
+                # A specialised model is to verify whatever the run knows of it, so a reaction to its comment decides it too.
+                decision = decisions.get(full) if ((finding["missing"] or specialised) and not finding["paid"]
+                                                   and not finding["uncallable"]) else None
                 if decision is not None:
                     trial = decided_item(report, finding, name, decision, result)
                     built, problem = build_additions(text, result["date"], "ready", [trial])
@@ -10527,7 +11246,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                     problem = problem or (addition_problem(text, built, kept_trial) if kept_trial else None)
                     if not problem and companions and kept_trial:
                         written, problem = addition_companions(companions[0], companions[1], text, kept_trial, "ready")
-                        problem = problem or routing_problem(text, built, companions[0], written["routing"])
+                        problem = problem or routing_problem(text, built, companions[0], written["routing"],
+                                                             addition_named(kept_trial))
                     if problem:
                         result["decision_notes"].append((full, "refused: " + code_span(problem)))
                     else:
@@ -10537,7 +11257,8 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                         result["decided"].append((full, decision))
                         decided.append((report, finding, name))
                         continue
-                candidates["to_verify" if finding["missing"] else "ready"].append((report, finding, name))
+                # A person confirms the kind, which the card or the id only suggests.
+                candidates["to_verify" if finding["missing"] or specialised else "ready"].append((report, finding, name))
     candidates["ready"] += reactivations(text, entries, result, lookup)
     # The models an entry routes come before those written commented out, paid or uncallable, so that a batch of the second
     # never pushes one of the first past the cap: those wait a run, and would route nothing meanwhile. The sort is stable.
@@ -10559,7 +11280,11 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                     continue
                 item = {"provider": report["name"], "id": finding["id"], "name": name}
                 sheet = sheets.get("%s/%s" % (report["name"], finding["id"]))
-                if entry_usage(finding["usage"]) != CHAT:
+                if finding["usage"] in SPECIALISED_USAGES:
+                    item["specialised"] = finding["usage"]
+                    if sheet and addition_sheet_fits(sheet):
+                        item["sheet"] = dict(sheet)
+                elif entry_usage(finding["usage"]) != CHAT:
                     item["usage"] = finding["usage"]
                 elif sheet and addition_sheet_fits(sheet):
                     item["sheet"] = dict(sheet)
@@ -10629,13 +11354,17 @@ def decided_item(report, finding, name, decision, result):
         return dict(base, dropped={"by": decision["by"], "on": decision["on"]})
     item = dict(base)
     sheet = (result.get("new_sheets") or {}).get("%s/%s" % (report["name"], finding["id"]))
-    if entry_usage(finding["usage"]) != CHAT:
+    specialised = finding["usage"] in SPECIALISED_USAGES
+    if specialised:
+        item["specialised"] = finding["usage"]
+    elif entry_usage(finding["usage"]) != CHAT:
         item["usage"] = finding["usage"]
-    elif sheet and addition_sheet_fits(sheet):
+    if sheet and addition_sheet_fits(sheet) and "usage" not in item:
         item["sheet"] = dict(sheet)
     if finding.get("limits") and addition_limits_fit(finding["limits"]):
         item["limits"] = dict(finding["limits"])
-    if entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]):
+    # A specialised model is called by name, so no figure places it.
+    if not specialised and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]):
         item["unmeasured"] = True
     return dict(item, verified={"by": decision["by"], "on": decision["on"]})
 
@@ -10807,6 +11536,11 @@ def usage_lines(usage):
     if usage == "realtime":
         return ["**Aucun routeur** : un modèle de l'API Live tient une session ouverte, qu'aucune cascade ne rejoue "
                 "sur un autre membre ; il s'appelle par son nom, comme les entrées Live du fichier."]
+    if usage in SPECIALISED_USAGES:
+        return ["**Aucun routeur** : un modèle spécialisé reste hors des cascades générales et s'appelle par son nom ; "
+                "le commit le déclare dans `LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et dans la section des "
+                "entrées appelées par leur nom de `docs/ROUTING.md`. S'il a un routeur de son type qui l'appelle par sa "
+                "route, c'est là qu'il va, ses deux déclarations retirées."]
     if usage not in USAGE_ROUTERS:
         return ["**Aucun routeur** : la passerelle n'a ni routeur ni client pour ce type de modèle, et l'entrée "
                 "s'appelle par son nom, hors de toute cascade : un modèle gratuit qui s'appelle est pris, que "
@@ -10828,6 +11562,8 @@ def slot_sentence(provider, usage, name, commented):
         return ("Aucune cascade : un modèle d'embeddings s'appelle par son nom, et la passerelle n'a pas de routeur "
                 "pour ce type de modèle." if usage == "embeddings" else
                 "Aucune cascade : une session de l'API Live s'appelle par son nom." if usage == "realtime" else
+                "Aucune cascade : un modèle spécialisé s'appelle par son nom, déclaré comme tel à côté du modèle de "
+                "configuration." if usage in SPECIALISED_USAGES else
                 "Aucune cascade : la passerelle n'a pas de routeur pour ce type de modèle, l'entrée s'appelle par "
                 "son nom.")
     condition = slot_condition(provider, router)
@@ -10911,7 +11647,10 @@ FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée 
                         "ne dit rien de la gratuité)",
                  "cloudflare": "l'allocation gratuite de 10 000 « Neurons » par jour est celle du compte entier : tout "
                                "modèle est gratuit, sauf ceux que la note de sa page des prix dit exiger un moyen de paiement "
-                               "(son API ne dit rien de la gratuité)"}
+                               "(son API ne dit rien de la gratuité)",
+                 "axforge": "les 3 millions de jetons gratuits par période de 30 jours sont ceux du compte et paient les "
+                            "modèles que sa page des prix tarife au jeton ; un modèle qu'elle tarife à ce qu'il produit (une "
+                            "image, une minute, des caractères, une page) est écrit payant (son API ne dit aucun prix)"}
 FREE_READING = " ; ".join("chez %s, <%s> : %s" % (
     PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
     else INCOMPLETE_CATALOGUES[name]["free_listing"] if name in FREE_LISTED else catalogue_url(name), reading)
@@ -11021,7 +11760,8 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 "des entrées entières, autant qu'elle en apporte, calquées sur une entrée du même fournisseur que le fichier a déjà (sa "
                 "clé, son adresse, ses en-têtes et son groupe de données sont les siens), leurs places en queue d'une "
                 "cascade, et à côté, dans `docs/ROUTING.md` et `check_compose_template.py`, les lignes que ces places "
-                "demandent, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
+                "demandent et, pour un modèle spécialisé qu'une personne a gardé, les deux qui le déclarent appelé par son "
+                "nom, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
                 "contient tout `main` et que les contrôles qu'il attend sont verts. Sinon elle attend tigerblue77. Une "
                 "entrée payante n'est qu'un commentaire et ne route rien ; une entrée active met un modèle que personne "
                 "n'a lu en queue de cascade : c'est le risque de la fusion automatique, que ces conditions bornent aux "
@@ -11042,6 +11782,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 "l'exécution suivante, il lit les réactions et écrit le choix lui-même, dans la pull request des modèles "
                 "prêts ; le modèle quitte celle-ci. Seule compte la réaction de %s, sur un commentaire que le workflow a "
                 "écrit ; 👍 et 👎 ensemble, ou aucune, laissent le modèle tel quel." % ", ".join(DECIDERS)]
+        if any(finding["usage"] in SPECIALISED_USAGES for _, finding, _ in chosen):
+            out += ["- **Un modèle spécialisé se décide de même** : 👍 confirme son type et l'écrit dans la pull request des "
+                    "modèles prêts, appelé par son nom, sans place dans une cascade et avec ses deux déclarations ; 👎 "
+                    "l'écarte par sa ligne `drift-ignore`."]
     if chosen:
         out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
                    "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
@@ -11105,6 +11849,11 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         elif usage != CHAT:
             out += ["Usage : `%s`, écrit comme une entrée de chat, LiteLLM le servant par sa route de chat." % usage, ""]
         if ready:
+            if decision and usage in SPECIALISED_USAGES:
+                out.append("- Type : %s, confirmé par %s le %s : l'entrée s'appelle par son nom, sans place dans une cascade, "
+                           "déclarée dans `LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et dans la section des "
+                           "entrées appelées par leur nom de `docs/ROUTING.md`." % (
+                               SPECIALISED_USAGES[usage], decision["by"], decision["on"]))
             if decision:
                 out.append("- Gratuité : vérifiée par %s le %s, la veille ne pouvant pas la lire." % (decision["by"], decision["on"]))
             elif finding.get("reactivated"):
@@ -11121,7 +11870,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             out.append("")
             continue
         missing = finding.get("missing") or []
-        out += ["**Ce qui manque** :", ""] + ["- %s." % sentence for _, sentence in missing] + [""]
+        kind_sentences = (["son type : c'est %s d'après sa fiche ou son identifiant, ce que l'exécution suppose sans le "
+                           "savoir" % SPECIALISED_USAGES[usage]] if usage in SPECIALISED_USAGES else [])
+        out += ["**Ce qui manque** :", ""] + ["- %s." % sentence for _, sentence in missing] + [
+            "- %s." % sentence for sentence in kind_sentences] + [""]
         if any(what == "free" for what, _ in missing):
             page = PRICING_PAGES.get(provider, "")
             out.append("- [ ] **Gratuité.** Ouvrir <%s> et y chercher, pour %s, %s." % (
@@ -11129,6 +11881,10 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         else:
             out.append("- Gratuité : lue dans <https://%s>, le %s ; rien à vérifier." % (
                 FREE_CATALOGUES[provider], date))
+        if kind_sentences:
+            out.append("- [ ] **Type.** Lire sa fiche chez %s : si c'est bien %s, 👍, et l'entrée reste appelée par son "
+                       "nom ; sinon, l'écrire à la main là où son type la met, ce qui la retire d'ici." % (
+                           PROVIDER_LABELS[provider], SPECIALISED_USAGES[usage]))
         out += ["- [ ] **Catalogue.** Vérifier que %s sert toujours ce modèle : la commande n'affiche "
                 "que sa fiche, aucune clé%s." % (
                     PROVIDER_LABELS[provider],
@@ -11148,7 +11904,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             out += ["", "  Pour l'écarter, la ligne est :", ""]
             out += yaml_fence(["  # drift-ignore: %s -- %s (read %s)" % (full, reason, date)], "  ")
             out.append("")
-        if usage == "embeddings":
+        if usage == "embeddings" or usage in SPECIALISED_USAGES:
             out += ["- " + line for line in placing]
         else:
             out.append("- [ ] **Place.** Choisir sa place dans les routeurs :")
@@ -11676,6 +12432,27 @@ def main(argv=None, opener=urllib_opener, environment=None):
                 print(notice)
             print("Router contracts: %s holds a contract for each router, and its mappings are well formed."
                   % contracts_file.name)
+        # The rule is how this repository writes its own model list; another file given with --config is a
+        # fixture, whose runs of commented-out entries under one reason test how a deletion handles them.
+        if path.resolve() != CONFIG.resolve():
+            return 0
+        companions = [companion.read_bytes().decode("utf-8") if contracts_file == CONTRACTS else None
+                      for companion in (ROUTING, CONTRACTS, COMPOSE_CHECK)]
+        problems = lone_deletion_problems(text, template, *companions)
+        if problems:
+            print("\nComments about other entries: %d place(s) a deletion pull request would leave for a person to "
+                  "read.\n    A comment describes only the entry right below it, and a section heading names no entry "
+                  "and counts\n    nothing (CLAUDE.md), so that the drift run's deletion takes the comment with its "
+                  "entry and its\n    pull request merges alone. A line of the routing document, the router contracts "
+                  "or LITELLM_CALLED_BY_NAME\n    goes with an entry only when it is its own: a row that names it and no "
+                  "other, its mapping,\n    its item or its declaration.\n" % len(problems))
+            for problem in problems:
+                print(problem + "\n")
+            return 1
+        print("Deletions: no model deleted alone leaves a comment%s for a person to read%s."
+              % ((" or a line of the routing document, the contracts or LITELLM_CALLED_BY_NAME",
+                  ", but for the placement of another entry written \"after:\" it")
+                 if companions[0] is not None else ("", "")))
         return 0
 
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
@@ -11713,12 +12490,14 @@ def main(argv=None, opener=urllib_opener, environment=None):
         new_text = apply_to_result(text, result)
         if new_text != text:
             path.write_bytes(new_text.encode("utf-8"))
-            # The rows and the mappings of the entries deleted go with them, where the files are the repository's.
+            # The lines of the entries deleted go with them, where the files are the repository's.
             routing_file = ROUTING if contracts_file == CONTRACTS else None
+            compose_file = COMPOSE_CHECK if routing_file else None
             companions = deletion_companions(
                 text, new_text, routing_file.read_bytes().decode("utf-8") if routing_file else None,
-                contracts_file.read_bytes().decode("utf-8") if contracts_file else None)
-            for target, key in ((routing_file, "routing"), (contracts_file, "contracts")):
+                contracts_file.read_bytes().decode("utf-8") if contracts_file else None,
+                compose_file.read_bytes().decode("utf-8") if compose_file else None)
+            for target, key in ((routing_file, "routing"), (contracts_file, "contracts"), (compose_file, "compose")):
                 if target is not None and companions[key] is not None:
                     target.write_bytes(companions[key].encode("utf-8"))
             result["removals"]["mentions"] = companions["mentions"]

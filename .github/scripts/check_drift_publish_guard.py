@@ -9,11 +9,10 @@ WHY THIS CHECK EXISTS
 "LiteLLM_model_drift.yml" has two jobs, and the one that writes holds the only token that can: it
 takes the template the other job made, which ran a script and two libraries nobody has reviewed yet,
 and pushes it only if it is the template on main with lines taken out and the rows of its "head"
-table written again, in one form that names only entries and providers the file already has. That
-rule is JavaScript inside a YAML string. Nothing else ever runs it, so a comparison turned the wrong
-way would be found on the day it should have refused. This extracts the function between the
-"BEGIN/END template guard" markers of the workflow itself and runs it with Node on templates that
-must pass and templates that must not.
+table written again, in one form that names only entries and providers the file already has.
+Nothing else ever runs that rule, so a comparison turned the wrong way would be found on the day it
+should have refused. This extracts the function between the "BEGIN/END template guard" markers of the
+script the step runs and runs it with Node on templates that must pass and templates that must not.
 
 WHAT IT RUNS
 ------------
@@ -26,12 +25,12 @@ exchanged, a row moved, a row repeated, a table the base did not have.
 The same step keeps the pull request of the sheet corrections, whose template the other job writes and the step
 pushes only if the function between the "BEGIN/END sheet guard" markers finds it equal to main's but for the value
 of lines of a sheet. The gate, "dependabot-auto-merge.yml", asks the same question of that pull request before it
-merges it, and holds the same block between the same markers: neither workflow can load a file of the repository,
-so each carries a copy, and this check refuses a pair that differs by a character and plays both on the same
-cases. That function is played on a miniature template and on the real one: one value, several and
-one before a comment rewritten, accepted; a line added or removed, another key, an entry's name or a comment
-changed, a value that is no number or flag, is zero or has too many digits, a key, a spacing, an indentation or a
-comment after the value changed, a carriage return, and a sheet line outside the "model_info" of an entry refused.
+merges it: both load the block from ".github/scripts/steps/drift_guards.js", so this check plays it once, after
+refusing a step whose block is not that one. That function is played on a miniature template and on the real one:
+one value, several and one before a comment rewritten, accepted; a line added or removed, another key, an entry's
+name or a comment changed, a value that is no number or flag, is zero or has too many digits, a key, a spacing, an
+indentation or a comment after the value changed, a carriage return, and a sheet line outside the "model_info" of an
+entry refused.
 
 The same step keeps the two pull requests of additions, and builds the template each carries from a
 provider, an id and a name per model, between the "BEGIN/END additions builder" markers. That builder
@@ -62,17 +61,24 @@ ones again pushing nothing, other values moving the branch, closed only when no 
 left and every catalogue it draws on was read and the report trusted, a person's commit leaving the open pull
 request alone, and sheets of another shape refused.
 
-The deletions may take out of "docs/ROUTING.md" and ".github/LiteLLM_router_contracts.yaml" the rows of the entries
-they delete, and the step pushes those files only if the function between the "BEGIN/END companion guard" markers
-finds each the repository's own with nothing taken out but the table rows that name an entry the template lost and
-the whole mappings of such entries. The gate holds the same block, so this check refuses two copies that differ and
-plays both on the drift script's own deletion of entries of the real files -- one entry, two -- and on what they must
-refuse: a row of an entry that stays, a line of prose, a line added or a row changed, a file that loses nothing, a
-mapping cut short or taken without its head, a router's contract, a line of the header, a block outside "models:"
-named like a deleted entry, a carriage return and a file that is neither of the two. The additions write, beside their
-template, a row of the table of each text router a slot is given in and, for a member whose catalogue states no
-window, a row of LITELLM_WINDOW_UNPUBLISHED: the builder's "additionCompanions" is held to the script's
-addition_companions() on every scenario, and the step's commit to holding the five files.
+The deletions may take out of "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml" and the compose check the
+lines that speak only of an entry they delete, and the step pushes those files only if the function between the
+"BEGIN/END companion guard" markers finds each the repository's own with whole lines taken out and nothing added,
+changed or moved, each line taken naming an entry the template lost: a table row that names no other entry, the
+whole mapping of such an entry under "models:" or "speech:", its whole item of a list, its placement, a router of
+"placements:" left with no item, its whole declaration of LITELLM_CALLED_BY_NAME. The gate loads the same block, so
+this check plays it once on the drift script's own deletion of entries of the real files -- an entry of each kind of
+line, two at once -- and on what they must refuse: a row of an entry that stays, a line of prose, the placement of
+another entry anchored on the deleted one, a line added or a row changed, a file that loses nothing, a mapping or an
+item cut short or taken without its head, a list or "placements:" emptied, a router's contract, a line of the
+header, a declaration outside LITELLM_CALLED_BY_NAME, a carriage return and a file that is none of the three. The
+additions write, beside their template, a row of the table of each text router a slot is given in and, for a member
+whose catalogue states no window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull
+request to verify, or in the ready one once a person kept it, gets no slot but a row of the section of the entries
+called by name and one of LITELLM_CALLED_BY_NAME, in the words of the script's SPECIALISED_KINDS and
+SPECIALISED_USAGES and of its reasons, to verify or kept, which this compares with the builder's. The builder's
+"additionCompanions" is held to the script's addition_companions() on every scenario, and the step's commit to
+holding the five files.
 
 The order of the cascades is written by "generate_cascade_order.py", and the pull requests of the drift run carry it: the
 function between the "BEGIN/END order guard" markers, held equal in this workflow and in the gate, reads the template and the
@@ -111,7 +117,9 @@ earlier time is no time.
 "--selftest" proves the scenarios can fail: it breaks the function one guard at a time and requires
 some scenario to notice each, then does the same to the sheet guard, the builder and the step, to the gate and to the
 issue step, and reorders the crons without the gate. A guard no scenario notices is one this check
-cannot vouch for.
+cannot vouch for. The breaks of one guard are played on every core at once and reported in their order; "--selftest
+--workers 1" plays them one after the other. A break of the additions plays the builder only when it reaches the
+builder, and the step only when nothing noticed it before: one notice is all a break asks for.
 
 WHAT IT DOES NOT PROVE
 ----------------------
@@ -126,11 +134,15 @@ draft is matched on its status and the word "draft" alone. Node is needed on the
 and Jinja2, since the drift script is imported to compare its build with the step's.
 """
 
+import atexit
 import base64
+import concurrent.futures
+import copy
 import functools
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -139,6 +151,12 @@ import sys
 import tempfile
 
 import yaml
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check_workflow_step_files as step_files  # noqa: E402
+
+# Where the guards both steps ask stand, one text that both scripts load.
+SHARED_GUARDS = "%s/drift_guards.js" % step_files.DIRECTORY
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "LiteLLM_model_drift.yml"
@@ -265,11 +283,7 @@ def scenarios():
 
 
 def load_guard():
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-    steps = document["jobs"]["publish"]["steps"]
-    script = next((step["with"]["script"] for step in steps if step.get("name") == STEP), None)
-    if script is None:
-        raise SystemExit("the step %r is not in %s" % (STEP, WORKFLOW.name))
+    script = step_document()[1]["with"]["script"]
     if script.count(BEGIN) != 1 or script.count(END) != 1:
         raise SystemExit("the step's script must hold the markers %r and %r once each" % (BEGIN, END))
     guard = script.split(BEGIN, 1)[1].split(END, 1)[0]
@@ -335,18 +349,16 @@ def run_selftest():
             print("  %s: %s" % (name, why))
         return 1
     failures = 0
-    for label, old, new in MUTATIONS:
-        if guard.count(old) != 1:
+    noticed_each = breaks_noticed(guard, MUTATIONS, lambda broken: judge(cases, play(broken, cases)))
+    for (label, old, _), noticed in zip(MUTATIONS, noticed_each):
+        if noticed is None:
             failures += 1
             print("selftest: the text of the guard that should %s has moved: %r" % (label, old))
             continue
-        broken = guard.replace(old, new, 1)
-        try:
-            noticed = bool(judge(cases, play(broken, cases)))
-        except SystemExit as error:
+        if isinstance(noticed, SystemExit):
             failures += 1
             print("selftest: breaking the guard that should %s left a script that does not run: %s"
-                  % (label, str(error)[:200]))
+                  % (label, str(noticed)[:200]))
             continue
         if noticed:
             print("selftest: ok -- some scenario notices a guard that stops: %s" % label)
@@ -390,7 +402,7 @@ def load_sheet_guard():
 def load_gate_sheet_guard():
     """The same block as the step's, as the gate holds it, after checking that the gate calls it on the two
     files it read: the merge base and the head."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     steps = [step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge"]
     if len(steps) != 1:
         raise SystemExit("%s holds %d step(s) with the id 'merge', expected one." % (GATE_WORKFLOW.name, len(steps)))
@@ -403,15 +415,17 @@ def load_gate_sheet_guard():
 
 
 def sheet_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_sheet_guard() if publish is None else publish
     gate = load_gate_sheet_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the sheet guard of %s is not the one of %s, character for character (the first difference is "
-                         "on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def sheet_scenarios():
@@ -536,39 +550,36 @@ def run_sheet_guard_selftest():
                 print("  %s: %s" % (name, why))
             return 1
     failures = 0
-    # A pair that differs is refused whatever the difference, so a break made to one copy alone is noticed
-    # by that alone: each copy is broken in turn, and the scenarios play it.
     for where, guard in guards:
-        for label, old, new in SHEET_GUARD_MUTATIONS:
-            if guard.count(old) != 1:
+        noticed_each = breaks_noticed(guard, SHEET_GUARD_MUTATIONS, lambda broken: sheet_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(SHEET_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
                 failures += 1
                 print("selftest: the text of the sheet guard of %s that should %s has moved: %r" % (where, label, old))
                 continue
-            try:
-                noticed = bool(sheet_guard_wrong(guard.replace(old, new, 1))[0])
-            except SystemExit as error:
+            if isinstance(noticed, SystemExit):
                 failures += 1
                 print("selftest: breaking the sheet guard of %s that should %s left a script that does not run: %s"
-                      % (where, label, str(error)[:200]))
+                      % (where, label, str(noticed)[:200]))
                 continue
             if noticed:
                 print("selftest: ok -- some scenario notices a sheet guard that stops, in %s: %s" % (where, label))
             else:
                 failures += 1
                 print("selftest: FAILED -- no scenario notices a sheet guard that stops, in %s: %s" % (where, label))
-    # A pair of copies that differs, by one character, is refused.
+    # A step whose block differs from the other's, by one character, is refused.
     for where, guard in guards:
         try:
             sheet_guards(guard + " ", guard)
         except SystemExit:
-            print("selftest: ok -- a pair of copies that differs is refused (%s changed)" % where)
+            print("selftest: ok -- a pair of blocks that differs is refused (%s changed)" % where)
         else:
             failures += 1
-            print("selftest: FAILED -- a pair of copies that differs is accepted")
+            print("selftest: FAILED -- a pair of blocks that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the sheet guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(SHEET_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the sheet guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(SHEET_GUARD_MUTATIONS))
     return 0
 
 
@@ -581,27 +592,35 @@ ROUTING_DOCUMENT = ROOT / "docs" / "ROUTING.md"
 CONTRACTS_FILE = ROOT / ".github" / "LiteLLM_router_contracts.yaml"
 COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 ROUTING_PATH, CONTRACTS_PATH = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
+COMPOSE_PATH = ".github/scripts/check_compose_template.py"
 
+# The texts of the cases are sent once, in "texts", and each case names the ones it reads: the real files are large,
+# and the cases are played again for each broken guard.
 COMPANION_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const { companionProblem, companionNames } = new Function(input.guard + '\nreturn { companionProblem, companionNames };')();
+const names = new Map();
+const namesOf = (key) => { if (!names.has(key)) names.set(key, companionNames(input.texts[key])); return names.get(key); };
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
-  const kept = companionNames(c.newTemplate);
-  const gone = new Set([...companionNames(c.baseTemplate)].filter((name) => !kept.has(name)));
-  return companionProblem(c.path, c.base, c.new, gone);
+  const kept = namesOf(c.newTemplate);
+  const gone = new Set([...namesOf(c.baseTemplate)].filter((name) => !kept.has(name)));
+  return companionProblem(c.path, input.texts[c.base], input.texts[c.new], gone, kept);
 })));
 """
 
 
 def load_companion_guard():
     """The block of the step, after checking that the step asks it of each file the other job handed over, against
-    the file on the commit it worked on and the entries the template lost, and that a problem stops the push."""
+    the file on the commit it worked on, the entries the template lost and those it keeps, and that a problem stops
+    the push."""
     _, step = step_document()
     script = step["with"]["script"]
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the step's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
     for pattern, what in (
-            (r"const flaw = asked === baseText && path === routingDocument \? null : companionProblem\(path, baseText, asked, gone\);\s*"
+            (r"for \(const \[path, file\] of \[\[routingDocument, process\.env\.ROUTING_FILE\], \[contracts, process\.env\.CONTRACTS_FILE\],"
+             r"\s*\[composeCheck, process\.env\.COMPOSE_FILE\]\]\)", "read the three files the other job may hand over"),
+            (r"const flaw = asked === baseText && path === routingDocument \? null : companionProblem\(path, baseText, asked, gone, kept\);\s*"
              r"if \(flaw\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}\s*companionFiles\.push\(\[path, handedText\]\);",
              "ask the companion guard of each file it was handed, and stop at a problem"),
             (r"\[scores, scoresText\], \.\.\.companionFiles\], message,", "push the files the guard passed")):
@@ -613,142 +632,284 @@ def load_companion_guard():
 def load_gate_companion_guard():
     """The same block, as the gate holds it, after checking that the gate asks it of each companion file of a
     deletion, on the merge base and the head it read."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(COMPANION_BEGIN) != 1 or script.count(COMPANION_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (COMPANION_BEGIN, COMPANION_END))
     if not re.search(r"const baseText = await read\(mergeBase, each\.filename\);\s*let headText = await read\(headSha, each\.filename\);"
-                     r"[\s\S]*?const problem = companionProblem\(each\.filename, baseText, headText, gone\);", script):
+                     r"[\s\S]*?const problem = companionProblem\(each\.filename, baseText, headText, gone, kept\);", script):
         raise SystemExit("the gate does not ask the companion guard of each file, on the merge base and the head")
     return script.split(COMPANION_BEGIN, 1)[1].split(COMPANION_END, 1)[0]
 
 
 def companion_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_companion_guard() if publish is None else publish
     gate = load_gate_companion_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the companion guard of %s is not the one of %s, character for character (the first difference "
-                         "is on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "is on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def companion_scenarios():
-    """[(name, case, expected)], a case being the base and new template and the base and new file of a path, and
-    expected None (accepted) or a text the reason contains. The files are the repository's, and the deletion the
-    drift script's own, so that the guard is held to what the script takes out."""
+    """({key: text}, [(name, case, expected)]), a case naming the base and new template and the base and new file of a
+    path among the texts, and expected None (accepted) or a text the reason contains. The deletions accepted are the
+    drift script's own, of entries of the real files chosen for the kinds of lines they take, so that the guard is held
+    to what the script takes out; what must be refused is made from the real files where they hold the shape, and from
+    files in miniature where they hold it nowhere stable."""
     drift = drift_module()
     real = TEMPLATE.read_text(encoding="utf-8")
-    routing = ROUTING_DOCUMENT.read_text(encoding="utf-8")
-    contracts = CONTRACTS_FILE.read_text(encoding="utf-8")
-    lines = real.split("\n")
+    files = {ROUTING_PATH: ROUTING_DOCUMENT.read_text(encoding="utf-8"),
+             CONTRACTS_PATH: CONTRACTS_FILE.read_text(encoding="utf-8"),
+             COMPOSE_PATH: COMPOSE_CHECK.read_text(encoding="utf-8")}
+    kinds = {ROUTING_PATH: "routing", CONTRACTS_PATH: "contracts", COMPOSE_PATH: "compose"}
+    texts, keys, out = {}, {}, []
 
-    def without(name):
-        start = lines.index("  - model_name: %s" % name)
-        end = start + 1
-        while end < len(lines) and lines[end].startswith("    "):
-            end += 1
-        return "\n".join(lines[:start] + lines[end:])
+    def key(text):
+        if text not in keys:
+            keys[text] = "t%d" % len(keys)
+            texts[keys[text]] = text
+        return keys[text]
 
-    one = without("gemma-4-26b-gemini")
-    two = "\n".join(line for line in without("gemma-4-26b-gemini").split("\n"))
-    two = two.split("\n")
-    start = two.index("  - model_name: nemotron-lightning-free")
-    end = start + 1
-    while end < len(two) and two[end].startswith("    "):
-        end += 1
-    two = "\n".join(two[:start] + two[end:])
-    out = []
+    def without(*names):
+        """The real template without the header lines of the entries "names", which is what the guard reads of it."""
+        lines = real.split("\n")
+        for name in names:
+            lines.remove("  - model_name: %s" % name)
+        return "\n".join(lines)
 
     def case(name, base_template, new_template, path, base, new, expected):
-        out.append((name, {"baseTemplate": base_template, "newTemplate": new_template, "path": path,
-                           "base": base, "new": new}, expected))
+        out.append((name, {"baseTemplate": key(base_template), "newTemplate": key(new_template), "path": path,
+                           "base": key(base), "new": key(new)}, expected))
 
-    for label, new_template in (("one entry", one), ("two entries", two)):
-        made = drift.deletion_companions(real, new_template, routing, contracts)
-        assert made["routing"] != routing and made["contracts"] != contracts, label
-        case("the rows of %s deleted, taken out of the routing document" % label, real, new_template,
-             ROUTING_PATH, routing, made["routing"], None)
-        case("the mappings of %s deleted, taken out of the contracts" % label, real, new_template,
-             CONTRACTS_PATH, contracts, made["contracts"], None)
-    made = drift.deletion_companions(real, one, routing, contracts)
+    def taking(text, *indexes):
+        lines = text.split("\n")
+        return "\n".join(line for number, line in enumerate(lines) if number not in indexes)
+
+    def line_of(text, line, after=0):
+        return text.split("\n").index(line, after)
+
+    # What the script takes out, one deletion per kind of line: the rows of the router tables and a mapping under
+    # "models:"; two entries at once; a row of a table that is no router's and a declaration of LITELLM_CALLED_BY_NAME
+    # over two lines; the placements of an entry, the keys of the routers of "placements:" it was the only item of
+    # with them; a mapping of "speech:" on one line; a candidate in flow form; a member of a list in block form.
+    made = {}
+    for label, names, takes in (
+            ("one entry", ("gemma-4-26b-gemini",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("two entries", ("gemma-4-26b-gemini", "nemotron-lightning-free"), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry called by name", ("olala-translate-ovh",), (ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH)),
+            ("an entry placed by hand", ("gemini-3-7-flash",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry of the speech section", ("gemini-3-5-transcribe",), (CONTRACTS_PATH,)),
+            ("an entry that is a candidate of a floor", ("gemini-3-5-flash-lite",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry of a last resort", ("kilo-auto-free",), (ROUTING_PATH, CONTRACTS_PATH))):
+        new_template = without(*names)
+        made[label] = drift.deletion_companions(real, new_template, files[ROUTING_PATH], files[CONTRACTS_PATH],
+                                                files[COMPOSE_PATH])
+        for path in takes:
+            assert made[label][kinds[path]] != files[path], "the drift script takes nothing of %s out of %s" % (label, path)
+            case("the lines of %s deleted, taken out of %s" % (label, path), real, new_template, path, files[path],
+                 made[label][kinds[path]], None)
+    one, routing, contracts, compose = without("gemma-4-26b-gemini"), files[ROUTING_PATH], files[CONTRACTS_PATH], files[COMPOSE_PATH]
+    taken_routing = made["one entry"]["routing"]
+    row = "is no table row that names deleted entries and no other"
+    own = "is no line of a deleted entry's own"
+
+    # The routing document.
     kept_row = next(line for line in routing.split("\n") if line.startswith("| ") and "`gemma-4-31b-gemini`" in line)
     case("a row of an entry that stays taken out", real, one, ROUTING_PATH, routing,
-         made["routing"].replace(kept_row + "\n", "", 1), "is no table row of a deleted entry")
-    case("a line of prose taken out", real, one, ROUTING_PATH, routing,
-         made["routing"].replace("## Les routeurs\n", "", 1), "is no table row of a deleted entry")
+         taken_routing.replace(kept_row + "\n", "", 1), row)
+    case("a line of prose taken out", real, one, ROUTING_PATH, routing, taken_routing.replace("## Les routeurs\n", "", 1), row)
+    header = next(line for line in routing.split("\n") if line.startswith("| Rang |"))
+    case("the header of a table taken out", real, one, ROUTING_PATH, routing, taken_routing.replace(header + "\n", "", 1), row)
     case("a line added to the routing document", real, one, ROUTING_PATH, routing,
-         made["routing"] + "\n| 1 | `gemma-4-26b-gemini` | x |", "holds a line its base does not hold")
+         taken_routing + "\n| 1 | `gemma-4-26b-gemini` | x |", "holds a line its base does not hold")
     case("a row changed rather than taken out", real, one, ROUTING_PATH, routing,
-         made["routing"].replace(kept_row, kept_row.replace("|", "| ", 1), 1), "holds a line its base does not hold")
+         taken_routing.replace(kept_row, kept_row.replace("|", "| ", 1), 1), "holds a line its base does not hold")
     case("the routing document with nothing taken out", real, one, ROUTING_PATH, routing, routing, "takes out no line")
-    case("a row of an entry the template did not lose", real, real, ROUTING_PATH, routing, made["routing"],
-         "is no table row of a deleted entry")
+    case("a row of an entry the template did not lose", real, real, ROUTING_PATH, routing, taken_routing, row)
     case("a routing document with a carriage return", real, one, ROUTING_PATH, routing,
-         made["routing"].replace("\n", "\r\n", 1), "carriage return")
-    mapping = contracts.split("\n")
+         taken_routing.replace("\n", "\r\n", 1), "carriage return")
+    # A row names an entry where the name stands alone, as the drift script reads it: not inside a longer id, though a
+    # full stop or a colon that ends a clause does not make it part of one, and not inside a page address; a name that
+    # is a plain word only quoted or in backticks.
+    pair, single = "model_list:\n  - model_name: a\n  - model_name: b\n", "model_list:\n  - model_name: b\n"
+    named_pair = "model_list:\n  - model_name: a1\n  - model_name: b1\n  - model_name: auto\n"
+    named_single = "model_list:\n  - model_name: b1\n  - model_name: auto\n"
+    rows = "| Entrée | Raison |\n| --- | --- |\n| `a1` | un modèle |\n| `b1` | comme `a1` |\n| `xa1` | un modèle |\n" \
+           "| `a1-turbo` | un modèle |\n| `a1.5` | un modèle |\n| un modèle nommé a1. |\nUne ligne de prose qui cite `a1`.\n" \
+           "| `a1` | auto, en prose |\n| `a1` | comme `auto` |\n| `a1` | lu sur example.invalid/models/b1 |\n" \
+           "| `a1` | lu sur https://example.invalid/b1, comme b1 |\n| `a1` | le modèle \"auto\" |\n"
+    case("a row of the entry deleted, in miniature", named_pair, named_single, ROUTING_PATH, rows, taking(rows, 2), None)
+    case("a row that names the entry deleted at the end of a clause", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 7), None)
+    case("a row that names the entry deleted and an entry that stays", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 3), row)
+    case("a line of prose that names the entry deleted alone", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 8), row)
+    case("a row of a name that only ends like the entry deleted", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 4), row)
+    case("a row of a name that only starts like the entry deleted", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 5), row)
+    case("a row of a name that holds the entry deleted before a full stop", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 6), row)
+    case("a row that holds an entry that stays, a plain word, unquoted", named_pair, named_single, ROUTING_PATH, rows,
+         taking(rows, 9), None)
+    case("a row that names an entry that stays, a plain word, in backticks", named_pair, named_single, ROUTING_PATH,
+         rows, taking(rows, 10), row)
+    case("a row that names an entry that stays, a plain word, in double quotes", named_pair, named_single, ROUTING_PATH,
+         rows, taking(rows, 13), row)
+    case("a row that holds an entry that stays only inside a page address", named_pair, named_single, ROUTING_PATH,
+         rows, taking(rows, 11), None)
+    case("a row that names an entry that stays outside a page address too", named_pair, named_single, ROUTING_PATH,
+         rows, taking(rows, 12), row)
+
+    # The router contracts.
+    taken_contracts = made["one entry"]["contracts"]
+    kept_head = line_of(taken_contracts, "  gemma-4-31b-gemini:")
+    kept_end = kept_head + 1
+    while taken_contracts.split("\n")[kept_end].startswith("    "):
+        kept_end += 1
     case("the mapping of an entry that stays taken out", real, one, CONTRACTS_PATH, contracts,
-         "\n".join(made["contracts"].split("\n")[:made["contracts"].split("\n").index("  gemma-4-31b-gemini:")]
-                   + made["contracts"].split("\n")[made["contracts"].split("\n").index("  gemma-4-31b-gemini:") + 1:]),
-         "is no line of the whole mapping of a deleted entry")
-    deleted_head = mapping.index("  gemma-4-26b-gemini:")
+         taking(taken_contracts, *range(kept_head, kept_end)), "which the template keeps")
+    deleted_head = line_of(contracts, "  gemma-4-26b-gemini:")
     case("a mapping of a deleted entry cut short", real, one, CONTRACTS_PATH, contracts,
-         "\n".join(mapping[:deleted_head] + mapping[deleted_head + 2:]), "cut short")
+         taking(contracts, deleted_head, deleted_head + 1), "are not taken whole")
     case("the line under a mapping taken without its head", real, one, CONTRACTS_PATH, contracts,
-         "\n".join(mapping[:deleted_head + 1] + mapping[deleted_head + 2:]), "is no line of the whole mapping")
+         taking(contracts, deleted_head + 1), "are not taken whole")
     case("a router's contract taken out", real, one, CONTRACTS_PATH, contracts,
-         contracts.replace("  code-agent:\n    derives_from: code\n", "", 1), "is no line of the whole mapping")
-    case("a line of the header comment taken out", real, one, CONTRACTS_PATH, contracts,
-         "\n".join(mapping[:5] + mapping[6:]), "is no line of the whole mapping")
-    case("a file that is neither of the two", real, one, ".github/scripts/check_compose_template.py",
-         contracts, made["contracts"], "is no file a deletion may change")
-    # A block outside "models:" whose key is the name of a deleted entry is no mapping of it.
-    quota = mapping.index("  quota:")
-    end = quota + 1
-    while mapping[end].startswith("    "):
-        end += 1
-    case("a block outside the models named like a deleted entry", "model_list:\n  - model_name: quota\n", "model_list:\n",
-         CONTRACTS_PATH, contracts, "\n".join(mapping[:quota] + mapping[end:]), "is no line of the whole mapping")
-    return out
+         contracts.replace("  code-agent:\n    derives_from: code\n", "", 1), own)
+    case("a line of the header comment taken out", real, one, CONTRACTS_PATH, contracts, taking(contracts, 5), own)
+    case("a contracts file with nothing taken out", real, one, CONTRACTS_PATH, contracts, contracts, "takes out no line")
+    # The placement of an entry that stays, written after the entry deleted, is that entry's and stays.
+    anchored = without("gemini-3-8-flash")
+    placement = line_of(contracts, "    - entry: gemini-3-7-flash", line_of(contracts, "placements:"))
+    case("the placement of an entry that stays, written after the entry deleted, taken out", real, anchored,
+         CONTRACTS_PATH, contracts, taking(contracts, *range(placement, placement + 4)), "which the template keeps")
+    case("the line of that placement that names the entry deleted, taken out alone", real, anchored, CONTRACTS_PATH,
+         contracts, taking(contracts, placement + 1), "which the template keeps")
+    transcribe = without("gemini-3-5-transcribe")
+    stt = line_of(contracts, "  stt:", line_of(contracts, "placements:"))
+    case("the key of a router of placements taken without the item under it", real, transcribe, CONTRACTS_PATH,
+         contracts, taking(contracts, stt), "goes without every line under it")
+    case("the key of a router of placements taken without a line of its item", real, transcribe, CONTRACTS_PATH,
+         contracts, taking(contracts, stt, stt + 1, stt + 2, stt + 3), "goes without every line under it")
+    case("a placement taken without its key, which would hold no item", real, transcribe, CONTRACTS_PATH, contracts,
+         taking(contracts, stt + 1, stt + 2, stt + 3, stt + 4), "is left with no item")
+    # Shapes the real file holds nowhere stable, in miniature.
+    little = ("routers:\n  pro:\n    shared_with: [a, b]\n    last_resort:\n      members:\n        - a\n  flash:\n"
+              "    last_resort:\n      members:\n        - a\n        - b\nranked_by:\n  pro:\n    - a\n    - b\n"
+              "inputs:\n  a:\n    quota: 1\nplacements:\n  pro:\n  code:\n    - entry: a\n      rank: 1\n"
+              "      reason: \"r\"\n    - entry: b\n      rank: 2\n")
+    case("the member of a list that keeps one taken out", pair, single, CONTRACTS_PATH, little,
+         taking(little, little.split("\n").index("        - a", 9)), None)
+    case("the only member of a list taken out", pair, single, CONTRACTS_PATH, little, taking(little, 5), "is left with no item")
+    case("a list in flow form with the entry deleted cut out of its line", pair, single, CONTRACTS_PATH, little,
+         little.replace("[a, b]", "[b]"), "holds a line its base does not hold")
+    case("an item of a list outside the routers and the placements", pair, single, CONTRACTS_PATH, little,
+         taking(little, 13), own)
+    case("a mapping outside the models and the speech section", pair, single, CONTRACTS_PATH, little,
+         taking(little, 16, 17), own)
+    case("a placement cut short", pair, single, CONTRACTS_PATH, little, taking(little, 21, 22), "are not taken whole")
+    case("the key of a router of placements that holds no item", pair, single, CONTRACTS_PATH, little, taking(little, 19),
+         "holds no item")
+    alone = "placements:\n  code:\n    - entry: a\n      rank: 1\n"
+    case("the key of the last router of placements taken out", pair, single, CONTRACTS_PATH, alone, taking(alone, 1, 2, 3),
+         "is left with no router")
+
+    # The compose check: the declarations of LITELLM_CALLED_BY_NAME, and no other line of it.
+    called = without("olala-translate-ovh")
+    declaration, summary = (next(number for number, line in enumerate(compose.split("\n")) if line.startswith('    "%s":' % name))
+                            for name in ("olala-translate-ovh", "olala-summarise-ovh"))
+    case("the declaration of an entry that stays taken out", real, called, COMPOSE_PATH, compose,
+         taking(compose, declaration, declaration + 1, summary), "which the template keeps")
+    case("a declaration cut short", real, called, COMPOSE_PATH, compose, taking(compose, declaration), "are not taken whole")
+    case("the comment above LITELLM_CALLED_BY_NAME taken out", real, called, COMPOSE_PATH, compose,
+         taking(compose, declaration, declaration + 1, line_of(compose, "LITELLM_CALLED_BY_NAME = {") - 1), own)
+    tables = 'A = {\n    "a": 1,\n}\nLITELLM_CALLED_BY_NAME = {\n    "a": "x",\n    "b": "y",\n}\nB = {\n    "a": 2,\n}\n'
+    case("the declaration of the entry deleted, in miniature", pair, single, COMPOSE_PATH, tables, taking(tables, 4), None)
+    case("a line of a table before LITELLM_CALLED_BY_NAME", pair, single, COMPOSE_PATH, tables, taking(tables, 1), own)
+    case("a line of a table after LITELLM_CALLED_BY_NAME", pair, single, COMPOSE_PATH, tables, taking(tables, 8), own)
+    case("a compose check with no LITELLM_CALLED_BY_NAME", pair, single, COMPOSE_PATH, 'A = {\n    "a": 1,\n}\n',
+         'A = {\n}\n', own)
+    case("a file that is none of the three", real, one, "docs/PROVIDERS.md", contracts, taken_contracts,
+         "is no file a deletion may change")
+    return texts, out
 
 
-def play_companion_guard(guard, cases):
-    payload = {"guard": guard, "cases": [case for _, case, _ in cases]}
+def play_companion_guard(guard, scenarios):
+    texts, cases = scenarios
+    payload = {"guard": guard, "texts": texts, "cases": [case for _, case, _ in cases]}
     results = node(COMPANION_HARNESS, payload)
     if len(results) != len(cases):
         raise SystemExit("node answered %d companion scenario(s) out of %d." % (len(results), len(cases)))
     return results
 
 
+@functools.lru_cache(maxsize=None)
+def shared_companion_scenarios():
+    """The companion scenarios, built once for every break: they depend on the real files and the drift script alone,
+    and the drift script's deletion of each entry is the slow part of them."""
+    return companion_scenarios()
+
+
 def companion_guard_wrong(guard=None):
     guard = load_companion_guard() if guard is None else guard
-    cases = companion_scenarios()
-    results = play_companion_guard(guard, cases)
+    scenarios = shared_companion_scenarios()
+    results = play_companion_guard(guard, scenarios)
     wrong = []
-    for (name, _, expected), got in zip(cases, results):
+    for (name, _, expected), got in zip(scenarios[1], results):
         if expected is None and got is not None:
             wrong.append((name, "refused: %s" % got))
         elif expected is not None and (got is None or expected not in got):
             wrong.append((name, "accepted" if got is None else "refused for another reason: %s" % got))
-    return wrong, len(cases)
+    return wrong, len(scenarios[1])
 
 
 # What breaks in the companion guard, one at a time: (what it stops doing, the text of the function, its replacement).
 COMPANION_GUARD_MUTATIONS = [
     ("refuse a line added or moved", "if (at === before.length) return", "if (at === before.length) break; if (false) return"),
     ("refuse a file with nothing taken out", "if (removed.size === 0) return", "if (false) return"),
-    ("refuse a row of an entry that stays", "if (!row || !gone.has(row[1])) return", "if (!row) return"),
-    ("refuse a line of the routing document that is no row", "if (!row || !gone.has(row[1])) return",
-     "if (row && !gone.has(row[1])) return"),
-    ("refuse the mapping of an entry that stays", "if (head && gone.has(head[1])) dropping = true;", "if (head) dropping = true;"),
-    ("refuse a mapping cut short", "if (dropping && body) return `the mapping", "if (false) return `the mapping"),
-    ("refuse a line under a mapping taken without its head", "else if (!(dropping && body)) return", "else if (!body) return"),
-    ("refuse a line out of the models", "models = line.trimEnd() === 'models:';", "models = true;"),
     ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return", "if (false) return"),
-    ("refuse a file that is neither of the two", "return `${path} is no file a deletion may change beside the template`;",
+    ("refuse a row that names an entry that stays", "named.some((name) => !gone.has(name))", "false"),
+    ("refuse a line of the routing document that is no table row", "!before[index].startsWith('|') || ", ""),
+    ("refuse a table row that names no entry", "named.length === 0 || ", ""),
+    ("read no name inside a longer id that ends with it", "if (at > 0 && /[A-Za-z0-9_.-]/.test(read[at - 1])) continue;", ""),
+    ("read no name inside a longer id that starts with it", "/[A-Za-z0-9_-]/.test(read[end]) || ", ""),
+    ("read no name followed by a full stop or a colon inside an id",
+     "('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? ''))", "false"),
+    ("read a name at the end of a clause", "('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? ''))",
+     "'.:'.includes(read[end])"),
+    ("read no name inside a page address", "(address) => ' '.repeat(address.length)", "(address) => address"),
+    ("read a plain word as a name only quoted", "if (/^\\p{L}+$/u.test(name)) {", "if (false) {"),
+    ("read a plain word as a name quoted", "if (at > 0 && '\"\\'`'.includes(read[at - 1]) && end < read.length && "
+     "'\"\\'`'.includes(read[end])) return true;", ""),
+    ("refuse a file that is none of the three", "return `${path} is no file a deletion may change beside the template`;",
      "return null;"),
+    ("refuse a line of an entry the template keeps", "if (!gone.has(unit.subject)) return", "if (false) return"),
+    ("refuse the lines of an entry not taken whole", "if (!removed.has(each)) return `the lines of",
+     "if (false) return `the lines of"),
+    ("refuse the key of a router of placements taken without every line under it",
+     "if (!removed.has(each)) return `the router of", "if (false) return `the router of"),
+    ("refuse the key of a router of placements that holds no item", "if (last === index) return", "if (false) return"),
+    ("refuse a line that is no line of a deleted entry's own",
+     "return `${quoted(index)} is no line of a deleted entry's own: ${before[index].slice(0, 120)}`;", "continue;"),
+    ("refuse a list left with no item", "!removed.has(parent) && items.every((unit) => removed.has(unit.first))", "false"),
+    ("refuse placements left with no router", "[...read.routers].every((index) => removed.has(index))", "false"),
+    ("read a mapping only under the models and the speech section", "['models', 'speech'].includes(section)", "true"),
+    ("read an item only under the routers and the placements", "['routers', 'placements'].includes(section)", "true"),
+    ("read a declaration only from the line that opens LITELLM_CALLED_BY_NAME",
+     "const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');", "const open = 0;"),
+    ("read a declaration only up to the brace that closes LITELLM_CALLED_BY_NAME", "lines.indexOf('}', open + 1)",
+     "lines.length"),
+    ("hold the lines under a mapping to it", "lines[last + 1].startsWith('    ')) last += 1;",
+     "lines[last + 1].startsWith('      ')) last += 1;"),
+    ("hold the lines under an item to it", "companionIndent(lines[last + 1]) > dash) last += 1;", "false) last += 1;"),
+    ("hold the lines under a declaration to it", "companionIndent(lines[last + 1]) > 4) last += 1;", "false) last += 1;"),
 ]
 
 
@@ -763,17 +924,16 @@ def run_companion_guard_selftest():
             return 1
     failures = 0
     for where, guard in guards:
-        for label, old, new in COMPANION_GUARD_MUTATIONS:
-            if guard.count(old) != 1:
+        noticed_each = breaks_noticed(guard, COMPANION_GUARD_MUTATIONS, lambda broken: companion_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(COMPANION_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
                 failures += 1
                 print("selftest: the text of the companion guard of %s that should %s has moved: %r" % (where, label, old))
                 continue
-            try:
-                noticed = bool(companion_guard_wrong(guard.replace(old, new, 1))[0])
-            except SystemExit as error:
+            if isinstance(noticed, SystemExit):
                 failures += 1
                 print("selftest: breaking the companion guard of %s that should %s left a script that does not run: %s"
-                      % (where, label, str(error)[:200]))
+                      % (where, label, str(noticed)[:200]))
                 continue
             if noticed:
                 print("selftest: ok -- some scenario notices a companion guard that stops, in %s: %s" % (where, label))
@@ -790,8 +950,8 @@ def run_companion_guard_selftest():
             print("selftest: FAILED -- a pair of companion guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the companion guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(COMPANION_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the companion guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(COMPANION_GUARD_MUTATIONS))
     return 0
 
 
@@ -840,7 +1000,7 @@ def load_order_guard():
 def load_gate_order_guard():
     """The same block, as the gate holds it, after checking that the gate asks it of the template and of the routing
     document, on the merge base and the head it read."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(ORDER_BEGIN) != 1 or script.count(ORDER_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ORDER_BEGIN, ORDER_END))
@@ -857,15 +1017,17 @@ def load_gate_order_guard():
 
 
 def order_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_order_guard() if publish is None else publish
     gate = load_gate_order_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the order guard of %s is not the one of %s, character for character (the first difference is "
-                         "on its line %d): change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "on its line %d): both load it from %s."
+                         % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def order_scenarios():
@@ -1155,17 +1317,16 @@ def run_order_guard_selftest():
             return 1
     failures = 0
     for where, guard in guards:
-        for label, old, new in ORDER_GUARD_MUTATIONS:
-            if guard.count(old) != 1:
+        noticed_each = breaks_noticed(guard, ORDER_GUARD_MUTATIONS, lambda broken: order_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(ORDER_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
                 failures += 1
                 print("selftest: the text of the order guard of %s that should %s has moved: %r" % (where, label, old))
                 continue
-            try:
-                noticed = bool(order_guard_wrong(guard.replace(old, new, 1))[0])
-            except SystemExit as error:
+            if isinstance(noticed, SystemExit):
                 failures += 1
                 print("selftest: breaking the order guard of %s that should %s left a script that does not run: %s"
-                      % (where, label, str(error)[:200]))
+                      % (where, label, str(noticed)[:200]))
                 continue
             if noticed:
                 print("selftest: ok -- some scenario notices an order guard that stops, in %s: %s" % (where, label))
@@ -1182,8 +1343,8 @@ def run_order_guard_selftest():
             print("selftest: FAILED -- a pair of order guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the order guard, in both workflows, as expected, %d broken guard(s) "
-          "noticed in each." % len(ORDER_GUARD_MUTATIONS))
+    print("check_drift_publish_guard selftest: the order guard both workflows load, as expected, %d broken "
+          "guard(s) noticed." % len(ORDER_GUARD_MUTATIONS))
     return 0
 
 
@@ -1218,7 +1379,7 @@ def load_links_guard():
 
 def load_gate_links_guard():
     """The same block, as the gate holds it, after checking that the gate asks it of the contracts of a pull request of the sheets."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(LINKS_BEGIN) != 1 or script.count(LINKS_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (LINKS_BEGIN, LINKS_END))
@@ -1229,15 +1390,16 @@ def load_gate_links_guard():
 
 
 def links_guards(publish=None, gate=None):
-    """[(where it stands, its text)] for the two copies, after refusing a pair that is not the same text."""
+    """[(where it stands, its text)] for the block both steps load, after refusing a pair that is not the same text,
+    which only a script holding a copy of its own instead could make."""
     publish = load_links_guard() if publish is None else publish
     gate = load_gate_links_guard() if gate is None else gate
     if publish != gate:
         mine, theirs = publish.split("\n"), gate.split("\n")
         at = next((n for n, (a, b) in enumerate(zip(mine, theirs)) if a != b), min(len(mine), len(theirs)))
         raise SystemExit("the links guard of %s is not the one of %s, character for character (the first difference is on its line %d): "
-                         "change both together." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1))
-    return [("the job that writes", publish), ("the gate", gate)]
+                         "both load it from %s." % (GATE_WORKFLOW.name, WORKFLOW.name, at + 1, SHARED_GUARDS))
+    return [(SHARED_GUARDS, publish)]
 
 
 def links_scenarios():
@@ -1430,16 +1592,15 @@ def run_links_guard_selftest():
             return 1
     failures = 0
     for where, guard in guards:
-        for label, old, new in LINKS_GUARD_MUTATIONS:
-            if guard.count(old) != 1:
+        noticed_each = breaks_noticed(guard, LINKS_GUARD_MUTATIONS, lambda broken: links_guard_wrong(broken)[0])
+        for (label, old, _), noticed in zip(LINKS_GUARD_MUTATIONS, noticed_each):
+            if noticed is None:
                 failures += 1
                 print("selftest: the text of the links guard of %s that should %s has moved: %r" % (where, label, old))
                 continue
-            try:
-                noticed = bool(links_guard_wrong(guard.replace(old, new, 1))[0])
-            except SystemExit as error:
+            if isinstance(noticed, SystemExit):
                 failures += 1
-                print("selftest: breaking the links guard of %s that should %s left a script that does not run: %s" % (where, label, str(error)[:200]))
+                print("selftest: breaking the links guard of %s that should %s left a script that does not run: %s" % (where, label, str(noticed)[:200]))
                 continue
             if noticed:
                 print("selftest: ok -- some scenario notices a links guard that stops, in %s: %s" % (where, label))
@@ -1456,7 +1617,7 @@ def run_links_guard_selftest():
             print("selftest: FAILED -- a pair of links guards that differs is accepted")
     if failures:
         return 1
-    print("check_drift_publish_guard selftest: the links guard, in both workflows, as expected, %d broken guard(s) noticed in each."
+    print("check_drift_publish_guard selftest: the links guard both workflows load, as expected, %d broken guard(s) noticed."
           % len(LINKS_GUARD_MUTATIONS))
     return 0
 
@@ -1475,7 +1636,7 @@ const { additionsTemplate, additionCompanions } = new Function(input.builder + '
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem !== undefined) return { problem: String(built.problem) };
-  const companions = additionCompanions(input.routing, input.compose, built.slotted, c.kind);
+  const companions = additionCompanions(input.routing, input.compose, built.slotted, c.kind, built.named);
   return { text: built.text, companions: companions.problem !== undefined ? { problem: String(companions.problem) } : companions };
 })));
 """
@@ -1653,18 +1814,26 @@ def load_module(name, path):
     return module
 
 
+@functools.lru_cache(maxsize=None)
 def drift_module():
-    """The drift script, imported: its build_additions is what the builder of the step must agree with."""
+    """The drift script, imported once: its build_additions is what the builder of the step must agree with."""
     return load_module("check_LiteLLM_model_drift", DRIFT_SCRIPT)
 
 
+@functools.lru_cache(maxsize=None)
 def drift_selftest_module():
-    """The module of the drift script's verification cases, imported: it holds the miniature template."""
+    """The module of the drift script's verification cases, imported once: it holds the miniature template."""
     return load_module("check_LiteLLM_model_drift_selftest", DRIFT_SELFTEST)
 
 
+@functools.lru_cache(maxsize=None)
+def workflow_document():
+    """The drift workflow, parsed once: every break reads it again, and the file does not change during a run."""
+    return step_files.load(WORKFLOW)
+
+
 def step_document():
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    document = copy.deepcopy(workflow_document())
     steps = document["jobs"]["publish"]["steps"]
     step = next((step for step in steps if step.get("name") == STEP), None)
     if step is None:
@@ -1688,8 +1857,11 @@ def load_builder():
             (r"const content = kept !== null && onlyDaysDiffer\(kept, \{ text: orderedText, notes: built\.notes \}\) \? kept : orderedText;",
              "push the text it built, in the rules' order, or the branch's own where only the days differ"),
             (r"const companions = additionCompanions\(await templateAt\(base, routingDocument\), await templateAt\(base, composeCheck\), "
-             r"built\.slotted, kind\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
-             "build the rows the slots call for on the files of the commit it builds on, and stop when it cannot"),
+             r"built\.slotted, kind, built\.named\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
+             "build the rows the slots and the specialised entries call for on the files of the commit it builds on, and stop "
+             "when it cannot"),
+            (r"if \(kind === 'to_verify' && pr\) await syncDecisionComments\(pr, part\.items\);",
+             "give every model of the pull request to verify, a specialised one included, its comment to react to"),
             (r"publish\(spec\.branch, head, \[\[template, content\], \[catalog, handedCatalog\], \[scores, handedScores\],\s*"
              r"\[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
              "push that text, the catalogue generated from it, the figures it shows and the rows its slots call for")):
@@ -1706,6 +1878,27 @@ def node(harness, payload):
     if done.returncode != 0:
         raise SystemExit("node failed:\n%s" % (done.stderr or done.stdout)[-1500:])
     return json.loads(done.stdout)
+
+
+# How many breaks are played at once: "--workers" sets it, every core by default.
+WORKERS = os.cpu_count() or 1
+
+
+def breaks_noticed(text, mutations, wrong_of):
+    """For each (label, old, new) of "mutations", in their order: None when "old" is not in "text" exactly once, the
+    SystemExit "wrong_of" raised on the text broken by it, or the list of what it found wrong in that text. A break
+    spends most of its time in Node, a process of its own outside Python's lock, so threads play WORKERS of them at
+    once."""
+    def notice(mutation):
+        _, old, new = mutation
+        if text.count(old) != 1:
+            return None
+        try:
+            return wrong_of(text.replace(old, new, 1))
+        except SystemExit as error:
+            return error
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        return list(pool.map(notice, mutations))
 
 
 def item(provider, identifier, name, usage=None, paid=None, limits=None, unmeasured=False, uncallable=None, verified=None, dropped=None):
@@ -1752,7 +1945,9 @@ TO_VERIFY = [item("gemini", "gemini-9-pro", "gemini-9-pro"), item("groq", "vendo
              item("vercel", "vendor/fresh-ten", "fresh-ten-vercel"),
              item("anthropic", "claude-fresh-9", "claude-fresh-9-anthropic"),
              item("voyageai", "voyage-9", "voyage-9-voyage", "embeddings"),
-             item("axforge", "axforge-9", "axforge-9-axforge")]
+             item("axforge", "axforge-9", "axforge-9-axforge"),
+             # A specialised model is to verify like any other, and is decided by a reaction to its comment like any other.
+             dict(item("openrouter", "vendor/turn-8:free", "turn-8-free"), specialised="translation")]
 
 
 # One model of every usage other than chat, each of a provider that can have it and none of which has to be
@@ -2032,20 +2227,70 @@ def builder_scenarios(real, drift):
         [item("gemini", "gemini-9-decide", "gemini-9-decide", "decision")], kind="to_verify")
     add("a Vercel image model is written through the openai/ route on Vercel's base",
         [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")], kind="to_verify")
+    add("a Vercel reranker is written through the cohere/ route on Vercel's bare host, at the tail of the rerank router",
+        [item("vercel", "voyage/rank-9", "rank-9-vercel", "rerank")], kind="to_verify")
+    # A specialised model is a chat entry called by name: no slot, a row of the section of the entries called by name and one of
+    # LITELLM_CALLED_BY_NAME, in the pull request to verify alone. Every kind is played, so that both tables of words are.
+    def specialised(provider, identifier, name, kind, **more):
+        return dict(item(provider, identifier, name), specialised=kind, **more)
 
-    def without_entries(text, needles):
-        """The template with every entry holding all of "needles" taken out, its comments and slots left."""
-        out, block = [], None
+    providers = ("openrouter", "vercel", "gemini", "kilo", "requesty", "nvidia")
+    add("real template: a specialised model of every kind is written after an active entry of its provider, in no cascade, "
+        "beside a model to verify that has its slot",
+        [specialised(providers[index % len(providers)], "vendor/special-%d%s" % (index, ":free" if index % len(providers) == 0 else ""),
+                     "special-%d-%s" % (index, kind), kind)
+         for index, kind in enumerate(sorted(drift.SPECIALISED_KINDS))]
+        + [item("groq", "vendor/fast-9", "fast-9-groq")], kind="to_verify")
+    add("real template: a specialised model keeps its sheet and the limits its provider's page states",
+        [specialised("groq", "vendor/translate-9", "translate-9-groq", "translation", limits={"rpm": 30, "rpd": 1000},
+                     sheet={"max_input_tokens": 131072})], kind="to_verify")
+    add("miniature: a specialised model of a provider with an active entry",
+        [specialised("gemini", "gem-translate", "gem-translate", "translation")], base=miniature, kind="to_verify")
+    add("a specialised model nobody kept is refused in the ready pull request",
+        [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation")],
+        "or in the ready one once a person kept it")
+    add("real template: specialised models a person kept are ready, active under the note of the decision, in no cascade, with "
+        "the rows that say so, beside a kept model that has its slot",
+        [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation", verified=KEPT),
+         specialised("groq", "vendor/translate-9", "translate-9-groq", "summary", verified=KEPT, limits={"rpm": 30},
+                     sheet={"max_input_tokens": 131072}),
+         item("gemini", "gemini-9-pro", "gemini-9-pro", verified=KEPT)])
+    add("a specialised model a person kept is refused in the pull request to verify",
+        [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation", verified=KEPT)],
+        "ready pull request, and only there", kind="to_verify")
+    add("a specialised model a person kept follows an active entry: a provider with commented-out entries only is refused",
+        [specialised("mistral", "mistral-translate-9", "mistral-translate-9", "translation", verified=KEPT)],
+        "follows an active entry")
+    # What only the ready pull request carries is refused by the rule of its own before the one of a specialised model.
+    for label, more, why in (("a usage", {"usage": "embeddings"}, "or in the ready one once a person kept it"),
+                             ("a paid reason", {"paid": PAID}, "ready pull request, and only there"),
+                             ("the reason LiteLLM cannot call it", {"uncallable": UNCALLABLE}, "ready pull request, and only there"),
+                             ("the mark of no ranking", {"unmeasured": True}, "marked as measured by no ranking"),
+                             ("a person's decision", {"verified": KEPT}, "ready pull request, and only there")):
+        add("a specialised model with %s is refused" % label,
+            [dict(specialised("openrouter", "vendor/turn-9:free", "turn-9-free", "translation"), **more)], why, kind="to_verify")
+    for label, bad in (("a kind it does not know", "poetry"), ("no text", 7), ("nothing", None), ("a list", ["translation"])):
+        add("a specialised model of %s is refused" % label,
+            [specialised("openrouter", "vendor/turn-9:free", "turn-9-free", bad)], "or in the ready one once a person kept it",
+            kind="to_verify")
+    add("a specialised model follows an active entry: a provider with commented-out entries only is refused",
+        [specialised("mistral", "mistral-translate-9", "mistral-translate-9", "translation")], "follows an active entry",
+        kind="to_verify")
+
+    def without_entries(text, needles, commented=False):
+        """The template with every entry holding all of "needles" taken out, its comments and slots left; with
+        "commented", the commented-out ones too, since the builder models an entry on those as well."""
+        out, block, inner = [], None, "    "
 
         def flush():
             if block is not None and not all(any(needle in line for line in block) for needle in needles):
                 out.extend(block)
 
         for line in text.split("\n"):
-            if line.startswith("  - model_name: "):
+            if line.startswith("  - model_name: ") or (commented and line.startswith("  # - model_name: ")):
                 flush()
-                block = [line]
-            elif block is not None and line.startswith("    "):
+                block, inner = [line], "  #   " if line.startswith("  # ") else "    "
+            elif block is not None and line.startswith(inner):
                 block.append(line)
             else:
                 flush()
@@ -2058,6 +2303,11 @@ def builder_scenarios(real, drift):
     add("a Vercel image model with no image entry of Vercel to follow is written on Vercel's OpenAI-compatible base",
         [item("vercel", "bfl/flux-9", "flux-9-vercel", "image")],
         base=without_entries(real, ('api_base: "https://ai-gateway.vercel.sh/v1"', "mode: image_generation")),
+        kind="to_verify")
+    # The same for a reranker: with no reranker of Vercel to follow, the bare host comes from the route Vercel documents.
+    add("a Vercel reranker with no reranker of Vercel to follow is written on Vercel's bare host",
+        [item("vercel", "voyage/rank-9", "rank-9-vercel", "rerank")],
+        base=without_entries(real, ('api_base: "https://ai-gateway.vercel.sh"', "mode: rerank"), commented=True),
         kind="to_verify")
     add("a typed model of Aion Labs with no router is written in the group of its own",
         [item("aionlabs", "aion-labs/embed-9", "embed-9-aion-labs", "embeddings")], kind="to_verify")
@@ -2399,7 +2649,7 @@ def step_scenarios(real, drift, folder):
                            PR_BODY=str(where / "none"), COMMIT_MESSAGE=str(where / "none"),
                            TEMPLATE_FILE=str(where / "none"), CATALOG_FILE=str(where / "none"),
                            SCORES_FILE=str(where / "none"), ROUTING_FILE=str(where / "none"),
-                           CONTRACTS_FILE=str(where / "none"))
+                           CONTRACTS_FILE=str(where / "none"), COMPOSE_FILE=str(where / "none"))
         environment.update(env or {})
         environment.update(env_files(str(where)) if env_files else {})
         play = {"env": environment, "refs": refs or {}, "pulls": pulls or [], "ancestry": "ahead"}
@@ -2773,6 +3023,41 @@ def step_scenarios(real, drift, folder):
                  ([[entry["path"] for entry in args["tree"]] for args in calls(r, "git.createTree")]
                   == [files_of_a_commit + [ROUTING_PATH, CONTRACTS_PATH]], "the commit does not hold the five files")),
              parts=empty_parts, files=with_companions, env_files=companion_env)
+    # An entry called by name also loses its declaration in LITELLM_CALLED_BY_NAME of the compose check, whole.
+    compose_base = COMPOSE_CHECK.read_text(encoding="utf-8")
+    template_lines = real.split("\n")
+    named_at = template_lines.index("  - model_name: olala-translate-ovh")
+    named_end = named_at + 1
+    while template_lines[named_end].startswith("    "):
+        named_end += 1
+    named_deleted = "\n".join(template_lines[:named_at] + template_lines[named_end:])
+    named_taken = drift.deletion_companions(real, named_deleted, routing_base, contracts_base, compose_base)
+    assert named_taken["compose"] != compose_base, "the drift script takes no declaration of olala-translate-ovh out"
+    with_declaration = dict(removal_files, **{"removed.j2": named_deleted, "ROUTING.md": named_taken["routing"],
+                                              "LiteLLM_router_contracts.yaml": named_taken["contracts"],
+                                              "check_compose_template.py": named_taken["compose"]})
+
+    def declaration_env(where_files):
+        return dict(companion_env(where_files), COMPOSE_FILE=where_files + "/check_compose_template.py")
+
+    scenario("the deletions: the lines of an entry called by name, taken out of the routing document, the contracts and "
+             "the compose check, are pushed with the template",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [named_deleted, removal_catalog, removal_figures, named_taken["routing"],
+                                    named_taken["contracts"], named_taken["compose"]],
+                  "it pushed another text than the template, its catalogue, its figures and the three files"),
+                 ([[entry["path"] for entry in args["tree"]] for args in calls(r, "git.createTree")]
+                  == [files_of_a_commit + [ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH]],
+                  "the commit does not hold the six files")),
+             parts=empty_parts, files=with_declaration, env_files=declaration_env)
+    summary_line = next(line for line in named_taken["compose"].split("\n") if line.startswith('    "olala-summarise-ovh":'))
+    scenario("the deletions: a compose check that also loses the declaration of an entry that stays is not pushed, nor "
+             "anything else",
+             lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
+                             (any("nothing is pushed" in failure for failure in r["failures"]), "it did not fail")),
+             parts=empty_parts, files=dict(with_declaration, **{"check_compose_template.py": named_taken["compose"].replace(
+                 summary_line + "\n", "", 1)}), env_files=declaration_env)
     # The deletion with the cascades written in another order, the rows of the routing document following: pushed as it
     # is when nothing but the order moved, refused when a member or a row is not the base's.
     turned_deleted = turned_text(deleted)
@@ -3332,6 +3617,32 @@ def table_problem(script, which, drift):
     return None
 
 
+SPECIALISED_HARNESS = r"""
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const b = new Function(input.builder + '\nreturn { ADDITION_SPECIALISED, ADDITION_SPECIALISED_REASON, ADDITION_NAMED_REASON, '
+  + 'ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON };')();
+process.stdout.write(JSON.stringify({ kinds: b.ADDITION_SPECIALISED, routing: b.ADDITION_SPECIALISED_REASON, compose: b.ADDITION_NAMED_REASON,
+  routingKept: b.ADDITION_SPECIALISED_VERIFIED_REASON(input.day), composeKept: b.ADDITION_NAMED_VERIFIED_REASON(input.day) }));
+"""
+
+
+def specialised_problem(builder, drift):
+    """Why the builder's kinds of specialised model, in English and in French, and the reasons of their rows are not the
+    drift script's, or None: a kind of one side only is a model the other cannot write, or writes in other words."""
+    day = "2026-01-02"
+    found = node(SPECIALISED_HARNESS, {"builder": builder, "day": day})
+    wanted = {key: {"en": drift.SPECIALISED_KINDS[key], "fr": french} for key, french in drift.SPECIALISED_USAGES.items()}
+    if set(drift.SPECIALISED_KINDS) != set(drift.SPECIALISED_USAGES):
+        return "the drift script's SPECIALISED_KINDS and SPECIALISED_USAGES name other kinds"
+    if found["kinds"] != wanted:
+        return "the builder's ADDITION_SPECIALISED is not the drift script's SPECIALISED_KINDS and SPECIALISED_USAGES"
+    if found["routing"] != drift.ROUTING_SPECIALISED_REASON or found["compose"] != drift.NAMED_REASON:
+        return "the builder's reasons of a specialised entry's rows are not the drift script's"
+    if found["routingKept"] != drift.ROUTING_SPECIALISED_VERIFIED_REASON % day or found["composeKept"] != drift.NAMED_VERIFIED_REASON % day:
+        return "the builder's reasons of the rows of a specialised entry a person kept are not the drift script's"
+    return None
+
+
 @functools.lru_cache(maxsize=None)
 def additions_cases():
     real = TEMPLATE.read_text(encoding="utf-8")
@@ -3375,14 +3686,64 @@ def additions_wrong(script=None, builder=None):
     problem = table_problem(script, "additions", drift)
     if problem:
         wrong.append(("the providers of the additions are the ones the script reads", problem))
-    with tempfile.TemporaryDirectory() as folder:
-        steps = step_scenarios(real, drift, folder)
-        wrong += judge_step(steps, play_step(script, real, steps))
+    problem = specialised_problem(builder, drift)
+    if problem:
+        wrong.append(("the kinds of specialised model are the ones the script writes", problem))
+    steps = shared_step_scenarios()
+    wrong += judge_step(steps, play_step(script, real, steps))
     return wrong, len(cases)
+
+
+def additions_break_wrong(broken, unbroken_builder):
+    """[(name, why)] of what some addition scenario finds wrong in the step's script "broken" by one change, or [] when
+    none does. The builder is played only when the change reaches it, since an unchanged builder answers as it does
+    unbroken, and the step only when nothing was found before it, since one notice settles a break."""
+    real, drift, cases = additions_cases()
+    builder = broken.split(BUILDER_BEGIN, 1)[1].split(BUILDER_END, 1)[0]
+    wrong = []
+    problem = table_problem(broken, "additions", drift)
+    if problem:
+        wrong.append(("the providers of the additions are the ones the script reads", problem))
+    if builder != unbroken_builder:
+        wrong += judge_builder(cases, play_builder(builder, cases), drift)
+        problem = specialised_problem(builder, drift)
+        if problem:
+            wrong.append(("the kinds of specialised model are the ones the script writes", problem))
+    if wrong:
+        return wrong
+    steps = shared_step_scenarios()
+    return judge_step(steps, play_step(broken, real, steps))
+
+
+@functools.lru_cache(maxsize=None)
+def shared_step_scenarios():
+    """The step scenarios, built once for every break: they depend on the real template and the drift script alone,
+    and the step only reads their files, so one folder serves every break, kept until the check exits."""
+    real, drift, _ = additions_cases()
+    folder = tempfile.mkdtemp(prefix="drift-step-scenarios-")
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    return step_scenarios(real, drift, folder)
 
 
 # Breaks of the builder and of the step, one at a time: (what stops being done, text, replacement).
 ADDITION_MUTATIONS = [
+    ("refuse a specialised model in the ready pull request unless a person kept it",
+     "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || (kind === 'ready') !== Object.hasOwn(item, 'verified') ||",
+     "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) ||"),
+    ("write the note of a person's decision alone above a specialised model a person kept",
+     "if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note =", "if (Object.hasOwn(item, 'specialised')) note ="),
+    ("say in the rows of a specialised model a person kept that a person confirmed it", "Raison: `${ADDITION_SPECIALISED[specialised].fr}, ${ADDITION_SPECIALISED_VERIFIED_REASON(kept)}`",
+     "Raison: `${ADDITION_SPECIALISED[specialised].fr}, ${ADDITION_SPECIALISED_REASON}`"),
+    ("say in LITELLM_CALLED_BY_NAME that a person kept a specialised model", "kept === null ? ADDITION_NAMED_REASON : ADDITION_NAMED_VERIFIED_REASON(kept)",
+     "ADDITION_NAMED_REASON"),
+    ("refuse a specialised model that follows a commented-out entry",
+     "if (Object.hasOwn(item, 'specialised') && anchor.commented) return", "if (false) return"),
+    ("say in the comment of a specialised entry what it is and that it is called by name",
+     "if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note = ", "if (false) note = "),
+    ("give a specialised entry no slot, and declare it called by name instead", "if (Object.hasOwn(item, 'specialised')) named.push(",
+     "if (false) named.push("),
+    ("write a specialised entry's row of the entries called by name", "if (named.length > 0) {", "if (false) {"),
+    ("declare a specialised entry in LITELLM_CALLED_BY_NAME", "'LITELLM_CALLED_BY_NAME = {', named.map(", "'LITELLM_CALLED_BY_NAME = {', [].map("),
     ("complete the row of the head table for the first member of a provider", "if (fresh !== '') lines[row.line] =", "if (false) lines[row.line] ="),
     ("write one term for a provider, not one for each of its members", "if (present.has(key)) continue;", ""),
     ("leave a row that ends in a model as it is", "if (!row.chain.endsWith('false')) continue;", ""),
@@ -3402,12 +3763,13 @@ ADDITION_MUTATIONS = [
     ("write the sheet a catalogue states", "if (Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, field)) block.push",
      "if (false) block.push"),
     ("write a Live API model in the mode of a session", "realtime: { mode: 'realtime', group: 'LLM' },", ""),
-    ("write the row of a slot in its router's table", "rowsAfter.set(end - 1, written);", ""),
+    ("write the row of a slot in its router's table", "if (members.length === 0) continue;", "continue;"),
     ("number a row after the last of its table", "Number(last) + 1", "Number(last)"),
     ("say a row's level is not set", "const ADDITION_LEVEL = 'non fixé : à compléter';", "const ADDITION_LEVEL = 'à compléter';"),
     ("write the rows of the routers kept apart", "const ADDITION_TABLE_ROUTERS = ['flash-lite', 'fiction', 'paid'];",
      "const ADDITION_TABLE_ROUTERS = ['flash-lite'];"),
-    ("declare a member of a text cascade whose catalogue states no window", "if (windowless.length === 0) return", "if (true) return"),
+    ("declare a member of a text cascade whose catalogue states no window", "slotted.filter((each) => each.windowless)",
+     "[].filter((each) => each.windowless)"),
     ("declare none whose catalogue states one",
      "!(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'))", "true"),
     ("refuse an id spelt otherwise", "!ADDITION_ID.test(id)", "false"),
@@ -3476,7 +3838,14 @@ ADDITION_MUTATIONS = [
      "const anchor = lastOf(usable);"),
     ("model a text entry on an entry of no mode first", "lastOf(modeless.length > 0 ? modeless : usable)", "lastOf(usable)"),
     ("write Cloudflare's embeddings through its OpenAI-compatible endpoint",
-     "const prefix = embedsThroughEnv || imageThroughOpenAI ? 'openai/' : spec.prefix;", "const prefix = spec.prefix;"),
+     "embedsThroughEnv || imageThroughOpenAI ? 'openai/' :", ""),
+    ("write a Vercel reranker through LiteLLM's cohere/ route", "rerankThroughCohere ? 'cohere/' : spec.prefix", "spec.prefix"),
+    ("write a Vercel reranker on the bare host its documentation gives",
+     "if (rerankThroughCohere) apiBase = ADDITION_RERANK_ROUTES[provider];", ""),
+    ("attribute a cohere/ entry on Vercel's host to Vercel",
+     "if (prefix === 'cohere' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';", ""),
+    ("give a Vercel reranker a slot of the rerank router", "providers: ['voyageai', 'axforge'], members: ['vercel'] }",
+     "providers: ['voyageai', 'axforge'] }"),
     ("write a Vercel image model on the OpenAI-compatible base its documentation gives",
      "if (imageThroughOpenAI) apiBase = ADDITION_IMAGE_ROUTES[provider];", ""),
     ("refuse an embedding of Cloudflare with no entry to read its base from",
@@ -3562,8 +3931,8 @@ ADDITION_MUTATIONS = [
      "[[template, content], [catalog, catalogText],"),
     ("commit the rows the deletions took out of the two files", "[scores, scoresText], ...companionFiles]",
      "[scores, scoresText]]"),
-    ("refuse a file of rows that is not the base's with rows of deleted entries taken out",
-     "const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone);",
+    ("refuse a companion file that is not the base's with lines of deleted entries taken out",
+     "const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone, kept);",
      "const flaw = null;"),
     ("read the figures each proposal is handed with", "fs.readFileSync(`${folder}/${kind}_scores.json`, 'utf8')", "''"),
     ("refuse figures that are not JSON", "JSON.parse(text);", "{};"),
@@ -3593,6 +3962,8 @@ ADDITION_MUTATIONS = [
     ("rewrite a body only when it changed", "if (existing.title !== title || !same(existing.body, body)) {", "if (true) {"),
     ("keep a ticked box", "body: keepTicks(body, existing?.body),", "body,"),
     ("post the comment of a model to verify", "await client.rest.issues.createComment({ owner, repo, issue_number: pull.number, body: text });", ""),
+    ("post the comment of a specialised model to verify", "await syncDecisionComments(pr, part.items);",
+     "await syncDecisionComments(pr, part.items.filter((item) => !Object.hasOwn(item, 'specialised')));"),
     ("rewrite a comment of a model only when its text changed", "} else if (found.body !== text) {", "} else {"),
     ("delete only the comments of a model that is no longer to verify",
      "if (!wanted.has(`${provider}/${id}`)) await client.rest.issues.deleteComment(", "await client.rest.issues.deleteComment("),
@@ -3705,19 +4076,17 @@ def run_additions_selftest():
         return 1
     script = step_document()[1]["with"]["script"]
     failures = 0
-    for label, old, new in ADDITION_MUTATIONS:
-        if script.count(old) != 1:
+    unbroken_builder = load_builder()
+    noticed_each = breaks_noticed(script, ADDITION_MUTATIONS, lambda broken: additions_break_wrong(broken, unbroken_builder))
+    for (label, old, _), noticed in zip(ADDITION_MUTATIONS, noticed_each):
+        if noticed is None:
             failures += 1
             print("selftest: the text of the step that should %s has moved: %r" % (label, old))
             continue
-        broken = script.replace(old, new, 1)
-        builder = broken.split(BUILDER_BEGIN, 1)[1].split(BUILDER_END, 1)[0]
-        try:
-            noticed = bool(additions_wrong(broken, builder)[0])
-        except SystemExit as error:
+        if isinstance(noticed, SystemExit):
             failures += 1
             print("selftest: breaking the step that should %s left a script that does not run: %s"
-                  % (label, str(error)[:200]))
+                  % (label, str(noticed)[:200]))
             continue
         if noticed:
             print("selftest: ok -- some scenario notices a step that stops: %s" % label)
@@ -3815,7 +4184,7 @@ async function play(scenario) {
 
 
 def named_step(job, name):
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    document = copy.deepcopy(workflow_document())
     step = next((step for step in document["jobs"][job]["steps"] if step.get("name") == name), None)
     if step is None:
         raise SystemExit("the step %r is not in the job %r of %s" % (name, job, WORKFLOW.name))
@@ -4304,8 +4673,8 @@ ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END
 
 ADDITIONS_GUARD_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING };')();
-const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES };')();
+const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING, ADDITION_SPECIALISED, ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON };')();
+const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES, ADD_SPECIALISED, ADD_SPECIALISED_KEPT_REASON, ADD_NAMED_KEPT_REASON, ADD_NAMED_CELLS, ADD_NAMED_HEADING };')();
 const order = new Function(input.order + '\nreturn { orderProblem };')();
 const HEAD = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
@@ -4317,10 +4686,16 @@ const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDIT
 if (!same(cells, guard.ADD_ROW_CELLS)) tables.push('the cells of a row of the routing document');
 const modes = Object.fromEntries(Object.values(builder.ADDITION_USAGES).map((each) => [each.mode, each.group]));
 if (JSON.stringify(Object.entries(modes).sort()) !== JSON.stringify(Object.entries(guard.ADD_MODES).sort())) tables.push('the modes and their groups');
+const sorted = (object) => JSON.stringify(Object.entries(object).sort());
+if (sorted(builder.ADDITION_SPECIALISED) !== sorted(guard.ADD_SPECIALISED)) tables.push('the kinds of specialised model');
+if (builder.ADDITION_SPECIALISED_VERIFIED_REASON('2026-01-02') !== guard.ADD_SPECIALISED_KEPT_REASON('2026-01-02')
+  || builder.ADDITION_NAMED_VERIFIED_REASON('2026-01-02') !== guard.ADD_NAMED_KEPT_REASON('2026-01-02')) tables.push('the reasons of the declarations of a specialised model a person kept');
+if (sorted(guard.ADD_NAMED_CELLS) !== sorted({ Facturation: builder.ADDITION_VERIFIED_BILLING, Niveau: builder.ADDITION_READY_CELLS.Niveau, Indice: '—', Délai: '—' })) tables.push('the cells of the row of a specialised model a person kept');
+if (guard.ADD_NAMED_HEADING !== '### Entrées appelées par leur nom' || !input.builder.includes(`'${guard.ADD_NAMED_HEADING}'`)) tables.push('the heading of the section of the entries called by name');
 const out = input.cases.map((c) => {
   const built = builder.additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem) return { skipped: built.problem };
-  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind);
+  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind, built.named);
   if (companions.problem) return { skipped: companions.problem };
   // The gate puts the head table back to the base's before it reads the additions: through its order guard where that reads the
   // builder's text (its cascades written one slot to a condition, as the generator rewrites them), else by the table alone.
@@ -4341,7 +4716,7 @@ process.stdout.write(JSON.stringify({ tables, out, cells: Object.fromEntries(Obj
 def load_additions_guard():
     """The gate's block, after checking that the gate asks it of the template on the merge base and the head and of each
     file beside it, and refuses on a problem."""
-    document = yaml.safe_load(GATE_WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(GATE_WORKFLOW)
     script = next(step for step in document["jobs"]["merge"]["steps"] if step.get("id") == "merge")["with"]["script"]
     if script.count(ADDITIONS_GUARD_BEGIN) != 1 or script.count(ADDITIONS_GUARD_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END))
@@ -4350,7 +4725,8 @@ def load_additions_guard():
              "put the head of the additions back in the base's order before it reads it"),
             (r"const found = additionsProblem\(baseTemplate, ordered\.rebuilt\);\s*if \(found\.problem\) \{",
              "ask the additions guard of the template on the merge base and the head put back in its order"),
-            (r"const problem = additionsCompanionProblem\(each\.filename, baseText, headText, found\);",
+            (r"const onlyMoved = reordered\(each\) && headText === baseText && headTextRead !== baseText;\s*"
+             r"const problem = onlyMoved \? null : additionsCompanionProblem\(each\.filename, baseText, headText, found\);",
              "ask the additions guard of each file beside the template, on the merge base and the head put back in its order")):
         if not re.search(pattern, script):
             raise SystemExit("the gate does not %s" % what)
@@ -4413,6 +4789,16 @@ ADDITIONS_GUARD_BREAKS = (
      "return 'a slot is refused';"),
     ("accept the entry a model of a keyless gateway is", "if (header ? anchor.fields.Authorization !== '' : anchor.fields.Authorization !== undefined) return",
      "if (true) return"),
+    ("hold its kinds of specialised model to the builder's", "classifier: { en: 'a classifier', fr: 'un classifieur' },",
+     "classifier: { en: 'a classifier', fr: 'un classifieur!' },"),
+    ("hold its reason of a specialised model a person kept to the builder's", "confirmed by a person on ${day}: a specialised model",
+     "confirmed on ${day}: a specialised model"),
+    ("hold its cells of the row of a specialised model a person kept to the builder's", "Niveau: 'non fixé : la veille ne règle aucun niveau',",
+     "Niveau: 'non fixé',"),
+    ("accept the declaration of a specialised model a person kept in the compose check", "if (!found || !kept.has(found[1])) return null;",
+     "return null;"),
+    ("accept the row of a specialised model a person kept in the routing document", "if (!named || !kept.has(named[1])) return null;",
+     "return null;"),
 )
 
 
@@ -4425,12 +4811,14 @@ def run_additions_guard_selftest():
             print("  %s: %s" % (name, why))
         return 1
     failures = 0
-    for label, old, new in ADDITIONS_GUARD_BREAKS:
-        if guard.count(old) != 1:
+    noticed_each = breaks_noticed(guard, ADDITIONS_GUARD_BREAKS, lambda broken: additions_guard_wrong(broken)[0])
+    for (label, old, _), broken in zip(ADDITIONS_GUARD_BREAKS, noticed_each):
+        if broken is None:
             print("selftest: the text of the additions guard that should %s has moved: %r" % (label, old))
             failures += 1
             continue
-        broken, _ = additions_guard_wrong(guard.replace(old, new))
+        if isinstance(broken, SystemExit):
+            raise broken
         if broken:
             print("selftest: ok -- some scenario notices an additions guard that stops to %s: %s" % (label, broken[0][0]))
         else:
@@ -4816,7 +5204,7 @@ def decisions_wiring_problem():
     """Why the decisions the gate reads would not reach, or not come from, where they should, or None: the step's branches
     and the App's slug are the workflow's own, the gate holds only reads, the job that writes and the script take what the gate
     hands over, and the list of those who may decide is the same on the three sides."""
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    document = step_files.load(WORKFLOW)
     step, script = decisions_script()
     env = {key: str(value) for key, value in step["env"].items()}
     publish_env = document["jobs"]["publish"]["env"]
@@ -4906,16 +5294,15 @@ def run_decisions_selftest():
         return 1
     script = decisions_script()[1].split(DECISIONS_BEGIN, 1)[1].split(DECISIONS_END, 1)[0]
     failures = 0
-    for label, old, new in DECISION_MUTATIONS:
-        if script.count(old) != 1:
+    noticed_each = breaks_noticed(script, DECISION_MUTATIONS, lambda broken: decisions_wrong(broken)[0])
+    for (label, old, _), noticed in zip(DECISION_MUTATIONS, noticed_each):
+        if noticed is None:
             failures += 1
             print("selftest: the text of the decisions step that should %s has moved: %r" % (label, old[:80]))
             continue
-        try:
-            noticed = bool(decisions_wrong(script.replace(old, new, 1))[0])
-        except SystemExit as error:
+        if isinstance(noticed, SystemExit):
             failures += 1
-            print("selftest: breaking the decisions step that should %s left a script that does not run: %s" % (label, str(error)[:200]))
+            print("selftest: breaking the decisions step that should %s left a script that does not run: %s" % (label, str(noticed)[:200]))
             continue
         if noticed:
             print("selftest: ok -- some scenario notices a decisions step that stops: %s" % label)
@@ -4930,11 +5317,15 @@ def run_decisions_selftest():
 
 
 def main(argv):
+    global WORKERS
+    if argv[1:2] == ["--selftest"] and len(argv) == 4 and argv[2] == "--workers" and argv[3].isdigit() and int(argv[3]) > 0:
+        WORKERS = int(argv[3])
+        argv = argv[:2]
     if argv[1:] == ["--selftest"]:
         return (run_selftest() or run_sheet_guard_selftest() or run_companion_guard_selftest() or run_order_guard_selftest()
                 or run_links_guard_selftest() or run_additions_guard_selftest() or run_additions_selftest() or run_attempts_selftest() or run_decisions_selftest())
     if argv[1:]:
-        print("usage: check_drift_publish_guard.py [--selftest]", file=sys.stderr)
+        print("usage: check_drift_publish_guard.py [--selftest [--workers N]]", file=sys.stderr)
         return 2
     cases = scenarios()
     wrong = judge(cases, play(load_guard(), cases))

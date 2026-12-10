@@ -6,11 +6,11 @@
 
 WHY THIS CHECK EXISTS
 ---------------------
-That step decides, with a write token and nobody watching, whether a pull request merges. It is
-JavaScript inside a YAML string: yamllint reads it as text, "check_required_checks.py" reads the
-names around it, and nothing else ever executes it -- so a guard that stops guarding (a comparison
-turned the wrong way, a condition dropped in an edit) is seen by nobody until the day it should have
-refused. This check extracts the step's script and its environment from the workflow itself, runs it
+That step decides, with a write token and nobody watching, whether a pull request merges. Node parses
+its script and "check_required_checks.py" reads the names around it, but nothing else ever executes
+it -- so a guard that stops guarding (a comparison turned the wrong way, a condition dropped in an
+edit) is seen by nobody until the day it should have refused. This check reads the step's script from
+the file the step runs and its environment from the workflow, runs it
 with Node over a GitHub that answers what each scenario says, and compares what it merged with what
 it should have.
 
@@ -42,11 +42,21 @@ WHAT IT RUNS
   wait for a human, and every other condition holds for the App's pull request as for the Actions
   bot's (a wrong branch, a second commit, a commit that is not the Actions bot's, a draft, a line
   added, a check red or missing, a sign-off that never started or started and is not green);
-* the deletions that take the rows of the entries they delete out of "docs/ROUTING.md" and the router
-  contracts, read whole at the merge base and the head: the row and the mapping, the row alone, the two beside
-  the generated files merge; a row of an entry that stays, a line of prose, a mapping cut short or of an entry
-  that stays, a row taken while the template keeps its entry, a line added, a file added rather than modified
-  or listed twice, the rows with no template, and a row taken beside sheet values wait for a human;
+* the deletions that take the lines of the entries they delete out of "docs/ROUTING.md", the router contracts
+  and the compose check, read whole at the merge base and the head: the row and the mapping, the row alone, the
+  two beside the generated files, a row of a table that is no router's, a row that names the entry at the end of a
+  clause, a mapping of the speech section, a member of a list in block form that keeps another, a candidate in
+  flow form, a placement with the lines under it, the key of a router of placements whose every item goes, a
+  declaration of LITELLM_CALLED_BY_NAME over two lines, and all of them at once merge; a row of an entry that
+  stays, a line of prose, a row that also names an entry that stays, a row of a name that only starts, ends or
+  holds like the entry's, a mapping cut short or of an entry that stays, lines taken while the template keeps
+  their entry (a row, a declaration, a placement), the placement of an entry that stays written after the one
+  deleted or its one line that names it, a placement cut short, the key of a router of placements without its
+  item or holding none, the only member of a list, the last router of placements, a flow list cut in its line,
+  an item or a mapping outside the sections that hold them, the declaration of an entry that stays or cut short,
+  a line of another table of the compose check or the comment above LITELLM_CALLED_BY_NAME, a line added to any
+  of the three, a file added rather than modified or listed twice, the rows with no template, and a row taken
+  beside sheet values wait for a human;
 * the sheet corrections, which merge themselves, alone or with the two generated files beside the template: one value rewritten, an image flag turned over, a value
   before its comment, as many values as the cap allows, and, opened by the workflow's GitHub App as by the
   Actions bot, every shape that must not: a pull request opened by a person or on another branch, in a fork
@@ -61,16 +71,19 @@ WHAT IT RUNS
   already has, a keyless gateway's among them and a commented-out one, takes whole new entries written as the builder
   writes them (a free one active under its comment, a paid one commented out, a sheet, limits, a mode, one called by
   name with no slot), their slots at the tail of a cascade, alone or under a condition the template uses, and, beside it,
-  the row of each slot in a routing document and the window row in a compose check, with the catalogue and the figures
-  file rewritten, fifteen entries or twelve models set aside merging as one. Every shape that must not is the clean one
-  with one thing wrong, and says which: a line of the base changed, moved or missing, with the patch GitHub lists not
-  showing it, a credential, address, header, key, prefix, data group, type group or mode that is not the entry's it follows, a third
+  the row of each slot in a routing document and the window row in a compose check, and, for a specialised model a
+  person kept by a reaction, its row of the entries called by name and its line of LITELLM_CALLED_BY_NAME, with the
+  catalogue and the figures file rewritten, fifteen entries or twelve models set aside merging as one. Every shape that
+  must not is the clean one with one thing wrong, and says which: a line of the base changed, moved or missing, with
+  the patch GitHub lists not showing it, a credential, address, header, key, prefix, data group, type group or mode that is not the entry's it follows, a third
   group, a name the file has or a model it already serves, a comment that is not the builder's for a free or a paid
   model, an entry commented out after an active one, a line in an entry the builder does not write, a slot before
   another member, inside a condition, after a comment that ends the members, under a condition the template does not
   use, naming something that is no new active entry or twice, a row for no slot, with a cell the builder does not
   write or a provider that is none's, in the middle of a table or twice, a window row outside its table, of an unknown
-  label or for an entry that states its window, a line of code in the compose check, a line lost from either file,
+  label or for an entry that states its window, a declaration called by name for an entry no person kept, one with a
+  slot, one main has or one the diff does not add, twice, elsewhere than at the end of its table or in other words than
+  the builder's for the day of the note, a line of code in the compose check, a line lost from either file,
   another file, the router contracts, a deletion counted by GitHub, a draft, a person, the App with no slug, a body
   that asks for a reading, two commits, a head behind main and every check missing or red;
 * the pull request of the additions to verify, on its branch: as the workflow opens it, lines added, or one line
@@ -93,10 +106,10 @@ because a second guard refuses what the one it is about stopped refusing. The wi
 cannot play -- the step's HEAD_SHA, the job output that starts the job checking main after a merge,
 that job's condition -- is checked in the workflow itself.
 
-The block of the step that tells a sheet line from another is a copy of the one the job that writes the sheet
-corrections holds, which "check_drift_publish_guard.py" plays on its own cases and refuses to see differ;
-the scenarios here play the gate's use of it, and break its pieces in the selftest. The additions guard has no
-copy: only the gate asks it, "check_drift_publish_guard.py" holds its tables to the builder's and plays it on what
+The block of the step that tells a sheet line from another is the one the job that writes the sheet corrections
+loads too, from ".github/scripts/steps/drift_guards.js", which "check_drift_publish_guard.py" plays on its own
+cases; the scenarios here play the gate's use of it, and break its pieces in the selftest. The additions guard is
+the gate's alone: only the gate asks it, "check_drift_publish_guard.py" holds its tables to the builder's and plays it on what
 the builder writes, and the scenarios here play the shapes it must refuse and break each of its guards in the selftest.
 
 "--selftest" proves the scenarios can fail: it breaks the step's script, and its environment, one
@@ -124,6 +137,9 @@ import subprocess
 import sys
 
 import yaml
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check_workflow_step_files as step_files  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "dependabot-auto-merge.yml"
@@ -461,7 +477,13 @@ ROUTING_BASE = ["# Routage", "", "### `Auto-Flash-Lite`", "",
                 "| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison | Notes |",
                 "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
                 "| 1 | `g0` | Gemini | payant | haut | 1 | 1 | x | y |", "| 2 | `o0` | OpenRouter | gratuit | haut | 1 | 1 | x | y |",
-                "", "Une ligne de prose.", ""]
+                "", "Une ligne de prose.", "",
+                "### Entrées appelées par leur nom", "",
+                "| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- |",
+                "| 1 | `n0` | ![Google Gemini][badge-Gemini] | payant | haut | — | — | x |", "", "Fin.", ""]
+# The index of the last row of the section of the entries called by name, after which the builder writes a new one.
+NAMED_LAST_ROW = 15
 
 
 def routing_row(rank, name, label="![Google Gemini][badge-Gemini]", **cells):
@@ -475,7 +497,27 @@ def window_row(name, label="Gemini"):
             "to be read on the provider's page\"," % (name, label))
 
 
-COMPOSE_BASE = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", window_row("g0"), "}", "OTHER = {", "}", ""]
+COMPOSE_BASE = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", window_row("g0"), "}", "OTHER = {", "}",
+                "LITELLM_CALLED_BY_NAME = {", '    "n0": "a base entry called by name",', "}", ""]
+# The index of the last row of LITELLM_CALLED_BY_NAME.
+NAMED_LAST_LINE = 8
+
+
+def named_row(rank, name, day="2026-11-30", label="![Google Gemini][badge-Gemini]", kind="un modèle de traduction", **cells):
+    """The row the builder writes in the section of the entries called by name for a specialised model a person kept."""
+    values = {"Facturation": "gratuit, vérifié par une personne : voir le commentaire de l'entrée",
+              "Niveau": "non fixé : la veille ne règle aucun niveau", "Indice": "—", "Délai": "—",
+              "Raison": "%s, d'après sa fiche ou son identifiant, confirmé par une personne le %s : un modèle spécialisé, "
+                        "appelé par son nom et hors des cascades générales" % (kind, day)}
+    values.update(cells)
+    return "| %s | `%s` | %s | %s | %s | %s | %s | %s |" % (
+        rank, name, label, values["Facturation"], values["Niveau"], values["Indice"], values["Délai"], values["Raison"])
+
+
+def named_line(name, day="2026-11-30", kind="a translation model", reason=None):
+    """The row of LITELLM_CALLED_BY_NAME the builder writes for a specialised model a person kept."""
+    return '    "%s": "%s, %s",' % (name, kind, reason or "by its card or its id, confirmed by a person on %s: a specialised "
+                                                       "model, which the general cascades do not hold" % day)
 
 
 def with_rows(lines, rows, after):
@@ -538,7 +580,7 @@ def review_heading():
 
 
 def drift_env():
-    workflow = yaml.safe_load(DRIFT_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = step_files.load(DRIFT_WORKFLOW)
     return workflow["jobs"]["publish"].get("env") or {}
 
 
@@ -564,7 +606,7 @@ def person_branches():
     through its job filter."""
     env = drift_env()
     branches = [env.get("ADDITIONS_TO_VERIFY_BRANCH")]
-    gate = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["merge"]
+    gate = step_files.load(WORKFLOW)["jobs"]["merge"]
     for branch in branches:
         if not isinstance(branch, str) or not branch:
             raise SystemExit("%s names no branch of additions to verify in its publish job." % DRIFT_WORKFLOW.relative_to(ROOT))
@@ -1141,72 +1183,179 @@ def scenarios():
             removals(patch, files=[lost, figures, with_template], env={"DRIFT_GENERATED_MAX_CHANGES": text}),
             failed=True, needle="must be a positive whole number")
 
-    # --- the deletions that take the rows of the entries they delete out of the two files that name them -------
-    # The routing document keeps a row for an entry in the table of each router it is a member of, and the router
-    # contracts a mapping of it under "models:". A deletion takes those out with the entry, and nothing else of them;
-    # the gate reads the two whole files and the whole template, at the merge base and at the head.
+    # --- the deletions that take the lines of the entries they delete out of the three files that name them -----
+    # The routing document keeps a row for an entry in the table of each router it is a member of, and in other tables;
+    # the router contracts a mapping of it under "models:" or "speech:", an item of it in the lists of "routers:" and
+    # its placements; the compose check a declaration of it in LITELLM_CALLED_BY_NAME. A deletion takes the lines that
+    # speak of it alone out with the entry, each whole, and nothing else of them; the gate reads the three whole files
+    # and the whole template, at the merge base and at the head. Here "m1" is deleted.
     routing_lines = ["# Routage", "", "### `Auto-Flash-Lite`", "", "| Rang | Entrée | Niveau |", "| --- | --- | --- |",
                      "| 1 | `m1` | défaut du fournisseur |", "| 2 | `m2` | défaut du fournisseur |", "",
-                     "Une ligne de prose qui cite `m1`.", ""]
-    contracts_lines = ["routers:", "  flash-lite:", "    reason: x", "models:", "  m1:", "    slug: one",
-                       "    tools: {support: \"yes\"}", "  m2:", "    slug: two", ""]
-    routing_name, contracts_name = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml"
+                     "Une ligne de prose qui cite `m1`.", "", "### Entrées appelées par leur nom", "",
+                     "| Entrée | Raison |", "| --- | --- |", "| `m1` | un modèle de traduction |",
+                     "| `m4` | un modèle de traduction, comme `m1` |", "| `m1-turbo` | un modèle de traduction |",
+                     "| `xm1` | un modèle de traduction |", "| `m1.5` | un modèle de traduction |",
+                     "| un modèle de traduction nommé m1. |", "| `m1` | gone, en prose |", "| `m1` | comme `gone` |",
+                     "| `m1` | lu sur example.invalid/models/m2 |", ""]
+    contracts_lines = ["routers:", "  flash-lite:", "    reason: x", "    candidates:", "      - {entry: m1}",
+                       "      - {entry: m3}", '      - {epoch: "Gemini 3 Pro"}', "    shared_with: [m1, m3]",
+                       "    last_resort:", "      members:", "        - m1", "        - m2", "      reason: y",
+                       "  flash:", "    last_resort:", "      members:", "        - m1", "models:", "  m1:",
+                       "    slug: one", '    tools: {support: "yes"}', "  m2:", "    slug: two", "speech:",
+                       '  m1: {id: "One", kind: stt}', '  m3: {id: "Three", kind: stt}', "ranked_by:", "  pro:",
+                       "    - m1", "    - m3", "inputs:", "  m1:", "    quota: 1", "placements:", "  pro:",
+                       "    - entry: m1", "      after: m0", '      reason: "r"', "  flash:", "    - entry: m2",
+                       "      after: m1", '      reason: "r"', "  code:", "    - entry: m1", "      rank: 1",
+                       '      reason: "r"', '    - {entry: m3, rank: 2, reason: "r"}', "  fiction:", ""]
+    compose_lines = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", '    "m1": "Gemini",', "}",
+                     "# The entries called by name.", "LITELLM_CALLED_BY_NAME = {",
+                     '    "m1": "a translation model that asks for a field of its own, "',
+                     '          "which no cascade holds",', '    "m4": "a summary model, which no cascade holds",', "}",
+                     "OTHER = {", '    "m1": 1,', "}", ""]
+    routing_name, contracts_name, compose_name = "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml", COMPOSE
     ROUTING_NAME = routing_name
+
+    def at(lines, *texts, after=0):
+        """The indexes of the lines "texts" of "lines", each the first one at or after "after"."""
+        return tuple(lines.index(text, after) for text in texts)
 
     def companion(name, lines, remove=(), add_lines=(), **changes):
         file = generated_file(name, lines, remove, add_lines)
         file.update(changes)
         return file
 
-    def companion_texts(routing_remove=(6,), contracts_remove=(4, 5, 6), routing_add=(), template_new=None):
-        return {"byPath": {
-            DRIFT_FILE: {"base": "\n".join(base), "head": "\n".join(template_new or deletion(base, whole)[1])},
-            routing_name: {"base": "\n".join(routing_lines),
-                           "head": "\n".join([line for index, line in enumerate(routing_lines) if index not in routing_remove]
-                                             + list(routing_add))},
-            contracts_name: {"base": "\n".join(contracts_lines),
-                             "head": "\n".join(line for index, line in enumerate(contracts_lines)
-                                               if index not in contracts_remove)}}}
+    m1_row = at(routing_lines, "| 1 | `m1` | défaut du fournisseur |")
+    m1_mapping = at(contracts_lines, "  m1:", "    slug: one", '    tools: {support: "yes"}')
+    m1_named = at(routing_lines, "| `m1` | un modèle de traduction |")
+    m1_speech = at(contracts_lines, '  m1: {id: "One", kind: stt}')
+    m1_member = at(contracts_lines, "        - m1")
+    m1_candidate = at(contracts_lines, "      - {entry: m1}")
+    placements = contracts_lines.index("placements:")
+    m1_router = tuple(range(contracts_lines.index("  pro:", placements), contracts_lines.index("  flash:", placements)))
+    m1_placement = tuple(range(contracts_lines.index("    - entry: m1", contracts_lines.index("  code:", placements)),
+                               contracts_lines.index('    - {entry: m3, rank: 2, reason: "r"}')))
+    m1_declaration = at(compose_lines, '    "m1": "a translation model that asks for a field of its own, "',
+                        '          "which no cascade holds",')
+    m1_all = {routing_name: m1_row + m1_named,
+              contracts_name: m1_candidate + m1_member + m1_mapping + m1_speech + m1_router + m1_placement,
+              compose_name: m1_declaration}
 
-    rows_out = companion(routing_name, routing_lines, (6,))
-    mapping_out = companion(contracts_name, contracts_lines, (4, 5, 6))
+    def taking(*taken, template_new=None, extra=(), listed=None, contracts=None):
+        """A deletion of "m1" (of the entry "template_new" leaves, when it is given) whose companions are, for each
+        (path, indexes taken out[, lines put in at the end]), the base of that path without those lines, listed as
+        GitHub lists it and read whole by the step; "contracts" stands in for the base of the router contracts."""
+        bases = {routing_name: routing_lines, contracts_name: contracts or contracts_lines, compose_name: compose_lines}
+        template_patch, template_head = deletion(base, whole) if template_new is None else template_new
+        by_path = {DRIFT_FILE: {"base": "\n".join(base), "head": "\n".join(template_head)}}
+        files = []
+        for path, remove, *put in taken:
+            lines = bases[path]
+            files.append(companion(path, lines, remove, put[0] if put else ()))
+            by_path[path] = {"base": "\n".join(lines),
+                             "head": "\n".join([line for index, line in enumerate(lines) if index not in remove]
+                                               + list(put[0] if put else ()))}
+        listed = files if listed is None else listed
+        return removals(template_patch, files=list(extra) + listed + [
+            file_of(patch=template_patch, deletions=counts(template_patch)[1])], texts={"byPath": by_path})
+
+    rows_out = companion(routing_name, routing_lines, m1_row)
+    mapping_out = companion(contracts_name, contracts_lines, m1_mapping)
+    lines_of = "more than the lines of the entries it deletes"
+    keeps_m2 = deletion(base, set(block_of(base, "m2")))
     add("deletion, rows: the row and the mapping of the entry deleted taken out beside it", "merged",
-        removals(patch, files=[rows_out, mapping_out, file_of()], texts=companion_texts()))
-    add("deletion, rows: the row alone, the contracts having none", "merged",
-        removals(patch, files=[rows_out, file_of()], texts=companion_texts()))
+        taking((routing_name, m1_row), (contracts_name, m1_mapping)))
+    add("deletion, rows: the row alone, the contracts having none", "merged", taking((routing_name, m1_row)))
     add("deletion, rows: beside the catalogue and the figures file", "merged",
-        removals(patch, files=[lost, figures, rows_out, mapping_out, file_of()], texts=companion_texts()))
+        taking((routing_name, m1_row), (contracts_name, m1_mapping), extra=[lost, figures]))
+    add("deletion, lines: a row of a table that is no router's", "merged", taking((routing_name, m1_named)))
+    add("deletion, lines: a row that names the entry deleted at the end of a clause", "merged",
+        taking((routing_name, at(routing_lines, "| un modèle de traduction nommé m1. |"))))
+    add("deletion, lines: the mapping of the speech section, on one line", "merged", taking((contracts_name, m1_speech)))
+    add("deletion, lines: a member of a list in block form that keeps another", "merged", taking((contracts_name, m1_member)))
+    add("deletion, lines: a candidate in flow form", "merged", taking((contracts_name, m1_candidate)))
+    add("deletion, lines: a placement with the lines under it, beside another", "merged",
+        taking((contracts_name, m1_placement)))
+    add("deletion, lines: the key of a router of placements whose every item goes, with them", "merged",
+        taking((contracts_name, m1_router)))
+    add("deletion, lines: the declaration of LITELLM_CALLED_BY_NAME, over two lines", "merged",
+        taking((compose_name, m1_declaration)))
+    add("deletion, lines: every line of its own the entry deleted has, in the three files", "merged",
+        taking(*((path, indexes) for path, indexes in m1_all.items()), extra=[lost, figures]))
     add("deletion, rows: the row of an entry that stays", "not merged",
-        removals(patch, files=[companion(routing_name, routing_lines, (7,)), file_of()],
-                 texts=companion_texts(routing_remove=(7,))), needle="more than the rows of the entries it deletes")
+        taking((routing_name, at(routing_lines, "| 2 | `m2` | défaut du fournisseur |"))), needle=lines_of)
     add("deletion, rows: a line of prose that names the entry deleted", "not merged",
-        removals(patch, files=[companion(routing_name, routing_lines, (9,)), file_of()],
-                 texts=companion_texts(routing_remove=(9,))), needle="more than the rows of the entries it deletes")
-    add("deletion, rows: a mapping cut short", "not merged",
-        removals(patch, files=[companion(contracts_name, contracts_lines, (4, 5)), file_of()],
-                 texts=companion_texts(contracts_remove=(4, 5))), needle="more than the rows of the entries it deletes")
+        taking((routing_name, at(routing_lines, "Une ligne de prose qui cite `m1`."))), needle=lines_of)
+    add("deletion, lines: a row that names the entry deleted and an entry that stays", "not merged",
+        taking((routing_name, at(routing_lines, "| `m4` | un modèle de traduction, comme `m1` |"))), needle=lines_of)
+    for row, what in (("| `m1-turbo` | un modèle de traduction |", "starts"), ("| `xm1` | un modèle de traduction |", "ends"),
+                      ("| `m1.5` | un modèle de traduction |", "holds before a full stop")):
+        add("deletion, lines: a row of a name that only %s like the entry deleted" % what, "not merged",
+            taking((routing_name, at(routing_lines, row))), needle=lines_of)
+    # "gone", the commented-out entry, is a plain word: a name only quoted or in backticks. A page address names nothing.
+    add("deletion, lines: a row that holds an entry that stays, a plain word, unquoted", "merged",
+        taking((routing_name, at(routing_lines, "| `m1` | gone, en prose |"))))
+    add("deletion, lines: a row that names an entry that stays, a plain word, in backticks", "not merged",
+        taking((routing_name, at(routing_lines, "| `m1` | comme `gone` |"))), needle=lines_of)
+    add("deletion, lines: a row that holds an entry that stays only inside a page address", "merged",
+        taking((routing_name, at(routing_lines, "| `m1` | lu sur example.invalid/models/m2 |"))))
+    add("deletion, rows: a mapping cut short", "not merged", taking((contracts_name, m1_mapping[:2])), needle=lines_of)
     add("deletion, rows: the mapping of an entry that stays", "not merged",
-        removals(patch, files=[companion(contracts_name, contracts_lines, (7, 8)), file_of()],
-                 texts=companion_texts(contracts_remove=(7, 8))), needle="more than the rows of the entries it deletes")
+        taking((contracts_name, at(contracts_lines, "  m2:", "    slug: two"))), needle=lines_of)
     add("deletion, rows: the row taken out while the template keeps the entry", "not merged",
-        removals(deletion(base, set(block_of(base, "m2")))[0], files=[rows_out, file_of(
-            patch=deletion(base, set(block_of(base, "m2")))[0])],
-            texts=companion_texts(template_new=deletion(base, set(block_of(base, "m2")))[1])),
-        needle="more than the rows of the entries it deletes")
+        taking((routing_name, m1_row), template_new=keeps_m2), needle=lines_of)
+    add("deletion, lines: the declaration taken out while the template keeps the entry", "not merged",
+        taking((compose_name, m1_declaration), template_new=keeps_m2), needle=lines_of)
+    add("deletion, lines: the placement taken out while the template keeps the entry", "not merged",
+        taking((contracts_name, m1_placement), template_new=keeps_m2), needle=lines_of)
+    flash_placement = tuple(range(contracts_lines.index("    - entry: m2"), contracts_lines.index("  code:", placements)))
+    add("deletion, lines: the placement of an entry that stays, written after the entry deleted", "not merged",
+        taking((contracts_name, flash_placement)), needle=lines_of)
+    add("deletion, lines: the line of that placement that names the entry deleted, alone", "not merged",
+        taking((contracts_name, at(contracts_lines, "      after: m1"))), needle=lines_of)
+    add("deletion, lines: a placement cut short", "not merged", taking((contracts_name, m1_placement[:2])), needle=lines_of)
+    add("deletion, lines: the key of a router of placements without the item under it", "not merged",
+        taking((contracts_name, m1_router[:1])), needle=lines_of)
+    add("deletion, lines: the key of a router of placements that holds no item", "not merged",
+        taking((contracts_name, at(contracts_lines, "  fiction:"))), needle=lines_of)
+    add("deletion, lines: the only member of a list", "not merged",
+        taking((contracts_name, at(contracts_lines, "        - m1", after=contracts_lines.index("  flash:")))),
+        needle=lines_of)
+    alone = ["placements:", "  code:", "    - entry: m1", "      rank: 1", ""]
+    add("deletion, lines: the key of the last router of placements", "not merged",
+        taking((contracts_name, (1, 2, 3)), contracts=alone), needle=lines_of)
+    add("deletion, lines: a list in flow form with the entry deleted cut out of its line", "not merged",
+        taking((contracts_name, at(contracts_lines, "    shared_with: [m1, m3]"), ["    shared_with: [m3]"])),
+        needle="otherwise than by taking lines out")
+    add("deletion, lines: an item of a list outside the routers and the placements", "not merged",
+        taking((contracts_name, at(contracts_lines, "    - m1"))), needle=lines_of)
+    add("deletion, lines: a mapping outside the models and the speech section", "not merged",
+        taking((contracts_name, at(contracts_lines, "  m1:", "    quota: 1", after=contracts_lines.index("inputs:")))),
+        needle=lines_of)
+    add("deletion, lines: the declaration of an entry that stays", "not merged",
+        taking((compose_name, at(compose_lines, '    "m4": "a summary model, which no cascade holds",'))), needle=lines_of)
+    add("deletion, lines: a declaration cut short", "not merged", taking((compose_name, m1_declaration[:1])), needle=lines_of)
+    add("deletion, lines: a line of a table of the compose check before LITELLM_CALLED_BY_NAME", "not merged",
+        taking((compose_name, at(compose_lines, '    "m1": "Gemini",'))), needle=lines_of)
+    add("deletion, lines: a line of a table of the compose check after LITELLM_CALLED_BY_NAME", "not merged",
+        taking((compose_name, at(compose_lines, '    "m1": 1,'))), needle=lines_of)
+    add("deletion, lines: the comment above LITELLM_CALLED_BY_NAME", "not merged",
+        taking((compose_name, m1_declaration + at(compose_lines, "# The entries called by name."))), needle=lines_of)
     add("deletion, rows: a line added to the routing document", "not merged",
-        removals(patch, files=[companion(routing_name, routing_lines, (6,), ("| 3 | `m3` | x |",)), file_of()],
-                 texts=companion_texts(routing_add=("| 3 | `m3` | x |",))), needle="holds a line its base does not hold")
+        taking((routing_name, m1_row, ["| 3 | `m3` | x |"])), needle="holds a line its base does not hold")
     add("deletion, rows: a line added to the contracts", "not merged",
-        removals(patch, files=[companion(contracts_name, contracts_lines, (4, 5, 6), ("  m9:",)), file_of()],
-                 texts=companion_texts()), needle="otherwise than by taking lines out")
+        taking((contracts_name, m1_mapping, ["  m9:"])), needle="otherwise than by taking lines out")
+    add("deletion, lines: a line added to the compose check", "not merged",
+        taking((compose_name, m1_declaration, ['    "m9": "x",'])), needle="otherwise than by taking lines out")
     add("deletion, rows: the routing document added rather than modified", "not merged",
-        removals(patch, files=[dict(rows_out, status="added"), file_of()], texts=companion_texts()),
-        needle="otherwise than by taking lines out")
+        taking((routing_name, m1_row), listed=[dict(rows_out, status="added")]), needle="otherwise than by taking lines out")
+    add("deletion, lines: the compose check added rather than modified", "not merged",
+        taking((compose_name, m1_declaration), listed=[dict(companion(compose_name, compose_lines, m1_declaration),
+                                                             status="added")]), needle="otherwise than by taking lines out")
     add("deletion, rows: the routing document listed twice", "not merged",
-        removals(patch, files=[rows_out, rows_out, file_of()], texts=companion_texts()),
-        needle="otherwise than by taking lines out")
+        taking((routing_name, m1_row), listed=[rows_out, rows_out]), needle="otherwise than by taking lines out")
     add("deletion, rows: the rows alone, with no template", "not merged",
-        removals(patch, files=[rows_out, mapping_out], texts=companion_texts()), needle="is not a deletion of lines from")
+        removals(patch, files=[rows_out, mapping_out], texts=taking((routing_name, m1_row), (contracts_name, m1_mapping))["texts"]),
+        needle="is not a deletion of lines from")
 
     # --- the sheet corrections, which merge themselves ----------------------------------------------
     sheet_base = sheeted(base)
@@ -1423,7 +1572,7 @@ def scenarios():
     add("sheets, rows: a row of the routing document taken out beside the sheet values", "not merged",
         with_generated(sheet_rows, rows_out), needle="loses a row")
     add("sheets, rows: the contracts losing lines beside the sheet values", "not merged",
-        with_generated(sheets(sheet_base, one_value), companion(contracts_name, contracts_lines, (4, 5, 6))),
+        with_generated(sheets(sheet_base, one_value), companion(contracts_name, contracts_lines, m1_mapping)),
         needle="otherwise than by taking lines out")
     add("sheets, generated: the catalogue and the figures file beside the template, as the workflow opens them", "merged",
         with_generated(sheets(sheet_base, one_value), lost, figures))
@@ -1694,6 +1843,79 @@ def scenarios():
     def lied(name, template, needle):
         add("additions: " + name + ", which the patch does not show", "not merged", addition(template, lying=True), needle=needle)
 
+    # A specialised model a person kept: an active chat entry with no slot under the note of the decision, and beside it its row of
+    # the entries called by name and its declaration in LITELLM_CALLED_BY_NAME, each in the builder's words for that day.
+    s_entry = a_entry("s1", "gemini/s1")
+    s_note = "  # Verified by tigerblue77 on 2026-11-30: gemini/s1."
+    s_kept = with_entries(a_base, ("g0", a_block(s_note, s_entry)))
+    s_rows = with_rows(ROUTING_BASE, [named_row(2, "s1")], NAMED_LAST_ROW)
+    s_decl = with_rows(COMPOSE_BASE, [named_line("s1")], NAMED_LAST_LINE)
+    add("additions: a specialised model a person kept, called by name, with its row of the entries called by name and its "
+        "declaration", "merged", addition(s_kept, s_rows, s_decl))
+    add("additions: the same beside a kept model that has its slot, its row and its window", "merged", addition(
+        with_slots(with_entries(a_base, ("g0", a_block(kept_note, ok_entry) + a_block(s_note, s_entry))), "Auto-Flash-Lite",
+                   *wrapped_slot("g1")),
+        with_rows(with_rows(ROUTING_BASE, [named_row(2, "s1")], NAMED_LAST_ROW), [routing_row(3, "g1")], 7),
+        with_rows(with_rows(COMPOSE_BASE, [named_line("s1")], NAMED_LAST_LINE), [window_row("g1")], 3)))
+    add("additions: the same with the row's rank left to the rules", "merged",
+        addition(s_kept, with_rows(ROUTING_BASE, [named_row("—", "s1")], NAMED_LAST_ROW), s_decl))
+    neither = "holds a line that is neither its base's nor a row"
+    s_free = with_entries(a_base, ("g0", a_block(FREE_NOTE, s_entry)))
+    refused("a declaration called by name for an entry no person kept", s_free, neither, compose=s_decl)
+    refused("a row of the entries called by name for an entry no person kept", s_free, neither, routing=s_rows)
+    for who in ("g0", "n0", "ghost"):
+        refused("a declaration called by name for %s, which the diff does not add" % who, s_kept, neither,
+                compose=with_rows(COMPOSE_BASE, [named_line(who)], NAMED_LAST_LINE))
+        refused("a row of the entries called by name for %s, which the diff does not add" % who, s_kept, neither,
+                routing=with_rows(ROUTING_BASE, [named_row(2, who)], NAMED_LAST_ROW))
+    n_kept = with_entries(a_base, ("g0", a_block("  # Verified by tigerblue77 on 2026-11-30: gemini/n0.", a_entry("n0", "gemini/n0"))))
+    refused("a declaration called by name for a new entry named like one main already declares", n_kept, neither,
+            compose=with_rows(COMPOSE_BASE, [named_line("n0")], NAMED_LAST_LINE))
+    refused("a row of the entries called by name for a new entry named like one main already has", n_kept, neither,
+            routing=with_rows(ROUTING_BASE, [named_row(2, "n0")], NAMED_LAST_ROW))
+    refused("a declaration called by name written twice", s_kept, "declares s1 called by name twice",
+            compose=with_rows(COMPOSE_BASE, [named_line("s1"), named_line("s1")], NAMED_LAST_LINE))
+    refused("a row of the entries called by name written twice", s_kept, "declares s1 called by name twice",
+            routing=with_rows(ROUTING_BASE, [named_row(2, "s1"), named_row(3, "s1")], NAMED_LAST_ROW))
+    for what, line in (("of a kind the builder does not know", named_line("s1", kind="a poem model")),
+                       ("of another day than the note's", named_line("s1", day="2026-11-29")),
+                       ("that says a person has still to confirm it", named_line("s1", reason=(
+                           "by its card or its id, proposed by the drift run: a specialised model, which the general cascades "
+                           "do not hold"))),
+                       ("that says more than the builder", named_line("s1")[:-2] + '", "x": 1,')):
+        refused("a declaration called by name " + what, s_kept, neither, compose=with_rows(COMPOSE_BASE, [line], NAMED_LAST_LINE))
+    for what, row in (("of a kind the builder does not know", named_row(2, "s1", kind="un poème")),
+                      ("of another day than the note's", named_row(2, "s1", day="2026-11-29")),
+                      ("whose facturation the builder does not write", named_row(2, "s1", Facturation="à compléter")),
+                      ("whose level the builder does not write", named_row(2, "s1", Niveau="haut")),
+                      ("whose figures the builder does not write", named_row(2, "s1", Indice="12")),
+                      ("whose provider is no provider's badge", named_row(2, "s1", label="Evil"))):
+        refused("a row of the entries called by name " + what, s_kept, neither,
+                routing=with_rows(ROUTING_BASE, [row], NAMED_LAST_ROW))
+    refused("a declaration called by name at the end of the table of unpublished windows", s_kept,
+            "declares s1 called by name somewhere else than at the end of its table", compose=with_rows(COMPOSE_BASE, [named_line("s1")], 3))
+    refused("a declaration called by name at the head of its table", s_kept,
+            "declares s1 called by name somewhere else than at the end of its table",
+            compose=with_rows(COMPOSE_BASE, [named_line("s1")], NAMED_LAST_LINE - 1))
+    refused("a row of the entries called by name after the prose that follows its table", s_kept,
+            "declares s1 called by name somewhere else than at the end of its table",
+            routing=with_rows(ROUTING_BASE, [named_row(2, "s1")], NAMED_LAST_ROW + 2))
+    refused("a row of the entries called by name in the table of a router", s_kept, "is not the base's but for its rank",
+            routing=with_rows(ROUTING_BASE, [named_row(3, "s1")], 7))
+    refused("a specialised model a person kept that also takes a cascade slot, declared called by name", with_slots(
+        s_kept, "Auto-Flash-Lite", *wrapped_slot("s1")), neither, compose=s_decl)
+    refused("a row of the entries called by name for a kept entry commented out", with_entries(a_base, ("p0", a_block(
+        "  # Verified by tigerblue77 on 2026-11-30: mistral/s2.", a_entry("s2", "mistral/s2", commented=True, credential="mistral")))),
+            neither, compose=with_rows(COMPOSE_BASE, [named_line("s2")], NAMED_LAST_LINE))
+    refused("a declaration called by name for a kept entry that has a mode", with_entries(a_base, ("g0", a_block(
+        "  # Verified by tigerblue77 on 2026-11-30: gemini/g2.", embedding))),
+            neither, compose=with_rows(COMPOSE_BASE, [named_line("g2")], NAMED_LAST_LINE))
+    refused("a declaration of the base rewritten beside the new one", s_kept, neither, lie_about=(COMPOSE,), compose=with_rows(
+        [line.replace("a base entry", "an entry") for line in COMPOSE_BASE], [named_line("s1")], NAMED_LAST_LINE))
+    refused("a row of the entries called by name of the base rewritten beside the new one", s_kept, neither, routing=with_rows(
+        [line.replace("| payant | haut | — | — | x |", "| gratuit | haut | — | — | x |") for line in ROUTING_BASE],
+        [named_row(2, "s1")], NAMED_LAST_ROW))
+
     entry_at = a_base.index("  - model_name: g0")
 
     def changed(old, new):
@@ -1950,6 +2172,16 @@ def scenarios():
     refused("a window row for an entry that is called by name, with no slot", with_entries(a_base, ("g0", a_block(FREE_NOTE, embedding))),
             "neither its base's nor a row", compose=with_rows(COMPOSE_BASE, [window_row("g2")], 3))
     refused("a routing document that gains no row", a_new, "gains no row", routing=ROUTING_BASE, lie_about=(ROUTING,))
+    # The figures of the day may reorder a cascade while every entry added is commented out: the routing document then only
+    # has its rows in another order, numbered again, and gains none.
+    only_commented = with_entries(a_base, ("g0", a_block(PAID_NOTE, a_entry("c1", "gemini/c1", commented=True))))
+    rows_moved = ROUTING_BASE[:6] + ["| 1 | `o0` | OpenRouter | gratuit | haut | 1 | 1 | x | y |",
+                                     "| 2 | `g0` | Gemini | payant | haut | 1 | 1 | x | y |"] + ROUTING_BASE[8:]
+    add("additions: entries all commented out, beside a routing document whose rows only moved", "merged",
+        addition(only_commented, routing=rows_moved))
+    refused("entries all commented out, beside a routing document whose rows moved and one changed", only_commented,
+            "is not the base's but for its rank", routing=[line.replace("| haut | 1 | 1 | x | y |", "| bas | 1 | 1 | x | y |")
+                                                           if "`o0`" in line else line for line in rows_moved])
     refused("a window row for an entry that states its window", with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, a_entry(
         "g1", "gemini/g1", sheet=["max_input_tokens: 131072"])))), "Auto-Flash-Lite", *wrapped_slot("g1")),
             "holds a line that is neither its base's nor a row", compose=a_window)
@@ -2019,7 +2251,7 @@ def scenarios():
     add("additions: a rewritten sheet value on the ready branch", "not merged",
         sheets(sheet_base, rewritten_values(1), branch=additions_branch()), needle="new entries written in")
     add("additions: entries added on the branch of the deletions", "not merged",
-        addition(a_new, a_rows, a_window, branch="claude/LiteLLM-model-drift-removals"), needle="is not a deletion of lines from")
+        addition(a_new, a_rows, a_window, branch="claude/LiteLLM-model-drift-removals"), needle="otherwise than by taking lines out")
     add("additions: entries added on the branch of the sheet corrections", "not merged",
         addition(a_new, a_rows, a_window, branch=sheet_branch()), needle="is not a rewrite of sheet values in")
 
@@ -2161,7 +2393,7 @@ def scenarios():
                  "order, rows: the figure of one row rewritten", "merged")
     with_routing(routing_new + ["| 5 | `m9` | défaut du fournisseur |"][:0] + [], "order, rows: the table loses no row it should keep", "merged")
     with_routing([line for line in routing_new if "m3" not in line], "order, rows: a row of an entry that stays taken out",
-                 "not merged", "more than the rows of the entries it deletes")
+                 "not merged", "more than the lines of the entries it deletes")
     with_routing(routing_new[:6] + [routing_new[6], routing_new[7], routing_new[7]] + routing_new[9:],
                  "order, rows: a row written twice", "not merged", "twice")
     with_routing([line.replace("### `Auto-Pro`", "### `Auto-Flash`") for line in routing_new],
@@ -2308,7 +2540,7 @@ def scenarios():
 def load_step():
     """The script and the environment of the merge step, after checking the wiring around it that the
     scenarios cannot play: the commit it reads, and the output that starts the second job."""
-    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    workflow = step_files.load(WORKFLOW)
     job = workflow["jobs"]["merge"]
     steps = [step for step in job["steps"] if step.get("id") == "merge"]
     if len(steps) != 1:
@@ -2381,14 +2613,55 @@ def judge(cases, results):
 # model list can reach (a cascade slot next to an entry's header, a comment indented under an entry)
 # are backstops for a layout it does not have today.
 MUTATIONS = [
-    ("a file a deletion takes rows out of is not read against the entries the template lost", [
+    ("a file a deletion takes lines out of is not read against the entries the template lost", [
         ("const problem = companionProblem(each.filename,", "const problem = null && companionProblem(each.filename,")]),
-    ("a file a deletion takes rows out of may gain lines", [("each.additions === 0 &&", "")]),
-    ("a file a deletion takes rows out of may be added", [("each.status === 'modified' &&", "")]),
-    ("a file a deletion takes rows out of may be listed twice", [
+    ("a file a deletion takes lines out of may gain lines", [("each.additions === 0 &&", "")]),
+    ("a file a deletion takes lines out of may be added", [("each.status === 'modified' &&", "")]),
+    ("a file a deletion takes lines out of may be listed twice", [
         ("new Set(companions.map((each) => each.filename)).size !== companions.length", "false")]),
     ("the sheet corrections may take rows out of the two files", [
         ("const companionPaths = removals ?", "const companionPaths = true ?")]),
+    # The companion guard, a condition at a time: what it reads as a line of a deleted entry's own, and what it refuses.
+    ("a deletion may take out a row that names an entry that stays", [("named.some((name) => !gone.has(name))", "false")]),
+    ("a deletion may take out of the routing document a line that is no table row", [
+        ("!before[index].startsWith('|') || ", "")]),
+    ("a deletion may take out a table row that names no entry", [("named.length === 0 || ", "")]),
+    ("a name read inside a longer id that ends with it", [
+        ("if (at > 0 && /[A-Za-z0-9_.-]/.test(read[at - 1])) continue;", "")]),
+    ("a name read inside a longer id that starts with it", [("/[A-Za-z0-9_-]/.test(read[end]) || ", "")]),
+    ("a name read before a full stop inside an id", [
+        ("('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? ''))", "false")]),
+    ("a name at the end of a clause not read", [
+        ("('.:'.includes(read[end]) && /[A-Za-z0-9]/.test(read[end + 1] ?? ''))", "'.:'.includes(read[end])")]),
+    ("a name read inside a page address", [("(address) => ' '.repeat(address.length)", "(address) => address")]),
+    ("a plain word read as a name unquoted", [("if (/^\\p{L}+$/u.test(name)) {", "if (false) {")]),
+    ("a plain word not read as a name quoted", [
+        ("if (at > 0 && '\"\\'`'.includes(read[at - 1]) && end < read.length && '\"\\'`'.includes(read[end])) return true;",
+         "")]),
+    ("a deletion may take out a line of an entry the template keeps", [
+        ("if (!gone.has(unit.subject)) return", "if (false) return")]),
+    ("a deletion may take the lines of an entry out cut short", [
+        ("if (!removed.has(each)) return `the lines of", "if (false) return `the lines of")]),
+    ("a deletion may take the key of a router of placements out without the lines under it", [
+        ("if (!removed.has(each)) return `the router of", "if (false) return `the router of")]),
+    ("a deletion may take out the key of a router of placements that holds no item", [
+        ("if (last === index) return `the router of", "if (false) return `the router of")]),
+    ("a deletion may take out a line that is no line of a deleted entry's own", [
+        ("return `${quoted(index)} is no line of a deleted entry's own: ${before[index].slice(0, 120)}`;", "continue;")]),
+    ("a deletion may leave a list with no item", [
+        ("!removed.has(parent) && items.every((unit) => removed.has(unit.first))", "false")]),
+    ("a deletion may leave the placements with no router", [
+        ("[...read.routers].every((index) => removed.has(index))", "false")]),
+    ("a mapping read outside the models and the speech section", [("['models', 'speech'].includes(section)", "true")]),
+    ("an item read outside the routers and the placements", [("['routers', 'placements'].includes(section)", "true")]),
+    ("a declaration read before LITELLM_CALLED_BY_NAME", [
+        ("const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');", "const open = 0;")]),
+    ("a declaration read after LITELLM_CALLED_BY_NAME", [("lines.indexOf('}', open + 1)", "lines.length")]),
+    ("the lines under a mapping not held to it", [
+        ("lines[last + 1].startsWith('    ')) last += 1;", "lines[last + 1].startsWith('      ')) last += 1;")]),
+    ("the lines under an item not held to it", [("companionIndent(lines[last + 1]) > dash) last += 1;", "false) last += 1;")]),
+    ("the lines under a declaration not held to it", [
+        ("companionIndent(lines[last + 1]) > 4) last += 1;", "false) last += 1;")]),
     ("the shape of the deleted lines is not asked", [
         ("const shape = removalsPatchProblem(patch);", "const shape = null;")]),
     ("a head behind the default branch passes", [("comparison.behind_by !== 0", "false")]),
@@ -2616,7 +2889,11 @@ MUTATIONS = [
     ("the head of the additions is read as main is", [
         ("additionsProblem(baseTemplate, ordered.rebuilt)", "additionsProblem(baseTemplate, baseTemplate)")]),
     ("the two files beside the additions are not read", [
-        ("const problem = additionsCompanionProblem(each.filename,", "const problem = null && additionsCompanionProblem(each.filename,")]),
+        ("onlyMoved ? null : additionsCompanionProblem(each.filename,", "onlyMoved ? null : null && additionsCompanionProblem(each.filename,")]),
+    ("a routing document is taken for one whose rows only moved whatever rows it gains", [
+        ("const onlyMoved = reordered(each) && headText === baseText && ", "const onlyMoved = reordered(each) && ")]),
+    ("a routing document GitHub lists unchanged is taken for one whose rows only moved", [
+        ("headText === baseText && headTextRead !== baseText;", "headText === baseText;")]),
     ("a line taken out of the template passes beside additions", [
         ("(adds && !(file.additions >= 1)) ||", "")]),
     ("a file that an addition may change beside the template is not told from another", [
@@ -2750,6 +3027,26 @@ MUTATIONS = [
         ("shift <= 2 * REACH", "shift <= 0")]),
     ("the shape check accepts any placement, not only those that leave the same file", [
         ("if (move !== 0 && without(start) !== result) continue;", "")]),
+    ("an entry with no note of a person's decision may be declared called by name", [
+        ("const kept = ADD_NOTE_VERIFIED.exec(note)?.[1] ?? null;",
+         "const kept = ADD_NOTE_VERIFIED.exec(note)?.[1] ?? '2026-11-30';")]),
+    ("an entry kept by a person may be declared called by name beside a slot", [
+        (" && !slotted.has(each.name)).map((each) => [each.name, each.kept])", ").map((each) => [each.name, each.kept])")]),
+    ("a commented-out entry or one of another kind than chat may be declared called by name", [
+        ("found.entries.filter((each) => !each.commented && each.chat && ", "found.entries.filter((each) => ")]),
+    ("an entry may be declared called by name twice", [("if (declared.has(called)) return", "if (false) return")]),
+    ("a declaration called by name may be written anywhere", [("if (at !== namedEnd) return", "if (false) return")]),
+    ("a declaration of LITELLM_CALLED_BY_NAME may say anything", [
+        ("found[2] === `${en}, ${ADD_NAMED_KEPT_REASON(kept.get(found[1]))}`", "true")]),
+    ("a row called by name may give any reason", [
+        ("cell === `${fr}, ${ADD_SPECIALISED_KEPT_REASON(day)}`", "true")]),
+    ("a row called by name may fill its other cells with anything", [
+        ("return cell === (Object.hasOwn(ADD_NAMED_CELLS, column) ? ADD_NAMED_CELLS[column] : 'à compléter');", "return true;")]),
+    ("a row called by name may name any provider", [
+        ("if (column === 'Fournisseur') return ADD_PROVIDER_CELLS.includes(cell);",
+         "if (column === 'Fournisseur') return true;")]),
+    ("a declaration called by name may name an entry the base has", [
+        ("if (called !== null && !baseWords.has(called)) {", "if (called !== null) {")]),
 ]
 
 

@@ -116,6 +116,7 @@ import yaml
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_compose_template as compose  # noqa: E402  (the table that maps a type to its group)
 import check_LiteLLM_model_drift as drift  # noqa: E402  (the one place that knows how to render the template)
+import generate_cascade_order as cascade_order  # noqa: E402  (the figure that placed each member of a cascade)
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = drift.CONFIG
@@ -492,8 +493,30 @@ def router_facts(short, contract_routers, public_names):
     return facts, set(last_resort.get("members") or [])
 
 
-def routers_section(document, entries, contracts, purpose_of):
+# The columns of a router's table that show the figure ranking it, by that figure ("ranked_by" of the contracts), with the
+# words "docs/ROUTING.md" writes them in. A router no figure ranks has none.
+FIGURE_COLUMNS = {"intelligence": ("Indice",), "code_position": ("Indice", "Position de code"),
+                  "aa_wer_index": (cascade_order.WER_COLUMN,), "aa_elo": (cascade_order.ELO_COLUMN,),
+                  "aa_image_elo": (cascade_order.ELO_COLUMN,)}
+
+
+def router_figures(template_text, contracts, scores):
+    """{router: {name: [(column, text)]}}: the figure of each member of each cascade as "docs/ROUTING.md" writes it, from
+    the computation that orders the cascades, so that the two documents show the same figure. Empty when the cascades
+    cannot be ordered, which "generate_cascade_order.py --check" reports."""
+    explain = {}
+    try:
+        cascade_order.cascade_orders(template_text, contracts, scores, explain)
+    except cascade_order.OrderError:
+        return {}
+    return {router: {name: cascade_order.generated_cells(facts) for name, facts in members.items()}
+            for router, members in explain.items()}
+
+
+def routers_section(document, entries, contracts, purpose_of, figures=None):
     by_name = {entry.get("model_name"): entry for entry in entries}
+    figures = figures or {}
+    ranked_by = contracts.get("ranked_by") if isinstance(contracts.get("ranked_by"), dict) else {}
     contract_models = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
     contract_routers = contracts.get("routers") if isinstance(contracts.get("routers"), dict) else {}
     lists = orders(document)
@@ -521,7 +544,11 @@ def routers_section(document, entries, contracts, purpose_of):
         "dans le modèle, en anglais comme lui ; le reste vient des contrats des routeurs. Les membres d'une cascade sont "
         "dans l'ordre de ses lignes, le premier d'abord. Le premier est la tête, que l'alias du routeur appelle : le "
         "modèle la retire de la cascade qu'il rend, parce que LiteLLM rappelle une seconde fois une tête qui a échoué "
-        "quand sa cascade la tient aussi, un contournement à retirer quand LiteLLM sera corrigé.\n\n"
+        "quand sa cascade la tient aussi, un contournement à retirer quand LiteLLM sera corrigé. La colonne du chiffre qui "
+        "classe un routeur (son indice d'intelligence, sa position de code, son taux d'erreur ou sa note Elo) est celle de "
+        "`docs/ROUTING.md`, calculée de la même façon : « estimé » dit un chiffre converti à l'échelle de la première source "
+        "depuis la suivante, Epoch AI ou LMArena (%s), et un tiret un membre qu'aucune source ne mesure.\n\n"
+        % drift.LMARENA_ATTRIBUTION
         + table(("Routeur", "Rôle", "Tête"), summary)
     )
     subsections = []
@@ -532,16 +559,19 @@ def routers_section(document, entries, contracts, purpose_of):
                            % (entry["model_name"], table(("Complexité de la requête", "Routeur choisi"), rows)))
     for short, public in routers:
         facts, last = router_facts(short, contract_routers, public_names)
+        columns = FIGURE_COLUMNS.get((ranked_by.get(short) or {}).get("figure"), ())
         rows = []
         for member in lists[public]:
             found = by_name.get(member) or {}
             remark = ("tête, appelée par l'alias" if member == heads.get(public)
                       else "dernier recours" if member in last else NO_VALUE)
+            shown = dict(figures.get(short, {}).get(member) or ())
             rows.append(("`%s`" % member, provider_cell(provider_of(found)) if found else NO_VALUE,
-                         level_of(found, contract_models.get(member)) if found else NO_VALUE, remark))
+                         level_of(found, contract_models.get(member)) if found else NO_VALUE)
+                        + tuple(shown.get(column, NO_VALUE) for column in columns) + (remark,))
         bullets = "".join("- %s : %s\n" % fact for fact in facts)
         subsections.append("### `%s`\n\n%s\n%s" % (
-            public, bullets, table(("Entrée", "Fournisseur", "Niveau", "Remarque"), rows)))
+            public, bullets, table(("Entrée", "Fournisseur", "Niveau") + columns + ("Remarque",), rows)))
     named = [(name, members) for name, members in lists.items() if name not in drift.ROUTER_OF_PUBLIC_NAME]
     pairs = [("`%s`" % name, "`%s`" % member) for name, members in named for member in members]
     if pairs:
@@ -673,7 +703,7 @@ def scores_section(entries, contracts, scores):
         "ne sert qu'à un membre que ni Artificial Analysis ni Epoch AI ne mesure, converti à l'échelle de l'indice et "
         "dit « estimé ».\n"
         "- **Taux d'erreur AA** et **Elo AA** : les chiffres des modèles de voix d'Artificial Analysis, le taux d'erreur "
-        "de mots d'une transcription (plus petit est meilleur) et la note Elo d'une synthèse vocale ou d'une image (plus haut est "
+        "de mots d'une transcription, en pourcentage (plus petit est meilleur), et la note Elo d'une synthèse vocale ou d'une image (plus haut est "
         "meilleur).\n\n"
         "Sources : Artificial Analysis (artificialanalysis.ai), %s et %s.\n\n"
         % (", ".join("%s le %s" % (label, day or "jamais") for label, day in read), drift.EPOCH_ATTRIBUTION,
@@ -750,7 +780,8 @@ def build(template_text, contracts, scores, quotas):
     contracts = contracts if isinstance(contracts, dict) else {}
     purpose_of = purposes(template_text)
     top = slug(TITLE)
-    routers_body, router_headings = routers_section(document, entries, contracts, purpose_of)
+    routers_body, router_headings = routers_section(document, entries, contracts, purpose_of,
+                                                    router_figures(template_text, contracts, scores))
     providers_body, provider_headings = providers_section(document, entries, contracts)
     sections = [
         (CAPACITY_TITLE, capacity_section(capacity(quotas, entries)), []),
@@ -1434,6 +1465,21 @@ def selftest_cases():
         document["alpha"][key] = value
         return dict(SELFTEST_SCORES, entries=document)
 
+    def ranked_table(figure, figures):
+        """The routers section of the selftest's template, its "Auto-Pro" ranked on "figure" and shown with "figures"."""
+        document = rendered_document(SELFTEST_TEMPLATE)
+        entries = [entry for entry in document.get("model_list") or [] if isinstance(entry, dict)]
+        contracts = dict(SELFTEST_CONTRACTS, ranked_by={"pro": {"figure": figure}})
+        return routers_section(document, entries, contracts, purposes(SELFTEST_TEMPLATE), {"pro": figures})[0]
+
+    def speech_figures():
+        """The figures of the order generator's own selftest, its speech router ranked on the word error rate."""
+        contracts = cascade_order.selftest_contracts()
+        contracts["ranked_by"]["stt"] = {"figure": "aa_wer_index", "sources": ["artificial_analysis_speech"], "reason": "x"}
+        scores = copy.deepcopy(cascade_order.SELFTEST_SCORES)
+        scores["entries"].update({"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 2.65}})
+        return router_figures(cascade_order.SELFTEST_TEMPLATE, contracts, scores)
+
     def without_delay():
         no_delay = {name: {key: value for key, value in figures.items() if key != "aa_first_answer_seconds"}
                     for name, figures in SELFTEST_SCORES["entries"].items()}
@@ -1472,6 +1518,22 @@ def selftest_cases():
          lambda: expect(good, "| `alpha` | %s | `high` | tête, appelée par l'alias |\n"
                               "| `bravo` | %s | défaut : medium | dernier recours |"
                         % (provider_name("Gemini"), provider_name("Kilo")))),
+        ("a router no figure ranks has no column for one",
+         lambda: expect(good, "| Entrée | Fournisseur | Niveau | Remarque |")),
+        ("a router ranked on a figure shows it in a column of its own, a member no source measures a dash",
+         lambda: expect(ranked_table("intelligence", {"alpha": [("Indice", "53,9")]}),
+                        "| Entrée | Fournisseur | Niveau | Indice | Remarque |",
+                        "| `alpha` | %s | `high` | 53,9 | tête, appelée par l'alias |" % provider_name("Gemini"),
+                        "| `bravo` | %s | défaut : medium | — | dernier recours |" % provider_name("Kilo"))),
+        ("a code router shows its index and its code position",
+         lambda: expect(ranked_table("code_position", {}), "| Niveau | Indice | Position de code | Remarque |")),
+        ("the figures are the ones the routing document writes, from the computation that orders the cascades",
+         lambda: None if dict(router_figures(cascade_order.SELFTEST_TEMPLATE, cascade_order.selftest_contracts(),
+                                             cascade_order.SELFTEST_SCORES)["pro"]["alpha"]).get("Indice") == "40,0"
+         else "not the index the routing document writes"),
+        ("a speech router shows its word error rate with the decimals it has",
+         lambda: None if [dict(speech_figures()["stt"][name]).get(cascade_order.WER_COLUMN) for name in ("two", "one")]
+         == ["2,65 %", "5 %"] else "got %r" % speech_figures().get("stt")),
         ("the entry that picks a router lists what each complexity goes to",
          lambda: expect(good, "| `SIMPLE` | `Auto-Pro` |", "Aiguille chaque requête vers `Auto-Pro`")),
         ("an entry called by name with a fallback is listed",

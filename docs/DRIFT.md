@@ -65,6 +65,13 @@ flowchart TD
 | Un catalogue illisible après trois tentatives | une issue | Elle se ferme à la première lecture réussie |
 | Les rapprochements douteux, un commentaire chacun, à trancher d'une réaction | l'issue « Rapprochements douteux à trancher » | Elle se ferme quand il n'en reste aucun |
 
+> [!NOTE]
+> **Dès que `main` avance, la veille repart.** La porte ne fusionne pas une pull request en retard sur `main`, et toute fusion
+> (d'une personne, de Dependabot ou de la porte elle-même) laisse les autres en retard. `.github/workflows/LiteLLM_model_drift_rebuild.yml`
+> relance alors la veille, en une seule tentative comme une exécution lancée à la main, qui les reconstruit sur `main`. Il ne la
+> relance pas pour un brouillon ni pour une pull request qui a une section « À relire », que la porte ne fusionne jamais, ni quand une
+> exécution tourne déjà sur le dernier commit de `main`.
+
 > [!TIP]
 > Les sections qui suivent détaillent chaque ligne de ce tableau. Les paragraphes les plus techniques (les contrats par routeur, les cas de Z AI et de Cloudflare) sont repliés.
 
@@ -138,7 +145,7 @@ supprimer ».
 > de ce que le workflow y a écrit, sauf une : `.github/workflows/dependabot-auto-merge.yml`, le même qui
 > fusionne les mises à jour de Dependabot, la fusionne quand elle est ouverte par le bot Actions ou par
 > l'App du workflow (dont la variable `MODEL_DRIFT_APP_SLUG` donne le nom) et porte un seul commit, celui
-> du bot Actions dans les deux cas ; qu'elle ne touche que le modèle de configuration, sans y ajouter aucune ligne, `docs/ROUTING.md` et `.github/LiteLLM_router_contracts.yaml` quand ils perdent les lignes des entrées supprimées (une ligne de tableau de routeur qui nomme une entrée supprimée, la correspondance entière d'une telle entrée sous `models:`, et rien d'autre : la fusion relit les deux fichiers entiers, sur `main` et sur la tête), et les deux fichiers générés avec lui, le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json` d'Artificial Analysis et d'Epoch AI, que le job de lecture réécrit dans chaque pull request qu'il ouvre : chacun doit être réécrit (modifié, ni ajouté, ni supprimé, ni renommé, une ligne au moins et au plus 4 000), quelles que soient les lignes qu'il gagne ou perd, jamais sans le modèle, et c'est le contrôle des règles du dépôt, exigé vert, qui prouve que les scores sont des nombres pour des entrées du modèle et que le catalogue est ce que le modèle, les contrats et les scores produisent. Ce que cela ouvre : un job de lecture compromis pourrait publier de faux scores, sans que personne les voie, dans une pull request qui fusionne seule ; ils ne pilotent aucun routage ; que les
+> du bot Actions dans les deux cas ; qu'elle ne touche que le modèle de configuration, sans y ajouter aucune ligne, `docs/ROUTING.md`, `.github/LiteLLM_router_contracts.yaml` et `.github/scripts/check_compose_template.py` quand ils perdent les lignes propres aux entrées supprimées (des lignes entières, chacune nommant une entrée que le modèle perd dans la même pull request, rien d'ajouté, rien de changé, rien de déplacé : la fusion relit les trois fichiers entiers, sur `main` et sur la tête, et le détail est plus bas), et les deux fichiers générés avec lui, le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json` d'Artificial Analysis et d'Epoch AI, que le job de lecture réécrit dans chaque pull request qu'il ouvre : chacun doit être réécrit (modifié, ni ajouté, ni supprimé, ni renommé, une ligne au moins et au plus 4 000), quelles que soient les lignes qu'il gagne ou perd, jamais sans le modèle, et c'est le contrôle des règles du dépôt, exigé vert, qui prouve que les scores sont des nombres pour des entrées du modèle et que le catalogue est ce que le modèle, les contrats et les scores produisent. Ce que cela ouvre : un job de lecture compromis pourrait publier de faux scores, sans que personne les voie, dans une pull request qui fusionne seule ; ils ne pilotent aucun routage ; que les
 > lignes qu'elle retire sont, une à une, des entrées de modèle entières, les places de cascade qui
 > nomment une entrée retirée dans la même pull request, des commentaires ou des lignes vides, et rien
 > d'autre (un réglage, une adresse ou le modèle d'une entrée qui reste n'en sont pas) ; qu'elle
@@ -183,12 +190,20 @@ massif), et tout ce dont le résultat, relu, n'est pas le fichier d'origine moin
 Les instructions Jinja qui entourent une entrée supprimée restent : le bloc d'un fournisseur dont
 la dernière entrée part est laissé vide, et le rendu n'en change pas.
 
-La ligne de chaque entrée supprimée dans le tableau de chaque routeur de [`ROUTING.md`](ROUTING.md), et sa
-correspondance dans `.github/LiteLLM_router_contracts.yaml`, partent avec elle : les deux contrôles ne feraient que
-les signaler, et elles attendraient une personne. La ligne de la section des entrées appelées par leur nom reste, son
-entrée étant aussi déclarée dans `check_compose_template.py`, qu'une personne modifie. Le job qui pousse ne pousse ces
-deux fichiers que s'ils sont ceux de `main` moins ces lignes-là, et la fusion automatique ne les accepte qu'ainsi (le
-« companion guard » que portent les deux workflows, que `check_drift_publish_guard.py` tient identiques).
+Les lignes qui ne parlent que d'une entrée supprimée partent avec elle, chacune entière : les contrôles ne feraient
+que les signaler, et elles attendraient une personne. Ce sont, dans [`ROUTING.md`](ROUTING.md), toute ligne de tableau
+qui ne nomme que des entrées supprimées (celle de chaque routeur dont elle était membre, celle de la section des
+entrées appelées par leur nom) ; dans `.github/LiteLLM_router_contracts.yaml`, sa correspondance sous `models:` ou
+`speech:` avec les lignes en dessous, son élément d'une liste de `routers:` (un dernier recours, un candidat, en bloc
+ou en ligne `{entry: ...}`) et son placement avec ses lignes, ainsi que la clé d'un routeur de `placements:` dont elle
+était le seul élément ; dans `check_compose_template.py`, sa déclaration de `LITELLM_CALLED_BY_NAME`, sur une ligne ou
+plus. Chaque fichier est relu comme lui-même moins ces lignes, ou garde toutes les siennes ; un élément qui viderait sa
+liste reste. Un nom se lit comme partout ailleurs dans la veille : seul, pas dans un identifiant plus long, pas dans
+l'adresse d'une page, et, pour un nom qui est un mot ordinaire (`Auto`), entre guillemets ou entre accents graves
+seulement. Le job qui pousse ne pousse ces trois fichiers que s'ils sont ceux de `main` avec des lignes entières en
+moins, chacune nommant une entrée que le modèle perd, rien d'ajouté, de changé ou de déplacé, et la fusion automatique
+ne les accepte qu'ainsi (le « companion guard » que portent les deux workflows, que `check_drift_publish_guard.py`
+tient identiques et que `check_auto_merge_gate.py` joue, une condition à la fois).
 
 Aucun commentaire n'est réécrit, et la relecture du résultat porte sur la structure du fichier, pas
 sur sa prose. Un commentaire qui ne peut décrire que l'entrée supprimée part avec elle : le bloc collé juste au-dessus
@@ -196,13 +211,27 @@ d'une entrée active (le bandeau de section reste), s'il ne contient aucune lign
 modèle qui reste, et si aucune entrée qui reste ne le partage (celle qui suit, au-delà des lignes vides et des
 instructions Jinja, a son propre commentaire, ou n'existe pas, ou part aussi). La pull request les liste sous
 « Commentaires supprimés avec elles ». Ce qui reste est listé sous « À relire », car une suppression a pu le rendre faux
--- un commentaire d'entrée qu'il n'était pas sûr de retirer (il nomme un modèle qui reste, porte une ligne
+-- un commentaire d'entrée qu'il n'était pas sûr de retirer (il nomme un modèle qui reste autrement que comme la
+version qui le remplace ou le modèle vers lequel son fournisseur le redirige, porte une ligne
 `# drift-ignore:`, ou précède une entrée qui reste sans commentaire à elle), la raison gardée au-dessus des entrées
 commentées qui restent d'un groupe dont certaines sont parties (elle peut les compter), l'en-tête
 d'une section restée sans entrée, toute ligne de commentaire qui cite un nom ou un identifiant
-supprimé, et toute ligne de `docs/ROUTING.md` ou des contrats qui nomme encore une entrée supprimée (la
-raison d'une autre ligne, un dernier recours). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
+supprimé, et toute ligne de `docs/ROUTING.md`, des contrats ou de `check_compose_template.py` qui nomme encore une
+entrée supprimée sans être l'une des siennes (le placement d'une entrée qui reste, écrit `after:` elle, une ligne de
+tableau qui nomme aussi une entrée qui reste, une ligne de prose, le seul élément d'une liste). Une pull request qui a cette section ne se fusionne pas seule : c'est ce qui laisse à une
 personne de quoi relire. Les autres partent, elles, sans que personne n'ait rien à faire.
+
+Pour que cette section reste vide, un commentaire de la liste ne décrit que l'entrée juste en dessous : il ne nomme
+aucune autre entrée et ne compte rien, et ce qui vaut pour un groupe est un en-tête séparé des entrées par une ligne
+vide, qui ne nomme ni ne compte aucune entrée (CLAUDE.md). Deux renvois restent permis, sous ces formes seulement :
+`replaced by "<model_name>"` pour une version plus ancienne, et `routes API requests to <id>`, `routes its requests
+to <id>`, `route to <id>` ou `names <id> as its replacement` pour un modèle que son fournisseur redirige. Le contrôle
+hors ligne, `check_LiteLLM_model_drift.py` sans option, y tient le modèle de la passerelle : il supprime chaque modèle
+seul, avec le code du run, et échoue partout où la pull request aurait quelque chose à mettre sous « À relire »,
+dans le modèle, dans `docs/ROUTING.md`, dans les contrats ou dans `check_compose_template.py`. Une ligne de ces trois
+fichiers qui nomme une entrée sans être l'une des siennes fait échouer le contrôle, sauf la ligne `after:` du placement
+d'une autre entrée : c'est une décision d'une personne, pas une ligne mal écrite, et la pull request des suppressions la
+liste toujours sous « À relire », pour qu'une personne la reprenne.
 
 ## L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI
 
@@ -220,7 +249,7 @@ Chaque routeur dit, dans la section `ranked_by` de `.github/LiteLLM_router_contr
 | --- | --- | --- |
 | `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Fiction`, `Auto-Paid` | indice d'intelligence | Artificial Analysis, puis l'indice de capacités d'Epoch AI, puis LMArena |
 | `Auto-Code`, `Auto-Code-Agent` | position sur les épreuves de code | Epoch AI, puis estimée depuis l'indice |
-| `Auto-STT` | taux d'erreur de mots (`aa_wer_index`), le plus bas d'abord | Artificial Analysis, point d'accès gratuit `speech-to-text` |
+| `Auto-STT` | taux d'erreur de mots (`aa_wer_index`), en pourcentage (Artificial Analysis le donne en fraction, la dérive le multiplie par 100), le plus bas d'abord | Artificial Analysis, point d'accès gratuit `speech-to-text` |
 | `Auto-TTS` | note Elo (`elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-speech` |
 | `Auto-Image` | note Elo (`aa_image_elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-image`, puis LMArena, configuration `text_to_image`, convertie et dite estimée |
 | `Auto-Image-Edit` | note Elo (`aa_image_elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `image-editing`, puis LMArena, configuration `image_edit`, convertie et dite estimée |
@@ -230,7 +259,7 @@ Chaque routeur dit, dans la section `ranked_by` de `.github/LiteLLM_router_contr
 - **LMArena** est lu par le job de lecture seul, comme Artificial Analysis et Epoch AI, dans le jeu de données officiel `lmarena-ai/leaderboard-dataset` (configuration `text`, partie `latest`, catégorie `overall`), par l'API JSON de Hugging Face, sans clé et sans lecture de page, cent lignes à la fois jusqu'au total qu'elle annonce. Licence CC BY 4.0 : le classement est attribué à LMArena partout où un de ses chiffres est montré (`docs/CATALOG.md`, la colonne « Raison » de `docs/ROUTING.md`). Un nom qui porte un niveau (« Gemini 3.7 Flash (High) ») ne correspond qu'à une entrée de ce niveau, et un nom sans niveau est le niveau par défaut du fournisseur ; un nom que deux modèles épellent pareil, ou qui n'en épelle qu'un début, n'est jamais pris en silence. Le lien d'une entrée est la ligne `lmarena:` de sa correspondance dans les contrats, le nom d'affichage niveau compris.
 - **La voix** : Artificial Analysis publie le taux d'erreur de mots des modèles de transcription et la note Elo des modèles de synthèse vocale, lus avec la même clé et la même attribution. La table `speech:` des contrats relie chaque entrée à son modèle (`id` et `kind`). Un membre sans chiffre garde son placement, ou va en queue.
 - **Le rapprochement est relancé chaque jour** pour chaque entrée sans lien, dans chaque routeur : les lignes `no_record` datées (« Artificial Analysis lists no X on <date> »), les liens Epoch AI jamais cherchés, les entrées sans ligne de contrat. Une correspondance **certaine** (un seul nom, au bon niveau) est écrite dans les contrats, dans la pull request des fiches, qui fusionne seule sous son garde ; une correspondance douteuse (plusieurs noms possibles, un nom qui n'en épelle qu'un début, un nom sans niveau pour une entrée qui en fixe un) est **mise à trancher** : un commentaire par candidat sur l'issue « Rapprochements douteux à trancher », auquel 👍 ou 👎 répond (section suivante), jamais écrite d'elle-même. L'enregistrement d'Artificial Analysis relève du même rapprochement : une ligne `no_record` datée est remplacée par `slug`, `level` et `level_source` quand une seule famille épelle comme l'identifiant et qu'elle a l'enregistrement du niveau que l'entrée fixe (ou son seul enregistrement, sans niveau) ; une entrée qui ne fixe aucun niveau devant une famille de plusieurs ne reçoit rien, un enregistrement pris à un niveau inconnu ne décrivant rien. Les lignes `no_record` qui disent pourquoi aucun enregistrement ne peut décrire l'entrée (un routeur qui choisit un modèle par requête, une route virtuelle) ne sont jamais touchées.
-- **Ce que la fusion automatique accepte** de ces liens : le « garde des liens » (`linksProblem`, copié à l'identique dans les deux workflows, `check_drift_publish_guard.py` refusant deux copies qui diffèrent) lit les deux fichiers entiers : chaque ligne de `main` est dans la tête, dans son ordre, et chaque ligne ajoutée est de la forme que donne l'écrivain, là où il la met (une ligne `lmarena:` ou `eci:` sous l'en-tête d'une ligne de `models:`, une nouvelle ligne en fin de `models:` pour une entrée du gabarit qui n'en avait pas, avec tous les liens trouvés pour elle, chacun compté, une ligne de `speech:`), dans une ligne qui ne dit pas pourquoi aucun enregistrement ne la décrit, et au plus `SHEETS_MAX_LINKS`. Une pull request qui ne porte que des liens, sans changement du gabarit (un lien qui ne déplace rien, parce qu'un enregistrement d'Artificial Analysis classe déjà l'entrée), ne liste que les contrats et les deux fichiers générés : la fusion lit alors le gabarit en entier, sur `main` et sur la tête, qui doit être le même texte, exige les deux fichiers générés réécrits et pose le même garde des liens et les mêmes plafonds. Comme un chiffre, un lien décide quel enregistrement décrit une entrée : fusionné sans relecture, il peut réordonner une cascade, têtes comprises, sans jamais ajouter, retirer ni modifier une entrée. Le mainteneur l'a accepté le 2026-12-02, avec le risque des chiffres.
+- **Ce que la fusion automatique accepte** de ces liens : le « garde des liens » (`linksProblem`, écrit une fois dans `.github/scripts/steps/drift_guards.js`, que les deux workflows chargent) lit les deux fichiers entiers : chaque ligne de `main` est dans la tête, dans son ordre, et chaque ligne ajoutée est de la forme que donne l'écrivain, là où il la met (une ligne `lmarena:` ou `eci:` sous l'en-tête d'une ligne de `models:`, une nouvelle ligne en fin de `models:` pour une entrée du gabarit qui n'en avait pas, avec tous les liens trouvés pour elle, chacun compté, une ligne de `speech:`), dans une ligne qui ne dit pas pourquoi aucun enregistrement ne la décrit, et au plus `SHEETS_MAX_LINKS`. Une pull request qui ne porte que des liens, sans changement du gabarit (un lien qui ne déplace rien, parce qu'un enregistrement d'Artificial Analysis classe déjà l'entrée), ne liste que les contrats et les deux fichiers générés : la fusion lit alors le gabarit en entier, sur `main` et sur la tête, qui doit être le même texte, exige les deux fichiers générés réécrits et pose le même garde des liens et les mêmes plafonds. Comme un chiffre, un lien décide quel enregistrement décrit une entrée : fusionné sans relecture, il peut réordonner une cascade, têtes comprises, sans jamais ajouter, retirer ni modifier une entrée. Le mainteneur l'a accepté le 2026-12-02, avec le risque des chiffres.
 
 ## Ce qui se décide à la main
 
@@ -271,14 +300,16 @@ modalités de sortie chez OpenRouter et Kilo Gateway, dont `speech`, `transcript
 méthodes chez Gemini, où `bidiGenerateContent` seul est une session de l'API Live, `completion_chat` chez
 Mistral) et de la fin de l'identifiant sinon (`USAGE_MARKERS` dans `check_LiteLLM_model_drift.py` ; le nom du
 vendeur, comme `fish-audio/`, ne compte pas) ; un modèle que ni l'un ni l'autre ne classe est dit « unclassified ».
-Un agent (Deep Research, Antigravity, qu'on n'atteint que par l'API Interactions de Gemini) et un modèle de musique
-n'ont aucun `model_info.mode` de LiteLLM qui leur convienne : ils restent des lignes du rapport, qui disent ce
-qu'ils sont. Seul un modèle de chat va plus loin : le
+Un agent (Deep Research, Antigravity, qu'on n'atteint que par l'API Interactions de Gemini), un modèle de musique
+et un détecteur qui lit une vidéo, une image ou un son (le détecteur de vidéos synthétiques de NVIDIA) n'ont aucun
+`model_info.mode` de LiteLLM qui leur convienne : ils restent des lignes du rapport, qui disent ce qu'ils sont ; un
+détecteur de texte généré, lui, est un modèle spécialisé, appelé par son nom. Seul un modèle de chat va plus loin : le
 classement d'Artificial Analysis et l'entrée à coller ne portent que lui. Les pull requests d'ajout
 ci-dessous écrivent, elles, l'entrée de **tous** les usages, avec le `model_info.mode` de leur usage et
 le groupe d'accès qui va avec (voir [« Les groupes d'accès »](GATEWAY.md#les-groupes-daccès--limiter-une-clé-à-un-type-de-modèles)) ; seul un modèle dont l'exécution ne sait
 pas dire le type (un usage qu'elle ne classe pas, une tâche Cloudflare qu'elle ne connaît pas), ou dont le type n'a
-pas de `mode` (un agent, un modèle de musique), reste une ligne du rapport, son entrée s'écrivant alors à la main.
+pas de `mode` (un agent, un modèle de musique, un détecteur de vidéos, d'images ou de sons), reste une ligne du
+rapport, son entrée s'écrivant alors à la main.
 
 **Les ajouts arrivent en deux pull requests : celle des modèles prêts se fusionne seule, à des conditions strictes, celle des modèles à vérifier reste à une personne.** Le workflow les
 tient à jour comme celle des suppressions (`main` plus un commit du bot Actions, refaite à chaque
@@ -326,7 +357,12 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   Mistral, DeepSeek, et tout modèle que la page de Groq ou de Z AI ne liste pas), une lecture des deux classements qui a échoué, ou, hors chat, une
   route que le fichier ne sert encore chez aucune entrée du même fournisseur et que la recherche dans LiteLLM n'a pas tranchée. L'entrée est écrite quand même, avec le `mode`
   de LiteLLM pour son type, dans aucune cascade s'il n'a pas de routeur, et la personne la garde ou l'écarte par une
-  ligne `drift-ignore`. Son corps dit, pour chaque
+  ligne `drift-ignore`. Y va aussi, quoi que l'exécution sache de lui, un **modèle spécialisé** (un traducteur, un
+  résumeur, un classifieur, un modèle affiné pour un domaine et les autres de `SPECIALISED_USAGES`) : son type se lit
+  sur sa fiche ou son identifiant, ce qu'une personne confirme. Il est écrit comme une entrée de chat, sans place dans
+  une cascade, appelée par son nom, avec à côté sa ligne de `LITELLM_CALLED_BY_NAME` et sa ligne de la section des
+  entrées appelées par leur nom de [`ROUTING.md`](ROUTING.md), et il se tranche par une réaction comme les autres
+  (voir plus bas). Son corps dit, pour chaque
   modèle, ce qui manque et comment l'obtenir : la page de tarifs à ouvrir et ce qu'il faut y chercher,
   l'endroit du classement où le chercher, une commande qui lit le modèle dans le catalogue du
   fournisseur sans rien afficher de secret (celles qui demandent une clé se lancent en root sur la
@@ -369,8 +405,14 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   Une ligne réécrite sans terme neuf (l'ordre que donnent les chiffres) reste tenue par ce que la CI dit de l'ordre ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
 >   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit, le fournisseur y étant sa pastille seule, comme dans toutes les autres lignes : `![Google Gemini][badge-Gemini]`, et `![OpenRouter][badge-OpenRouter] (:free)` pour OpenRouter, dont les modèles sont tous `:free`) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
->   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place, et rien d'autre ;
->   ces deux fichiers ne perdent aucune ligne ;
+>   dans `check_compose_template.py` (juste avant la ligne qui ferme la table), chacune pour une place ; et, pour un
+>   **modèle spécialisé qu'une personne a gardé** (une nouvelle entrée active de chat, sans place, sous la note
+>   `# Verified by ...` d'une décision), une ligne à la fin de la section des entrées appelées par leur nom de
+>   `docs/ROUTING.md` et une ligne à la fin de `LITELLM_CALLED_BY_NAME`, dans les mots exacts du constructeur pour le
+>   jour de cette note. Rien d'autre : aucune de ces deux lignes pour une entrée sans cette note, pour une entrée qui a
+>   une place ou que `main` a déjà, deux fois pour la même, ni ailleurs, et ces deux fichiers ne perdent aucune ligne.
+>   La note suffit au garde parce que seul le job qui écrit de la veille pousse sur cette branche, et qu'il n'écrit cette
+>   note que pour une décision que le `gate` de la veille a lue sur une réaction ;
 > - **son corps n'a pas de section « À relire »**, sa tête contient tout `main`, elle porte un seul commit du bot Actions, et chaque
 >   contrôle du jeu de règles est vert sur le dernier commit, `sign-off` compris ; le catalogue et les scores sont réécrits à
 >   côté comme pour les autres pull requests.
@@ -429,7 +471,7 @@ Sur la pull request des ajouts à vérifier, le workflow poste **un commentaire 
 
 | Réaction de tigerblue77 | Ce que l'exécution écrit | Où |
 | --- | --- | --- |
-| 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
+| 👍 | L'entrée, définitive et active, à la place où le workflow écrit un modèle prêt, sous le commentaire `# Verified by tigerblue77 on <jour>: <fournisseur>/<id>.` à la place du commentaire provisoire ; pour un modèle spécialisé, sans place dans une cascade, avec ses deux déclarations d'entrée appelée par son nom, qui disent « confirmé par une personne le <jour> » | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
 | 👎 | Aucune entrée, mais la ligne `# drift-ignore: <fournisseur>/<id> -- set aside by tigerblue77 on <jour>`, là où l'entrée serait allée | La pull request des ajouts prêts ; le modèle quitte celle des ajouts à vérifier |
 | Les deux, ou aucune | Rien : le modèle reste tel quel, et le corps le dit sous « Décisions lues » quand les deux sont là | |
 
@@ -443,8 +485,10 @@ Les deux lignes nomment la personne qui a tranché, pour que la décision reste 
 - La réaction doit être de tigerblue77, de type 👍 ou 👎, et postée **après** la dernière modification du commentaire : une édition du texte par une autre personne, après coup, annule ce qui a été réagi avant.
 - Le workflow réécrit son commentaire plutôt que d'en poster un autre, et seulement quand son texte change ; il ne le réécrit pas à chaque exécution, ce qui ferait tomber les réactions.
 - Le jour d'une décision est celui de la réaction, lu dans les données de GitHub.
-- Ce que la réaction provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
+- Ce que la réaction provoque est borné comme n'importe quel ajout : une entrée de la forme de celles du fichier, ou une ligne `drift-ignore`, et aucune autre ligne, sinon, pour un modèle spécialisé gardé, ses deux déclarations d'entrée appelée par son nom. Le job qui écrit ne reçoit la décision que du `gate`, qui n'a ni clé ni code non relu, et refuse tout élément « verified » ou « dropped » que le `gate` n'a pas attesté, du même modèle, du même choix et du même jour. Le job qui lit, qui tient les clés des fournisseurs à côté de bibliothèques qu'aucune personne n'a relues, ne peut donc faire décider personne.
 - La décision survit jusqu'à la fusion : le lendemain, le `gate` la relit dans le commit de la branche des ajouts prêts (la note « Verified by » ou la ligne `drift-ignore` qu'il ajoute à `main`), à condition que tous les commits de la branche soient ceux du bot. Le commentaire du modèle, lui, est supprimé quand le modèle n'est plus à vérifier : ce qui a été décidé vit dans le modèle de la branche des ajouts prêts, et un commentaire laissé en place ne ferait que noyer ceux qui attendent encore une réaction.
+
+Un modèle spécialisé se tranche de même : 👍 confirme le type que la veille a lu sur sa fiche ou son identifiant, et le modèle passe dans la pull request des ajouts prêts, appelé par son nom, sans place dans une cascade, avec sa ligne de `LITELLM_CALLED_BY_NAME` et sa ligne de la section des entrées appelées par leur nom de `docs/ROUTING.md` ; ces deux lignes disent qu'une personne l'a confirmé, et quel jour, sans la nommer, et le garde de la fusion automatique les accepte pour cette seule entrée. 👎 l'écarte par sa ligne `drift-ignore`, comme un autre.
 
 Un modèle dont l'entrée, une fois décidée, ne se relirait pas (un fournisseur dont toutes les entrées sont commentées, une route que le fichier ne sert pas) reste à vérifier, et « Décisions lues » en donne la raison.
 
@@ -482,9 +526,8 @@ indentation, le même espacement et le même commentaire, seule la valeur diffé
 (un catalogue qui devient faux d'un coup attend une personne) ; un corps sans section « À relire » ; une branche qui
 contient tout `main` ; et chaque contrôle du jeu de règles vert sur son dernier commit, `check_compose_template.py`
 refusant la fiche qui contredit une longueur de réponse qu'une entrée fixe. Le texte de la règle sur les lignes est
-écrit deux fois, dans le travail qui pousse et dans la fusion, aucun des deux workflows ne pouvant charger un fichier
-du dépôt : `check_drift_publish_guard.py` refuse deux copies qui diffèrent et joue les deux sur les mêmes cas, et
-`check_auto_merge_gate.py` joue la fusion. Le script ne change que la valeur, sur sa ligne : aucun champ n'est
+écrit une fois, dans `.github/scripts/steps/drift_guards.js`, que chargent le travail qui pousse et la fusion :
+`check_drift_publish_guard.py` le joue sur ses cas, et `check_auto_merge_gate.py` joue la fusion. Le script ne change que la valeur, sur sa ligne : aucun champ n'est
 ajouté, aucun commentaire touché, et il relit chaque réécriture contre le fichier d'origine. Un écart qu'il ne sait pas écrire ainsi (une ligne écrite avec du Jinja, une
 entrée dans une boucle ou dans un `else`...) reste dans le résumé, et le corps de la pull request le liste. Ce corps
 cite, par valeur, l'entrée, le fournisseur, l'identifiant au catalogue, le champ, la valeur du fichier et celle du
@@ -626,15 +669,19 @@ et le résumé liste ces « correspondances sans entrée », qu'une personne ret
 > personne les approuve, ne lance jamais `sign-off`, et n'avertit pas `dependabot-auto-merge.yml` d'un run
 > que ce jeton a lancé à la main, qui ne voit alors jamais la pull request. Avec une App, les branches et les
 > pull requests (celle des suppressions comme celles des ajouts) sont écrites avec son jeton, restreint à
-> *Contents* et *Pull requests* en lecture et écriture (l'assignation, qui est celle d'une issue, se fait
+> *Contents*, *Pull requests* et *Workflows* en lecture et écriture (l'assignation, qui est celle d'une issue, se fait
 > avec le jeton du workflow) : GitHub lance lui-même les contrôles, la fusion automatique les voit (et ne
-> prend que celle des suppressions), et le workflow n'en relance plus aucun à la main.
-> Pour l'activer : une App GitHub installée sur ce dépôt avec ces deux permissions de dépôt, la variable
+> prend que celle des suppressions), et le workflow n'en relance plus aucun à la main. *Workflows* sert à
+> faire avancer une branche sur une `main` qui a changé un fichier de `.github/workflows/` depuis : GitHub le
+> refuse à tout jeton qui ne l'a pas, celui du workflow compris. Le job n'écrit que des chemins fixes, jamais
+> un workflow.
+> Pour l'activer : une App GitHub installée sur ce dépôt avec ces trois permissions de dépôt, la variable
 > `MODEL_DRIFT_APP_CLIENT_ID` (l'identifiant client affiché sur la page de l'App, pas son identifiant
 > d'App), la variable `MODEL_DRIFT_APP_SLUG` (son nom court, que seule la
 > fusion automatique lit) et le secret `MODEL_DRIFT_APP_PRIVATE_KEY`. Sans la première variable, le workflow
-> fait ce qu'il faisait avant. La clé privée n'atteint que `publish`, qui n'extrait rien du dépôt et n'y
-> exécute aucun script ; l'issue des catalogues illisibles garde le jeton du workflow.
+> fait ce qu'il faisait avant. La clé privée n'atteint que `publish`, qui n'extrait du dépôt que les scripts
+> de ses étapes, au commit même de la définition du workflow, et n'y exécute rien d'autre ; l'issue des
+> catalogues illisibles garde le jeton du workflow.
 
 ## Les catalogues lus
 
@@ -769,8 +816,8 @@ modèle, que la valeur de lignes de fiche existantes (le catalogue et les scores
 suppressions), ou les deux pull requests d'ajout, avec des entrées d'une forme fixe,
 calquées sur celles du fichier (une clé et une adresse qu'il a déjà, un identifiant et un nom d'une orthographe
 étroite, des valeurs de fiche qui sont des nombres ou un drapeau) et des lignes d'une forme fixe qui les nomment ;
-celle des modèles à vérifier, une personne seule la fusionne, celle des modèles prêts se fusionne seule sous les conditions de l'encadré des ajouts. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md` et des
-contrats les lignes des entrées supprimées, et rien d'autre. Il ne garde pas les clés de PyYAML et de Jinja2, avec qui elles
+celle des modèles à vérifier, une personne seule la fusionne, celle des modèles prêts se fusionne seule sous les conditions de l'encadré des ajouts. La pull request des suppressions peut aussi retirer de `docs/ROUTING.md`, des
+contrats et de `check_compose_template.py` les lignes propres aux entrées supprimées, et rien d'autre. Il ne garde pas les clés de PyYAML et de Jinja2, avec qui elles
 partagent `read` : c'est pourquoi elles doivent être dédiées et révocables, comme dit plus haut. L'en-tête du workflow développe le pourquoi. Il ne
 s'exécute que sur `main`, jamais sur une pull request : cela protège d'un lancement fait par erreur
 depuis une autre branche, pas d'une personne qui peut pousser sur le dépôt, `main` n'y étant pas

@@ -229,7 +229,7 @@ code_fallback:
 
 inputs:
   quota:
-    gemini: "Free tier, counted per Google project and per model, not per API key, and the daily quotas reset at midnight Pacific time, per ai.google.dev/gemini-api/docs/rate-limits (read 2026-11-22). The page of the rate limits of Google AI Studio for the gateway's project, free tier, read 2026-11-22, gives requests per minute / tokens per minute / requests per day per model: Gemini 4 Hydrogen, Gemini 3.8 Flash, Gemini 3.6 Flash, Gemini 3 Flash and Gemini 2.5 Flash 5 / 250K / 20; Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite 15 / 250K / 500; Gemini 2.5 Flash-Lite 10 / 250K / 20; Gemma 4 31B and Gemma 4 26B 30 / 16K / 14,400; Gemini Embedding 1 and 2 100 / 30K / 1,000; the text-to-speech models 3 / 10K / 10; Gemini 3.5 Transcribe 3 / 10K / 25; Gemini 3.1 Pro, Gemini 2.5 Pro and Gemini 4 Argon, Neon and Carbon 0, not served on the free tier; Gemini 3.7 Flash is not on that page. Every entry of one model draws on that model's quota: gemini-4-hydrogen and gemini-4-hydrogen-low share one 20 requests a day, and so do gemini-3-8-flash and gemini-3-8-flash-low"
+    gemini: "Free tier, counted per Google project and per model, not per API key, and the daily quotas reset at midnight Pacific time, per ai.google.dev/gemini-api/docs/rate-limits (read 2026-11-22). The page of the rate limits of Google AI Studio for the gateway's project, free tier, read 2026-11-22, gives requests per minute / tokens per minute / requests per day per model: Gemini 4 Hydrogen, Gemini 3.8 Flash, Gemini 3.6 Flash, Gemini 3 Flash and Gemini 2.5 Flash 5 / 250K / 20; Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite 15 / 250K / 500; Gemini 2.5 Flash-Lite 10 / 250K / 20; Gemma 4 31B and Gemma 4 26B 30 / 16K / 14,400; Gemini Embedding 1 and 2 100 / 30K / 1,000; the text-to-speech models 3 / 10K / 10; Gemini 3.5 Transcribe 3 / 10K / 25; Gemini 3.1 Pro, Gemini 2.5 Pro and Gemini 4 Argon, Neon and Carbon 0, not served on the free tier; Gemini 3.7 Flash is not on that page. Every entry of one model draws on that model's quota: the entries of Gemini 4 Hydrogen, whatever their level, share one 20 requests a day, and so do those of Gemini 3.8 Flash"
     groq: "Free plan, 30 requests and 8K tokens per minute for these models, per console.groq.com/docs/rate-limits as the template quotes it (checked 2026-09-27)"
     mistral: "Paid, a prepaid balance: Free mode no longer includes the API, per docs.mistral.ai/admin/billing-usage/usage-limits (read 2026-11-21); per-model limits only in the account's admin panel"
     deepseek: "No free quota: a prepaid balance, per api-docs.deepseek.com/faq as the template quotes it (checked 2026-09-27)"
@@ -267,7 +267,8 @@ routers:
       tie_margin_points: 2
       reason: "The template ranks pro by capability and the index is the one general figure the free API gives; under 2 points two members are not told apart (Gemini 3.8 Flash at Medium and High differ by 0.7), so the shorter time decides."
     last_resort:
-      members: [omniroute-free-reasoning]
+      members:
+        - omniroute-free-reasoning
       reason: "The template places the keyless local entry after every free one on purpose, and it has no record to be judged on."
   flash:
     intelligence_floor:
@@ -288,7 +289,11 @@ routers:
       tie_margin_points: 2
       reason: "The template ranks flash by capability; under 2 points two members are not told apart, so the shorter time decides."
     last_resort:
-      members: [openrouter-auto-free, kilo-auto-free, kilo-openrouter-free, omniroute-free-auto]
+      members:
+        - openrouter-auto-free
+        - kilo-auto-free
+        - kilo-openrouter-free
+        - omniroute-free-auto
       reason: "The virtual routes, which pick a model of their own at each request and have no record, close the cascade by design: OpenRouter's free router, Kilo's two (its own free router and OpenRouter's through it, a second quota) and the keyless local entry."
   flash-lite:
     intelligence_floor:
@@ -302,7 +307,8 @@ routers:
       shared_quota_with: [pro, flash]
       reason: "The router serves simple, short asks, so the time to the first answer token stays its measure; but when two models answer about as fast the smarter one goes first, so a member is worth its intelligence index less 3 points for each second of its mean time to the first answer token (3 being the rate validated above for the levels of one model, used here between models). The members with a time and no index come after those with both, shortest time first, and the members with no time stay where they are, flagged. A member that is the same model of the same provider as a member of pro or flash comes last, after every member with a quota of its own: Gemini's free quota is counted per model, 20 requests a day for Gemini 4 Hydrogen and Gemini 3.8 Flash against 500 for Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite (see inputs, read 2026-11-22), so a Gemini 3.8 Flash at Low at the head of this router, worth more than any of its own members, would spend in a few requests the quota the heads of pro and flash need. Changed by the maintainer on 2026-11-22: it ranked by the shortest time alone, and put each Gemini model's own entry ahead of the Flash-Lite models whatever its level."
     last_resort:
-      members: [omniroute-free-fast]
+      members:
+        - omniroute-free-fast
       reason: "The keyless local entry, OmniRoute's latency-first route, closes the cascade after the members that share a quota, as the local entry closes pro and flash."
   code:
     intelligence_floor:
@@ -339,7 +345,8 @@ routers:
       tie_margin_points: 2
       reason: "Artificial Analysis publishes no coding index, so the median position over Epoch AI's code benchmarks orders the members, the shorter time deciding between two members less than 2 points of position apart, and a member with no position of its own is placed on one estimated from its intelligence index. The intelligence index orders the whole cascade, as a stand-in, when the data is not read; under 2 points two members are not told apart, so the shorter time decides."
     last_resort:
-      members: [omniroute-free-code]
+      members:
+        - omniroute-free-code
       reason: "The keyless local entry closes the cascade by design, and it has no record."
   code-agent:
     derives_from: code
@@ -405,7 +412,7 @@ routers:
 #     index and a rating. A rating is read for the model a mapping's "lmarena" names, level included: a display name that carries
 #     a level, "(High)" for one, is the entry's only at that level, and a name with no level is the provider's default.
 #   "code_position": the position on Epoch AI's code benchmarks; then the one estimated from the intelligence index.
-#   "aa_wer_index": the word error rate of Artificial Analysis's speech-to-text endpoint, the lowest first; "aa_elo": the Elo of
+#   "aa_wer_index": the word error rate of Artificial Analysis's speech-to-text endpoint, as a percentage, the lowest first; "aa_elo": the Elo of
 #     its text-to-speech endpoint, the highest first. The "speech" table below links each entry to the model the endpoint names.
 #   "aa_image_elo": the Elo of Artificial Analysis's text-to-image arena (its free endpoint /api/v2/media/text-to-image/models/free),
 #     the highest first; then the rating of LMArena's text-to-image leaderboard (CC BY 4.0, attribution to LMArena), category
@@ -1032,21 +1039,21 @@ models:
     level_source: "static reasoning_effort max in the template, the highest of the supported_efforts Requesty's catalogue (read 2026-11-24) gives nvidia/nemotron-3-ultra-550b-a55b, which Requesty replaces by the nearest level the model has; Artificial Analysis has one Reasoning record"
     eci: "Nemotron 3 Ultra"
     note: "Artificial Analysis publishes one record, named Reasoning"
-    tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin nemotron-ultra-free lists them in OpenRouter's catalogue (read 2026-11-21)"}
+    tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin on OpenRouter's free tier lists them in OpenRouter's catalogue (read 2026-11-21)"}
     epoch: unknown
   nemotron-reasoning-requesty:
     slug: nemotron-3-nano-omni-30b-a3b
     level: max
     level_source: "static reasoning_effort max in the template, the highest of the supported_efforts Requesty's catalogue (read 2026-11-24) gives nvidia/nemotron-3-nano-omni-30b-a3b-reasoning, which Requesty replaces by the nearest level the model has"
     note: "Artificial Analysis publishes one record and no figure for it"
-    tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin nemotron-reasoning-free lists them in OpenRouter's catalogue (read 2026-11-21)"}
+    tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin on OpenRouter's free tier lists them in OpenRouter's catalogue (read 2026-11-21)"}
     epoch: unknown
   nemotron-lightning-requesty:
     slug: nemotron-3-5-lightning
     level: unknown
     level_source: "unknown: the Free models page of the Requesty docs, read 2026-11-22, says nothing of a reasoning default for nvidia/nemotron-3.5-lightning-30b-a3b"
     note: "Artificial Analysis publishes one record and does not state its level"
-    tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin nemotron-lightning-free lists them in OpenRouter's catalogue (read 2026-11-21)"}
+    tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin on OpenRouter's free tier lists them in OpenRouter's catalogue (read 2026-11-21)"}
     epoch: unknown
   gemma-4-31b-requesty:
     slug: gemma-4-31b
@@ -1054,7 +1061,7 @@ models:
     level_source: "static reasoning_effort high in the template, the one supported_effort Requesty's catalogue (read 2026-11-24) gives google/gemma-4-31b-it, which turns its thinking on: the Reasoning record"
     eci: "Gemma 4 31B IT"
     note: "Artificial Analysis has a Reasoning and a Non-reasoning record"
-    tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin gemma-4-31b-free lists them in OpenRouter's catalogue (read 2026-11-21)"}
+    tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin on OpenRouter's free tier lists them in OpenRouter's catalogue (read 2026-11-21)"}
     epoch:
       ale_bench_external: [gemma-4-31b-it]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
@@ -1971,19 +1978,19 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   codestral-vercel:
-    no_record: "No Artificial Analysis record was matched to mistral/codestral on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
+    no_record: "No Artificial Analysis record was matched to this entry's model on 2026-11-24, and Epoch AI's capabilities index holds none under its name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   ministral-14b-vercel:
-    no_record: "No Artificial Analysis record was matched to mistral/ministral-14b on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
+    no_record: "No Artificial Analysis record was matched to this entry's model on 2026-11-24, and Epoch AI's capabilities index holds none under its name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   ministral-3b-vercel:
-    no_record: "No Artificial Analysis record was matched to mistral/ministral-3b on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
+    no_record: "No Artificial Analysis record was matched to this entry's model on 2026-11-24, and Epoch AI's capabilities index holds none under its name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   ministral-8b-vercel:
-    no_record: "No Artificial Analysis record was matched to mistral/ministral-8b on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
+    no_record: "No Artificial Analysis record was matched to this entry's model on 2026-11-24, and Epoch AI's capabilities index holds none under its name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   mistral-large-3-vercel:
@@ -2327,4 +2334,11 @@ models:
     lmarena: "Phi-4"
     no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
     eci: "Phi-4"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  inkling-2-mini-nvidia:
+    lmarena: "Inkling 2 Mini"
+    eci: "Inkling 2 Mini"
+    slug: "inkling-2-mini"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
