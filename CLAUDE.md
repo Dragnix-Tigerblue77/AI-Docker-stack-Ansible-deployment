@@ -947,6 +947,8 @@ python3 .github/scripts/check_workflow_installs.py --selftest
 python3 .github/scripts/check_workflow_installs.py
 python3 .github/scripts/check_workflow_script_size.py --selftest
 python3 .github/scripts/check_workflow_script_size.py
+python3 .github/scripts/check_workflow_step_files.py --selftest   # needs node on the PATH
+python3 .github/scripts/check_workflow_step_files.py
 python3 .github/scripts/check_drift_publish_guard.py --selftest   # its breaks on every core; "--workers 1" one after the other
 python3 .github/scripts/check_drift_publish_guard.py
 python3 .github/scripts/check_auto_merge_gate.py --selftest   # needs node on the PATH
@@ -1123,9 +1125,13 @@ the role.
    merge a later head nobody read. A direct merge without the checking would still be refused by
    GitHub while a required check is red, but it would drop the guards on what the deletion pull
    request may change, which are this workflow's and no ruleset's. It runs on
-   `workflow_run`, from `main`'s definition, and checks nothing out, because its jobs hold a write
-   token and no job may both hold one and run code from a pull request -- a freshly bumped
-   dependency is exactly that code. The gate's merge, a push made with `GITHUB_TOKEN`, starts no
+   `workflow_run`, from `main`'s definition, and checks out nothing but the scripts of its steps,
+   from the commit that definition is read from, because its jobs hold a write token and no job may
+   both hold one and run code from a pull request -- a freshly bumped dependency is exactly that
+   code. Those scripts live in `.github/scripts/steps/` rather than in the workflow, since a
+   github-script step receives its script in one environment variable, which Linux caps at 128 KiB:
+   a job that writes checks that directory alone out, at `github.sha`, keeping no credential, and
+   `check_workflow_step_files.py` holds every such job to it. The gate's merge, a push made with `GITHUB_TOKEN`, starts no
    workflow, so its second job dispatches `ansible-ci.yml` and `gitleaks.yml` on `main` right after
    (#180): without it, that merge commit is the one head of `main` no run ever checks. Both keep a
    `workflow_dispatch:` trigger for it, and `check_required_checks.py` refuses a workflow the gate

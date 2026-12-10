@@ -678,8 +678,9 @@ et le résumé liste ces « correspondances sans entrée », qu'une personne ret
 > `MODEL_DRIFT_APP_CLIENT_ID` (l'identifiant client affiché sur la page de l'App, pas son identifiant
 > d'App), la variable `MODEL_DRIFT_APP_SLUG` (son nom court, que seule la
 > fusion automatique lit) et le secret `MODEL_DRIFT_APP_PRIVATE_KEY`. Sans la première variable, le workflow
-> fait ce qu'il faisait avant. La clé privée n'atteint que `publish`, qui n'extrait rien du dépôt et n'y
-> exécute aucun script ; l'issue des catalogues illisibles garde le jeton du workflow.
+> fait ce qu'il faisait avant. La clé privée n'atteint que `publish`, qui n'extrait du dépôt que les scripts
+> de ses étapes, au commit même de la définition du workflow, et n'y exécute rien d'autre ; l'issue des
+> catalogues illisibles garde le jeton du workflow.
 
 ## Les catalogues lus
 
