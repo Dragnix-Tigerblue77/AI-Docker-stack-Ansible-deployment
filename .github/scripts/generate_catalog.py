@@ -703,7 +703,7 @@ def scores_section(entries, contracts, scores):
         "ne sert qu'à un membre que ni Artificial Analysis ni Epoch AI ne mesure, converti à l'échelle de l'indice et "
         "dit « estimé ».\n"
         "- **Taux d'erreur AA** et **Elo AA** : les chiffres des modèles de voix d'Artificial Analysis, le taux d'erreur "
-        "de mots d'une transcription (plus petit est meilleur) et la note Elo d'une synthèse vocale ou d'une image (plus haut est "
+        "de mots d'une transcription, en pourcentage (plus petit est meilleur), et la note Elo d'une synthèse vocale ou d'une image (plus haut est "
         "meilleur).\n\n"
         "Sources : Artificial Analysis (artificialanalysis.ai), %s et %s.\n\n"
         % (", ".join("%s le %s" % (label, day or "jamais") for label, day in read), drift.EPOCH_ATTRIBUTION,
@@ -1477,7 +1477,7 @@ def selftest_cases():
         contracts = cascade_order.selftest_contracts()
         contracts["ranked_by"]["stt"] = {"figure": "aa_wer_index", "sources": ["artificial_analysis_speech"], "reason": "x"}
         scores = copy.deepcopy(cascade_order.SELFTEST_SCORES)
-        scores["entries"].update({"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 0.03}})
+        scores["entries"].update({"one": {"aa_wer_index": 5.0}, "two": {"aa_wer_index": 2.65}})
         return router_figures(cascade_order.SELFTEST_TEMPLATE, contracts, scores)
 
     def without_delay():
@@ -1533,7 +1533,7 @@ def selftest_cases():
          else "not the index the routing document writes"),
         ("a speech router shows its word error rate with the decimals it has",
          lambda: None if [dict(speech_figures()["stt"][name]).get(cascade_order.WER_COLUMN) for name in ("two", "one")]
-         == ["0,03 %", "5 %"] else "got %r" % speech_figures().get("stt")),
+         == ["2,65 %", "5 %"] else "got %r" % speech_figures().get("stt")),
         ("the entry that picks a router lists what each complexity goes to",
          lambda: expect(good, "| `SIMPLE` | `Auto-Pro` |", "Aiguille chaque requête vers `Auto-Pro`")),
         ("an entry called by name with a fallback is listed",

@@ -6934,10 +6934,10 @@ router_settings:
            None if speech_value({"status": "read", "stt": stt}, "stt", "whisper-a") == 4.0 and speech_value({"status": "read", "stt": stt}, "stt", "Whisper A") == 4.0
            and speech_value({"status": "read", "stt": stt}, "other", "whisper-a") is None and speech_value({"status": "no key"}, "stt", "whisper-a") is None
            and speech_value(speech, "tts", "a") is None else "wrong speech figure")
-    judged("a page of a speech endpoint gives the models that have the figure of the kind, at the top or among the evaluations",
-           None if read_speech_models({"data": [{"name": "A", "slug": "a-1", "aa_wer_index": 3.2}, {"name": "B", "slug": "b", "evaluations": {"aa_wer_index": 5.0}},
+    judged("a page of a speech endpoint gives the models that have the figure of the kind, at the top or among the evaluations, a word error rate as a percentage",
+           None if read_speech_models({"data": [{"name": "A", "slug": "a-1", "aa_wer_index": 0.032}, {"name": "B", "slug": "b", "evaluations": {"aa_wer_index": 0.0195}},
                                                 {"name": "C"}, {"slug": "d", "aa_wer_index": 1}, "x"]}, "stt")
-           == [{"slug": "a-1", "name": "A", "value": 3.2}, {"slug": "b", "name": "B", "value": 5.0}]
+           == [{"slug": "a-1", "name": "A", "value": 3.2}, {"slug": "b", "name": "B", "value": 1.95}]
            and read_speech_models({"data": [{"name": "T", "slug": "t", "elo": 1100, "ci_95": 9}]}, "tts") == [{"slug": "t", "name": "T", "value": 1100.0}]
            else "wrong page")
     served = []
@@ -6945,7 +6945,7 @@ router_settings:
     def speech_opener(url, headers, *limit):
         served.append((url, headers))
         kind = "stt" if "speech-to-text" in url else "image" if "text-to-image" in url else "image_edit" if "image-editing" in url else "tts"
-        return json.dumps({"data": [{"name": kind.upper(), "slug": kind, "aa_wer_index" if kind == "stt" else "elo": 3.0}]}).encode()
+        return json.dumps({"data": [{"name": kind.upper(), "slug": kind, "aa_wer_index" if kind == "stt" else "elo": 0.03 if kind == "stt" else 3.0}]}).encode()
 
     state = read_speech(speech_opener, {RANKING_KEY: "k"}, "2026-12-02")
     judged("the speech endpoints are read with the key of the ranking, one request a kind, and none is made without the key",

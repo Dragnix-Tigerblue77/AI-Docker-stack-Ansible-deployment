@@ -249,7 +249,7 @@ Chaque routeur dit, dans la section `ranked_by` de `.github/LiteLLM_router_contr
 | --- | --- | --- |
 | `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Fiction`, `Auto-Paid` | indice d'intelligence | Artificial Analysis, puis l'indice de capacités d'Epoch AI, puis LMArena |
 | `Auto-Code`, `Auto-Code-Agent` | position sur les épreuves de code | Epoch AI, puis estimée depuis l'indice |
-| `Auto-STT` | taux d'erreur de mots (`aa_wer_index`), le plus bas d'abord | Artificial Analysis, point d'accès gratuit `speech-to-text` |
+| `Auto-STT` | taux d'erreur de mots (`aa_wer_index`), en pourcentage (Artificial Analysis le donne en fraction, la dérive le multiplie par 100), le plus bas d'abord | Artificial Analysis, point d'accès gratuit `speech-to-text` |
 | `Auto-TTS` | note Elo (`elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-speech` |
 | `Auto-Image` | note Elo (`aa_image_elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `text-to-image`, puis LMArena, configuration `text_to_image`, convertie et dite estimée |
 | `Auto-Image-Edit` | note Elo (`aa_image_elo`), la plus haute d'abord | Artificial Analysis, point d'accès gratuit `image-editing`, puis LMArena, configuration `image_edit`, convertie et dite estimée |

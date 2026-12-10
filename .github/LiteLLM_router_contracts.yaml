@@ -412,7 +412,7 @@ routers:
 #     index and a rating. A rating is read for the model a mapping's "lmarena" names, level included: a display name that carries
 #     a level, "(High)" for one, is the entry's only at that level, and a name with no level is the provider's default.
 #   "code_position": the position on Epoch AI's code benchmarks; then the one estimated from the intelligence index.
-#   "aa_wer_index": the word error rate of Artificial Analysis's speech-to-text endpoint, the lowest first; "aa_elo": the Elo of
+#   "aa_wer_index": the word error rate of Artificial Analysis's speech-to-text endpoint, as a percentage, the lowest first; "aa_elo": the Elo of
 #     its text-to-speech endpoint, the highest first. The "speech" table below links each entry to the model the endpoint names.
 #   "aa_image_elo": the Elo of Artificial Analysis's text-to-image arena (its free endpoint /api/v2/media/text-to-image/models/free),
 #     the highest first; then the rating of LMArena's text-to-image leaderboard (CC BY 4.0, attribution to LMArena), category
