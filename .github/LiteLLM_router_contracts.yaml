@@ -853,13 +853,6 @@ models:
     note: "Artificial Analysis publishes one record and does not state its level"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
-  lfm-3-1-7b-kilo:
-    slug: lfm3-1-7b
-    level: unknown
-    level_source: "unknown: the Kilo gateway catalogue, read 2026-11-22, says nothing of a reasoning default for liquid/lfm-3-1.7b:free"
-    note: "Artificial Analysis publishes one record, named LFM3-1.7B"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch: unknown
   glyph-cluster-kilo:
     no_record: "Artificial Analysis lists no Glyph Cluster on 2026-11-21"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
@@ -1609,16 +1602,6 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch:
       ale_bench_external: [gpt-5.4-nano-2026-03-17_high]
-  o3-vercel:
-    slug: o3
-    level: unknown
-    level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
-    eci: "o3"
-    note: "Artificial Analysis publishes one record and does not state its level"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch:
-      swe_bench_verified: [o3-2025-04-16_medium]
-      ale_bench_external: [o3-2025-04-16_high]
   o4-mini-vercel:
     slug: o4-mini
     level: unknown
@@ -2129,14 +2112,6 @@ models:
     note: "The priority tier of openai/gpt-4o-mini: the same model at a higher price, so the figures of the model describe it"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
-  gpt-5-mini-fast-vercel:
-    slug: gpt-5-mini
-    level: unknown
-    level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts minimal, low, medium and high and gives no default"
-    eci: "GPT-5 mini"
-    note: "The priority tier of openai/gpt-5-mini: the same model at a higher price, so the figures of the model describe it"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
   gpt-5-nano-vercel:
     slug: gpt-5-nano
     level: unknown
@@ -2185,21 +2160,6 @@ models:
     epoch: unknown
   gpt-oss-safeguard-20b-vercel:
     no_record: "No Artificial Analysis record was matched to openai/gpt-oss-safeguard-20b on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
-  o3-fast-vercel:
-    slug: o3
-    level: unknown
-    level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
-    eci: "o3"
-    note: "The priority tier of openai/o3: the same model at a higher price, so the figures of the model describe it"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
-  o3-pro-vercel:
-    slug: o3-pro
-    level: unknown
-    level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
-    eci: "o3-pro"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   ultramarine-1-flash-vercel:
@@ -2347,11 +2307,6 @@ models:
     lmarena: "Gemma 4 26B A4B"
     no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
     eci: "Gemma 4 26B A4B"
-    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
-  gemma-4-31b-it-kilo:
-    lmarena: "Gemma 4 31B"
-    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
-    eci: "Gemma 4 31B IT"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   inkling-2-mini-axforge:
     lmarena: "Inkling 2 Mini"
