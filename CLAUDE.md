@@ -525,7 +525,7 @@ domain answers one badly, or not as a conversation model does. A specialised mod
 card says and not by its name: a voice-agent model, a translator, a safety or guard classifier, a code-apply or
 edit model, an extractor, an SVG or image-description generator, a summariser, a domain or language fine-tune, a
 retrieval or search-synthesis model, a model that only returns tool calls and never text, a detector, a classifier, a PII or
-entity extractor. A code model is not one: it answers any request. A specialised model is
+entity extractor, an OCR model served on the chat route. A code model is not one: it answers any request. A specialised model is
 called by name, declared in `LITELLM_CALLED_BY_NAME` of `check_compose_template.py` and in the section of
 `docs/ROUTING.md` that lists the entries called by name, or placed in the router of its kind where one exists
 that calls it by the route it answers on: "Auto-Extraction" holds Cloudflare's typed extraction, on a route of

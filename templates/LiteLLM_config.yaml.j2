@@ -4295,17 +4295,6 @@ model_list:
   #     api_base: "https://api.axforge.ai/v1"
   #     litellm_credential_name: "axforge"
 
-  # Not routed to: proposed by the drift run on 2026-12-08, LiteLLM cannot call it: litellm.ocr refuses the openai prefix (read 2026-12-08).
-  # - model_name: ovisocr3-axforge
-  #   model_info:
-  #     mode: ocr
-  #     access_groups: ["OCR", "Private-Data"]
-  #   litellm_params:
-  #     model: openai/ovisocr3
-  #     max_retries: 0
-  #     api_base: "https://api.axforge.ai/v1"
-  #     litellm_credential_name: "axforge"
-
   # A reranker, a member of "Auto-Rerank" and still reached by its own name. It is on AxForge's public catalogue
   # ("api.axforge.ai/v1/public/models", read 2026-11-24), with 4,096 tokens of context, and the models page and the
   # "llms-full.txt" of its documentation give its route, "/v1/rerank", on the base address above. It is priced per token
