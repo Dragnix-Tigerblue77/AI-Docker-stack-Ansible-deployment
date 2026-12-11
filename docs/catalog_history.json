@@ -1178,13 +1178,13 @@
     },
     "Auto-Flash": {
      "best": 54.0,
-     "median": 13.79,
-     "members": 102
+     "median": 14.0,
+     "members": 98
     },
     "Auto-Flash-Lite": {
      "best": 31.0,
-     "median": 6.0,
-     "members": 92
+     "median": 8.0,
+     "members": 90
     },
     "Auto-Image": {
      "best": 1206.0,
@@ -1222,10 +1222,10 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 571,
+   "models": 565,
    "providers": 15,
    "routers": 15,
-   "scores": 192,
+   "scores": 186,
    "unfigured": 1
   }
  }
