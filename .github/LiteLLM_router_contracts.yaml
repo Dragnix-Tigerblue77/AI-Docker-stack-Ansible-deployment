@@ -520,6 +520,7 @@ speech:
   gemini-3-5-transcribe: {id: "Gemini 3.5 Transcribe", kind: stt}
   gemini-3-8-flash-lite-tts: {id: "gemini-3-8-flash-lite-tts", kind: tts}
   gemini-3-8-flash-tts: {id: "gemini-3-8-flash-tts", kind: tts}
+  gemini-transcribe-1-gemini: {id: "Gemini Transcribe 1", kind: stt}
 
 placements:
   pro:
@@ -671,6 +672,9 @@ models:
       deepswe_external: [gemini-3.6-flash_high]
       ale_bench_external: [gemini-3.6-flash_high]
   gemini-3-5-flash-lite:
+    not_lmarena_gemini35flashmedium: "Gemini 3.5 Flash (Medium)"
+    not_lmarena_gemini35flashhigh: "Gemini 3.5 Flash (High)"
+    lmarena: "Gemini 3.5 Flash-Lite"
     slug: gemini-3-5-flash-lite
     level: minimal
     level_source: "ai.google.dev/gemini-api/docs/thinking, read 2026-11-21: default thinking level minimal for gemini-3.5-flash-lite"
@@ -680,6 +684,7 @@ models:
     epoch:
       ale_bench_external: [gemini-3.5-flash-lite_high]
   gemini-3-1-flash-lite:
+    lmarena: "Gemini 3.1 Flash-Lite Preview"
     slug: gemini-3-1-flash-lite-preview
     level: minimal
     level_source: "ai.google.dev/gemini-api/docs/thinking, read 2026-11-21: default thinking level minimal for gemini-3.1-flash-lite"
@@ -690,6 +695,8 @@ models:
       ale_bench_external: [gemini-3.1-flash-lite]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemini-3-flash-preview:
+    not_lmarena_gemini3flashminimal: "Gemini 3 Flash (Minimal)"
+    lmarena: "Gemini 3 Flash"
     slug: gemini-3-flash-reasoning
     level: reasoning
     level_source: "static reasoning_effort high in the template, the highest level and the default ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives gemini-3-flash-preview"
@@ -702,6 +709,7 @@ models:
       ale_bench_external: [gemini-3-flash-preview]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemma-4-31b-gemini:
+    lmarena: "Gemma 4 31B"
     slug: gemma-4-31b
     level: unknown
     level_source: "unknown: ai.google.dev/gemma/docs/capabilities/thinking, read 2026-11-21, states no default for the Gemini API"
@@ -712,6 +720,7 @@ models:
       ale_bench_external: [gemma-4-31b-it]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemma-4-26b-gemini:
+    lmarena: "Gemma 4 26B A4B"
     slug: gemma-4-26b-a4b
     level: unknown
     level_source: "unknown: ai.google.dev/gemma/docs/capabilities/thinking, read 2026-11-21, states no default for the Gemini API"
@@ -722,6 +731,7 @@ models:
       ale_bench_external: [gemma-4-26b-a4b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemma-4-31b-free:
+    lmarena: "Gemma 4 31B"
     slug: gemma-4-31b
     level: unknown
     level_source: "unknown: openrouter.ai/google/gemma-4-31b-it:free, read 2026-11-21, says nothing of a reasoning default"
@@ -732,6 +742,7 @@ models:
       ale_bench_external: [gemma-4-31b-it]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemma-4-26b-free:
+    lmarena: "Gemma 4 26B A4B"
     slug: gemma-4-26b-a4b
     level: unknown
     level_source: "unknown: openrouter.ai/google/gemma-4-26b-a4b-it:free, read 2026-11-21, says nothing of a reasoning default"
@@ -973,6 +984,7 @@ models:
       ale_bench_external: [gpt-oss-20b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemma-4-26b-cloudflare:
+    lmarena: "Gemma 4 26B A4B"
     slug: gemma-4-26b-a4b
     level: unknown
     level_source: "unknown: developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/, read 2026-11-22, says reasoning is supported and gives no default level"
@@ -1056,6 +1068,7 @@ models:
     tools: {support: "unknown", source: "no page read says whether Requesty passes tool calls for this model; its twin on OpenRouter's free tier lists them in OpenRouter's catalogue (read 2026-11-21)"}
     epoch: unknown
   gemma-4-31b-requesty:
+    not_lmarena_gemma431b: "Gemma 4 31B"
     slug: gemma-4-31b
     level: reasoning
     level_source: "static reasoning_effort high in the template, the one supported_effort Requesty's catalogue (read 2026-11-24) gives google/gemma-4-31b-it, which turns its thinking on: the Reasoning record"
@@ -1649,6 +1662,9 @@ models:
       terminalbench_external: [qwen3.6-35b-a3b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   deepseek-v3-2-thinking-vercel:
+    not_lmarena_deepseekv3: "DeepSeek-V3"
+    not_lmarena_deepseekv32: "DeepSeek-V3.2"
+    lmarena: "DeepSeek-V3.2 (Thinking)"
     slug: deepseek-v3-2-reasoning
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, low, medium and high and gives no default"
@@ -1659,6 +1675,11 @@ models:
       terminalbench_external: [deepseek/deepseek-v3.2]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   deepseek-v3-1-vercel:
+    not_lmarena_deepseekv3: "DeepSeek-V3"
+    not_lmarena_deepseekv31thinking: "DeepSeek-V3.1 (Thinking)"
+    not_lmarena_deepseekv31terminus: "DeepSeek-V3.1-Terminus"
+    not_lmarena_deepseekv31terminusthinking: "DeepSeek-V3.1-Terminus (Thinking)"
+    lmarena: "DeepSeek-V3.1"
     slug: deepseek-v3-1-reasoning
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, low, medium and high and gives no default"
@@ -1706,6 +1727,10 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   gemini-2-5-flash-vercel:
+    not_lmarena_gemini25flashlitepreviewthinking0617: "Gemini 2.5 Flash-Lite Preview (Thinking, 06-17)"
+    not_lmarena_gemini25flashlitepreviewnonthinking092025: "Gemini 2.5 Flash-Lite Preview (Non-Thinking, 09-2025)"
+    not_lmarena_gemini25flashpreview092025: "Gemini 2.5 Flash Preview (09-2025)"
+    lmarena: "Gemini 2.5 Flash"
     slug: gemini-2-5-flash-reasoning
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, low, medium and high, and a token budget and gives no default"
@@ -1741,6 +1766,9 @@ models:
       ale_bench_external: [gpt-oss-20b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gemini-2-5-flash-lite-vercel:
+    not_lmarena_gemini25flashlitepreviewthinking0617: "Gemini 2.5 Flash-Lite Preview (Thinking, 06-17)"
+    not_lmarena_gemini25flashlitepreviewnonthinking092025: "Gemini 2.5 Flash-Lite Preview (Non-Thinking, 09-2025)"
+    not_lmarena_gemini25flash: "Gemini 2.5 Flash"
     slug: gemini-2-5-flash-lite
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, low, medium and high, and a token budget and gives no default"
@@ -1748,6 +1776,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   gemma-4-26b-vercel:
+    lmarena: "Gemma 4 26B A4B"
     slug: gemma-4-26b-a4b
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
@@ -1883,12 +1912,15 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   command-a-vercel:
+    lmarena: "Command A (03-2025)"
     slug: command-a
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   deepseek-r1-vercel:
+    not_lmarena_deepseekr10528: "DeepSeek-R1 (0528)"
+    lmarena: "DeepSeek-R1"
     slug: deepseek-r1-0120
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
@@ -2045,6 +2077,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   gpt-4-1-mini-vercel:
+    lmarena: "GPT-4.1 mini (2025-04-14)"
     slug: gpt-4-1-mini
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
@@ -2060,6 +2093,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   gpt-4-1-nano-vercel:
+    lmarena: "GPT-4.1 nano (2025-04-14)"
     slug: gpt-4-1-nano
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
@@ -2080,6 +2114,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   gpt-4o-mini-vercel:
+    lmarena: "GPT-4o mini (2024-07-18)"
     slug: gpt-4o-mini
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
@@ -2257,6 +2292,7 @@ models:
       ale_bench_external: [mistral-small-2603]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   claude-fable-5-2-anthropic:
+    not_lmarena_claudefable5high: "Claude Fable 5 (High)"
     slug: claude-fable-5-2-high
     level: high
     level_source: "the provider's default: platform.claude.com/docs/en/models/fable-5-2/overview (read 2026-11-25) gives Adaptive thinking always on, default effort high; no entry sets a level"
@@ -2266,6 +2302,8 @@ models:
       cursorbench_external: [claude-fable-5-2_high, claude-fable-5-2_low, claude-fable-5-2_max, claude-fable-5-2_medium, claude-fable-5-2_xhigh]
       ale_bench_external: [claude-fable-5-2_high]
   claude-opus-5-5-anthropic:
+    not_lmarena_claudeopus5high: "Claude Opus 5 (High)"
+    not_lmarena_claudeopus5max: "Claude Opus 5 (Max)"
     slug: claude-opus-5-5-medium
     level: medium
     level_source: "the provider's default: platform.claude.com/docs/en/models/opus-5-5/overview (read 2026-11-25) gives Adaptive thinking always on, default effort medium; no entry sets a level"
@@ -2275,6 +2313,7 @@ models:
       cursorbench_external: [claude-opus-5-5_high, claude-opus-5-5_low, claude-opus-5-5_max, claude-opus-5-5_medium, claude-opus-5-5_xhigh]
       ale_bench_external: [claude-opus-5-5_high]
   claude-sonnet-5-5-anthropic:
+    not_lmarena_claudesonnet5high: "Claude Sonnet 5 (High)"
     slug: claude-sonnet-5-5-high
     level: high
     level_source: "the provider's default: platform.claude.com/docs/en/models/sonnet-5-5/overview (read 2026-11-25) gives Adaptive thinking on by default, default effort high; no entry sets a level"
@@ -2300,6 +2339,7 @@ models:
     lmarena: "Inkling 2 Mini"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   deepseek-v4-1-flash-axforge:
+    not_lmarena_deepseekv41flash20260910max: "DeepSeek-V4.1-Flash-20260910 (Max)"
     no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
     eci: "DeepSeek V4.1 Flash"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
@@ -2309,6 +2349,7 @@ models:
     eci: "Gemma 4 26B A4B"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   gemma-4-31b-it-kilo:
+    lmarena: "Gemma 4 31B"
     no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
     eci: "Gemma 4 31B IT"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}

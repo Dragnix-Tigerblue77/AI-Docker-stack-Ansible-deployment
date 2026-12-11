@@ -52,7 +52,7 @@
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'lfm-3-1-7b-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else false,
-  'stt': 'whisper-large-v3-groq' if has.Groq else 'gemini-3-5-transcribe' if has.Gemini else false,
+  'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
@@ -9669,8 +9669,6 @@ router_settings:
 {% endif %}
         - qwen3-8-27b-ovh
 {% if has.Vercel_AI_Gateway %}
-        - glm-4-7-flash-vercel
-        - glm-4-5v-vercel
         - kimi-k2-7-code-vercel
         - gpt-5-1-thinking-vercel
         - gpt-5-1-thinking-fast-vercel
@@ -9685,6 +9683,10 @@ router_settings:
 {% endif %}
 {% endif %}
         - nemotron-super-vl-kilo
+{% if has.Vercel_AI_Gateway %}
+        - glm-4-7-flash-vercel
+        - glm-4-5v-vercel
+{% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
@@ -9834,7 +9836,6 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - qwen3-next-80b-a3b-instruct-vercel
-        - gpt-4-1-nano-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
@@ -9844,12 +9845,11 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-4-scout
 {% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-nano-vercel
         - llama-4-maverick-vercel
         - nova-micro-vercel
         - qwen3-coder-next-vercel
         - nova-lite-vercel
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -9859,16 +9859,18 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
 {% endif %}
 {% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
         - gemma-3-12b-nvidia
+        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - mistral-large-3-vercel
@@ -9878,10 +9880,9 @@ router_settings:
         - gpt-5-1-codex-mini-vercel
         - ling-3-0-flash-vercel
         - gpt-5-1-codex-vercel
-        - minimax-m2-5-vercel
-        - minimax-m2-7-vercel
         - deepseek-r1-vercel
         - glm-4-5-air-vercel
+        - minimax-m2-5-vercel
         - hy3-vercel
 {% endif %}
 {% if has.Gemini %}
@@ -9892,6 +9893,7 @@ router_settings:
         - qwen3-8-27b-groq
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - minimax-m2-7-vercel
         - gemini-2-5-flash-lite-vercel
 {% endif %}
 {% if has.Groq %}
@@ -10104,13 +10106,17 @@ router_settings:
 {% if head['stt'] %}
 {% filter replace('    - Auto-STT:\n        - ' ~ head['stt'] ~ '\n', '    - Auto-STT: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-STT:
+{% if has.Gemini %}
+        - gemini-transcribe-1-gemini
+{% endif %}
 {% if has.Groq %}
         - whisper-large-v3-groq
-        - whisper-large-v3-turbo-groq
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-5-transcribe
-        - gemini-transcribe-1-gemini
+{% endif %}
+{% if has.Groq %}
+        - whisper-large-v3-turbo-groq
 {% endif %}
 {% endfilter %}
 {% endif %}
@@ -10293,15 +10299,17 @@ router_settings:
 {% endif %}
         - omniroute-aihorde-z-image-turbo
 {% if has.Vercel_AI_Gateway %}
-        - flux-2-klein-9b-vercel
         - flux-kontext-max-vercel
+        - flux-2-klein-9b-vercel
         - flux-kontext-pro-vercel
-        - flux-pro-1-1-vercel
-        - flux-pro-1-1-ultra-vercel
-        - recraft-v3-vercel
         - flux-2-klein-4b-vercel
+        - recraft-v3-vercel
+        - flux-pro-1-1-vercel
 {% endif %}
         - omniroute-aihorde-flux-1-schnell-fp8-compact
+{% if has.Vercel_AI_Gateway %}
+        - flux-pro-1-1-ultra-vercel
+{% endif %}
         - stable-diffusion-xl-base-ovh
 {% if has.Vercel_AI_Gateway %}
         - recraft-v2-vercel
