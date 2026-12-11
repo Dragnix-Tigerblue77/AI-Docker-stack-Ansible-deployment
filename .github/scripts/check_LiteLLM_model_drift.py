@@ -1347,7 +1347,7 @@ def litellm_verdict(provider, usage, entries, lookup=None):
     """"supported" or "unsupported" for a NEW model of this usage under this provider where the file does not already
     serve the usage through it, and LiteLLM's dispatch says; None otherwise, which leaves the route to be verified."""
     lookup = route_lookup(lookup)
-    if lookup is None or usage not in LITELLM_DISPATCH or route_known(entries, provider, usage):
+    if lookup is None or usage not in LITELLM_DISPATCH or route_known(entries, provider, usage, lookup):
         return None
     return lookup.verdict(usage, provider)
 
@@ -10988,13 +10988,23 @@ def certain_match(row):
     return bool(model) and row["how"] == "identifiant" and not VARIANT_MARKER.search(model["name"])
 
 
-def route_known(entries, provider, usage):
+def route_known(entries, provider, usage, lookup=None):
     """Whether the file already serves this usage through this provider (an entry of the mode, active or
     commented out), which is what shows LiteLLM has a route for it under the provider's prefix. An entry this run
-    wrote as uncallable shows the opposite, and is not counted."""
+    wrote as uncallable shows the opposite, and is not counted; nor is one written under a prefix the given lookup
+    reads LiteLLM's dispatch refusing for the usage, which answers an error to every call and so proves nothing."""
     return any(not entry.get("uncallable") and entry["fields"].get("mode") == USAGE_MODES[usage]
                and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider
+               and not refused_prefix(entry, usage, lookup)
                for entry in entries)
+
+
+def refused_prefix(entry, usage, lookup):
+    """Whether the lookup, one that did not fail, reads LiteLLM's dispatch refusing this usage under the prefix the
+    entry's own "model:" starts with."""
+    model = entry["fields"].get("model")
+    return bool(lookup is not None and not lookup.error and isinstance(model, str)
+                and lookup.answers.get((usage, model.split("/")[0])) == "unsupported")
 
 
 def epoch_figure(epoch, identifier):
@@ -11046,7 +11056,7 @@ def missing_facts(result, provider, finding, entries=(), lookup=None):
     if finding["usage"] in SPECIALISED_USAGES:
         return missing
     if entry_usage(finding["usage"]) != CHAT:
-        if not route_known(entries, provider, finding["usage"]) and litellm_verdict(
+        if not route_known(entries, provider, finding["usage"], route_lookup(lookup)) and litellm_verdict(
                 provider, finding["usage"], entries, lookup) != "supported":
             missing.append(("route", "le fichier ne sert encore l'usage `%s` par aucune entrée de %s : rien ne montre "
                             "que LiteLLM le route sous ce préfixe" % (finding["usage"], PROVIDER_LABELS[provider])))
