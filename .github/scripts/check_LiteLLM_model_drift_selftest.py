@@ -12862,12 +12862,39 @@ def run_litellm_route_cases():
     provider_served = (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] if entry else None
     usage_served = next((usage for usage, mode in drift.USAGE_MODES.items()
                          if entry and mode == entry["fields"]["mode"]), None)
-    judged("what the file already serves through the provider is known without asking, and LiteLLM's refusal does not undo it",
+    own_prefix = entry["fields"]["model"].split("/")[0] if entry else None
+    judged("what the file already serves through the provider is known without asking, and a refusal that concerns another "
+           "prefix, or that a failed lookup gives, does not undo it",
            first_wrong((provider_served is not None and usage_served in drift.LITELLM_DISPATCH,
                         "the selftest template serves no kind with a lookup: %r" % (entry and entry["fields"].get("mode"),)),
+                       (drift.route_known(served, provider_served, usage_served), "a served route is not known"),
+                       (drift.route_known(served, provider_served, usage_served,
+                                          stand_in({(usage_served, own_prefix + "-other"): "unsupported"})),
+                        "a refusal of another prefix undid a served route"),
                        (drift.litellm_verdict(provider_served, usage_served, served,
-                                              stand_in({(usage_served, drift.litellm_prefix(provider_served)): "unsupported"}))
-                        is None, "a served route was refused")))
+                                              stand_in({(usage_served, own_prefix): "unsupported"}, error="x"))
+                        is None, "a failed lookup refused a served route")))
+    # An active entry the run wrote before it read LiteLLM's refusal, under the very prefix LiteLLM refuses, answers an
+    # error to every call: it proves no route, and a new model of its kind is written uncallable like the first one was.
+    live = addition_entries("""model_list:
+  - model_name: live-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/openai/live-1
+      litellm_credential_name: "vercel-ai-gateway"
+""".split("\n"))
+    refusing = stand_in({("realtime", "vercel_ai_gateway"): "unsupported"})
+    judged("an entry written under the prefix LiteLLM's dispatch refuses for its kind proves no route, and the refusal is read",
+           first_wrong(([each["name"] for each in live] == ["live-vercel"] and not live[0]["uncallable"], "the stand-in entry"),
+                       (drift.route_known(live, "vercel", "realtime"), "the entry is not counted with no lookup"),
+                       (not drift.route_known(live, "vercel", "realtime", refusing), "a refused entry showed a route"),
+                       (drift.litellm_verdict("vercel", "realtime", live, refusing) == "unsupported", "the refusal is not read"),
+                       (drift.litellm_uncallable("vercel", "realtime", live, refusing, "2026-01-01")
+                        == "litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-01-01)", "the reason of the refusal"),
+                       (drift.litellm_verdict("vercel", "realtime", live, stand_in({("realtime", "vercel_ai_gateway"): "supported"}))
+                        is None, "a supported route the entry shows was asked again")))
     judged("the prefix LiteLLM sees is the one the entry is written with: an OpenAI-compatible provider's is openai, Voyage's voyage",
            first_wrong((drift.litellm_prefix("sambanova") == "openai", drift.litellm_prefix("sambanova")),
                        (drift.litellm_prefix("voyageai") == "voyage", drift.litellm_prefix("voyageai")),

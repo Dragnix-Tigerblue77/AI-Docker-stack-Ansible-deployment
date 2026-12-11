@@ -324,8 +324,8 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   `availableToFreeTier` de la page des modèles de Vercel AI Gateway, les modèles du tableau du plan gratuit
   (`freeRows`) de la page des limites de Groq, dont la ligne donne aussi les `rpm`, `tpm`, `rpd` et `tpd` que l'entrée écrit, et
   les modèles dont la page des prix de Z AI dit « Free » en entrée comme en sortie), et, **hors chat**, une
-  route que le fichier sert déjà chez le même fournisseur (une entrée du même `mode`), ce qui montre que
-  LiteLLM la connaît sous ce préfixe, ou que le code de LiteLLM lui-même a un traitement propre pour ce type chez ce
+  route que le fichier sert déjà chez le même fournisseur (une entrée du même `mode`, sous un préfixe que le code de
+  LiteLLM ne refuse pas pour ce type), ce qui montre que LiteLLM la connaît sous ce préfixe, ou que le code de LiteLLM lui-même a un traitement propre pour ce type chez ce
   fournisseur (voir « La route d'un modèle hors chat » plus bas). Un type de modèle que la passerelle n'a aucun routeur pour
   (image, vidéo, modération, OCR) n'est plus un obstacle : un modèle gratuit qui s'appelle est pris, que l'un
   de ses clients s'en serve ou non, et son entrée est écrite avec le `mode` de LiteLLM pour ce type et un
@@ -900,7 +900,9 @@ session en direct de Gemini et d'OpenAI est prise en charge, celle de Groq est r
 de l'exécution n'est prise**, le rapport le dit. Il dit aussi pourquoi la recherche n'a rien lu quand l'installation échoue. Un appel qui revient sans lever d'erreur, la prise de courant fermée, n'a atteint aucun traitement : la génération
 d'images de LiteLLM renvoie une réponse vide, sans erreur, pour un fournisseur qu'elle ne sait pas servir (Cloudflare,
 par exemple), et c'est une réponse **refusée**. Un modèle
-déjà servi par le fichier chez le même fournisseur garde sa route connue, et `UNCALLABLE_PAIRS` reste la table
+déjà servi par le fichier chez le même fournisseur garde sa route connue, sauf si l'entrée qui la sert est écrite sous le
+préfixe même que LiteLLM refuse pour ce type : elle répond une erreur à chaque appel et ne prouve rien, si bien que le
+refus l'emporte. `UNCALLABLE_PAIRS` reste la table
 tenue à la main des paires que LiteLLM ne sait pas appeler : elle ne grossit pas avec la recherche, qui refait sa
 réponse à chaque exécution. Elle porte ce que la recherche ne peut pas dire : la modération passe par le client
 générique, qui appelle une route `/moderations` que seul le fournisseur peut dire qu'il expose, et celle de Cloudflare
