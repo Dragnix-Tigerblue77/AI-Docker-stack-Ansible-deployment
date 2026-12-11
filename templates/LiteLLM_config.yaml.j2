@@ -5748,14 +5748,18 @@ model_list:
       model: vercel_ai_gateway/openai/gpt-oss-safeguard-20b
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Served, but not routed to: an older version of OpenAI's o line, replaced by "o3-vercel", which costs less, 2 USD
-  # in and 8 out a million tokens against 15 and 60, with the same 200,000 tokens of context and images read by both
-  # (ai-gateway.vercel.sh/v1/models, read 2026-11-26). The credit is one pool for every entry of this provider: an
-  # older version adds no quota.
-  # - model_name: o1-vercel
-  #   litellm_params:
-  #     model: vercel_ai_gateway/openai/o1
-  #     litellm_credential_name: "vercel-ai-gateway"
+  # The one version of OpenAI's o line Vercel AI Gateway still serves (ai-gateway.vercel.sh/v1/models, read 2026-12-11):
+  # 200,000 tokens of context, 100,000 out, images read, at 15 USD in and 60 out a million tokens, taken from the credit
+  # every entry of this provider shares.
+  - model_name: o1-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 200000
+      max_output_tokens: 100000
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/openai/o1
+      litellm_credential_name: "vercel-ai-gateway"
 
   # Served, but not routed to: an older version of OpenAI's o mini line, replaced by "o4-mini-vercel", which costs the
   # same, 1.10 USD in and 4.40 out a million tokens, with the same 200,000 tokens of context, and reads images, which
@@ -9645,6 +9649,7 @@ router_settings:
         - qwen-3-32b-vercel
         - llama-3-1-8b-vercel
         - mistral-nemo-vercel
+        - o1-vercel
 {% endif %}
         - glyph-cluster-kilo
 {% if has.Vercel_AI_Gateway %}
