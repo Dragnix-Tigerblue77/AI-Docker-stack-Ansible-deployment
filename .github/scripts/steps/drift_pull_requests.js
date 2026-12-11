@@ -348,6 +348,7 @@ const ADDITION_SPECIALISED = {
   'tool-calls': { en: 'a model that returns tool calls only, never text', fr: "un modèle qui ne renvoie que des appels d'outils, jamais de texte" },
   detector: { en: 'a detector of generated content, deepfakes or other', fr: 'un détecteur (contenu généré, deepfake, ou autre)' },
   classifier: { en: 'a classifier', fr: 'un classifieur' },
+  'page-reader': { en: 'an OCR model served on the chat route, which reads a page picture', fr: "un modèle d'OCR servi en chat, qui lit l'image d'une page" },
   specialised: { en: 'a model its card says is specialised', fr: 'un modèle que sa fiche dit spécialisé' },
 };
 const ADDITION_SPECIALISED_KEYS = ['id', 'name', 'provider', 'specialised', 'sheet', 'limits', 'verified'];
