@@ -103,8 +103,8 @@ Artificial_Intelligence_LiteLLM_UI_URL: false
 # The host part of the alias of every LiteLLM virtual key the role makes, each written "<host> - <application>"
 # ("<host> - LibreChat - <username>" for an account's key, "<host> - <username>" for a user's personal key), so that
 # "/ui" tells apart the keys of several deployments sharing one gateway's view. The role brings the alias of a
-# service's key to this form on every run; a LibreChat account's key is found by its alias, so one made under another
-# alias is renamed by hand in "/ui" before the run that changes it. "false" means not set, and the host is then the
+# service's key to this form on every run, and deletes any other key that holds it; a LibreChat account's key is found
+# by its alias, so one made under another alias is renamed by hand in "/ui" before the run that changes it. "false" means not set, and the host is then the
 # node's name in the inventory, which only Ansible knows at run time.
 Artificial_Intelligence_LiteLLM_key_alias_host: false
 
