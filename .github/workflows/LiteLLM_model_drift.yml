@@ -207,7 +207,7 @@ name: LiteLLM model drift
 #
 # Secrets, each optional. A provider without one is listed as "not covered (no key)" in the summary
 # at every run, rather than skipped in silence; OpenRouter, Cerebras, SambaNova, Kilo Gateway, NVIDIA, OVHcloud,
-# Requesty, Aion Labs, Vercel AI Gateway and AxForge and Synap and BazaarLink and MegaNova and Typhoon and Voyage AI (whose documentation pages are its catalogue) publish theirs without one and need none. A missing key is no failed read: it opens no
+# Requesty, Aion Labs, Vercel AI Gateway and AxForge and Synap and BazaarLink and MegaNova and Typhoon and Moondream and Voyage AI (whose documentation pages are its catalogue) publish theirs without one and need none. A missing key is no failed read: it opens no
 # issue and starts no retry. Vercel's free tier is read from its public models page (vercel.com/ai-gateway/models?freeTier=true),
 # which needs none either: the script reads the "availableToFreeTier" flag of the objects of the "models" array its HTML carries,
 # and a page that no longer has that shape is an unreadable catalogue like any other.

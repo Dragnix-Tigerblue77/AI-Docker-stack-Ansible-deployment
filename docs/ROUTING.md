@@ -67,7 +67,7 @@ Ce niveau n'est qu'une valeur par défaut : si un client envoie son propre nivea
 Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tous les types de modèles. La colonne « Comptée par » dit ce qui partage un même compteur : un modèle (ses entrées seules), un compte (toutes les entrées du fournisseur ensemble) ou une adresse IP. Les chiffres viennent du [registre des fournisseurs](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés), qui donne la page lue et sa date pour chacun ; ceux de Google sont ceux de la page des limites de Google AI Studio du projet de la passerelle, niveau sans frais, lue le 2026-11-22.
 
 <details open>
-<summary>Tableau : Fournisseur · Modèles · Limite gratuite · Comptée par · Remise à zéro (29 lignes)</summary>
+<summary>Tableau : Fournisseur · Modèles · Limite gratuite · Comptée par · Remise à zéro (30 lignes)</summary>
 
 | Fournisseur | Modèles | Limite gratuite | Comptée par | Remise à zéro |
 | --- | --- | --- | --- | --- |
@@ -99,6 +99,7 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![BazaarLink][badge-BazaarLink] | les six modèles `:free` (DeepSeek Flash Free, DeepSeek V4 Flash 0731, Qwen3.7 Flash, Nemotron 3.5 Lightning Free, Glyph Cluster, Beam Contributor), dans `Auto-Flash-Lite` | 10 requêtes par minute et 60 unités pondérées par jour pour un compte sans crédit (une entrée plus longue en pèse davantage), un compteur commun à tous les modèles gratuits, 2 requêtes gratuites à la fois, un garde-fou par adresse IP (page de l'offre gratuite, lue le 2026-12-12) | compte, et adresse IP | 00:00 UTC |
 | ![MegaNova][badge-MegaNova] | dix modèles, dont sept de jeu de rôle dans `Auto-Fiction`, Mistral Small 3.2 dans `Auto-Flash-Lite` et Qwen3-Embedding-8B appelé par son nom | 50 par jour et par modèle au premier palier (inscription gratuite, sans carte) ; l'unité n'est pas dite sur la page du quota gratuit, les pages des paliers parlent de requêtes par jour (page lue le 2026-12-12) | modèle, et compte | 00:00 UTC |
 | ![Typhoon][badge-Typhoon] | `typhoon-v2.5-30b-a3b-instruct`, les lecteurs de pages `typhoon-ocr`, `typhoon-ocr-v1.5` et `typhoon-ocr-preview`, et `typhoon-asr-realtime`, tous appelés par leur nom | par modèle, sans plafond de jetons ni de jour : 5 requêtes par seconde et 200 par minute pour le modèle de conversation, 2 par seconde et 20 par minute pour la lecture de pages (rien d'écrit pour `typhoon-ocr-v1.5`), 100 par minute pour la reconnaissance vocale (pages des limites et de l'OCR, lues le 2026-12-12) | modèle | glissante, à la seconde et à la minute |
+| ![Moondream][badge-Moondream] | `moondream3-preview`, un modèle de vision appelé par son nom | un crédit d'usage de 5 $ par mois pour tout le compte, dépensé aux prix du catalogue (0,30 $ le million de jetons en entrée, 2,50 $ en sortie), et 2 requêtes par seconde et par modèle (pages des tarifs et des limites, lues le 2026-12-12) | compte | le crédit est mensuel ; la page ne dit pas quel jour il revient |
 | ![Mistral][badge-Mistral] | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![DeepSeek][badge-DeepSeek] | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![OmniRoute][badge-OmniRoute] | tous | agrégateur local, aucun quota à lui | — | — |
@@ -680,7 +681,7 @@ Les modèles d'édition d'image que la passerelle sait appeler et qui sont gratu
 Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les place, ou aucun routeur ne peut les tenir (un niveau sous ce que demande chaque routeur, un modèle de garde ou de traduction qui ne répond pas comme un modèle de conversation), ou ce sont des modèles spécialisés, que la règle des modèles spécialisés tient hors des cascades générales ; elles sont dans la liste pour qu'une personne choisisse dans la liste entière. Ce sont les seules entrées d'un mode qui a un routeur à n'être dans aucune cascade : `check_compose_template.py` refuse toute autre, et `check_routing_document.py` vérifie que cette section liste exactement celles qu'il déclare.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (123 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (124 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -810,6 +811,7 @@ Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les 
 | 125 | `typhoon-ocr-v1-5-typhoon` | ![Typhoon][badge-Typhoon] | gratuit, toute l'API est dite gratuite (FAQ, lue le 2026-12-12) ; aucune limite écrite | non fixé : sans niveau de raisonnement | — | — | identifiant du catalogue que nulle page n'explique (la page de l'OCR appelle `typhoon-ocr` Typhoon OCR 1.5) : gardé parce qu'il n'est pas établi qu'il partage le compteur de `typhoon-ocr` ; modèle d'OCR servi en conversation, appelé par son nom et hors des cascades générales |
 | 126 | `typhoon-ocr-preview-typhoon` | ![Typhoon][badge-Typhoon] | gratuit, toute l'API est dite gratuite (FAQ, lue le 2026-12-12) ; 20 par minute | non fixé : sans niveau de raisonnement | — | — | ancien modèle d'OCR de 7 milliards de paramètres que la page de l'OCR dit « legacy » et annonçait retiré le 31 décembre 2025, que le catalogue liste encore le 2026-12-12 : gardé parce que son compteur est le sien, servi en conversation, appelé par son nom et hors des cascades générales |
 | 127 | `typhoon-asr-realtime-typhoon` | ![Typhoon][badge-Typhoon] | gratuit, toute l'API est dite gratuite (FAQ, lue le 2026-12-12) ; 100 par minute | non fixé : sans niveau de raisonnement | — | — | transcription du thaï seul (114 millions de paramètres, appel `audio.transcriptions` d'OpenAI d'après la page de l'ASR) : groupe `STT`, appelé par son nom, `Auto-STT` n'en tient aucune parce que ce modèle ne sert que le thaï |
+| 128 | `moondream3-preview-moondream` | ![Moondream][badge-Moondream] | gratuit, par le crédit mensuel de 5 $ du compte (page des tarifs, lue le 2026-12-12), dépensé à 0,30 $ le million de jetons en entrée et 2,50 $ en sortie ; 2 requêtes par seconde | non fixé : sans niveau de raisonnement | — | — | modèle de vision réglé pour la détection, le pointage, l'OCR et les sorties structurées (32 000 jetons de fenêtre, 4 096 en sortie, images en URL `data:` seulement, ni `stop` ni appels d'outils) : modèle spécialisé, appelé par son nom et hors des cascades générales |
 
 
 </details>
@@ -851,6 +853,7 @@ python3 .github/scripts/check_routing_document.py
 [badge-BazaarLink]: https://img.shields.io/badge/BazaarLink-000000
 [badge-MegaNova]: https://img.shields.io/badge/MegaNova-4D5EF6
 [badge-Typhoon]: https://img.shields.io/badge/Typhoon-726BDF
+[badge-Moondream]: https://img.shields.io/badge/Moondream-000000
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cerebras]: https://img.shields.io/badge/Cerebras-808080
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220

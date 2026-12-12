@@ -715,6 +715,7 @@ def selftest_answers():
         "bazaarlink": {"object": "list", "data": []},
         "meganova": {"object": "list", "data": []},
         "typhoon": {"object": "list", "data": []},
+        "moondream": {"object": "list", "data": []},
         "anthropic": {"data": [], "has_more": False, "first_id": None, "last_id": None},
     }
 
@@ -762,6 +763,7 @@ def answers_listing(text, without=()):
         "bazaarlink": {"data": [{"id": i, "object": "model"} for i in sorted(ids["bazaarlink"])]},
         "meganova": {"data": [{"id": i, "object": "model"} for i in sorted(ids["meganova"])]},
         "typhoon": {"data": [{"id": i, "object": "model"} for i in sorted(ids["typhoon"])]},
+        "moondream": {"data": [{"id": "moondream/" + i, "object": "model"} for i in sorted(ids["moondream"])]},
         "anthropic": {"data": [anthropic_model(i) for i in sorted(ids["anthropic"])], "has_more": False},
     }
 
@@ -6172,6 +6174,24 @@ def run_specialised_usage_cases():
                (typhoon["usages"].get("typhoon-quasar-instruct") == "domain", "usages: %r" % typhoon["usages"]),
                (typhoon["unsafe"] == 1, "unsafe: %r" % typhoon["unsafe"]),
                (len(typhoon["members"]) == 7, "members: %r" % typhoon["members"])))
+
+    # Moondream lists its models "moondream/<id>" with a price and a sheet and no flag for free, since its free plan is a monthly
+    # credit: every model listed is offered, a specialised one, under the id the route takes, which is the list's less its prefix.
+    moondream = drift.read_moondream([{"data": [
+        {"id": "moondream/moondream-v9", "name": "Moondream 9", "context_length": 32000, "max_output_length": 4096,
+         "input_modalities": ["text", "image"], "output_modalities": ["text"],
+         "pricing": {"prompt": "0.0000003", "completion": "0.0000025"}},
+        {"id": "other-v9", "name": "Other", "context_length": 0, "input_modalities": ["text"]},
+        {"id": "moondream/bad id"}]}])
+    judged("Moondream offers every model it lists as a specialised one, under the id of the route, with the sheet its list states",
+           first_wrong(
+               (set(moondream["candidates"]) == {"moondream-v9", "other-v9"}, "offered: %r" % moondream["candidates"]),
+               (moondream["usages"].get("moondream-v9") == "domain", "usages: %r" % moondream["usages"]),
+               (moondream["sheets"].get("moondream-v9") == {"max_input_tokens": 32000, "max_output_tokens": 4096,
+                                                            "supports_vision": True}, "sheets: %r" % moondream["sheets"]),
+               (moondream["sheets"].get("other-v9") == {"supports_vision": False}, "sheets: %r" % moondream["sheets"]),
+               (moondream["unsafe"] == 1, "unsafe: %r" % moondream["unsafe"]),
+               (len(moondream["members"]) == 3, "members: %r" % moondream["members"])))
 
     # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
     # safety classifier is written in its mode, in no cascade.

@@ -513,6 +513,15 @@ Artificial_Intelligence_LiteLLM_MegaNova_API_key: ""
 # recognition), so each is called by name and none is in a general cascade. The container reads the key as "TYPHOON_API_KEY".
 Artificial_Intelligence_LiteLLM_Typhoon_API_key: ""
 
+# Moondream Cloud, the API of M87 Labs, Inc., behind an OpenAI-compatible endpoint, which LiteLLM has no provider of its own
+# for: the entries are "openai/<id>" with its "api_base". Its pricing page (moondream.ai/pricing, read 2026-12-12) gives every
+# workspace "$5/month usage credits" on the Free plan, spent at the prices of its catalogue, so the free tier is a monthly
+# credit and no model is priced 0; past it a request is billed, so the account holds no card and buys no credit. Its terms
+# promise no training on customer content and no retention longer than needed, with no period, and reserve a right to review
+# customer content, and its privacy policy puts all processing in the United States, so its entries are "Public-Data-Only".
+# Its one model is a vision-language one, called by name and in no cascade. The container reads the key as "MOONDREAM_API_KEY".
+Artificial_Intelligence_LiteLLM_Moondream_API_key: ""
+
 # GitHub Models retired 2026-07-30 (#109): every "github/*" entry of "LiteLLM_config.yaml.j2" that
 # used to read this key is commented out, so nothing consumes it any more. It is no longer a secret
 # guarding a real quota, just an unused container environment variable, and "tasks/main.yml" does not

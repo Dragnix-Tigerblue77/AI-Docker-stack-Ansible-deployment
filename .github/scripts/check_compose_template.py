@@ -3085,6 +3085,7 @@ LITELLM_PROVIDERS = {
     "BazaarLink": "BAZAARLINK_API_KEY",
     "MegaNova": "MEGANOVA_API_KEY",
     "Typhoon": "TYPHOON_API_KEY",
+    "Moondream": "MOONDREAM_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
@@ -3370,6 +3371,8 @@ LITELLM_CALLED_BY_NAME = {
     "typhoon-ocr-v1-5-typhoon": "an OCR model served on the chat route, for the same reason as the first of them",
     "typhoon-ocr-preview-typhoon": "an OCR model served on the chat route, for the same reason as the first of them",
     "typhoon-asr-realtime-typhoon": "a speech-to-text model for Thai alone, which \"Auto-STT\" does not hold",
+    "moondream3-preview-moondream": "a vision-language model tuned for detection, pointing, OCR and structured outputs on an image, "
+                                    "which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
@@ -3634,6 +3637,14 @@ LITELLM_DATA_GROUPS = {
         "for how long anything is kept; its privacy notice follows Thai law and names no processing region, and no terms "
         "page was found",
         "docs.opentyphoon.ai/en/faq and opentyphoon.ai/privacy, 2026-12-12"),
+    "MOONDREAM_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "M87 Labs, Inc., a California company: its terms promise not to train any model on customer content or outputs and "
+        "to keep content no longer than necessary, but give no retention period, reserve the right to monitor or review "
+        "customer content with no limit to abuse, and its privacy policy says all processing and storage is in the United "
+        "States, so the condition of processing in the EU or Switzerland, or under GDPR-equivalent terms, is not met, and the "
+        "ones on review and on a stated retention are not established either",
+        "moondream.ai/terms (sections 5.2 and 5.6) and moondream.ai/privacy (sections 6.3 and 6.5), 2026-12-12"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -3745,6 +3756,7 @@ LITELLM_FREE_API_TIER = {
     "BAZAARLINK_API_KEY": (True, "a few rotating free models, ten requests a minute and 60 weighted units a day for an account with no credit, shared by every free model, no card", "bazaarlink.ai/free and api.bazaarlink.ai/v1/models, 2026-12-12"),
     "MEGANOVA_API_KEY": (True, "a daily quota per model and per account on the models of its free page, reset at 00:00 UTC, no card at its first tier, and paid use past the quota only if the account turns it on", "docs.meganova.ai/free-model-quota and api.meganova.ai/v1/models, 2026-12-12"),
     "TYPHOON_API_KEY": (True, "a research showcase said to be free to use, with no end date, credit or price stated, limited per model by requests a second and a minute, and no card or phone stated", "docs.opentyphoon.ai/en/faq and docs.opentyphoon.ai/en/rate-limits, 2026-12-12"),
+    "MOONDREAM_API_KEY": (True, "a monthly credit of 5 dollars of usage on every workspace, spent at the prices of its catalogue, limited to 2 requests a second, with no card stated", "moondream.ai/pricing, docs.moondream.ai/rate-limits and api.moondream.ai/v1/models, 2026-12-12"),
     "SYNAP_API_KEY": (True, "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day for 7 days, then 50,000 tokens and 10 requests a day, no card", "synap402.com/free.html and its free-tier address, 2026-12-12"),
     "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
     "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),

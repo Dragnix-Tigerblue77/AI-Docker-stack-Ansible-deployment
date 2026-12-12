@@ -692,7 +692,7 @@ choisies par la machine elle-même et listées par aucun catalogue) et le routeu
 d'autres routeurs, en sont exemptés.
 
 <details>
-<summary>Tableau : Fournisseur · Catalogue lu · Secret · Ce que l'API dit de la gratuité (17 lignes)</summary>
+<summary>Tableau : Fournisseur · Catalogue lu · Secret · Ce que l'API dit de la gratuité (18 lignes)</summary>
 
 | Fournisseur | Catalogue lu | Secret | Ce que l'API dit de la gratuité |
 | --- | --- | --- | --- |
@@ -719,10 +719,11 @@ d'autres routeurs, en sont exemptés.
 | ![BazaarLink][badge-BazaarLink] | `api.bazaarlink.ai/v1/models` | aucun | un identifiant `:free` et un prix de 0 en entrée comme en sortie, comme pour OpenRouter ; le routeur de la passerelle elle-même (`auto:free`, `owned_by` `bazaarlink`), qui choisit un modèle gratuit à chaque requête, est un membre de la liste et n'est jamais proposé ; les identifiants sans le suffixe que la liste donne aussi (des alias de ces modèles, ou des modèles payants) ne sont pas lus gratuits |
 | ![MegaNova][badge-MegaNova] | `api.meganova.ai/v1/models` | aucun | l'étiquette `free` dans `tags` et un prix de 0 en entrée comme en sortie ; un modèle étiqueté `best_role_play` est proposé comme spécialisé (appelé par son nom, dans la demande à vérifier), les autres selon leur type |
 | ![Typhoon][badge-Typhoon] | `api.opentyphoon.ai/v1/models` | aucun | tout identifiant listé : sa FAQ dit toute l'API gratuite et son catalogue ne donne que des identifiants, sans prix ni genre ; le genre se lit dans l'identifiant, un `ocr` est un lecteur de page servi en conversation et un `asr` une transcription, tout autre est un modèle réglé pour le thaï, et chacun est proposé comme spécialisé, appelé par son nom |
+| ![Moondream][badge-Moondream] | `api.moondream.ai/v1/models` | aucun | tout modèle listé : le plan gratuit est un crédit mensuel dépensé aux prix du catalogue, aucun modèle n'y est à 0 ni marqué gratuit ; l'identifiant du catalogue porte le préfixe `moondream/` que la route ne prend pas, et la veille l'ôte ; chaque modèle est proposé comme spécialisé (vision : détection, pointage, OCR), appelé par son nom |
 
 </details>
 
-Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge` ou `synap` ou `bazaarlink` ou `meganova` ou `typhoon`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
+Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge` ou `synap` ou `bazaarlink` ou `meganova` ou `typhoon` ou `moondream`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
 
 Pour couvrir ceux qui demandent un secret, créer dans *Settings → Secrets and variables → Actions* ceux du tableau, dont
 **deux** pour Cloudflare Workers AI : `MODEL_DRIFT_CLOUDFLARE_API_KEY`, un jeton d'API du compte dont la seule
@@ -834,6 +835,7 @@ plus protégée qu'une autre branche.
 [badge-BazaarLink]: https://img.shields.io/badge/BazaarLink-000000
 [badge-MegaNova]: https://img.shields.io/badge/MegaNova-4D5EF6
 [badge-Typhoon]: https://img.shields.io/badge/Typhoon-726BDF
+[badge-Moondream]: https://img.shields.io/badge/Moondream-000000
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

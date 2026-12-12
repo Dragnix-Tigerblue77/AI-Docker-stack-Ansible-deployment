@@ -134,6 +134,10 @@
         # Typhoon, a research showcase of SCB 10X, is free to use with no end date stated and collects usage data. Its models are
         # Thai-language ones (chat, OCR, speech recognition), each called by name. It has no credit to buy.
         Artificial_Intelligence_LiteLLM_Typhoon_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Typhoon_API_key }}"
+        # Moondream Cloud gives every workspace $5 of usage credits a month, spent at its prices, and bills past it: keep no card
+        # and buy no credit on that account. Its vision-language model reads images and is called by name. Its terms leave the
+        # content open to review and all processing is in the United States, so its entries are "Public-Data-Only".
+        Artificial_Intelligence_LiteLLM_Moondream_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Moondream_API_key }}"
 
         # A LIST (#103), empty by default: one entry per additional person, each becoming their own
         # restricted "internal_user" LiteLLM login with one virtual key -- which reaches every model

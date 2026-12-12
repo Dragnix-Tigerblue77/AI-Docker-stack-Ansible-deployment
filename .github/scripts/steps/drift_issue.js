@@ -22,7 +22,7 @@ const assignee = 'tigerblue77';
 const PROVIDERS = {
   openrouter: 'OpenRouter', cerebras: 'Cerebras', sambanova: 'SambaNova', gemini: 'Gemini',
   groq: 'Groq', mistral: 'Mistral', deepseek: 'DeepSeek', cloudflare: 'Cloudflare', kilo: 'Kilo Gateway',
-  nvidia: 'NVIDIA', ovhcloud: 'OVHcloud', requesty: 'Requesty', zai: 'Z AI', centai: 'Cent AI', aionlabs: 'Aion Labs', voyageai: 'Voyage AI', axforge: 'AxForge', synap: 'Synap', bazaarlink: 'BazaarLink', meganova: 'MegaNova', typhoon: 'Typhoon',
+  nvidia: 'NVIDIA', ovhcloud: 'OVHcloud', requesty: 'Requesty', zai: 'Z AI', centai: 'Cent AI', aionlabs: 'Aion Labs', voyageai: 'Voyage AI', axforge: 'AxForge', synap: 'Synap', bazaarlink: 'BazaarLink', meganova: 'MegaNova', typhoon: 'Typhoon', moondream: 'Moondream',
   vercel: 'Vercel AI Gateway', anthropic: 'Anthropic',
 };
 const CLASSES = {

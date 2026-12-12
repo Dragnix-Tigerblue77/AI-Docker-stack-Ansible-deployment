@@ -1301,8 +1301,8 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 579,
-   "providers": 19,
+   "models": 580,
+   "providers": 20,
    "routers": 15,
    "scores": 187,
    "unfigured": 1

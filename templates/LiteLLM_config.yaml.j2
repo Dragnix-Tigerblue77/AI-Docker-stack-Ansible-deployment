@@ -36,7 +36,8 @@
   'Synap': Artificial_Intelligence_LiteLLM_Synap_API_key is string and Artificial_Intelligence_LiteLLM_Synap_API_key | length > 0,
   'BazaarLink': Artificial_Intelligence_LiteLLM_BazaarLink_API_key is string and Artificial_Intelligence_LiteLLM_BazaarLink_API_key | length > 0,
   'MegaNova': Artificial_Intelligence_LiteLLM_MegaNova_API_key is string and Artificial_Intelligence_LiteLLM_MegaNova_API_key | length > 0,
-  'Typhoon': Artificial_Intelligence_LiteLLM_Typhoon_API_key is string and Artificial_Intelligence_LiteLLM_Typhoon_API_key | length > 0
+  'Typhoon': Artificial_Intelligence_LiteLLM_Typhoon_API_key is string and Artificial_Intelligence_LiteLLM_Typhoon_API_key | length > 0,
+  'Moondream': Artificial_Intelligence_LiteLLM_Moondream_API_key is string and Artificial_Intelligence_LiteLLM_Moondream_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
@@ -194,6 +195,12 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/TYPHOON_API_KEY"
+{% endif %}
+{% if has.Moondream %}
+  - credential_name: moondream
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/MOONDREAM_API_KEY"
 {% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
@@ -4801,6 +4808,47 @@ model_list:
   #     max_retries: 0
   #     api_base: "https://api.opentyphoon.ai/v1"
   #     litellm_credential_name: "typhoon"
+
+{% endif %}
+
+{% if has.Moondream %}
+  # Moondream Cloud ("openai/" through its OpenAI-compatible endpoint), the vision-language model of M87 Labs, the one model of its free tier.
+  #
+  # Checked 2026-12-12. Its public catalogue, "api.moondream.ai/v1/models" (no key), lists one model, in OpenRouter's shape, with
+  # a window, the longest answer, the input modalities and a price per token, and no flag for free. Its documentation
+  # ("docs.moondream.ai/openai") gives the base address "https://api.moondream.ai/v1", a bearer key, and the ids the route takes,
+  # which carry no "moondream/" prefix the catalogue puts before them. LiteLLM has no provider of that name, so an entry is
+  # "openai/<id>" with an "api_base": the prefix is cut once and the id reaches Moondream as written. No call was made while
+  # writing this, there being no key.
+  #
+  # The free tier ("moondream.ai/pricing", read 2026-12-12) is the Free plan, $0 a month, which gives every workspace "$5/month
+  # usage credits", spent at the prices of the catalogue: the monthly credit is the free tier and no model is priced 0, as with
+  # Vercel AI Gateway's. Once it is spent a request is billed, so the account keeps no card and buys no credit. "Usage and rate
+  # limits still apply" (the same page), and "docs.moondream.ai/rate-limits" gives each model 2 requests a second, 10 once the
+  # account holds a balance of $10, which is never to be bought. The terms ("moondream.ai/terms") promise no training on customer
+  # content or outputs and no retention longer than needed, with no period, but reserve a right to monitor or review customer
+  # content; the privacy policy ("moondream.ai/privacy") says all processing and storage is in the United States. The operator
+  # is M87 Labs, Inc., of California. So every entry is "Public-Data-Only". The terms forbid exceeding the rate limits and
+  # letting a third party host or commercially exploit the service, which a gateway of one's own, serving one household, is not
+  # read to do (not validated by M87 Labs). ONE account.
+  #
+  # Free by the monthly credit of "moondream.ai/pricing" and listed by "api.moondream.ai/v1/models" the same day, at $0.30 a
+  # million tokens in and $2.50 a million out (image input priced 0). A 9B mixture-of-experts vision-language model with 2B
+  # active, "tuned for real-world visual reasoning like object detection, pointing, OCR, and structured outputs" per the
+  # catalogue: 32,000-token context and 4,096 tokens out, text and image in, text out. Images are accepted only as base64 data
+  # URLs (an http address answers 400), and "docs.moondream.ai/openai" says "stop" sequences and tool calls are not supported.
+  # It is a specialised model, called by name and in no cascade.
+  - model_name: moondream3-preview-moondream
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 32000
+      max_output_tokens: 4096
+      supports_vision: true
+    litellm_params:
+      model: openai/moondream3-preview
+      max_retries: 0
+      api_base: "https://api.moondream.ai/v1"
+      litellm_credential_name: "moondream"
 
 {% endif %}
 

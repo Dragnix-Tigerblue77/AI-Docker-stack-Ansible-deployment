@@ -183,6 +183,7 @@ const ADDITION_PROVIDERS = {
   bazaarlink: { prefix: 'openai/', label: 'BazaarLink', free: 'api.bazaarlink.ai/v1/models', data: 'Public-Data-Only', cell: '![BazaarLink][badge-BazaarLink]' },
   meganova: { prefix: 'openai/', label: 'MegaNova', free: 'api.meganova.ai/v1/models', data: 'Public-Data-Only', cell: '![MegaNova][badge-MegaNova]' },
   typhoon: { prefix: 'openai/', label: 'Typhoon', free: 'api.opentyphoon.ai/v1/models', data: 'Public-Data-Only', cell: '![Typhoon][badge-Typhoon]' },
+  moondream: { prefix: 'openai/', label: 'Moondream', free: 'moondream.ai/pricing', data: 'Public-Data-Only', cell: '![Moondream][badge-Moondream]' },
 };
 // The usages other than chat an item may carry, each with the "model_info.mode" and the access
 // group the template holds its entries to (check_compose_template.py). The first five are served
@@ -234,7 +235,7 @@ const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcript
 const ADDITION_SLOT_CONDITIONS = {
   gemini: 'has.Gemini', mistral: 'has.Mistral', groq: 'has.Groq', openrouter: 'has.OpenRouter', deepseek: 'has.DeepSeek',
   cloudflare: 'has.Cloudflare', zai: 'has.Zai', requesty: 'has.Requesty', nvidia: 'has.NVIDIA', centai: 'has.Cent_AI',
-  aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', synap: 'has.Synap', bazaarlink: 'has.BazaarLink', meganova: 'has.MegaNova', typhoon: 'has.Typhoon', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null, omniroute: null,
+  aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', synap: 'has.Synap', bazaarlink: 'has.BazaarLink', meganova: 'has.MegaNova', typhoon: 'has.Typhoon', moondream: 'has.Moondream', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null, omniroute: null,
 };
 const slotRouter = (provider, usage) => {
   if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;
@@ -420,6 +421,7 @@ const providerOf = (model, apiBase) => {
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.bazaarlink.ai')) return 'bazaarlink';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.meganova.ai')) return 'meganova';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.opentyphoon.ai')) return 'typhoon';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.moondream.ai')) return 'moondream';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
   if (prefix === 'cohere' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
   return null;

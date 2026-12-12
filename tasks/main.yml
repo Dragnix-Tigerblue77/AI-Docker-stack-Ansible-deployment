@@ -119,12 +119,13 @@
         Artificial_Intelligence_LiteLLM_Synap_API_key,
         Artificial_Intelligence_LiteLLM_BazaarLink_API_key,
         Artificial_Intelligence_LiteLLM_MegaNova_API_key,
-        Artificial_Intelligence_LiteLLM_Typhoon_API_key
+        Artificial_Intelligence_LiteLLM_Typhoon_API_key,
+        Artificial_Intelligence_LiteLLM_Moondream_API_key
         ] | select('string') | map('length') | select('gt', 0) | list | length > 0
     quiet: true
     fail_msg: >-
       At least one of the LiteLLM provider keys of the gateway's account (Gemini, Mistral, Groq,
-      OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Voyage AI, AxForge, Synap, BazaarLink, MegaNova, Typhoon) must be a non-empty string: without one the
+      OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Voyage AI, AxForge, Synap, BazaarLink, MegaNova, Typhoon, Moondream) must be a non-empty string: without one the
       gateway has no model to route to. They are all empty by default, and "LiteLLM_config.yaml.j2" renders only the
       providers whose key is given, each read as "os.environ/<PROVIDER>_API_KEY". Another account's own
       provider keys are not asked for here: they arrive as model_list entries of their own (#107). Not

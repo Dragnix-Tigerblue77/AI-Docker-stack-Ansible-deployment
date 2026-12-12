@@ -171,12 +171,12 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 and, as "openai/<id>" with
 an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
 OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
-("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Synap ("synap402.com") and BazaarLink ("api.bazaarlink.ai") and MegaNova ("api.meganova.ai") and Typhoon ("api.opentyphoon.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
+("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Synap ("synap402.com") and BazaarLink ("api.bazaarlink.ai") and MegaNova ("api.meganova.ai") and Typhoon ("api.opentyphoon.ai") and Moondream ("api.moondream.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
 model, and the Auto router, which calls only other routers, are exempt, and the report says how many
 there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai" and Aion
-Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge" and Synap's "synap" and BazaarLink's "bazaarlink" and MegaNova's "meganova" and Typhoon's "typhoon": the workflow's tables read a name as plain letters.
+Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge" and Synap's "synap" and BazaarLink's "bazaarlink" and MegaNova's "meganova" and Typhoon's "typhoon" and Moondream's "moondream": the workflow's tables read a name as plain letters.
 
   provider    catalogue, and how its key is sent       what the provider's own filter keeps, for NEW
   openrouter  openrouter.ai/api/v1/models              ":free" and both prices "0"
@@ -221,6 +221,10 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge" and Synap's 
                                                        models with a daily free quota, whatever the tier that opens it
   typhoon     api.opentyphoon.ai/v1/models -- no key  every model listed: its FAQ calls the whole API free to use, and
                                                        its list states no price; the kind is told by the id
+  moondream   api.moondream.ai/v1/models -- no key     every model listed: the free plan is a monthly credit spent at
+                                                       the prices the list gives, so none is priced 0 and none is
+                                                       marked; the list names each "moondream/<id>" and the route
+                                                       takes the id without the prefix
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -258,6 +262,8 @@ last in USAGE_MARKERS, are the fallback where a catalogue has no card:
                     reranking say so; a chat model -> the id, then the description and the tags of the API
   typhoon           the id decides, whatever it names: an "ocr" part -> an OCR model served on the chat route (a page
                     reader), an "asr" part -> transcription, any other -> a model tuned for Thai (a domain model)
+  moondream         every model is a vision-language model tuned for detection, pointing and reading images, so a
+                    specialised (domain) one, whatever its id
   the others        the id decides, a chat model if it names nothing
 
 Only a chat model goes on to what assumes one: the ranking (THE RANKINGS) and the entry to paste. A NEW
@@ -1153,7 +1159,7 @@ DRIFT_IGNORE = re.compile(r"^\s*drift-ignore\s*:\s*(?P<target>\S+)\s+--\s+(?P<re
 PROVIDER_KEY_VARIABLES = tuple(
     "Artificial_Intelligence_LiteLLM_%s_API_key" % provider
     for provider in ("Gemini", "Mistral", "Groq", "OpenRouter", "DeepSeek", "Cloudflare", "Zai", "Requesty", "NVIDIA",
-                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge", "Synap", "BazaarLink", "MegaNova", "Typhoon")
+                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge", "Synap", "BazaarLink", "MegaNova", "Typhoon", "Moondream")
 )
 # What the template reads besides the keys: switches of the configuration itself, which have no say in its model
 # list. They are given here at their default, which is the state every deployment starts in, so that reading one is
@@ -1779,7 +1785,7 @@ NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openro
 OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
                 "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
                 "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai",
-                "synap": "synap402.com", "bazaarlink": "api.bazaarlink.ai", "meganova": "api.meganova.ai", "typhoon": "api.opentyphoon.ai", "vercel": "ai-gateway.vercel.sh"}
+                "synap": "synap402.com", "bazaarlink": "api.bazaarlink.ai", "meganova": "api.meganova.ai", "typhoon": "api.opentyphoon.ai", "moondream": "api.moondream.ai", "vercel": "ai-gateway.vercel.sh"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
 # machine itself holds, so its virtual "auto/..." routes are listed nowhere upstream and no reader could cover them.
 # An "api_base" read whole from the environment, because the address holds the account's identifier: LiteLLM's
@@ -2492,7 +2498,7 @@ def offer(catalogue, identifier, label="", usage=CHAT):
 SHEET_FIELDS = ("max_input_tokens", "max_output_tokens", "supports_vision")
 # The providers whose catalogue states a field of a sheet (see THE SHEETS): the readers above that record one.
 SHEET_PROVIDERS = frozenset({"openrouter", "kilo", "gemini", "groq", "mistral", "deepseek", "cloudflare", "vercel",
-                             "requesty", "ovhcloud", "aionlabs", "anthropic", "bazaarlink", "meganova"})
+                             "requesty", "ovhcloud", "aionlabs", "anthropic", "bazaarlink", "meganova", "moondream"})
 
 
 def sheet_number(value):
@@ -2635,6 +2641,28 @@ def read_typhoon(pages):
         identifier = model["id"]
         catalogue["members"].add(identifier)
         offer(catalogue, identifier, model.get("display_name") or "", typhoon_usage(identifier))
+    return catalogue
+
+
+# Moondream's list is OpenRouter-shaped and public: a name, a window, the longest answer, the input modalities and a price per
+# token, and no flag for free. The free plan is "$5/month usage credits" (moondream.ai/pricing), spent at those prices, so every
+# model it lists is covered by it and none is priced 0: like Vercel AI Gateway's monthly credit, the free tier is the credit
+# and not a price. The list names a model "moondream/<id>" while the OpenAI-compatible route takes the id alone (the "model"
+# parameter of docs.moondream.ai/openai, read 2026-12-12), so the prefix is cut and the entries are written with the id of the
+# route. Every model of the provider is a vision-language model for detection, pointing and OCR, hence a specialised one.
+MOONDREAM_LIST_PREFIX = "moondream/"
+
+
+def read_moondream(pages):
+    """Moondream Cloud: every model its public list gives is offered as NEW, a specialised one (a domain model) called by name,
+    under the id the route takes, which is the list's with its "moondream/" prefix cut. The sheet is the one the list states."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        identifier = model["id"][len(MOONDREAM_LIST_PREFIX):] if model["id"].startswith(MOONDREAM_LIST_PREFIX) else model["id"]
+        catalogue["members"].add(identifier)
+        record_sheet(catalogue, (identifier,), sheet_of(model.get("context_length"), model.get("max_output_length"),
+                                                        takes_images(model.get("input_modalities"))))
+        offer(catalogue, identifier, model.get("name") or "", "domain")
     return catalogue
 
 
@@ -3628,6 +3656,9 @@ PROVIDERS = (
     # Typhoon's catalogue answers without a key and lists ids alone, no price, window or kind: its whole API is free, so every id
     # is offered, and the kind is told by the id (read_typhoon).
     ("typhoon", "https://api.opentyphoon.ai/v1/models", None, None, read_typhoon, None),
+    # Moondream's catalogue answers without a key, in OpenRouter's shape, with prices and no free flag: its free plan is a monthly
+    # credit, so every model it lists is offered (read_moondream).
+    ("moondream", "https://api.moondream.ai/v1/models", None, None, read_moondream, None),
 )
 PROVIDER_NAMES = tuple(provider[0] for provider in PROVIDERS)
 # The providers whose catalogue omits models they serve. An entry of theirs that the catalogue does not
@@ -3677,7 +3708,7 @@ INCOMPLETE_CATALOGUES = {
 # could carry it.
 ACCOUNT_VARIABLES = {"cloudflare": "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID"}
 ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
-FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel", "bazaarlink", "meganova", "typhoon"}
+FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel", "bazaarlink", "meganova", "typhoon", "moondream"}
 # The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
 # is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
 FREE_LISTED = {"groq", "zai", "cloudflare", "axforge", "synap"}
@@ -8874,7 +8905,7 @@ PROVIDER_LABELS = {
     "kilo": "Kilo Gateway",
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
     "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "voyageai": "Voyage AI", "axforge": "AxForge",
-    "synap": "Synap", "bazaarlink": "BazaarLink", "meganova": "MegaNova", "typhoon": "Typhoon",
+    "synap": "Synap", "bazaarlink": "BazaarLink", "meganova": "MegaNova", "typhoon": "Typhoon", "moondream": "Moondream",
 }
 # How a row of docs/ROUTING.md shows a provider: its badge alone, labelled with the display name of PROVIDER_DISPLAY_NAMES
 # in generate_catalog.py and referenced by the provider's key there, then what is not part of the name in parentheses
@@ -8890,7 +8921,7 @@ PROVIDER_ROUTING_CELLS = {
     "anthropic": "![Anthropic][badge-Anthropic]", "voyageai": "![Voyage AI][badge-Voyage_AI]",
     "axforge": "![AxForge][badge-AxForge]", "synap": "![Synap][badge-Synap]",
     "bazaarlink": "![BazaarLink][badge-BazaarLink]", "meganova": "![MegaNova][badge-MegaNova]",
-    "typhoon": "![Typhoon][badge-Typhoon]",
+    "typhoon": "![Typhoon][badge-Typhoon]", "moondream": "![Moondream][badge-Moondream]",
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
@@ -8990,7 +9021,7 @@ def conflict_text(notice, french=False):
 OPENAI_COMPATIBLE = {"sambanova": "SambaNova", "kilo": "Kilo Gateway", "ovhcloud": "OVHcloud",
                      "requesty": "Requesty", "centai": "Cent AI",
                      "aionlabs": "Aion Labs", "axforge": "AxForge", "synap": "Synap",
-                     "bazaarlink": "BazaarLink", "meganova": "MegaNova", "typhoon": "Typhoon"}
+                     "bazaarlink": "BazaarLink", "meganova": "MegaNova", "typhoon": "Typhoon", "moondream": "Moondream"}
 
 
 def litellm_id(provider, identifier):
@@ -9296,13 +9327,13 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "cloudflare": "-cloudflare", "kilo": "-kilo", "nvidia": "-nvidia", "zai": "-zai",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
                  "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge", "synap": "-synap",
-                 "bazaarlink": "-bazaarlink", "meganova": "-meganova", "typhoon": "-typhoon"}
+                 "bazaarlink": "-bazaarlink", "meganova": "-meganova", "typhoon": "-typhoon", "moondream": "-moondream"}
 DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
                  "ovhcloud": "http://ovhcloud_relay:8080/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
                  "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1",
                  "synap": "https://synap402.com/v1", "bazaarlink": "https://api.bazaarlink.ai/v1",
-                 "meganova": "https://api.meganova.ai/v1", "typhoon": "https://api.opentyphoon.ai/v1"}
+                 "meganova": "https://api.meganova.ai/v1", "typhoon": "https://api.opentyphoon.ai/v1", "moondream": "https://api.moondream.ai/v1"}
 # The access group of an entry written for a provider whose models are kept out of "LLM" on purpose, and the one
 # every other provider's entries are in. "check_compose_template.py" holds the template to the same table.
 ACCESS_GROUPS = {"aionlabs": "Fiction"}
@@ -9317,7 +9348,7 @@ DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare"
                "zai": "Public-Data-Only", "requesty": "Public-Data-Only", "nvidia": "Public-Data-Only",
                "centai": "Public-Data-Only", "kilo": "Public-Data-Only", "cerebras": "Public-Data-Only",
                "sambanova": "Public-Data-Only", "vercel": "Public-Data-Only", "voyageai": "Public-Data-Only",
-               "synap": "Public-Data-Only", "bazaarlink": "Public-Data-Only", "meganova": "Public-Data-Only", "typhoon": "Public-Data-Only"}
+               "synap": "Public-Data-Only", "bazaarlink": "Public-Data-Only", "meganova": "Public-Data-Only", "typhoon": "Public-Data-Only", "moondream": "Public-Data-Only"}
 DEFAULT_DATA_GROUP = "Public-Data-Only"
 
 
@@ -10295,7 +10326,7 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
                    "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
                    "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/",
                    "axforge": "axforge.ai/pricing/", "synap": "synap402.com/free.html",
-                   "bazaarlink": "api.bazaarlink.ai/v1/models", "meganova": "api.meganova.ai/v1/models", "typhoon": "api.opentyphoon.ai/v1/models"}
+                   "bazaarlink": "api.bazaarlink.ai/v1/models", "meganova": "api.meganova.ai/v1/models", "typhoon": "api.opentyphoon.ai/v1/models", "moondream": "moondream.ai/pricing"}
 # Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
@@ -10449,7 +10480,7 @@ ROUTER_KEYLESS_MEMBERS = {"image"}
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
-                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge", "synap": "has.Synap", "bazaarlink": "has.BazaarLink", "meganova": "has.MegaNova", "typhoon": "has.Typhoon",
+                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge", "synap": "has.Synap", "bazaarlink": "has.BazaarLink", "meganova": "has.MegaNova", "typhoon": "has.Typhoon", "moondream": "has.Moondream",
                    "voyageai": "has.Voyage_AI", "kilo": None, "ovhcloud": None, "omniroute": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
@@ -11831,7 +11862,10 @@ FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée 
                              "étiquette, et le gabarit le garde commenté)",
                  "typhoon": "sa FAQ dit que toute l'API est gratuite (« a research showcase and free to use ») et son catalogue ne "
                             "donne aucun prix : tout identifiant listé est donc proposé gratuit, et son genre vient de l'identifiant "
-                            "(`ocr` : un lecteur de page servi en chat, `asr` : une transcription, sinon un modèle réglé pour le thaï)"}
+                            "(`ocr` : un lecteur de page servi en chat, `asr` : une transcription, sinon un modèle réglé pour le thaï)",
+                 "moondream": "sa page des tarifs donne à chaque compte 5 $ de crédit d'usage par mois, dépensés aux prix que son catalogue "
+                              "donne : aucun modèle n'y est à 0 ni marqué gratuit, donc tout modèle listé est proposé gratuit, et "
+                              "c'est un modèle de vision réglé pour la détection et la lecture d'images, appelé par son nom"}
 FREE_READING = " ; ".join("chez %s, <%s> : %s" % (
     PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
     else INCOMPLETE_CATALOGUES[name]["free_listing"] if name in FREE_LISTED else catalogue_url(name), reading)
