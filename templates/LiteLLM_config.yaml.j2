@@ -6166,6 +6166,15 @@ model_list:
       model: vercel_ai_gateway/scaledown/toolcall
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-12-12: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: llama-guard-4-12b-vercel
+    model_info:
+      mode: moderation
+      access_groups: ["Moderation", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/meta/llama-guard-4-12b
+      litellm_credential_name: "vercel-ai-gateway"
+
   # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
   # - model_name: gemini-transcribe-1-vercel
   #   model_info:
@@ -9493,14 +9502,14 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - ling-3-1-flash-1019-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -9587,14 +9596,14 @@ router_settings:
         - ling-3-1-flash-1019-vercel
         - muse-ember-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -10246,22 +10255,22 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - seedream-5-0-lite-vercel
         - flux-2-pro-vercel
+        - recraft-v4-vercel
+        - seedream-4-0-vercel
+        - recraft-v4-1-flash-v2-vercel
         - recraft-v4-1-flash-vercel
 {% endif %}
         - omniroute-aihorde-z-image-turbo
 {% if has.Vercel_AI_Gateway %}
+        - flux-kontext-max-vercel
         - flux-2-klein-9b-vercel
+        - flux-kontext-pro-vercel
         - flux-2-klein-4b-vercel
+        - recraft-v3-vercel
+        - flux-pro-1-1-vercel
 {% endif %}
         - omniroute-aihorde-flux-1-schnell-fp8-compact
 {% if has.Vercel_AI_Gateway %}
-        - recraft-v4-vercel
-        - seedream-4-0-vercel
-        - recraft-v4-1-flash-v2-vercel
-        - flux-kontext-max-vercel
-        - flux-kontext-pro-vercel
-        - recraft-v3-vercel
-        - flux-pro-1-1-vercel
         - flux-pro-1-1-ultra-vercel
 {% endif %}
         - stable-diffusion-xl-base-ovh
