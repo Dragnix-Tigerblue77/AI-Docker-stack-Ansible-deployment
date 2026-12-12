@@ -1385,7 +1385,7 @@ def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBR
     # The models kept apart in a group of their own are a group and a router of the template, so that a key may be
     # given them by name, and are never in the default: an account that inherited them would reach what they were
     # kept apart for. A router kept apart whose models are in "LLM" is a text router the default holds like the others.
-    kept_apart = set(LITELLM_KEPT_APART_GROUPS.values()) | {
+    kept_apart = set(LITELLM_KEPT_APART_GROUP_NAMES) | {
         LITELLM_ROUTER_PUBLIC_NAMES[router] for router, (_, group) in LITELLM_KEPT_APART_ROUTERS.items() if group}
     text_apart = {LITELLM_ROUTER_PUBLIC_NAMES[router]
                   for router, (_, group) in LITELLM_KEPT_APART_ROUTERS.items() if not group}
@@ -3083,6 +3083,7 @@ LITELLM_PROVIDERS = {
     "AxForge": "AXFORGE_API_KEY",
     "Synap": "SYNAP_API_KEY",
     "BazaarLink": "BAZAARLINK_API_KEY",
+    "MegaNova": "MEGANOVA_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
@@ -3124,16 +3125,35 @@ LITELLM_KINDS_WITHOUT_ROUTER = {
 # The one exception: text models kept out of "LLM" on purpose, each group named for the key an entry reads. Such an
 # entry is in that group whatever its mode, and no other entry is, so that no key holding "LLM" reaches it.
 LITELLM_KEPT_APART_GROUPS = {"AION_LABS_API_KEY": "Fiction"}
+# The same exception for a provider whose key also reads models that stay in "LLM": the entries kept apart are named, each by
+# the "model" of its "litellm_params", and are in the group of their own; every other entry of that key is in the group of its
+# mode. MegaNova's role-play models are the case: its general chat model and its embedding model share the key.
+LITELLM_KEPT_APART_MODELS = {
+    "MEGANOVA_API_KEY": {
+        "openai/BruhzWater/Sapphira-L3.3-70b-0.1": "Fiction",
+        "openai/Steelskull/L3.3-MS-Nevoria-70b": "Fiction",
+        "openai/Sao10K/L3-70B-Euryale-v2.1": "Fiction",
+        "openai/FallenMerick/MN-Violet-Lotus-12B": "Fiction",
+        "openai/Sao10K/L3-8B-Stheno-v3.2": "Fiction",
+        "openai/meganova-ai/manta-flash-1.0": "Fiction",
+        "openai/meganova-ai/manta-mini-1.0": "Fiction",
+    },
+}
+# Every group a model is kept apart in, whichever way the table above says it.
+LITELLM_KEPT_APART_GROUP_NAMES = frozenset(LITELLM_KEPT_APART_GROUPS.values()) | frozenset(
+    group for models in LITELLM_KEPT_APART_MODELS.values() for group in models.values())
 # The group the agent's key holds besides its routers: the members of the agent's own cascade carry it, written last,
 # after their type group and their data group, and no other entry does, so that the key reaches the models that take strict tool calls and nothing
 # else, fallbacks included, which LiteLLM skips when the key does not allow the member.
 LITELLM_AGENT_GROUP = "Code-Agent"
 
 
-def litellm_access_group(mode, reference=None):
-    """The type group of an entry of this mode that reads this "api_key", written "os.environ/<VARIABLE>"."""
+def litellm_access_group(mode, reference=None, model=None):
+    """The type group of an entry of this mode that reads this "api_key", written "os.environ/<VARIABLE>", and whose
+    "litellm_params.model" is this one: the group of its own where the key or the model is kept apart."""
     variable = reference[len("os.environ/"):] if isinstance(reference, str) else None
-    return LITELLM_KEPT_APART_GROUPS.get(variable) or LITELLM_ACCESS_GROUPS.get(mode, "LLM")
+    return (LITELLM_KEPT_APART_GROUPS.get(variable) or LITELLM_KEPT_APART_MODELS.get(variable, {}).get(model)
+            or LITELLM_ACCESS_GROUPS.get(mode, "LLM"))
 
 
 # The routers of an endpoint that is not chat, each with the providers whose models it routes to and the
@@ -3170,7 +3190,7 @@ LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS = frozenset({"image"})
 # the free routers. Aliases of their cascade's head like the others, and kept apart from LITELLM_ROUTERS for the
 # reason the media routers are: that tuple is also the set of names the Claude Code agent may be given.
 LITELLM_KEPT_APART_ROUTERS = {
-    "fiction": (frozenset({"Aion_Labs"}), "Fiction"),
+    "fiction": (frozenset({"Aion_Labs", "MegaNova"}), "Fiction"),
     "paid": (frozenset({"Anthropic"}), None),
 }
 LITELLM_ROUTER_PUBLIC_NAMES = {
@@ -3594,6 +3614,13 @@ LITELLM_DATA_GROUPS = {
         "outputs for training, and it cannot guarantee how they use them; the catalogue marks none of the free models "
         "zero-retention, and one of them says its maker may use prompts and outputs to improve its models",
         "bazaarlink.ai/en/privacy, api.bazaarlink.ai/v1/models, 2026-12-12"),
+    "MEGANOVA_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "an American company (Nebula Nova Inc., Delaware) whose privacy policy says nothing of whether content sent through "
+        "its API is used to train models and keeps personal information for as long as it finds necessary, with no period, "
+        "and whose site terms give it permission to use content that users submit to it in various ways; with no "
+        "statement to hold it to, it is Public-Data-Only, as is any provider whose terms say nothing of training",
+        "docs.meganova.ai/legal-docs/privacy-policy and docs.meganova.ai/legal-docs/terms-of-service, 2026-12-12"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -3703,6 +3730,7 @@ LITELLM_FREE_API_TIER = {
     "VOYAGE_API_KEY": (True, "a one-time free quota per model and account", "docs.voyageai.com/docs/pricing, 2026-11-24"),
     "AXFORGE_API_KEY": (True, "3 million free tokens every 30 days for the whole account, after a card check that charges nothing", "AxForge pricing page and terms, 2026-11-24"),
     "BAZAARLINK_API_KEY": (True, "a few rotating free models, ten requests a minute and 60 weighted units a day for an account with no credit, shared by every free model, no card", "bazaarlink.ai/free and api.bazaarlink.ai/v1/models, 2026-12-12"),
+    "MEGANOVA_API_KEY": (True, "a daily quota per model and per account on the models of its free page, reset at 00:00 UTC, no card at its first tier, and paid use past the quota only if the account turns it on", "docs.meganova.ai/free-model-quota and api.meganova.ai/v1/models, 2026-12-12"),
     "SYNAP_API_KEY": (True, "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day for 7 days, then 50,000 tokens and 10 requests a day, no card", "synap402.com/free.html and its free-tier address, 2026-12-12"),
     "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
     "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),
@@ -3729,11 +3757,11 @@ def litellm_data_group(reference, api_base=None):
     return LITELLM_DATA_GROUPS[provider][0] if provider else None
 
 
-def litellm_access_groups(mode, reference=None, api_base=None):
+def litellm_access_groups(mode, reference=None, api_base=None, model=None):
     """Every group an entry is in: its type group, then the one for what its provider does with the data. An
     entry of a provider with no row has the type group alone, and is reported for it."""
     data = litellm_data_group(reference, api_base)
-    return [litellm_access_group(mode, reference)] + ([data] if data else [])
+    return [litellm_access_group(mode, reference, model)] + ([data] if data else [])
 
 
 def check_litellm_data_group_table(table, failures, providers=None):
@@ -4044,7 +4072,7 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
     for entry in entries:
         info = mapping(entry, "model_info")
         parameters = mapping(entry, "litellm_params")
-        wanted = litellm_access_group(info.get("mode"), parameters.get("api_key"))
+        wanted = litellm_access_group(info.get("mode"), parameters.get("api_key"), parameters.get("model"))
         # The entry that picks among the text routers calls no provider, and reaches all of them through the
         # cascades it falls back on, which mix both data groups: it is in the group no key is given.
         data = ("Public-Data-Only" if entry.get("model_name") == LITELLM_TIER_ROUTER
@@ -4355,10 +4383,11 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
             )
     groups = {
         entry.get("model_name"): litellm_access_group(
-            mapping(entry, "model_info").get("mode"), mapping(entry, "litellm_params").get("api_key"))
+            mapping(entry, "model_info").get("mode"), mapping(entry, "litellm_params").get("api_key"),
+            mapping(entry, "litellm_params").get("model"))
         for entry in entries
     }
-    kept_apart = set(LITELLM_KEPT_APART_GROUPS.values())
+    kept_apart = set(LITELLM_KEPT_APART_GROUP_NAMES)
     for name, members in orders.items():
         wanted = LITELLM_KEPT_APART_ROUTERS[name][1] if name in LITELLM_KEPT_APART_ROUTERS else None
         for member in members:

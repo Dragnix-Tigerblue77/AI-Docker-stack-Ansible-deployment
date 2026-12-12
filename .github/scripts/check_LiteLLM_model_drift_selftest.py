@@ -713,6 +713,7 @@ def selftest_answers():
         "vercel": {"object": "list", "data": []},
         "synap": {"object": "list", "data": []},
         "bazaarlink": {"object": "list", "data": []},
+        "meganova": {"object": "list", "data": []},
         "anthropic": {"data": [], "has_more": False, "first_id": None, "last_id": None},
     }
 
@@ -758,6 +759,7 @@ def answers_listing(text, without=()):
         "vercel": {"data": [vercel_model(i) for i in sorted(ids["vercel"])]},
         "synap": {"data": [{"id": i, "object": "model"} for i in sorted(ids["synap"])]},
         "bazaarlink": {"data": [{"id": i, "object": "model"} for i in sorted(ids["bazaarlink"])]},
+        "meganova": {"data": [{"id": i, "object": "model"} for i in sorted(ids["meganova"])]},
         "anthropic": {"data": [anthropic_model(i) for i in sorted(ids["anthropic"])], "has_more": False},
     }
 
@@ -6119,6 +6121,30 @@ def run_specialised_usage_cases():
                 "members: %r" % bazaarlink["members"]),
                (drift.read_openrouter([{"data": [dict(openrouter_model("auto:free"), owned_by="bazaarlink")]}])["candidates"]
                 == {"auto:free": "auto:free"}, "OpenRouter's reader skipped an id by its owner")))
+
+    # MegaNova marks its free-quota models with the tag "free" and no suffix on the id, and a price of 0 alone does not make
+    # one free. A role-play model is tuned for one domain, so it is offered as a specialised one, and an embedding model
+    # and a reranker are told by their modality.
+    def meganova_model(identifier, tags=("text_generation", "free"), price="0.0000", output="text"):
+        return {"id": identifier, "name": identifier, "tags": list(tags),
+                "pricing": {"prompt": price, "completion": price},
+                "architecture": {"output_modalities": [output]}, "context_length": 8192}
+    meganova = drift.read_meganova([{"data": [
+        meganova_model("vendor/chat-22"),
+        meganova_model("vendor/play-22", tags=("text_generation", "best_role_play", "free")),
+        meganova_model("vendor/embed-22", tags=("embeddings", "free"), output="embedding"),
+        meganova_model("vendor/rank-22", tags=("reranker", "free"), output="rerank"),
+        meganova_model("vendor/untagged-22", tags=("text_generation",)),
+        meganova_model("vendor/priced-22", price="0.0003")]}])
+    judged("MegaNova offers the models tagged 'free' priced 0, the role-play ones as specialised, and no other",
+           first_wrong(
+               (set(meganova["candidates"]) == {"vendor/chat-22", "vendor/play-22", "vendor/embed-22", "vendor/rank-22"},
+                "offered: %r" % meganova["candidates"]),
+               (meganova["usages"].get("vendor/chat-22") == "chat", "usages: %r" % meganova["usages"]),
+               (meganova["usages"].get("vendor/play-22") == "domain", "usages: %r" % meganova["usages"]),
+               (meganova["usages"].get("vendor/rank-22") == "rerank", "usages: %r" % meganova["usages"]),
+               (len(meganova["members"]) == 6, "members: %r" % meganova["members"]),
+               (meganova["sheets"].get("vendor/chat-22") == {"max_input_tokens": 8192}, "sheets: %r" % meganova["sheets"])))
 
     # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
     # safety classifier is written in its mode, in no cascade.

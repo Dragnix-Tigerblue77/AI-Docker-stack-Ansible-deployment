@@ -171,12 +171,12 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 and, as "openai/<id>" with
 an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
 OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
-("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Synap ("synap402.com") and BazaarLink ("api.bazaarlink.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
+("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Synap ("synap402.com") and BazaarLink ("api.bazaarlink.ai") and MegaNova ("api.meganova.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
 model, and the Auto router, which calls only other routers, are exempt, and the report says how many
 there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai" and Aion
-Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge" and Synap's "synap" and BazaarLink's "bazaarlink": the workflow's tables read a name as plain letters.
+Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge" and Synap's "synap" and BazaarLink's "bazaarlink" and MegaNova's "meganova": the workflow's tables read a name as plain letters.
 
   provider    catalogue, and how its key is sent       what the provider's own filter keeps, for NEW
   openrouter  openrouter.ai/api/v1/models              ":free" and both prices "0"
@@ -217,6 +217,8 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge" and Synap's 
                                                        synap402.com/api/account/free-tier -- no key
   bazaarlink  api.bazaarlink.ai/v1/models -- no key    ":free" and both prices "0", but not the gateway's own
                                                        router ("owned_by" "bazaarlink")
+  meganova    api.meganova.ai/v1/models -- no key      the tag "free" and both prices "0": the catalogue marks the
+                                                       models with a daily free quota, whatever the tier that opens it
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -234,7 +236,7 @@ any model to verify. The card is the description
 (SPECIALISED_DESCRIPTIONS) and, on Vercel AI Gateway, the tags (SPECIALISED_TAGS); the id markers of the same kinds,
 last in USAGE_MARKERS, are the fallback where a catalogue has no card:
 
-  openrouter, kilo, bazaarlink
+  openrouter, kilo, bazaarlink, meganova
                     "output_modalities": text only -> the id, then the description, decides; else the first of "image", "video",
                     "speech", "transcription", "embeddings", "rerank" and "decisions" it holds (OpenRouter's
                     names, read 2026-11-29) -> image, video, speech, transcription, embeddings, rerank,
@@ -480,7 +482,8 @@ positive whole number, 0 being how some lists say "unknown", is no statement). W
   provider    context window            longest answer                   image input
   openrouter  "context_length"          "top_provider".                  "architecture"."input_modalities"
   and kilo,                             "max_completion_tokens"          holds "image"
-  bazaarlink                            (BazaarLink's list has none)
+  bazaarlink,                           (BazaarLink's list has none)
+  meganova                              (nor has MegaNova's)
   gemini      "inputTokenLimit"         "outputTokenLimit"               -- (no field)
   groq        "context_window"          -- (only the answer for one      -- (no field)
                                         model has "max_completion_tokens")
@@ -1146,7 +1149,7 @@ DRIFT_IGNORE = re.compile(r"^\s*drift-ignore\s*:\s*(?P<target>\S+)\s+--\s+(?P<re
 PROVIDER_KEY_VARIABLES = tuple(
     "Artificial_Intelligence_LiteLLM_%s_API_key" % provider
     for provider in ("Gemini", "Mistral", "Groq", "OpenRouter", "DeepSeek", "Cloudflare", "Zai", "Requesty", "NVIDIA",
-                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge", "Synap", "BazaarLink")
+                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge", "Synap", "BazaarLink", "MegaNova")
 )
 # What the template reads besides the keys: switches of the configuration itself, which have no say in its model
 # list. They are given here at their default, which is the state every deployment starts in, so that reading one is
@@ -1772,7 +1775,7 @@ NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openro
 OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
                 "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
                 "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai",
-                "synap": "synap402.com", "bazaarlink": "api.bazaarlink.ai", "vercel": "ai-gateway.vercel.sh"}
+                "synap": "synap402.com", "bazaarlink": "api.bazaarlink.ai", "meganova": "api.meganova.ai", "vercel": "ai-gateway.vercel.sh"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
 # machine itself holds, so its virtual "auto/..." routes are listed nowhere upstream and no reader could cover them.
 # An "api_base" read whole from the environment, because the address holds the account's identifier: LiteLLM's
@@ -2485,7 +2488,7 @@ def offer(catalogue, identifier, label="", usage=CHAT):
 SHEET_FIELDS = ("max_input_tokens", "max_output_tokens", "supports_vision")
 # The providers whose catalogue states a field of a sheet (see THE SHEETS): the readers above that record one.
 SHEET_PROVIDERS = frozenset({"openrouter", "kilo", "gemini", "groq", "mistral", "deepseek", "cloudflare", "vercel",
-                             "requesty", "ovhcloud", "aionlabs", "anthropic", "bazaarlink"})
+                             "requesty", "ovhcloud", "aionlabs", "anthropic", "bazaarlink", "meganova"})
 
 
 def sheet_number(value):
@@ -2553,12 +2556,14 @@ def modalities_usage(model, identifier):
     return usage_of_id(identifier, UNCLASSIFIED)
 
 
-def read_openrouter(pages, own_router_owner=None):
+def read_openrouter(pages, own_router_owner=None, free_tag=None, tag_usages=None):
     """OpenRouter, and every aggregator whose list has its shape: a model is free when its id ends in ":free" and both
     its prices are 0, and the text it takes and gives is told by its "architecture". "own_router_owner" is the
     "owned_by" of the aggregator's own router, which picks a model at each request and is no model to offer: it is a
     member of the list and never NEW. OpenRouter's own router, "openrouter/free", has no ":free" suffix, so it needs
-    none."""
+    none. "free_tag" is the tag an aggregator marks its free models with where it has no suffix: the model is then free
+    when its "tags" hold it and both prices are 0, and the id says nothing. "tag_usages" maps a tag to the specialised usage
+    it gives a model the architecture and the card leave a chat one (card_usage)."""
     catalogue = new_catalogue()
     for model in listed(pages[0]):
         identifier = model["id"]
@@ -2570,9 +2575,16 @@ def read_openrouter(pages, own_router_owner=None):
         if own_router_owner is not None and model.get("owned_by") == own_router_owner:
             continue
         pricing = model.get("pricing") if isinstance(model.get("pricing"), dict) else {}
-        if (identifier.endswith(":free")
-                and is_zero(pricing.get("prompt")) and is_zero(pricing.get("completion"))):
-            offer(catalogue, identifier, model.get("name") or "", modalities_usage(model, identifier))
+        if free_tag is None:
+            marked = identifier.endswith(":free")
+        else:
+            tags = model.get("tags")
+            marked = isinstance(tags, list) and free_tag in tags
+        if marked and is_zero(pricing.get("prompt")) and is_zero(pricing.get("completion")):
+            usage = modalities_usage(model, identifier)
+            if usage == CHAT and tag_usages and isinstance(model.get("tags"), list):
+                usage = next((tag_usages[tag] for tag in model["tags"] if tag in tag_usages), usage)
+            offer(catalogue, identifier, model.get("name") or "", usage)
     return catalogue
 
 
@@ -2581,6 +2593,17 @@ def read_bazaarlink(pages):
     marks free and that picks one of the free models per request. It also lists some free models under a second id
     with no ":free" suffix, which the suffix rule leaves out, and prices others above 0 under that id."""
     return read_openrouter(pages, own_router_owner="bazaarlink")
+
+
+def read_meganova(pages):
+    """MegaNova: OpenRouter's shape with a "tags" list, where the tag "free" marks the models that have a daily free quota
+    and the id carries no suffix. The tag says the model is on its free-quota page, not that a first-tier account can call
+    it: a model whose quota is 0 until a deposit opens the second tier carries it too, so the template holds those commented
+    out, which keeps them from being offered as NEW. A model priced 0 with no such tag is on no free page and is not free.
+    Its role-play models carry the tag "best_role_play" and are tuned for one domain, which CLAUDE.md keeps out of the
+    general cascades: a new one is offered as a specialised model, called by name in the pull request to verify, and a
+    person who wants it in "Auto-Fiction" puts it there."""
+    return read_openrouter(pages, free_tag="free", tag_usages={"best_role_play": "domain"})
 
 
 def read_kilo(pages):
@@ -3568,6 +3591,8 @@ PROVIDERS = (
     ("synap", "https://synap402.com/v1/models", None, None, read_synap, None),
     # BazaarLink's catalogue answers without a key, in OpenRouter's shape, and marks its free models by ":free" and a price of 0.
     ("bazaarlink", "https://api.bazaarlink.ai/v1/models", None, None, read_bazaarlink, None),
+    # MegaNova's catalogue answers without a key, in OpenRouter's shape, and marks its free-quota models by the tag "free" and a price of 0.
+    ("meganova", "https://api.meganova.ai/v1/models", None, None, read_meganova, None),
 )
 PROVIDER_NAMES = tuple(provider[0] for provider in PROVIDERS)
 # The providers whose catalogue omits models they serve. An entry of theirs that the catalogue does not
@@ -3617,7 +3642,7 @@ INCOMPLETE_CATALOGUES = {
 # could carry it.
 ACCOUNT_VARIABLES = {"cloudflare": "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID"}
 ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
-FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel", "bazaarlink"}
+FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel", "bazaarlink", "meganova"}
 # The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
 # is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
 FREE_LISTED = {"groq", "zai", "cloudflare", "axforge", "synap"}
@@ -8814,7 +8839,7 @@ PROVIDER_LABELS = {
     "kilo": "Kilo Gateway",
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
     "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "voyageai": "Voyage AI", "axforge": "AxForge",
-    "synap": "Synap", "bazaarlink": "BazaarLink",
+    "synap": "Synap", "bazaarlink": "BazaarLink", "meganova": "MegaNova",
 }
 # How a row of docs/ROUTING.md shows a provider: its badge alone, labelled with the display name of PROVIDER_DISPLAY_NAMES
 # in generate_catalog.py and referenced by the provider's key there, then what is not part of the name in parentheses
@@ -8829,7 +8854,7 @@ PROVIDER_ROUTING_CELLS = {
     "aionlabs": "![Aion Labs][badge-Aion_Labs]", "vercel": "![Vercel AI Gateway][badge-Vercel_AI_Gateway]",
     "anthropic": "![Anthropic][badge-Anthropic]", "voyageai": "![Voyage AI][badge-Voyage_AI]",
     "axforge": "![AxForge][badge-AxForge]", "synap": "![Synap][badge-Synap]",
-    "bazaarlink": "![BazaarLink][badge-BazaarLink]",
+    "bazaarlink": "![BazaarLink][badge-BazaarLink]", "meganova": "![MegaNova][badge-MegaNova]",
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
@@ -8929,7 +8954,7 @@ def conflict_text(notice, french=False):
 OPENAI_COMPATIBLE = {"sambanova": "SambaNova", "kilo": "Kilo Gateway", "ovhcloud": "OVHcloud",
                      "requesty": "Requesty", "centai": "Cent AI",
                      "aionlabs": "Aion Labs", "axforge": "AxForge", "synap": "Synap",
-                     "bazaarlink": "BazaarLink"}
+                     "bazaarlink": "BazaarLink", "meganova": "MegaNova"}
 
 
 def litellm_id(provider, identifier):
@@ -9235,12 +9260,13 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "cloudflare": "-cloudflare", "kilo": "-kilo", "nvidia": "-nvidia", "zai": "-zai",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
                  "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge", "synap": "-synap",
-                 "bazaarlink": "-bazaarlink"}
+                 "bazaarlink": "-bazaarlink", "meganova": "-meganova"}
 DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
                  "ovhcloud": "http://ovhcloud_relay:8080/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
                  "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1",
-                 "synap": "https://synap402.com/v1", "bazaarlink": "https://api.bazaarlink.ai/v1"}
+                 "synap": "https://synap402.com/v1", "bazaarlink": "https://api.bazaarlink.ai/v1",
+                 "meganova": "https://api.meganova.ai/v1"}
 # The access group of an entry written for a provider whose models are kept out of "LLM" on purpose, and the one
 # every other provider's entries are in. "check_compose_template.py" holds the template to the same table.
 ACCESS_GROUPS = {"aionlabs": "Fiction"}
@@ -9255,7 +9281,7 @@ DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare"
                "zai": "Public-Data-Only", "requesty": "Public-Data-Only", "nvidia": "Public-Data-Only",
                "centai": "Public-Data-Only", "kilo": "Public-Data-Only", "cerebras": "Public-Data-Only",
                "sambanova": "Public-Data-Only", "vercel": "Public-Data-Only", "voyageai": "Public-Data-Only",
-               "synap": "Public-Data-Only", "bazaarlink": "Public-Data-Only"}
+               "synap": "Public-Data-Only", "bazaarlink": "Public-Data-Only", "meganova": "Public-Data-Only"}
 DEFAULT_DATA_GROUP = "Public-Data-Only"
 
 
@@ -10233,7 +10259,7 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
                    "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
                    "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/",
                    "axforge": "axforge.ai/pricing/", "synap": "synap402.com/free.html",
-                   "bazaarlink": "api.bazaarlink.ai/v1/models"}
+                   "bazaarlink": "api.bazaarlink.ai/v1/models", "meganova": "api.meganova.ai/v1/models"}
 # Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
@@ -10372,7 +10398,7 @@ ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
 ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
-                    "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
+                    "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs", "meganova"},
                     "paid": {"anthropic"}, "image": {"vercel"}, "image_edit": {"vercel"}}
 # The providers beside those whose models a router also holds, which LiteLLM calls for that kind and the gateway has a key
 # of. The router exists through its row of the template's head table, which has a term for each provider that has a
@@ -10387,7 +10413,7 @@ ROUTER_KEYLESS_MEMBERS = {"image"}
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
-                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge", "synap": "has.Synap", "bazaarlink": "has.BazaarLink",
+                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge", "synap": "has.Synap", "bazaarlink": "has.BazaarLink", "meganova": "has.MegaNova",
                    "voyageai": "has.Voyage_AI", "kilo": None, "ovhcloud": None, "omniroute": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
@@ -11763,7 +11789,10 @@ FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée 
                           "gratuit, et tout autre modèle de son catalogue est écrit payant (son catalogue ne marque aucun "
                           "modèle gratuit)",
                  "bazaarlink": "un identifiant `:free` et un prix de 0 en entrée comme en sortie, le texte pour seule sortie ; "
-                               "le routeur de la passerelle elle-même (`owned_by` `bazaarlink`) n'est jamais proposé"}
+                               "le routeur de la passerelle elle-même (`owned_by` `bazaarlink`) n'est jamais proposé",
+                 "meganova": "l'étiquette `free` de son catalogue et un prix de 0 en entrée comme en sortie, quel que soit le palier "
+                             "de compte qui ouvre le quota (un modèle dont le quota est nul au premier palier porte la même "
+                             "étiquette, et le gabarit le garde commenté)"}
 FREE_READING = " ; ".join("chez %s, <%s> : %s" % (
     PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
     else INCOMPLETE_CATALOGUES[name]["free_listing"] if name in FREE_LISTED else catalogue_url(name), reading)

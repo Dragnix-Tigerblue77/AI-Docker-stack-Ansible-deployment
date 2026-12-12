@@ -181,6 +181,7 @@ const ADDITION_PROVIDERS = {
   axforge: { prefix: 'openai/', label: 'AxForge', free: 'axforge.ai/pricing/', data: 'Private-Data', cell: '![AxForge][badge-AxForge]' },
   synap: { prefix: 'openai/', label: 'Synap', free: 'synap402.com/free.html', data: 'Public-Data-Only', cell: '![Synap][badge-Synap]' },
   bazaarlink: { prefix: 'openai/', label: 'BazaarLink', free: 'api.bazaarlink.ai/v1/models', data: 'Public-Data-Only', cell: '![BazaarLink][badge-BazaarLink]' },
+  meganova: { prefix: 'openai/', label: 'MegaNova', free: 'api.meganova.ai/v1/models', data: 'Public-Data-Only', cell: '![MegaNova][badge-MegaNova]' },
 };
 // The usages other than chat an item may carry, each with the "model_info.mode" and the access
 // group the template holds its entries to (check_compose_template.py). The first five are served
@@ -223,7 +224,7 @@ const ADDITION_ROUTERS = {
   decision: { name: 'Auto-Decision', providers: ['cloudflare'], members: ['gemini', 'openrouter', 'vercel'] },
   extraction: { name: 'Auto-Extraction', providers: ['cloudflare'] },
   rerank: { name: 'Auto-Rerank', providers: ['voyageai', 'axforge'], members: ['vercel'] },
-  fiction: { name: 'Auto-Fiction', providers: ['aionlabs'] },
+  fiction: { name: 'Auto-Fiction', providers: ['aionlabs', 'meganova'] },
   paid: { name: 'Auto-Paid', providers: ['anthropic'] },
   image: { name: 'Auto-Image', providers: ['vercel'], keylessMembers: true },
   image_edit: { name: 'Auto-Image-Edit', providers: ['vercel'] },
@@ -232,7 +233,7 @@ const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcript
 const ADDITION_SLOT_CONDITIONS = {
   gemini: 'has.Gemini', mistral: 'has.Mistral', groq: 'has.Groq', openrouter: 'has.OpenRouter', deepseek: 'has.DeepSeek',
   cloudflare: 'has.Cloudflare', zai: 'has.Zai', requesty: 'has.Requesty', nvidia: 'has.NVIDIA', centai: 'has.Cent_AI',
-  aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', synap: 'has.Synap', bazaarlink: 'has.BazaarLink', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null, omniroute: null,
+  aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', synap: 'has.Synap', bazaarlink: 'has.BazaarLink', meganova: 'has.MegaNova', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null, omniroute: null,
 };
 const slotRouter = (provider, usage) => {
   if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;
@@ -416,6 +417,7 @@ const providerOf = (model, apiBase) => {
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.axforge.ai')) return 'axforge';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('synap402.com')) return 'synap';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.bazaarlink.ai')) return 'bazaarlink';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.meganova.ai')) return 'meganova';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
   if (prefix === 'cohere' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
   return null;

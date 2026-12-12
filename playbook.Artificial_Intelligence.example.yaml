@@ -127,6 +127,10 @@
         # BazaarLink gives every account, with no card, a few rotating free models under one shared daily allowance of weighted
         # units. Buy no credit on that account, so that nothing past the allowance can be billed.
         Artificial_Intelligence_LiteLLM_BazaarLink_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_BazaarLink_API_key }}"
+        # MegaNova gives every account, with no card, a daily quota on ten models, among them role-play models that only
+        # "Auto-Fiction" holds. Buy no credit and leave "Allow paid usage after free Quota" off, so that nothing past the quota
+        # can be billed.
+        Artificial_Intelligence_LiteLLM_MegaNova_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_MegaNova_API_key }}"
 
         # A LIST (#103), empty by default: one entry per additional person, each becoming their own
         # restricted "internal_user" LiteLLM login with one virtual key -- which reaches every model

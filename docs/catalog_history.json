@@ -1230,8 +1230,8 @@
   },
   "2026-12-12": {
    "capacity": {
-    "requests": 242535,
-    "sure_requests": 184875,
+    "requests": 242985,
+    "sure_requests": 185325,
     "sure_tokens": 1010409946,
     "tokens": 2366523866
    },
@@ -1253,7 +1253,7 @@
      "members": 2
     },
     "Auto-Fiction": {
-     "members": 3
+     "members": 10
     },
     "Auto-Flash": {
      "best": 54.0,
@@ -1263,7 +1263,7 @@
     "Auto-Flash-Lite": {
      "best": 31.0,
      "median": 6.0,
-     "members": 96
+     "members": 97
     },
     "Auto-Image": {
      "best": 1206.0,
@@ -1301,8 +1301,8 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 565,
-   "providers": 17,
+   "models": 574,
+   "providers": 18,
    "routers": 15,
    "scores": 187,
    "unfigured": 1

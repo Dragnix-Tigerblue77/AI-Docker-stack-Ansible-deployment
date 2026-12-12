@@ -34,7 +34,8 @@
   'Voyage_AI': Artificial_Intelligence_LiteLLM_Voyage_AI_API_key is string and Artificial_Intelligence_LiteLLM_Voyage_AI_API_key | length > 0,
   'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0,
   'Synap': Artificial_Intelligence_LiteLLM_Synap_API_key is string and Artificial_Intelligence_LiteLLM_Synap_API_key | length > 0,
-  'BazaarLink': Artificial_Intelligence_LiteLLM_BazaarLink_API_key is string and Artificial_Intelligence_LiteLLM_BazaarLink_API_key | length > 0
+  'BazaarLink': Artificial_Intelligence_LiteLLM_BazaarLink_API_key is string and Artificial_Intelligence_LiteLLM_BazaarLink_API_key | length > 0,
+  'MegaNova': Artificial_Intelligence_LiteLLM_MegaNova_API_key is string and Artificial_Intelligence_LiteLLM_MegaNova_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
@@ -58,7 +59,7 @@
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
-  'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
+  'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else 'sapphira-l3-3-70b-meganova' if has.MegaNova else false,
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
   'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else 'rerank-v3-5-vercel' if has.Vercel_AI_Gateway else false,
   'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8',
@@ -181,6 +182,12 @@ credential_list:
     credential_values:
       api_key: "os.environ/BAZAARLINK_API_KEY"
 {% endif %}
+{% if has.MegaNova %}
+  - credential_name: meganova
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/MEGANOVA_API_KEY"
+{% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
   #   credential_info: {}
@@ -205,16 +212,16 @@ credential_list:
 # "Extraction" for Clairic's extraction. A virtual key limited to a group in "/ui" reaches
 # the entries of that type, and the routers with them, since a router is an alias of its head and LiteLLM lets a
 # key call an alias when the entry it resolves to is allowed. "check_compose_template.py" holds each entry to it.
-# One exception, on purpose: Aion Labs' text models, tuned for role-play and fiction and unmoderated, are in a group
-# of their own, "Fiction", and not in "LLM", so that no key holding "LLM" reaches them, "Auto-Fiction" being the one
-# router that holds them. A key reaches them only when "Fiction" or "Auto-Fiction" is named in its models.
+# One exception, on purpose: the text models of Aion Labs and the role-play ones of MegaNova, tuned for role-play and fiction
+# and unmoderated, are in a group of their own, "Fiction", and not in "LLM", so that no key holding "LLM" reaches them,
+# "Auto-Fiction" being the one router that holds them. A key reaches them only when "Fiction" or "Auto-Fiction" is named in its models.
 # A text entry's "model_info" also carries its sheet as its provider serves it, which is often smaller than what the
 # model's maker announces: "max_input_tokens", the context window, which the router's pre-call checks hold a request
 # to, skipping without a call a member it does not fit; "max_output_tokens", the longest answer, which a length an
 # entry sets may not exceed; "supports_vision", whether it takes images. A figure the provider does not publish is
 # left out. Read 2026-11-24 from: Gemini "ai.google.dev/gemini-api/docs/models/<model>" and, for Gemma,
 # "ai.google.dev/gemma/docs/core"; Groq "console.groq.com/docs/model/<id>"; Cloudflare
-# "developers.cloudflare.com/workers-ai/models/<slug>/"; OpenRouter, Kilo, Requesty, OVHcloud, Aion Labs and BazaarLink, the
+# "developers.cloudflare.com/workers-ai/models/<slug>/"; OpenRouter, Kilo, Requesty, OVHcloud, Aion Labs, BazaarLink and MegaNova, the
 # "/models" list of their API ("openrouter.ai/api/v1/models" and the same path on the others' "api_base"), AxForge's
 # public catalogue ("api.axforge.ai/v1/public/models", which gives each chat model its window, its longest answer and
 # whether it reads images);
@@ -4449,6 +4456,221 @@ model_list:
       max_retries: 0
       api_base: "https://api.bazaarlink.ai/v1"
       litellm_credential_name: "bazaarlink"
+{% endif %}
+
+{% if has.MegaNova %}
+  # ============================================================================
+  # MegaNova ("openai/" through its OpenAI-compatible endpoint, the models of its free-quota page)
+  #
+  # Checked 2026-12-12. Its public catalogue, "api.meganova.ai/v1/models" (no key), lists every model with a price per token
+  # and tags, and marks with the tag "free" and prices of 0 the ones that have a daily free quota; it gives the base address
+  # "https://api.meganova.ai/v1". LiteLLM has no provider of that name, so an entry is "openai/<id>" with an "api_base": the
+  # prefix is cut once and the id, slashes included, reaches MegaNova as written. A few models are priced 0 with no such tag
+  # and are on no free page, so they are not entries. No call was made while writing this, there being no key.
+  #
+  # The free tier, per "docs.meganova.ai/free-model-quota" (read 2026-12-12), is a daily quota for each model and each
+  # account, reset at 00:00 UTC, which depends on the account's tier: the first tier is a free registration with no card, and
+  # a few models have a quota of 0 there and are free only from the second tier, which a one-time deposit opens. Past a model's
+  # quota a request goes on as paid use only when the account turns on "Allow paid usage after free Quota", so that switch is
+  # left off and the account buys no credit. The terms ("docs.meganova.ai/legal-docs/terms-of-service") call the free modules
+  # "for evaluation and interactive use only", not designed for production or unattended batch work, and forbid high-throughput
+  # use of them, which a gateway of one's own kept to a household's interactive use is not read to do (not validated by
+  # MegaNova). Its privacy policy says nothing of training, so every entry below is "Public-Data-Only". The operator is a
+  # Delaware company.
+  #
+  # Its role-play models are in the group "Fiction", which no key holding "LLM" reaches, and in "Auto-Fiction" alone: the
+  # catalogue tags them "best_role_play" and nothing says they are moderated.
+  # ============================================================================
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12). The catalogue describes it as a 70B model "optimized for storytelling, dialogue, and immersive role-play" (tag "best_role_play"). 65,536-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: sapphira-l3-3-70b-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 65536
+      supports_vision: false
+    litellm_params:
+      model: openai/BruhzWater/Sapphira-L3.3-70b-0.1
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12). The catalogue describes it as a 70B model for "narrative generation, LoRA tuning & story-rich outputs" (tag "best_role_play"). 65,536-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: l3-3-ms-nevoria-70b-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 65536
+      supports_vision: false
+    litellm_params:
+      model: openai/Steelskull/L3.3-MS-Nevoria-70b
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12). The catalogue describes it as a 70B model "tuned for storytelling, roleplay, creative writing" (tag "best_role_play"). 8,192-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: l3-70b-euryale-v2-1-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/Sao10K/L3-70B-Euryale-v2.1
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12). The catalogue describes it as a 12B model "for creative, emotionally intelligent conversations" (tag "best_role_play"). 65,536-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: mn-violet-lotus-12b-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 65536
+      supports_vision: false
+    litellm_params:
+      model: openai/FallenMerick/MN-Violet-Lotus-12B
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12). The catalogue describes it as an 8B Llama 3 model "for roleplay & assistant tasks" (tag "best_role_play"). 8,192-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: l3-8b-stheno-v3-2-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/Sao10K/L3-8B-Stheno-v3.2
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12). The catalogue describes it as a "balanced tier for general-purpose roleplay" (tag "best_role_play"). 16,384-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). MegaNova's own adaptive line, which its documentation says routes each request to a model sized for it, from 8B to 685B parameters. It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: manta-flash-1-0-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 16384
+      supports_vision: false
+    litellm_params:
+      model: openai/meganova-ai/manta-flash-1.0
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12). The catalogue describes it as the "lightweight tier optimized for speed and cost" (tag "best_role_play"). 8,192-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). MegaNova's own adaptive line, which its documentation says routes each request to a model sized for it, from 8B to 70B parameters. It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: manta-mini-1-0-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/meganova-ai/manta-mini-1.0
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12). A 24B instruction model, "long context, fewer errors" by its card,
+  # whose catalogue states an 8,192-token context window and which takes tool calls ("function_calling" true), text in and
+  # text out. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: mistral-small-3-2-meganova
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the first tier (read 2026-12-12), and described in "docs.meganova.ai/inference-models/embedding-generation"
+  # as an 8B embedding model for text similarity and retrieval, served on "/v1/embeddings". An embedding model, in no cascade
+  # and behind no alias: the vectors of two models are not comparable. No page read states the size of its vector or its input
+  # limit: create a collection from the length of a first answer, not from a number written here. Nothing was tried with a call.
+  - model_name: qwen3-embedding-8b-meganova
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/Qwen/Qwen3-Embedding-8B
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Served, but not routed to: it carries the tag "free" and prices of 0 in "api.meganova.ai/v1/models", yet the quota page
+  # ("docs.meganova.ai/free-model-quota", read 2026-12-12) gives it a quota of 0 on the first tier and 50 requests a day from
+  # the second, which "docs.meganova.ai/tiers/tier-2" says a deposit of 1 USD opens: an account with no deposit cannot call it.
+  # - model_name: manta-pro-1-0-meganova
+  #   model_info:
+  #     access_groups: ["Fiction", "Public-Data-Only"]
+  #     max_input_tokens: 65536
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/meganova-ai/manta-pro-1.0
+  #     max_retries: 0
+  #     api_base: "https://api.meganova.ai/v1"
+  #     litellm_credential_name: "meganova"
+
+  # Served, but not routed to: it carries the tag "free" and prices of 0 in "api.meganova.ai/v1/models", yet the quota page
+  # ("docs.meganova.ai/free-model-quota", read 2026-12-12) gives it a quota of 0 on the first tier and 50 requests a day from
+  # the second, which "docs.meganova.ai/tiers/tier-2" says a deposit of 1 USD opens: an account with no deposit cannot call it.
+  # - model_name: glm-4-7-flash-meganova
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #     max_input_tokens: 131072
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/zai-org/GLM-4.7-Flash
+  #     max_retries: 0
+  #     api_base: "https://api.meganova.ai/v1"
+  #     litellm_credential_name: "meganova"
+
+  # Served, but not routed to: its catalogue entry has no "free" tag and prices the audio at 0.006 per minute, and the quota
+  # page ("docs.meganova.ai/free-model-quota", read 2026-12-12) gives it a quota of 0 on the first tier, though the first-tier
+  # page of the tiers lists it at 50 requests a day: no page agrees that an account with no deposit can call it for nothing.
+  # - model_name: faster-whisper-large-v3-meganova
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/Systran/faster-whisper-large-v3
+  #     api_base: "https://api.meganova.ai/v1"
+  #     litellm_credential_name: "meganova"
+
+  # Served, but not routed to: free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota"
+  # (50 requests a day on the first tier, read 2026-12-12), and "/v1/rerank" is listed among its endpoints
+  # ("docs.meganova.ai/api-reference/inference-models"), but no page read gives the body that route takes or the answer it
+  # gives, and LiteLLM's "openai/" provider has no rerank route; its "cohere/" and "jina_ai/" ones post a Cohere-shaped body,
+  # which nothing says this route reads. No call was made, there being no key, so the shape is not established.
+  # - model_name: bge-reranker-v2-m3-meganova
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: jina_ai/bge-reranker-v2-m3
+  #     api_base: "https://api.meganova.ai/v1"
+  #     litellm_credential_name: "meganova"
+
 {% endif %}
 
 {% if has.Aion_Labs %}
@@ -10049,6 +10271,9 @@ router_settings:
         - glyph-cluster-bazaarlink
         - beam-contributor-bazaarlink
 {% endif %}
+{% if has.MegaNova %}
+        - mistral-small-3-2-meganova
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -10289,16 +10514,27 @@ router_settings:
 {% endfilter %}
 {% endif %}
 
-    # 10. FICTION -- the role-play and fiction models of Aion Labs, and only those: no other router holds them and
+    # 10. FICTION -- the role-play and fiction models of Aion Labs and the role-play ones of MegaNova, and only those: no other router holds them and
     # no other model is in this one, so that the router follows its head into the "Fiction" group and no key without
     # that group reaches it. Not ranked by a leaderboard, no figure being read for any of them, so its places are placements
     # of the contracts.
 {% if head['fiction'] %}
 {% filter replace('    - Auto-Fiction:\n        - ' ~ head['fiction'] ~ '\n', '    - Auto-Fiction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Fiction:
+{% if has.Aion_Labs %}
         - aion-3-5-aion-labs
         - aion-3-5-mini-aion-labs
         - aion-rp-llama-3-1-8b-aion-labs
+{% endif %}
+{% if has.MegaNova %}
+        - sapphira-l3-3-70b-meganova
+        - l3-3-ms-nevoria-70b-meganova
+        - l3-70b-euryale-v2-1-meganova
+        - mn-violet-lotus-12b-meganova
+        - l3-8b-stheno-v3-2-meganova
+        - manta-flash-1-0-meganova
+        - manta-mini-1-0-meganova
+{% endif %}
 {% endfilter %}
 {% endif %}
 

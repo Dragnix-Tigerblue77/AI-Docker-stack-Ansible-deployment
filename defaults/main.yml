@@ -492,6 +492,17 @@ Artificial_Intelligence_LiteLLM_Synap_API_key: ""
 # request go on as paid use when fallback is enabled and credit is present, so an account with no credit can spend nothing.
 # The container reads the key as "BAZAARLINK_API_KEY".
 Artificial_Intelligence_LiteLLM_BazaarLink_API_key: ""
+# MegaNova, an American aggregator of models behind an OpenAI-compatible endpoint, which LiteLLM has no provider of its own
+# for: the entries are "openai/<id>" with its "api_base". Its free page (read 2026-12-12) lists 13 models with a daily free
+# quota, per account and per model, reset at 00:00 UTC. A free registration with no card is its first tier, where ten of them
+# are served and three (Manta Pro, GLM-4.7-Flash and Faster-Whisper) have a quota of 0 until the second tier, which a one-time
+# deposit opens. Past a model's quota a request goes on as paid use only when the account turns on "Allow paid usage after
+# free Quota": LEAVE THAT SWITCH OFF, and buy no credit. Its terms call the free modules "for evaluation and interactive use
+# only", not designed for production or unattended batch work, and forbid high-throughput use of them; a gateway of one's own
+# kept to a household's interactive use is not read to do that (not validated by MegaNova). Its privacy policy says nothing
+# of training, so its entries are "Public-Data-Only". Its role-play models are in the "Fiction" group, which "Auto-Fiction"
+# holds. The container reads the key as "MEGANOVA_API_KEY".
+Artificial_Intelligence_LiteLLM_MegaNova_API_key: ""
 
 # GitHub Models retired 2026-07-30 (#109): every "github/*" entry of "LiteLLM_config.yaml.j2" that
 # used to read this key is commented out, so nothing consumes it any more. It is no longer a secret
