@@ -554,6 +554,7 @@ Les trois modèles de préversion plus anciens ne sont pas routés : la page « 
 | Fournisseur | Offre gratuite | Limites | Verdict |
 | --- | --- | --- | --- |
 | Azure AI Speech (palier F0) | « Always » : 0,5 million de caractères neuronaux par mois, sur une ressource au palier F0 dont les quotas ne se règlent pas (page des tarifs et page des quotas lues le 2026-11-24) ; voix françaises masculines HenriNeural, ClaudeNeural, AlainNeural, JeromeNeural, MauriceNeural, YvesNeural et RemyMultilingualNeural, d'après la page des langues. LiteLLM sait appeler le service (route de synthèse « Azure AVA » vers `tts.speech.microsoft.com`, clé et région) | 20 transactions par 60 secondes au palier F0, 10 minutes d'audio au plus par requête. Un compte Azure exige un numéro de téléphone et une carte non prépayée ; avec le compte gratuit il faut passer au paiement à l'usage « within 30 days or after you've used your credit » pour garder les services gratuits, sinon « your account and services will be disabled » | **Écarté** (décidé le 2026-11-29, après avoir été branché) : le compte exige une carte et passe au paiement à l'usage à la fin de l'essai de 30 jours, sans plafond de dépense possible. La ressource F0 ne facture pas, mais rien ne plafonne le compte, ce que la règle des paliers gratuits refuse ; une ressource créée par erreur au palier payant se facturerait |
+| Speechify | Plan Free à 0 $ par mois, sans carte : 500 000 caractères de Simba 3.0 ou 3.2, ou 333 000 de Simba 3.5, par mois, renouvelés ; « When that runs out, requests pause until the next month, and Free can't top up » (page des [tarifs](https://speechify.ai/pricing) lue le 2026-12-12) | Jusqu'à 20 000 caractères par requête en flux ; limites de débit et conditions non lues | `POST https://api.speechify.ai/v1/audio/speech` avec une clé en `Authorization: Bearer` ([documentation](https://docs.speechify.ai/), lue le 2026-12-12) ; aucun fournisseur LiteLLM de ce nom. Ce qui manque : que le corps et la réponse soient ceux d'OpenAI (`model`, `input`, `voice`) n'est écrit nulle part, seul le chemin y ressemble : seul un appel avec une clé le confirme ; une route `openai/` avec `api_base` `https://api.speechify.ai/v1` n'est à ajouter qu'après cet essai |
 
 **Groupe 3 -- écartés, avec la raison.**
 
@@ -566,6 +567,10 @@ Les trois modèles de préversion plus anciens ne sont pas routés : la page « 
 | edge-tts | Client non officiel du service de lecture à voix haute de Microsoft Edge : sans clé, de nombreuses voix françaises dont des masculines | Usage non officiel d'un service de Microsoft ; son README ne dit rien des conditions, de la stabilité ni des limites |
 | AWS Polly | Voix standard : 5 millions de caractères par mois, sans durée indiquée sur la page des tarifs ; neuronales (1 million), longue forme (500 000) et génératives (100 000) « for the first 12 months » ; fournisseur natif de LiteLLM (`aws_polly`) | La seule voix française masculine en voix standard est Mathieu ; les meilleures, Rémi (neuronale et générative) et Florian (générative), sont des offres de douze mois. Un compte AWS créé depuis le 2025-07-15 démarre sur un « free plan » de 100 à 200 $ de crédits qui « ends after six months or when your credits are fully used », puis « your account closes automatically » sauf passage au plan payant, qui n'a pas de plafond de dépense à zéro (les actions de Budgets s'appuient sur des données de facturation en retard) | Une voix standard ne vaut pas un compte qui se ferme au bout de six mois ou passe payant sans plafond. LiteLLM sait pourtant l'appeler : ce n'est pas la raison. Pages lues le 2026-11-24 |
 | ElevenLabs | Plan gratuit de 10 000 crédits par mois, soit environ 10 minutes de synthèse d'après la colonne « Minutes included » de la page des tarifs ; fournisseur natif de LiteLLM (`elevenlabs`) (page des tarifs et conditions lues le 2026-11-24) | Les conditions réservent le plan gratuit à un usage non commercial (« Free User ... non-commercial purposes ») et la documentation de facturation y ajoute l'attribution ; dix minutes par mois sont trop étroites pour une voix de passerelle. L'accès à l'API avec le plan gratuit n'est écrit sur aucune page lue |
+| Unreal Speech | 250 000 caractères d'après la page des tarifs, 1 million d'après l'accueil, qui dit aussi que les caractères se réinitialisent le 1er de chaque mois tout en décrivant une allocation unique : les deux pages se contredisent ; attribution (un lien vers le site) obligatoire au plan gratuit (pages lues le 2026-12-12) | API propre (`https://api.v8.unrealspeech.com`, chemins `/stream`, `/speech`, `/synthesisTasks`), compatibilité OpenAI non mentionnée ; aucune route dans LiteLLM ; renouvellement incertain |
+| Rime | 50 $ d'usage par mois, renouvelés, sans report ni carte, pour les modèles Prism, Mist v3, Coda v2 et la transcription ; environ 1 000 caractères par minute en synthèse (page des [tarifs](https://rime.ai/pricing) et documentation lues le 2026-12-12) | API propre (HTTP et WebSocket sur `https://coda.api.rime.ai/`, jeton Bearer), compatibilité OpenAI non mentionnée ; aucune route dans LiteLLM ; la page de confidentialité n'est pas lue |
+| Fish Audio | Le modèle `s3-pro-free` à 0 $ « under fair-use limits » non définies, et le plan web à 8 000 crédits par mois, sans carte ; l'API se facture à part (page [Pricing and rate limits](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits) et [conditions](https://fish.audio/terms/) lues le 2026-12-12) | API propre (`https://api.fish.audio`, `/v1/tts`), pas de route dans LiteLLM ; les conditions réservent l'usage gratuit à un usage « personal, non-commercial » et disent que le contenu peut servir à entraîner des modèles ; la carte pour obtenir une clé d'API n'est pas écrite |
+| Google Cloud Text-to-Speech | Par mois et par type de voix : 4 millions de caractères en Standard et en WaveNet, 1 million en Neural2, Studio, Polyglot (préversion) et Chirp 3: HD ; Gemini-TTS sans palier gratuit (page des [tarifs](https://cloud.google.com/text-to-speech/pricing) lue le 2026-12-12) | La facturation doit être activée (« You must enable billing ») et tout dépassement est facturé automatiquement ; les budgets ne font qu'alerter, les plafonds de dépense n'existent pas pour ce service, et ses quotas sont par minute, sans quota mensuel de caractères : un plafond à zéro n'est pas atteignable d'après les pages lues. LiteLLM n'en montre que l'exemple `vertex_ai` de Gemini-TTS, sans palier gratuit ; les voix classiques ne sont pas confirmées |
 
 **Groupe 4 -- pistes non vérifiées.** Aucune.
 
@@ -584,6 +589,7 @@ Pages officielles lues :
 - Azure AI Speech : [Pricing](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/), [Quotas and limits](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-services-quotas-and-limits), [Language support](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support) et [Azure account](https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account), lues le 2026-11-24
 - ElevenLabs : [Pricing](https://elevenlabs.io/pricing), [Terms of Use](https://elevenlabs.io/terms-of-use) et [Billing](https://elevenlabs.io/docs/overview/administration/billing), lues le 2026-11-24
 - edge-tts : son README
+- Speechify, Unreal Speech, Rime, Fish Audio et Google Cloud Text-to-Speech : pages des tarifs et de la documentation citées dans leurs lignes, lues le 2026-12-12
 
 ### Décider et extraire : les routeurs `Auto-Decision` et `Auto-Extraction`
 
@@ -684,7 +690,7 @@ Cette section dit, pour cinq capacités qui n'ont pas de routeur, ce qui a été
 #### Génération d'images
 
 <details>
-<summary>Tableau : Fournisseur · Offre gratuite · Limites · Verdict (10 lignes)</summary>
+<summary>Tableau : Fournisseur · Offre gratuite · Limites · Verdict (11 lignes)</summary>
 
 | Fournisseur | Offre gratuite | Limites | Verdict |
 | --- | --- | --- | --- |
@@ -698,6 +704,7 @@ Cette section dit, pour cinq capacités qui n'ont pas de routeur, ce qui a été
 | Hugging Face, Ideogram | Hugging Face : aucun crédit mensuel pour les comptes gratuits ; Ideogram : l'API n'inclut aucun usage, les crédits hebdomadaires sont ceux de l'application et les images du plan gratuit y sont publiques | Pas d'offre gratuite d'API | Écartés |
 | Pollinations | Une route compatible OpenAI `POST /v1/images/generations` existe ; une clé est requise ; le solde « gratuit » est crédité par des quêtes ponctuelles (0,25 à 1 « pollen » chacune), aucune attribution récurrente trouvée | Conditions et politique de données illisibles (pages JavaScript) | Non retenu : aucun palier récurrent trouvé |
 | Fireworks, Leonardo, Nscale | Fireworks : aucun modèle d'image sur sa page des tarifs ; Leonardo : page des tarifs introuvable ; Nscale : fournisseur d'images de LiteLLM, mais documentation et prix derrière un code d'accès | Non vérifié | Non vérifiés |
+| Photoroom (retouche d'images) | « 1,000 free calls a month on the Image Editing API, with a watermark on the output », sans carte, sans report (mode bac à sable, page des [tarifs](https://www.photoroom.com/api/pricing) et FAQ lues le 2026-12-12) | API propre, ni compatible OpenAI ni fournisseur de la route `/images/edits` de LiteLLM ; les conditions autorisent Photoroom à entraîner ses produits sur le contenu (retrait possible dans l'application) ; rangé dans ce tableau faute d'un tableau de retouche | Écarté : aucune route, sortie filigranée |
 
 </details>
 
@@ -706,7 +713,7 @@ Cette section dit, pour cinq capacités qui n'ont pas de routeur, ce qui a été
 #### Analyse de documents et OCR
 
 <details>
-<summary>Tableau : Fournisseur · Offre gratuite · Limites · Verdict (10 lignes)</summary>
+<summary>Tableau : Fournisseur · Offre gratuite · Limites · Verdict (15 lignes)</summary>
 
 | Fournisseur | Offre gratuite | Limites | Verdict |
 | --- | --- | --- | --- |
@@ -720,6 +727,11 @@ Cette section dit, pour cinq capacités qui n'ont pas de routeur, ce qui a été
 | Cohere Parse | Clé d'essai | « Not permitted to be used for production or commercial purposes » | Écarté |
 | Unstructured | 10 000 pages gratuites une seule fois, sans carte | Aucune route LiteLLM trouvée | Écarté : quota unique |
 | Google Cloud Document AI | OCR : les 1 000 premières pages gratuites, période non précisée (page lue le 2026-11-22) | Aucune route LiteLLM trouvée | Non routable |
+| OCR.space | 25 000 requêtes par mois et 500 par jour et par adresse IP, clé gratuite sur inscription, sans carte (page [OCR API](https://ocr.space/ocrapi) lue le 2026-12-12) | 1 Mo par fichier, 3 pages par PDF ; région du palier gratuit non écrite | Non routable : API propre en multipart (`https://api.ocr.space/parse/image`, en-tête `apikey`), aucune route LiteLLM. Dit ne pas stocker ce qu'il lit en GET ; ses conditions ne sont pas lues |
+| Nutrient (extraction de données) | 5 $ d'usage par mois sans carte, non reportés ; sortie filigranée tant qu'aucun portefeuille n'est ajouté (page des [tarifs](https://www.nutrient.io/api/pricing/data-extraction-api/) lue le 2026-12-12) | Aucune autre limite que ce crédit | Non routable : API REST propre, la route `/ocr` de LiteLLM n'en liste pas ; données, région et conditions non lues |
+| Veryfi | 100 documents par mois, « $0 forever », sans carte, après un essai de 14 jours ; hors Markdown et JSON de document et webhooks (page des [tarifs](https://www.veryfi.com/pricing/) lue le 2026-12-12) | 1 document de 15 pages au plus compte pour 1 ; dépassement non écrit | Non routable : API propre, la route `/ocr` de LiteLLM n'en liste pas ; aucune clause d'entraînement trouvée, opérateur, région et rétention non lus |
+| Google Cloud Vision | Les 1 000 premières unités de chaque fonction (OCR de texte, de document, etc.) par mois, puis 1,50 $ les 1 000 (page des [tarifs](https://cloud.google.com/vision/pricing) lue le 2026-12-12) | Les plafonds de dépense n'existent pas pour ce service et ses quotas sont par minute : un plafond à zéro n'est pas atteignable d'après les pages lues ; la page ne dit pas qu'une facturation est exigée, ce que la règle commune de Google Cloud suppose sans que ce soit vérifié | Non routable : aucune route LiteLLM (la route `/ocr` `vertex_ai` appelle Mistral OCR, un autre produit payant) |
+| Twelve Labs (compréhension de vidéos) | Plan Free à 0 $ par mois, renouvelé : 3 Go de stockage, limites « Basic », aucun dépassement possible (page des [tarifs](https://www.twelvelabs.io/pricing) lue le 2026-12-12) | Minutes et requêtes non écrites ; modèles Marengo (vecteurs) et Pegasus (texte à partir de vidéo) ; carte non écrite | Non routable : API propre fondée sur l'indexation de vidéos, aucune route LiteLLM. Placé dans ce tableau, le plus proche (un contenu non textuel lu par un modèle), faute de tableau de la vidéo |
 
 </details>
 
