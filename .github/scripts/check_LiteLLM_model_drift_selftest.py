@@ -716,6 +716,7 @@ def selftest_answers():
         "meganova": {"object": "list", "data": []},
         "typhoon": {"object": "list", "data": []},
         "moondream": {"object": "list", "data": []},
+        "sealion": {"object": "list", "data": []},
         "anthropic": {"data": [], "has_more": False, "first_id": None, "last_id": None},
     }
 
@@ -764,6 +765,7 @@ def answers_listing(text, without=()):
         "meganova": {"data": [{"id": i, "object": "model"} for i in sorted(ids["meganova"])]},
         "typhoon": {"data": [{"id": i, "object": "model"} for i in sorted(ids["typhoon"])]},
         "moondream": {"data": [{"id": "moondream/" + i, "object": "model"} for i in sorted(ids["moondream"])]},
+        "sealion": {"data": [{"id": i, "object": "model"} for i in sorted(ids["sealion"])]},
         "anthropic": {"data": [anthropic_model(i) for i in sorted(ids["anthropic"])], "has_more": False},
     }
 
@@ -777,6 +779,7 @@ SELFTEST_KEYS = {
     "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID": "0123456789abcdef0123456789abcdef",
     "MODEL_DRIFT_ZAI_API_KEY": "selftest-zai-key-SECRET",
     "MODEL_DRIFT_CENT_AI_API_KEY": "selftest-centai-key-SECRET",
+    "MODEL_DRIFT_SEA_LION_API_KEY": "selftest-sealion-key-SECRET",
     "MODEL_DRIFT_ANTHROPIC_API_KEY": "selftest-anthropic-key-SECRET",
 }
 
@@ -6210,6 +6213,23 @@ def run_specialised_usage_cases():
                (moondream["sheets"].get("other-v9") == {"supports_vision": False}, "sheets: %r" % moondream["sheets"]),
                (moondream["unsafe"] == 1, "unsafe: %r" % moondream["unsafe"]),
                (len(moondream["members"]) == 3, "members: %r" % moondream["members"])))
+
+    # SEA-LION's list is a bare list of ids, read with a key, which the id sorts: the family's own name is a model tuned for
+    # Southeast Asian languages (a domain one), "embed" an embedding and "guard" a safety classifier, each offered under its id.
+    sealion = drift.read_sealion([{"data": [
+        {"id": "aisingapore/Chat-SEA-LION-v9-27B-IT", "object": "model"},
+        {"id": "aisingapore/SEA-LION-Embed-9-600M", "object": "model"},
+        {"id": "aisingapore/SEA-Guard-9", "object": "model"},
+        {"id": "aisingapore/bad id", "object": "model"}]}])
+    judged("SEA-LION offers every model it lists, of the usage its id gives it",
+           first_wrong(
+               (set(sealion["candidates"]) == {"aisingapore/Chat-SEA-LION-v9-27B-IT", "aisingapore/SEA-LION-Embed-9-600M",
+                                               "aisingapore/SEA-Guard-9"}, "offered: %r" % sealion["candidates"]),
+               (sealion["usages"].get("aisingapore/Chat-SEA-LION-v9-27B-IT") == "domain", "usages: %r" % sealion["usages"]),
+               (sealion["usages"].get("aisingapore/SEA-LION-Embed-9-600M") == "embeddings", "usages: %r" % sealion["usages"]),
+               (sealion["usages"].get("aisingapore/SEA-Guard-9") == "moderation", "usages: %r" % sealion["usages"]),
+               (sealion["unsafe"] == 1, "unsafe: %r" % sealion["unsafe"]),
+               (len(sealion["members"]) == 4, "members: %r" % sealion["members"])))
 
     # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
     # safety classifier is written in its mode, in no cascade.

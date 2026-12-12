@@ -213,7 +213,7 @@ pas un fichier), ni `configs.content` (que `docker stack` refuse).
 ## Le `model_list` du compte de la passerelle (périmètre v1)
 
 `LiteLLM_config.yaml.j2` porte désormais le `model_list` réel du compte de la passerelle -- ses entrées actives, à
-travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Voyage AI (vecteurs et reclassement seulement), AxForge, Synap, BazaarLink, MegaNova, Typhoon, Moondream et OmniRoute en
+travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Voyage AI (vecteurs et reclassement seulement), AxForge, Synap, BazaarLink, MegaNova, Typhoon, Moondream, SEA-LION et OmniRoute en
 dernier recours -- repris de son propre POC fonctionnel plutôt que ré-inventé. DeepSeek s'y ajoute en accès direct, mais ses
 entrées, comme celles de Mistral, sont commentées : l'un et l'autre sont payants et ne sont routés nulle part. La liste suit la règle du mainteneur
 (`CLAUDE.md`, « The model list keeps only what can be called ») : un modèle retiré par son fournisseur
@@ -332,6 +332,7 @@ Tout le reste est `Public-Data-Only`, et **un fournisseur dont les conditions n'
 | ![MegaNova][badge-MegaNova] | `Public-Data-Only` | Agrégateur américain (Nebula Nova Inc.) : sa politique de confidentialité ne dit rien de l'entraînement sur le contenu des requêtes et garde les données personnelles « as long as necessary », sans durée ; ses conditions disent que les modules gratuits sont « for evaluation and interactive use only » et interdisent leur usage à haut débit ([confidentialité](https://docs.meganova.ai/legal-docs/privacy-policy), [conditions](https://docs.meganova.ai/legal-docs/terms-of-service), lues le 2026-12-12) |
 | ![Typhoon][badge-Typhoon] | `Public-Data-Only` | SCB 10X, la filiale d'investissement de Siam Commercial Bank : « we are collecting usage data from the Typhoon API. We use this data to improve the model and the API », jamais partagée avec des tiers d'après la FAQ, sans que celle-ci dise si prompts et sorties en font partie ni combien de temps elles sont gardées ; l'avis de confidentialité suit la loi thaïlandaise et ne nomme aucune région de traitement ; aucune page de conditions n'a été trouvée ([FAQ](https://docs.opentyphoon.ai/en/faq/), [confidentialité](https://opentyphoon.ai/privacy), lues le 2026-12-12) |
 | ![Moondream][badge-Moondream] | `Public-Data-Only` | M87 Labs, Inc., société californienne : les conditions promettent de n'entraîner aucun modèle sur le contenu ni sur les sorties et de ne pas conserver le contenu plus longtemps que nécessaire, sans durée, mais se réservent le droit de le surveiller et de le relire sans le limiter à l'abus ; la politique de confidentialité dit que tout traitement et tout stockage ont lieu aux États-Unis, sans protection équivalente au RGPD établie : la condition du traitement dans l'UE ou en Suisse n'est pas remplie, ce qui décide à elle seule ([conditions](https://moondream.ai/terms), [confidentialité](https://moondream.ai/privacy), lues le 2026-12-12) |
+| ![SEA-LION][badge-SEA_LION] | `Public-Data-Only` | AI Singapore, initiative à but non lucratif financée par la National Research Foundation de Singapour : les conditions d'utilisation disent « We may use the Content to provide, maintain, develop and improve our Services », ce qui laisse l'entraînement possible, et la politique de confidentialité ne donne aucune durée de conservation pour l'API ; Singapour n'est ni dans l'UE ni en Suisse ([conditions](https://sea-lion.ai/terms-of-use/), [confidentialité](https://sea-lion.ai/privacy-policy/), lues le 2026-12-12) |
 | ![AxForge][badge-AxForge] | `Private-Data` | Société irlandaise (AxForge LTD, Cork), sous-traitante pour le contenu envoyé par l'API, traité à Stockholm : « Customer content is never used to train, fine-tune or evaluate any AxForge model. No exception. », « never written to disk, logs or backups », seul un serveur de modèle peut garder les dernières invites en mémoire « until they are overwritten or the server restarts (every night at 04:45 UTC) », les embeddings n'en gardent aucune ; la politique ne dit rien d'une relecture humaine du contenu de l'API ([confidentialité](https://axforge.ai/privacy.html), [conditions](https://axforge.ai/terms.html)) |
 
 </details>
@@ -348,7 +349,7 @@ Les entrées d'embeddings, de transcription, de synthèse vocale, de décision e
 
 ### Les clés fournisseurs : au moins une, et seuls les fournisseurs dont la clé est donnée sont rendus
 
-Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Voyage AI, AxForge, Synap, BazaarLink, MegaNova, Typhoon, Moondream), et échoue en les
+Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Voyage AI, AxForge, Synap, BazaarLink, MegaNova, Typhoon, Moondream, SEA-LION), et échoue en les
 nommant toutes quand aucune n'est renseignée. Chaque personne choisit son fournisseur : le rôle n'impose ni
 Mistral ni DeepSeek, dont les entrées payantes ne sont pas routées, à qui n'en veut pas. Un fournisseur sans clé n'a **aucune entrée** dans
 `LiteLLM_config.yaml.j2` et aucun emplacement dans les cascades : un modèle listé sans clé échouerait à chaque
@@ -410,7 +411,7 @@ donc LibreChat les propose toujours. À connaître :
 
 Chaque clé fournisseur arrive à LiteLLM comme un **identifiant nommé** du `credential_list` de `LiteLLM_config.yaml.j2`
 (`gemini`, `mistral`, `groq`, `openrouter`, `deepseek`, `cloudflare`, `zai`, `requesty`, `nvidia-nim`, `cent-ai`,
-`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `voyage`, `axforge`, `synap`, `bazaarlink`, `meganova`, `typhoon`, `moondream`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
+`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `voyage`, `axforge`, `synap`, `bazaarlink`, `meganova`, `typhoon`, `moondream`, `sea-lion`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
 là où elles disaient `api_key`. L'onglet « LLM Credentials » de `/ui` les liste donc, avec la source `config` : la
 valeur y est masquée (il en reste les deux premiers et les deux derniers caractères, pour l'administrateur seul : un
 utilisateur interne reçoit un 401 sur `GET /credentials`), et LiteLLM refuse de la modifier ou de la supprimer depuis `/ui` ou l'API.
@@ -970,6 +971,7 @@ des fournisseurs sans clé d'OmniRoute sont émulés depuis le prompt ou ignoré
 [badge-MegaNova]: https://img.shields.io/badge/MegaNova-4D5EF6
 [badge-Typhoon]: https://img.shields.io/badge/Typhoon-726BDF
 [badge-Moondream]: https://img.shields.io/badge/Moondream-000000
+[badge-SEA_LION]: https://img.shields.io/badge/SEA--LION-00004A
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

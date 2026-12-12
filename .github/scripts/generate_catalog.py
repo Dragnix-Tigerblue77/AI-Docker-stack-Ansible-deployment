@@ -225,6 +225,8 @@ PROVIDER_COLOURS = {
     "Typhoon": "726BDF",
     # The mark, which the pinned-tab icon of moondream.ai, safari-pinned-tab.svg, draws in black.
     "Moondream": "000000",
+    # The most frequent saturated colour of the favicon of sea-lion.ai, purple_sealion-64x64-1.png: the site serves no SVG of its logo.
+    "SEA_LION": "00004A",
     # The fill of the square behind the mark, in kilo.ai/favicon/favicon.svg.
     "Kilo": "FFDD00",
     # The fill of the mark, "cls-1", in www.ovhcloud.com/icon.svg.
@@ -329,6 +331,7 @@ PROVIDER_DISPLAY_NAMES = {
     "Kilo": "Kilo Gateway",
     "OVHcloud": "OVHcloud AI Endpoints",
     "Zai": "Z AI",
+    "SEA_LION": "SEA-LION",
 }
 
 

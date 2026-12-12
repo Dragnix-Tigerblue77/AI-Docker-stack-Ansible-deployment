@@ -3086,6 +3086,7 @@ LITELLM_PROVIDERS = {
     "MegaNova": "MEGANOVA_API_KEY",
     "Typhoon": "TYPHOON_API_KEY",
     "Moondream": "MOONDREAM_API_KEY",
+    "SEA_LION": "SEA_LION_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
@@ -3383,6 +3384,8 @@ LITELLM_CALLED_BY_NAME = {
     "typhoon-asr-realtime-typhoon": "a speech-to-text model for Thai alone, which \"Auto-STT\" does not hold",
     "moondream3-preview-moondream": "a vision-language model tuned for detection, pointing, OCR and structured outputs on an image, "
                                     "which the general cascades do not hold",
+    "qwen-sea-lion-v4-5-27b-it-sea-lion": "a chat model tuned for the languages of Southeast Asia, which the general cascades do not hold",
+    "llama-sea-lion-v3-5-70b-r-sea-lion": "a reasoning chat model tuned for the languages of Southeast Asia, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
@@ -3655,6 +3658,12 @@ LITELLM_DATA_GROUPS = {
         "States, so the condition of processing in the EU or Switzerland, or under GDPR-equivalent terms, is not met, and the "
         "ones on review and on a stated retention are not established either",
         "moondream.ai/terms (sections 5.2 and 5.6) and moondream.ai/privacy (sections 6.3 and 6.5), 2026-12-12"),
+    "SEA_LION_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "AI Singapore, a non-profit funded by Singapore's National Research Foundation, whose terms of use say it may use "
+        "the content to provide, maintain, develop and improve its services, which leaves training open; its privacy policy "
+        "states no retention period for the API, and Singapore is neither the European Union nor Switzerland",
+        "sea-lion.ai/terms-of-use and sea-lion.ai/privacy-policy, 2026-12-12"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -3767,6 +3776,7 @@ LITELLM_FREE_API_TIER = {
     "MEGANOVA_API_KEY": (True, "a daily quota per model and per account on the models of its free page, reset at 00:00 UTC, at the second tier that a one-time deposit of 1 USD opens (the first tier needs no card and gives most models 50 a day), and paid use past the quota only if the account turns it on, which it does not", "docs.meganova.ai/free-model-quota, docs.meganova.ai/tiers/tier-2 and api.meganova.ai/v1/models, 2026-12-12"),
     "TYPHOON_API_KEY": (True, "a research showcase said to be free to use, with no end date, credit or price stated, limited per model by requests a second and a minute, and no card or phone stated", "docs.opentyphoon.ai/en/faq and docs.opentyphoon.ai/en/rate-limits, 2026-12-12"),
     "MOONDREAM_API_KEY": (True, "a monthly credit of 5 dollars of usage on every workspace, spent at the prices of its catalogue, limited to 2 requests a second, with no card stated", "moondream.ai/pricing, docs.moondream.ai/rate-limits and api.moondream.ai/v1/models, 2026-12-12"),
+    "SEA_LION_API_KEY": (True, "a free proof-of-concept tier of 10 requests a minute per user, not for production, with one trial key per user made after a Google sign-in, no card stated and no key lifetime stated", "docs.sea-lion.ai/overview/readme/faq.md and docs.sea-lion.ai/guides/inferencing/api.md, 2026-12-12"),
     "SYNAP_API_KEY": (True, "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day for 7 days, then 50,000 tokens and 10 requests a day, no card", "synap402.com/free.html and its free-tier address, 2026-12-12"),
     "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
     "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),

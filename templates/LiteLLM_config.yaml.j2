@@ -37,7 +37,8 @@
   'BazaarLink': Artificial_Intelligence_LiteLLM_BazaarLink_API_key is string and Artificial_Intelligence_LiteLLM_BazaarLink_API_key | length > 0,
   'MegaNova': Artificial_Intelligence_LiteLLM_MegaNova_API_key is string and Artificial_Intelligence_LiteLLM_MegaNova_API_key | length > 0,
   'Typhoon': Artificial_Intelligence_LiteLLM_Typhoon_API_key is string and Artificial_Intelligence_LiteLLM_Typhoon_API_key | length > 0,
-  'Moondream': Artificial_Intelligence_LiteLLM_Moondream_API_key is string and Artificial_Intelligence_LiteLLM_Moondream_API_key | length > 0
+  'Moondream': Artificial_Intelligence_LiteLLM_Moondream_API_key is string and Artificial_Intelligence_LiteLLM_Moondream_API_key | length > 0,
+  'SEA_LION': Artificial_Intelligence_LiteLLM_SEA_LION_API_key is string and Artificial_Intelligence_LiteLLM_SEA_LION_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
@@ -201,6 +202,12 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/MOONDREAM_API_KEY"
+{% endif %}
+{% if has.SEA_LION %}
+  - credential_name: sea-lion
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/SEA_LION_API_KEY"
 {% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
@@ -4921,6 +4928,93 @@ model_list:
       max_retries: 0
       api_base: "https://api.moondream.ai/v1"
       litellm_credential_name: "moondream"
+
+{% endif %}
+
+{% if has.SEA_LION %}
+  # ============================================================================
+  # SEA-LION ("openai/" through its OpenAI-compatible endpoint, the models of AI Singapore tuned for Southeast Asian languages)
+  #
+  # Checked 2026-12-12. Its guide ("docs.sea-lion.ai/guides/inferencing/api.md") gives the base address "https://api.sea-lion.ai/v1",
+  # a bearer key, and the ids below. Its catalogue, "api.sea-lion.ai/v1/models", answers 401 without a key, so no catalogue was read
+  # and no call was made while writing this, there being no key: the ids are those of the guide, and the drift check reads the
+  # catalogue with a key of its own. LiteLLM has no provider of that name, so an entry is "openai/<id>" with an "api_base": the
+  # prefix is cut once and the id reaches SEA-LION as written.
+  #
+  # The free tier is a proof-of-concept one: "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) says its free APIs are for
+  # proof-of-concept development and rate-limited to 10 requests a minute, that they are not designed for production workloads and
+  # that the limit cannot be raised, and the guide gives one "Trial API Key" per user, made after a Google sign-in at its
+  # playground, with no card mentioned. That FAQ also has an entry for an expired key and states no lifetime for a key: whether
+  # and when the key stops working is not known. The limit is per user, so the account's one key spends one counter whatever the
+  # model, and no entry below carries a limit of its own. Its terms of use ("sea-lion.ai/terms-of-use", read 2026-12-12) let it use
+  # the content "to provide, maintain, develop and improve" its services, and the operator, AI Singapore, is in Singapore, so
+  # every entry below is "Public-Data-Only". ONE account.
+  #
+  # Every model is tuned for Southeast Asian languages or is a guard or an embedding, so each is called by name and is in no
+  # cascade. The guide does not say the API serves the newer models of the family that the maker publishes elsewhere, so none is
+  # written.
+  # ============================================================================
+
+  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
+  # the same day. A chat model tuned for the languages of Southeast Asia, with function calling (the guide's section on agentic
+  # tool use) and a context of 262K tokens by "docs.sea-lion.ai/models/sea-lion-v4.5/qwen-sea-lion-v4.5.md" (updated 2026-05-19, read
+  # 2026-12-12). The guide gives no longest answer. Its model page describes a vision-language model, and the guide shows text
+  # alone, so no image input is claimed.
+  - model_name: qwen-sea-lion-v4-5-27b-it-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      supports_vision: false
+    litellm_params:
+      model: openai/aisingapore/Qwen-SEA-LION-v4.5-27B-IT
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
+  # the same day. A reasoning chat model tuned for the languages of Southeast Asia, with a context of 128K tokens by
+  # "docs.sea-lion.ai/models/sea-lion-v3.5/llama-sea-lion-v3.5-70b.md" (read 2026-12-12). The guide says it reasons by default and
+  # turns that off with "thinking_mode" in the "chat_template_kwargs" of the request; it gives no "reasoning_effort" and no level
+  # of its own, so no level is set and the model keeps the one its maker chose. It gives no longest answer.
+  - model_name: llama-sea-lion-v3-5-70b-r-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 128000
+      supports_vision: false
+    litellm_params:
+      model: openai/aisingapore/Llama-SEA-LION-v3.5-70B-R
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
+  # the same day, which says it produces 1024-dimensional embeddings for 11 Southeast Asian languages and calls it on
+  # "/v1/embeddings"; "docs.sea-lion.ai/models/sea-embedding/sea-modernbert.md" (read the same day) gives it a context length of 8k. An
+  # embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
+  - model_name: sea-lion-modernbert-embedding-600m-sea-lion
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/SEA-LION-ModernBERT-Embedding-600M
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
+  # the same day: a safety classifier that answers "safe" or "unsafe" for a prompt, a prompt and its response, or a response
+  # alone, and takes no system prompt and no multi-turn conversation. The guide gives it no window. Its mode says what it is,
+  # not the route it answers on: LiteLLM's "/moderations" posts to a route the guide does not document, the guide calling it on
+  # "/v1/chat/completions", so a client calls it by name on the chat route.
+  - model_name: sea-guard-sea-lion
+    model_info:
+      mode: moderation
+      access_groups: ["Moderation", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/SEA-Guard
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
 
 {% endif %}
 

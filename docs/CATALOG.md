@@ -39,7 +39,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
 
 ## Capacité gratuite
 
-Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 12/12/2026, la pile donne accès jusqu'à 740 935 requêtes par jour (dont 678 275 garanties ; 22 228 050 par mois, dont 20 348 250 garanties) et 2 366 523 866 jetons par jour (dont 1 010 409 946 garantis) ; à part : sans limite annoncée : OmniRoute ; chiffre inconnu : Vercel AI Gateway, Z AI, Voyage AI, Typhoon ; par mois : 3 000 000 jetons par mois de AxForge, 5 $ de crédit par mois de Moondream.
+Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 12/12/2026, la pile donne accès jusqu'à 755 335 requêtes par jour (dont 692 675 garanties ; 22 660 050 par mois, dont 20 780 250 garanties) et 2 366 523 866 jetons par jour (dont 1 010 409 946 garantis) ; à part : sans limite annoncée : OmniRoute ; chiffre inconnu : Vercel AI Gateway, Z AI, Voyage AI, Typhoon ; par mois : 3 000 000 jetons par mois de AxForge, 5 $ de crédit par mois de Moondream.
 
 La pile donne accès jusqu'à ces totaux, et chaque chiffre dit s'il est garanti ou variable. **Garanti** veut dire connu avec une bonne certitude, sauf changement du fournisseur : ce n'est pas un engagement de sa part. C'est toute limite que le fournisseur énonce pour notre compte, sur une page publique ou sur celle du compte, y compris un débit par minute ou par heure ramené à 24 h (la capacité est là, seul son usage suppose que la pile tourne sans arrêt), une limite par adresse IP (la pile n'en a qu'une) et une offre temporaire, dont les chiffres d'aujourd'hui sont repris et mis à jour plus tard. **Variable** ne vaut que dans trois cas : un fournisseur qui dit lui-même que sa limite change selon le modèle ou la charge, la part d'un débit de jetons que les requêtes du même modèle empêchent d'atteindre (seules les requêtes par jour × la fenêtre de contexte du modèle sont garanties), et un chiffre dont sa propre source dit qu'il peut ne pas être le nôtre. La raison de chacun est dans la colonne « Garanti ou variable, pourquoi ».
 
@@ -47,8 +47,8 @@ Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par
 
 | Mesure | Par jour | Par semaine (× 7) | Par mois (× 30) |
 | --- | --- | --- | --- |
-| Requêtes, jusqu'à | 740 935 | 5 186 545 | 22 228 050 |
-| dont requêtes garanties | 678 275 | 4 747 925 | 20 348 250 |
+| Requêtes, jusqu'à | 755 335 | 5 287 345 | 22 660 050 |
+| dont requêtes garanties | 692 675 | 4 848 725 | 20 780 250 |
 | Jetons, jusqu'à | 2 366 523 866 | 16 565 667 062 | 70 995 715 980 |
 | dont jetons garantis | 1 010 409 946 | 7 072 869 622 | 30 312 298 380 |
 
@@ -61,8 +61,8 @@ xychart-beta
     title "Requêtes gratuites par jour"
     x-axis "du 29/11/2026 au 12/12/2026, un point par jour" ["29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12"]
     y-axis "requêtes par jour" 0 --> 900000
-    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475, 242475, 740935]
-    line [143975, 143975, 143975, 143975, 146855, 146855, 146855, 184875, 184875, 184875, 184875, 184875, 184875, 678275]
+    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475, 242475, 755335]
+    line [143975, 143975, 143975, 143975, 146855, 146855, 146855, 184875, 184875, 184875, 184875, 184875, 184875, 692675]
 ```
 
 La courbe bleue est le maximum, l'orange sa part garantie.
@@ -84,9 +84,9 @@ La courbe bleue est le maximum, l'orange sa part garantie.
 ```mermaid
 xychart-beta
     title "Requêtes gratuites par jour et par fournisseur, au maximum"
-    x-axis ["Typhoon", "OVHcloud AI Endpoints", "NVIDIA", "Groq", "Google Gemini", "Aion Labs", "MegaNova", "Kilo Gateway", "Requesty", "BazaarLink", "OpenRouter"]
+    x-axis ["Typhoon", "OVHcloud AI Endpoints", "NVIDIA", "Groq", "Google Gemini", "Aion Labs", "SEA-LION", "MegaNova", "Kilo Gateway", "Requesty", "BazaarLink", "OpenRouter"]
     y-axis "requêtes par jour" 0 --> 500000
-    bar [489600, 89280, 57600, 37000, 31945, 21600, 8800, 4800, 200, 60, 50]
+    bar [489600, 89280, 57600, 37000, 31945, 21600, 14400, 8800, 4800, 200, 60, 50]
 ```
 
 | Fournisseur | Compteur | Requêtes par jour garanties | Requêtes par jour variables | Jetons par jour garantis | Jetons par jour variables | Garanti ou variable, pourquoi | Calcul | À part, non additionné | Lu le | Page |
@@ -109,6 +109,7 @@ xychart-beta
 | ![MegaNova](https://img.shields.io/badge/MegaNova-4D5EF6) | modèle | 3 800 | 5 000 | — | — | requêtes : quota par jour que le fournisseur énonce ; requêtes : la page du quota gratuit donne 5 000 par jour au deuxième palier sans en dire l'unité, et la page du deuxième palier 300 requêtes par jour : les deux pages se contredisent | 12 modèles routés | quotas du deuxième palier, qu'un dépôt unique de 1 $ ouvre (le premier palier donne 50 par jour à la plupart des modèles et rien à Manta Pro, GLM-4.7-Flash et Faster-Whisper), remis à zéro à 00:00 UTC ; la page ne dit pas l'unité, les pages des paliers parlent de requêtes par jour ; la page du quota gratuit donne 5 000 à Faster-Whisper et la page du deuxième palier 300 requêtes par jour, d'où le chiffre variable | 12/12/2026 | [docs.meganova.ai](https://docs.meganova.ai/free-model-quota) |
 | ![Typhoon](https://img.shields.io/badge/Typhoon-726BDF) | modèle | 489 600 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h | 5 modèles routés | limite inconnue ; la page des limites donne à chaque modèle des requêtes par seconde et par minute, et aucun plafond de jetons ni de jour ; la FAQ dit l'API « free to use » sans date de fin ; chat : 5 par seconde et 200 par minute, OCR : 2 par seconde et 20 par minute, reconnaissance vocale : 100 par minute, sans limite par seconde ; l'id typhoon-ocr-v1.5 est dans le catalogue et pas sur la page des limites, d'où son absence de chiffre | 12/12/2026 | [docs.opentyphoon.ai](https://docs.opentyphoon.ai/en/rate-limits/) |
 | ![Moondream](https://img.shields.io/badge/Moondream-000000) | compte | — | — | — | — | — |  | 5 $ de crédit par mois ; crédit d'usage de 5 $ par mois et par espace de travail du plan gratuit, dépensé aux prix du catalogue (aucun modèle n'est à 0) ; la page des tarifs ne dit pas si le crédit se reporte ; 2 requêtes par seconde et par modèle, 10 une fois un solde de 10 $ acquis (page des limites) | 12/12/2026 | [moondream.ai](https://moondream.ai/pricing) |
+| ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | compte | 14 400 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h |  | palier d'essai « for proof-of-concept (POC) development », 10 requêtes par minute et par utilisateur, que la FAQ dit ne pas pouvoir relever ; une seule clé d'essai par utilisateur, donc un seul compteur pour tous les modèles du compte ; aucun plafond de jetons ni de jour écrit ; la FAQ cite une clé « expired » sans en dire la durée de vie | 12/12/2026 | [docs.sea-lion.ai](https://docs.sea-lion.ai/overview/readme/faq.md) |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | compte | — | — | — | — | — |  | aucune limite annoncée ; agrégateur local sans quota à lui | 21/11/2026 | [registre](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés) |
 
 Payants, sans palier gratuit : ![Mistral](https://img.shields.io/badge/Mistral-FA500F), ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE), ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24), ![Anthropic](https://img.shields.io/badge/Anthropic-D97757).
@@ -1171,6 +1172,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 | ![MegaNova](https://img.shields.io/badge/MegaNova-4D5EF6) | `Artificial_Intelligence_LiteLLM_MegaNova_API_key` |
 | ![Typhoon](https://img.shields.io/badge/Typhoon-726BDF) | `Artificial_Intelligence_LiteLLM_Typhoon_API_key` |
 | ![Moondream](https://img.shields.io/badge/Moondream-000000) | `Artificial_Intelligence_LiteLLM_Moondream_API_key` |
+| ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `Artificial_Intelligence_LiteLLM_SEA_LION_API_key` |
 | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | sans clé |
 | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | sans clé |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | sans clé |
@@ -1183,8 +1185,8 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 xychart-beta
     title "Fournisseurs"
     x-axis "du 13/09/2026 au 12/12/2026, un point par jour" 1 --> 91
-    y-axis "fournisseurs" 4 --> 22
-    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 20]
+    y-axis "fournisseurs" 4 --> 24
+    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 21]
 ```
 
 </details>
@@ -1274,6 +1276,11 @@ xychart-beta
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Moondream_API_key`
 - Routeurs où il figure : —
 
+### ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A)
+
+- Variable de la clé : `Artificial_Intelligence_LiteLLM_SEA_LION_API_key`
+- Routeurs où il figure : —
+
 ### ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00)
 
 - Variable de la clé : aucune, il est sans clé
@@ -1296,7 +1303,7 @@ xychart-beta
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (585 entrées)</summary>
+<summary>Le tableau des modèles (589 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1506,6 +1513,10 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `typhoon-ocr-preview-typhoon` | ![Typhoon](https://img.shields.io/badge/Typhoon-726BDF) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `typhoon-asr-realtime-typhoon` | ![Typhoon](https://img.shields.io/badge/Typhoon-726BDF) | `audio_transcription` | `STT`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `moondream3-preview-moondream` | ![Moondream](https://img.shields.io/badge/Moondream-000000) | chat | `LLM`, `Public-Data-Only` | — | — | 32 000 | 4 096 | — | — | — |
+| `qwen-sea-lion-v4-5-27b-it-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | chat | `LLM`, `Public-Data-Only` | — | — | 262 144 | — | — | — | — |
+| `llama-sea-lion-v3-5-70b-r-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | chat | `LLM`, `Public-Data-Only` | — | — | 128 000 | — | — | — | — |
+| `sea-lion-modernbert-embedding-600m-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `sea-guard-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 32 768 | 32 768 | — | — | — |
@@ -1897,7 +1908,7 @@ xychart-beta
     title "Entrées de la liste des modèles"
     x-axis "du 13/09/2026 au 12/12/2026, un point par jour" 1 --> 91
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 585]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 589]
 ```
 
 </details>

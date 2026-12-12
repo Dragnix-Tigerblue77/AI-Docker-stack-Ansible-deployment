@@ -1230,8 +1230,8 @@
   },
   "2026-12-12": {
    "capacity": {
-    "requests": 740935,
-    "sure_requests": 678275,
+    "requests": 755335,
+    "sure_requests": 692675,
     "sure_tokens": 1010409946,
     "tokens": 2366523866
    },
@@ -1301,8 +1301,8 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 585,
-   "providers": 20,
+   "models": 589,
+   "providers": 21,
    "routers": 15,
    "scores": 193,
    "unfigured": 1

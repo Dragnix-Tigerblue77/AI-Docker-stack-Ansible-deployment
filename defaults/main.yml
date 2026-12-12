@@ -523,6 +523,17 @@ Artificial_Intelligence_LiteLLM_Typhoon_API_key: ""
 # Its one model is a vision-language one, called by name and in no cascade. The container reads the key as "MOONDREAM_API_KEY".
 Artificial_Intelligence_LiteLLM_Moondream_API_key: ""
 
+# SEA-LION, the API of AI Singapore, behind an OpenAI-compatible endpoint, which LiteLLM has no provider of its own for: the
+# entries are "openai/<id>" with its "api_base". Its FAQ (docs.sea-lion.ai/overview/readme/faq.md, read 2026-12-12) calls the free
+# API a tier "for proof-of-concept (POC) development", rate-limited to 10 requests a minute, not for production, with no raise
+# possible; its guide (docs.sea-lion.ai/guides/inferencing/api.md, the same day) gives one "Trial API Key" per user, created after
+# a Google sign-in, and mentions no card. The FAQ also lists an "API key expired" case and gives no lifetime: how long a key lasts
+# is an open point. Its terms (sea-lion.ai/terms-of-use, read the same day) let it use content to improve its services, so its
+# entries are "Public-Data-Only". The catalogue answers 401 without a key, so the ids are those the guide names. Its models are
+# tuned for Southeast Asian languages, a guard and an embedding, each called by name and none in a general cascade. The container
+# reads the key as "SEA_LION_API_KEY".
+Artificial_Intelligence_LiteLLM_SEA_LION_API_key: ""
+
 # GitHub Models retired 2026-07-30 (#109): every "github/*" entry of "LiteLLM_config.yaml.j2" that
 # used to read this key is commented out, so nothing consumes it any more. It is no longer a secret
 # guarding a real quota, just an unused container environment variable, and "tasks/main.yml" does not

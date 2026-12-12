@@ -229,6 +229,13 @@ providers:
     limits:
       - {unit: usd_credit, amount: 5, period: month}
     note: "crédit d'usage de 5 $ par mois et par espace de travail du plan gratuit, dépensé aux prix du catalogue (aucun modèle n'est à 0) ; la page des tarifs ne dit pas si le crédit se reporte ; 2 requêtes par seconde et par modèle, 10 une fois un solde de 10 $ acquis (page des limites)"
+  SEA_LION:
+    scope: account
+    source: https://docs.sea-lion.ai/overview/readme/faq.md
+    read: "2026-12-12"
+    limits:
+      - {unit: requests, amount: 10, period: minute}
+    note: "palier d'essai « for proof-of-concept (POC) development », 10 requêtes par minute et par utilisateur, que la FAQ dit ne pas pouvoir relever ; une seule clé d'essai par utilisateur, donc un seul compteur pour tous les modèles du compte ; aucun plafond de jetons ni de jour écrit ; la FAQ cite une clé « expired » sans en dire la durée de vie"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés
