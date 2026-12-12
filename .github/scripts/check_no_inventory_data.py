@@ -252,6 +252,7 @@ ALLOWED_HOSTS = {
     "www.photoroom.com": "Photoroom's own API pricing page, cited in the speech, document and image registries of docs/GATEWAY.md",
     "www.twelvelabs.io": "Twelve Labs' own pricing page, cited in the speech, document and image registries of docs/GATEWAY.md",
     "www.veryfi.com": "Veryfi's own pricing page, cited in the speech, document and image registries of docs/GATEWAY.md",
+    "freellmapihub.com": "the public list of free LLM API tiers the weekly watch reads (free_provider_watch.yml), and the page of each provider it links from its issue: a public source, not the caller's",
 }
 
 # The addresses that designate no machine and that a configuration file has to be able to write:

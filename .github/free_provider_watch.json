@@ -1,0 +1,289 @@
+{
+  "ai-horde": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "AI Horde",
+    "category": "ongoing",
+    "free_type": "perpetual",
+    "card_required": false
+  },
+  "ai21": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "AI21",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "aion-labs": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Aion Labs",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": true
+  },
+  "alibaba-model-studio": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Alibaba Model Studio",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": true
+  },
+  "amazon-bedrock": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "AWS",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "assemblyai": {
+    "registry": "docs/GATEWAY.md",
+    "name": "AssemblyAI",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "azure-document-intelligence": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Azure AI Document Intelligence",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": true
+  },
+  "azure-speech": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Azure AI Speech",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": true
+  },
+  "cartesia": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Cartesia",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "cerebras": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Cerebras",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": true
+  },
+  "cloudflare-workers-ai": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Cloudflare Workers AI",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
+  },
+  "cohere": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Cohere",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
+  },
+  "deepgram": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Deepgram",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "elevenlabs": {
+    "registry": "docs/GATEWAY.md",
+    "name": "ElevenLabs",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "fireworks-ai": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Fireworks",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "gladia": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Gladia",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": null
+  },
+  "gonka-broker": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Gonka Broker",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
+  },
+  "google-cloud-stt": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Google Cloud Speech-to-Text",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "google-gemini": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Google Gemini",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
+  },
+  "groq": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Groq",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "huggingface": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Hugging Face",
+    "category": "ongoing",
+    "free_type": "recurring-credit",
+    "card_required": null
+  },
+  "jina-ai": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Jina AI",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": null
+  },
+  "kilo-gateway": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Kilo Gateway",
+    "category": "ongoing",
+    "free_type": "perpetual",
+    "card_required": false
+  },
+  "llamaparse": {
+    "registry": "docs/GATEWAY.md",
+    "name": "LlamaParse",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "modelscope": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "ModelScope",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "nscale": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Nscale",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "nvidia-nim": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "NVIDIA",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": null
+  },
+  "openrouter": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "OpenRouter",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "ovhcloud-ai-endpoints": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "OVHcloud AI Endpoints",
+    "category": "ongoing",
+    "free_type": "perpetual",
+    "card_required": false
+  },
+  "pollinations": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Pollinations",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "reducto": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Reducto",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": null
+  },
+  "requesty": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Requesty",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
+  },
+  "sambanova": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "SambaNova",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "scaleway": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Scaleway Generative APIs",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": true
+  },
+  "siliconflow": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "SiliconFlow",
+    "category": "ongoing",
+    "free_type": "perpetual",
+    "card_required": null
+  },
+  "speechmatics": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Speechmatics",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "stability-ai": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Stability AI",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": null
+  },
+  "unstructured": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Unstructured",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": false
+  },
+  "vercel-ai-gateway": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Vercel AI Gateway",
+    "category": "ongoing",
+    "free_type": "recurring-credit",
+    "card_required": true
+  },
+  "voyage-ai": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Voyage AI",
+    "category": "trial",
+    "free_type": "trial-credit",
+    "card_required": null
+  },
+  "zai-glm": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Z AI",
+    "category": "ongoing",
+    "free_type": "perpetual",
+    "card_required": null
+  }
+}

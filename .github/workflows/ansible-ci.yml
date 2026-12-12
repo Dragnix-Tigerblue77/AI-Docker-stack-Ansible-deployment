@@ -614,6 +614,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_drift_rebuild.py
 
+      # The weekly watch of the free providers holds a token that writes issues and reads a list anybody can
+      # publish, and nothing else runs its script: a check lost in an edit would quote that list into an issue,
+      # report a trial, or touch an issue somebody else wrote.
+      - name: "Free provider watch: check the check itself"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check_free_provider_watch.py --selftest
+
+      - name: "Free provider watch: hold its file to the registry, and play its step against made-up lists"
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check_free_provider_watch.py
+
       # The step of "LiteLLM_model_drift.yml" that pushes the deletion pull request holds a write token
       # and accepts a template only in one shape: main's with lines deleted and rows of its "head"
       # table written again. Nothing else runs that rule either, and it runs with the same Node.

@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+name: Free provider watch
+
+# Reads, once a week, a public list of free LLM API tiers (freellmapihub.com, built from
+# "pacocartones/free-llm-api-hub") and keeps one issue listing what the registry of "docs/PROVIDERS.md"
+# and "docs/GATEWAY.md" has not read yet: a provider with an offer that lasts that the registry never
+# examined, one whose offer the list now describes otherwise than on the day the registry read it, and
+# one the list no longer names. The issue closes itself on the first run that finds nothing.
+#
+# The gateway takes every free tier that lasts, and new ones keep appearing: nobody rereads such lists by
+# hand, so a provider that would have been taken goes unseen. The list is no evidence -- each provider is
+# read on its own pages before its verdict is written -- and nothing here touches the model list.
+#
+# ".github/free_provider_watch.json" is what the registry has read: each provider's identifier in the list,
+# the file of the registry that names it, and what the list said of it that day. "check_free_provider_watch.py"
+# holds that file to the registry and plays the step's script against made-up lists and issues.
+#
+# The one job holds a token that writes issues and runs no code of the repository but the script of its
+# step, checked out from the commit this definition is read from. The list is data, parsed and checked
+# field by field, and the issue quotes nothing of it but identifiers and fixed words.
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  watch:
+    name: List the free providers the registry has not read
+    runs-on: ubuntu-latest
+    # The list is fetched from a host that can hang; the script gives up after a minute.
+    timeout-minutes: 5
+    permissions:
+      # Reading ".github/free_provider_watch.json" at this commit.
+      contents: read
+      # Opening, updating and closing the issue of the providers to examine.
+      issues: write
+    steps:
+      # The scripts this job's steps run, from the commit this workflow's own definition was read from, and nothing else:
+      # never a pull request's code, and no credential left on the disk ("check_workflow_step_files.py").
+      - name: Check out the scripts of this job's steps
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: /.github/scripts/steps/
+          sparse-checkout-cone-mode: false
+
+      - name: Open, update or close the issue of the free providers to examine
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const run = require('./.github/scripts/steps/free_provider_watch.js');
+            return await run({ github, context, core, getOctokit });
