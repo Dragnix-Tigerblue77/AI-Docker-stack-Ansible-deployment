@@ -217,6 +217,7 @@ const ADD_SPECIALISED = {
   'svg-or-caption': { en: 'an SVG or image-description generator', fr: "un générateur de SVG ou de descriptions d'images" },
   summary: { en: 'a summarisation model', fr: 'un modèle de résumé' },
   domain: { en: 'a model tuned for a domain or a language', fr: 'un modèle réglé pour un domaine ou une langue' },
+  'role-play': { en: 'a role-play model', fr: 'un modèle de jeu de rôle' },
   search: { en: 'a search or source-synthesis model', fr: 'un modèle de recherche ou de synthèse de sources' },
   'tool-calls': { en: 'a model that returns tool calls only, never text', fr: "un modèle qui ne renvoie que des appels d'outils, jamais de texte" },
   detector: { en: 'a detector of generated content, deepfakes or other', fr: 'un détecteur (contenu généré, deepfake, ou autre)' },
@@ -233,6 +234,8 @@ const ADD_NAMED_CELLS = {
   Délai: '—',
 };
 const ADD_NAMED_HEADING = '### Entrées appelées par leur nom';
+const ADD_FICTION_CASCADE = '- Auto-Fiction:';
+const ADD_FICTION_GROUP = 'Fiction';
 const ADD_MEMBER = /^ {8}- [^\s#]+$/;
 const ADD_IF = /^\{%-?\s*if\b.*%\}$/;
 const ADD_ENDIF = /^\{%-?\s*endif\s*-?%\}$/;
@@ -286,6 +289,8 @@ const additionsProblem = (baseText, newText) => {
   const conditions = new Set(before.map((line) => /^\{% if (has\.[A-Za-z][A-Za-z0-9_]*) %\}$/.exec(line)).filter(Boolean).map((m) => m[1]));
   const entries = [];
   const slots = [];
+  // The cascade of each slot, in the order of "slots".
+  const cascades = [];
   // The commented-out entries the run wrote as uncallable that the head holds an active entry of the same name for:
   // the blocks it may take out, a blank line, a comment and the entry.
   const claimed = new Map();
@@ -372,12 +377,18 @@ const additionsProblem = (baseText, newText) => {
     if (!groupless && groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
     if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
     if (old !== null) reactivated.add(name);
-    entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined });
+    entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined, group: groups[1] });
     return { next: cursor };
   };
 
   // The tail of a cascade: the base line the slot stands before ends the members of an "Auto-..." cascade, and the
   // lines before it down to its heading are members and conditions that close. Returns why not, or null.
+  // The cascade a slot written before the base line "at" belongs to: the heading above its members, or null.
+  const cascadeOf = (at) => {
+    let heading = at - 1;
+    while (heading >= 0 && (ADD_MEMBER.test(before[heading]) || ADD_IF.test(before[heading]) || ADD_ENDIF.test(before[heading]))) heading -= 1;
+    return heading >= 0 && ADD_CASCADE.test(before[heading]) ? before[heading].trim() : null;
+  };
   const tailProblem = (at) => {
     let heading = at - 1;
     while (heading >= 0 && (ADD_MEMBER.test(before[heading]) || ADD_IF.test(before[heading]) || ADD_ENDIF.test(before[heading]))) heading -= 1;
@@ -422,6 +433,7 @@ const additionsProblem = (baseText, newText) => {
       const tail = tailProblem(at);
       if (tail) return fail(tail);
       slots.push(slot(index + 1));
+      cascades.push(cascadeOf(at));
       index += 3;
       continue;
     }
@@ -429,6 +441,7 @@ const additionsProblem = (baseText, newText) => {
       const tail = tailProblem(at);
       if (tail) return fail(tail);
       slots.push(slot(index));
+      cascades.push(cascadeOf(at));
       index += 1;
       continue;
     }
@@ -446,6 +459,13 @@ const additionsProblem = (baseText, newText) => {
   if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');
   const active = new Set(entries.filter((each) => !each.commented).map((each) => each.name));
   if (new Set(slots).size !== slots.length || slots.some((name) => !active.has(name))) return fail('a slot names an entry that is not a new active one, or names one twice');
+  // The group of the router that holds the models kept apart and the cascade of that router agree both ways: a slot of
+  // "Auto-Fiction" names an entry of the group "Fiction", and a new active entry of that group has its slot there, so that no
+  // model of the general group is routed in the router kept apart and no model kept apart is left reachable by no router.
+  const groupOf = new Map(entries.map((each) => [each.name, each.group]));
+  const fictionSlots = new Set(slots.filter((name, position) => cascades[position] === ADD_FICTION_CASCADE));
+  if ([...fictionSlots].some((name) => groupOf.get(name) !== ADD_FICTION_GROUP)) return fail('a slot of the cascade of Auto-Fiction names an entry that is not in the group Fiction');
+  if (entries.some((each) => !each.commented && each.group === ADD_FICTION_GROUP && !fictionSlots.has(each.name))) return fail('an active entry of the group Fiction has no slot in the cascade of Auto-Fiction');
   return { entries: entries.map(({ name, commented, windowless, kept, chat }) => ({ name, commented, windowless, kept, chat })), slots, removed: gone.size, delta: after.length - before.length };
 };
 

@@ -3127,36 +3127,41 @@ LITELLM_KINDS_WITHOUT_ROUTER = {
 # The one exception: text models kept out of "LLM" on purpose, each group named for the key an entry reads. Such an
 # entry is in that group whatever its mode, and no other entry is, so that no key holding "LLM" reaches it.
 LITELLM_KEPT_APART_GROUPS = {"AION_LABS_API_KEY": "Fiction"}
-# The same exception for a provider whose key also reads models that stay in "LLM": the entries kept apart are named, each by
-# the "model" of its "litellm_params", and are in the group of their own; every other entry of that key is in the group of its
-# mode. MegaNova's role-play models are the case: its general chat model and its embedding model share the key.
-LITELLM_KEPT_APART_MODELS = {
-    "MEGANOVA_API_KEY": {
-        "openai/BruhzWater/Sapphira-L3.3-70b-0.1": "Fiction",
-        "openai/Steelskull/L3.3-MS-Nevoria-70b": "Fiction",
-        "openai/Sao10K/L3-70B-Euryale-v2.1": "Fiction",
-        "openai/FallenMerick/MN-Violet-Lotus-12B": "Fiction",
-        "openai/Sao10K/L3-8B-Stheno-v3.2": "Fiction",
-        "openai/meganova-ai/manta-pro-1.0": "Fiction",
-        "openai/meganova-ai/manta-flash-1.0": "Fiction",
-        "openai/meganova-ai/manta-mini-1.0": "Fiction",
-    },
-}
-# Every group a model is kept apart in, whichever way the table above says it.
-LITELLM_KEPT_APART_GROUP_NAMES = frozenset(LITELLM_KEPT_APART_GROUPS.values()) | frozenset(
-    group for models in LITELLM_KEPT_APART_MODELS.values() for group in models.values())
+# The same exception for a provider whose key also reads models that stay in "LLM": the key is named with the router whose
+# members are kept apart, and an entry of that key is in the router's group exactly when it is a member of that router (its
+# head or its cascade), and in the group of its mode otherwise. MegaNova's role-play models are the case: its general chat
+# models and its embedding model share the key, and what is a role-play model is decided by the cascade it is routed in.
+LITELLM_KEPT_APART_BY_ROUTER = {"MEGANOVA_API_KEY": "fiction"}
 # The group the agent's key holds besides its routers: the members of the agent's own cascade carry it, written last,
 # after their type group and their data group, and no other entry does, so that the key reaches the models that take strict tool calls and nothing
 # else, fallbacks included, which LiteLLM skips when the key does not allow the member.
 LITELLM_AGENT_GROUP = "Code-Agent"
 
 
-def litellm_access_group(mode, reference=None, model=None):
-    """The type group of an entry of this mode that reads this "api_key", written "os.environ/<VARIABLE>", and whose
-    "litellm_params.model" is this one: the group of its own where the key or the model is kept apart."""
+def litellm_access_group(mode, reference=None, members=()):
+    """The type group of an entry of this mode that reads this "api_key", written "os.environ/<VARIABLE>": the group of
+    its own where the key is kept apart, or where the key is kept apart by router and "members" are the routers of the
+    entry (the short ids of the routers whose head or cascade holds it)."""
     variable = reference[len("os.environ/"):] if isinstance(reference, str) else None
-    return (LITELLM_KEPT_APART_GROUPS.get(variable) or LITELLM_KEPT_APART_MODELS.get(variable, {}).get(model)
+    router = LITELLM_KEPT_APART_BY_ROUTER.get(variable)
+    return (LITELLM_KEPT_APART_GROUPS.get(variable) or (LITELLM_KEPT_APART_ROUTERS[router][1] if router in members else None)
             or LITELLM_ACCESS_GROUPS.get(mode, "LLM"))
+
+
+def litellm_router_members(router_settings):
+    """{model name: the short ids of the routers whose head (alias) or cascade holds it}, read from the rendered settings."""
+    held = {}
+    aliases = mapping(router_settings, "model_group_alias")
+    for router, target in aliases.items():
+        if isinstance(target, str):
+            held.setdefault(target, set()).add(router)
+    for item in router_settings.get("fallbacks") or []:
+        if isinstance(item, dict):
+            for router, members in item.items():
+                for member in members if isinstance(members, list) else []:
+                    if isinstance(member, str):
+                        held.setdefault(member, set()).add(router)
+    return held
 
 
 # The routers of an endpoint that is not chat, each with the providers whose models it routes to and the
@@ -3196,6 +3201,9 @@ LITELLM_KEPT_APART_ROUTERS = {
     "fiction": (frozenset({"Aion_Labs", "MegaNova"}), "Fiction"),
     "paid": (frozenset({"Anthropic"}), None),
 }
+# Every group a model is kept apart in, whichever way the tables above say it.
+LITELLM_KEPT_APART_GROUP_NAMES = frozenset(LITELLM_KEPT_APART_GROUPS.values()) | frozenset(
+    LITELLM_KEPT_APART_ROUTERS[router][1] for router in LITELLM_KEPT_APART_BY_ROUTER.values())
 LITELLM_ROUTER_PUBLIC_NAMES = {
     "pro": "Auto-Pro",
     "flash": "Auto-Flash",
@@ -3785,11 +3793,11 @@ def litellm_data_group(reference, api_base=None):
     return LITELLM_DATA_GROUPS[provider][0] if provider else None
 
 
-def litellm_access_groups(mode, reference=None, api_base=None, model=None):
+def litellm_access_groups(mode, reference=None, api_base=None, members=()):
     """Every group an entry is in: its type group, then the one for what its provider does with the data. An
     entry of a provider with no row has the type group alone, and is reported for it."""
     data = litellm_data_group(reference, api_base)
-    return [litellm_access_group(mode, reference, model)] + ([data] if data else [])
+    return [litellm_access_group(mode, reference, members)] + ([data] if data else [])
 
 
 def check_litellm_data_group_table(table, failures, providers=None):
@@ -4094,13 +4102,15 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
 
     # The agent's key calls the router's head through its alias, then the members of its cascade: every one of them
     # carries the group the key holds.
+    held = litellm_router_members(router_settings)
     agent_cascade = [aliases["code-agent"]] if "code-agent" in aliases else []
     agent_cascade += next((members for item in router_settings.get("fallbacks") or [] if isinstance(item, dict)
                            for name, members in item.items() if name == "code-agent" and isinstance(members, list)), [])
     for entry in entries:
         info = mapping(entry, "model_info")
         parameters = mapping(entry, "litellm_params")
-        wanted = litellm_access_group(info.get("mode"), parameters.get("api_key"), parameters.get("model"))
+        wanted = litellm_access_group(info.get("mode"), parameters.get("api_key"),
+                                      held.get(entry.get("model_name"), ()))
         # The entry that picks among the text routers calls no provider, and reaches all of them through the
         # cascades it falls back on, which mix both data groups: it is in the group no key is given.
         data = ("Public-Data-Only" if entry.get("model_name") == LITELLM_TIER_ROUTER
@@ -4412,7 +4422,7 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
     groups = {
         entry.get("model_name"): litellm_access_group(
             mapping(entry, "model_info").get("mode"), mapping(entry, "litellm_params").get("api_key"),
-            mapping(entry, "litellm_params").get("model"))
+            held.get(entry.get("model_name"), ()))
         for entry in entries
     }
     kept_apart = set(LITELLM_KEPT_APART_GROUP_NAMES)
@@ -5165,6 +5175,24 @@ def _fiction_fault(fault):
     return document
 
 
+def _meganova_document(fiction_group="Fiction", chat_group="LLM", fiction_routed=True):
+    """A MegaNova-only rendering: one chat entry in the text cascade and one role-play entry, which is in the router of the
+    models kept apart when "fiction_routed" says so, each in the group a case gives it. The key is kept apart by router, so
+    the group of an entry is the one its cascade gives it."""
+    document = _litellm_document([("mn-chat", "os.environ/MEGANOVA_API_KEY"), ("mn-play", "os.environ/MEGANOVA_API_KEY")],
+                                 [("flash-lite", ["mn-chat"])], {"flash-lite": "mn-chat"})
+    document = _with_stt(document, variable="MEGANOVA_API_KEY")
+    if fiction_routed:
+        document["router_settings"]["fallbacks"].append({"fiction": []})
+        document["router_settings"]["model_group_alias"]["fiction"] = "mn-play"
+    else:
+        document["router_settings"]["fallbacks"][0]["flash-lite"].append("mn-play")
+    chat, play = document["model_list"][:2]
+    chat["model_info"]["access_groups"] = [chat_group, "Public-Data-Only"]
+    play["model_info"]["access_groups"] = [fiction_group, "Public-Data-Only"]
+    return document
+
+
 def _paid_document(entries=("claude-a", "claude-b"), cascade=True, head=True):
     """An Anthropic-only rendering: the router of the models paid from a credit, over entries in "LLM"."""
     document = _litellm_document([(name, "os.environ/ANTHROPIC_CONSOLE_API_KEY") for name in entries], [], {})
@@ -5424,6 +5452,12 @@ LITELLM_CONFIG_CASES = [
      "the cascade of 'flash' names 'aion-a'"),
     ("a model that is not kept apart in the router that holds them", _fiction_fault("other-member"),
      {"Aion_Labs", "Gemini"}, "the cascade of 'fiction' names 'chat'"),
+    ("a model of a key kept apart by router, in the router and in its group, beside a chat model of the same key",
+     _meganova_document(), {"MegaNova"}, None),
+    ("a member of the router kept apart by router in the group of the text models", _meganova_document(fiction_group="LLM"),
+     {"MegaNova"}, "makes it a 'Fiction' entry"),
+    ("an entry of a key kept apart by router, in the group of the router and in no cascade of it",
+     _meganova_document(fiction_routed=False, fiction_group="Fiction"), {"MegaNova"}, "makes it a 'LLM' entry"),
     ("the router of the models paid from a credit, served by its cascade's head", _paid_document(), {"Anthropic"}, None),
     ("the router of the models paid from a credit, absent although Anthropic has a key", _paid_document(head=False),
      {"Anthropic"}, "'paid' is absent"),

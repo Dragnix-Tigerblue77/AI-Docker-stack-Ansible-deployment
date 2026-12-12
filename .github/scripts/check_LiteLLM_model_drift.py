@@ -1497,6 +1497,7 @@ SPECIALISED_USAGES = {
     "svg-or-caption": "un générateur de SVG ou de descriptions d'images",
     "summary": "un modèle de résumé",
     "domain": "un modèle réglé pour un domaine ou une langue",
+    "role-play": "un modèle de jeu de rôle",
     "search": "un modèle de recherche ou de synthèse de sources",
     "tool-calls": "un modèle qui ne renvoie que des appels d'outils, jamais de texte",
     "detector": "un détecteur (contenu généré, deepfake, ou autre)",
@@ -1513,6 +1514,7 @@ SPECIALISED_KINDS = {
     "svg-or-caption": "an SVG or image-description generator",
     "summary": "a summarisation model",
     "domain": "a model tuned for a domain or a language",
+    "role-play": "a role-play model",
     "search": "a search or source-synthesis model",
     "tool-calls": "a model that returns tool calls only, never text",
     "detector": "a detector of generated content, deepfakes or other",
@@ -2613,7 +2615,7 @@ def read_meganova(pages):
     Its role-play models carry the tag "best_role_play" and are tuned for one domain, which CLAUDE.md keeps out of the
     general cascades: a new one is offered as a specialised model, called by name in the pull request to verify, and a
     person who wants it in "Auto-Fiction" puts it there."""
-    return read_openrouter(pages, free_tag="free", tag_usages={"best_role_play": "domain"})
+    return read_openrouter(pages, free_tag="free", tag_usages={"best_role_play": "role-play"})
 
 
 # Typhoon's list gives an id and a display name and nothing else. Every model of the API is for Thai (its models page says
@@ -9352,20 +9354,28 @@ DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare"
 DEFAULT_DATA_GROUP = "Public-Data-Only"
 
 
-def addition_group(provider, usage=CHAT):
+# The specialised kinds that a router of their own holds: the model is written in the group of that router and given a slot
+# in its cascade, and not called by name in "LLM". A role-play model of a provider that keeps only some of its models apart
+# (MegaNova) is a member of the fiction router exactly as the compose check reads it.
+SPECIALISED_GROUPS = {"role-play": "Fiction"}
+SPECIALISED_ROUTERS = {"role-play": "fiction"}
+
+
+def addition_group(provider, usage=CHAT, specialised=None):
     """The first group of an entry: the models kept out of "LLM" on purpose are in the group of their own
     whatever their mode, as check_compose_template.py holds them to, and any other is in the group of its
     usage."""
-    return ACCESS_GROUPS.get(provider) or USAGE_GROUPS.get(usage) or DEFAULT_ACCESS_GROUP
+    return (ACCESS_GROUPS.get(provider) or SPECIALISED_GROUPS.get(specialised) or USAGE_GROUPS.get(usage)
+            or DEFAULT_ACCESS_GROUP)
 
 
-def access_groups(provider, usage=CHAT):
+def access_groups(provider, usage=CHAT, specialised=None):
     """The groups of an entry written for this provider and usage, as the template writes them."""
-    return [addition_group(provider, usage), DATA_GROUPS.get(provider, DEFAULT_DATA_GROUP)]
+    return [addition_group(provider, usage, specialised), DATA_GROUPS.get(provider, DEFAULT_DATA_GROUP)]
 
 
-def access_groups_text(provider, usage=CHAT):
-    return '["%s", "%s"]' % tuple(access_groups(provider, usage))
+def access_groups_text(provider, usage=CHAT, specialised=None):
+    return '["%s", "%s"]' % tuple(access_groups(provider, usage, specialised))
 
 
 SAFE_CREDENTIAL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
@@ -10155,6 +10165,7 @@ PAID_REASON = re.compile(r"(?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?")
 # The file as written, read line by line the way the builder of the workflow reads it.
 ADDITION_ENTRY = re.compile(r"  (# )?- model_name: ([^\s#]+)\s*")
 ADDITION_FIELD = re.compile(r"\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:\"([^\"]*)\"|(\S+))\s*")
+ADDITION_GROUP = re.compile(r'\s+access_groups:\s*\["([^"]*)"')
 ADDITION_ACTIVE_BODY = re.compile(r" {4,}\S")
 ADDITION_COMMENTED_BODY = re.compile(r"  # {2,}\S")
 ADDITION_COMMENT_RUN = re.compile(r"  #( |$)")
@@ -10281,6 +10292,9 @@ def addition_entries(lines):
         at = index + 1
         while at < end and body.match(lines[at]):
             field = ADDITION_FIELD.fullmatch(lines[at][4:] if commented else lines[at])
+            group = ADDITION_GROUP.match(lines[at][4:] if commented else lines[at])
+            if group and "group" not in entry:
+                entry["group"] = group.group(1)
             if field and field.group(1) not in entry["fields"]:
                 entry["fields"][field.group(1)] = (field.group(2) if field.group(2) is not None
                                                    else field.group(3))
@@ -10301,7 +10315,7 @@ def addition_entries(lines):
     return entries
 
 
-def addition_anchor(entries, provider, usage=CHAT):
+def addition_anchor(entries, provider, usage=CHAT, specialised=None):
     """The entry a new one of "provider" and "usage" is modelled on and written after: for a usage other than
     chat, the provider's last entry of the same mode, active before commented out; failing that, and for chat,
     its last entry of no mode, then any of its entries, with the same preference. An entry whose "api_base" is
@@ -10309,6 +10323,10 @@ def addition_anchor(entries, provider, usage=CHAT):
     own = [entry for entry in entries if not entry.get("uncallable")
            and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider]
     usable = [entry for entry in own if entry["fields"].get("api_base") not in OPENAI_ENV_BASES]
+    # A model of a router of its own is modelled on the provider's last active entry of that router's group.
+    if specialised in SPECIALISED_GROUPS:
+        held = [entry for entry in usable if entry.get("group") == SPECIALISED_GROUPS[specialised] and not entry["commented"]]
+        return held[-1] if held else None
     mode = USAGE_MODES.get(usage)
     if mode:
         same = [entry for entry in own if entry["fields"].get("mode") == mode]
@@ -10380,6 +10398,8 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
     specialised one adds what it is and that it is called by name."""
     note = free_note(kind, date, provider, commented, paid, uncallable, verified, identifier)
     # A kept one carries the note of a person's decision alone, which the gate reads as it is.
+    if specialised in SPECIALISED_ROUTERS and not verified:
+        return "%s; %s by its card or its id, kept out of the general cascades." % (note[:-1], SPECIALISED_KINDS[specialised])
     if specialised and not verified:
         return "%s; %s by its card or its id, called by name and in no general cascade." % (
             note[:-1], SPECIALISED_KINDS[specialised])
@@ -10429,7 +10449,7 @@ def addition_block(kind, date, item, anchor):
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
     model = addition_model(item["provider"], item["id"], usage)
-    block.append("%s    access_groups: %s" % (lead, access_groups_text(item["provider"], usage)))
+    block.append("%s    access_groups: %s" % (lead, access_groups_text(item["provider"], usage, item.get("specialised"))))
     for field in SHEET_FIELDS:
         if field in item.get("sheet", {}):
             block.append("%s    %s: %s" % (lead, field, sheet_value(item["sheet"][field])))
@@ -10496,9 +10516,9 @@ def slot_router(provider, usage):
     return ROUTER_OF_USAGE.get(usage)
 
 
-def slot_refusal(provider, usage):
+def slot_refusal(provider, usage, router=None):
     """Why an entry of this provider and usage cannot be given the slot its router needs, or None."""
-    router = slot_router(provider, usage)
+    router = router or slot_router(provider, usage)
     if router is None:
         return None
     if router in ROUTER_PROVIDERS and router not in ROUTER_KEYLESS_MEMBERS and provider not in ROUTER_PROVIDERS[router] | ROUTER_MEMBER_PROVIDERS.get(router, set()):
@@ -10738,7 +10758,7 @@ def build_additions(text, date, kind, items):
         known.add((model, provider))
         if "%s/%s" % (provider, identifier) in ignored:
             return None, "%s/%s is set aside by a drift-ignore line" % (provider, identifier)
-        anchor = addition_anchor([entry for entry in entries if entry is not old], provider, usage)
+        anchor = addition_anchor([entry for entry in entries if entry is not old], provider, usage, item.get("specialised"))
         if anchor is None:
             return None, "the template has no entry of %s to model one on" % provider
         key, base = anchor["fields"].get("api_key"), anchor["fields"].get("api_base")
@@ -10771,12 +10791,13 @@ def build_additions(text, date, kind, items):
         if "specialised" in item and anchor["commented"]:
             return None, "a specialised model follows an active entry, since it is declared called by name"
         after.setdefault(anchor["last"], []).extend(addition_block(kind, date, item, anchor))
-        if "specialised" in item:
+        if "specialised" in item and item["specialised"] not in SPECIALISED_ROUTERS:
             continue
-        refusal = slot_refusal(provider, usage)
+        held_by = SPECIALISED_ROUTERS.get(item.get("specialised"))
+        refusal = slot_refusal(provider, usage, held_by)
         if refusal and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             return None, refusal
-        router = slot_router(provider, usage)
+        router = held_by or slot_router(provider, usage)
         if router and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
             if SLOT_CONDITIONS[provider] and cascade_tail(lines, router) is not None:
@@ -10855,9 +10876,10 @@ def addition_slots(text, items):
     for item in items:
         usage = item.get("usage", CHAT)
         anchor = addition_anchor([entry for entry in entries if entry["name"] != item["name"] or "reactivate" not in item],
-                                 item["provider"], usage)
-        router = slot_router(item["provider"], usage)
-        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item or "specialised" in item
+                                 item["provider"], usage, item.get("specialised"))
+        router = SPECIALISED_ROUTERS.get(item.get("specialised")) or slot_router(item["provider"], usage)
+        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item
+                or ("specialised" in item and item["specialised"] not in SPECIALISED_ROUTERS)
                 or router is None or cascade_tail(lines, router) in (None, "")):
             continue
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
@@ -10876,7 +10898,7 @@ def addition_named(items):
     entries build_additions writes active, after an active entry, and in no cascade, which a check refuses unless they are
     declared called by name."""
     return [(item["provider"], item["name"], item["specialised"], (item.get("verified") or {}).get("on"))
-            for item in items if "specialised" in item]
+            for item in items if "specialised" in item and item["specialised"] not in SPECIALISED_ROUTERS]
 
 
 def table_rows(lines, heading, rows):
@@ -11119,7 +11141,8 @@ def addition_problem(text, new_text, items):
     expected = {key: list(members) for key, members in fallback_lists(before["document"]).items()}
     slotted = []
     for item in items:
-        router = None if "specialised" in item else slot_router(item["provider"], item.get("usage", CHAT))
+        router = (SPECIALISED_ROUTERS.get(item["specialised"]) if "specialised" in item
+                  else slot_router(item["provider"], item.get("usage", CHAT)))
         if router and item["name"] in active_names and cascade_tail(lines_before, router) is not None:
             key = next((key for key in expected if key[1] == router and key[0].endswith(".fallbacks")), None)
             if key is None:
@@ -11139,7 +11162,7 @@ def addition_problem(text, new_text, items):
         info = info if isinstance(info, dict) else {}
         usage = item.get("usage", CHAT)
         if info.get("mode") != USAGE_MODES.get(usage) or info.get("access_groups") != access_groups(
-                item["provider"], usage):
+                item["provider"], usage, item.get("specialised")):
             return "the entry %s is not in the mode and the access group of its usage" % item["name"]
     # A keyless gateway's entry that does not blank the Authorization header is refused with a 401 at run time.
     for item in items:
@@ -11380,7 +11403,7 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
         for finding in report["findings"]:
             if finding["kind"] != "new":
                 continue
-            anchor = addition_anchor(entries, report["name"], finding["usage"])
+            anchor = addition_anchor(entries, report["name"], finding["usage"], finding["usage"])
             name = None
             absent = route_absence(result, report["name"], finding["usage"], entries, result["date"])
             refusal = absent is not None or litellm_verdict(report["name"], finding["usage"], entries, lookup) == "unsupported"
@@ -11406,10 +11429,11 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                                          "ne donne : l'entrée s'écrit à la main, avec la longueur choisie"
                                          % PROVIDER_LABELS[report["name"]])
             elif (not refusal and not priced_reason(report["name"], finding, result["date"]) and not anchor["commented"]
-                  and slot_refusal(report["name"], entry_usage(finding["usage"]))):
+                  and slot_refusal(report["name"], entry_usage(finding["usage"]), SPECIALISED_ROUTERS.get(finding["usage"]))):
                 finding["unproposed"] = ("le workflow ne sait pas lui donner la place que son routeur exige : %s ; "
                                          "son entrée s'écrit à la main, avec la table `head` du modèle de "
-                                         "configuration" % slot_refusal(report["name"], entry_usage(finding["usage"])))
+                                         "configuration" % slot_refusal(report["name"], entry_usage(finding["usage"]),
+                                                                        SPECIALISED_ROUTERS.get(finding["usage"])))
             elif (report["name"], finding["usage"]) == ("cloudflare", "embeddings") and anchor["fields"].get(
                     "api_base") not in OPENAI_ENV_BASES:
                 finding["unproposed"] = ("le fichier n'a aucune entrée d'embeddings de Cloudflare, dont l'`api_base` "
@@ -11737,6 +11761,10 @@ def usage_lines(usage):
     if usage == "realtime":
         return ["**Aucun routeur** : un modèle de l'API Live tient une session ouverte, qu'aucune cascade ne rejoue "
                 "sur un autre membre ; il s'appelle par son nom, comme les entrées Live du fichier."]
+    if usage in SPECIALISED_ROUTERS:
+        return ["**Routeur de son type** : un modèle de jeu de rôle va dans le groupe `%s` et en queue de la cascade de `%s`, "
+                "avec ses lignes dans `docs/ROUTING.md` ; sa place se règle ensuite par les contrats." % (
+                    SPECIALISED_GROUPS[usage], ROUTER_PUBLIC_NAMES[SPECIALISED_ROUTERS[usage]])]
     if usage in SPECIALISED_USAGES:
         return ["**Aucun routeur** : un modèle spécialisé reste hors des cascades générales et s'appelle par son nom ; "
                 "le commit le déclare dans `LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et dans la section des "
@@ -11756,7 +11784,7 @@ def usage_lines(usage):
 
 def slot_sentence(provider, usage, name, commented):
     """Where the entry written for a model is put in the cascades, in French."""
-    router = slot_router(provider, entry_usage(usage))
+    router = SPECIALISED_ROUTERS.get(usage) or slot_router(provider, entry_usage(usage))
     if commented:
         return "Aucune cascade : l'entrée est commentée, sa raison étant provisoire."
     if router is None:
@@ -11997,10 +12025,14 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 "l'exécution suivante, il lit les réactions et écrit le choix lui-même, dans la pull request des modèles "
                 "prêts ; le modèle quitte celle-ci. Seule compte la réaction de %s, sur un commentaire que le workflow a "
                 "écrit ; 👍 et 👎 ensemble, ou aucune, laissent le modèle tel quel." % ", ".join(DECIDERS)]
-        if any(finding["usage"] in SPECIALISED_USAGES for _, finding, _ in chosen):
+        if any(finding["usage"] in SPECIALISED_USAGES and finding["usage"] not in SPECIALISED_ROUTERS for _, finding, _ in chosen):
             out += ["- **Un modèle spécialisé se décide de même** : 👍 confirme son type et l'écrit dans la pull request des "
                     "modèles prêts, appelé par son nom, sans place dans une cascade et avec ses deux déclarations ; 👎 "
                     "l'écarte par sa ligne `drift-ignore`."]
+        if any(finding["usage"] in SPECIALISED_ROUTERS for _, finding, _ in chosen):
+            out += ["- **Un modèle de jeu de rôle se décide de même** : 👍 confirme son type et l'écrit dans la pull request "
+                    "des modèles prêts, dans le groupe `Fiction` et en queue de la cascade de `Auto-Fiction` ; 👎 l'écarte "
+                    "par sa ligne `drift-ignore`."]
     if chosen:
         out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
                    "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
@@ -12027,9 +12059,9 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         provider, identifier = report["name"], finding["id"]
         usage = finding["usage"]
         if finding.get("reactivated"):
-            anchor = addition_anchor([entry for entry in entries if entry["name"] != name], provider, usage)
+            anchor = addition_anchor([entry for entry in entries if entry["name"] != name], provider, usage, usage)
         else:
-            anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage))
+            anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage, usage))
         item = next((each for each in items or () if each["name"] == name), None) or dict(
             {"provider": provider, "id": identifier, "name": name},
             **({"usage": usage} if entry_usage(usage) != CHAT else {}))
@@ -12064,7 +12096,12 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         elif usage != CHAT:
             out += ["Usage : `%s`, écrit comme une entrée de chat, LiteLLM le servant par sa route de chat." % usage, ""]
         if ready:
-            if decision and usage in SPECIALISED_USAGES:
+            if decision and usage in SPECIALISED_ROUTERS:
+                out.append("- Type : %s, confirmé par %s le %s : l'entrée est dans le groupe `%s` et en queue de la cascade de "
+                           "`%s`, avec sa ligne dans `docs/ROUTING.md`." % (
+                               SPECIALISED_USAGES[usage], decision["by"], decision["on"], SPECIALISED_GROUPS[usage],
+                               ROUTER_PUBLIC_NAMES[SPECIALISED_ROUTERS[usage]]))
+            elif decision and usage in SPECIALISED_USAGES:
                 out.append("- Type : %s, confirmé par %s le %s : l'entrée s'appelle par son nom, sans place dans une cascade, "
                            "déclarée dans `LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et dans la section des "
                            "entrées appelées par leur nom de `docs/ROUTING.md`." % (

@@ -6145,7 +6145,7 @@ def run_specialised_usage_cases():
                (set(meganova["candidates"]) == {"vendor/chat-22", "vendor/play-22", "vendor/embed-22", "vendor/rank-22"},
                 "offered: %r" % meganova["candidates"]),
                (meganova["usages"].get("vendor/chat-22") == "chat", "usages: %r" % meganova["usages"]),
-               (meganova["usages"].get("vendor/play-22") == "domain", "usages: %r" % meganova["usages"]),
+               (meganova["usages"].get("vendor/play-22") == "role-play", "usages: %r" % meganova["usages"]),
                (meganova["usages"].get("vendor/rank-22") == "rerank", "usages: %r" % meganova["usages"]),
                (len(meganova["members"]) == 6, "members: %r" % meganova["members"]),
                (meganova["sheets"].get("vendor/chat-22") == {"max_input_tokens": 8192}, "sheets: %r" % meganova["sheets"])))
