@@ -2432,3 +2432,19 @@ models:
     level: n/a
     level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  muse-ember-1-1-free:
+    no_record: "Linked by the daily relinking on 2026-12-12: no Artificial Analysis record is matched yet"
+    eci: "Muse Ember 1.1"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  muse-ember-1-1-kilo:
+    no_record: "Linked by the daily relinking on 2026-12-12: no Artificial Analysis record is matched yet"
+    eci: "Muse Ember 1.1"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  qwen4-35b-a3b-axforge:
+    no_record: "Linked by the daily relinking on 2026-12-12: no Artificial Analysis record is matched yet"
+    eci: "Qwen4-35B-A3B"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  qwen4-35b-a3b-vercel:
+    no_record: "Linked by the daily relinking on 2026-12-12: no Artificial Analysis record is matched yet"
+    eci: "Qwen4-35B-A3B"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}

@@ -3366,6 +3366,7 @@ LITELLM_CALLED_BY_NAME = {
     "toolcall-kilo": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
     "gliner2-pii-nvidia": "an extractor of structured data, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
     "toolcall-vercel": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "ovisocr3-axforge": "an OCR model served on the chat route, which reads a page picture, by its card or its id, confirmed by a person on 2026-12-11: a specialised model, which the general cascades do not hold",
     "typhoon-v2-5-30b-a3b-instruct-typhoon": "a language model tuned for Thai, which the general cascades do not hold",
     "typhoon-ocr-typhoon": "an OCR model served on the chat route, which reads a page picture and is no conversation model",
     "typhoon-ocr-v1-5-typhoon": "an OCR model served on the chat route, for the same reason as the first of them",
