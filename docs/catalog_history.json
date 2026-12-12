@@ -1267,7 +1267,7 @@
     },
     "Auto-Image": {
      "best": 1206.0,
-     "median": 1020.0,
+     "median": 1002.0,
      "members": 137
     },
     "Auto-Image-Edit": {
@@ -1301,7 +1301,7 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 560,
+   "models": 561,
    "providers": 15,
    "routers": 15,
    "scores": 190,

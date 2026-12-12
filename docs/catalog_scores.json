@@ -11,25 +11,25 @@
  "entries": {
   "claude-fable-5-2-anthropic": {
    "aa_index": 62.0,
-   "aa_first_answer_seconds": 24.55,
+   "aa_first_answer_seconds": 24.61,
    "epoch_eci": 172.35,
    "epoch_code_position": 7.08
   },
   "claude-haiku-5-5-anthropic": {
    "aa_index": 25.0,
-   "aa_first_answer_seconds": 9.67,
+   "aa_first_answer_seconds": 9.51,
    "epoch_eci": 160.1,
    "epoch_code_position": 32.17
   },
   "claude-opus-5-5-anthropic": {
    "aa_index": 48.0,
-   "aa_first_answer_seconds": 12.44,
+   "aa_first_answer_seconds": 12.57,
    "epoch_eci": 167.89,
    "epoch_code_position": 11.6
   },
   "claude-sonnet-5-5-anthropic": {
    "aa_index": 41.0,
-   "aa_first_answer_seconds": 9.1,
+   "aa_first_answer_seconds": 9.64,
    "epoch_eci": 165.86,
    "epoch_code_position": 23.13
   },
@@ -57,19 +57,39 @@
    "epoch_eci": 158.85
   },
   "flux-2-flex-vercel": {
+   "lmarena_rating": 1156.5,
    "aa_image_elo": 1024.0
   },
   "flux-2-klein-4b-vercel": {
+   "lmarena_rating": 1029.84,
    "aa_image_elo": 836.0
   },
   "flux-2-klein-9b-vercel": {
+   "lmarena_rating": 1070.2,
    "aa_image_elo": 930.0
   },
   "flux-2-max-vercel": {
+   "lmarena_rating": 1160.92,
    "aa_image_elo": 1018.0
   },
   "flux-2-pro-vercel": {
+   "lmarena_rating": 1152.63,
    "aa_image_elo": 1002.0
+  },
+  "flux-kontext-max-edit-vercel": {
+   "lmarena_rating": 1182.12
+  },
+  "flux-kontext-max-vercel": {
+   "lmarena_rating": 1074.94
+  },
+  "flux-kontext-pro-edit-vercel": {
+   "lmarena_rating": 1177.27
+  },
+  "flux-kontext-pro-vercel": {
+   "lmarena_rating": 1058.84
+  },
+  "flux-pro-1-1-vercel": {
+   "lmarena_rating": 1015.6
   },
   "gemini-2-5-flash-lite-vercel": {
    "epoch_eci": 133.06
@@ -87,7 +107,7 @@
   },
   "gemini-3-5-flash-lite": {
    "aa_index": 12.0,
-   "aa_first_answer_seconds": 4.69,
+   "aa_first_answer_seconds": 4.49,
    "epoch_eci": 145.5,
    "lmarena_rating": 1434.97
   },
@@ -130,13 +150,13 @@
   },
   "gemini-4-hydrogen": {
    "aa_index": 54.0,
-   "aa_first_answer_seconds": 40.62,
+   "aa_first_answer_seconds": 39.78,
    "epoch_eci": 166.06,
    "epoch_code_position": 10.53
   },
   "gemini-4-hydrogen-low": {
    "aa_index": 27.0,
-   "aa_first_answer_seconds": 5.78,
+   "aa_first_answer_seconds": 5.88,
    "epoch_eci": 166.06
   },
   "gemini-transcribe-1-gemini": {
@@ -184,7 +204,7 @@
   },
   "gemma-4-31b-requesty": {
    "aa_index": 4.0,
-   "aa_first_answer_seconds": 27.03,
+   "aa_first_answer_seconds": 26.86,
    "epoch_eci": 145.5
   },
   "glm-4-5-air-vercel": {
@@ -210,14 +230,14 @@
   },
   "glm-5-3-flash-axforge": {
    "aa_index": 28.0,
-   "aa_first_answer_seconds": 90.15,
+   "aa_first_answer_seconds": 94.04,
    "epoch_eci": 153.71,
    "epoch_code_position": 68.36,
    "lmarena_rating": 1471.74
   },
   "glm-5-3-flash-nvidia": {
    "aa_index": 28.0,
-   "aa_first_answer_seconds": 90.15,
+   "aa_first_answer_seconds": 94.04,
    "epoch_eci": 153.71,
    "epoch_code_position": 68.36,
    "lmarena_rating": 1471.74
@@ -330,9 +350,11 @@
    "lmarena_rating": 1287.57
   },
   "grok-imagine-image-edit-vercel": {
+   "lmarena_rating": 1328.05,
    "aa_image_elo": 1075.0
   },
   "grok-imagine-image-vercel": {
+   "lmarena_rating": 1168.79,
    "aa_image_elo": 1022.0
   },
   "hy3-vercel": {
@@ -340,30 +362,30 @@
   },
   "inkling-2-mini-axforge": {
    "aa_index": 20.0,
-   "aa_first_answer_seconds": 26.43,
+   "aa_first_answer_seconds": 25.77,
    "epoch_eci": 151.58,
    "lmarena_rating": 1343.68
   },
   "inkling-2-mini-nvidia": {
    "aa_index": 20.0,
-   "aa_first_answer_seconds": 26.43,
+   "aa_first_answer_seconds": 25.77,
    "epoch_eci": 151.58,
    "lmarena_rating": 1343.68
   },
   "inkling-2-mini-vercel": {
    "aa_index": 20.0,
-   "aa_first_answer_seconds": 26.43,
+   "aa_first_answer_seconds": 25.77,
    "epoch_eci": 151.58,
    "lmarena_rating": 1343.68
   },
   "inkling-2-small-nvidia": {
    "aa_index": 31.0,
-   "aa_first_answer_seconds": 31.75,
+   "aa_first_answer_seconds": 34.68,
    "lmarena_rating": 1402.83
   },
   "inkling-2-small-vercel": {
    "aa_index": 31.0,
-   "aa_first_answer_seconds": 31.75,
+   "aa_first_answer_seconds": 34.68,
    "lmarena_rating": 1402.83
   },
   "inkling-vercel": {
@@ -371,7 +393,7 @@
    "lmarena_rating": 1444.0
   },
   "kimi-k2-7-code-vercel": {
-   "aa_first_answer_seconds": 22.22,
+   "aa_first_answer_seconds": 21.56,
    "epoch_eci": 151.22,
    "epoch_code_position": 73.98
   },
@@ -381,12 +403,12 @@
   },
   "kimi-k3-1-pro-nvidia": {
    "aa_index": 47.0,
-   "aa_first_answer_seconds": 164.33,
+   "aa_first_answer_seconds": 166.64,
    "epoch_eci": 160.93
   },
   "lfm-3-1-7b-free": {
    "aa_index": 6.0,
-   "aa_first_answer_seconds": 10.52
+   "aa_first_answer_seconds": 10.36
   },
   "ling-3-0-flash-vercel": {
    "aa_first_answer_seconds": 9.34
@@ -422,22 +444,24 @@
    "aa_image_elo": 1122.0
   },
   "mai-image-2-6-vercel": {
+   "lmarena_rating": 1328.73,
    "aa_image_elo": 1167.0
   },
   "mai-image-2-7-flash-vercel": {
    "aa_image_elo": 1161.0
   },
   "mai-image-2-7-vercel": {
+   "lmarena_rating": 1377.01,
    "aa_image_elo": 1206.0
   },
   "mimo-v2-6-flash-axforge": {
    "aa_index": 27.0,
-   "aa_first_answer_seconds": 36.46,
+   "aa_first_answer_seconds": 35.95,
    "lmarena_rating": 1450.33
   },
   "mimo-v2-6-flash-vercel": {
    "aa_index": 27.0,
-   "aa_first_answer_seconds": 36.46,
+   "aa_first_answer_seconds": 35.95,
    "lmarena_rating": 1450.33
   },
   "minimax-m2-5-vercel": {
@@ -445,11 +469,11 @@
   },
   "minimax-m3-1-flash-nvidia": {
    "aa_index": 29.0,
-   "aa_first_answer_seconds": 48.22
+   "aa_first_answer_seconds": 51.23
   },
   "minimax-m3-1-flash-vercel": {
    "aa_index": 29.0,
-   "aa_first_answer_seconds": 48.22
+   "aa_first_answer_seconds": 51.23
   },
   "mistral-large-3-vercel": {
    "aa_first_answer_seconds": 3.7,
@@ -457,12 +481,12 @@
   },
   "mistral-large-4-nvidia": {
    "aa_index": 26.0,
-   "aa_first_answer_seconds": 43.41,
+   "aa_first_answer_seconds": 46.65,
    "epoch_eci": 154.93
   },
   "mistral-medium-3-5-vercel": {
    "aa_index": 5.0,
-   "aa_first_answer_seconds": 25.26,
+   "aa_first_answer_seconds": 25.67,
    "epoch_eci": 140.22
   },
   "mistral-nemo-vercel": {
@@ -479,72 +503,72 @@
   },
   "muse-spark-open-vercel": {
    "aa_index": 25.0,
-   "aa_first_answer_seconds": 8.3,
+   "aa_first_answer_seconds": 8.64,
    "epoch_eci": 155.52
   },
   "nemotron-3-5-lightning-axforge": {
    "aa_index": 6.0,
-   "aa_first_answer_seconds": 10.72
+   "aa_first_answer_seconds": 10.75
   },
   "nemotron-lightning-free": {
    "aa_index": 6.0,
-   "aa_first_answer_seconds": 10.72
+   "aa_first_answer_seconds": 10.75
   },
   "nemotron-lightning-kilo": {
    "aa_index": 6.0,
-   "aa_first_answer_seconds": 10.72
+   "aa_first_answer_seconds": 10.75
   },
   "nemotron-lightning-nvidia": {
    "aa_index": 6.0,
-   "aa_first_answer_seconds": 10.72
+   "aa_first_answer_seconds": 10.75
   },
   "nemotron-lightning-requesty": {
    "aa_index": 6.0,
-   "aa_first_answer_seconds": 10.72
+   "aa_first_answer_seconds": 10.75
   },
   "nemotron-lightning-vercel": {
    "aa_index": 6.0,
-   "aa_first_answer_seconds": 10.72
+   "aa_first_answer_seconds": 10.75
   },
   "nemotron-super-vl-free": {
    "aa_index": 14.0,
-   "aa_first_answer_seconds": 9.26
+   "aa_first_answer_seconds": 9.68
   },
   "nemotron-super-vl-kilo": {
    "aa_index": 14.0,
-   "aa_first_answer_seconds": 9.26
+   "aa_first_answer_seconds": 9.68
   },
   "nemotron-super-vl-nvidia": {
    "aa_index": 14.0,
-   "aa_first_answer_seconds": 9.26
+   "aa_first_answer_seconds": 9.68
   },
   "nemotron-super-vl-vercel": {
    "aa_index": 14.0,
-   "aa_first_answer_seconds": 9.26
+   "aa_first_answer_seconds": 9.68
   },
   "nemotron-ultra-free": {
    "aa_index": 12.0,
-   "aa_first_answer_seconds": 3.83,
+   "aa_first_answer_seconds": 3.68,
    "epoch_eci": 147.33
   },
   "nemotron-ultra-kilo": {
    "aa_index": 12.0,
-   "aa_first_answer_seconds": 3.83,
+   "aa_first_answer_seconds": 3.68,
    "epoch_eci": 147.33
   },
   "nemotron-ultra-nvidia": {
    "aa_index": 12.0,
-   "aa_first_answer_seconds": 3.83,
+   "aa_first_answer_seconds": 3.68,
    "epoch_eci": 147.33
   },
   "nemotron-ultra-requesty": {
    "aa_index": 12.0,
-   "aa_first_answer_seconds": 3.83,
+   "aa_first_answer_seconds": 3.68,
    "epoch_eci": 147.33
   },
   "nemotron-ultra-vercel": {
    "aa_index": 12.0,
-   "aa_first_answer_seconds": 3.83,
+   "aa_first_answer_seconds": 3.68,
    "epoch_eci": 147.33
   },
   "nova-lite-vercel": {
@@ -563,9 +587,11 @@
    "aa_image_elo": 743.0
   },
   "omniroute-aihorde-krea2-turbo-fp8": {
+   "lmarena_rating": 1114.58,
    "aa_image_elo": 1018.0
   },
   "omniroute-aihorde-z-image-turbo": {
+   "lmarena_rating": 1081.63,
    "aa_image_elo": 935.0
   },
   "omniroute-cfp-gemma-4-26b": {
@@ -653,13 +679,13 @@
   },
   "qwen3-8-flash-next-axforge": {
    "aa_index": 28.0,
-   "aa_first_answer_seconds": 49.38
+   "aa_first_answer_seconds": 49.59
   },
   "qwen3-coder-next-vercel": {
-   "aa_first_answer_seconds": 1.54
+   "aa_first_answer_seconds": 1.51
   },
   "qwen3-next-80b-a3b-instruct-vercel": {
-   "aa_first_answer_seconds": 1.02,
+   "aa_first_answer_seconds": 1.03,
    "lmarena_rating": 1417.22
   },
   "qwen4-35b-a3b-axforge": {
@@ -668,19 +694,35 @@
   "qwen4-35b-a3b-vercel": {
    "epoch_eci": 151.26
   },
+  "recraft-v3-vercel": {
+   "lmarena_rating": 1021.83
+  },
+  "recraft-v4-1-flash-v2-vercel": {
+   "lmarena_rating": 1099.21
+  },
   "recraft-v4-1-flash-vercel": {
+   "lmarena_rating": 1098.47,
    "aa_image_elo": 947.0
   },
   "recraft-v4-1-utility-vercel": {
    "aa_image_elo": 1026.0
   },
+  "recraft-v4-vercel": {
+   "lmarena_rating": 1116.81
+  },
+  "seedream-4-0-vercel": {
+   "lmarena_rating": 1115.71
+  },
   "seedream-4-5-vercel": {
+   "lmarena_rating": 1147.6,
    "aa_image_elo": 1030.0
   },
   "seedream-5-0-lite-vercel": {
+   "lmarena_rating": 1142.08,
    "aa_image_elo": 1017.0
   },
   "seedream-5-0-pro-vercel": {
+   "lmarena_rating": 1246.87,
    "aa_image_elo": 1102.0
   },
   "step-3-7-flash-vercel": {
@@ -688,7 +730,7 @@
   },
   "step-5-preview-nvidia": {
    "aa_index": 40.0,
-   "aa_first_answer_seconds": 27.18,
+   "aa_first_answer_seconds": 25.98,
    "lmarena_rating": 1443.8
   }
  }
