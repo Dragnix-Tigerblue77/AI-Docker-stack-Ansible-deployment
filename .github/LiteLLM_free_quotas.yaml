@@ -185,6 +185,14 @@ providers:
     limits:
       - {unit: tokens, amount: 50000, period: day}
     note: "un seul modèle gratuit, Qwen3 Coder 30B : 100 000 jetons et 50 requêtes par jour les 7 premiers jours d'un compte, puis 50 000 jetons et 10 requêtes par jour (le chiffre compté est celui d'après les 7 jours) ; une allocation par compte Google ou adresse électronique et par adresse IP, et un plafond quotidien commun à tous les comptes gratuits ; sans carte, sans date de fin écrite, la page d'accueil disant le palier « not unlimited »"
+  BazaarLink:
+    scope: account
+    source: https://bazaarlink.ai/free
+    read: "2026-12-12"
+    limits:
+      - {unit: requests, amount: 10, period: minute}
+      - {unit: requests, amount: 60, period: day, certainty: variable, why: "la page compte 60 unités pondérées par jour, et dit qu'une entrée plus longue en consomme davantage ; elle n'en donne pas le poids, donc 60 requêtes est un plafond et non un chiffre sûr"}
+    note: "10 requêtes par minute et 60 unités pondérées par jour pour un compte sans crédit (20 et 120 avec un crédit, ce que le compte n'a pas), un compteur commun à tous les modèles gratuits, 2 requêtes gratuites à la fois par compte, un garde-fou par adresse IP et un plafond de 20 requêtes par minute pour tout le site, remis à zéro à 00:00 UTC ; sans carte et sans date de fin écrite, la page disant la liste des modèles gratuits changeante"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés

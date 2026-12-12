@@ -33,7 +33,8 @@
   'Anthropic': Artificial_Intelligence_LiteLLM_Anthropic_API_key is string and Artificial_Intelligence_LiteLLM_Anthropic_API_key | length > 0,
   'Voyage_AI': Artificial_Intelligence_LiteLLM_Voyage_AI_API_key is string and Artificial_Intelligence_LiteLLM_Voyage_AI_API_key | length > 0,
   'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0,
-  'Synap': Artificial_Intelligence_LiteLLM_Synap_API_key is string and Artificial_Intelligence_LiteLLM_Synap_API_key | length > 0
+  'Synap': Artificial_Intelligence_LiteLLM_Synap_API_key is string and Artificial_Intelligence_LiteLLM_Synap_API_key | length > 0,
+  'BazaarLink': Artificial_Intelligence_LiteLLM_BazaarLink_API_key is string and Artificial_Intelligence_LiteLLM_BazaarLink_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
@@ -174,6 +175,12 @@ credential_list:
     credential_values:
       api_key: "os.environ/SYNAP_API_KEY"
 {% endif %}
+{% if has.BazaarLink %}
+  - credential_name: bazaarlink
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/BAZAARLINK_API_KEY"
+{% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
   #   credential_info: {}
@@ -207,7 +214,7 @@ credential_list:
 # entry sets may not exceed; "supports_vision", whether it takes images. A figure the provider does not publish is
 # left out. Read 2026-11-24 from: Gemini "ai.google.dev/gemini-api/docs/models/<model>" and, for Gemma,
 # "ai.google.dev/gemma/docs/core"; Groq "console.groq.com/docs/model/<id>"; Cloudflare
-# "developers.cloudflare.com/workers-ai/models/<slug>/"; OpenRouter, Kilo, Requesty, OVHcloud and Aion Labs, the
+# "developers.cloudflare.com/workers-ai/models/<slug>/"; OpenRouter, Kilo, Requesty, OVHcloud, Aion Labs and BazaarLink, the
 # "/models" list of their API ("openrouter.ai/api/v1/models" and the same path on the others' "api_base"), AxForge's
 # public catalogue ("api.axforge.ai/v1/public/models", which gives each chat model its window, its longest answer and
 # whether it reads images);
@@ -4324,6 +4331,124 @@ model_list:
       max_retries: 0
       api_base: "https://synap402.com/v1"
       litellm_credential_name: "synap"
+{% endif %}
+
+{% if has.BazaarLink %}
+  # ============================================================================
+  # BazaarLink ("openai/" through its OpenAI-compatible endpoint, ":free" entries only)
+  #
+  # Checked 2026-12-12. Its public catalogue, "api.bazaarlink.ai/v1/models" (no key), gives each model a context window and a
+  # price per token, and the base address "https://api.bazaarlink.ai/v1". The free models are the ones whose id ends in ":free"
+  # and whose prompt and completion prices are both "0"; some of them are also listed under an id with no suffix, which the
+  # catalogue prices above 0 for part of them, so every entry below is written with its ":free" id. LiteLLM has no provider
+  # of that name, so an entry is "openai/<id>" with an "api_base": the prefix is cut once and the id, slashes and ":free"
+  # included, reaches BazaarLink as written. No call was made while writing this, there being no key.
+  #
+  # The free tier, per "bazaarlink.ai/free" (read 2026-12-12), is one allowance for the whole account, shared by every free
+  # model: an account with no credit has 10 requests a minute and 60 weighted units a day, where a longer input weighs more
+  # units, with 2 free requests at once per account, an additional guard per network address and a cap on free requests
+  # for the whole site; the counter resets at 00:00 UTC. It asks for no card and states no end date. Its list of free models
+  # rotates ("Only enabled free models are listed"), so any of the entries below can leave without notice. Past the limit a
+  # request goes on as paid use only when fallback is enabled and the account holds credit, so the account is given none. Its
+  # terms ("bazaarlink.ai/en/terms") say not to share a key, not to resell access and not to circumvent usage limits, which
+  # a gateway of one's own is not read to do.
+  #
+  # Its privacy policy ("bazaarlink.ai/en/privacy") says it does not use request content to train models, but that requests
+  # are sent to upstream providers whose own policies apply, which it cannot guarantee, and that some of them train on inputs
+  # and outputs; the catalogue marks none of these models as zero-retention. The operator is a Taiwanese company founded in
+  # 2026. Every entry below is therefore "Public-Data-Only".
+  # ============================================================================
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,048,576-token context, text in and text out. The catalogue describes it as a free DeepSeek Flash "served by different
+  # DeepSeek Flash versions (v4-flash-0731 and v4.1-flash-1017) depending on availability", so the model behind a request is
+  # not fixed. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: deepseek-flash-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      supports_vision: false
+    litellm_params:
+      model: openai/deepseek/deepseek-flash-free:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,048,576-token context, text in and text out. The catalogue says only "Rate-limited free tier" of it. Its id names the
+  # 0731 snapshot, one of the two that the free DeepSeek Flash of the same catalogue says it is served by; nothing says the
+  # two are the same model, so each has its entry. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: deepseek-v4-flash-0731-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      supports_vision: false
+    litellm_params:
+      model: openai/deepseek/deepseek-v4-flash-0731free:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,000,000-token context, text, image and video in and text out. The catalogue describes it as a vision-language
+  # reasoning model of Alibaba for multimodal agents, visual coding and computer interaction, whose reasoning is on by
+  # default and takes a token budget. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: qwen3-7-flash-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1000000
+      supports_vision: true
+    litellm_params:
+      model: openai/qwen/qwen3.7-flash:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,000,000-token context, text in and text out. Its id and name are NVIDIA's Nemotron 3.5 Lightning with "Free" added,
+  # and the catalogue says only "Rate-limited free tier" of it; that it is the model of the same name elsewhere in this
+  # file rests on the name alone. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: nemotron-lightning-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1000000
+      supports_vision: false
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning-free:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 256,000-token context, text in and text out. It is an unnamed "stealth" model: the catalogue gives no maker and no
+  # description beyond "Rate-limited free tier", so nothing says what it is, what it keeps of a prompt or how long it stays.
+  # It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: glyph-cluster-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 256000
+      supports_vision: false
+    litellm_params:
+      model: openai/stealth/glyph-cluster:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,048,576-token context, text in and text out. The catalogue describes it as the reasoning model of Reflection for
+  # coding and agentic work, "free of charge" under contributor terms by which Reflection "may use prompts and outputs to
+  # improve its models", and asks for a "max_tokens" of at least 1,024 since it reasons. It is in "Auto-Flash-Lite" and no
+  # other cascade.
+  - model_name: beam-contributor-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      supports_vision: false
+    litellm_params:
+      model: openai/reflection/beam-contributor:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
 {% endif %}
 
 {% if has.Aion_Labs %}
@@ -9764,6 +9889,9 @@ router_settings:
 {% if has.AxForge %}
         - nemotron-3-5-lightning-axforge
 {% endif %}
+{% if has.BazaarLink %}
+        - nemotron-lightning-bazaarlink
+{% endif %}
 {% if has.NVIDIA %}
         - inkling-2-small-nvidia
 {% endif %}
@@ -9913,6 +10041,13 @@ router_settings:
         - muse-ember-1-1-kilo
 {% if has.OpenRouter %}
         - flint-latest-free
+{% endif %}
+{% if has.BazaarLink %}
+        - deepseek-flash-bazaarlink
+        - deepseek-v4-flash-0731-bazaarlink
+        - qwen3-7-flash-bazaarlink
+        - glyph-cluster-bazaarlink
+        - beam-contributor-bazaarlink
 {% endif %}
         - omniroute-free-fast
 {% endfilter %}

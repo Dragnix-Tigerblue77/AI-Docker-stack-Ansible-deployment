@@ -3082,6 +3082,7 @@ LITELLM_PROVIDERS = {
     "Voyage_AI": "VOYAGE_API_KEY",
     "AxForge": "AXFORGE_API_KEY",
     "Synap": "SYNAP_API_KEY",
+    "BazaarLink": "BAZAARLINK_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
@@ -3586,6 +3587,13 @@ LITELLM_DATA_GROUPS = {
         "that belong to the hosts who list them, which it says it 'cannot audit', and whose zero-retention rests on a "
         "policy promise ('operator_audit': 'policy_promise'): not a known processor on EU or equivalent terms",
         "synap402.com/privacy.html, the 'privacy' block of synap402.com/v1/models, 2026-12-12"),
+    "BAZAARLINK_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "a Taiwanese company founded in 2026 that relays requests to upstream providers whose own policies apply: its "
+        "privacy policy says it does not train on request content but that some upstream providers may use inputs and "
+        "outputs for training, and it cannot guarantee how they use them; the catalogue marks none of the free models "
+        "zero-retention, and one of them says its maker may use prompts and outputs to improve its models",
+        "bazaarlink.ai/en/privacy, api.bazaarlink.ai/v1/models, 2026-12-12"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -3694,6 +3702,7 @@ LITELLM_FREE_API_TIER = {
         "platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, 2026-11-25"),
     "VOYAGE_API_KEY": (True, "a one-time free quota per model and account", "docs.voyageai.com/docs/pricing, 2026-11-24"),
     "AXFORGE_API_KEY": (True, "3 million free tokens every 30 days for the whole account, after a card check that charges nothing", "AxForge pricing page and terms, 2026-11-24"),
+    "BAZAARLINK_API_KEY": (True, "a few rotating free models, ten requests a minute and 60 weighted units a day for an account with no credit, shared by every free model, no card", "bazaarlink.ai/free and api.bazaarlink.ai/v1/models, 2026-12-12"),
     "SYNAP_API_KEY": (True, "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day for 7 days, then 50,000 tokens and 10 requests a day, no card", "synap402.com/free.html and its free-tier address, 2026-12-12"),
     "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
     "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),

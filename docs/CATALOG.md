@@ -39,7 +39,7 @@ Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les rout
 
 ## Capacité gratuite
 
-Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 12/12/2026, la pile donne accès jusqu'à 242 475 requêtes par jour (dont 184 875 garanties ; 7 274 250 par mois, dont 5 546 250 garanties) et 2 366 523 866 jetons par jour (dont 1 010 409 946 garantis) ; à part : sans limite annoncée : OmniRoute ; chiffre inconnu : Vercel AI Gateway, Z AI, Voyage AI ; par mois : 3 000 000 jetons par mois de AxForge.
+Ce que la pile offre gratuitement, tel que les pages des fournisseurs le disent, avec le jour de leur lecture. Au 12/12/2026, la pile donne accès jusqu'à 242 535 requêtes par jour (dont 184 875 garanties ; 7 276 050 par mois, dont 5 546 250 garanties) et 2 366 523 866 jetons par jour (dont 1 010 409 946 garantis) ; à part : sans limite annoncée : OmniRoute ; chiffre inconnu : Vercel AI Gateway, Z AI, Voyage AI ; par mois : 3 000 000 jetons par mois de AxForge.
 
 La pile donne accès jusqu'à ces totaux, et chaque chiffre dit s'il est garanti ou variable. **Garanti** veut dire connu avec une bonne certitude, sauf changement du fournisseur : ce n'est pas un engagement de sa part. C'est toute limite que le fournisseur énonce pour notre compte, sur une page publique ou sur celle du compte, y compris un débit par minute ou par heure ramené à 24 h (la capacité est là, seul son usage suppose que la pile tourne sans arrêt), une limite par adresse IP (la pile n'en a qu'une) et une offre temporaire, dont les chiffres d'aujourd'hui sont repris et mis à jour plus tard. **Variable** ne vaut que dans trois cas : un fournisseur qui dit lui-même que sa limite change selon le modèle ou la charge, la part d'un débit de jetons que les requêtes du même modèle empêchent d'atteindre (seules les requêtes par jour × la fenêtre de contexte du modèle sont garanties), et un chiffre dont sa propre source dit qu'il peut ne pas être le nôtre. La raison de chacun est dans la colonne « Garanti ou variable, pourquoi ».
 
@@ -47,7 +47,7 @@ Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par
 
 | Mesure | Par jour | Par semaine (× 7) | Par mois (× 30) |
 | --- | --- | --- | --- |
-| Requêtes, jusqu'à | 242 475 | 1 697 325 | 7 274 250 |
+| Requêtes, jusqu'à | 242 535 | 1 697 745 | 7 276 050 |
 | dont requêtes garanties | 184 875 | 1 294 125 | 5 546 250 |
 | Jetons, jusqu'à | 2 366 523 866 | 16 565 667 062 | 70 995 715 980 |
 | dont jetons garantis | 1 010 409 946 | 7 072 869 622 | 30 312 298 380 |
@@ -61,7 +61,7 @@ xychart-beta
     title "Requêtes gratuites par jour"
     x-axis "du 29/11/2026 au 12/12/2026, un point par jour" ["29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12"]
     y-axis "requêtes par jour" 120000 --> 260000
-    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475, 242475, 242475]
+    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475, 242475, 242535]
     line [143975, 143975, 143975, 143975, 146855, 146855, 146855, 184875, 184875, 184875, 184875, 184875, 184875, 184875]
 ```
 
@@ -84,9 +84,9 @@ La courbe bleue est le maximum, l'orange sa part garantie.
 ```mermaid
 xychart-beta
     title "Requêtes gratuites par jour et par fournisseur, au maximum"
-    x-axis ["OVHcloud AI Endpoints", "NVIDIA", "Groq", "Google Gemini", "Aion Labs", "Kilo Gateway", "Requesty", "OpenRouter"]
+    x-axis ["OVHcloud AI Endpoints", "NVIDIA", "Groq", "Google Gemini", "Aion Labs", "Kilo Gateway", "Requesty", "BazaarLink", "OpenRouter"]
     y-axis "requêtes par jour" 0 --> 90000
-    bar [89280, 57600, 37000, 31945, 21600, 4800, 200, 50]
+    bar [89280, 57600, 37000, 31945, 21600, 4800, 200, 60, 50]
 ```
 
 | Fournisseur | Compteur | Requêtes par jour garanties | Requêtes par jour variables | Jetons par jour garantis | Jetons par jour variables | Garanti ou variable, pourquoi | Calcul | À part, non additionné | Lu le | Page |
@@ -105,6 +105,7 @@ xychart-beta
 | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) | modèle | — | — | — | — | — | 11 modèles routés | limite inconnue ; un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour voyage-4-large, voyage-4, voyage-4-lite, voyage-context-4 et voyage-code-4, 50 millions pour voyage-finance-2 et voyage-law-2 ; la page ne le donne pas par période, donc aucun chiffre n'est compté | 06/12/2026 | [docs.voyageai.com](https://docs.voyageai.com/docs/pricing) |
 | ![AxForge](https://img.shields.io/badge/AxForge-808080) | compte | — | — | — | — | — |  | 3 000 000 jetons par mois ; 3 millions de jetons tous les 30 jours pour le compte, après une vérification de carte sans débit ; un appel à la fois sur un compte gratuit, servi après les clients payants ; les conditions du 2026-11-21 le disent « a launch offer », et la page des tarifs parle de prix d'ouverture, sans échéance fixée, qui peuvent changer dans les deux sens | 06/12/2026 | [axforge.ai](https://axforge.ai/pricing/) |
 | ![Synap](https://img.shields.io/badge/Synap-050608) | compte | — | — | 50 000 | 0 | jetons : quota par jour que le fournisseur énonce |  | un seul modèle gratuit, Qwen3 Coder 30B : 100 000 jetons et 50 requêtes par jour les 7 premiers jours d'un compte, puis 50 000 jetons et 10 requêtes par jour (le chiffre compté est celui d'après les 7 jours) ; une allocation par compte Google ou adresse électronique et par adresse IP, et un plafond quotidien commun à tous les comptes gratuits ; sans carte, sans date de fin écrite, la page d'accueil disant le palier « not unlimited » | 12/12/2026 | [synap402.com](https://synap402.com/free.html) |
+| ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | compte | 0 | 60 | — | — | requêtes : la page compte 60 unités pondérées par jour, et dit qu'une entrée plus longue en consomme davantage ; elle n'en donne pas le poids, donc 60 requêtes est un plafond et non un chiffre sûr |  | 10 requêtes par minute et 60 unités pondérées par jour pour un compte sans crédit (20 et 120 avec un crédit, ce que le compte n'a pas), un compteur commun à tous les modèles gratuits, 2 requêtes gratuites à la fois par compte, un garde-fou par adresse IP et un plafond de 20 requêtes par minute pour tout le site, remis à zéro à 00:00 UTC ; sans carte et sans date de fin écrite, la page disant la liste des modèles gratuits changeante | 12/12/2026 | [bazaarlink.ai](https://bazaarlink.ai/free) |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | compte | — | — | — | — | — |  | aucune limite annoncée ; agrégateur local sans quota à lui | 21/11/2026 | [registre](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés) |
 
 Payants, sans palier gratuit : ![Mistral](https://img.shields.io/badge/Mistral-FA500F), ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE), ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24), ![Anthropic](https://img.shields.io/badge/Anthropic-D97757).
@@ -438,6 +439,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `nemotron-lightning-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 6,0 | — |
 | `nemotron-lightning-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | 6,0 | — |
 | `nemotron-3-5-lightning-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 6,0 | — |
+| `nemotron-lightning-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | 6,0 | — |
 | `inkling-2-small-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 31,0 | — |
 | `inkling-2-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 20,0 | — |
 | `inkling-2-mini-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 20,0 | — |
@@ -518,6 +520,11 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `muse-ember-1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — | — |
 | `muse-ember-1-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | — |
 | `flint-latest-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — | — |
+| `deepseek-flash-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | — | — |
+| `deepseek-v4-flash-0731-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | — | — |
+| `qwen3-7-flash-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | — | — |
+| `glyph-cluster-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | — | — |
+| `beam-contributor-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | — | — |
 | `omniroute-free-fast` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | dernier recours |
 
 <details>
@@ -529,7 +536,7 @@ xychart-beta
     title "Membres de Auto-Flash-Lite"
     x-axis "du 13/09/2026 au 12/12/2026, un point par jour" 1 --> 91
     y-axis "membres" 0 --> 120
-    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 90]
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 96]
 ```
 
 ```mermaid
@@ -539,7 +546,7 @@ xychart-beta
     x-axis "du 02/12/2026 au 12/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12"]
     y-axis "indice d'intelligence" 0 --> 35
     line [26.9, 27, 27, 27, 27, 27, 31, 31, 31, 31, 31]
-    line [6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 8]
+    line [6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 6]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1145,6 +1152,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 | ![Voyage AI](https://img.shields.io/badge/Voyage%20AI-012E33) | `Artificial_Intelligence_LiteLLM_Voyage_AI_API_key` |
 | ![AxForge](https://img.shields.io/badge/AxForge-808080) | `Artificial_Intelligence_LiteLLM_AxForge_API_key` |
 | ![Synap](https://img.shields.io/badge/Synap-050608) | `Artificial_Intelligence_LiteLLM_Synap_API_key` |
+| ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | `Artificial_Intelligence_LiteLLM_BazaarLink_API_key` |
 | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | sans clé |
 | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | sans clé |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | sans clé |
@@ -1157,8 +1165,8 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 xychart-beta
     title "Fournisseurs"
     x-axis "du 13/09/2026 au 12/12/2026, un point par jour" 1 --> 91
-    y-axis "fournisseurs" 4 --> 18
-    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16]
+    y-axis "fournisseurs" 4 --> 20
+    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 17]
 ```
 
 </details>
@@ -1228,6 +1236,11 @@ xychart-beta
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Synap_API_key`
 - Routeurs où il figure : `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent`
 
+### ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000)
+
+- Variable de la clé : `Artificial_Intelligence_LiteLLM_BazaarLink_API_key`
+- Routeurs où il figure : `Auto-Flash-Lite`
+
 ### ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00)
 
 - Variable de la clé : aucune, il est sans clé
@@ -1250,7 +1263,7 @@ xychart-beta
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (559 entrées)</summary>
+<summary>Le tableau des modèles (565 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1434,6 +1447,12 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `qwen4-35b-a3b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite` | — | — | — | — | — | — |
 | `bge-reranker-v2-m3-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | `rerank` | `Rerank`, `Private-Data` | `Auto-Rerank` | — | — | — | — | — | — |
 | `qwen3-coder-30b-synap` | ![Synap](https://img.shields.io/badge/Synap-050608) | chat | `LLM`, `Public-Data-Only`, `Code-Agent` | `Auto-Flash`, `Auto-Code`, `Auto-Code-Agent` | — | 131 072 | 4 096 | — | — | — |
+| `deepseek-flash-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | — | — | — | — |
+| `deepseek-v4-flash-0731-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | — | — | — | — |
+| `qwen3-7-flash-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 000 000 | — | — | — | — |
+| `nemotron-lightning-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 000 000 | — | — | — | — |
+| `glyph-cluster-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 256 000 | — | — | — | — |
+| `beam-contributor-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | — | — | — | — |
 | `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 32 768 | 32 768 | — | — | — |
@@ -1825,7 +1844,7 @@ xychart-beta
     title "Entrées de la liste des modèles"
     x-axis "du 13/09/2026 au 12/12/2026, un point par jour" 1 --> 91
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 559]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 565]
 ```
 
 </details>
@@ -1844,7 +1863,7 @@ Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enreg
 Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data, CC BY 4.0 et LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0.
 
 <details>
-<summary>Le tableau des scores (186 entrées)</summary>
+<summary>Le tableau des scores (187 entrées)</summary>
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) | Nom LMArena | Score LMArena | Taux d'erreur AA (%) | Elo AA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1920,6 +1939,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `inkling-2-mini-axforge` | `inkling-2-mini` | 20 | 35,14 | `Inkling 2 Mini` | 151,67 | — | `Inkling 2 Mini` | 1343,68 | — | — |
 | `nemotron-3-5-lightning-axforge` | `nemotron-3-5-lightning` | 6 | 11,47 | — | — | — | — | — | — | — |
 | `phi-4-axforge` | — | — | — | `Phi-4` | 129,29 | — | `Phi-4` | 1216,68 | — | — |
+| `nemotron-lightning-bazaarlink` | `nemotron-3-5-lightning` | 6 | 11,47 | — | — | — | — | — | — | — |
 | `muse-spark-open-vercel` | `muse-spark-open` | 25 | 8,6 | `Muse Spark Open` | 155,42 | — | — | — | — | — |
 | `inkling-2-small-vercel` | `inkling-2-small` | 31 | 37,28 | — | — | — | `Inkling 2 Small` | 1402,83 | — | — |
 | `mimo-v2-6-flash-vercel` | `mimo-v2-6-flash` | 27 | 48,39 | — | — | — | `MiMo-V2.6-Flash` | 1450,33 | — | — |
@@ -2046,7 +2066,7 @@ xychart-beta
     title "Entrées du tableau des scores"
     x-axis "du 24/11/2026 au 12/12/2026, un point par jour" 1 --> 19
     y-axis "entrées" 40 --> 220
-    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 186]
+    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 187]
 ```
 
 </details>

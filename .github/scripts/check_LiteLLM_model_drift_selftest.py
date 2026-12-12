@@ -712,6 +712,7 @@ def selftest_answers():
         "centai": {"object": "list", "data": []},
         "vercel": {"object": "list", "data": []},
         "synap": {"object": "list", "data": []},
+        "bazaarlink": {"object": "list", "data": []},
         "anthropic": {"data": [], "has_more": False, "first_id": None, "last_id": None},
     }
 
@@ -756,6 +757,7 @@ def answers_listing(text, without=()):
         "centai": {"data": [{"id": i} for i in sorted(ids["centai"])]},
         "vercel": {"data": [vercel_model(i) for i in sorted(ids["vercel"])]},
         "synap": {"data": [{"id": i, "object": "model"} for i in sorted(ids["synap"])]},
+        "bazaarlink": {"data": [{"id": i, "object": "model"} for i in sorted(ids["bazaarlink"])]},
         "anthropic": {"data": [anthropic_model(i) for i in sorted(ids["anthropic"])], "has_more": False},
     }
 
@@ -6101,6 +6103,22 @@ def run_specialised_usage_cases():
                (vercel["usages"] == {"vendor/vc-extract": "extractor", "vendor/vc-draw": "svg-or-caption",
                                      "vendor/vc-general": "chat", "vendor/vc-vectors": "embeddings"},
                 "Vercel AI Gateway: %r" % vercel["usages"])))
+
+    # BazaarLink lists OpenRouter's shape: a ":free" id priced 0 is free, and its own router, which the list also marks
+    # free, picks a model per request and is never offered. A zero-priced id with no suffix is an alias, and a priced
+    # one is paid: neither is offered either.
+    bazaarlink = drift.read_bazaarlink([{"data": [
+        dict(openrouter_model("vendor/plain-21:free"), owned_by="vendor"),
+        dict(openrouter_model("vendor/plain-21"), owned_by="vendor"),
+        dict(openrouter_model("vendor/priced-21:free", price="0.000001"), owned_by="vendor"),
+        dict(openrouter_model("auto:free"), owned_by="bazaarlink")]}])
+    judged("BazaarLink offers its ':free' models priced 0, and never its own router, which it still lists as a member",
+           first_wrong(
+               (set(bazaarlink["candidates"]) == {"vendor/plain-21:free"}, "offered: %r" % bazaarlink["candidates"]),
+               (bazaarlink["members"] == {"vendor/plain-21:free", "vendor/plain-21", "vendor/priced-21:free", "auto:free"},
+                "members: %r" % bazaarlink["members"]),
+               (drift.read_openrouter([{"data": [dict(openrouter_model("auto:free"), owned_by="bazaarlink")]}])["candidates"]
+                == {"auto:free": "auto:free"}, "OpenRouter's reader skipped an id by its owner")))
 
     # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
     # safety classifier is written in its mode, in no cascade.

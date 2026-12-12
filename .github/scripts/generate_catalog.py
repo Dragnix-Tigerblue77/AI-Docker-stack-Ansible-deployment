@@ -217,6 +217,8 @@ PROVIDER_COLOURS = {
     "AxForge": NEUTRAL,
     # The fill of the square behind the mark, in the favicon of synap402.com, a near-black.
     "Synap": "050608",
+    # The mark, which the favicon of bazaarlink.ai draws in the default fill, black, over a pale grey square.
+    "BazaarLink": "000000",
     # The fill of the square behind the mark, in kilo.ai/favicon/favicon.svg.
     "Kilo": "FFDD00",
     # The fill of the mark, "cls-1", in www.ovhcloud.com/icon.svg.

@@ -716,10 +716,11 @@ d'autres routeurs, en sont exemptés.
 | ![Voyage AI][badge-Voyage_AI] | `docs.voyageai.com/docs/choose-a-model.md` et `/docs/embeddings.md`, deux pages de documentation en Markdown : Voyage AI ne publie aucune liste de ses modèles | aucun | rien : le quota gratuit est écrit dans des phrases de la page des tarifs, qui se contredit sur quelques modèles |
 | ![AxForge][badge-AxForge] | `api.axforge.ai/v1/public/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue ne donne ni prix ni gratuité ; il donne le type de chaque modèle, et un modèle de type `ocr` qui a une fenêtre de contexte est celui qu'AxForge sert en chat et non sur `/v1/ocr`, proposé comme modèle spécialisé à vérifier |
 | ![Synap][badge-Synap] | `synap402.com/v1/models` | aucun | le seul modèle que nomme `synap402.com/api/account/free-tier`, l'adresse que la page de l'offre gratuite lit pour afficher ses limites ; le catalogue tarife chaque modèle au jeton et n'en marque aucun gratuit, donc tout autre modèle est lu payant et proposé écrit en commentaire |
+| ![BazaarLink][badge-BazaarLink] | `api.bazaarlink.ai/v1/models` | aucun | un identifiant `:free` et un prix de 0 en entrée comme en sortie, comme pour OpenRouter ; le routeur de la passerelle elle-même (`auto:free`, `owned_by` `bazaarlink`), qui choisit un modèle gratuit à chaque requête, est un membre de la liste et n'est jamais proposé ; les identifiants sans le suffixe que la liste donne aussi (des alias de ces modèles, ou des modèles payants) ne sont pas lus gratuits |
 
 </details>
 
-Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge` ou `synap`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
+Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge` ou `synap` ou `bazaarlink`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
 
 Pour couvrir ceux qui demandent un secret, créer dans *Settings → Secrets and variables → Actions* ceux du tableau, dont
 **deux** pour Cloudflare Workers AI : `MODEL_DRIFT_CLOUDFLARE_API_KEY`, un jeton d'API du compte dont la seule
@@ -828,6 +829,7 @@ plus protégée qu'une autre branche.
 [badge-Aion_Labs]: https://img.shields.io/badge/Aion%20Labs-061929
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
 [badge-AxForge]: https://img.shields.io/badge/AxForge-808080
+[badge-BazaarLink]: https://img.shields.io/badge/BazaarLink-000000
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

@@ -136,6 +136,8 @@ ALLOWED_HOSTS = {
     "api.axforge.ai": "AxForge's own OpenAI-compatible endpoint and public model catalogue, the api_base of its entries in the model list and the address the drift check reads: a public service address, not the caller's",
     "axforge.ai": "AxForge's own pricing and terms pages, cited in the comments of the role's variable and of the model list and in the providers registry (docs/PROVIDERS.md)",
     "dev.axforge.ai": "AxForge's own developer documentation, whose LiteLLM page and limits page are cited in the comments of the model list and in the providers registry (docs/PROVIDERS.md)",
+    "bazaarlink.ai": "BazaarLink's own site, whose free page, terms and privacy policy are cited in the comments of the role's variable and of the model list and in the providers registry (docs/PROVIDERS.md): a public service address, not the caller's",
+    "api.bazaarlink.ai": "BazaarLink's own OpenAI-compatible endpoint and public model catalogue, the api_base of its entries in the model list and the address the drift check reads, named in the providers registry (docs/PROVIDERS.md): a public service address, not the caller's",
     "synap402.com": "Synap's own OpenAI-compatible endpoint, public model catalogue and free-tier page, the api_base of its entry in the model list and the addresses the drift check reads, with its free, terms and privacy pages cited in the comments of the role's variable and of the model list: a public service address, not the caller's",
     "kilo.ai": "Kilo's own gateway models page and terms, cited in the providers registry (docs/PROVIDERS.md)",
     "docs.requesty.ai": "Requesty's own documentation of the limits of its free models, cited in .github/LiteLLM_free_quotas.yaml and in the catalogue generated from it",
