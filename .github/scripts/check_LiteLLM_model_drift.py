@@ -837,7 +837,11 @@ row. A commented-out entry has no slot.
     could replay;
   * audio: a model that takes or gives audio beside text through LiteLLM's chat route, written as a chat entry with
     the same remark;
-  * a specialised model (SPECIALISED_USAGES): a chat entry with no slot, called by name, in the pull request of the
+  * a role-play model of a provider whose catalogue tags it so (MegaNova's "best_role_play"), which the router of its
+    kind holds (SPECIALISED_ROUTERS): written in the ready pull request, as any model whose free tier is known, in the
+    group of that router and at the tail of its cascade, since its kind is the provider's own statement and no reading
+    of its card or its id;
+  * any other specialised model (SPECIALISED_USAGES): a chat entry with no slot, called by name, in the pull request of the
     models to verify, after an active entry of its provider, whatever the run knows of it, since its kind is a reading
     of its card or its id that a person confirms. The pull request declares it where a model called by name is declared
     (below). A thumbs up on its comment writes it in the ready pull request, under the note of the person who kept it,
@@ -2616,9 +2620,9 @@ def read_meganova(pages):
     and the id carries no suffix. The tag says the model is on its free-quota page, not that a first-tier account can call
     it: a model whose quota is 0 until a deposit opens the second tier carries it too, so the template holds those commented
     out, which keeps them from being offered as NEW. A model priced 0 with no such tag is on no free page and is not free.
-    Its role-play models carry the tag "best_role_play" and are tuned for one domain, which CLAUDE.md keeps out of the
-    general cascades: a new one is offered as a specialised model, called by name in the pull request to verify, and a
-    person who wants it in "Auto-Fiction" puts it there."""
+    Its role-play models carry the tag "best_role_play", which states their kind and which the router "Auto-Fiction" holds:
+    a new free one is written in the ready pull request, in the group "Fiction" and at the tail of that cascade, without
+    waiting for a person."""
     return read_openrouter(pages, free_tag="free", tag_usages={"best_role_play": "role-play"})
 
 
@@ -10423,6 +10427,10 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
     note = free_note(kind, date, provider, commented, paid, uncallable, verified, identifier)
     # A kept one carries the note of a person's decision alone, which the gate reads as it is.
     if specialised in SPECIALISED_ROUTERS and not verified:
+        # A model its provider's catalogue tags with the kind and a router holds is a ready one like any other, under the
+        # plain free-tier note; only one that waits for a person says that its kind is a guess.
+        if kind == "ready":
+            return note
         return "%s; %s by its card or its id, kept out of the general cascades." % (note[:-1], SPECIALISED_KINDS[specialised])
     if specialised and not verified:
         return "%s; %s by its card or its id, called by name and in no general cascade." % (
@@ -10743,9 +10751,12 @@ def build_additions(text, date, kind, items):
         if "sheet" in item and not addition_sheet_fits(item["sheet"]):
             return None, "an item's sheet is not a context window, a longest answer or an image flag its catalogue states"
         if "specialised" in item and (not isinstance(item["specialised"], str) or item["specialised"] not in SPECIALISED_KINDS
-                                      or (kind == "ready") != ("verified" in item) or not set(item) <= SPECIALISED_ITEM_KEYS):
+                                      or ((kind == "ready") != ("verified" in item)
+                                          and not (kind == "ready" and item["specialised"] in SPECIALISED_ROUTERS))
+                                      or not set(item) <= SPECIALISED_ITEM_KEYS):
             return None, ("a specialised model goes in the pull request to verify, or in the ready one once a person kept "
-                          "it, as one of the kinds it knows, with no more than its sheet and its limits")
+                          "it, as one of the kinds it knows, with no more than its sheet and its limits; one whose kind its "
+                          "provider's catalogue states and a router holds goes in the ready one at once")
         provider, identifier, name = item["provider"], item["id"], item["name"]
         usage = item.get("usage", CHAT)
         if not isinstance(provider, str) or provider not in PROVIDER_LABELS:
@@ -11486,7 +11497,10 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                                              and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]))
                 full = "%s/%s" % (report["name"], finding["id"])
                 # A specialised model is to verify whatever the run knows of it, so a reaction to its comment decides it too.
-                decision = decisions.get(full) if ((finding["missing"] or specialised) and not finding["paid"]
+                # A model whose kind its provider's catalogue states by a tag, and that a router holds, is not a guess a person
+                # confirms: it is ready as soon as its free tier is known.
+                to_confirm = specialised and finding["usage"] not in SPECIALISED_ROUTERS
+                decision = decisions.get(full) if ((finding["missing"] or to_confirm) and not finding["paid"]
                                                    and not finding["uncallable"]) else None
                 if decision is not None:
                     trial = decided_item(report, finding, name, decision, result)
@@ -11507,7 +11521,7 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                         decided.append((report, finding, name))
                         continue
                 # A person confirms the kind, which the card or the id only suggests.
-                candidates["to_verify" if finding["missing"] or specialised else "ready"].append((report, finding, name))
+                candidates["to_verify" if finding["missing"] or to_confirm else "ready"].append((report, finding, name))
     candidates["ready"] += reactivations(text, entries, result, lookup)
     # The models an entry routes come before those written commented out, paid or uncallable, so that a batch of the second
     # never pushes one of the first past the cap: those wait a run, and would route nothing meanwhile. The sort is stable.
@@ -12128,6 +12142,12 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 out.append("- Type : %s, confirmé par %s le %s : l'entrée est dans le groupe `%s` et en queue de la cascade de "
                            "`%s`, avec sa ligne dans `docs/ROUTING.md`." % (
                                SPECIALISED_USAGES[usage], decision["by"], decision["on"], SPECIALISED_GROUPS[usage],
+                               ROUTER_PUBLIC_NAMES[SPECIALISED_ROUTERS[usage]]))
+            elif usage in SPECIALISED_ROUTERS and not decision:
+                out.append("- Type : %s, d'après l'étiquette que le catalogue de %s lui donne, sans attendre une personne : "
+                           "l'entrée est dans le groupe `%s` et en queue de la cascade de `%s`, avec sa ligne dans "
+                           "`docs/ROUTING.md`." % (
+                               SPECIALISED_USAGES[usage], PROVIDER_LABELS[provider], SPECIALISED_GROUPS[usage],
                                ROUTER_PUBLIC_NAMES[SPECIALISED_ROUTERS[usage]]))
             elif decision and usage in SPECIALISED_USAGES:
                 out.append("- Type : %s, confirmé par %s le %s : l'entrée s'appelle par son nom, sans place dans une cascade, "

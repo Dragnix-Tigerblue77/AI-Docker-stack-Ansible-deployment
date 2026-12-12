@@ -2452,7 +2452,12 @@ def builder_scenarios(real, drift):
         + [item("groq", "vendor/fast-9", "fast-9-groq")], kind="to_verify")
     # A role-play model of a provider that keeps only some of its models apart is written in the group of the router of Fiction,
     # modelled on the provider's last active entry of that group, and given its slot in that cascade and its row of that table.
-    add("real template: a role-play model is written in the group of the router of Fiction, with a slot and a row in it",
+    # Its kind is its provider's own tag and a router holds it, so it is a ready model like any other whose free tier is read:
+    # under the plain free-tier note, with no person's decision, and the gate that merges the pull request accepts it.
+    add("real template: a role-play model its provider's catalogue tags is ready at once, in the group of the router of Fiction, "
+        "with a slot and a row in it",
+        [specialised("meganova", "vendor/role-9", "role-9-meganova", "role-play", sheet={"max_input_tokens": 65536})])
+    add("real template: a role-play model the run lacks a fact of waits in the pull request to verify, with a slot and a row in it",
         [specialised("meganova", "vendor/role-9", "role-9-meganova", "role-play", sheet={"max_input_tokens": 65536})],
         kind="to_verify")
     add("real template: a role-play model a person kept is ready, in the group of the router of Fiction, with a slot and a row in it",
@@ -3948,10 +3953,15 @@ def shared_step_scenarios():
 # Breaks of the builder and of the step, one at a time: (what stops being done, text, replacement).
 ADDITION_MUTATIONS = [
     ("refuse a specialised model in the ready pull request unless a person kept it",
-     "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || (kind === 'ready') !== Object.hasOwn(item, 'verified') ||",
-     "!Object.hasOwn(ADDITION_SPECIALISED, item.specialised) ||"),
+     "|| ((kind === 'ready') !== Object.hasOwn(item, 'verified') && !(kind === 'ready' && Object.hasOwn(ADDITION_SPECIALISED_ROUTERS, item.specialised))) ||",
+     "||"),
+    ("make a role-play model its provider's catalogue tags wait for a person in the ready pull request",
+     "&& !(kind === 'ready' && Object.hasOwn(ADDITION_SPECIALISED_ROUTERS, item.specialised))) ||", ") ||"),
     ("write the note of a person's decision alone above a specialised model a person kept",
-     "if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note =", "if (Object.hasOwn(item, 'specialised')) note ="),
+     "if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified') && !(kind === 'ready' && heldGroup !== null)) note =",
+     "if (Object.hasOwn(item, 'specialised') && !(kind === 'ready' && heldGroup !== null)) note ="),
+    ("write the plain free-tier note above a ready role-play model, not the one that says its kind is a guess",
+     "!Object.hasOwn(item, 'verified') && !(kind === 'ready' && heldGroup !== null)) note =", "!Object.hasOwn(item, 'verified')) note ="),
     ("say in the rows of a specialised model a person kept that a person confirmed it", "Raison: `${ADDITION_SPECIALISED[specialised].fr}, ${ADDITION_SPECIALISED_VERIFIED_REASON(kept)}`",
      "Raison: `${ADDITION_SPECIALISED[specialised].fr}, ${ADDITION_SPECIALISED_REASON}`"),
     ("say in LITELLM_CALLED_BY_NAME that a person kept a specialised model", "kept === null ? ADDITION_NAMED_REASON : ADDITION_NAMED_VERIFIED_REASON(kept)",
@@ -3959,7 +3969,8 @@ ADDITION_MUTATIONS = [
     ("refuse a specialised model that follows a commented-out entry",
      "if (Object.hasOwn(item, 'specialised') && anchor.commented) return", "if (false) return"),
     ("say in the comment of a specialised entry what it is and that it is called by name",
-     "if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note = ", "if (false) note = "),
+     "if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified') && !(kind === 'ready' && heldGroup !== null)) note = ",
+     "if (false) note = "),
     ("give a specialised entry no slot, and declare it called by name instead", "if (Object.hasOwn(item, 'specialised') && heldGroup === null) named.push(",
      "if (false) named.push("),
     ("write a role-play model in the group of the router of Fiction", "spec.group ?? heldGroup ?? (usage ? usage.group : 'LLM')", "spec.group ?? (usage ? usage.group : 'LLM')"),

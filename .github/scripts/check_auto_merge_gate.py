@@ -1898,6 +1898,13 @@ def scenarios():
                     [("m0", "has.MegaNova"), ("m1", "has.MegaNova")])
     add("additions: a role-play entry copied from one of its provider's, in the group of the router of Fiction and in its cascade",
         "merged", addition(f_new, base=f_base))
+    # What the drift run writes today for a role-play model its provider's catalogue tags: the plain free-tier note, no person's
+    # decision, the slot in that cascade, and the row of its table and of the unpublished windows beside it.
+    add("additions: a role-play entry under the plain free-tier note, with its slot, its row of the routing document and "
+        "its window row, is merged without a person's note", "merged",
+        addition(f_new, base=f_base,
+                 routing=with_rows(ROUTING_BASE, [routing_row(3, "m1", label="![MegaNova][badge-MegaNova]")], 7),
+                 compose=with_rows(COMPOSE_BASE, [window_row("m1", "MegaNova")], 3)))
     add("additions: a role-play entry in the group of the router of Fiction and in no cascade of it", "not merged",
         addition(with_entries(f_base, ("m0", a_block(FREE_NOTE, f_entry))), base=f_base),
         needle="has no slot in the cascade of Auto-Fiction")

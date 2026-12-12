@@ -6130,8 +6130,8 @@ def run_specialised_usage_cases():
                 == {"auto:free": "auto:free"}, "OpenRouter's reader skipped an id by its owner")))
 
     # MegaNova marks its free-quota models with the tag "free" and no suffix on the id, and a price of 0 alone does not make
-    # one free. A role-play model is tuned for one domain, so it is offered as a specialised one, and an embedding model
-    # and a reranker are told by their modality.
+    # one free. A role-play model is told by its tag, so it is offered as a specialised one that a router holds, and an
+    # embedding model and a reranker are told by their modality.
     def meganova_model(identifier, tags=("text_generation", "free"), price="0.0000", output="text"):
         return {"id": identifier, "name": identifier, "tags": list(tags),
                 "pricing": {"prompt": price, "completion": price},
@@ -6230,6 +6230,41 @@ def run_specialised_usage_cases():
                (sealion["usages"].get("aisingapore/SEA-Guard-9") == "moderation", "usages: %r" % sealion["usages"]),
                (sealion["unsafe"] == 1, "unsafe: %r" % sealion["unsafe"]),
                (len(sealion["members"]) == 4, "members: %r" % sealion["members"])))
+
+    # A role-play model its provider tags is the one specialised kind whose router holds it and whose kind its catalogue states:
+    # it is written in the ready pull request at once, under the plain free-tier note and in the group of that router, where
+    # every other specialised model waits in the one to verify for a person's reaction.
+    play_text = SELFTEST_TEMPLATE.replace(
+        "credential_list:\n", "credential_list:\n  - credential_name: meganova-selftest\n    credential_info: {}\n"
+        "    credential_values:\n      api_key: \"os.environ/MEGANOVA_API_KEY_SELFTEST\"\n", 1).replace(
+        "  - model_name: voyage-one\n", '  - model_name: play-one\n    model_info:\n      access_groups: ["Fiction", "Public-Data-Only"]\n'
+        '    litellm_params:\n      model: openai/vendor/play-one\n      max_retries: 0\n'
+        '      api_base: "https://api.meganova.ai/v1"\n      litellm_credential_name: "meganova-selftest"\n\n'
+        "  - model_name: voyage-one\n", 1)
+    play_answers = proposal_answers()
+    play_answers["meganova"] = {"data": [
+        {"id": identifier, "name": identifier, "tags": ["text_generation"] + extra + ["free"], "context_length": 65536,
+         "pricing": {"prompt": "0.0000", "completion": "0.0000"}, "architecture": {"output_modalities": ["text"]}}
+        for identifier, extra in (("vendor/play-one", ["best_role_play"]), ("vendor/play-31", ["best_role_play"]),
+                                  ("vendor/chat-31", []))]}
+    _, play_proposals = proposal_run(play_text, play_answers)
+    play_items = {item["id"]: item for kind in ("ready", "to_verify") for item in play_proposals[kind]["items"]}
+    play_ready = {item["id"] for item in play_proposals["ready"]["items"]}
+    play_written = play_proposals["ready"].get("text") or ""
+    judged("a free role-play model its provider tags is written in the ready pull request at once, in the group of its router "
+           "and under the plain free-tier note, with no person's decision",
+           first_wrong(
+               ("vendor/play-31" in play_ready and "vendor/chat-31" in play_ready, "ready: %r" % sorted(play_ready)),
+               (play_items.get("vendor/play-31") == {"provider": "meganova", "id": "vendor/play-31", "name": "play-31-meganova",
+                                                     "specialised": "role-play", "sheet": {"max_input_tokens": 65536}},
+                "the item: %r" % play_items.get("vendor/play-31")),
+               ("vendor/play-31" not in {item["id"] for item in play_proposals["to_verify"]["items"]}, "it waits to verify"),
+               ('  # Proposed by the drift run on 2026-01-01: listed free by "api.meganova.ai/v1/models" that day.\n'
+                '  - model_name: play-31-meganova\n    model_info:\n      access_groups: ["Fiction", "Public-Data-Only"]\n'
+                in play_written, "the entry or its note"),
+               ("kept out of the general cascades" not in play_written, "the comment says its kind is a guess"),
+               ("vendor/play-one" not in play_items, "an entry the template holds is proposed again"),
+               ("sans attendre une personne" in (play_proposals["ready"].get("body") or ""), "the body does not say why it is ready")))
 
     # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
     # safety classifier is written in its mode, in no cascade.
@@ -6380,6 +6415,27 @@ def run_specialised_usage_cases():
                         "a specialised model nobody kept is written ready"),
                        (build_additions(real, "2026-01-01", "to_verify", kept_items)[1] is not None,
                         "a specialised model a person kept is written to verify")))
+    # A role-play model of MegaNova on the repository's own files: ready with no person's note, in the group of Fiction, with
+    # its slot at the tail of that cascade and its row at the end of that table, and none of a model called by name.
+    play_items = [{"provider": "meganova", "id": "vendor/play-16", "name": "play-16-meganova", "specialised": "role-play"}]
+    play_built, play_problem = build_additions(real, "2026-01-01", "ready", play_items)
+    play_made, play_why = drift.addition_companions(routing, compose, real, play_items, "ready")
+    play_rows = [line for line in (play_made or {}).get("routing", "").split("\n") if "`play-16-meganova`" in line]
+    judged("on the repository's files, a role-play model of MegaNova is written in the ready pull request with its slot in "
+           "Auto-Fiction and its row there, and no declaration of a model called by name",
+           first_wrong((play_problem is None and play_why is None, play_problem or play_why),
+                       (addition_problem(real, play_built, play_items) is None, addition_problem(real, play_built, play_items)),
+                       ('# Proposed by the drift run on 2026-01-01: listed free by "api.meganova.ai/v1/models" that day.\n'
+                        '  - model_name: play-16-meganova\n    model_info:\n      access_groups: ["Fiction", "Public-Data-Only"]\n'
+                        in (play_built or ""), "the entry or its note"),
+                       (len(re.findall(r"^        - play-16-meganova$", play_built or "", re.M)) == 1, "the slot"),
+                       (len(play_rows) == 1 and "gratuit, lu par la veille" in play_rows[0], play_rows),
+                       ("play-16-meganova" not in called_by_name((play_made or {}).get("compose", "")), "declared called by name"),
+                       (drift.routing_problem(real, play_built, routing, play_made["routing"],
+                                              drift.addition_named(play_items)) is None if play_made else False,
+                        "the routing document does not read back"),
+                       ("kept out of the general cascades" in (build_additions(real, "2026-01-01", "to_verify", play_items)[0] or ""),
+                        "the one to verify no longer says that its kind is a guess")))
     judged("a specialised kind is no mode, no slot and nothing a pull request of additions writes",
            first_wrong(*[(not drift.servable("openrouter", usage) and drift.slot_router("openrouter", usage) is None
                           and usage not in drift.USAGE_MODES and usage not in drift.UNWRITTEN_USAGES
