@@ -21,6 +21,6 @@ Artificial_Intelligence_LiteLLM_Groq_API_key: ""
 # OpenRouter: a number of models marked ":free", no card. Create a key at https://openrouter.ai/settings/keys
 Artificial_Intelligence_LiteLLM_OpenRouter_API_key: ""
 
-# The role reads about a dozen more providers (Cloudflare Workers AI, Z AI, NVIDIA, AxForge and others): each one is
+# The role reads about a dozen more providers (Cloudflare Workers AI, Z AI, NVIDIA, AxForge, Synap, BazaarLink, MegaNova, Typhoon, Moondream, SEA-LION and others): each one is
 # a variable of the same shape, listed with the free terms of its provider in docs/VARIABLES.md and docs/PROVIDERS.md.
 # Add one here the same way, by the name that page gives it.

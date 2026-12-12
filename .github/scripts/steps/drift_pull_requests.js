@@ -179,6 +179,12 @@ const ADDITION_PROVIDERS = {
   anthropic: { prefix: 'anthropic/', label: 'Anthropic', data: 'Private-Data', cell: '![Anthropic][badge-Anthropic]' },
   voyageai: { prefix: 'voyage/', label: 'Voyage AI', data: 'Public-Data-Only', cell: '![Voyage AI][badge-Voyage_AI]' },
   axforge: { prefix: 'openai/', label: 'AxForge', free: 'axforge.ai/pricing/', data: 'Private-Data', cell: '![AxForge][badge-AxForge]' },
+  synap: { prefix: 'openai/', label: 'Synap', free: 'synap402.com/free.html', data: 'Public-Data-Only', cell: '![Synap][badge-Synap]' },
+  bazaarlink: { prefix: 'openai/', label: 'BazaarLink', free: 'api.bazaarlink.ai/v1/models', data: 'Public-Data-Only', cell: '![BazaarLink][badge-BazaarLink]' },
+  meganova: { prefix: 'openai/', label: 'MegaNova', free: 'api.meganova.ai/v1/models', data: 'Public-Data-Only', cell: '![MegaNova][badge-MegaNova]' },
+  typhoon: { prefix: 'openai/', label: 'Typhoon', free: 'api.opentyphoon.ai/v1/models', data: 'Public-Data-Only', cell: '![Typhoon][badge-Typhoon]' },
+  moondream: { prefix: 'openai/', label: 'Moondream', free: 'moondream.ai/pricing', data: 'Public-Data-Only', cell: '![Moondream][badge-Moondream]' },
+  sealion: { prefix: 'openai/', label: 'SEA-LION', free: 'docs.sea-lion.ai/overview/readme/faq.md', data: 'Public-Data-Only', cell: '![SEA-LION][badge-SEA_LION]' },
 };
 // The usages other than chat an item may carry, each with the "model_info.mode" and the access
 // group the template holds its entries to (check_compose_template.py). The first five are served
@@ -216,12 +222,12 @@ const ADDITION_RERANK_ROUTES = { vercel: 'https://ai-gateway.vercel.sh' };
 // provider's members are written under in a cascade (null for a provider that needs no key).
 const ADDITION_ROUTERS = {
   'flash-lite': { name: 'Auto-Flash-Lite' },
-  stt: { name: 'Auto-STT', providers: ['groq', 'gemini'] },
+  stt: { name: 'Auto-STT', providers: ['groq', 'gemini', 'meganova'] },
   tts: { name: 'Auto-TTS', providers: ['gemini'] },
   decision: { name: 'Auto-Decision', providers: ['cloudflare'], members: ['gemini', 'openrouter', 'vercel'] },
   extraction: { name: 'Auto-Extraction', providers: ['cloudflare'] },
   rerank: { name: 'Auto-Rerank', providers: ['voyageai', 'axforge'], members: ['vercel'] },
-  fiction: { name: 'Auto-Fiction', providers: ['aionlabs'] },
+  fiction: { name: 'Auto-Fiction', providers: ['aionlabs', 'meganova'] },
   paid: { name: 'Auto-Paid', providers: ['anthropic'] },
   image: { name: 'Auto-Image', providers: ['vercel'], keylessMembers: true },
   image_edit: { name: 'Auto-Image-Edit', providers: ['vercel'] },
@@ -230,15 +236,15 @@ const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcript
 const ADDITION_SLOT_CONDITIONS = {
   gemini: 'has.Gemini', mistral: 'has.Mistral', groq: 'has.Groq', openrouter: 'has.OpenRouter', deepseek: 'has.DeepSeek',
   cloudflare: 'has.Cloudflare', zai: 'has.Zai', requesty: 'has.Requesty', nvidia: 'has.NVIDIA', centai: 'has.Cent_AI',
-  aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null, omniroute: null,
+  aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', synap: 'has.Synap', bazaarlink: 'has.BazaarLink', meganova: 'has.MegaNova', typhoon: 'has.Typhoon', moondream: 'has.Moondream', sealion: 'has.SEA_LION', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null, omniroute: null,
 };
 const slotRouter = (provider, usage) => {
   if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;
   if (provider === 'anthropic') return usage === 'chat' ? 'paid' : null;
   return Object.hasOwn(ADDITION_ROUTER_OF_USAGE, usage) ? ADDITION_ROUTER_OF_USAGE[usage] : null;
 };
-const slotRefusal = (provider, usage) => {
-  const router = slotRouter(provider, usage);
+const slotRefusal = (provider, usage, held = null) => {
+  const router = held ?? slotRouter(provider, usage);
   if (router === null) return null;
   const providers = ADDITION_ROUTERS[router].providers;
   if (providers !== undefined && !ADDITION_ROUTERS[router].keylessMembers && !providers.includes(provider) && !(ADDITION_ROUTERS[router].members ?? []).includes(provider)) return `${provider} is not one of the providers of the ${ADDITION_ROUTERS[router].name} router, which exists only when one of them has a key`;
@@ -344,6 +350,7 @@ const ADDITION_SPECIALISED = {
   'svg-or-caption': { en: 'an SVG or image-description generator', fr: "un générateur de SVG ou de descriptions d'images" },
   summary: { en: 'a summarisation model', fr: 'un modèle de résumé' },
   domain: { en: 'a model tuned for a domain or a language', fr: 'un modèle réglé pour un domaine ou une langue' },
+  'role-play': { en: 'a role-play model', fr: 'un modèle de jeu de rôle' },
   search: { en: 'a search or source-synthesis model', fr: 'un modèle de recherche ou de synthèse de sources' },
   'tool-calls': { en: 'a model that returns tool calls only, never text', fr: "un modèle qui ne renvoie que des appels d'outils, jamais de texte" },
   detector: { en: 'a detector of generated content, deepfakes or other', fr: 'un détecteur (contenu généré, deepfake, ou autre)' },
@@ -351,6 +358,10 @@ const ADDITION_SPECIALISED = {
   'page-reader': { en: 'an OCR model served on the chat route, which reads a page picture', fr: "un modèle d'OCR servi en chat, qui lit l'image d'une page" },
   specialised: { en: 'a model its card says is specialised', fr: 'un modèle que sa fiche dit spécialisé' },
 };
+// The kinds a router of their own holds: such an item is written in that router's group and given a slot in its cascade, and
+// is modelled on the provider's last active entry of that group, instead of being called by name.
+const ADDITION_SPECIALISED_GROUPS = { 'role-play': 'Fiction' };
+const ADDITION_SPECIALISED_ROUTERS = { 'role-play': 'fiction' };
 const ADDITION_SPECIALISED_KEYS = ['id', 'name', 'provider', 'specialised', 'sheet', 'limits', 'verified'];
 const ADDITION_SPECIALISED_REASON = "d'après sa fiche ou son identifiant, proposé par la veille : un modèle spécialisé, appelé par son nom et hors des cascades générales ; à confirmer par une personne";
 const ADDITION_NAMED_REASON = 'by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold';
@@ -412,6 +423,12 @@ const providerOf = (model, apiBase) => {
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.cent-ai.dev')) return 'centai';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.aionlabs.ai')) return 'aionlabs';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.axforge.ai')) return 'axforge';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('synap402.com')) return 'synap';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.bazaarlink.ai')) return 'bazaarlink';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.meganova.ai')) return 'meganova';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.opentyphoon.ai')) return 'typhoon';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.moondream.ai')) return 'moondream';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.sea-lion.ai')) return 'sealion';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
   if (prefix === 'cohere' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
   return null;
@@ -432,6 +449,8 @@ const additionEntries = (lines) => {
     while (at < end && body.test(lines[at])) {
       const field = ADDITION_FIELD.exec(commented ? lines[at].slice(4) : lines[at]);
       if (field && !Object.hasOwn(entry.fields, field[1])) entry.fields[field[1]] = field[2] ?? field[3];
+      const group = /^\s+access_groups:\s*\["([^"]*)"/.exec(commented ? lines[at].slice(4) : lines[at]);
+      if (group && entry.group === undefined) entry.group = group[1];
       entry.last = at;
       at += 1;
     }
@@ -477,7 +496,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
     if (Object.hasOwn(item, 'uncallable') && (kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key)))) return { problem: 'an uncallable addition goes in the ready pull request, and only there, with no more than its usage' };
     if (Object.hasOwn(item, 'reactivate') && (item.reactivate !== true || kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key)))) return { problem: 'a reactivated model goes in the ready pull request, and only there, with no more than its usage' };
     if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return { problem: 'an item\'s sheet is not a context window, a longest answer or an image flag its catalogue states' };
-    if (Object.hasOwn(item, 'specialised') && (typeof item.specialised !== 'string' || !Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || (kind === 'ready') !== Object.hasOwn(item, 'verified') || !Object.keys(item).every((key) => ADDITION_SPECIALISED_KEYS.includes(key)))) return { problem: 'a specialised model goes in the pull request to verify, or in the ready one once a person kept it, as one of the kinds it knows, with no more than its sheet and its limits' };
+    if (Object.hasOwn(item, 'specialised') && (typeof item.specialised !== 'string' || !Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || ((kind === 'ready') !== Object.hasOwn(item, 'verified') && !(kind === 'ready' && Object.hasOwn(ADDITION_SPECIALISED_ROUTERS, item.specialised))) || !Object.keys(item).every((key) => ADDITION_SPECIALISED_KEYS.includes(key)))) return { problem: 'a specialised model goes in the pull request to verify, or in the ready one once a person kept it, as one of the kinds it knows, with no more than its sheet and its limits; one whose kind its provider\'s catalogue states and a router holds goes in the ready one at once' };
     const { provider, id, name } = item;
     if (typeof provider !== 'string' || !Object.hasOwn(ADDITION_PROVIDERS, provider)) return { problem: 'an item names no provider this reads' };
     const spec = ADDITION_PROVIDERS[provider];
@@ -509,7 +528,9 @@ const additionsTemplate = (baseText, date, kind, items) => {
     const usable = own.filter((entry) => !Object.hasOwn(ADDITION_ENV_BASES, entry.fields.api_base));
     const same = usage ? own.filter((entry) => entry.fields.mode === usage.mode) : [];
     const modeless = usable.filter((entry) => entry.fields.mode === undefined);
-    const anchor = same.length > 0 ? lastOf(same) : lastOf(modeless.length > 0 ? modeless : usable);
+    const heldGroup = Object.hasOwn(item, 'specialised') && Object.hasOwn(ADDITION_SPECIALISED_GROUPS, item.specialised) ? ADDITION_SPECIALISED_GROUPS[item.specialised] : null;
+    const held = heldGroup === null ? [] : usable.filter((entry) => entry.group === heldGroup && !entry.commented);
+    const anchor = heldGroup !== null ? held[held.length - 1] : same.length > 0 ? lastOf(same) : lastOf(modeless.length > 0 ? modeless : usable);
     if (!anchor) return { problem: `the template has no entry of ${provider} to model one on` };
     const key = anchor.fields.api_key;
     let apiBase = anchor.fields.api_base;
@@ -538,13 +559,14 @@ const additionsTemplate = (baseText, date, kind, items) => {
     else if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
     else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
     else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
-    else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
+    else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge', 'synap'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
     else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
     // A kept one carries the note of a person's decision alone, which the gate reads as it is.
-    if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note = `${note.slice(0, -1)}; ${ADDITION_SPECIALISED[item.specialised].en} by its card or its id, called by name and in no general cascade.`;
+    // A model its provider's catalogue tags with the kind and a router holds is a ready one like any other, under the plain free-tier note.
+    if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified') && !(kind === 'ready' && heldGroup !== null)) note = `${note.slice(0, -1)}; ${ADDITION_SPECIALISED[item.specialised].en} by its card or its id, ${heldGroup !== null ? 'kept out of the general cascades' : 'called by name and in no general cascade'}.`;
     const block = ['', `  # ${note}`, `${lead}- model_name: ${name}`, `${lead}  model_info:`];
     if (usage) block.push(`${lead}    mode: ${usage.mode}`);
-    block.push(`${lead}    access_groups: ["${spec.group ?? (usage ? usage.group : 'LLM')}", "${spec.data}"]`);
+    block.push(`${lead}    access_groups: ["${spec.group ?? heldGroup ?? (usage ? usage.group : 'LLM')}", "${spec.data}"]`);
     for (const field of ADDITION_SHEET_FIELDS) {
       if (Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, field)) block.push(`${lead}    ${field}: ${item.sheet[field]}`);
     }
@@ -562,11 +584,12 @@ const additionsTemplate = (baseText, date, kind, items) => {
       if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push(`${lead}    ${field}: ${item.limits[field]}`);
     }
     after.set(anchor.last, (after.get(anchor.last) ?? []).concat([block]));
-    if (Object.hasOwn(item, 'specialised')) named.push({ provider, name, specialised: item.specialised, kept: Object.hasOwn(item, 'verified') ? item.verified.on : null });
+    if (Object.hasOwn(item, 'specialised') && heldGroup === null) named.push({ provider, name, specialised: item.specialised, kept: Object.hasOwn(item, 'verified') ? item.verified.on : null });
     else if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {
-      const refusal = slotRefusal(provider, hasUsage ? item.usage : 'chat');
+      const heldRouter = heldGroup === null ? null : ADDITION_SPECIALISED_ROUTERS[item.specialised];
+      const refusal = slotRefusal(provider, hasUsage ? item.usage : 'chat', heldRouter);
       if (refusal !== null) return { problem: refusal };
-      const router = slotRouter(provider, hasUsage ? item.usage : 'chat');
+      const router = heldRouter ?? slotRouter(provider, hasUsage ? item.usage : 'chat');
       if (router !== null) {
         slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
         if (ADDITION_SLOT_CONDITIONS[provider] !== null && cascadeTail(lines, router) !== null) terms.set(router, (terms.get(router) ?? []).concat([[ADDITION_SLOT_CONDITIONS[provider].slice('has.'.length), name]]));

@@ -359,7 +359,7 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   de LiteLLM pour son type, dans aucune cascade s'il n'a pas de routeur, et la personne la garde ou l'écarte par une
   ligne `drift-ignore`. Y va aussi, quoi que l'exécution sache de lui, un **modèle spécialisé** (un traducteur, un
   résumeur, un classifieur, un modèle affiné pour un domaine et les autres de `SPECIALISED_USAGES`) : son type se lit
-  sur sa fiche ou son identifiant, ce qu'une personne confirme. Il est écrit comme une entrée de chat, sans place dans
+  sur sa fiche ou son identifiant, ce qu'une personne confirme (sauf un modèle de jeu de rôle que son catalogue étiquette, que la pull request des ajouts prêts écrit d'emblée dans son routeur, voir la ligne de MegaNova plus bas). Il est écrit comme une entrée de chat, sans place dans
   une cascade, appelée par son nom, avec à côté sa ligne de `LITELLM_CALLED_BY_NAME` et sa ligne de la section des
   entrées appelées par leur nom de [`ROUTING.md`](ROUTING.md), et il se tranche par une réaction comme les autres
   (voir plus bas). Son corps dit, pour chaque
@@ -692,7 +692,7 @@ choisies par la machine elle-même et listées par aucun catalogue) et le routeu
 d'autres routeurs, en sont exemptés.
 
 <details>
-<summary>Tableau : Fournisseur · Catalogue lu · Secret · Ce que l'API dit de la gratuité (17 lignes)</summary>
+<summary>Tableau : Fournisseur · Catalogue lu · Secret · Ce que l'API dit de la gratuité (18 lignes)</summary>
 
 | Fournisseur | Catalogue lu | Secret | Ce que l'API dit de la gratuité |
 | --- | --- | --- | --- |
@@ -715,10 +715,16 @@ d'autres routeurs, en sont exemptés.
 | ![Anthropic][badge-Anthropic] | `api.anthropic.com/v1/models` | `MODEL_DRIFT_ANTHROPIC_API_KEY` | rien : aucun modèle n'est gratuit ; la liste ne nomme que les modèles que l'organisation de la clé peut appeler, avec leur cycle de vie et leur date de retrait |
 | ![Voyage AI][badge-Voyage_AI] | `docs.voyageai.com/docs/choose-a-model.md` et `/docs/embeddings.md`, deux pages de documentation en Markdown : Voyage AI ne publie aucune liste de ses modèles | aucun | rien : le quota gratuit est écrit dans des phrases de la page des tarifs, qui se contredit sur quelques modèles |
 | ![AxForge][badge-AxForge] | `api.axforge.ai/v1/public/models` | aucun | rien : l'allocation gratuite est celle du compte, et le catalogue ne donne ni prix ni gratuité ; il donne le type de chaque modèle, et un modèle de type `ocr` qui a une fenêtre de contexte est celui qu'AxForge sert en chat et non sur `/v1/ocr`, proposé comme modèle spécialisé à vérifier |
+| ![Synap][badge-Synap] | `synap402.com/v1/models` | aucun | le seul modèle que nomme `synap402.com/api/account/free-tier`, l'adresse que la page de l'offre gratuite lit pour afficher ses limites ; le catalogue tarife chaque modèle au jeton et n'en marque aucun gratuit, donc tout autre modèle est lu payant et proposé écrit en commentaire |
+| ![BazaarLink][badge-BazaarLink] | `api.bazaarlink.ai/v1/models` | aucun | un identifiant `:free` et un prix de 0 en entrée comme en sortie, comme pour OpenRouter ; le routeur de la passerelle elle-même (`auto:free`, `owned_by` `bazaarlink`), qui choisit un modèle gratuit à chaque requête, est un membre de la liste et n'est jamais proposé ; les identifiants sans le suffixe que la liste donne aussi (des alias de ces modèles, ou des modèles payants) ne sont pas lus gratuits |
+| ![MegaNova][badge-MegaNova] | `api.meganova.ai/v1/models` | aucun | l'étiquette `free` dans `tags` et un prix de 0 en entrée comme en sortie ; un modèle étiqueté `best_role_play` est écrit d'emblée dans la pull request des ajouts prêts, dans le groupe `Fiction` avec une place en queue de `Auto-Fiction` plutôt qu'appelé par son nom, sans attendre une réaction : son type est l'étiquette de son catalogue, que ce routeur tient, et non une lecture de sa fiche ; les autres selon leur type |
+| ![Typhoon][badge-Typhoon] | `api.opentyphoon.ai/v1/models` | aucun | tout identifiant listé : sa FAQ dit toute l'API gratuite et son catalogue ne donne que des identifiants, sans prix ni genre ; le genre se lit dans l'identifiant, un `ocr` est un lecteur de page servi en conversation et un `asr` une transcription, tout autre est un modèle réglé pour le thaï, et chacun est proposé comme spécialisé, appelé par son nom |
+| ![Moondream][badge-Moondream] | `api.moondream.ai/v1/models` | aucun | tout modèle listé : le plan gratuit est un crédit mensuel dépensé aux prix du catalogue, aucun modèle n'y est à 0 ni marqué gratuit ; l'identifiant du catalogue porte le préfixe `moondream/` que la route ne prend pas, et la veille l'ôte ; chaque modèle est proposé comme spécialisé (vision : détection, pointage, OCR), appelé par son nom |
+| ![SEA-LION][badge-SEA_LION] | `api.sea-lion.ai/v1/models` | `MODEL_DRIFT_SEA_LION_API_KEY` | tout modèle listé : la FAQ dit l'API gratuite un palier d'essai et le catalogue, que seule une clé lit, ne donne aucun prix ; le genre se lit dans l'identifiant, `embed` est un modèle de vecteurs, `guard` un classifieur de sécurité et tout autre un modèle réglé pour les langues d'Asie du Sud-Est, proposé comme spécialisé et appelé par son nom ; la réponse est lue comme la liste de style OpenAI du guide, qu'aucune exécution n'a encore lue |
 
 </details>
 
-Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
+Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge` ou `synap` ou `bazaarlink` ou `meganova` ou `typhoon` ou `moondream` ou `sealion`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
 
 Pour couvrir ceux qui demandent un secret, créer dans *Settings → Secrets and variables → Actions* ceux du tableau, dont
 **deux** pour Cloudflare Workers AI : `MODEL_DRIFT_CLOUDFLARE_API_KEY`, un jeton d'API du compte dont la seule
@@ -827,6 +833,11 @@ plus protégée qu'une autre branche.
 [badge-Aion_Labs]: https://img.shields.io/badge/Aion%20Labs-061929
 [badge-Anthropic]: https://img.shields.io/badge/Anthropic-D97757
 [badge-AxForge]: https://img.shields.io/badge/AxForge-808080
+[badge-BazaarLink]: https://img.shields.io/badge/BazaarLink-000000
+[badge-MegaNova]: https://img.shields.io/badge/MegaNova-4D5EF6
+[badge-Typhoon]: https://img.shields.io/badge/Typhoon-726BDF
+[badge-Moondream]: https://img.shields.io/badge/Moondream-000000
+[badge-SEA_LION]: https://img.shields.io/badge/SEA--LION-00004A
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE
@@ -838,6 +849,7 @@ plus protégée qu'une autre branche.
 [badge-OVHcloud]: https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C
 [badge-OpenRouter]: https://img.shields.io/badge/OpenRouter-7624F4
 [badge-Requesty]: https://img.shields.io/badge/Requesty-1677FF
+[badge-Synap]: https://img.shields.io/badge/Synap-050608
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
 [badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
 [badge-Zai]: https://img.shields.io/badge/Z%20AI-808080

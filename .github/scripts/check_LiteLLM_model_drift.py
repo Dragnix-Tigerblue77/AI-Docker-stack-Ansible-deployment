@@ -171,12 +171,12 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 and, as "openai/<id>" with
 an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
 OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
-("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
+("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Synap ("synap402.com") and BazaarLink ("api.bazaarlink.ai") and MegaNova ("api.meganova.ai") and Typhoon ("api.opentyphoon.ai") and Moondream ("api.moondream.ai") and SEA-LION ("api.sea-lion.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
 model, and the Auto router, which calls only other routers, are exempt, and the report says how many
 there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai" and Aion
-Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflow's tables read a name as plain letters.
+Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge" and Synap's "synap" and BazaarLink's "bazaarlink" and MegaNova's "meganova" and Typhoon's "typhoon" and Moondream's "moondream" and SEA-LION's "sealion": the workflow's tables read a name as plain letters.
 
   provider    catalogue, and how its key is sent       what the provider's own filter keeps, for NEW
   openrouter  openrouter.ai/api/v1/models              ":free" and both prices "0"
@@ -213,6 +213,20 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflo
   axforge     api.axforge.ai/v1/public/models -- no key  a model its pricing page prices by the token, which the
                                                        account's free tokens pay for, read from axforge.ai/pricing/
                                                        -- no key
+  synap       synap402.com/v1/models -- no key         the one model its free-tier page names, read from
+                                                       synap402.com/api/account/free-tier -- no key
+  bazaarlink  api.bazaarlink.ai/v1/models -- no key    ":free" and both prices "0", but not the gateway's own
+                                                       router ("owned_by" "bazaarlink")
+  meganova    api.meganova.ai/v1/models -- no key      the tag "free" and both prices "0": the catalogue marks the
+                                                       models with a daily free quota, whatever the tier that opens it
+  typhoon     api.opentyphoon.ai/v1/models -- no key  every model listed: its FAQ calls the whole API free to use, and
+                                                       its list states no price; the kind is told by the id
+  moondream   api.moondream.ai/v1/models -- no key     every model listed: the free plan is a monthly credit spent at
+                                                       the prices the list gives, so none is priced 0 and none is
+                                                       marked; the list names each "moondream/<id>" and the route
+                                                       takes the id without the prefix
+  sealion     api.sea-lion.ai/v1/models -- Bearer      every model listed: the free proof-of-concept tier is the key's
+                                                       and its list states no price; the kind is told by the id
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -230,7 +244,8 @@ any model to verify. The card is the description
 (SPECIALISED_DESCRIPTIONS) and, on Vercel AI Gateway, the tags (SPECIALISED_TAGS); the id markers of the same kinds,
 last in USAGE_MARKERS, are the fallback where a catalogue has no card:
 
-  openrouter, kilo  "output_modalities": text only -> the id, then the description, decides; else the first of "image", "video",
+  openrouter, kilo, bazaarlink, meganova
+                    "output_modalities": text only -> the id, then the description, decides; else the first of "image", "video",
                     "speech", "transcription", "embeddings", "rerank" and "decisions" it holds (OpenRouter's
                     names, read 2026-11-29) -> image, video, speech, transcription, embeddings, rerank,
                     decision; "audio" beside "text" -> audio, alone -> speech
@@ -247,6 +262,12 @@ last in USAGE_MARKERS, are the fallback where a catalogue has no card:
                     Generation" -> the id, then the description, decides, any other task its own name
   vercel            the "type" of its models page: embedding, image, video, speech, transcription and
                     reranking say so; a chat model -> the id, then the description and the tags of the API
+  typhoon           the id decides, whatever it names: an "ocr" part -> an OCR model served on the chat route (a page
+                    reader), an "asr" part -> transcription, any other -> a model tuned for Thai (a domain model)
+  moondream         every model is a vision-language model tuned for detection, pointing and reading images, so a
+                    specialised (domain) one, whatever its id
+  sealion           the id decides: "embed" -> an embedding, "guard" -> a safety classifier, any other (the family's
+                    own name, "sea-lion") -> a model tuned for Southeast Asian languages (a domain model)
   the others        the id decides, a chat model if it names nothing
 
 Only a chat model goes on to what assumes one: the ranking (THE RANKINGS) and the entry to paste. A NEW
@@ -344,7 +365,7 @@ it alone, as OpenRouter's does. It also lists virtual models that pick another a
 
 The keys are read from MODEL_DRIFT_GEMINI_API_KEY, MODEL_DRIFT_GROQ_API_KEY,
 MODEL_DRIFT_MISTRAL_API_KEY, MODEL_DRIFT_DEEPSEEK_API_KEY, MODEL_DRIFT_ZAI_API_KEY,
-MODEL_DRIFT_CENT_AI_API_KEY, MODEL_DRIFT_ANTHROPIC_API_KEY and MODEL_DRIFT_CLOUDFLARE_API_KEY, the last
+MODEL_DRIFT_CENT_AI_API_KEY, MODEL_DRIFT_SEA_LION_API_KEY, MODEL_DRIFT_ANTHROPIC_API_KEY and MODEL_DRIFT_CLOUDFLARE_API_KEY, the last
 with MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID beside it. An unset or empty one leaves its
 provider "not covered (no key)", which the report says every time rather than skipping it, and says
 which of the two Cloudflare lacks. Gemini's
@@ -440,7 +461,7 @@ NEW        an id the file does not know. Known ids are those of the active and t
            entries, and those a "# drift-ignore: <provider>/<id> -- <reason>" line names, which is
            how a model examined and turned down stops being reported without an entry of its own.
            <provider> is one of the names above: "sambanova/<id>" for SambaNova, "kilo/<id>" for
-           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "voyageai/<id>", "axforge/<id>", and "nvidia/<id>" for
+           Kilo Gateway, "ovhcloud/<id>", "requesty/<id>" and "centai/<id>", "aionlabs/<id>", "anthropic/<id>", "voyageai/<id>", "axforge/<id>", "sealion/<id>", and "nvidia/<id>" for
            the entries that read "nvidia_nim/<id>", where the entry itself reads "openai/<id>". A Mistral id is known when one
            of its "aliases" is. Each carries its usage (see above), shown on its line.
 
@@ -474,7 +495,9 @@ positive whole number, 0 being how some lists say "unknown", is no statement). W
 
   provider    context window            longest answer                   image input
   openrouter  "context_length"          "top_provider".                  "architecture"."input_modalities"
-  and kilo                              "max_completion_tokens"          holds "image"
+  and kilo,                             "max_completion_tokens"          holds "image"
+  bazaarlink,                           (BazaarLink's list has none)
+  meganova                              (nor has MegaNova's)
   gemini      "inputTokenLimit"         "outputTokenLimit"               -- (no field)
   groq        "context_window"          -- (only the answer for one      -- (no field)
                                         model has "max_completion_tokens")
@@ -814,7 +837,11 @@ row. A commented-out entry has no slot.
     could replay;
   * audio: a model that takes or gives audio beside text through LiteLLM's chat route, written as a chat entry with
     the same remark;
-  * a specialised model (SPECIALISED_USAGES): a chat entry with no slot, called by name, in the pull request of the
+  * a role-play model of a provider whose catalogue tags it so (MegaNova's "best_role_play"), which the router of its
+    kind holds (SPECIALISED_ROUTERS): written in the ready pull request, as any model whose free tier is known, in the
+    group of that router and at the tail of its cascade, since its kind is the provider's own statement and no reading
+    of its card or its id;
+  * any other specialised model (SPECIALISED_USAGES): a chat entry with no slot, called by name, in the pull request of the
     models to verify, after an active entry of its provider, whatever the run knows of it, since its kind is a reading
     of its card or its id that a person confirms. The pull request declares it where a model called by name is declared
     (below). A thumbs up on its comment writes it in the ready pull request, under the note of the person who kept it,
@@ -1140,7 +1167,7 @@ DRIFT_IGNORE = re.compile(r"^\s*drift-ignore\s*:\s*(?P<target>\S+)\s+--\s+(?P<re
 PROVIDER_KEY_VARIABLES = tuple(
     "Artificial_Intelligence_LiteLLM_%s_API_key" % provider
     for provider in ("Gemini", "Mistral", "Groq", "OpenRouter", "DeepSeek", "Cloudflare", "Zai", "Requesty", "NVIDIA",
-                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge")
+                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge", "Synap", "BazaarLink", "MegaNova", "Typhoon", "Moondream", "SEA_LION")
 )
 # What the template reads besides the keys: switches of the configuration itself, which have no say in its model
 # list. They are given here at their default, which is the state every deployment starts in, so that reading one is
@@ -1478,6 +1505,7 @@ SPECIALISED_USAGES = {
     "svg-or-caption": "un générateur de SVG ou de descriptions d'images",
     "summary": "un modèle de résumé",
     "domain": "un modèle réglé pour un domaine ou une langue",
+    "role-play": "un modèle de jeu de rôle",
     "search": "un modèle de recherche ou de synthèse de sources",
     "tool-calls": "un modèle qui ne renvoie que des appels d'outils, jamais de texte",
     "detector": "un détecteur (contenu généré, deepfake, ou autre)",
@@ -1494,6 +1522,7 @@ SPECIALISED_KINDS = {
     "svg-or-caption": "an SVG or image-description generator",
     "summary": "a summarisation model",
     "domain": "a model tuned for a domain or a language",
+    "role-play": "a role-play model",
     "search": "a search or source-synthesis model",
     "tool-calls": "a model that returns tool calls only, never text",
     "detector": "a detector of generated content, deepfakes or other",
@@ -1766,7 +1795,7 @@ NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openro
 OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
                 "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
                 "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai",
-                "vercel": "ai-gateway.vercel.sh"}
+                "synap": "synap402.com", "bazaarlink": "api.bazaarlink.ai", "meganova": "api.meganova.ai", "typhoon": "api.opentyphoon.ai", "moondream": "api.moondream.ai", "sealion": "api.sea-lion.ai", "vercel": "ai-gateway.vercel.sh"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
 # machine itself holds, so its virtual "auto/..." routes are listed nowhere upstream and no reader could cover them.
 # An "api_base" read whole from the environment, because the address holds the account's identifier: LiteLLM's
@@ -2479,7 +2508,7 @@ def offer(catalogue, identifier, label="", usage=CHAT):
 SHEET_FIELDS = ("max_input_tokens", "max_output_tokens", "supports_vision")
 # The providers whose catalogue states a field of a sheet (see THE SHEETS): the readers above that record one.
 SHEET_PROVIDERS = frozenset({"openrouter", "kilo", "gemini", "groq", "mistral", "deepseek", "cloudflare", "vercel",
-                             "requesty", "ovhcloud", "aionlabs", "anthropic"})
+                             "requesty", "ovhcloud", "aionlabs", "anthropic", "bazaarlink", "meganova", "moondream"})
 
 
 def sheet_number(value):
@@ -2547,7 +2576,14 @@ def modalities_usage(model, identifier):
     return usage_of_id(identifier, UNCLASSIFIED)
 
 
-def read_openrouter(pages):
+def read_openrouter(pages, own_router_owner=None, free_tag=None, tag_usages=None):
+    """OpenRouter, and every aggregator whose list has its shape: a model is free when its id ends in ":free" and both
+    its prices are 0, and the text it takes and gives is told by its "architecture". "own_router_owner" is the
+    "owned_by" of the aggregator's own router, which picks a model at each request and is no model to offer: it is a
+    member of the list and never NEW. OpenRouter's own router, "openrouter/free", has no ":free" suffix, so it needs
+    none. "free_tag" is the tag an aggregator marks its free models with where it has no suffix: the model is then free
+    when its "tags" hold it and both prices are 0, and the id says nothing. "tag_usages" maps a tag to the specialised usage
+    it gives a model the architecture and the card leave a chat one (card_usage)."""
     catalogue = new_catalogue()
     for model in listed(pages[0]):
         identifier = model["id"]
@@ -2556,10 +2592,101 @@ def read_openrouter(pages):
         if model.get("expiration_date"):
             catalogue["notices"][identifier] = {"what": "expiration",
                                                 "date": safe_text(model["expiration_date"])}
+        if own_router_owner is not None and model.get("owned_by") == own_router_owner:
+            continue
         pricing = model.get("pricing") if isinstance(model.get("pricing"), dict) else {}
-        if (identifier.endswith(":free")
-                and is_zero(pricing.get("prompt")) and is_zero(pricing.get("completion"))):
-            offer(catalogue, identifier, model.get("name") or "", modalities_usage(model, identifier))
+        if free_tag is None:
+            marked = identifier.endswith(":free")
+        else:
+            tags = model.get("tags")
+            marked = isinstance(tags, list) and free_tag in tags
+        if marked and is_zero(pricing.get("prompt")) and is_zero(pricing.get("completion")):
+            usage = modalities_usage(model, identifier)
+            if usage == CHAT and tag_usages and isinstance(model.get("tags"), list):
+                usage = next((tag_usages[tag] for tag in model["tags"] if tag in tag_usages), usage)
+            offer(catalogue, identifier, model.get("name") or "", usage)
+    return catalogue
+
+
+def read_bazaarlink(pages):
+    """BazaarLink: OpenRouter's shape, with a router of its own ("auto:free", "owned_by" "bazaarlink") that the list
+    marks free and that picks one of the free models per request. It also lists some free models under a second id
+    with no ":free" suffix, which the suffix rule leaves out, and prices others above 0 under that id."""
+    return read_openrouter(pages, own_router_owner="bazaarlink")
+
+
+def read_meganova(pages):
+    """MegaNova: OpenRouter's shape with a "tags" list, where the tag "free" marks the models that have a daily free quota
+    and the id carries no suffix. The tag says the model is on its free-quota page, not that a first-tier account can call
+    it: a model whose quota is 0 until a deposit opens the second tier carries it too, so the template holds those commented
+    out, which keeps them from being offered as NEW. A model priced 0 with no such tag is on no free page and is not free.
+    Its role-play models carry the tag "best_role_play", which states their kind and which the router "Auto-Fiction" holds:
+    a new free one is written in the ready pull request, in the group "Fiction" and at the tail of that cascade, without
+    waiting for a person."""
+    return read_openrouter(pages, free_tag="free", tag_usages={"best_role_play": "role-play"})
+
+
+# Typhoon's list gives an id and a display name and nothing else. Every model of the API is for Thai (its models page says
+# "optimized for Thai"), so a chat id is a language model, which CLAUDE.md keeps out of the general cascades, and the id says the
+# rest: its OCR models are served on the chat route with a page picture as an "image_url" (docs.opentyphoon.ai/en/ocr and the
+# "typhoon-ocr" client, read 2026-12-12), and its speech recognition is OpenAI's "audio.transcriptions" call on the same base
+# (docs.opentyphoon.ai/en/asr).
+TYPHOON_CHAT_OCR = "page-reader"
+
+
+def typhoon_usage(identifier):
+    """The usage of a Typhoon id: a page reader for an "ocr" part, a transcription for an "asr" part, else a language model."""
+    parts = set(re.split(r"[-.]", identifier.lower()))
+    if "ocr" in parts:
+        return TYPHOON_CHAT_OCR
+    return "transcription" if "asr" in parts else "domain"
+
+
+def read_typhoon(pages):
+    """Typhoon: a public list of ids with no price, window or kind. Its FAQ calls the whole API "a research showcase and free
+    to use", so nothing here says one model is free: every id is offered as NEW, the kind its id gives it, and the specialised
+    ones are called by name. It lists no retirement either: a model is retired by leaving the list."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        identifier = model["id"]
+        catalogue["members"].add(identifier)
+        offer(catalogue, identifier, model.get("display_name") or "", typhoon_usage(identifier))
+    return catalogue
+
+
+# SEA-LION's list answers 401 without a key and is read as the OpenAI-style list its guide shows, which no run has read: its ids
+# are "aisingapore/<name>" and the route takes them as they are. The free proof-of-concept tier belongs to the key and states no
+# price, so every model the list gives is offered as NEW, and the id says what it is (usage_of_id): the family's own name,
+# "sea-lion", makes a model tuned for Southeast Asian languages (a domain one), "embed" an embedding and "guard" a safety
+# classifier, each called by name.
+def read_sealion(pages):
+    """SEA-LION: an OpenAI-style list of ids and nothing else. Every id is offered as NEW, of the usage its id gives it."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        catalogue["members"].add(model["id"])
+        offer(catalogue, model["id"], usage=usage_of_id(model["id"]))
+    return catalogue
+
+
+# Moondream's list is OpenRouter-shaped and public: a name, a window, the longest answer, the input modalities and a price per
+# token, and no flag for free. The free plan is "$5/month usage credits" (moondream.ai/pricing), spent at those prices, so every
+# model it lists is covered by it and none is priced 0: like Vercel AI Gateway's monthly credit, the free tier is the credit
+# and not a price. The list names a model "moondream/<id>" while the OpenAI-compatible route takes the id alone (the "model"
+# parameter of docs.moondream.ai/openai, read 2026-12-12), so the prefix is cut and the entries are written with the id of the
+# route. Every model of the provider is a vision-language model for detection, pointing and OCR, hence a specialised one.
+MOONDREAM_LIST_PREFIX = "moondream/"
+
+
+def read_moondream(pages):
+    """Moondream Cloud: every model its public list gives is offered as NEW, a specialised one (a domain model) called by name,
+    under the id the route takes, which is the list's with its "moondream/" prefix cut. The sheet is the one the list states."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        identifier = model["id"][len(MOONDREAM_LIST_PREFIX):] if model["id"].startswith(MOONDREAM_LIST_PREFIX) else model["id"]
+        catalogue["members"].add(identifier)
+        record_sheet(catalogue, (identifier,), sheet_of(model.get("context_length"), model.get("max_output_length"),
+                                                        takes_images(model.get("input_modalities"))))
+        offer(catalogue, identifier, model.get("name") or "", "domain")
     return catalogue
 
 
@@ -3185,6 +3312,54 @@ def add_axforge_free_page(opener, url, catalogue):
     catalogue["free_listed"] = axforge_priced_ids(catalogue, by_token) - priced
 
 
+def read_synap(pages):
+    """Synap: a public list of the models it serves, each with a price per token, none flagged free ("is_free" is false or
+    absent on every one) and no retirement date. Its free tier is one model's, named on its free-tier page and read there
+    (add_synap_free_page): every model is offered as NEW with the usage its id gives it. It lists no retirement either: a
+    model is retired by leaving the list. No sheet is recorded, since what a free key may ask of a model (an answer of
+    4,096 tokens at most) is not what the list states of it."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        identifier = model["id"]
+        catalogue["members"].add(identifier)
+        label = model.get("name")
+        offer(catalogue, identifier, label if isinstance(label, str) else "", usage_of_id(identifier))
+    return catalogue
+
+
+# Synap's free tier is one model, "only on GPUs dedicated to this model" with no fallback, and every other model is paid
+# from a prepaid credit (a free key that asks for another gets a 402). Its free page, synap402.com/free.html, reads its
+# terms live from the address below, which names that model, so this reads the address and not the page's HTML.
+SYNAP_FREE_PAGE = "https://synap402.com/api/account/free-tier"
+
+
+def read_synap_free_model(raw):
+    """The id of the one model Synap's free tier serves, as the answer of its free-tier address gives it. An answer that
+    is not a JSON object naming a model, or that does not say the tier is live, is a failed read: nothing is then free."""
+    try:
+        answer = json.loads(raw)
+    except (ValueError, RecursionError):
+        raise FetchError("the free-tier answer is not JSON") from None
+    model = answer.get("model") if isinstance(answer, dict) else None
+    if not isinstance(model, str) or not SAFE_MODEL_ID.fullmatch(model):
+        raise FetchError("the free-tier answer names no model")
+    if answer.get("live") is not True:
+        raise FetchError("the free-tier answer does not say the tier is live")
+    return model
+
+
+def add_synap_free_page(opener, url, catalogue):
+    """Read Synap's free-tier address after its catalogue: the one model it names is free ("free_listed"), and every other
+    model of the catalogue is paid ("priced_listed"), the catalogue giving each a price per token. The page offers no model
+    of its own and deletes nothing. It is public and no key is sent to it."""
+    raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "application/json"}, FREE_LISTING_LIMIT)
+    if len(raw) > FREE_LISTING_LIMIT:
+        raise FetchError("the free-tier answer is too big to read")
+    free = read_synap_free_model(raw)
+    catalogue["free_listed"] = {free} & set(catalogue["candidates"])
+    catalogue["priced_listed"] = set(catalogue["candidates"]) - {free}
+
+
 def read_flagged(pages):
     """Cerebras and SambaNova: an OpenAI-style list, with a "deprecated" flag where there is one."""
     catalogue = new_catalogue()
@@ -3496,6 +3671,21 @@ PROVIDERS = (
     ("voyageai", VOYAGE_PAGES[0], None, None, read_voyageai, voyage_next),
     # AxForge's "/v1/models" answers 401 without a key, and its public catalogue is the same list without one.
     ("axforge", "https://api.axforge.ai/v1/public/models", None, None, read_axforge, None),
+    # Synap's catalogue answers without a key and prices every model; its free-tier address names the one that is free.
+    ("synap", "https://synap402.com/v1/models", None, None, read_synap, None),
+    # BazaarLink's catalogue answers without a key, in OpenRouter's shape, and marks its free models by ":free" and a price of 0.
+    ("bazaarlink", "https://api.bazaarlink.ai/v1/models", None, None, read_bazaarlink, None),
+    # MegaNova's catalogue answers without a key, in OpenRouter's shape, and marks its free-quota models by the tag "free" and a price of 0.
+    ("meganova", "https://api.meganova.ai/v1/models", None, None, read_meganova, None),
+    # Typhoon's catalogue answers without a key and lists ids alone, no price, window or kind: its whole API is free, so every id
+    # is offered, and the kind is told by the id (read_typhoon).
+    ("typhoon", "https://api.opentyphoon.ai/v1/models", None, None, read_typhoon, None),
+    # Moondream's catalogue answers without a key, in OpenRouter's shape, with prices and no free flag: its free plan is a monthly
+    # credit, so every model it lists is offered (read_moondream).
+    ("moondream", "https://api.moondream.ai/v1/models", None, None, read_moondream, None),
+    # SEA-LION's catalogue answers 401 without a key: the drift run reads it with a key of its own, and lists no price, so every
+    # model it lists is offered (read_sealion).
+    ("sealion", "https://api.sea-lion.ai/v1/models", "MODEL_DRIFT_SEA_LION_API_KEY", bearer, read_sealion, None),
 )
 PROVIDER_NAMES = tuple(provider[0] for provider in PROVIDERS)
 # The providers whose catalogue omits models they serve. An entry of theirs that the catalogue does not
@@ -3545,21 +3735,22 @@ INCOMPLETE_CATALOGUES = {
 # could carry it.
 ACCOUNT_VARIABLES = {"cloudflare": "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID"}
 ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
-FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel"}
+FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel", "bazaarlink", "meganova", "typhoon", "moondream", "sealion"}
 # The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
 # is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
-FREE_LISTED = {"groq", "zai", "cloudflare", "axforge"}
+FREE_LISTED = {"groq", "zai", "cloudflare", "axforge", "synap"}
 # A second source read for a provider, after its catalogue: the page that states which of its models are free, and
 # how it is read into the catalogue. A page that cannot be read is that provider's error, and what the catalogue
 # alone says stands (see run_online).
 FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page), "groq": (GROQ_FREE_PAGE, add_groq_free_page),
               "cloudflare": (CLOUDFLARE_FREE_PAGE, add_cloudflare_free_page),
-              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page), "axforge": (AXFORGE_FREE_PAGE, add_axforge_free_page)}
+              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page), "axforge": (AXFORGE_FREE_PAGE, add_axforge_free_page),
+              "synap": (SYNAP_FREE_PAGE, add_synap_free_page)}
 # What each of those pages is called in the provider's error, and, for the one that lists models its API omits (Vercel's),
 # the reason an unread page leaves the catalogue incomplete. Groq's lists nothing its API does not: an unread page costs
 # its models their free tier, which is a finding left to verify and never a deletion held back.
 FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page", "cloudflare": "its pricing page",
-                   "ovhcloud": "its catalogue page", "axforge": "its pricing page"}
+                   "ovhcloud": "its catalogue page", "axforge": "its pricing page", "synap": "its free-tier page"}
 
 # Where each other provider says what is free, which the report links under "to examine": its API
 # does not say, so whoever checks a NEW model is sent to the page that does. Cerebras and Groq are
@@ -3581,6 +3772,7 @@ PRICING_PAGES = {
     "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
     "voyageai": "https://docs.voyageai.com/docs/pricing",
     "axforge": "https://axforge.ai/pricing/",
+    "synap": "https://synap402.com/free.html",
 }
 
 
@@ -8740,6 +8932,7 @@ PROVIDER_LABELS = {
     "kilo": "Kilo Gateway",
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
     "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "voyageai": "Voyage AI", "axforge": "AxForge",
+    "synap": "Synap", "bazaarlink": "BazaarLink", "meganova": "MegaNova", "typhoon": "Typhoon", "moondream": "Moondream", "sealion": "SEA-LION",
 }
 # How a row of docs/ROUTING.md shows a provider: its badge alone, labelled with the display name of PROVIDER_DISPLAY_NAMES
 # in generate_catalog.py and referenced by the provider's key there, then what is not part of the name in parentheses
@@ -8753,7 +8946,10 @@ PROVIDER_ROUTING_CELLS = {
     "requesty": "![Requesty][badge-Requesty]", "zai": "![Z AI][badge-Zai]", "centai": "![Cent AI][badge-Cent_AI]",
     "aionlabs": "![Aion Labs][badge-Aion_Labs]", "vercel": "![Vercel AI Gateway][badge-Vercel_AI_Gateway]",
     "anthropic": "![Anthropic][badge-Anthropic]", "voyageai": "![Voyage AI][badge-Voyage_AI]",
-    "axforge": "![AxForge][badge-AxForge]",
+    "axforge": "![AxForge][badge-AxForge]", "synap": "![Synap][badge-Synap]",
+    "bazaarlink": "![BazaarLink][badge-BazaarLink]", "meganova": "![MegaNova][badge-MegaNova]",
+    "typhoon": "![Typhoon][badge-Typhoon]", "moondream": "![Moondream][badge-Moondream]",
+    "sealion": "![SEA-LION][badge-SEA_LION]",
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
@@ -8852,7 +9048,8 @@ def conflict_text(notice, french=False):
 # The providers whose entries are "openai/<id>" with the provider's "api_base", by the name the report gives them.
 OPENAI_COMPATIBLE = {"sambanova": "SambaNova", "kilo": "Kilo Gateway", "ovhcloud": "OVHcloud",
                      "requesty": "Requesty", "centai": "Cent AI",
-                     "aionlabs": "Aion Labs", "axforge": "AxForge"}
+                     "aionlabs": "Aion Labs", "axforge": "AxForge", "synap": "Synap",
+                     "bazaarlink": "BazaarLink", "meganova": "MegaNova", "typhoon": "Typhoon", "moondream": "Moondream", "sealion": "SEA-LION"}
 
 
 def litellm_id(provider, identifier):
@@ -9157,11 +9354,15 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "cerebras": "-cerebras", "sambanova": "-sambanova", "deepseek": "-direct",
                  "cloudflare": "-cloudflare", "kilo": "-kilo", "nvidia": "-nvidia", "zai": "-zai",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
-                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge"}
+                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge", "synap": "-synap",
+                 "bazaarlink": "-bazaarlink", "meganova": "-meganova", "typhoon": "-typhoon", "moondream": "-moondream", "sealion": "-sea-lion"}
 DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
                  "ovhcloud": "http://ovhcloud_relay:8080/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
-                 "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1"}
+                 "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1",
+                 "synap": "https://synap402.com/v1", "bazaarlink": "https://api.bazaarlink.ai/v1",
+                 "meganova": "https://api.meganova.ai/v1", "typhoon": "https://api.opentyphoon.ai/v1", "moondream": "https://api.moondream.ai/v1",
+                 "sealion": "https://api.sea-lion.ai/v1"}
 # The access group of an entry written for a provider whose models are kept out of "LLM" on purpose, and the one
 # every other provider's entries are in. "check_compose_template.py" holds the template to the same table.
 ACCESS_GROUPS = {"aionlabs": "Fiction"}
@@ -9175,24 +9376,33 @@ DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare"
                "openrouter": "Public-Data-Only", "groq": "Public-Data-Only", "deepseek": "Public-Data-Only",
                "zai": "Public-Data-Only", "requesty": "Public-Data-Only", "nvidia": "Public-Data-Only",
                "centai": "Public-Data-Only", "kilo": "Public-Data-Only", "cerebras": "Public-Data-Only",
-               "sambanova": "Public-Data-Only", "vercel": "Public-Data-Only", "voyageai": "Public-Data-Only"}
+               "sambanova": "Public-Data-Only", "vercel": "Public-Data-Only", "voyageai": "Public-Data-Only",
+               "synap": "Public-Data-Only", "bazaarlink": "Public-Data-Only", "meganova": "Public-Data-Only", "typhoon": "Public-Data-Only", "moondream": "Public-Data-Only", "sealion": "Public-Data-Only"}
 DEFAULT_DATA_GROUP = "Public-Data-Only"
 
 
-def addition_group(provider, usage=CHAT):
+# The specialised kinds that a router of their own holds: the model is written in the group of that router and given a slot
+# in its cascade, and not called by name in "LLM". A role-play model of a provider that keeps only some of its models apart
+# (MegaNova) is a member of the fiction router exactly as the compose check reads it.
+SPECIALISED_GROUPS = {"role-play": "Fiction"}
+SPECIALISED_ROUTERS = {"role-play": "fiction"}
+
+
+def addition_group(provider, usage=CHAT, specialised=None):
     """The first group of an entry: the models kept out of "LLM" on purpose are in the group of their own
     whatever their mode, as check_compose_template.py holds them to, and any other is in the group of its
     usage."""
-    return ACCESS_GROUPS.get(provider) or USAGE_GROUPS.get(usage) or DEFAULT_ACCESS_GROUP
+    return (ACCESS_GROUPS.get(provider) or SPECIALISED_GROUPS.get(specialised) or USAGE_GROUPS.get(usage)
+            or DEFAULT_ACCESS_GROUP)
 
 
-def access_groups(provider, usage=CHAT):
+def access_groups(provider, usage=CHAT, specialised=None):
     """The groups of an entry written for this provider and usage, as the template writes them."""
-    return [addition_group(provider, usage), DATA_GROUPS.get(provider, DEFAULT_DATA_GROUP)]
+    return [addition_group(provider, usage, specialised), DATA_GROUPS.get(provider, DEFAULT_DATA_GROUP)]
 
 
-def access_groups_text(provider, usage=CHAT):
-    return '["%s", "%s"]' % tuple(access_groups(provider, usage))
+def access_groups_text(provider, usage=CHAT, specialised=None):
+    return '["%s", "%s"]' % tuple(access_groups(provider, usage, specialised))
 
 
 SAFE_CREDENTIAL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
@@ -9982,6 +10192,7 @@ PAID_REASON = re.compile(r"(?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?")
 # The file as written, read line by line the way the builder of the workflow reads it.
 ADDITION_ENTRY = re.compile(r"  (# )?- model_name: ([^\s#]+)\s*")
 ADDITION_FIELD = re.compile(r"\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:\"([^\"]*)\"|(\S+))\s*")
+ADDITION_GROUP = re.compile(r'\s+access_groups:\s*\["([^"]*)"')
 ADDITION_ACTIVE_BODY = re.compile(r" {4,}\S")
 ADDITION_COMMENTED_BODY = re.compile(r"  # {2,}\S")
 ADDITION_COMMENT_RUN = re.compile(r"  #( |$)")
@@ -10040,6 +10251,9 @@ FREE_TIER_CHECKS = {
                "workflow lit sur cette page ; un modèle à vérifier n'y est tarifé ni au jeton ni à ce qu'il produit, "
                "et son prix se cherche ailleurs sur la page ou sur sa fiche ; ses conditions disent l'offre « a "
                "launch offer » qui peut changer",
+    "synap": "la page de l'offre gratuite : un seul modèle est gratuit (Qwen3 Coder 30B), et les autres, tarifés au jeton "
+             "sur le crédit prépayé, sont écrits payants ; ses conditions disent « One person, one account; do not "
+             "share your API keys », et le catalogue ne marque aucun modèle gratuit",
     "cloudflare": "la note qui nomme les modèles demandant un moyen de facturation payant : un modèle qui "
                   "n'y est pas est gratuit dans la limite des 10 000 neurons par jour de tout le compte, "
                   "mais la page ne le dit pas, et rien dans l'API ne le dit : c'est une déduction, que "
@@ -10105,6 +10319,9 @@ def addition_entries(lines):
         at = index + 1
         while at < end and body.match(lines[at]):
             field = ADDITION_FIELD.fullmatch(lines[at][4:] if commented else lines[at])
+            group = ADDITION_GROUP.match(lines[at][4:] if commented else lines[at])
+            if group and "group" not in entry:
+                entry["group"] = group.group(1)
             if field and field.group(1) not in entry["fields"]:
                 entry["fields"][field.group(1)] = (field.group(2) if field.group(2) is not None
                                                    else field.group(3))
@@ -10125,7 +10342,7 @@ def addition_entries(lines):
     return entries
 
 
-def addition_anchor(entries, provider, usage=CHAT):
+def addition_anchor(entries, provider, usage=CHAT, specialised=None):
     """The entry a new one of "provider" and "usage" is modelled on and written after: for a usage other than
     chat, the provider's last entry of the same mode, active before commented out; failing that, and for chat,
     its last entry of no mode, then any of its entries, with the same preference. An entry whose "api_base" is
@@ -10133,6 +10350,10 @@ def addition_anchor(entries, provider, usage=CHAT):
     own = [entry for entry in entries if not entry.get("uncallable")
            and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider]
     usable = [entry for entry in own if entry["fields"].get("api_base") not in OPENAI_ENV_BASES]
+    # A model of a router of its own is modelled on the provider's last active entry of that router's group.
+    if specialised in SPECIALISED_GROUPS:
+        held = [entry for entry in usable if entry.get("group") == SPECIALISED_GROUPS[specialised] and not entry["commented"]]
+        return held[-1] if held else None
     mode = USAGE_MODES.get(usage)
     if mode:
         same = [entry for entry in own if entry["fields"].get("mode") == mode]
@@ -10149,11 +10370,13 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
                    "vercel": "vercel.com/ai-gateway/models?freeTier=true",
                    "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
                    "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/",
-                   "axforge": "axforge.ai/pricing/"}
+                   "axforge": "axforge.ai/pricing/", "synap": "synap402.com/free.html",
+                   "bazaarlink": "api.bazaarlink.ai/v1/models", "meganova": "api.meganova.ai/v1/models", "typhoon": "api.opentyphoon.ai/v1/models", "moondream": "moondream.ai/pricing",
+                   "sealion": "docs.sea-lion.ai/overview/readme/faq.md"}
 # Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
-FREE_SUFFIX = {"openrouter": ":free"}
+FREE_SUFFIX = {"openrouter": ":free", "bazaarlink": ":free"}
 
 
 @functools.lru_cache(maxsize=None)
@@ -10203,6 +10426,12 @@ def addition_note(kind, date, provider, commented, paid=None, uncallable=None, v
     specialised one adds what it is and that it is called by name."""
     note = free_note(kind, date, provider, commented, paid, uncallable, verified, identifier)
     # A kept one carries the note of a person's decision alone, which the gate reads as it is.
+    if specialised in SPECIALISED_ROUTERS and not verified:
+        # A model its provider's catalogue tags with the kind and a router holds is a ready one like any other, under the
+        # plain free-tier note; only one that waits for a person says that its kind is a guess.
+        if kind == "ready":
+            return note
+        return "%s; %s by its card or its id, kept out of the general cascades." % (note[:-1], SPECIALISED_KINDS[specialised])
     if specialised and not verified:
         return "%s; %s by its card or its id, called by name and in no general cascade." % (
             note[:-1], SPECIALISED_KINDS[specialised])
@@ -10252,7 +10481,7 @@ def addition_block(kind, date, item, anchor):
     if usage in USAGE_MODES:
         block.append("%s    mode: %s" % (lead, USAGE_MODES[usage]))
     model = addition_model(item["provider"], item["id"], usage)
-    block.append("%s    access_groups: %s" % (lead, access_groups_text(item["provider"], usage)))
+    block.append("%s    access_groups: %s" % (lead, access_groups_text(item["provider"], usage, item.get("specialised"))))
     for field in SHEET_FIELDS:
         if field in item.get("sheet", {}):
             block.append("%s    %s: %s" % (lead, field, sheet_value(item["sheet"][field])))
@@ -10287,8 +10516,8 @@ ROUTER_OF_USAGE = {CHAT: "flash-lite", "speech": "tts", "transcription": "stt", 
 ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
-ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
-                    "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs"},
+ROUTER_PROVIDERS = {"stt": {"groq", "gemini", "meganova"}, "tts": {"gemini"}, "decision": {"cloudflare"},
+                    "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs", "meganova"},
                     "paid": {"anthropic"}, "image": {"vercel"}, "image_edit": {"vercel"}}
 # The providers beside those whose models a router also holds, which LiteLLM calls for that kind and the gateway has a key
 # of. The router exists through its row of the template's head table, which has a term for each provider that has a
@@ -10303,7 +10532,7 @@ ROUTER_KEYLESS_MEMBERS = {"image"}
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
-                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge",
+                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge", "synap": "has.Synap", "bazaarlink": "has.BazaarLink", "meganova": "has.MegaNova", "typhoon": "has.Typhoon", "moondream": "has.Moondream", "sealion": "has.SEA_LION",
                    "voyageai": "has.Voyage_AI", "kilo": None, "ovhcloud": None, "omniroute": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
@@ -10319,9 +10548,9 @@ def slot_router(provider, usage):
     return ROUTER_OF_USAGE.get(usage)
 
 
-def slot_refusal(provider, usage):
+def slot_refusal(provider, usage, router=None):
     """Why an entry of this provider and usage cannot be given the slot its router needs, or None."""
-    router = slot_router(provider, usage)
+    router = router or slot_router(provider, usage)
     if router is None:
         return None
     if router in ROUTER_PROVIDERS and router not in ROUTER_KEYLESS_MEMBERS and provider not in ROUTER_PROVIDERS[router] | ROUTER_MEMBER_PROVIDERS.get(router, set()):
@@ -10522,9 +10751,12 @@ def build_additions(text, date, kind, items):
         if "sheet" in item and not addition_sheet_fits(item["sheet"]):
             return None, "an item's sheet is not a context window, a longest answer or an image flag its catalogue states"
         if "specialised" in item and (not isinstance(item["specialised"], str) or item["specialised"] not in SPECIALISED_KINDS
-                                      or (kind == "ready") != ("verified" in item) or not set(item) <= SPECIALISED_ITEM_KEYS):
+                                      or ((kind == "ready") != ("verified" in item)
+                                          and not (kind == "ready" and item["specialised"] in SPECIALISED_ROUTERS))
+                                      or not set(item) <= SPECIALISED_ITEM_KEYS):
             return None, ("a specialised model goes in the pull request to verify, or in the ready one once a person kept "
-                          "it, as one of the kinds it knows, with no more than its sheet and its limits")
+                          "it, as one of the kinds it knows, with no more than its sheet and its limits; one whose kind its "
+                          "provider's catalogue states and a router holds goes in the ready one at once")
         provider, identifier, name = item["provider"], item["id"], item["name"]
         usage = item.get("usage", CHAT)
         if not isinstance(provider, str) or provider not in PROVIDER_LABELS:
@@ -10561,7 +10793,7 @@ def build_additions(text, date, kind, items):
         known.add((model, provider))
         if "%s/%s" % (provider, identifier) in ignored:
             return None, "%s/%s is set aside by a drift-ignore line" % (provider, identifier)
-        anchor = addition_anchor([entry for entry in entries if entry is not old], provider, usage)
+        anchor = addition_anchor([entry for entry in entries if entry is not old], provider, usage, item.get("specialised"))
         if anchor is None:
             return None, "the template has no entry of %s to model one on" % provider
         key, base = anchor["fields"].get("api_key"), anchor["fields"].get("api_base")
@@ -10594,12 +10826,13 @@ def build_additions(text, date, kind, items):
         if "specialised" in item and anchor["commented"]:
             return None, "a specialised model follows an active entry, since it is declared called by name"
         after.setdefault(anchor["last"], []).extend(addition_block(kind, date, item, anchor))
-        if "specialised" in item:
+        if "specialised" in item and item["specialised"] not in SPECIALISED_ROUTERS:
             continue
-        refusal = slot_refusal(provider, usage)
+        held_by = SPECIALISED_ROUTERS.get(item.get("specialised"))
+        refusal = slot_refusal(provider, usage, held_by)
         if refusal and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             return None, refusal
-        router = slot_router(provider, usage)
+        router = held_by or slot_router(provider, usage)
         if router and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
             if SLOT_CONDITIONS[provider] and cascade_tail(lines, router) is not None:
@@ -10678,9 +10911,10 @@ def addition_slots(text, items):
     for item in items:
         usage = item.get("usage", CHAT)
         anchor = addition_anchor([entry for entry in entries if entry["name"] != item["name"] or "reactivate" not in item],
-                                 item["provider"], usage)
-        router = slot_router(item["provider"], usage)
-        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item or "specialised" in item
+                                 item["provider"], usage, item.get("specialised"))
+        router = SPECIALISED_ROUTERS.get(item.get("specialised")) or slot_router(item["provider"], usage)
+        if (anchor is None or anchor["commented"] or "uncallable" in item or "paid" in item
+                or ("specialised" in item and item["specialised"] not in SPECIALISED_ROUTERS)
                 or router is None or cascade_tail(lines, router) in (None, "")):
             continue
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
@@ -10699,7 +10933,7 @@ def addition_named(items):
     entries build_additions writes active, after an active entry, and in no cascade, which a check refuses unless they are
     declared called by name."""
     return [(item["provider"], item["name"], item["specialised"], (item.get("verified") or {}).get("on"))
-            for item in items if "specialised" in item]
+            for item in items if "specialised" in item and item["specialised"] not in SPECIALISED_ROUTERS]
 
 
 def table_rows(lines, heading, rows):
@@ -10942,7 +11176,8 @@ def addition_problem(text, new_text, items):
     expected = {key: list(members) for key, members in fallback_lists(before["document"]).items()}
     slotted = []
     for item in items:
-        router = None if "specialised" in item else slot_router(item["provider"], item.get("usage", CHAT))
+        router = (SPECIALISED_ROUTERS.get(item["specialised"]) if "specialised" in item
+                  else slot_router(item["provider"], item.get("usage", CHAT)))
         if router and item["name"] in active_names and cascade_tail(lines_before, router) is not None:
             key = next((key for key in expected if key[1] == router and key[0].endswith(".fallbacks")), None)
             if key is None:
@@ -10962,7 +11197,7 @@ def addition_problem(text, new_text, items):
         info = info if isinstance(info, dict) else {}
         usage = item.get("usage", CHAT)
         if info.get("mode") != USAGE_MODES.get(usage) or info.get("access_groups") != access_groups(
-                item["provider"], usage):
+                item["provider"], usage, item.get("specialised")):
             return "the entry %s is not in the mode and the access group of its usage" % item["name"]
     # A keyless gateway's entry that does not blank the Authorization header is refused with a 401 at run time.
     for item in items:
@@ -11203,7 +11438,7 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
         for finding in report["findings"]:
             if finding["kind"] != "new":
                 continue
-            anchor = addition_anchor(entries, report["name"], finding["usage"])
+            anchor = addition_anchor(entries, report["name"], finding["usage"], finding["usage"])
             name = None
             absent = route_absence(result, report["name"], finding["usage"], entries, result["date"])
             refusal = absent is not None or litellm_verdict(report["name"], finding["usage"], entries, lookup) == "unsupported"
@@ -11229,10 +11464,11 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                                          "ne donne : l'entrée s'écrit à la main, avec la longueur choisie"
                                          % PROVIDER_LABELS[report["name"]])
             elif (not refusal and not priced_reason(report["name"], finding, result["date"]) and not anchor["commented"]
-                  and slot_refusal(report["name"], entry_usage(finding["usage"]))):
+                  and slot_refusal(report["name"], entry_usage(finding["usage"]), SPECIALISED_ROUTERS.get(finding["usage"]))):
                 finding["unproposed"] = ("le workflow ne sait pas lui donner la place que son routeur exige : %s ; "
                                          "son entrée s'écrit à la main, avec la table `head` du modèle de "
-                                         "configuration" % slot_refusal(report["name"], entry_usage(finding["usage"])))
+                                         "configuration" % slot_refusal(report["name"], entry_usage(finding["usage"]),
+                                                                        SPECIALISED_ROUTERS.get(finding["usage"])))
             elif (report["name"], finding["usage"]) == ("cloudflare", "embeddings") and anchor["fields"].get(
                     "api_base") not in OPENAI_ENV_BASES:
                 finding["unproposed"] = ("le fichier n'a aucune entrée d'embeddings de Cloudflare, dont l'`api_base` "
@@ -11261,7 +11497,10 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                                              and entry_usage(finding["usage"]) == CHAT and is_unmeasured(result, report["name"], finding["id"]))
                 full = "%s/%s" % (report["name"], finding["id"])
                 # A specialised model is to verify whatever the run knows of it, so a reaction to its comment decides it too.
-                decision = decisions.get(full) if ((finding["missing"] or specialised) and not finding["paid"]
+                # A model whose kind its provider's catalogue states by a tag, and that a router holds, is not a guess a person
+                # confirms: it is ready as soon as its free tier is known.
+                to_confirm = specialised and finding["usage"] not in SPECIALISED_ROUTERS
+                decision = decisions.get(full) if ((finding["missing"] or to_confirm) and not finding["paid"]
                                                    and not finding["uncallable"]) else None
                 if decision is not None:
                     trial = decided_item(report, finding, name, decision, result)
@@ -11282,7 +11521,7 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                         decided.append((report, finding, name))
                         continue
                 # A person confirms the kind, which the card or the id only suggests.
-                candidates["to_verify" if finding["missing"] or specialised else "ready"].append((report, finding, name))
+                candidates["to_verify" if finding["missing"] or to_confirm else "ready"].append((report, finding, name))
     candidates["ready"] += reactivations(text, entries, result, lookup)
     # The models an entry routes come before those written commented out, paid or uncallable, so that a batch of the second
     # never pushes one of the first past the cap: those wait a run, and would route nothing meanwhile. The sort is stable.
@@ -11560,6 +11799,10 @@ def usage_lines(usage):
     if usage == "realtime":
         return ["**Aucun routeur** : un modèle de l'API Live tient une session ouverte, qu'aucune cascade ne rejoue "
                 "sur un autre membre ; il s'appelle par son nom, comme les entrées Live du fichier."]
+    if usage in SPECIALISED_ROUTERS:
+        return ["**Routeur de son type** : un modèle de jeu de rôle va dans le groupe `%s` et en queue de la cascade de `%s`, "
+                "avec ses lignes dans `docs/ROUTING.md` ; sa place se règle ensuite par les contrats." % (
+                    SPECIALISED_GROUPS[usage], ROUTER_PUBLIC_NAMES[SPECIALISED_ROUTERS[usage]])]
     if usage in SPECIALISED_USAGES:
         return ["**Aucun routeur** : un modèle spécialisé reste hors des cascades générales et s'appelle par son nom ; "
                 "le commit le déclare dans `LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et dans la section des "
@@ -11579,7 +11822,7 @@ def usage_lines(usage):
 
 def slot_sentence(provider, usage, name, commented):
     """Where the entry written for a model is put in the cascades, in French."""
-    router = slot_router(provider, entry_usage(usage))
+    router = SPECIALISED_ROUTERS.get(usage) or slot_router(provider, entry_usage(usage))
     if commented:
         return "Aucune cascade : l'entrée est commentée, sa raison étant provisoire."
     if router is None:
@@ -11674,7 +11917,25 @@ FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée 
                                "(son API ne dit rien de la gratuité)",
                  "axforge": "les 3 millions de jetons gratuits par période de 30 jours sont ceux du compte et paient les "
                             "modèles que sa page des prix tarife au jeton ; un modèle qu'elle tarife à ce qu'il produit (une "
-                            "image, une minute, des caractères, une page) est écrit payant (son API ne dit aucun prix)"}
+                            "image, une minute, des caractères, une page) est écrit payant (son API ne dit aucun prix)",
+                 "synap": "le seul modèle que sa page de l'offre gratuite nomme, lue à l'adresse que la page lit elle-même, est "
+                          "gratuit, et tout autre modèle de son catalogue est écrit payant (son catalogue ne marque aucun "
+                          "modèle gratuit)",
+                 "bazaarlink": "un identifiant `:free` et un prix de 0 en entrée comme en sortie, le texte pour seule sortie ; "
+                               "le routeur de la passerelle elle-même (`owned_by` `bazaarlink`) n'est jamais proposé",
+                 "meganova": "l'étiquette `free` de son catalogue et un prix de 0 en entrée comme en sortie, quel que soit le palier "
+                             "de compte qui ouvre le quota (un modèle dont le quota est nul au premier palier porte la même "
+                             "étiquette, et le gabarit le garde commenté)",
+                 "typhoon": "sa FAQ dit que toute l'API est gratuite (« a research showcase and free to use ») et son catalogue ne "
+                            "donne aucun prix : tout identifiant listé est donc proposé gratuit, et son genre vient de l'identifiant "
+                            "(`ocr` : un lecteur de page servi en chat, `asr` : une transcription, sinon un modèle réglé pour le thaï)",
+                 "moondream": "sa page des tarifs donne à chaque compte 5 $ de crédit d'usage par mois, dépensés aux prix que son catalogue "
+                              "donne : aucun modèle n'y est à 0 ni marqué gratuit, donc tout modèle listé est proposé gratuit, et "
+                              "c'est un modèle de vision réglé pour la détection et la lecture d'images, appelé par son nom",
+                 "sealion": "sa FAQ dit que l'API gratuite est un palier d'essai de 10 requêtes par minute et son catalogue, que seule "
+                            "une clé lit, ne donne aucun prix : tout identifiant listé est donc proposé gratuit, et son genre vient de "
+                            "l'identifiant (`embed` : un modèle de vecteurs, `guard` : un classifieur de sécurité, sinon un modèle réglé "
+                            "pour les langues d'Asie du Sud-Est), appelé par son nom"}
 FREE_READING = " ; ".join("chez %s, <%s> : %s" % (
     PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
     else INCOMPLETE_CATALOGUES[name]["free_listing"] if name in FREE_LISTED else catalogue_url(name), reading)
@@ -11806,10 +12067,14 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 "l'exécution suivante, il lit les réactions et écrit le choix lui-même, dans la pull request des modèles "
                 "prêts ; le modèle quitte celle-ci. Seule compte la réaction de %s, sur un commentaire que le workflow a "
                 "écrit ; 👍 et 👎 ensemble, ou aucune, laissent le modèle tel quel." % ", ".join(DECIDERS)]
-        if any(finding["usage"] in SPECIALISED_USAGES for _, finding, _ in chosen):
+        if any(finding["usage"] in SPECIALISED_USAGES and finding["usage"] not in SPECIALISED_ROUTERS for _, finding, _ in chosen):
             out += ["- **Un modèle spécialisé se décide de même** : 👍 confirme son type et l'écrit dans la pull request des "
                     "modèles prêts, appelé par son nom, sans place dans une cascade et avec ses deux déclarations ; 👎 "
                     "l'écarte par sa ligne `drift-ignore`."]
+        if any(finding["usage"] in SPECIALISED_ROUTERS for _, finding, _ in chosen):
+            out += ["- **Un modèle de jeu de rôle se décide de même** : 👍 confirme son type et l'écrit dans la pull request "
+                    "des modèles prêts, dans le groupe `Fiction` et en queue de la cascade de `Auto-Fiction` ; 👎 l'écarte "
+                    "par sa ligne `drift-ignore`."]
     if chosen:
         out.append("- **Garder un modèle** : %spour qu'un routeur s'en serve, ajouter son nom à la cascade de "
                    "ce routeur, à la place choisie, dans un commit sur cette branche (et dans la table `head` du "
@@ -11836,9 +12101,9 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         provider, identifier = report["name"], finding["id"]
         usage = finding["usage"]
         if finding.get("reactivated"):
-            anchor = addition_anchor([entry for entry in entries if entry["name"] != name], provider, usage)
+            anchor = addition_anchor([entry for entry in entries if entry["name"] != name], provider, usage, usage)
         else:
-            anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage))
+            anchor = anchors.setdefault((provider, usage), addition_anchor(entries, provider, usage, usage))
         item = next((each for each in items or () if each["name"] == name), None) or dict(
             {"provider": provider, "id": identifier, "name": name},
             **({"usage": usage} if entry_usage(usage) != CHAT else {}))
@@ -11873,7 +12138,18 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         elif usage != CHAT:
             out += ["Usage : `%s`, écrit comme une entrée de chat, LiteLLM le servant par sa route de chat." % usage, ""]
         if ready:
-            if decision and usage in SPECIALISED_USAGES:
+            if decision and usage in SPECIALISED_ROUTERS:
+                out.append("- Type : %s, confirmé par %s le %s : l'entrée est dans le groupe `%s` et en queue de la cascade de "
+                           "`%s`, avec sa ligne dans `docs/ROUTING.md`." % (
+                               SPECIALISED_USAGES[usage], decision["by"], decision["on"], SPECIALISED_GROUPS[usage],
+                               ROUTER_PUBLIC_NAMES[SPECIALISED_ROUTERS[usage]]))
+            elif usage in SPECIALISED_ROUTERS and not decision:
+                out.append("- Type : %s, d'après l'étiquette que le catalogue de %s lui donne, sans attendre une personne : "
+                           "l'entrée est dans le groupe `%s` et en queue de la cascade de `%s`, avec sa ligne dans "
+                           "`docs/ROUTING.md`." % (
+                               SPECIALISED_USAGES[usage], PROVIDER_LABELS[provider], SPECIALISED_GROUPS[usage],
+                               ROUTER_PUBLIC_NAMES[SPECIALISED_ROUTERS[usage]]))
+            elif decision and usage in SPECIALISED_USAGES:
                 out.append("- Type : %s, confirmé par %s le %s : l'entrée s'appelle par son nom, sans place dans une cascade, "
                            "déclarée dans `LITELLM_CALLED_BY_NAME` de `check_compose_template.py` et dans la section des "
                            "entrées appelées par leur nom de `docs/ROUTING.md`." % (

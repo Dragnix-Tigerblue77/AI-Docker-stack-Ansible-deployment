@@ -711,6 +711,12 @@ def selftest_answers():
         "zai": {"object": "list", "data": []},
         "centai": {"object": "list", "data": []},
         "vercel": {"object": "list", "data": []},
+        "synap": {"object": "list", "data": []},
+        "bazaarlink": {"object": "list", "data": []},
+        "meganova": {"object": "list", "data": []},
+        "typhoon": {"object": "list", "data": []},
+        "moondream": {"object": "list", "data": []},
+        "sealion": {"object": "list", "data": []},
         "anthropic": {"data": [], "has_more": False, "first_id": None, "last_id": None},
     }
 
@@ -754,6 +760,12 @@ def answers_listing(text, without=()):
         "zai": {"data": [{"id": i} for i in sorted(ids["zai"])]},
         "centai": {"data": [{"id": i} for i in sorted(ids["centai"])]},
         "vercel": {"data": [vercel_model(i) for i in sorted(ids["vercel"])]},
+        "synap": {"data": [{"id": i, "object": "model"} for i in sorted(ids["synap"])]},
+        "bazaarlink": {"data": [{"id": i, "object": "model"} for i in sorted(ids["bazaarlink"])]},
+        "meganova": {"data": [{"id": i, "object": "model"} for i in sorted(ids["meganova"])]},
+        "typhoon": {"data": [{"id": i, "object": "model"} for i in sorted(ids["typhoon"])]},
+        "moondream": {"data": [{"id": "moondream/" + i, "object": "model"} for i in sorted(ids["moondream"])]},
+        "sealion": {"data": [{"id": i, "object": "model"} for i in sorted(ids["sealion"])]},
         "anthropic": {"data": [anthropic_model(i) for i in sorted(ids["anthropic"])], "has_more": False},
     }
 
@@ -767,6 +779,7 @@ SELFTEST_KEYS = {
     "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID": "0123456789abcdef0123456789abcdef",
     "MODEL_DRIFT_ZAI_API_KEY": "selftest-zai-key-SECRET",
     "MODEL_DRIFT_CENT_AI_API_KEY": "selftest-centai-key-SECRET",
+    "MODEL_DRIFT_SEA_LION_API_KEY": "selftest-sealion-key-SECRET",
     "MODEL_DRIFT_ANTHROPIC_API_KEY": "selftest-anthropic-key-SECRET",
 }
 
@@ -895,6 +908,12 @@ def canned_opener(answers, calls):
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else answer.encode()
+        if url == drift.SYNAP_FREE_PAGE:
+            # Synap's free-tier address: a case serves one in "answers", and the others get one that names a model nobody knows.
+            answer = answers.get("synap_free") or {"live": True, "model": "synap-selftest-unknown"}
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
         if url == drift.AXFORGE_FREE_PAGE:
             # AxForge's pricing page: a case serves one in "answers", and the others get one that prices by the token a
             # model nobody knows, so that none of theirs is free or paid.
@@ -6094,6 +6113,159 @@ def run_specialised_usage_cases():
                                      "vendor/vc-general": "chat", "vendor/vc-vectors": "embeddings"},
                 "Vercel AI Gateway: %r" % vercel["usages"])))
 
+    # BazaarLink lists OpenRouter's shape: a ":free" id priced 0 is free, and its own router, which the list also marks
+    # free, picks a model per request and is never offered. A zero-priced id with no suffix is an alias, and a priced
+    # one is paid: neither is offered either.
+    bazaarlink = drift.read_bazaarlink([{"data": [
+        dict(openrouter_model("vendor/plain-21:free"), owned_by="vendor"),
+        dict(openrouter_model("vendor/plain-21"), owned_by="vendor"),
+        dict(openrouter_model("vendor/priced-21:free", price="0.000001"), owned_by="vendor"),
+        dict(openrouter_model("auto:free"), owned_by="bazaarlink")]}])
+    judged("BazaarLink offers its ':free' models priced 0, and never its own router, which it still lists as a member",
+           first_wrong(
+               (set(bazaarlink["candidates"]) == {"vendor/plain-21:free"}, "offered: %r" % bazaarlink["candidates"]),
+               (bazaarlink["members"] == {"vendor/plain-21:free", "vendor/plain-21", "vendor/priced-21:free", "auto:free"},
+                "members: %r" % bazaarlink["members"]),
+               (drift.read_openrouter([{"data": [dict(openrouter_model("auto:free"), owned_by="bazaarlink")]}])["candidates"]
+                == {"auto:free": "auto:free"}, "OpenRouter's reader skipped an id by its owner")))
+
+    # MegaNova marks its free-quota models with the tag "free" and no suffix on the id, and a price of 0 alone does not make
+    # one free. A role-play model is told by its tag, so it is offered as a specialised one that a router holds, and an
+    # embedding model and a reranker are told by their modality.
+    def meganova_model(identifier, tags=("text_generation", "free"), price="0.0000", output="text"):
+        return {"id": identifier, "name": identifier, "tags": list(tags),
+                "pricing": {"prompt": price, "completion": price},
+                "architecture": {"output_modalities": [output]}, "context_length": 8192}
+    meganova = drift.read_meganova([{"data": [
+        meganova_model("vendor/chat-22"),
+        meganova_model("vendor/play-22", tags=("text_generation", "best_role_play", "free")),
+        meganova_model("vendor/embed-22", tags=("embeddings", "free"), output="embedding"),
+        meganova_model("vendor/rank-22", tags=("reranker", "free"), output="rerank"),
+        meganova_model("vendor/untagged-22", tags=("text_generation",)),
+        meganova_model("vendor/priced-22", price="0.0003")]}])
+    judged("MegaNova offers the models tagged 'free' priced 0, the role-play ones as specialised, and no other",
+           first_wrong(
+               (set(meganova["candidates"]) == {"vendor/chat-22", "vendor/play-22", "vendor/embed-22", "vendor/rank-22"},
+                "offered: %r" % meganova["candidates"]),
+               (meganova["usages"].get("vendor/chat-22") == "chat", "usages: %r" % meganova["usages"]),
+               (meganova["usages"].get("vendor/play-22") == "role-play", "usages: %r" % meganova["usages"]),
+               (meganova["usages"].get("vendor/rank-22") == "rerank", "usages: %r" % meganova["usages"]),
+               (len(meganova["members"]) == 6, "members: %r" % meganova["members"]),
+               (meganova["sheets"].get("vendor/chat-22") == {"max_input_tokens": 8192}, "sheets: %r" % meganova["sheets"])))
+
+    # MegaNova's quota page gives Faster-Whisper a daily quota while its catalogue entry has no "free" tag and prices the audio
+    # by the minute. The reader takes the tag as the catalogue's word for "free", so the model is never offered as new; and the
+    # diff raises nothing for an entry of the template that the list holds, whatever the tag says, so the run neither flags an
+    # active entry as paid nor proposes to comment it out, and a commented-out one is no finding either.
+    whisper_listing = drift.read_meganova([{"data": [
+        {"id": "Systran/faster-whisper-large-v3", "name": "Faster-Whisper-Large-V3", "tags": ["audio", "speech_to_text", "Whisper"],
+         "pricing": {"prompt": "0.00", "completion": "0.00", "audio_per_minute": "0.0060"},
+         "architecture": {"input_modalities": ["audio"], "output_modalities": ["text"]}}]}])
+    whisper_known = {"Systran/faster-whisper-large-v3": ["faster-whisper-large-v3-meganova"]}
+    judged("MegaNova's untagged transcription model is no finding, as an active entry or a commented-out one",
+           first_wrong(
+               (not whisper_listing["candidates"], "offered: %r" % whisper_listing["candidates"]),
+               (whisper_listing["members"] == {"Systran/faster-whisper-large-v3"}, "members: %r" % whisper_listing["members"]),
+               (drift.diff("meganova", whisper_listing, whisper_known, {}, set()) == [],
+                "an active entry was flagged: %r" % drift.diff("meganova", whisper_listing, whisper_known, {}, set())),
+               (drift.diff("meganova", whisper_listing, {}, whisper_known, set()) == [],
+                "a commented-out entry was flagged: %r" % drift.diff("meganova", whisper_listing, {}, whisper_known, set()))))
+
+    # Typhoon lists ids and nothing else, and says its whole API is free: every id is offered, and the id alone tells what it is
+    # for. An "ocr" part is an OCR model served on the chat route, an "asr" part a transcription, and any other a model tuned
+    # for Thai. The parts are told apart whole, so that an id which merely contains the letters is not read as one.
+    typhoon = drift.read_typhoon([{"data": [
+        {"id": "typhoon-v9-30b-instruct", "object": "model", "display_name": "typhoon-v9-30b-instruct"},
+        {"id": "typhoon-ocr-v9.1", "object": "model"},
+        {"id": "typhoon-ocr", "object": "model"},
+        {"id": "typhoon-asr-realtime", "object": "model"},
+        {"id": "typhoon-isan-asr-edge", "object": "model"},
+        {"id": "typhoon-quasar-instruct", "object": "model"},
+        {"id": "typhoon bad id", "object": "model"}]}])
+    judged("Typhoon offers every id it lists, and tells the kind of each by the parts of its id",
+           first_wrong(
+               (set(typhoon["candidates"]) == {"typhoon-v9-30b-instruct", "typhoon-ocr-v9.1", "typhoon-ocr",
+                                              "typhoon-asr-realtime", "typhoon-isan-asr-edge", "typhoon-quasar-instruct"},
+                "offered: %r" % typhoon["candidates"]),
+               (typhoon["usages"].get("typhoon-v9-30b-instruct") == "domain", "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-ocr-v9.1") == drift.TYPHOON_CHAT_OCR, "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-ocr") == "page-reader", "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-asr-realtime") == "transcription", "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-isan-asr-edge") == "transcription", "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-quasar-instruct") == "domain", "usages: %r" % typhoon["usages"]),
+               (typhoon["unsafe"] == 1, "unsafe: %r" % typhoon["unsafe"]),
+               (len(typhoon["members"]) == 7, "members: %r" % typhoon["members"])))
+
+    # Moondream lists its models "moondream/<id>" with a price and a sheet and no flag for free, since its free plan is a monthly
+    # credit: every model listed is offered, a specialised one, under the id the route takes, which is the list's less its prefix.
+    moondream = drift.read_moondream([{"data": [
+        {"id": "moondream/moondream-v9", "name": "Moondream 9", "context_length": 32000, "max_output_length": 4096,
+         "input_modalities": ["text", "image"], "output_modalities": ["text"],
+         "pricing": {"prompt": "0.0000003", "completion": "0.0000025"}},
+        {"id": "other-v9", "name": "Other", "context_length": 0, "input_modalities": ["text"]},
+        {"id": "moondream/bad id"}]}])
+    judged("Moondream offers every model it lists as a specialised one, under the id of the route, with the sheet its list states",
+           first_wrong(
+               (set(moondream["candidates"]) == {"moondream-v9", "other-v9"}, "offered: %r" % moondream["candidates"]),
+               (moondream["usages"].get("moondream-v9") == "domain", "usages: %r" % moondream["usages"]),
+               (moondream["sheets"].get("moondream-v9") == {"max_input_tokens": 32000, "max_output_tokens": 4096,
+                                                            "supports_vision": True}, "sheets: %r" % moondream["sheets"]),
+               (moondream["sheets"].get("other-v9") == {"supports_vision": False}, "sheets: %r" % moondream["sheets"]),
+               (moondream["unsafe"] == 1, "unsafe: %r" % moondream["unsafe"]),
+               (len(moondream["members"]) == 3, "members: %r" % moondream["members"])))
+
+    # SEA-LION's list is a bare list of ids, read with a key, which the id sorts: the family's own name is a model tuned for
+    # Southeast Asian languages (a domain one), "embed" an embedding and "guard" a safety classifier, each offered under its id.
+    sealion = drift.read_sealion([{"data": [
+        {"id": "aisingapore/Chat-SEA-LION-v9-27B-IT", "object": "model"},
+        {"id": "aisingapore/SEA-LION-Embed-9-600M", "object": "model"},
+        {"id": "aisingapore/SEA-Guard-9", "object": "model"},
+        {"id": "aisingapore/bad id", "object": "model"}]}])
+    judged("SEA-LION offers every model it lists, of the usage its id gives it",
+           first_wrong(
+               (set(sealion["candidates"]) == {"aisingapore/Chat-SEA-LION-v9-27B-IT", "aisingapore/SEA-LION-Embed-9-600M",
+                                               "aisingapore/SEA-Guard-9"}, "offered: %r" % sealion["candidates"]),
+               (sealion["usages"].get("aisingapore/Chat-SEA-LION-v9-27B-IT") == "domain", "usages: %r" % sealion["usages"]),
+               (sealion["usages"].get("aisingapore/SEA-LION-Embed-9-600M") == "embeddings", "usages: %r" % sealion["usages"]),
+               (sealion["usages"].get("aisingapore/SEA-Guard-9") == "moderation", "usages: %r" % sealion["usages"]),
+               (sealion["unsafe"] == 1, "unsafe: %r" % sealion["unsafe"]),
+               (len(sealion["members"]) == 4, "members: %r" % sealion["members"])))
+
+    # A role-play model its provider tags is the one specialised kind whose router holds it and whose kind its catalogue states:
+    # it is written in the ready pull request at once, under the plain free-tier note and in the group of that router, where
+    # every other specialised model waits in the one to verify for a person's reaction.
+    play_text = SELFTEST_TEMPLATE.replace(
+        "credential_list:\n", "credential_list:\n  - credential_name: meganova-selftest\n    credential_info: {}\n"
+        "    credential_values:\n      api_key: \"os.environ/MEGANOVA_API_KEY_SELFTEST\"\n", 1).replace(
+        "  - model_name: voyage-one\n", '  - model_name: play-one\n    model_info:\n      access_groups: ["Fiction", "Public-Data-Only"]\n'
+        '    litellm_params:\n      model: openai/vendor/play-one\n      max_retries: 0\n'
+        '      api_base: "https://api.meganova.ai/v1"\n      litellm_credential_name: "meganova-selftest"\n\n'
+        "  - model_name: voyage-one\n", 1)
+    play_answers = proposal_answers()
+    play_answers["meganova"] = {"data": [
+        {"id": identifier, "name": identifier, "tags": ["text_generation"] + extra + ["free"], "context_length": 65536,
+         "pricing": {"prompt": "0.0000", "completion": "0.0000"}, "architecture": {"output_modalities": ["text"]}}
+        for identifier, extra in (("vendor/play-one", ["best_role_play"]), ("vendor/play-31", ["best_role_play"]),
+                                  ("vendor/chat-31", []))]}
+    _, play_proposals = proposal_run(play_text, play_answers)
+    play_items = {item["id"]: item for kind in ("ready", "to_verify") for item in play_proposals[kind]["items"]}
+    play_ready = {item["id"] for item in play_proposals["ready"]["items"]}
+    play_written = play_proposals["ready"].get("text") or ""
+    judged("a free role-play model its provider tags is written in the ready pull request at once, in the group of its router "
+           "and under the plain free-tier note, with no person's decision",
+           first_wrong(
+               ("vendor/play-31" in play_ready and "vendor/chat-31" in play_ready, "ready: %r" % sorted(play_ready)),
+               (play_items.get("vendor/play-31") == {"provider": "meganova", "id": "vendor/play-31", "name": "play-31-meganova",
+                                                     "specialised": "role-play", "sheet": {"max_input_tokens": 65536}},
+                "the item: %r" % play_items.get("vendor/play-31")),
+               ("vendor/play-31" not in {item["id"] for item in play_proposals["to_verify"]["items"]}, "it waits to verify"),
+               ('  # Proposed by the drift run on 2026-01-01: listed free by "api.meganova.ai/v1/models" that day.\n'
+                '  - model_name: play-31-meganova\n    model_info:\n      access_groups: ["Fiction", "Public-Data-Only"]\n'
+                in play_written, "the entry or its note"),
+               ("kept out of the general cascades" not in play_written, "the comment says its kind is a guess"),
+               ("vendor/play-one" not in play_items, "an entry the template holds is proposed again"),
+               ("sans attendre une personne" in (play_proposals["ready"].get("body") or ""), "the body does not say why it is ready")))
+
     # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
     # safety classifier is written in its mode, in no cascade.
     answers = proposal_answers()
@@ -6243,6 +6415,27 @@ def run_specialised_usage_cases():
                         "a specialised model nobody kept is written ready"),
                        (build_additions(real, "2026-01-01", "to_verify", kept_items)[1] is not None,
                         "a specialised model a person kept is written to verify")))
+    # A role-play model of MegaNova on the repository's own files: ready with no person's note, in the group of Fiction, with
+    # its slot at the tail of that cascade and its row at the end of that table, and none of a model called by name.
+    play_items = [{"provider": "meganova", "id": "vendor/play-16", "name": "play-16-meganova", "specialised": "role-play"}]
+    play_built, play_problem = build_additions(real, "2026-01-01", "ready", play_items)
+    play_made, play_why = drift.addition_companions(routing, compose, real, play_items, "ready")
+    play_rows = [line for line in (play_made or {}).get("routing", "").split("\n") if "`play-16-meganova`" in line]
+    judged("on the repository's files, a role-play model of MegaNova is written in the ready pull request with its slot in "
+           "Auto-Fiction and its row there, and no declaration of a model called by name",
+           first_wrong((play_problem is None and play_why is None, play_problem or play_why),
+                       (addition_problem(real, play_built, play_items) is None, addition_problem(real, play_built, play_items)),
+                       ('# Proposed by the drift run on 2026-01-01: listed free by "api.meganova.ai/v1/models" that day.\n'
+                        '  - model_name: play-16-meganova\n    model_info:\n      access_groups: ["Fiction", "Public-Data-Only"]\n'
+                        in (play_built or ""), "the entry or its note"),
+                       (len(re.findall(r"^        - play-16-meganova$", play_built or "", re.M)) == 1, "the slot"),
+                       (len(play_rows) == 1 and "gratuit, lu par la veille" in play_rows[0], play_rows),
+                       ("play-16-meganova" not in called_by_name((play_made or {}).get("compose", "")), "declared called by name"),
+                       (drift.routing_problem(real, play_built, routing, play_made["routing"],
+                                              drift.addition_named(play_items)) is None if play_made else False,
+                        "the routing document does not read back"),
+                       ("kept out of the general cascades" in (build_additions(real, "2026-01-01", "to_verify", play_items)[0] or ""),
+                        "the one to verify no longer says that its kind is a guess")))
     judged("a specialised kind is no mode, no slot and nothing a pull request of additions writes",
            first_wrong(*[(not drift.servable("openrouter", usage) and drift.slot_router("openrouter", usage) is None
                           and usage not in drift.USAGE_MODES and usage not in drift.UNWRITTEN_USAGES
@@ -7837,7 +8030,7 @@ def run_pricing_page_cases():
                    "deepseek": "api-docs.deepseek.com", "cloudflare": "developers.cloudflare.com",
                    "nvidia": "build.nvidia.com", "ovhcloud": "www.ovhcloud.com", "zai": "docs.z.ai",
                    "centai": "cent-ai.dev",
-                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "voyageai": "docs.voyageai.com", "axforge": "axforge.ai"}
+                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "voyageai": "docs.voyageai.com", "axforge": "axforge.ai", "synap": "synap402.com"}
 
     def foreign(table):
         return ["%s -> %s" % (name, urllib.parse.urlparse(url).hostname)

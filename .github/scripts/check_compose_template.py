@@ -1588,7 +1588,7 @@ def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBR
     # The models kept apart in a group of their own are a group and a router of the template, so that a key may be
     # given them by name, and are never in the default: an account that inherited them would reach what they were
     # kept apart for. A router kept apart whose models are in "LLM" is a text router the default holds like the others.
-    kept_apart = set(LITELLM_KEPT_APART_GROUPS.values()) | {
+    kept_apart = set(LITELLM_KEPT_APART_GROUP_NAMES) | {
         LITELLM_ROUTER_PUBLIC_NAMES[router] for router, (_, group) in LITELLM_KEPT_APART_ROUTERS.items() if group}
     text_apart = {LITELLM_ROUTER_PUBLIC_NAMES[router]
                   for router, (_, group) in LITELLM_KEPT_APART_ROUTERS.items() if not group}
@@ -3427,13 +3427,19 @@ LITELLM_PROVIDERS = {
     "Anthropic": "ANTHROPIC_CONSOLE_API_KEY",
     "Voyage_AI": "VOYAGE_API_KEY",
     "AxForge": "AXFORGE_API_KEY",
+    "Synap": "SYNAP_API_KEY",
+    "BazaarLink": "BAZAARLINK_API_KEY",
+    "MegaNova": "MEGANOVA_API_KEY",
+    "Typhoon": "TYPHOON_API_KEY",
+    "Moondream": "MOONDREAM_API_KEY",
+    "SEA_LION": "SEA_LION_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
 # model list: no provider is first by construction.
 LITELLM_ROUTERS = ("pro", "flash", "flash-lite", "code", "code-agent")
 # The only providers whose models "code-agent" routes to, and so the ones its existence depends on.
-LITELLM_CODE_AGENT_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA", "AxForge"})
+LITELLM_CODE_AGENT_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA", "AxForge", "Synap"})
 # The access group each entry of the model list is in, which is what lets a virtual key be limited to a type of
 # models in "/ui": by "model_info.mode" -- an entry with none is a text model. A router is an alias of its head, and
 # LiteLLM lets a key call an alias when the entry it resolves to is in an allowed group, so the routers follow their
@@ -3468,16 +3474,41 @@ LITELLM_KINDS_WITHOUT_ROUTER = {
 # The one exception: text models kept out of "LLM" on purpose, each group named for the key an entry reads. Such an
 # entry is in that group whatever its mode, and no other entry is, so that no key holding "LLM" reaches it.
 LITELLM_KEPT_APART_GROUPS = {"AION_LABS_API_KEY": "Fiction"}
+# The same exception for a provider whose key also reads models that stay in "LLM": the key is named with the router whose
+# members are kept apart, and an entry of that key is in the router's group exactly when it is a member of that router (its
+# head or its cascade), and in the group of its mode otherwise. MegaNova's role-play models are the case: its general chat
+# models and its embedding model share the key, and what is a role-play model is decided by the cascade it is routed in.
+LITELLM_KEPT_APART_BY_ROUTER = {"MEGANOVA_API_KEY": "fiction"}
 # The group the agent's key holds besides its routers: the members of the agent's own cascade carry it, written last,
 # after their type group and their data group, and no other entry does, so that the key reaches the models that take strict tool calls and nothing
 # else, fallbacks included, which LiteLLM skips when the key does not allow the member.
 LITELLM_AGENT_GROUP = "Code-Agent"
 
 
-def litellm_access_group(mode, reference=None):
-    """The type group of an entry of this mode that reads this "api_key", written "os.environ/<VARIABLE>"."""
+def litellm_access_group(mode, reference=None, members=()):
+    """The type group of an entry of this mode that reads this "api_key", written "os.environ/<VARIABLE>": the group of
+    its own where the key is kept apart, or where the key is kept apart by router and "members" are the routers of the
+    entry (the short ids of the routers whose head or cascade holds it)."""
     variable = reference[len("os.environ/"):] if isinstance(reference, str) else None
-    return LITELLM_KEPT_APART_GROUPS.get(variable) or LITELLM_ACCESS_GROUPS.get(mode, "LLM")
+    router = LITELLM_KEPT_APART_BY_ROUTER.get(variable)
+    return (LITELLM_KEPT_APART_GROUPS.get(variable) or (LITELLM_KEPT_APART_ROUTERS[router][1] if router in members else None)
+            or LITELLM_ACCESS_GROUPS.get(mode, "LLM"))
+
+
+def litellm_router_members(router_settings):
+    """{model name: the short ids of the routers whose head (alias) or cascade holds it}, read from the rendered settings."""
+    held = {}
+    aliases = mapping(router_settings, "model_group_alias")
+    for router, target in aliases.items():
+        if isinstance(target, str):
+            held.setdefault(target, set()).add(router)
+    for item in router_settings.get("fallbacks") or []:
+        if isinstance(item, dict):
+            for router, members in item.items():
+                for member in members if isinstance(members, list) else []:
+                    if isinstance(member, str):
+                        held.setdefault(member, set()).add(router)
+    return held
 
 
 # The routers of an endpoint that is not chat, each with the providers whose models it routes to and the
@@ -3489,7 +3520,7 @@ def litellm_access_group(mode, reference=None):
 # names the Claude Code agent may be given, and the agent never asks for transcription, speech, decisions or
 # extraction.
 LITELLM_MEDIA_ROUTERS = {
-    "stt": (frozenset({"Groq", "Gemini"}), "audio_transcription"),
+    "stt": (frozenset({"Groq", "Gemini", "MegaNova"}), "audio_transcription"),
     "tts": (frozenset({"Gemini"}), "audio_speech"),
     "decision": (frozenset({"Cloudflare"}), "evaluation"),
     "extraction": (frozenset({"Cloudflare"}), "extraction"),
@@ -3514,9 +3545,12 @@ LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS = frozenset({"image"})
 # the free routers. Aliases of their cascade's head like the others, and kept apart from LITELLM_ROUTERS for the
 # reason the media routers are: that tuple is also the set of names the Claude Code agent may be given.
 LITELLM_KEPT_APART_ROUTERS = {
-    "fiction": (frozenset({"Aion_Labs"}), "Fiction"),
+    "fiction": (frozenset({"Aion_Labs", "MegaNova"}), "Fiction"),
     "paid": (frozenset({"Anthropic"}), None),
 }
+# Every group a model is kept apart in, whichever way the tables above say it.
+LITELLM_KEPT_APART_GROUP_NAMES = frozenset(LITELLM_KEPT_APART_GROUPS.values()) | frozenset(
+    LITELLM_KEPT_APART_ROUTERS[router][1] for router in LITELLM_KEPT_APART_BY_ROUTER.values())
 LITELLM_ROUTER_PUBLIC_NAMES = {
     "pro": "Auto-Pro",
     "flash": "Auto-Flash",
@@ -3689,6 +3723,15 @@ LITELLM_CALLED_BY_NAME = {
     "gliner2-pii-nvidia": "an extractor of structured data, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
     "toolcall-vercel": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
     "ovisocr3-axforge": "an OCR model served on the chat route, which reads a page picture, by its card or its id, confirmed by a person on 2026-12-11: a specialised model, which the general cascades do not hold",
+    "typhoon-v2-5-30b-a3b-instruct-typhoon": "a language model tuned for Thai, which the general cascades do not hold",
+    "typhoon-ocr-typhoon": "an OCR model served on the chat route, which reads a page picture and is no conversation model",
+    "typhoon-ocr-v1-5-typhoon": "an OCR model served on the chat route, for the same reason as the first of them",
+    "typhoon-ocr-preview-typhoon": "an OCR model served on the chat route, for the same reason as the first of them",
+    "typhoon-asr-realtime-typhoon": "a speech-to-text model for Thai alone, which \"Auto-STT\" does not hold",
+    "moondream3-preview-moondream": "a vision-language model tuned for detection, pointing, OCR and structured outputs on an image, "
+                                    "which the general cascades do not hold",
+    "qwen-sea-lion-v4-5-27b-it-sea-lion": "a chat model tuned for the languages of Southeast Asia, which the general cascades do not hold",
+    "llama-sea-lion-v3-5-70b-r-sea-lion": "a reasoning chat model tuned for the languages of Southeast Asia, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
@@ -3925,6 +3968,48 @@ LITELLM_DATA_GROUPS = {
         "Stockholm: 'never used to train, fine-tune or evaluate any AxForge model. No exception', 'never written to "
         "disk, logs or backups', kept only in a model server's memory until overwritten or the nightly restart",
         "axforge.ai/privacy.html, axforge.ai/terms.html, 2026-11-24"),
+    "SYNAP_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "a US company (Linkrra LLC, Wyoming) whose privacy policy and catalogue say prompts are not used to train models "
+        "and no prompt or answer text is stored, but whose models run on GPUs rented from cloud marketplaces (Vast.ai) "
+        "that belong to the hosts who list them, which it says it 'cannot audit', and whose zero-retention rests on a "
+        "policy promise ('operator_audit': 'policy_promise'): not a known processor on EU or equivalent terms",
+        "synap402.com/privacy.html, the 'privacy' block of synap402.com/v1/models, 2026-12-12"),
+    "BAZAARLINK_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "a Taiwanese company founded in 2026 that relays requests to upstream providers whose own policies apply: its "
+        "privacy policy says it does not train on request content but that some upstream providers may use inputs and "
+        "outputs for training, and it cannot guarantee how they use them; the catalogue marks none of the free models "
+        "zero-retention, and one of them says its maker may use prompts and outputs to improve its models",
+        "bazaarlink.ai/en/privacy, api.bazaarlink.ai/v1/models, 2026-12-12"),
+    "MEGANOVA_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "an American company (Nebula Nova Inc., Delaware) whose privacy policy says nothing of whether content sent through "
+        "its API is used to train models and keeps personal information for as long as it finds necessary, with no period, "
+        "and whose site terms give it permission to use content that users submit to it in various ways; with no "
+        "statement to hold it to, it is Public-Data-Only, as is any provider whose terms say nothing of training",
+        "docs.meganova.ai/legal-docs/privacy-policy and docs.meganova.ai/legal-docs/terms-of-service, 2026-12-12"),
+    "TYPHOON_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "SCB 10X, the venture arm of Siam Commercial Bank, whose FAQ says it collects usage data from the API to improve the "
+        "model and the API and never shares it with third parties, without saying that prompts and outputs are excluded or "
+        "for how long anything is kept; its privacy notice follows Thai law and names no processing region, and no terms "
+        "page was found",
+        "docs.opentyphoon.ai/en/faq and opentyphoon.ai/privacy, 2026-12-12"),
+    "MOONDREAM_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "M87 Labs, Inc., a California company: its terms promise not to train any model on customer content or outputs and "
+        "to keep content no longer than necessary, but give no retention period, reserve the right to monitor or review "
+        "customer content with no limit to abuse, and its privacy policy says all processing and storage is in the United "
+        "States, so the condition of processing in the EU or Switzerland, or under GDPR-equivalent terms, is not met, and the "
+        "ones on review and on a stated retention are not established either",
+        "moondream.ai/terms (sections 5.2 and 5.6) and moondream.ai/privacy (sections 6.3 and 6.5), 2026-12-12"),
+    "SEA_LION_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "AI Singapore, a non-profit funded by Singapore's National Research Foundation, whose terms of use say it may use "
+        "the content to provide, maintain, develop and improve its services, which leaves training open; its privacy policy "
+        "states no retention period for the API, and Singapore is neither the European Union nor Switzerland",
+        "sea-lion.ai/terms-of-use and sea-lion.ai/privacy-policy, 2026-12-12"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -4033,6 +4118,12 @@ LITELLM_FREE_API_TIER = {
         "platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, 2026-11-25"),
     "VOYAGE_API_KEY": (True, "a one-time free quota per model and account", "docs.voyageai.com/docs/pricing, 2026-11-24"),
     "AXFORGE_API_KEY": (True, "3 million free tokens every 30 days for the whole account, after a card check that charges nothing", "AxForge pricing page and terms, 2026-11-24"),
+    "BAZAARLINK_API_KEY": (True, "a few rotating free models, ten requests a minute and 60 weighted units a day for an account with no credit, shared by every free model, no card", "bazaarlink.ai/free and api.bazaarlink.ai/v1/models, 2026-12-12"),
+    "MEGANOVA_API_KEY": (True, "a daily quota per model and per account on the models of its free page, reset at 00:00 UTC, at the second tier that a one-time deposit of 1 USD opens (the first tier needs no card and gives most models 50 a day), and paid use past the quota only if the account turns it on, which it does not", "docs.meganova.ai/free-model-quota, docs.meganova.ai/tiers/tier-2 and api.meganova.ai/v1/models, 2026-12-12"),
+    "TYPHOON_API_KEY": (True, "a research showcase said to be free to use, with no end date, credit or price stated, limited per model by requests a second and a minute, and no card or phone stated", "docs.opentyphoon.ai/en/faq and docs.opentyphoon.ai/en/rate-limits, 2026-12-12"),
+    "MOONDREAM_API_KEY": (True, "a monthly credit of 5 dollars of usage on every workspace, spent at the prices of its catalogue, limited to 2 requests a second, with no card stated", "moondream.ai/pricing, docs.moondream.ai/rate-limits and api.moondream.ai/v1/models, 2026-12-12"),
+    "SEA_LION_API_KEY": (True, "a free proof-of-concept tier of 10 requests a minute per user, not for production, with one trial key per user made after a Google sign-in, no card stated and no key lifetime stated", "docs.sea-lion.ai/overview/readme/faq.md and docs.sea-lion.ai/guides/inferencing/api.md, 2026-12-12"),
+    "SYNAP_API_KEY": (True, "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day for 7 days, then 50,000 tokens and 10 requests a day, no card", "synap402.com/free.html and its free-tier address, 2026-12-12"),
     "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
     "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),
 }
@@ -4058,11 +4149,11 @@ def litellm_data_group(reference, api_base=None):
     return LITELLM_DATA_GROUPS[provider][0] if provider else None
 
 
-def litellm_access_groups(mode, reference=None, api_base=None):
+def litellm_access_groups(mode, reference=None, api_base=None, members=()):
     """Every group an entry is in: its type group, then the one for what its provider does with the data. An
     entry of a provider with no row has the type group alone, and is reported for it."""
     data = litellm_data_group(reference, api_base)
-    return [litellm_access_group(mode, reference)] + ([data] if data else [])
+    return [litellm_access_group(mode, reference, members)] + ([data] if data else [])
 
 
 def check_litellm_data_group_table(table, failures, providers=None):
@@ -4367,13 +4458,15 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
 
     # The agent's key calls the router's head through its alias, then the members of its cascade: every one of them
     # carries the group the key holds.
+    held = litellm_router_members(router_settings)
     agent_cascade = [aliases["code-agent"]] if "code-agent" in aliases else []
     agent_cascade += next((members for item in router_settings.get("fallbacks") or [] if isinstance(item, dict)
                            for name, members in item.items() if name == "code-agent" and isinstance(members, list)), [])
     for entry in entries:
         info = mapping(entry, "model_info")
         parameters = mapping(entry, "litellm_params")
-        wanted = litellm_access_group(info.get("mode"), parameters.get("api_key"))
+        wanted = litellm_access_group(info.get("mode"), parameters.get("api_key"),
+                                      held.get(entry.get("model_name"), ()))
         # The entry that picks among the text routers calls no provider, and reaches all of them through the
         # cascades it falls back on, which mix both data groups: it is in the group no key is given.
         data = ("Public-Data-Only" if entry.get("model_name") == LITELLM_TIER_ROUTER
@@ -4684,10 +4777,11 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
             )
     groups = {
         entry.get("model_name"): litellm_access_group(
-            mapping(entry, "model_info").get("mode"), mapping(entry, "litellm_params").get("api_key"))
+            mapping(entry, "model_info").get("mode"), mapping(entry, "litellm_params").get("api_key"),
+            held.get(entry.get("model_name"), ()))
         for entry in entries
     }
-    kept_apart = set(LITELLM_KEPT_APART_GROUPS.values())
+    kept_apart = set(LITELLM_KEPT_APART_GROUP_NAMES)
     for name, members in orders.items():
         wanted = LITELLM_KEPT_APART_ROUTERS[name][1] if name in LITELLM_KEPT_APART_ROUTERS else None
         for member in members:
@@ -5437,6 +5531,24 @@ def _fiction_fault(fault):
     return document
 
 
+def _meganova_document(fiction_group="Fiction", chat_group="LLM", fiction_routed=True):
+    """A MegaNova-only rendering: one chat entry in the text cascade and one role-play entry, which is in the router of the
+    models kept apart when "fiction_routed" says so, each in the group a case gives it. The key is kept apart by router, so
+    the group of an entry is the one its cascade gives it."""
+    document = _litellm_document([("mn-chat", "os.environ/MEGANOVA_API_KEY"), ("mn-play", "os.environ/MEGANOVA_API_KEY")],
+                                 [("flash-lite", ["mn-chat"])], {"flash-lite": "mn-chat"})
+    document = _with_stt(document, variable="MEGANOVA_API_KEY")
+    if fiction_routed:
+        document["router_settings"]["fallbacks"].append({"fiction": []})
+        document["router_settings"]["model_group_alias"]["fiction"] = "mn-play"
+    else:
+        document["router_settings"]["fallbacks"][0]["flash-lite"].append("mn-play")
+    chat, play = document["model_list"][:2]
+    chat["model_info"]["access_groups"] = [chat_group, "Public-Data-Only"]
+    play["model_info"]["access_groups"] = [fiction_group, "Public-Data-Only"]
+    return document
+
+
 def _paid_document(entries=("claude-a", "claude-b"), cascade=True, head=True):
     """An Anthropic-only rendering: the router of the models paid from a credit, over entries in "LLM"."""
     document = _litellm_document([(name, "os.environ/ANTHROPIC_CONSOLE_API_KEY") for name in entries], [], {})
@@ -5696,6 +5808,12 @@ LITELLM_CONFIG_CASES = [
      "the cascade of 'flash' names 'aion-a'"),
     ("a model that is not kept apart in the router that holds them", _fiction_fault("other-member"),
      {"Aion_Labs", "Gemini"}, "the cascade of 'fiction' names 'chat'"),
+    ("a model of a key kept apart by router, in the router and in its group, beside a chat model of the same key",
+     _meganova_document(), {"MegaNova"}, None),
+    ("a member of the router kept apart by router in the group of the text models", _meganova_document(fiction_group="LLM"),
+     {"MegaNova"}, "makes it a 'Fiction' entry"),
+    ("an entry of a key kept apart by router, in the group of the router and in no cascade of it",
+     _meganova_document(fiction_routed=False, fiction_group="Fiction"), {"MegaNova"}, "makes it a 'LLM' entry"),
     ("the router of the models paid from a credit, served by its cascade's head", _paid_document(), {"Anthropic"}, None),
     ("the router of the models paid from a credit, absent although Anthropic has a key", _paid_document(head=False),
      {"Anthropic"}, "'paid' is absent"),

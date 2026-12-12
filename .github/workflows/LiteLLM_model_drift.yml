@@ -207,7 +207,7 @@ name: LiteLLM model drift
 #
 # Secrets, each optional. A provider without one is listed as "not covered (no key)" in the summary
 # at every run, rather than skipped in silence; OpenRouter, Cerebras, SambaNova, Kilo Gateway, NVIDIA, OVHcloud,
-# Requesty, Aion Labs, Vercel AI Gateway and AxForge and Voyage AI (whose documentation pages are its catalogue) publish theirs without one and need none. A missing key is no failed read: it opens no
+# Requesty, Aion Labs, Vercel AI Gateway and AxForge and Synap and BazaarLink and MegaNova and Typhoon and Moondream and Voyage AI (whose documentation pages are its catalogue) publish theirs without one and need none. A missing key is no failed read: it opens no
 # issue and starts no retry. Vercel's free tier is read from its public models page (vercel.com/ai-gateway/models?freeTier=true),
 # which needs none either: the script reads the "availableToFreeTier" flag of the objects of the "models" array its HTML carries,
 # and a page that no longer has that shape is an unreadable catalogue like any other.
@@ -232,6 +232,9 @@ name: LiteLLM model drift
 #                                 401 without a key, and no session of this repository holds one.
 #   MODEL_DRIFT_CENT_AI_API_KEY   Cent AI -- "openai/" entries on its "api_base". Read as Z AI's is, less the
 #                                 day's event model ("<id>:free").
+#   MODEL_DRIFT_SEA_LION_API_KEY  SEA-LION -- "openai/" entries on its "api_base". Its catalogue answers 401 without a key, and its answer
+#                                 is read as the OpenAI-style list its guide shows, which no run has read. A user may make one
+#                                 trial key only, so this is the same key as the gateway's.
 #   MODEL_DRIFT_ANTHROPIC_API_KEY Anthropic -- "anthropic/" entries. A key of the organisation whose credit
 #                                 pays for the entries, since the list is of the models that organisation
 #                                 may call; reading it calls no model. Every key of an organisation draws
@@ -663,6 +666,7 @@ jobs:
           MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID }}
           MODEL_DRIFT_ZAI_API_KEY: ${{ secrets.MODEL_DRIFT_ZAI_API_KEY }}
           MODEL_DRIFT_CENT_AI_API_KEY: ${{ secrets.MODEL_DRIFT_CENT_AI_API_KEY }}
+          MODEL_DRIFT_SEA_LION_API_KEY: ${{ secrets.MODEL_DRIFT_SEA_LION_API_KEY }}
           MODEL_DRIFT_ANTHROPIC_API_KEY: ${{ secrets.MODEL_DRIFT_ANTHROPIC_API_KEY }}
           MODEL_DRIFT_ARTIFICIAL_ANALYSIS_API_KEY: ${{ secrets.MODEL_DRIFT_ARTIFICIAL_ANALYSIS_API_KEY }}
         run: |

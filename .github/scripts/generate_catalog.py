@@ -215,6 +215,18 @@ PROVIDER_COLOURS = {
     # No colour: the logo, axforge.ai/assets/favicon.svg, is a glass cube of pale blues and white bands with no fill
     # that is the main one.
     "AxForge": NEUTRAL,
+    # The fill of the square behind the mark, in the favicon of synap402.com, a near-black.
+    "Synap": "050608",
+    # The mark, which the favicon of bazaarlink.ai draws in the default fill, black, over a pale grey square.
+    "BazaarLink": "000000",
+    # The dominant colour of the favicon, meganova.ai/favicon.ico: the site serves no SVG of its logo.
+    "MegaNova": "4D5EF6",
+    # The dominant colour of the favicon, opentyphoon.ai/images/favicon.ico: the site serves no SVG of its logo.
+    "Typhoon": "726BDF",
+    # The mark, which the pinned-tab icon of moondream.ai, safari-pinned-tab.svg, draws in black.
+    "Moondream": "000000",
+    # The most frequent saturated colour of the favicon of sea-lion.ai, purple_sealion-64x64-1.png: the site serves no SVG of its logo.
+    "SEA_LION": "00004A",
     # The fill of the square behind the mark, in kilo.ai/favicon/favicon.svg.
     "Kilo": "FFDD00",
     # The fill of the mark, "cls-1", in www.ovhcloud.com/icon.svg.
@@ -319,6 +331,7 @@ PROVIDER_DISPLAY_NAMES = {
     "Kilo": "Kilo Gateway",
     "OVHcloud": "OVHcloud AI Endpoints",
     "Zai": "Z AI",
+    "SEA_LION": "SEA-LION",
 }
 
 

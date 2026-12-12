@@ -178,6 +178,64 @@ providers:
     limits:
       - {unit: tokens, amount: 3000000, period: month}
     note: "3 millions de jetons tous les 30 jours pour le compte, après une vérification de carte sans débit ; un appel à la fois sur un compte gratuit, servi après les clients payants ; les conditions du 2026-11-21 le disent « a launch offer », et la page des tarifs parle de prix d'ouverture, sans échéance fixée, qui peuvent changer dans les deux sens"
+  Synap:
+    scope: account
+    source: https://synap402.com/free.html
+    read: "2026-12-12"
+    limits:
+      - {unit: tokens, amount: 50000, period: day}
+    note: "un seul modèle gratuit, Qwen3 Coder 30B : 100 000 jetons et 50 requêtes par jour les 7 premiers jours d'un compte, puis 50 000 jetons et 10 requêtes par jour (le chiffre compté est celui d'après les 7 jours) ; une allocation par compte Google ou adresse électronique et par adresse IP, et un plafond quotidien commun à tous les comptes gratuits ; sans carte, sans date de fin écrite, la page d'accueil disant le palier « not unlimited »"
+  BazaarLink:
+    scope: account
+    source: https://bazaarlink.ai/free
+    read: "2026-12-12"
+    limits:
+      - {unit: requests, amount: 10, period: minute}
+      - {unit: requests, amount: 60, period: day, certainty: variable, why: "la page compte 60 unités pondérées par jour, et dit qu'une entrée plus longue en consomme davantage ; elle n'en donne pas le poids, donc 60 requêtes est un plafond et non un chiffre sûr"}
+    note: "10 requêtes par minute et 60 unités pondérées par jour pour un compte sans crédit (20 et 120 avec un crédit, ce que le compte n'a pas), un compteur commun à tous les modèles gratuits, 2 requêtes gratuites à la fois par compte, un garde-fou par adresse IP et un plafond de 20 requêtes par minute pour tout le site, remis à zéro à 00:00 UTC ; sans carte et sans date de fin écrite, la page disant la liste des modèles gratuits changeante"
+  MegaNova:
+    scope: model
+    source: https://docs.meganova.ai/free-model-quota
+    read: "2026-12-12"
+    note: "quotas du deuxième palier, qu'un dépôt unique de 1 $ ouvre (le premier palier donne 50 par jour à la plupart des modèles et rien à Manta Pro, GLM-4.7-Flash et Faster-Whisper), remis à zéro à 00:00 UTC ; la page ne dit pas l'unité, les pages des paliers parlent de requêtes par jour ; la page du quota gratuit donne 5 000 à Faster-Whisper et la page du deuxième palier 300 requêtes par jour, d'où le chiffre variable"
+    models:
+      meganova-ai/manta-mini-1.0: &meganova_500 [{unit: requests, amount: 500, period: day}]
+      meganova-ai/manta-flash-1.0: *meganova_500
+      meganova-ai/manta-pro-1.0: &meganova_50 [{unit: requests, amount: 50, period: day}]
+      zai-org/GLM-4.7-Flash: *meganova_50
+      mistralai/Mistral-Small-3.2-24B-Instruct-2506: &meganova_300 [{unit: requests, amount: 300, period: day}]
+      Qwen/Qwen3-Embedding-8B: *meganova_500
+      BruhzWater/Sapphira-L3.3-70b-0.1: *meganova_300
+      Steelskull/L3.3-MS-Nevoria-70b: *meganova_300
+      Sao10K/L3-70B-Euryale-v2.1: *meganova_300
+      FallenMerick/MN-Violet-Lotus-12B: *meganova_500
+      Sao10K/L3-8B-Stheno-v3.2: *meganova_500
+      Systran/faster-whisper-large-v3: [{unit: requests, amount: 5000, period: day, certainty: variable, why: "la page du quota gratuit donne 5 000 par jour au deuxième palier sans en dire l'unité, et la page du deuxième palier 300 requêtes par jour : les deux pages se contredisent"}]
+  Typhoon:
+    scope: model
+    source: https://docs.opentyphoon.ai/en/rate-limits/
+    read: "2026-12-12"
+    note: "la page des limites donne à chaque modèle des requêtes par seconde et par minute, et aucun plafond de jetons ni de jour ; la FAQ dit l'API « free to use » sans date de fin ; chat : 5 par seconde et 200 par minute, OCR : 2 par seconde et 20 par minute, reconnaissance vocale : 100 par minute, sans limite par seconde ; l'id typhoon-ocr-v1.5 est dans le catalogue et pas sur la page des limites, d'où son absence de chiffre"
+    models:
+      typhoon-v2.5-30b-a3b-instruct: [{unit: requests, amount: 200, period: minute}]
+      typhoon-ocr: &typhoon_ocr [{unit: requests, amount: 20, period: minute}]
+      typhoon-ocr-preview: *typhoon_ocr
+      typhoon-ocr-v1.5: [{unit: unknown}]
+      typhoon-asr-realtime: [{unit: requests, amount: 100, period: minute}]
+  Moondream:
+    scope: account
+    source: https://moondream.ai/pricing
+    read: "2026-12-12"
+    limits:
+      - {unit: usd_credit, amount: 5, period: month}
+    note: "crédit d'usage de 5 $ par mois et par espace de travail du plan gratuit, dépensé aux prix du catalogue (aucun modèle n'est à 0) ; la page des tarifs ne dit pas si le crédit se reporte ; 2 requêtes par seconde et par modèle, 10 une fois un solde de 10 $ acquis (page des limites)"
+  SEA_LION:
+    scope: account
+    source: https://docs.sea-lion.ai/overview/readme/faq.md
+    read: "2026-12-12"
+    limits:
+      - {unit: requests, amount: 10, period: minute}
+    note: "palier d'essai « for proof-of-concept (POC) development », 10 requêtes par minute et par utilisateur, que la FAQ dit ne pas pouvoir relever ; une seule clé d'essai par utilisateur, donc un seul compteur pour tous les modèles du compte ; aucun plafond de jetons ni de jour écrit ; la FAQ cite une clé « expired » sans en dire la durée de vie"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés

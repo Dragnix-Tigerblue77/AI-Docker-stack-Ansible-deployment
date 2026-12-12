@@ -121,6 +121,27 @@
         # AxForge gives every new account 3M free tokens every 30 days after a card check that charges nothing. Buy no
         # credit on that account: a top-up turns the allowance into a prepaid balance that is spent.
         Artificial_Intelligence_LiteLLM_AxForge_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_AxForge_API_key }}"
+        # Synap gives every new account one free model, Qwen3 Coder 30B, with no card: 100,000 tokens a day for the first 7
+        # days, then 50,000. Buy no credit on that account, and the key then asks for nothing else.
+        Artificial_Intelligence_LiteLLM_Synap_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Synap_API_key }}"
+        # BazaarLink gives every account, with no card, a few rotating free models under one shared daily allowance of weighted
+        # units. Buy no credit on that account, so that nothing past the allowance can be billed.
+        Artificial_Intelligence_LiteLLM_BazaarLink_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_BazaarLink_API_key }}"
+        # MegaNova gives every account, with no card, a daily quota on ten models, among them role-play models that only
+        # "Auto-Fiction" holds. Buy no credit and leave "Allow paid usage after free Quota" off, so that nothing past the quota
+        # can be billed.
+        Artificial_Intelligence_LiteLLM_MegaNova_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_MegaNova_API_key }}"
+        # Typhoon, a research showcase of SCB 10X, is free to use with no end date stated and collects usage data. Its models are
+        # Thai-language ones (chat, OCR, speech recognition), each called by name. It has no credit to buy.
+        Artificial_Intelligence_LiteLLM_Typhoon_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Typhoon_API_key }}"
+        # Moondream Cloud gives every workspace $5 of usage credits a month, spent at its prices, and bills past it: keep no card
+        # and buy no credit on that account. Its vision-language model reads images and is called by name. Its terms leave the
+        # content open to review and all processing is in the United States, so its entries are "Public-Data-Only".
+        Artificial_Intelligence_LiteLLM_Moondream_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Moondream_API_key }}"
+        # SEA-LION, the API of AI Singapore, has a free proof-of-concept tier of 10 requests a minute, with one trial key per user
+        # whose lifetime is not stated. Its terms let it use content to improve its services, so its entries are "Public-Data-Only".
+        # Its models (Southeast Asian languages, a guard, an embedding) are each called by name.
+        Artificial_Intelligence_LiteLLM_SEA_LION_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_SEA_LION_API_key }}"
 
         # A LIST (#103), empty by default: one entry per additional person, each becoming their own
         # restricted "internal_user" LiteLLM login with one virtual key -- which reaches every model

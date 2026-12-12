@@ -32,7 +32,13 @@
   'Vercel_AI_Gateway': Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key is string and Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key | length > 0,
   'Anthropic': Artificial_Intelligence_LiteLLM_Anthropic_API_key is string and Artificial_Intelligence_LiteLLM_Anthropic_API_key | length > 0,
   'Voyage_AI': Artificial_Intelligence_LiteLLM_Voyage_AI_API_key is string and Artificial_Intelligence_LiteLLM_Voyage_AI_API_key | length > 0,
-  'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0
+  'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0,
+  'Synap': Artificial_Intelligence_LiteLLM_Synap_API_key is string and Artificial_Intelligence_LiteLLM_Synap_API_key | length > 0,
+  'BazaarLink': Artificial_Intelligence_LiteLLM_BazaarLink_API_key is string and Artificial_Intelligence_LiteLLM_BazaarLink_API_key | length > 0,
+  'MegaNova': Artificial_Intelligence_LiteLLM_MegaNova_API_key is string and Artificial_Intelligence_LiteLLM_MegaNova_API_key | length > 0,
+  'Typhoon': Artificial_Intelligence_LiteLLM_Typhoon_API_key is string and Artificial_Intelligence_LiteLLM_Typhoon_API_key | length > 0,
+  'Moondream': Artificial_Intelligence_LiteLLM_Moondream_API_key is string and Artificial_Intelligence_LiteLLM_Moondream_API_key | length > 0,
+  'SEA_LION': Artificial_Intelligence_LiteLLM_SEA_LION_API_key is string and Artificial_Intelligence_LiteLLM_SEA_LION_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
@@ -51,12 +57,12 @@
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else false,
-  'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else false,
+  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
+  'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
-  'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else false,
+  'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else 'sapphira-l3-3-70b-meganova' if has.MegaNova else false,
   'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
   'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else 'rerank-v3-5-vercel' if has.Vercel_AI_Gateway else false,
   'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8',
@@ -167,6 +173,42 @@ credential_list:
     credential_values:
       api_key: "os.environ/AXFORGE_API_KEY"
 {% endif %}
+{% if has.Synap %}
+  - credential_name: synap
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/SYNAP_API_KEY"
+{% endif %}
+{% if has.BazaarLink %}
+  - credential_name: bazaarlink
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/BAZAARLINK_API_KEY"
+{% endif %}
+{% if has.MegaNova %}
+  - credential_name: meganova
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/MEGANOVA_API_KEY"
+{% endif %}
+{% if has.Typhoon %}
+  - credential_name: typhoon
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/TYPHOON_API_KEY"
+{% endif %}
+{% if has.Moondream %}
+  - credential_name: moondream
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/MOONDREAM_API_KEY"
+{% endif %}
+{% if has.SEA_LION %}
+  - credential_name: sea-lion
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/SEA_LION_API_KEY"
+{% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
   #   credential_info: {}
@@ -191,16 +233,16 @@ credential_list:
 # "Extraction" for Clairic's extraction. A virtual key limited to a group in "/ui" reaches
 # the entries of that type, and the routers with them, since a router is an alias of its head and LiteLLM lets a
 # key call an alias when the entry it resolves to is allowed. "check_compose_template.py" holds each entry to it.
-# One exception, on purpose: Aion Labs' text models, tuned for role-play and fiction and unmoderated, are in a group
-# of their own, "Fiction", and not in "LLM", so that no key holding "LLM" reaches them, "Auto-Fiction" being the one
-# router that holds them. A key reaches them only when "Fiction" or "Auto-Fiction" is named in its models.
+# One exception, on purpose: the text models of Aion Labs and the role-play ones of MegaNova, tuned for role-play and fiction
+# and unmoderated, are in a group of their own, "Fiction", and not in "LLM", so that no key holding "LLM" reaches them,
+# "Auto-Fiction" being the one router that holds them. A key reaches them only when "Fiction" or "Auto-Fiction" is named in its models.
 # A text entry's "model_info" also carries its sheet as its provider serves it, which is often smaller than what the
 # model's maker announces: "max_input_tokens", the context window, which the router's pre-call checks hold a request
 # to, skipping without a call a member it does not fit; "max_output_tokens", the longest answer, which a length an
 # entry sets may not exceed; "supports_vision", whether it takes images. A figure the provider does not publish is
 # left out. Read 2026-11-24 from: Gemini "ai.google.dev/gemini-api/docs/models/<model>" and, for Gemma,
 # "ai.google.dev/gemma/docs/core"; Groq "console.groq.com/docs/model/<id>"; Cloudflare
-# "developers.cloudflare.com/workers-ai/models/<slug>/"; OpenRouter, Kilo, Requesty, OVHcloud and Aion Labs, the
+# "developers.cloudflare.com/workers-ai/models/<slug>/"; OpenRouter, Kilo, Requesty, OVHcloud, Aion Labs, BazaarLink and MegaNova, the
 # "/models" list of their API ("openrouter.ai/api/v1/models" and the same path on the others' "api_base"), AxForge's
 # public catalogue ("api.axforge.ai/v1/public/models", which gives each chat model its window, its longest answer and
 # whether it reads images);
@@ -4341,6 +4383,639 @@ model_list:
   # drift-ignore: axforge/flux2-klein-4b -- priced per edit (0.06 euro), not free under an allowance counted in tokens, and the gateway serves no image model
   # drift-ignore: axforge/ocr-eu -- priced per page (0.003 euro), not free under an allowance counted in tokens, and its "/v1/ocr" route is no route LiteLLM calls
   # drift-ignore: axforge/xev-latest -- its own "/v1/systemone" route, no route LiteLLM calls, and priced per input token only beyond the allowance
+{% endif %}
+
+{% if has.Synap %}
+  # Synap ("openai/" through its OpenAI-compatible endpoint), Qwen3 Coder 30B, the one model of its free tier.
+  #
+  # Checked 2026-12-12. Synap's public catalogue, "synap402.com/v1/models" (no key), lists 21 models, all priced per token
+  # and none flagged free ("is_free" is false or absent on every one), and gives the base address "https://synap402.com/v1".
+  # LiteLLM has no provider of that name, so the entry is "openai/<id>" with an "api_base": the prefix is cut once and the id
+  # reaches Synap as written. No call was made while writing this, there being no key.
+  #
+  # The free tier is one model, not an allowance over the catalogue: "synap402.com/free.html" gives Qwen3 Coder 30B alone,
+  # "only on GPUs dedicated to this model", with no fallback to another one (a 503 when none is online), and a free key that
+  # asks for any other model gets a 402 with a top-up link. The page reads its figures live from "synap402.com/api/account/free-tier":
+  # 100,000 tokens and 50 requests a day, 10 a minute, for the first 7 days of an account, then 50,000 tokens and 10 requests a day,
+  # answers of up to 4,096 tokens, one allowance per Google account or mailbox and per network address (the smaller remainder
+  # applies), a daily ceiling shared by every free account, and a reset at 00:00 UTC. It asks for no card, and the quota has no
+  # stated end date; the front page calls the tier "not unlimited". A top-up would end the allowance as the only limit, so the
+  # account is given none.
+  # The terms ("synap402.com/terms.html") say "One person, one account; do not share your API keys", which a gateway of one's own is
+  # not read to do. The privacy policy and the catalogue say prompts are not used to train models and that no prompt or answer text is
+  # stored, but its GPUs are rented from cloud marketplaces (Vast.ai), the machines belong to the hosts who list them, and the privacy
+  # policy says it "cannot audit every machine" and tells its users to send no secrets; the operator is a US company: the entry is
+  # "Public-Data-Only".
+  # Alibaba's Qwen3 Coder 30B A3B Instruct, a coding model with tool calls, with 131,072 tokens of context. The free tier caps an
+  # answer at 4,096 tokens, which is the longest one this key can get (the catalogue states 131,072 for a paid call).
+  - model_name: qwen3-coder-30b-synap
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
+      max_input_tokens: 131072
+      max_output_tokens: 4096
+      supports_vision: false
+    litellm_params:
+      model: openai/qwen3-coder-30b
+      max_retries: 0
+      api_base: "https://synap402.com/v1"
+      litellm_credential_name: "synap"
+{% endif %}
+
+{% if has.BazaarLink %}
+  # ============================================================================
+  # BazaarLink ("openai/" through its OpenAI-compatible endpoint, ":free" entries only)
+  #
+  # Checked 2026-12-12. Its public catalogue, "api.bazaarlink.ai/v1/models" (no key), gives each model a context window and a
+  # price per token, and the base address "https://api.bazaarlink.ai/v1". The free models are the ones whose id ends in ":free"
+  # and whose prompt and completion prices are both "0"; some of them are also listed under an id with no suffix, which the
+  # catalogue prices above 0 for part of them, so every entry below is written with its ":free" id. LiteLLM has no provider
+  # of that name, so an entry is "openai/<id>" with an "api_base": the prefix is cut once and the id, slashes and ":free"
+  # included, reaches BazaarLink as written. No call was made while writing this, there being no key.
+  #
+  # The free tier, per "bazaarlink.ai/free" (read 2026-12-12), is one allowance for the whole account, shared by every free
+  # model: an account with no credit has 10 requests a minute and 60 weighted units a day, where a longer input weighs more
+  # units, with 2 free requests at once per account, an additional guard per network address and a cap on free requests
+  # for the whole site; the counter resets at 00:00 UTC. It asks for no card and states no end date. Its list of free models
+  # rotates ("Only enabled free models are listed"), so any of the entries below can leave without notice. Past the limit a
+  # request goes on as paid use only when fallback is enabled and the account holds credit, so the account is given none. Its
+  # terms ("bazaarlink.ai/en/terms") say not to share a key, not to resell access and not to circumvent usage limits, which
+  # a gateway of one's own is not read to do.
+  #
+  # Its privacy policy ("bazaarlink.ai/en/privacy") says it does not use request content to train models, but that requests
+  # are sent to upstream providers whose own policies apply, which it cannot guarantee, and that some of them train on inputs
+  # and outputs; the catalogue marks none of these models as zero-retention. The operator is a Taiwanese company founded in
+  # 2026. Every entry below is therefore "Public-Data-Only".
+  # ============================================================================
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,048,576-token context, text in and text out. The catalogue describes it as a free DeepSeek Flash "served by different
+  # DeepSeek Flash versions (v4-flash-0731 and v4.1-flash-1017) depending on availability", so the model behind a request is
+  # not fixed. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: deepseek-flash-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      supports_vision: false
+    litellm_params:
+      model: openai/deepseek/deepseek-flash-free:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,048,576-token context, text in and text out. The catalogue says only "Rate-limited free tier" of it. Its id names the
+  # 0731 snapshot, one of the two that the free DeepSeek Flash of the same catalogue says it is served by; nothing says the
+  # two are the same model, so each has its entry. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: deepseek-v4-flash-0731-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      supports_vision: false
+    litellm_params:
+      model: openai/deepseek/deepseek-v4-flash-0731free:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,000,000-token context, text, image and video in and text out. The catalogue describes it as a vision-language
+  # reasoning model of Alibaba for multimodal agents, visual coding and computer interaction, whose reasoning is on by
+  # default and takes a token budget. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: qwen3-7-flash-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1000000
+      supports_vision: true
+    litellm_params:
+      model: openai/qwen/qwen3.7-flash:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,000,000-token context, text in and text out. Its id and name are NVIDIA's Nemotron 3.5 Lightning with "Free" added,
+  # and the catalogue says only "Rate-limited free tier" of it; that it is the model of the same name elsewhere in this
+  # file rests on the name alone. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: nemotron-lightning-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1000000
+      supports_vision: false
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning-free:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 256,000-token context, text in and text out. It is an unnamed "stealth" model: the catalogue gives no maker and no
+  # description beyond "Rate-limited free tier", so nothing says what it is, what it keeps of a prompt or how long it stays.
+  # It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: glyph-cluster-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 256000
+      supports_vision: false
+    litellm_params:
+      model: openai/stealth/glyph-cluster:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+
+  # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
+  # 1,048,576-token context, text in and text out. The catalogue describes it as the reasoning model of Reflection for
+  # coding and agentic work, "free of charge" under contributor terms by which Reflection "may use prompts and outputs to
+  # improve its models", and asks for a "max_tokens" of at least 1,024 since it reasons. It is in "Auto-Flash-Lite" and no
+  # other cascade.
+  - model_name: beam-contributor-bazaarlink
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      supports_vision: false
+    litellm_params:
+      model: openai/reflection/beam-contributor:free
+      max_retries: 0
+      api_base: "https://api.bazaarlink.ai/v1"
+      litellm_credential_name: "bazaarlink"
+{% endif %}
+
+{% if has.MegaNova %}
+  # ============================================================================
+  # MegaNova ("openai/" through its OpenAI-compatible endpoint, the models of its free-quota page)
+  #
+  # Checked 2026-12-12. Its public catalogue, "api.meganova.ai/v1/models" (no key), lists every model with a price per token
+  # and tags, and marks with the tag "free" and prices of 0 the ones that have a daily free quota; it gives the base address
+  # "https://api.meganova.ai/v1". LiteLLM has no provider of that name, so an entry is "openai/<id>" with an "api_base": the
+  # prefix is cut once and the id, slashes included, reaches MegaNova as written. A few models are priced 0 with no such tag
+  # and are on no free page, so they are not entries. No call was made while writing this, there being no key.
+  #
+  # The free tier, per "docs.meganova.ai/free-model-quota" (read 2026-12-12), is a daily quota for each model and each
+  # account, reset at 00:00 UTC, which depends on the account's tier. The account is on the second tier, which a one-time
+  # deposit of 1 USD opens ("docs.meganova.ai/tiers/tier-2", read 2026-12-12), and the figures below are the second tier's:
+  # the first tier, a free registration with no card, gives most of these models 50 requests a day and Manta Pro, GLM-4.7-Flash
+  # and Faster-Whisper none. Past a model's quota a request fails with a quota error unless the account turns on "Allow paid
+  # usage after free Quota" ("docs.meganova.ai/api-reference/platform-api/usage/paid-model-auto-switch", read 2026-12-12), so
+  # that switch is left off and nothing is bought after the deposit, which stays unspent. The terms
+  # ("docs.meganova.ai/legal-docs/terms-of-service") call the free modules
+  # "for evaluation and interactive use only", not designed for production or unattended batch work, and forbid high-throughput
+  # use of them, which a gateway of one's own kept to a household's interactive use is not read to do (not validated by
+  # MegaNova). Its privacy policy says nothing of training, so every entry below is "Public-Data-Only". The operator is a
+  # Delaware company.
+  #
+  # Its role-play models are in the group "Fiction", which no key holding "LLM" reaches, and in "Auto-Fiction" alone: the
+  # catalogue tags them "best_role_play" and nothing says they are moderated.
+  # ============================================================================
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 300
+  # requests a day on the second tier (read 2026-12-12). The catalogue describes it as a 70B model "optimized for storytelling, dialogue, and immersive role-play" (tag "best_role_play"). 65,536-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: sapphira-l3-3-70b-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 65536
+      supports_vision: false
+    litellm_params:
+      model: openai/BruhzWater/Sapphira-L3.3-70b-0.1
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 300
+  # requests a day on the second tier (read 2026-12-12). The catalogue describes it as a 70B model for "narrative generation, LoRA tuning & story-rich outputs" (tag "best_role_play"). 65,536-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: l3-3-ms-nevoria-70b-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 65536
+      supports_vision: false
+    litellm_params:
+      model: openai/Steelskull/L3.3-MS-Nevoria-70b
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 300
+  # requests a day on the second tier (read 2026-12-12). The catalogue describes it as a 70B model "tuned for storytelling, roleplay, creative writing" (tag "best_role_play"). 8,192-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: l3-70b-euryale-v2-1-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/Sao10K/L3-70B-Euryale-v2.1
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 500
+  # requests a day on the second tier (read 2026-12-12). The catalogue describes it as a 12B model "for creative, emotionally intelligent conversations" (tag "best_role_play"). 65,536-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: mn-violet-lotus-12b-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 65536
+      supports_vision: false
+    litellm_params:
+      model: openai/FallenMerick/MN-Violet-Lotus-12B
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 500
+  # requests a day on the second tier (read 2026-12-12). The catalogue describes it as an 8B Llama 3 model "for roleplay & assistant tasks" (tag "best_role_play"). 8,192-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: l3-8b-stheno-v3-2-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/Sao10K/L3-8B-Stheno-v3.2
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 500
+  # requests a day on the second tier (read 2026-12-12). The catalogue describes it as a "balanced tier for general-purpose roleplay" (tag "best_role_play"). 16,384-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). MegaNova's own adaptive line, which its documentation says routes each request to a model sized for it, from 8B to 685B parameters. It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: manta-flash-1-0-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 16384
+      supports_vision: false
+    litellm_params:
+      model: openai/meganova-ai/manta-flash-1.0
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 500
+  # requests a day on the second tier (read 2026-12-12). The catalogue describes it as the "lightweight tier optimized for speed and cost" (tag "best_role_play"). 8,192-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). MegaNova's own adaptive line, which its documentation says routes each request to a model sized for it, from 8B to 70B parameters. It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: manta-mini-1-0-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/meganova-ai/manta-mini-1.0
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 300
+  # requests a day on the second tier (read 2026-12-12). A 24B instruction model, "long context, fewer errors" by its card,
+  # whose catalogue states an 8,192-token context window and which takes tool calls ("function_calling" true), text in and
+  # text out. It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: mistral-small-3-2-meganova
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 500
+  # requests a day on the second tier (read 2026-12-12), and described in "docs.meganova.ai/inference-models/embedding-generation"
+  # as an 8B embedding model for text similarity and retrieval, served on "/v1/embeddings". An embedding model, in no cascade
+  # and behind no alias: the vectors of two models are not comparable. No page read states the size of its vector or its input
+  # limit: create a collection from the length of a first answer, not from a number written here. Nothing was tried with a call.
+  - model_name: qwen3-embedding-8b-meganova
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/Qwen/Qwen3-Embedding-8B
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the second tier (read 2026-12-12) and none on the first. The catalogue describes it as the "premium tier with
+  # advanced reasoning and long context, best for complex roleplay" (tag "best_role_play"). 65,536-token context, text in and text out, no tool calls
+  # (the catalogue says "function_calling" false). MegaNova's own adaptive line, sized from 8B to 1T parameters by its quota page. It is in the group "Fiction" and in "Auto-Fiction", and in no other
+  # cascade.
+  - model_name: manta-pro-1-0-meganova
+    model_info:
+      access_groups: ["Fiction", "Public-Data-Only"]
+      max_input_tokens: 65536
+      supports_vision: false
+    litellm_params:
+      model: openai/meganova-ai/manta-pro-1.0
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
+  # requests a day on the second tier (read 2026-12-12) and none on the first. The catalogue describes it as a 30B mixture-of-experts
+  # model "optimized for efficient inference, strong coding performance, and long-context reasoning tasks", with a 131,072-token
+  # context, text in and text out, and tool calls ("function_calling" true). It is in "Auto-Flash-Lite" and no other cascade.
+  - model_name: glm-4-7-flash-meganova
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/zai-org/GLM-4.7-Flash
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Free by "docs.meganova.ai/free-model-quota" (read 2026-12-12), which gives it 5,000 a day on the second tier and none on the first,
+  # without saying the unit; the second-tier page ("docs.meganova.ai/tiers/tier-2") says 300 requests a day and the first-tier page
+  # 50 where the quota page says none, so the pages disagree and the quota page is the one followed. Its catalogue entry has no "free" tag
+  # and prices the audio at 0.006 per minute, which the quota page overrides for an account on the second tier. Systran's
+  # Faster-Whisper Large V3, which the catalogue describes as a "speech-to-text model optimized for fast, accurate transcription"
+  # with a "Whisper-based architecture"; no page read gives its languages or its file limit. "docs.meganova.ai/inference-models/audio-generation"
+  # (read 2026-12-12) gives its route as "POST /v1/audio/transcriptions" with the model and the file as multipart fields, the
+  # OpenAI route LiteLLM's "openai/" provider calls for a transcription. Not tried with a call, there being no key. It is in "Auto-STT".
+  - model_name: faster-whisper-large-v3-meganova
+    model_info:
+      mode: audio_transcription
+      access_groups: ["STT", "Public-Data-Only"]
+    litellm_params:
+      model: openai/Systran/faster-whisper-large-v3
+      max_retries: 0
+      api_base: "https://api.meganova.ai/v1"
+      litellm_credential_name: "meganova"
+
+  # Served, but not routed to: free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota"
+  # (500 requests a day on the second tier, read 2026-12-12), and "/v1/rerank" is listed among its endpoints
+  # ("docs.meganova.ai/api-reference/inference-models"), but no page read gives the body that route takes or the answer it
+  # gives, and LiteLLM's "openai/" provider has no rerank route; its "cohere/" and "jina_ai/" ones post a Cohere-shaped body,
+  # which nothing says this route reads. No call was made, there being no key, so the shape is not established.
+  # - model_name: bge-reranker-v2-m3-meganova
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: jina_ai/bge-reranker-v2-m3
+  #     api_base: "https://api.meganova.ai/v1"
+  #     litellm_credential_name: "meganova"
+
+{% endif %}
+
+{% if has.Typhoon %}
+  # ============================================================================
+  # Typhoon ("openai/" through its OpenAI-compatible endpoint, the Thai-language models of SCB 10X)
+  #
+  # Checked 2026-12-12. Its public catalogue, "api.opentyphoon.ai/v1/models" (no key), lists seven ids and states no price, no
+  # window and no kind, and its documentation ("docs.opentyphoon.ai") gives the base address "https://api.opentyphoon.ai/v1".
+  # LiteLLM has no provider of that name, so an entry is "openai/<id>" with an "api_base": the prefix is cut once and the id
+  # reaches Typhoon as written. No call was made while writing this, there being no key.
+  #
+  # Its FAQ ("docs.opentyphoon.ai/en/faq", read 2026-12-12) calls the API "a research showcase and free to use", gives no end
+  # date, credit or price, and says it is in beta, provided as-is with no formal support. Its rate-limits page
+  # ("docs.opentyphoon.ai/en/rate-limits", the same day) limits each model by requests a second and a minute and states no cap
+  # on tokens or on a day. The FAQ says the API collects usage data "to improve the model and the API", so every entry below
+  # is "Public-Data-Only"; the operator is SCB 10X, "the venture arm of Siam Commercial Bank", and no terms page was found.
+  #
+  # Every model is made for Thai (a chat model, OCR, speech recognition), so each is called by name and is in no cascade.
+  # ============================================================================
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. A Thai-and-English language model of 30B parameters with 3B active (a mixture of experts), described by
+  # "docs.opentyphoon.ai/en/models" as agentic and tuned for Thai, with a window of 128K tokens, 5 requests a second and 200 a
+  # minute ("docs.opentyphoon.ai/en/rate-limits"). Its tokens page still says 8K tokens for every model, and its API reference
+  # caps "max_tokens" at 8192: neither is written here. No page states that it reads images, takes tool calls or what its
+  # answers are capped at.
+  - model_name: typhoon-v2-5-30b-a3b-instruct-typhoon
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/typhoon-v2.5-30b-a3b-instruct
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. Typhoon OCR 1.5, a 2B model "for Thai text recognition and document processing" ("docs.opentyphoon.ai/en/ocr", the
+  # same day), at 2 requests a second and 20 a minute ("docs.opentyphoon.ai/en/rate-limits"). It is served on the chat route: its
+  # own client ("typhoon-ocr" on PyPI) sends "/chat/completions" a prompt and the page as an "image_url" and reads Markdown back,
+  # so it is an OCR model that reads a page picture and not one of LiteLLM's "ocr" mode. The page gives it no window.
+  - model_name: typhoon-ocr-typhoon
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: true
+    litellm_params:
+      model: openai/typhoon-ocr
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. An id no documentation page names: "docs.opentyphoon.ai/en/ocr" calls the model of its default OCR endpoint Typhoon
+  # OCR 1.5 and lists no other id of it, and the rate-limits page gives this id no limit. Whether it answers from the same
+  # counter as that endpoint is not stated, so it is kept. Served on the chat route with a page picture, like the other OCR
+  # models of Typhoon.
+  - model_name: typhoon-ocr-v1-5-typhoon
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: true
+    litellm_params:
+      model: openai/typhoon-ocr-v1.5
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. The first Typhoon OCR, a 7B model, which "docs.opentyphoon.ai/en/ocr" calls legacy, says it "will be deprecated on
+  # 31 December 2025" and limits to 2 requests a second and 20 a minute, as it does the current OCR endpoint. The catalogue still
+  # lists it after that day, and the page names no replacement for it other than that endpoint. Its limit is its own, a model's
+  # counter being kept per model, so the newer model does not make it redundant. Served on the chat route with a page picture.
+  - model_name: typhoon-ocr-preview-typhoon
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: true
+    litellm_params:
+      model: openai/typhoon-ocr-preview
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. A 114M streaming speech recognition model for Thai, at 100 requests a minute ("docs.opentyphoon.ai/en/asr" and its
+  # rate-limits page). The ASR page gives it the OpenAI "audio.transcriptions.create" call on the base address, for ".wav", ".mp3",
+  # ".flac", ".ogg" and ".opus" files, which is the route LiteLLM's "openai/" provider calls for a transcription. It is for Thai
+  # alone, a language-specific model, so it is called by name and "Auto-STT" does not hold it.
+  - model_name: typhoon-asr-realtime-typhoon
+    model_info:
+      mode: audio_transcription
+      access_groups: ["STT", "Public-Data-Only"]
+    litellm_params:
+      model: openai/typhoon-asr-realtime
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Served, but not routed to: "api.opentyphoon.ai/v1/models" lists it (read 2026-12-12), and no page read documents it. The ASR page
+  # ("docs.opentyphoon.ai/en/asr") and the models page describe Typhoon's realtime speech recognition model alone, and the
+  # rate-limits page gives this id no limit, so neither its route nor its terms are known. Its name suggests Thai's Isan dialect,
+  # which nothing read says.
+  # - model_name: typhoon-isan-asr-realtime-typhoon
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/typhoon-isan-asr-realtime
+  #     max_retries: 0
+  #     api_base: "https://api.opentyphoon.ai/v1"
+  #     litellm_credential_name: "typhoon"
+
+  # Served, but not routed to: "api.opentyphoon.ai/v1/models" lists it (read 2026-12-12), and no page read documents it. The ASR page
+  # ("docs.opentyphoon.ai/en/asr") and the models page describe Typhoon's realtime speech recognition model alone, and the
+  # rate-limits page gives this id no limit, so neither its route nor its terms are known.
+  # - model_name: typhoon-asr-edge-typhoon
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/typhoon-asr-edge
+  #     max_retries: 0
+  #     api_base: "https://api.opentyphoon.ai/v1"
+  #     litellm_credential_name: "typhoon"
+
+{% endif %}
+
+{% if has.Moondream %}
+  # Moondream Cloud ("openai/" through its OpenAI-compatible endpoint), the vision-language model of M87 Labs, the one model of its free tier.
+  #
+  # Checked 2026-12-12. Its public catalogue, "api.moondream.ai/v1/models" (no key), lists one model, in OpenRouter's shape, with
+  # a window, the longest answer, the input modalities and a price per token, and no flag for free. Its documentation
+  # ("docs.moondream.ai/openai") gives the base address "https://api.moondream.ai/v1", a bearer key, and the ids the route takes,
+  # which carry no "moondream/" prefix the catalogue puts before them. LiteLLM has no provider of that name, so an entry is
+  # "openai/<id>" with an "api_base": the prefix is cut once and the id reaches Moondream as written. No call was made while
+  # writing this, there being no key.
+  #
+  # The free tier ("moondream.ai/pricing", read 2026-12-12) is the Free plan, $0 a month, which gives every workspace "$5/month
+  # usage credits", spent at the prices of the catalogue: the monthly credit is the free tier and no model is priced 0, as with
+  # Vercel AI Gateway's. Once it is spent a request is billed, so the account keeps no card and buys no credit. "Usage and rate
+  # limits still apply" (the same page), and "docs.moondream.ai/rate-limits" gives each model 2 requests a second, 10 once the
+  # account holds a balance of $10, which is never to be bought. The terms ("moondream.ai/terms") promise no training on customer
+  # content or outputs and no retention longer than needed, with no period, but reserve a right to monitor or review customer
+  # content; the privacy policy ("moondream.ai/privacy") says all processing and storage is in the United States. The operator
+  # is M87 Labs, Inc., of California. So every entry is "Public-Data-Only". The terms forbid exceeding the rate limits and
+  # letting a third party host or commercially exploit the service, which a gateway of one's own, serving one household, is not
+  # read to do (not validated by M87 Labs). ONE account.
+  #
+  # Free by the monthly credit of "moondream.ai/pricing" and listed by "api.moondream.ai/v1/models" the same day, at $0.30 a
+  # million tokens in and $2.50 a million out (image input priced 0). A 9B mixture-of-experts vision-language model with 2B
+  # active, "tuned for real-world visual reasoning like object detection, pointing, OCR, and structured outputs" per the
+  # catalogue: 32,000-token context and 4,096 tokens out, text and image in, text out. Images are accepted only as base64 data
+  # URLs (an http address answers 400), and "docs.moondream.ai/openai" says "stop" sequences and tool calls are not supported.
+  # It is a specialised model, called by name and in no cascade.
+  - model_name: moondream3-preview-moondream
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 32000
+      max_output_tokens: 4096
+      supports_vision: true
+    litellm_params:
+      model: openai/moondream3-preview
+      max_retries: 0
+      api_base: "https://api.moondream.ai/v1"
+      litellm_credential_name: "moondream"
+
+{% endif %}
+
+{% if has.SEA_LION %}
+  # ============================================================================
+  # SEA-LION ("openai/" through its OpenAI-compatible endpoint, the models of AI Singapore tuned for Southeast Asian languages)
+  #
+  # Checked 2026-12-12. Its guide ("docs.sea-lion.ai/guides/inferencing/api.md") gives the base address "https://api.sea-lion.ai/v1",
+  # a bearer key, and the ids below. Its catalogue, "api.sea-lion.ai/v1/models", answers 401 without a key, so no catalogue was read
+  # and no call was made while writing this, there being no key: the ids are those of the guide, and the drift check reads the
+  # catalogue with a key of its own. LiteLLM has no provider of that name, so an entry is "openai/<id>" with an "api_base": the
+  # prefix is cut once and the id reaches SEA-LION as written.
+  #
+  # The free tier is a proof-of-concept one: "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) says its free APIs are for
+  # proof-of-concept development and rate-limited to 10 requests a minute, that they are not designed for production workloads and
+  # that the limit cannot be raised, and the guide gives one "Trial API Key" per user, made after a Google sign-in at its
+  # playground, with no card mentioned. That FAQ also has an entry for an expired key and states no lifetime for a key: whether
+  # and when the key stops working is not known. The limit is per user, so the account's one key spends one counter whatever the
+  # model, and no entry below carries a limit of its own. Its terms of use ("sea-lion.ai/terms-of-use", read 2026-12-12) let it use
+  # the content "to provide, maintain, develop and improve" its services, and the operator, AI Singapore, is in Singapore, so
+  # every entry below is "Public-Data-Only". ONE account.
+  #
+  # Every model is tuned for Southeast Asian languages or is a guard or an embedding, so each is called by name and is in no
+  # cascade. The guide does not say the API serves the newer models of the family that the maker publishes elsewhere, so none is
+  # written.
+  # ============================================================================
+
+  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
+  # the same day. A chat model tuned for the languages of Southeast Asia, with function calling (the guide's section on agentic
+  # tool use) and a context of 262K tokens by "docs.sea-lion.ai/models/sea-lion-v4.5/qwen-sea-lion-v4.5.md" (updated 2026-05-19, read
+  # 2026-12-12). The guide gives no longest answer. Its model page describes a vision-language model, and the guide shows text
+  # alone, so no image input is claimed.
+  - model_name: qwen-sea-lion-v4-5-27b-it-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      supports_vision: false
+    litellm_params:
+      model: openai/aisingapore/Qwen-SEA-LION-v4.5-27B-IT
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
+  # the same day. A reasoning chat model tuned for the languages of Southeast Asia, with a context of 128K tokens by
+  # "docs.sea-lion.ai/models/sea-lion-v3.5/llama-sea-lion-v3.5-70b.md" (read 2026-12-12). The guide says it reasons by default and
+  # turns that off with "thinking_mode" in the "chat_template_kwargs" of the request; it gives no "reasoning_effort" and no level
+  # of its own, so no level is set and the model keeps the one its maker chose. It gives no longest answer.
+  - model_name: llama-sea-lion-v3-5-70b-r-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 128000
+      supports_vision: false
+    litellm_params:
+      model: openai/aisingapore/Llama-SEA-LION-v3.5-70B-R
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
+  # the same day, which says it produces 1024-dimensional embeddings for 11 Southeast Asian languages and calls it on
+  # "/v1/embeddings"; "docs.sea-lion.ai/models/sea-embedding/sea-modernbert.md" (read the same day) gives it a context length of 8k. An
+  # embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
+  - model_name: sea-lion-modernbert-embedding-600m-sea-lion
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/SEA-LION-ModernBERT-Embedding-600M
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
+  # the same day: a safety classifier that answers "safe" or "unsafe" for a prompt, a prompt and its response, or a response
+  # alone, and takes no system prompt and no multi-turn conversation. The guide gives it no window. Its mode says what it is,
+  # not the route it answers on: LiteLLM's "/moderations" posts to a route the guide does not document, the guide calling it on
+  # "/v1/chat/completions", so a client calls it by name on the chat route.
+  - model_name: sea-guard-sea-lion
+    model_info:
+      mode: moderation
+      access_groups: ["Moderation", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/SEA-Guard
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
 {% endif %}
 
 {% if has.Aion_Labs %}
@@ -9741,6 +10416,9 @@ router_settings:
         - qwen3-6-27b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
+{% if has.Synap %}
+        - qwen3-coder-30b-synap
+{% endif %}
 {% if has.OpenRouter %}
         - openrouter-auto-free
 {% endif %}
@@ -9777,6 +10455,9 @@ router_settings:
         - nemotron-lightning-kilo
 {% if has.AxForge %}
         - nemotron-3-5-lightning-axforge
+{% endif %}
+{% if has.BazaarLink %}
+        - nemotron-lightning-bazaarlink
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
@@ -9922,6 +10603,17 @@ router_settings:
 {% if has.OpenRouter %}
         - flint-latest-free
 {% endif %}
+{% if has.BazaarLink %}
+        - deepseek-flash-bazaarlink
+        - deepseek-v4-flash-0731-bazaarlink
+        - qwen3-7-flash-bazaarlink
+        - glyph-cluster-bazaarlink
+        - beam-contributor-bazaarlink
+{% endif %}
+{% if has.MegaNova %}
+        - mistral-small-3-2-meganova
+        - glm-4-7-flash-meganova
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -9986,6 +10678,9 @@ router_settings:
         - glm-4-5-flash-zai
 {% endif %}
         - laguna-xs-2-1-ovh
+{% if has.Synap %}
+        - qwen3-coder-30b-synap
+{% endif %}
         - omniroute-free-code
 {% endfilter %}
 {% endif %}
@@ -10046,6 +10741,9 @@ router_settings:
 {% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
+{% if has.Synap %}
+        - qwen3-coder-30b-synap
+{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -10068,6 +10766,9 @@ router_settings:
 {% endif %}
 {% if has.Groq %}
         - whisper-large-v3-turbo-groq
+{% endif %}
+{% if has.MegaNova %}
+        - faster-whisper-large-v3-meganova
 {% endif %}
 {% endfilter %}
 {% endif %}
@@ -10159,16 +10860,28 @@ router_settings:
 {% endfilter %}
 {% endif %}
 
-    # 10. FICTION -- the role-play and fiction models of Aion Labs, and only those: no other router holds them and
+    # 10. FICTION -- the role-play and fiction models of Aion Labs and the role-play ones of MegaNova, and only those: no other router holds them and
     # no other model is in this one, so that the router follows its head into the "Fiction" group and no key without
     # that group reaches it. Not ranked by a leaderboard, no figure being read for any of them, so its places are placements
     # of the contracts.
 {% if head['fiction'] %}
 {% filter replace('    - Auto-Fiction:\n        - ' ~ head['fiction'] ~ '\n', '    - Auto-Fiction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Fiction:
+{% if has.Aion_Labs %}
         - aion-3-5-aion-labs
         - aion-3-5-mini-aion-labs
         - aion-rp-llama-3-1-8b-aion-labs
+{% endif %}
+{% if has.MegaNova %}
+        - sapphira-l3-3-70b-meganova
+        - l3-3-ms-nevoria-70b-meganova
+        - l3-70b-euryale-v2-1-meganova
+        - mn-violet-lotus-12b-meganova
+        - l3-8b-stheno-v3-2-meganova
+        - manta-pro-1-0-meganova
+        - manta-flash-1-0-meganova
+        - manta-mini-1-0-meganova
+{% endif %}
 {% endfilter %}
 {% endif %}
 

@@ -246,7 +246,10 @@ inputs:
     aion_labs: "15 requests a minute, 20,000 tokens a minute and 20,000 tokens a day for the whole account, all models together, on the free tier of the Rate Limits page of its documentation (read 2026-11-23); its terms of 2026-10-17 call free use \"a courtesy that we may change or withdraw at any time\""
     vercel_ai_gateway: "A monthly included credit, \"not an expiring trial\", shared by every entry of the provider and on a subset of its models, per vercel.com/docs/ai-gateway/pricing and its FAQ (read 2026-11-24): its amount is on no page read now (an older version of the pages said 5 USD every 30 days, and a renewal has not been observed yet), the rate limits per model are \"lower\" than the paid tier's and given no figure, a request with no credit answers 402 and a model outside the subset 403; the first purchase of credit ends the free credit for good"
     anthropic: "No free quota: every call is paid from the balance of the key's organisation, which the monthly credit of a Max, Ultra or Team plan of Claude fills, 100, 200 or up to 500 USD each billing cycle, expiring at its end and covering the Claude API but not Claude Code, per platform.claude.com/docs/en/about-claude/api-credits-for-subscribers (read 2026-11-25); an organisation with no other credit, no payment method and Auto-reload off refuses a request once the credit is spent"
+    bazaarlink: "10 requests a minute and 60 weighted units a day for an account with no credit (20 and 120 with credit), one counter shared by every free model, 2 free requests at once per account, a guard per network address and a cap of 20 free requests a minute for the whole site, resetting at 00:00 UTC, per bazaarlink.ai/free (read 2026-12-12); a longer input weighs more units, no card, no end date written, and the list of free models rotates"
+    meganova: "a daily quota for each model and each account on the models of its free page (300 or 500 requests a day for most at the second tier, 50 for Manta Pro and GLM-4.7-Flash, 5,000 for Faster-Whisper, which a one-time deposit of 1 USD opens), reset at 00:00 UTC, per docs.meganova.ai/free-model-quota and docs.meganova.ai/tiers/tier-2 (read 2026-12-12); paid use past the quota only if the account turns it on, which it does not; its terms call the free modules for evaluation and interactive use only"
     omniroute: "No quota of its own: local and keyless; the limits of the free providers behind it, the Cloudflare AI Playground and AI Horde among them, were not read"
+    synap: "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day (10 a minute) for the first 7 days of an account, then 50,000 tokens and 10 requests a day, answers of up to 4,096 tokens, one allowance per Google account or mailbox and per network address, and a daily ceiling shared by every free account, resetting at 00:00 UTC, per synap402.com/free.html and the free-tier address it reads (read 2026-12-12); no card, a free key asking for another model gets a 402, and the front page calls the tier \"not unlimited\""
   observed_error_rate: "not measured yet: a future input from the gateway"
 
 routers:
@@ -362,10 +365,10 @@ routers:
     ranking:
       criterion: intelligence
       tie_margin_points: 0
-      reason: "No member has an index, so no figure orders them and the report keeps each where it is, flagged; the order is the maintainer's, by hand: the newest and largest model first, the smallest last."
+      reason: "No member has an index, so no figure orders them and the report keeps each where it is, flagged; the order is set by hand by the placements: Aion Labs' models first, then MegaNova's, each provider's newest and largest model first and its smallest last."
     last_resort:
       members: []
-      reason: "No member is paid apart from the others or keyless: all six are the same provider's models on the same account allowance, and none is a last resort."
+      reason: "No member is paid apart from the others or keyless: every member is a free model of its provider's account allowance, Aion Labs' or MegaNova's, and none is a last resort."
   paid:
     intelligence_floor:
       none: true
@@ -521,6 +524,7 @@ speech:
   gemini-3-8-flash-lite-tts: {id: "gemini-3-8-flash-lite-tts", kind: tts}
   gemini-3-8-flash-tts: {id: "gemini-3-8-flash-tts", kind: tts}
   gemini-transcribe-1-gemini: {id: "Gemini Transcribe 1", kind: stt}
+  faster-whisper-large-v3-meganova: {id: "Whisper Large v3", kind: stt}
 
 placements:
   pro:
@@ -583,6 +587,38 @@ placements:
       rank: 3
       reason: "The smallest model, with 32,768 tokens of context. No figure is read for any member of this router."
       source: "The comment above the cascade of Auto-Fiction in the template, 2026-12-01"
+    - entry: sapphira-l3-3-70b-meganova
+      rank: 4
+      reason: "Behind the models of Aion Labs, which were placed first. Of MegaNova's, the newest by the catalogue's date (2025-12-12) and the largest (70B) with the longest window (65,536 tokens). No figure is read for any member of this router."
+      source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
+    - entry: l3-3-ms-nevoria-70b-meganova
+      rank: 5
+      reason: "The same date and the same size and window as the model ahead of it, listed after it by the catalogue. No figure is read for any member of this router."
+      source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
+    - entry: l3-70b-euryale-v2-1-meganova
+      rank: 6
+      reason: "The same date and size, with a window of 8,192 tokens. No figure is read for any member of this router."
+      source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
+    - entry: mn-violet-lotus-12b-meganova
+      rank: 7
+      reason: "The same date, with 12B parameters and a window of 65,536 tokens. No figure is read for any member of this router."
+      source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
+    - entry: l3-8b-stheno-v3-2-meganova
+      rank: 8
+      reason: "The same date, the smallest (8B) of the models dated 2025-12-12. No figure is read for any member of this router."
+      source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
+    - entry: manta-pro-1-0-meganova
+      rank: 9
+      reason: "The older of MegaNova's lines (2025-11-07 in the catalogue), the largest one, sized from 8B to 1T parameters by the quota page, with a window of 65,536 tokens. No figure is read for any member of this router."
+      source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
+    - entry: manta-flash-1-0-meganova
+      rank: 10
+      reason: "The older of MegaNova's lines (2025-11-07 in the catalogue), the middle one, with a window of 16,384 tokens. No figure is read for any member of this router."
+      source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
+    - entry: manta-mini-1-0-meganova
+      rank: 11
+      reason: "The older of MegaNova's lines, the smallest one, with a window of 8,192 tokens. No figure is read for any member of this router."
+      source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
   rerank:
     - entry: rerank-3-voyage
       rank: 1
@@ -1202,6 +1238,81 @@ models:
     tools: {support: "yes", source: "api.axforge.ai/v1/public/models, read 2026-11-24: \"tools\": true for this model, declared by the provider and not tried here"}
     epoch:
       ale_bench_external: [mimo-v2.6-flash]
+  qwen3-coder-30b-synap:
+    no_record: "Artificial Analysis lists Qwen3 Coder 30B A3B Instruct on its own page with no Intelligence Index (read 2026-12-12), and the benchmark files of Epoch AI hold only the 480B model of that family and no capabilities index of this one (read 2026-12-12)"
+    tools: {support: "yes", source: "synap402.com/v1/models, read 2026-12-12: tools among supported_parameters and a note saying a coding model with tool calls, declared by the provider and not tried here"}
+    epoch: unknown
+  deepseek-flash-bazaarlink:
+    no_record: "BazaarLink's catalogue says the free DeepSeek Flash is served by two versions, one or the other depending on availability (read 2026-12-12), so no single Artificial Analysis record describes it"
+    tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
+    epoch: unknown
+  deepseek-v4-flash-0731-bazaarlink:
+    no_record: "No Artificial Analysis record was linked to the 0731 snapshot of DeepSeek V4 Flash when this entry was written (2026-12-12); the daily relinking looks again for it"
+    tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
+    epoch: unknown
+  qwen3-7-flash-bazaarlink:
+    no_record: "No Artificial Analysis record was linked to qwen/qwen3.7-flash when this entry was written (2026-12-12), the same as its Vercel AI Gateway twin; the daily relinking looks again for it"
+    tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
+    epoch: unknown
+  nemotron-lightning-bazaarlink:
+    slug: nemotron-3-5-lightning
+    level: unknown
+    level_source: "unknown: the catalogue of api.bazaarlink.ai, read 2026-12-12, says nothing of a reasoning default for nvidia/nemotron-3.5-lightning-free:free, and that it is the model of the other entries of the same record rests on its name alone"
+    note: "Artificial Analysis publishes one record and does not state its level"
+    tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
+    epoch: unknown
+  glyph-cluster-bazaarlink:
+    no_record: "No Artificial Analysis record was linked to Glyph Cluster when this entry was written (2026-12-12), the same as its Kilo Gateway twin; the daily relinking looks again for it"
+    tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
+    epoch: unknown
+  beam-contributor-bazaarlink:
+    no_record: "No Artificial Analysis record was linked to Beam Contributor when this entry was written (2026-12-12), the same as its Kilo Gateway and Vercel AI Gateway twins; the daily relinking looks again for it"
+    tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
+    epoch: unknown
+  sapphira-l3-3-70b-meganova:
+    no_record: "No Artificial Analysis record was linked to BruhzWater/Sapphira-L3.3-70b-0.1 when this entry was written (2026-12-12), and no index or code benchmark of Epoch AI is read for it; a role-play model of a router no source ranks"
+    tools: {support: "no", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling false"}
+    epoch: unknown
+  l3-3-ms-nevoria-70b-meganova:
+    no_record: "No Artificial Analysis record was linked to Steelskull/L3.3-MS-Nevoria-70b when this entry was written (2026-12-12), and no index or code benchmark of Epoch AI is read for it; a role-play model of a router no source ranks"
+    tools: {support: "no", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling false"}
+    epoch: unknown
+  l3-70b-euryale-v2-1-meganova:
+    no_record: "No Artificial Analysis record was linked to Sao10K/L3-70B-Euryale-v2.1 when this entry was written (2026-12-12), and no index or code benchmark of Epoch AI is read for it; a role-play model of a router no source ranks"
+    tools: {support: "no", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling false"}
+    epoch: unknown
+  mn-violet-lotus-12b-meganova:
+    no_record: "No Artificial Analysis record was linked to FallenMerick/MN-Violet-Lotus-12B when this entry was written (2026-12-12), and no index or code benchmark of Epoch AI is read for it; a role-play model of a router no source ranks"
+    tools: {support: "no", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling false"}
+    epoch: unknown
+  l3-8b-stheno-v3-2-meganova:
+    no_record: "No Artificial Analysis record was linked to Sao10K/L3-8B-Stheno-v3.2 when this entry was written (2026-12-12), and no index or code benchmark of Epoch AI is read for it; a role-play model of a router no source ranks"
+    tools: {support: "no", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling false"}
+    epoch: unknown
+  manta-flash-1-0-meganova:
+    no_record: "No Artificial Analysis record was linked to meganova-ai/manta-flash-1.0 when this entry was written (2026-12-12), and no index or code benchmark of Epoch AI is read for it; a role-play model of a router no source ranks"
+    tools: {support: "no", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling false"}
+    epoch: unknown
+  manta-mini-1-0-meganova:
+    no_record: "No Artificial Analysis record was linked to meganova-ai/manta-mini-1.0 when this entry was written (2026-12-12), and no index or code benchmark of Epoch AI is read for it; a role-play model of a router no source ranks"
+    tools: {support: "no", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling false"}
+    epoch: unknown
+  manta-pro-1-0-meganova:
+    no_record: "No Artificial Analysis record was linked to meganova-ai/manta-pro-1.0 when this entry was written (2026-12-12), and no index or code benchmark of Epoch AI is read for it; a role-play model of a router no source ranks"
+    tools: {support: "no", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling false"}
+    epoch: unknown
+  glm-4-7-flash-meganova:
+    lmarena: "GLM-4.7-Flash"
+    slug: glm-4-7-flash
+    level: unknown
+    level_source: "unknown: api.meganova.ai/v1/models, read 2026-12-12, lists reasoning among the supported parameters of the model and gives no default level"
+    note: "Artificial Analysis has a Reasoning and a Non-reasoning record, neither with an index, and the capabilities index has no figure for it"
+    tools: {support: "yes", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling true"}
+    epoch: unknown
+  mistral-small-3-2-meganova:
+    no_record: "Artificial Analysis lists Mistral Small 3.2 on its own page with no Intelligence Index (read 2026-12-12), the same as its OVHcloud twin, and no capabilities index of Epoch AI is read for it"
+    tools: {support: "yes", source: "api.meganova.ai/v1/models, read 2026-12-12: capabilities function_calling true"}
+    epoch: unknown
   aion-3-5-aion-labs:
     no_record: "Artificial Analysis publishes no record of any Aion Labs model that this repository knows of (the ranking was not read when this row was written, 2026-11-23: no key), and neither Epoch AI's capabilities index nor its code benchmarks are read for it"
     tools: {support: "yes", source: "api.aionlabs.ai/v1/models, read 2026-11-23: tool_calls true"}
