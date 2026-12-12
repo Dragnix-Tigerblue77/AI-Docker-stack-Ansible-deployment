@@ -11,12 +11,16 @@
 # it has never seen and 200 for one it has, and it takes the key's SHA-256 (what LiteLLM stores) so that the secret
 # stays out of the URL. A key LiteLLM reports as "deleted" is registered again. A key that exists with another list,
 # another alias or other model aliases is brought to these through "/key/update", which takes the same SHA-256, and a
-# run that finds it level changes nothing. Rotating a key means deleting the old one from "/ui" first -- its alias is
-# unique, so "/key/generate" would refuse the new one while the old stays -- and then deploying.
+# run that finds it level changes nothing.
+#
+# LiteLLM gives an alias to one key only, so a key that holds the alias and is not the service's is DELETED first:
+# one made by hand under that name, or the one the service held before its key changed. Rotating a key is therefore
+# changing its value and deploying. The service's key is the one whose SHA-256 the run computes, and no other key
+# under that alias is spared, whoever made it.
 #
 # The master key authenticates the calls and is never what a service holds. "no_log" everywhere the key or the
-# master key could be printed, so a failure there is silent about its cause: the wait for the gateway, which
-# carries no secret, is the task that names an unreachable one.
+# master key could be printed, so no call fails by itself: the last task fails with what LiteLLM answered to each
+# call it refused, the key and the master key masked out of it.
 - name: "Look up the LiteLLM virtual key {{ Artificial_Intelligence_gateway_key_alias }}"
   ansible.builtin.uri:
     url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/key/info?key={{ Artificial_Intelligence_gateway_key | hash('sha256') }}"
@@ -24,8 +28,45 @@
       Authorization: "Bearer {{ Artificial_Intelligence_LiteLLM_master_key }}"
     status_code: [200, 404]
   register: Artificial_Intelligence_gateway_key_lookup
+  failed_when: false
   no_log: true
   changed_when: false
+
+- name: "List the LiteLLM virtual keys named {{ Artificial_Intelligence_gateway_key_alias }}"
+  ansible.builtin.uri:
+    url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/key/list?return_full_object=true&key_alias={{ Artificial_Intelligence_gateway_key_alias | urlencode }}"
+    headers:
+      Authorization: "Bearer {{ Artificial_Intelligence_LiteLLM_master_key }}"
+    status_code: [200]
+  register: Artificial_Intelligence_gateway_key_alias_holders
+  failed_when: false
+  no_log: true
+  changed_when: false
+
+# "['keys']" and not ".keys": a dictionary's own method answers to the second, and to the first too where the answer
+# has no "keys", hence the status read first. The alias is held to be exactly the service's, whatever the filter of
+# the version that answered matched.
+- name: "Delete the LiteLLM virtual keys named {{ Artificial_Intelligence_gateway_key_alias }} that the service does not hold"
+  ansible.builtin.uri:
+    url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/key/delete"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ Artificial_Intelligence_LiteLLM_master_key }}"
+    body_format: json
+    body:
+      keys: "{{ Artificial_Intelligence_gateway_key_foreign_holders }}"
+    status_code: [200]
+  register: Artificial_Intelligence_gateway_key_deletion
+  failed_when: false
+  no_log: true
+  changed_when: true
+  vars:
+    Artificial_Intelligence_gateway_key_foreign_holders: >-
+      {{ (Artificial_Intelligence_gateway_key_alias_holders.json['keys']
+      if Artificial_Intelligence_gateway_key_alias_holders.status | default(-1) == 200 else [])
+      | selectattr('key_alias', 'defined') | selectattr('key_alias', 'equalto', Artificial_Intelligence_gateway_key_alias)
+      | map(attribute='token') | reject('equalto', Artificial_Intelligence_gateway_key | hash('sha256')) | list }}
+  when: Artificial_Intelligence_gateway_key_foreign_holders | length > 0
 
 - name: "Bring the models, the alias and the model aliases of the LiteLLM virtual key {{ Artificial_Intelligence_gateway_key_alias }} to its own"
   ansible.builtin.uri:
@@ -40,6 +81,8 @@
       models: "{{ Artificial_Intelligence_gateway_key_models }}"
       aliases: "{{ Artificial_Intelligence_gateway_key_aliases | default({}) }}"
     status_code: [200]
+  register: Artificial_Intelligence_gateway_key_update
+  failed_when: false
   no_log: true
   changed_when: true
   when:
@@ -65,8 +108,42 @@
       models: "{{ Artificial_Intelligence_gateway_key_models }}"
       aliases: "{{ Artificial_Intelligence_gateway_key_aliases | default({}) }}"
     status_code: [200]
+  register: Artificial_Intelligence_gateway_key_generation
+  failed_when: false
   no_log: true
   changed_when: true
   when: >-
     Artificial_Intelligence_gateway_key_lookup.status == 404
     or Artificial_Intelligence_gateway_key_lookup.json.info.status | default('') == 'deleted'
+
+# Every call above, in the order made, each by the name of what it registered, so that a failure prints the name and
+# not the answer. LiteLLM's own message is "error.message"; a "detail" that is a list is a validation error, which
+# echoes the request, key included, and is not shown. The key and the master key are masked out all the same.
+- name: "Say what LiteLLM answered for the virtual key {{ Artificial_Intelligence_gateway_key_alias }}"
+  ansible.builtin.fail:
+    msg: >-
+      LiteLLM answered {{ Artificial_Intelligence_gateway_key_answer.status | default('nothing') }} to
+      {{ Artificial_Intelligence_gateway_key_answer.url | default('') | urlsplit('path') }} for the virtual key
+      "{{ Artificial_Intelligence_gateway_key_alias }}":
+      {{ (Artificial_Intelligence_gateway_key_answer.json.error.message
+      if Artificial_Intelligence_gateway_key_answer.json.error.message | default(none) is string
+      else Artificial_Intelligence_gateway_key_answer.json.detail.error
+      if Artificial_Intelligence_gateway_key_answer.json.detail.error | default(none) is string
+      else Artificial_Intelligence_gateway_key_answer.json.detail
+      if Artificial_Intelligence_gateway_key_answer.json.detail | default(none) is string
+      else Artificial_Intelligence_gateway_key_answer.msg | default('nothing more'))
+      | replace(Artificial_Intelligence_gateway_key, '[the key]')
+      | replace(Artificial_Intelligence_LiteLLM_master_key, '[the master key]') }}
+  vars:
+    Artificial_Intelligence_gateway_key_answer: "{{ lookup('ansible.builtin.vars', item.0) }}"
+  loop:
+    - ["Artificial_Intelligence_gateway_key_lookup", [200, 404]]
+    - ["Artificial_Intelligence_gateway_key_alias_holders", [200]]
+    - ["Artificial_Intelligence_gateway_key_deletion", [200]]
+    - ["Artificial_Intelligence_gateway_key_update", [200]]
+    - ["Artificial_Intelligence_gateway_key_generation", [200]]
+  loop_control:
+    label: "{{ item.0 }}"
+  when:
+    - Artificial_Intelligence_gateway_key_answer is not skipped
+    - Artificial_Intelligence_gateway_key_answer.status | default(-1) not in item.1
