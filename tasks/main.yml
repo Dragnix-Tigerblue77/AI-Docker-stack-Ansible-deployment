@@ -809,6 +809,19 @@
       that either references an undeclared network, or declares one nobody uses -- and in the first
       case the orchestrator only says so at deployment time.
 
+- name: "Check the gateway's clients network parameters are consistent"
+  ansible.builtin.assert:
+    that:
+      - (Artificial_Intelligence_LiteLLM_clients_Docker_network_name is string) == (Artificial_Intelligence_LiteLLM_clients_Docker_network_definition is string)
+      - Artificial_Intelligence_LiteLLM_clients_Docker_network_name is not string
+        or Artificial_Intelligence_LiteLLM_clients_Docker_network_name != Artificial_Intelligence_published_Docker_network_name
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_LiteLLM_clients_Docker_network_name" and
+      "Artificial_Intelligence_LiteLLM_clients_Docker_network_definition" are set together or not at all, for the same
+      reason as the published network's pair, and the network is not the published one: every service the reverse
+      proxy reaches would reach the gateway, and the rendered file would declare the network twice.
+
 # The administrators share the "/user/new" call, and so the one space of usernames and emails, with the internal
 # users: an identifier the other list took answers 409, which the creation reads as "already there", so the second
 # entry would be dropped without a word. Said here, before anything is deployed.

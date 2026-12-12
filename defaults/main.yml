@@ -75,6 +75,13 @@ Artificial_Intelligence_published_Docker_network_name: false
 Artificial_Intelligence_host_ports_beside_reverse_proxy: false
 Artificial_Intelligence_published_Docker_network_definition: false
 
+# OPTIONAL: a network of the caller's that the gateway joins, for the services of other stacks that call it, which then
+# reach it by its service name rather than through the port it publishes on the host. Like the published network, the
+# caller creates it and the stack only attaches to it with "external: true", the name and the definition going together.
+# The gateway alone of the stack joins it, so that a client reaches neither its database nor any other service.
+Artificial_Intelligence_LiteLLM_clients_Docker_network_name: false
+Artificial_Intelligence_LiteLLM_clients_Docker_network_definition: false
+
 # The host port each web-facing service is published on; the container side stays the service's own.
 # The defaults are the ports the stack has always published. A caller overrides one to dodge a clash
 # on its machine or a port its browsers refuse. "Artificial_Intelligence_LiteLLM_port_to_expose" is
