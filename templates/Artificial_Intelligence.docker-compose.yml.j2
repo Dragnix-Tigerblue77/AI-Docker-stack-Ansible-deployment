@@ -869,6 +869,27 @@ services:
       # below: embeddings, reranking, images and their editing, transcription and speech.
       OPENAI_API_BASE_URL: "http://litellm:4000/v1"
       OPENAI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_virtual_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% if Artificial_Intelligence_Open_WebUI_private_data_connection_enabled %}
+      # And a second connection to the same gateway, under a key that holds the "Private-Data" group and its routers
+      # alone, which lists the alias "<router>-private" of each and nothing else: the names its key alone knows. Set,
+      # these two lists replace the two variables above, matched by their place; a connection's settings are keyed on
+      # its place, "1" the second.
+      OPENAI_API_BASE_URLS: "http://litellm:4000/v1;http://litellm:4000/v1"
+      OPENAI_API_KEYS: {{ (Artificial_Intelligence_Open_WebUI_virtual_key ~ ';' ~ Artificial_Intelligence_Open_WebUI_private_data_virtual_key) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% set private_data_connection = namespace(model_ids=[]) %}
+{% for router in Artificial_Intelligence_Open_WebUI_private_data_routers %}
+{% set private_data_connection.model_ids = private_data_connection.model_ids + [router ~ '-private'] %}
+{% endfor %}
+      OPENAI_API_CONFIGS: {{ {'1': {'model_ids': private_data_connection.model_ids}} | to_json(ensure_ascii=False) | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_API_keys_enabled %}
+      # An account may make an API key of its own, which the folder sync below calls Open WebUI with: the administrator,
+      # and another account only once a group of the admin panel lets it.
+      ENABLE_API_KEYS: "true"
+{% endif %}
+      # Each piece of a document handed to a model carries the name of its file: by default only the name of its
+      # knowledge base goes with it, and a model cannot then tell which document says what.
+      RAG_SOURCE_METADATA_KEYS: "source"
       VECTOR_DB: "qdrant"
       QDRANT_URI: "http://qdrant:6333"
       QDRANT_API_KEY: {{ Artificial_Intelligence_Qdrant_API_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
@@ -997,6 +1018,9 @@ services:
 {% endif %}
 {% if Artificial_Intelligence_SearXNG_enabled %}
       - {{ Artificial_Intelligence_web_search_Docker_network_name }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_folder_sync_folders | length > 0 %}
+      - {{ Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name }}
 {% endif %}
 {% if Artificial_Intelligence_published_Docker_network_name is string %}
       # How the caller's reverse proxy reaches it, in place of the host port above.
@@ -1184,6 +1208,90 @@ services:
 
     networks:
       - {{ Artificial_Intelligence_document_extraction_Docker_network_name }}
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_enabled and Artificial_Intelligence_Open_WebUI_folder_sync_folders | length > 0 %}
+
+  # ------------------------------------------------------------------------------------------------
+  # Folder sync -- oikb, Open WebUI's own tool, keeping each folder of the caller's level with a
+  # knowledge base, all of them in one service. Off unless the caller names a folder; see
+  # "Artificial_Intelligence_Open_WebUI_folder_sync_folders".
+  # ------------------------------------------------------------------------------------------------
+  open_webui_folder_sync:
+    # Floating, with no tag at all: it keeps nothing but the files Open WebUI failed to process, which a restart
+    # forgets and the next run sends again.
+    image: ghcr.io/open-webui/oikb
+{% if Artificial_Intelligence_Open_WebUI_folder_sync_user is string %}
+    # The account that can read the folders, where the image's own cannot.
+    user: "{{ Artificial_Intelligence_Open_WebUI_folder_sync_user }}"
+{% endif %}
+
+    # The daemon reads what it syncs from a file only, which this command writes at each start before it starts
+    # the daemon: a mounted file needs its host path on whichever node runs the task, and "docker stack" refuses
+    # "configs.content". At start and then at each interval, it sends what a knowledge base lacks or holds in another
+    # version and removes what its folder no longer holds. The daemon reads "${...}" in the file from its own
+    # environment once the file is parsed, so the knowledge bases reach it as variables below, matched by their place,
+    # and never as YAML text; a name is letters, digits, "-" and "_", and the patterns are JSON, which YAML reads whole.
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        cat > /tmp/oikb.yaml <<'EOF'
+        sources:
+{% for folder in Artificial_Intelligence_Open_WebUI_folder_sync_folders %}
+          - name: {{ folder.name | to_json }}
+            source: {{ ('/sources/' ~ folder.name) | to_json }}
+            kb-id: "$${OIKB_KNOWLEDGE_BASE_ID_{{ loop.index0 }}}"
+            interval: "$${OIKB_INTERVAL}"
+            filter:
+              exclude: {{ folder.exclude | default([]) | map('replace', '$', '$$') | list | to_json(ensure_ascii=False) }}
+{% endfor %}
+        EOF
+        exec oikb daemon --config /tmp/oikb.yaml
+
+    environment:
+      TZ: "{{ Artificial_Intelligence_server_time_zone }}"
+      OPEN_WEBUI_URL: "http://open_webui:8080"
+      OPEN_WEBUI_API_KEY: {{ Artificial_Intelligence_Open_WebUI_folder_sync_API_key | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% for folder in Artificial_Intelligence_Open_WebUI_folder_sync_folders %}
+      OIKB_KNOWLEDGE_BASE_ID_{{ loop.index0 }}: {{ folder.knowledge_base_id | replace('$', '$$') | to_json(ensure_ascii=False) }}
+{% endfor %}
+      OIKB_INTERVAL: {{ Artificial_Intelligence_Open_WebUI_folder_sync_interval | to_json }}
+      # Where oikb keeps its record of failed files: the account above may have no home of its own.
+      HOME: "/tmp"
+
+    volumes:
+      # Read-only: the sync reads the folders and never writes to them.
+{% for folder in Artificial_Intelligence_Open_WebUI_folder_sync_folders %}
+      - {{ (folder.host_path | replace('$', '$$') ~ ':/sources/' ~ folder.name ~ ':ro') | to_json(ensure_ascii=False) }}
+{% endfor %}
+
+    # No "ports:", no reverse proxy: its own API answers on the network it shares with Open WebUI alone, and only the
+    # healthcheck below calls it.
+
+    healthcheck:
+      # The image's own Python and the daemon's liveness route, which answers while a sync runs in its own thread.
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready').read()"
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+    # Short form only -- see the note on "litellm"'s "depends_on" for why the long one is refused.
+    depends_on:
+      - open_webui
+
+    deploy:
+      restart_policy:
+        condition: any
+      update_config:
+        # Swarm only: see the note on "postgres".
+        failure_action: rollback
+
+    networks:
+      - {{ Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name }}
 {% endif %}
 {% if Artificial_Intelligence_Claude_code_enabled %}
 
@@ -1483,6 +1591,11 @@ networks:
 
   # Docling and Open WebUI, its one client, and nothing else.
   {{ Artificial_Intelligence_document_extraction_Docker_network_name }}:
+{% endif %}
+{% if Artificial_Intelligence_Open_WebUI_enabled and Artificial_Intelligence_Open_WebUI_folder_sync_folders | length > 0 %}
+
+  # The folder sync and Open WebUI, the one service it calls, and nothing else.
+  {{ Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name }}:
 {% endif %}
 {% if Artificial_Intelligence_published_Docker_network_definition is string %}
 

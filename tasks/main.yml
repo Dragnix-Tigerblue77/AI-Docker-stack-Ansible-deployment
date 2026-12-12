@@ -268,7 +268,7 @@
 
 # A string such as "false" is true to the template's tests, and would deploy a service nobody asked for. Before the
 # checks of each service, which a string would otherwise run or skip by the same mistake.
-- name: "Check the switches of LibreChat, Open WebUI, SearXNG and Docling are booleans"
+- name: "Check the switches of LibreChat, Open WebUI and its connections, SearXNG and Docling are booleans"
   ansible.builtin.assert:
     that:
       - lookup('ansible.builtin.vars', item) is boolean
@@ -280,6 +280,8 @@
     - Artificial_Intelligence_Open_WebUI_enabled
     - Artificial_Intelligence_SearXNG_enabled
     - Artificial_Intelligence_Docling_enabled
+    - Artificial_Intelligence_Open_WebUI_API_keys_enabled
+    - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
 
 # What a LibreChat account's gateway key may call: a list of non-empty strings, the key's "models" as LiteLLM
 # takes them. The same traps as the agent's list above.
@@ -540,6 +542,81 @@
       "Artificial_Intelligence_Open_WebUI_speech_voice" a non-empty string.
   when: Artificial_Intelligence_Open_WebUI_enabled
 
+# The second connection's list, with the traps of the first's, and the folder sync's values, given together: a sync
+# with no key would start and fail at every run with nothing said here. The user is a "uid:gid", written into the
+# compose file as it is.
+- name: "Check Open WebUI's second connection and its folder sync"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_Open_WebUI_private_data_routers is sequence
+      - Artificial_Intelligence_Open_WebUI_private_data_routers is not string
+      - Artificial_Intelligence_Open_WebUI_private_data_routers is not mapping
+      - Artificial_Intelligence_Open_WebUI_private_data_routers | length > 0
+      - >-
+        Artificial_Intelligence_Open_WebUI_private_data_routers | select('string') | map('length')
+        | select('gt', 0) | list | length == Artificial_Intelligence_Open_WebUI_private_data_routers | length
+      - >-
+        not Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
+        or (Artificial_Intelligence_Open_WebUI_private_data_virtual_key is defined
+        and Artificial_Intelligence_Open_WebUI_private_data_virtual_key is string
+        and Artificial_Intelligence_Open_WebUI_private_data_virtual_key.startswith('sk-')
+        and Artificial_Intelligence_Open_WebUI_private_data_virtual_key | length >= 16
+        and ';' not in Artificial_Intelligence_Open_WebUI_private_data_virtual_key)
+      - Artificial_Intelligence_Open_WebUI_folder_sync_folders is sequence
+      - Artificial_Intelligence_Open_WebUI_folder_sync_folders is not string
+      - Artificial_Intelligence_Open_WebUI_folder_sync_folders is not mapping
+      - >-
+        Artificial_Intelligence_Open_WebUI_folder_sync_folders | length == 0
+        or (Artificial_Intelligence_Open_WebUI_API_keys_enabled
+        and Artificial_Intelligence_Open_WebUI_folder_sync_API_key is string
+        and Artificial_Intelligence_Open_WebUI_folder_sync_API_key | length > 0
+        and Artificial_Intelligence_Open_WebUI_folder_sync_interval is string
+        and Artificial_Intelligence_Open_WebUI_folder_sync_interval
+        is match('^([0-9]+[smhd]?|[0-9A-Za-z*/,?-]+( [0-9A-Za-z*/,?-]+){4,5})$'))
+      - >-
+        Artificial_Intelligence_Open_WebUI_folder_sync_user is sameas false
+        or (Artificial_Intelligence_Open_WebUI_folder_sync_user is string
+        and Artificial_Intelligence_Open_WebUI_folder_sync_user is match('^[0-9]+:[0-9]+$'))
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_Open_WebUI_private_data_routers" must be a non-empty list of non-empty strings, and the
+      connection's key, when given, start with "sk-", hold at least 16 characters and no ";".
+      "Artificial_Intelligence_Open_WebUI_folder_sync_folders" is a list, which, when it is not empty, needs
+      "Artificial_Intelligence_Open_WebUI_API_keys_enabled" true, a non-empty API key, and an interval written "15m" or
+      as a cron line; and "Artificial_Intelligence_Open_WebUI_folder_sync_user" is false or "uid:gid" in digits.
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
+# Each folder, one at a time so that a refusal names it. Its name is a path in the container and a key of oikb's
+# file, and its folder a path of the host, both written into the compose file as they are; a key nobody reads, a
+# misspelt "exclude" say, would have the whole folder sent with nothing said.
+- name: "Check each folder kept level with a knowledge base of Open WebUI"
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.keys() | difference(['name', 'host_path', 'knowledge_base_id', 'exclude']) | length == 0
+      - item.name is defined and item.name is string and item.name is match('^[A-Za-z0-9_-]+$')
+      - >-
+        Artificial_Intelligence_Open_WebUI_folder_sync_folders | select('mapping') | selectattr('name', 'defined')
+        | selectattr('name', 'equalto', item.name) | list | length == 1
+      - item.host_path is defined and item.host_path is string and item.host_path.startswith('/')
+      - "':' not in item.host_path"
+      - item.knowledge_base_id is defined and item.knowledge_base_id is string and item.knowledge_base_id | length > 0
+      - item.exclude | default([]) is sequence
+      - item.exclude | default([]) is not string
+      - item.exclude | default([]) is not mapping
+      - >-
+        item.exclude | default([]) | select('string') | map('length') | select('gt', 0) | list | length
+        == item.exclude | default([]) | length
+    quiet: true
+    fail_msg: >-
+      Each item of "Artificial_Intelligence_Open_WebUI_folder_sync_folders" is a mapping of "name", "host_path",
+      "knowledge_base_id" and, optionally, "exclude", and of nothing else: a name of letters, digits, "-" and "_" that
+      no other item has, an absolute path with no ":", a non-empty knowledge base id, and a list of non-empty patterns.
+  loop: "{{ Artificial_Intelligence_Open_WebUI_folder_sync_folders }}"
+  loop_control:
+    label: "{{ item.name | default('an item with no name') if item is mapping else item }}"
+  when: Artificial_Intelligence_Open_WebUI_enabled
+
 # The default embedding, transcription and speech models are Gemini's, and the router of speech exists only where
 # there is a Gemini key to serve it: without the key each is absent from the gateway, and the failure would come
 # when someone uploads a document or presses the microphone, with nothing said before.
@@ -672,12 +749,18 @@
             not Artificial_Intelligence_Claude_code_enabled
             or Artificial_Intelligence_Open_WebUI_virtual_key != Artificial_Intelligence_Claude_code_virtual_key
           - >-
+            not Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
+            or Artificial_Intelligence_Open_WebUI_private_data_virtual_key not in
+            [Artificial_Intelligence_Open_WebUI_virtual_key, Artificial_Intelligence_LiteLLM_master_key]
+            + ([Artificial_Intelligence_Claude_code_virtual_key] if Artificial_Intelligence_Claude_code_enabled else [])
+          - >-
             Artificial_Intelligence_Open_WebUI_PostgreSQL_password
             != Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password
         quiet: true
         fail_msg: >-
           "Artificial_Intelligence_Open_WebUI_virtual_key" must differ from the master key, which is never handed to a
-          consumer, and from the Claude Code agent's key, which carries another list; and
+          consumer, and from the Claude Code agent's key, which carries another list, as the key of its second
+          connection must differ from all three; and
           "Artificial_Intelligence_Open_WebUI_PostgreSQL_password" from
           "Artificial_Intelligence_Open_WebUI_PostgreSQL_superuser_password", or Open WebUI's environment would hold the
           superuser's login.
@@ -826,6 +909,42 @@
     group: "root"
     mode: "0755"
   when: Artificial_Intelligence_Docker_stack_deployment_role_name is sameas false
+
+# LiteLLM checks a key before each fallback of a router, but lets any key that holds the router reach its head,
+# whatever group the head is in. So a router of Open WebUI's Private-Data connection is refused unless its head, under
+# the provider keys given, is a "Private-Data" entry: read from the configuration as this run renders it, before it is
+# written. The configuration holds no secret, which its providers' keys reach through the environment.
+- name: "Read the routing of the gateway's configuration as this run renders it"
+  ansible.builtin.set_fact:
+    Artificial_Intelligence_LiteLLM_rendered_routing: "{{ lookup('ansible.builtin.template', 'LiteLLM_config.yaml.j2') | from_yaml }}"
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
+
+- name: "Check each router of Open WebUI's Private-Data connection has a Private-Data head"
+  ansible.builtin.assert:
+    that:
+      - item in Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias | default({})
+      - >-
+        Artificial_Intelligence_LiteLLM_rendered_routing.model_list
+        | selectattr('model_name', 'equalto', Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item])
+        | list | length > 0
+      - >-
+        Artificial_Intelligence_LiteLLM_rendered_routing.model_list
+        | selectattr('model_name', 'equalto', Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item])
+        | map(attribute='model_info') | map(attribute='access_groups') | reject('contains', 'Private-Data') | list | length == 0
+    quiet: true
+    fail_msg: >-
+      "{{ item }}", in "Artificial_Intelligence_Open_WebUI_private_data_routers",
+      {% if item in Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias | default({}) %}has
+      "{{ Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item] }}" at its head under
+      the provider keys given, which is not a "Private-Data" entry, and LiteLLM would send that connection's requests
+      there. Take it out of the list, or give a key that puts a "Private-Data" entry at its head.{% else %}is not a router
+      the gateway serves under the provider keys given.{% endif %}
+  loop: "{{ Artificial_Intelligence_Open_WebUI_private_data_routers }}"
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
 
 - name: "Render the {{ Artificial_Intelligence_Docker_stack_name }} stack LiteLLM configuration"
   ansible.builtin.template:
@@ -1191,6 +1310,24 @@
       | unique | list }}
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
+    - not ansible_check_mode
+
+# The key of Open WebUI's second connection, the same way: the "Private-Data" group and the routers of its list, of
+# whose members LiteLLM then lets this key reach those in the group alone, and an alias "<router>-private" of each,
+# which no other key knows.
+- name: "Register Open WebUI's Private-Data LiteLLM virtual key"
+  ansible.builtin.include_tasks: gateway_virtual_key.yml
+  vars:
+    Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_Open_WebUI_private_data_virtual_key }}"
+    Artificial_Intelligence_gateway_key_alias: "{{ Artificial_Intelligence_LiteLLM_key_alias_prefix }}Open WebUI Private-Data"
+    Artificial_Intelligence_gateway_key_models: >-
+      {{ (['Private-Data'] + Artificial_Intelligence_Open_WebUI_private_data_routers) | unique | list }}
+    Artificial_Intelligence_gateway_key_aliases: >-
+      {{ dict(Artificial_Intelligence_Open_WebUI_private_data_routers | map('regex_replace', '$', '-private')
+      | zip(Artificial_Intelligence_Open_WebUI_private_data_routers)) }}
+  when:
+    - Artificial_Intelligence_Open_WebUI_enabled
+    - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
     - not ansible_check_mode
 
 # The key of LibreChat's speech, the same way: one key for every account, since LibreChat reads it from its server

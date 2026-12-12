@@ -10,12 +10,13 @@ once the stack is up, and the stand-in deployer starts no stack: without somethi
 task, and holds the role to the calls it is written to make:
 
   GET  /health/readiness       200
-  GET  /key/info?key=<sha256>  404 until that key was generated, 200 after, with its models and its alias (the role
-                               looks first)
+  GET  /key/info?key=<sha256>  404 until that key was generated, 200 after, with its models, its alias and its
+                               model aliases (the role looks first)
   POST /key/generate           200, with the key, its alias and its model allow-list in the body: a list
-                               of distinct non-empty strings, as LiteLLM's own "models" is (#307)
-  POST /key/update             200 for the SHA-256 of a key it generated, a list of the same shape and a non-empty
-                               alias, which replace that key's models and alias
+                               of distinct non-empty strings, as LiteLLM's own "models" is (#307), and, where
+                               given, its model aliases, a mapping of non-empty strings to non-empty strings
+  POST /key/update             200 for the SHA-256 of a key it generated, a list of the same shape, a non-empty
+                               alias and model aliases of the same shape, which replace that key's own
   POST /user/new               200 for a user it has not seen, 409 for one it has (by username or email); the
                                body must hold a user_id, a user_email, a user_role that is "internal_user" or
                                "proxy_admin" and "auto_create_key" false. The gateway's own administrator
@@ -137,15 +138,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.refuse(f"models is not a list of distinct non-empty strings: {models!r}")
         return False
 
+    def well_formed_aliases(self, body):
+        aliases = body.get("aliases", {})
+        if isinstance(aliases, dict) and all(isinstance(name, str) and name and isinstance(target, str) and target
+                                             for name, target in aliases.items()):
+            return True
+        self.refuse(f"aliases is not a mapping of non-empty strings to non-empty strings: {aliases!r}")
+        return False
+
     def generate_key(self, body):
         missing = [name for name in ("key", "key_alias", "models") if not body.get(name)]
         if missing:
             self.refuse(f"the body lacks {', '.join(missing)}")
             return
-        if not self.well_formed_models(body):
+        if not (self.well_formed_models(body) and self.well_formed_aliases(body)):
             return
         print(f"stand-in gateway: key {body['key_alias']!r} allows {body['models']}", flush=True)
-        GENERATED[hashlib.sha256(body["key"].encode()).hexdigest()] = {"models": body["models"], "key_alias": body["key_alias"]}
+        GENERATED[hashlib.sha256(body["key"].encode()).hexdigest()] = {
+            "models": body["models"], "key_alias": body["key_alias"], "aliases": body.get("aliases", {})}
         self.reply(200, {"key": body["key"]})
 
     def update_key(self, body):
@@ -154,8 +164,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.refuse(f"the body lacks {', '.join(missing)}")
         elif body["key"] not in GENERATED:
             self.refuse("an update for a key this stand-in never generated, or not by its SHA-256")
-        elif self.well_formed_models(body):
-            GENERATED[body["key"]] = {"models": body["models"], "key_alias": body["key_alias"]}
+        elif self.well_formed_models(body) and self.well_formed_aliases(body):
+            GENERATED[body["key"]] = {"models": body["models"], "key_alias": body["key_alias"],
+                                      "aliases": body.get("aliases", {})}
             print(f"stand-in gateway: key {body['key_alias']!r} now allows {body['models']}", flush=True)
             self.reply(200, {"key": body["key"], "models": body["models"]})
 

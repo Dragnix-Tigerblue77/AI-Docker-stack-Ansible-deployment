@@ -157,6 +157,7 @@ another script can read the tables of this one with Jinja2 and PyYAML alone.
 """
 
 import copy
+import json
 import os
 import re
 import sys
@@ -293,7 +294,7 @@ SEARXNG_SERVICE = "searxng"
 SEARXNG_VALKEY_SERVICE = "searxng_valkey"
 DOCLING_SERVICE = "docling"
 FEATURE_SERVICES = (OPEN_WEBUI_SERVICE, OPEN_WEBUI_POSTGRES_SERVICE, SEARXNG_SERVICE, SEARXNG_VALKEY_SERVICE,
-                    DOCLING_SERVICE)
+                    DOCLING_SERVICE, "open_webui_folder_sync")
 REVERSE_PROXY_LABELS_VARIABLES = (
     "Artificial_Intelligence_Open_WebUI_reverse_proxy_labels",
     "Artificial_Intelligence_SearXNG_reverse_proxy_labels",
@@ -348,6 +349,34 @@ LIBRECHAT_OFF_STATE = "LibreChat disabled"
 FEATURES_LIBRECHAT_OFF_STATE = "Open WebUI, SearXNG and Docling enabled, LibreChat disabled"
 # The address every client of the stack reaches the gateway's OpenAI-compatible API on.
 GATEWAY_BASE = "http://litellm:4000/v1"
+# Open WebUI's folder sync and its second connection, the one whose routers reach "Private-Data" entries alone, are
+# off by default and only rendered with Open WebUI on: rendered here beside every option of the state above, of which
+# they must be the exact rest plus their own. The two switches are on in the "$" render too, so that the keys they
+# write are judged.
+FOLDER_SYNC_SERVICE = "open_webui_folder_sync"
+FOLDER_SYNC_SWITCHES = {
+    "Artificial_Intelligence_Open_WebUI_private_data_connection_enabled": True,
+    "Artificial_Intelligence_Open_WebUI_API_keys_enabled": True,
+}
+FOLDER_SYNC = {
+    **FOLDER_SYNC_SWITCHES,
+    "Artificial_Intelligence_Open_WebUI_private_data_virtual_key": "sk-selftest-private-data",
+    # Two folders, so that each is held to its own knowledge base and mount: one with patterns, among them a "$", a
+    # quote and a backslash, which reach the daemon's file through the command and not through a variable, and one
+    # with none.
+    "Artificial_Intelligence_Open_WebUI_folder_sync_folders": [
+        {"name": "company", "host_path": "/selftest/company", "knowledge_base_id": "selftest-company",
+         "exclude": ["*.tmp", "draft$x/*", 'say "hi"\\*']},
+        {"name": "home-2", "host_path": "/selftest/home folder", "knowledge_base_id": "selftest-home"},
+    ],
+    "Artificial_Intelligence_Open_WebUI_folder_sync_API_key": "sk-selftest-folder-sync",
+    "Artificial_Intelligence_Open_WebUI_folder_sync_user": "1000:1000",
+}
+FOLDER_SYNC_FOLDERS_VARIABLE = "Artificial_Intelligence_Open_WebUI_folder_sync_folders"
+FOLDER_SYNC_STATE = "Open WebUI with its folder sync and its Private-Data connection, every option given"
+# What Open WebUI's own block gains with them, and what it carries in every state.
+FOLDER_SYNC_OPEN_WEBUI_VARIABLES = ("OPENAI_API_BASE_URLS", "OPENAI_API_KEYS", "OPENAI_API_CONFIGS", "ENABLE_API_KEYS")
+SOURCE_METADATA = ("RAG_SOURCE_METADATA_KEYS", "source")
 
 # The values that HAVE a real default and whose grammar still admits a "$": a login, a model alias, a
 # database role and name, a host path. The mandatory ones and the empty ones need no list -- see
@@ -382,6 +411,7 @@ FREE_FORM_WITH_A_DEFAULT = (
     "Artificial_Intelligence_SearXNG_FQDN",
     "Artificial_Intelligence_SearXNG_settings_file_destination_path",
     "Artificial_Intelligence_SearXNG_limiter_file_destination_path",
+    "Artificial_Intelligence_Open_WebUI_folder_sync_API_key",
 )
 
 # The places another open pull request is rewriting anyway, and that this check therefore lets carry
@@ -1036,6 +1066,148 @@ def check_librechat_off(on, off, state, names, failures):
                     failures.append(f"[{state}] service {name!r} differs from the render with LibreChat on")
         else:
             failures.append(f"[{state}] {key!r} differs from the render with LibreChat on, beyond LibreChat's own")
+
+
+def folder_sync_file(command):
+    """The daemon's file as the folder sync's command writes it, parsed, or None when the command writes none.
+
+    Compose makes one "$" of each pair before the shell sees the command, and the shell writes the lines between the
+    quoted "EOF"s as they are.
+    """
+    if not (isinstance(command, list) and len(command) == 1 and isinstance(command[0], str)):
+        return None
+    text = command[0].replace("$$", "$")
+    start, end = text.find("<<'EOF'\n"), text.find("\nEOF\n")
+    if start < 0 or end < start or "exec oikb daemon --config /tmp/oikb.yaml" not in text[end:]:
+        return None
+    try:
+        return yaml.safe_load(text[start + len("<<'EOF'\n"):end])
+    except yaml.YAMLError:
+        return None
+
+
+def check_folder_sync(off, on, values, interval, network, routers, failures):
+    """Hold Open WebUI's folder sync and second connection to rendering nothing off, and exactly what they say on.
+
+    `off` is the render with every option but these, `on` the same with `values` given too, `interval` the sync's
+    default, `network` the name of the one network the sync shares with Open WebUI and `routers` those the second
+    connection offers. Off, nothing of theirs: a
+    second connection left behind would list every model twice, and a sync rendered would run with no knowledge base.
+    On, the sync mounts each folder read-only under a path of its own, joins that network alone, and hands the daemon a
+    file which, once the daemon has read its own environment into it as it does, names for each folder its knowledge
+    base, the interval and its patterns, and no knowledge base it was not given; Open WebUI lists its own key first and
+    the second connection's after it, which lists "<router>-private" for each router and nothing else, the aliases its
+    key alone knows, and lets an API key be made, which the sync calls it with. Beside that the two renders are the
+    same, and both hand a model the name of each file a piece of a document comes from.
+    """
+    for state, document in (("folder sync off", off), ("folder sync on", on)):
+        environment = mapping(mapping(mapping(document, "services"), OPEN_WEBUI_SERVICE), "environment")
+        if environment.get(SOURCE_METADATA[0]) != SOURCE_METADATA[1]:
+            failures.append(f"[{state}] {OPEN_WEBUI_SERVICE!r}: {SOURCE_METADATA[0]} is "
+                            f"{environment.get(SOURCE_METADATA[0])!r}, expected {SOURCE_METADATA[1]!r}: a model is then "
+                            "handed a piece of a document with the name of its knowledge base alone")
+    services = mapping(off, "services")
+    if FOLDER_SYNC_SERVICE in services:
+        failures.append(f"[folder sync off] service {FOLDER_SYNC_SERVICE!r} is rendered although no folder is given")
+    if network in mapping(off, "networks") or network in (mapping(services, OPEN_WEBUI_SERVICE).get("networks") or []):
+        failures.append(f"[folder sync off] network {network!r} is declared or joined although no folder is given")
+    for variable in FOLDER_SYNC_OPEN_WEBUI_VARIABLES:
+        if variable in mapping(mapping(services, OPEN_WEBUI_SERVICE), "environment"):
+            failures.append(f"[folder sync off] {OPEN_WEBUI_SERVICE!r}: {variable} is set although it is switched off")
+
+    services = mapping(on, "services")
+    sync = mapping(services, FOLDER_SYNC_SERVICE)
+    if not sync:
+        failures.append(f"[folder sync on] service {FOLDER_SYNC_SERVICE!r} is not rendered although a folder is given")
+        return
+    where = f"[folder sync on] {FOLDER_SYNC_SERVICE!r}"
+    if sync.get("networks") != [network]:
+        failures.append(f"{where}: joins {sync.get('networks')!r}, expected [{network!r}] alone")
+    members = network_members(on).get(network, set())
+    if members != {OPEN_WEBUI_SERVICE, FOLDER_SYNC_SERVICE}:
+        failures.append(f"[folder sync on] network {network!r} carries {sorted(members)}, expected exactly "
+                        f"{sorted({OPEN_WEBUI_SERVICE, FOLDER_SYNC_SERVICE})}")
+    folders = values[FOLDER_SYNC_FOLDERS_VARIABLE]
+    mounts = [f"{folder['host_path']}:/sources/{folder['name']}:ro" for folder in folders]
+    if sync.get("volumes") != mounts:
+        failures.append(f"{where}: mounts {sync.get('volumes')!r}, expected {mounts!r}, each read-only")
+    if sync.get("user") != values["Artificial_Intelligence_Open_WebUI_folder_sync_user"]:
+        failures.append(f"{where}: runs as {sync.get('user')!r}, not as the account given")
+    environment = mapping(sync, "environment")
+    for variable, expected in (
+        ("OPEN_WEBUI_URL", "http://open_webui:8080"),
+        ("OPEN_WEBUI_API_KEY", values["Artificial_Intelligence_Open_WebUI_folder_sync_API_key"]),
+        ("OIKB_INTERVAL", interval),
+    ):
+        if environment.get(variable) != expected:
+            failures.append(f"{where}: {variable} is {environment.get(variable)!r}, expected {expected!r}")
+    knowledge_bases = {name: value for name, value in environment.items() if name.startswith("OIKB_KNOWLEDGE_BASE_ID")}
+    given = {f"OIKB_KNOWLEDGE_BASE_ID_{index}": folder["knowledge_base_id"] for index, folder in enumerate(folders)}
+    if knowledge_bases != given:
+        failures.append(f"{where}: hands the daemon the knowledge bases {knowledge_bases!r}, expected {given!r}")
+    command = sync.get("command")
+    if any(single_dollar(text) for _, text in strings(command)):
+        failures.append(f"{where}: its command carries a single '$', which Compose would interpolate")
+    daemon_environment = {name: str(value).replace("$$", "$") for name, value in environment.items()}
+
+    def interpolated(node):
+        # What the daemon does to every string of its file once parsed: "${NAME}" becomes that variable's value.
+        if isinstance(node, dict):
+            return {key: interpolated(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [interpolated(value) for value in node]
+        if isinstance(node, str):
+            return re.sub(r"\$\{([^}]+)\}", lambda match: daemon_environment.get(match.group(1), match.group(0)), node)
+        return node
+
+    written = folder_sync_file(command)
+    read = interpolated(written) if written is not None else None
+    expected_file = {"sources": [{
+        "name": folder["name"], "source": f"/sources/{folder['name']}", "kb-id": folder["knowledge_base_id"],
+        "interval": interval, "filter": {"exclude": folder.get("exclude", [])},
+    } for folder in folders]}
+    if read != expected_file:
+        failures.append(f"{where}: the daemon would sync {read!r}, expected {expected_file!r}")
+
+    open_webui = mapping(mapping(services, OPEN_WEBUI_SERVICE), "environment")
+    own = open_webui.get("OPENAI_API_KEY")
+    private = values["Artificial_Intelligence_Open_WebUI_private_data_virtual_key"]
+    for variable, expected in (
+        ("OPENAI_API_BASE_URLS", f"{GATEWAY_BASE};{GATEWAY_BASE}"),
+        ("OPENAI_API_KEYS", f"{own};{private}"),
+        ("ENABLE_API_KEYS", "true"),
+    ):
+        if open_webui.get(variable) != expected:
+            failures.append(f"[folder sync on] {OPEN_WEBUI_SERVICE!r}: {variable} is {open_webui.get(variable)!r}, "
+                            f"expected {expected!r}")
+    try:
+        configs = json.loads(open_webui.get("OPENAI_API_CONFIGS") or "")
+    except ValueError:
+        configs = None
+    expected_configs = {"1": {"model_ids": [f"{router}-private" for router in routers]}}
+    if configs != expected_configs:
+        failures.append(f"[folder sync on] {OPEN_WEBUI_SERVICE!r}: OPENAI_API_CONFIGS is "
+                        f"{open_webui.get('OPENAI_API_CONFIGS')!r}, expected the second connection to list "
+                        f"{json.dumps(expected_configs)}")
+
+    rest = copy.deepcopy(on)
+    rest_services = mapping(rest, "services")
+    rest_services.pop(FOLDER_SYNC_SERVICE, None)
+    mapping(rest, "networks").pop(network, None)
+    open_webui_block = mapping(rest_services, OPEN_WEBUI_SERVICE)
+    if open_webui_block:
+        open_webui_block["networks"] = [name for name in open_webui_block.get("networks") or [] if name != network]
+        for variable in FOLDER_SYNC_OPEN_WEBUI_VARIABLES:
+            mapping(open_webui_block, "environment").pop(variable, None)
+    for key in sorted(set(rest) | set(off), key=str):
+        if rest.get(key) == off.get(key):
+            continue
+        if key == "services":
+            for name in sorted(set(rest_services) | set(mapping(off, key))):
+                if rest_services.get(name) != mapping(off, key).get(name):
+                    failures.append(f"[folder sync on] service {name!r} differs from the render without it")
+        else:
+            failures.append(f"[folder sync on] {key!r} differs from the render without it, beyond its own")
 
 
 OPEN_WEBUI_WIRING_ENVIRONMENT = {
@@ -1693,8 +1865,8 @@ def dollar_context(defaults, failures, without_quotes=QUOTES_LEFT_TO_OTHER_PULL_
     blocks are rendered too; the labels of a reverse proxy, a mapping that "dollar_variables" cannot give a "$", carry
     one in a value of their own (see "label_samples").
     """
-    return {**defaults, **CLAUDE_CODE_ENABLED, **FEATURES_ENABLED, **dollar_samples(defaults, failures, without_quotes),
-            **label_samples()[0]}
+    return {**defaults, **CLAUDE_CODE_ENABLED, **FEATURES_ENABLED, **FOLDER_SYNC_SWITCHES,
+            **dollar_samples(defaults, failures, without_quotes), **label_samples()[0], **folder_samples()[0]}
 
 
 def label_samples():
@@ -1709,6 +1881,20 @@ def label_samples():
     values.update({variable: [dollar_sample(variable)] for variable in LIST_VARIABLES})
     samples = {variable: dollar_sample(variable) for variable in (*REVERSE_PROXY_LABELS_VARIABLES, *LIST_VARIABLES)}
     return values, samples
+
+
+def folder_samples():
+    """The folders of the folder sync, a list of mappings no default makes a "dollar_sample" of, given one.
+
+    Returns (the render values: one folder whose path and knowledge base each hold a sample) and (the samples
+    "check_intact" follows, by the name of what holds them). The name is held by the role to letters, digits, "-" and
+    "_", so it is given none; the patterns reach the daemon as JSON inside its file, which "check_folder_sync" reads
+    back, so they are not followed here.
+    """
+    samples = {f"{FOLDER_SYNC_FOLDERS_VARIABLE}[0].{key}": dollar_sample(f"{FOLDER_SYNC_FOLDERS_VARIABLE}_{key}")
+               for key in ("host_path", "knowledge_base_id")}
+    folder = {"name": "selftest", **{key.rsplit(".", 1)[1]: sample for key, sample in samples.items()}}
+    return {FOLDER_SYNC_FOLDERS_VARIABLE: [folder]}, samples
 
 
 def strings(node, path=""):
@@ -2714,6 +2900,115 @@ LIBRECHAT_OFF_CASES = [
     ("another volume taken away with it", _LIBRECHAT_ON,
      _librechat_off(lambda document: document["volumes"].pop("PostgreSQL_data")),
      "'volumes' differs from the render with LibreChat on, beyond LibreChat's own"),
+]
+
+
+_FOLDER_SYNC_NETWORK = "Knowledge_sync"
+_FOLDER_SYNC_ROUTERS = ["Auto-Pro", "Auto-Code"]
+_FOLDER_SYNC_VALUES = {
+    "Artificial_Intelligence_Open_WebUI_private_data_virtual_key": "sk-p",
+    FOLDER_SYNC_FOLDERS_VARIABLE: [{"name": "a", "host_path": "/srv/a", "knowledge_base_id": "kb-a", "exclude": ["a$b"]},
+                                   {"name": "b", "host_path": "/srv/b", "knowledge_base_id": "kb-b"}],
+    "Artificial_Intelligence_Open_WebUI_folder_sync_API_key": "sk-s",
+    "Artificial_Intelligence_Open_WebUI_folder_sync_user": "1000:1000",
+}
+_FOLDER_SYNC_FILE = (
+    "cat > /tmp/oikb.yaml <<'EOF'\nsources:\n"
+    "  - name: \"a\"\n    source: \"/sources/a\"\n"
+    "    kb-id: \"$${OIKB_KNOWLEDGE_BASE_ID_0}\"\n    interval: \"$${OIKB_INTERVAL}\"\n"
+    "    filter:\n      exclude: [\"a$$b\"]\n"
+    "  - name: \"b\"\n    source: \"/sources/b\"\n"
+    "    kb-id: \"$${OIKB_KNOWLEDGE_BASE_ID_1}\"\n    interval: \"$${OIKB_INTERVAL}\"\n"
+    "    filter:\n      exclude: []\n"
+    "EOF\nexec oikb daemon --config /tmp/oikb.yaml\n"
+)
+_FOLDER_SYNC_OFF = {
+    "services": {"open_webui": {"networks": ["internal"],
+                                "environment": {"OPENAI_API_KEY": "sk-o", "RAG_SOURCE_METADATA_KEYS": "source"}},
+                 "litellm": {"networks": ["internal"]}},
+    "networks": {"internal": None},
+}
+_FOLDER_SYNC_ON = {
+    "services": {
+        "open_webui": {"networks": ["internal", "Knowledge_sync"], "environment": {
+            "OPENAI_API_KEY": "sk-o", "RAG_SOURCE_METADATA_KEYS": "source",
+            "OPENAI_API_BASE_URLS": f"{GATEWAY_BASE};{GATEWAY_BASE}", "OPENAI_API_KEYS": "sk-o;sk-p",
+            "OPENAI_API_CONFIGS": '{"1": {"model_ids": ["Auto-Pro-private", "Auto-Code-private"]}}',
+            "ENABLE_API_KEYS": "true"}},
+        "litellm": {"networks": ["internal"]},
+        "open_webui_folder_sync": {
+            "user": "1000:1000", "command": [_FOLDER_SYNC_FILE],
+            "volumes": ["/srv/a:/sources/a:ro", "/srv/b:/sources/b:ro"], "networks": ["Knowledge_sync"],
+            "environment": {"OPEN_WEBUI_URL": "http://open_webui:8080", "OPEN_WEBUI_API_KEY": "sk-s",
+                            "OIKB_KNOWLEDGE_BASE_ID_0": "kb-a", "OIKB_KNOWLEDGE_BASE_ID_1": "kb-b",
+                            "OIKB_INTERVAL": "15m"}},
+    },
+    "networks": {"internal": None, "Knowledge_sync": None},
+}
+
+
+def _folder_sync(document, change):
+    document = copy.deepcopy(document)
+    change(document)
+    return document
+
+
+def _sync_command(old, new):
+    return lambda document: document["services"]["open_webui_folder_sync"].update(
+        command=[_FOLDER_SYNC_FILE.replace(old, new)])
+
+
+# (what it is, the render without the folder sync, the one with it, a fragment every run must report -- None when it
+# must pass)
+FOLDER_SYNC_CASES = [
+    ("the sync and the second connection, and nothing else", _FOLDER_SYNC_OFF, _FOLDER_SYNC_ON, None),
+    ("the sync rendered with no folder given",
+     _folder_sync(_FOLDER_SYNC_OFF, lambda d: d["services"].update(open_webui_folder_sync={})), _FOLDER_SYNC_ON,
+     "is rendered although no folder is given"),
+    ("the second connection left on with no folder given",
+     _folder_sync(_FOLDER_SYNC_OFF, lambda d: d["services"]["open_webui"]["environment"].update(OPENAI_API_KEYS="x")),
+     _FOLDER_SYNC_ON, "OPENAI_API_KEYS is set although it is switched off"),
+    ("no file name handed to a model",
+     _folder_sync(_FOLDER_SYNC_OFF, lambda d: d["services"]["open_webui"]["environment"].pop("RAG_SOURCE_METADATA_KEYS")),
+     _FOLDER_SYNC_ON, "RAG_SOURCE_METADATA_KEYS is None"),
+    ("the sync on the internal network too", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui_folder_sync"]["networks"].append("internal")),
+     "expected ['Knowledge_sync'] alone"),
+    ("a folder mounted read-write", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui_folder_sync"].update(
+         volumes=["/srv/a:/sources/a:ro", "/srv/b:/sources/b:rw"])), "each read-only"),
+    ("the second folder not mounted", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui_folder_sync"]["volumes"].pop()), "mounts"),
+    ("the second folder not synced", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, _sync_command(_FOLDER_SYNC_FILE[_FOLDER_SYNC_FILE.index('  - name: "b"'):
+                                                                   _FOLDER_SYNC_FILE.index("EOF\nexec")], "")),
+     "the daemon would sync"),
+    ("the two knowledge bases swapped", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui_folder_sync"]["environment"].update(
+         OIKB_KNOWLEDGE_BASE_ID_0="kb-b", OIKB_KNOWLEDGE_BASE_ID_1="kb-a")), "hands the daemon the knowledge bases"),
+    ("a knowledge base nobody gave", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui_folder_sync"]["environment"].update(
+         OIKB_KNOWLEDGE_BASE_ID_2="kb-c")), "hands the daemon the knowledge bases"),
+    ("a knowledge base written into the file in place of its variable", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, _sync_command("$${OIKB_KNOWLEDGE_BASE_ID_0}", "${OIKB_KNOWLEDGE_BASE_ID_0}")),
+     "carries a single '$'"),
+    ("a pattern given and not written", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, _sync_command('[\"a$$b\"]', "[]")), "the daemon would sync"),
+    ("the daemon never started", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, _sync_command("exec oikb daemon", "exec oikb sync")), "the daemon would sync None"),
+    ("the second connection's key missing from the list", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui"]["environment"].update(OPENAI_API_KEYS="sk-o")),
+     "OPENAI_API_KEYS is 'sk-o'"),
+    ("the second connection listing every model of its key", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui"]["environment"].update(OPENAI_API_CONFIGS="{}")),
+     "OPENAI_API_CONFIGS is '{}', expected the second connection to list"),
+    ("the second connection listing a router under its own name", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["open_webui"]["environment"].update(
+         OPENAI_API_CONFIGS='{"1": {"model_ids": ["Auto-Pro", "Auto-Code-private"]}}')),
+     "expected the second connection to list"),
+    ("another service changed with it", _FOLDER_SYNC_OFF,
+     _folder_sync(_FOLDER_SYNC_ON, lambda d: d["services"]["litellm"].update(networks=["internal", "Knowledge_sync"])),
+     "service 'litellm' differs from the render without it"),
 ]
 
 
@@ -6275,6 +6570,11 @@ def selftest():
         check_librechat_off(on, off, "selftest", _LIBRECHAT_NAMES, failures)
         problems.extend(_verdict(name, failures, expected))
 
+    for name, off, on, expected in FOLDER_SYNC_CASES:
+        failures = []
+        check_folder_sync(off, on, _FOLDER_SYNC_VALUES, "15m", _FOLDER_SYNC_NETWORK, _FOLDER_SYNC_ROUTERS, failures)
+        problems.extend(_verdict(name, failures, expected))
+
     for name, document, docling, searxng, reranker, expected in OPEN_WEBUI_ENVIRONMENT_CASES:
         failures = []
         check_open_webui_environment(document, "selftest", docling, searxng, reranker, failures)
@@ -6415,6 +6715,7 @@ def selftest():
         f"case(s), {len(OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES)} Open WebUI gateway key models default "
         f"case(s), {len(NETWORK_MEMBER_CASES)} network member case(s), {len(REACH_CASES)} reachability case(s), "
         f"{len(FEATURES_OFF_CASES)} switched-off case(s), {len(POSTGRES_LABELS_CASES)} PostgreSQL label case(s), {len(ONE_DATABASE_CASES)} one database per application case(s), {len(LIBRECHAT_OFF_CASES)} LibreChat switched-off case(s), "
+        f"{len(FOLDER_SYNC_CASES)} folder sync case(s), "
         f"{len(OPEN_WEBUI_ENVIRONMENT_CASES)} Open WebUI environment "
         f"case(s), {len(LIBRECHAT_SPEECH_CASES)} LibreChat speech case(s), "
         f"{len(LIBRECHAT_VOICE_KEY_MODELS_DEFAULT_CASES)} LibreChat voice key models default case(s), {len(OPEN_WEBUI_WIRING_CASES)} Open WebUI wiring case(s), {len(OPEN_WEBUI_PUBLICATION_CASES)} Open WebUI publication case(s), {len(SEARXNG_PUBLICATION_CASES)} SearXNG publication "
@@ -6480,6 +6781,7 @@ def main():
         (FEATURES_LIBRECHAT_OFF_STATE, {**FEATURES_ENABLED, **LIBRECHAT_DISABLED}),
         # With the services that mount the two SearXNG files rendered, so that every mounted file is judged.
         ("mounted configuration checksums set", {**FEATURES_ENABLED, **MOUNTED_CONFIG_CHECKSUMS}),
+        (FOLDER_SYNC_STATE, {**FEATURES_ENABLED, **FOLDER_SYNC}),
     ):
         # The agent is on by default and its virtual key has no default: every state is given it.
         extra = {**CLAUDE_CODE_ENABLED, **extra}
@@ -6500,6 +6802,11 @@ def main():
 
     if FEATURES_STATE in documents and "mounted configuration checksums set" in documents:
         check_mounted_configs(documents[FEATURES_STATE], documents["mounted configuration checksums set"], failures)
+    if FEATURES_STATE in documents and FOLDER_SYNC_STATE in documents:
+        check_folder_sync(documents[FEATURES_STATE], documents[FOLDER_SYNC_STATE], FOLDER_SYNC,
+                          defaults["Artificial_Intelligence_Open_WebUI_folder_sync_interval"],
+                          defaults["Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name"],
+                          defaults["Artificial_Intelligence_Open_WebUI_private_data_routers"], failures)
 
     internal = defaults["Artificial_Intelligence_internal_Docker_network_name"]
     published = PUBLISHED_NETWORK["Artificial_Intelligence_published_Docker_network_name"]
@@ -6546,6 +6853,7 @@ def main():
             failures.append(f"[{FEATURES_HOST_PORTS_STATE}] {OPEN_WEBUI_SERVICE!r} answers a browser from {origins!r}, "
                             f"expected {expected!r}: its websocket refuses a page opened on any other origin")
     feature_names = {web_search, valkey_network, extraction, open_webui_database, "SearXNG_settings", "SearXNG_limiter",
+                     defaults["Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name"],
                      defaults["Artificial_Intelligence_Open_WebUI_data_Docker_volume_name"],
                      defaults["Artificial_Intelligence_Open_WebUI_PostgreSQL_data_Docker_volume_name"],
                      defaults["Artificial_Intelligence_SearXNG_cache_Docker_volume_name"]}
@@ -6644,8 +6952,10 @@ def main():
     dollar_state = "caller values carrying '$', quotes and backslashes"
     samples = dollar_samples(defaults, failures)
     labels, label_values = label_samples()
+    folders, folder_values = folder_samples()
     try:
-        dollar_values = {**defaults, **CLAUDE_CODE_ENABLED, **FEATURES_ENABLED, **samples, **labels}
+        dollar_values = {**defaults, **CLAUDE_CODE_ENABLED, **FEATURES_ENABLED, **FOLDER_SYNC_SWITCHES, **samples, **labels,
+                         **folders}
         dollar_document = yaml.safe_load(render(dollar_values))
     except yaml.YAMLError as error:
         failures.append(
@@ -6656,7 +6966,11 @@ def main():
         failures.append(f"[{dollar_state}] the template does not render: {error}")
     else:
         check_dollars(dollar_document, dollar_state, failures, DOLLAR_LEFT_TO_OTHER_PULL_REQUESTS)
-        check_intact(dollar_document, dollar_state, failures, {**samples, **label_values}, DOLLAR_LEFT_TO_OTHER_PULL_REQUESTS)
+        check_intact(dollar_document, dollar_state, failures, {**samples, **label_values, **folder_values},
+                     DOLLAR_LEFT_TO_OTHER_PULL_REQUESTS)
+        for variable, sample in folder_values.items():
+            if not any(sample.replace("$", "$$") in text for _, text in strings(dollar_document)):
+                failures.append(f"[{dollar_state}] {variable} was given a '$' and the render carries none of it")
         for variable, sample in label_values.items():
             if not any(sample.replace("$", "$$") in text for _, text in strings(dollar_document)):
                 failures.append(f"[{dollar_state}] {variable} was given a value and the render carries none of it")
