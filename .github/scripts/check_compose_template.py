@@ -3084,6 +3084,7 @@ LITELLM_PROVIDERS = {
     "Synap": "SYNAP_API_KEY",
     "BazaarLink": "BAZAARLINK_API_KEY",
     "MegaNova": "MEGANOVA_API_KEY",
+    "Typhoon": "TYPHOON_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
@@ -3364,6 +3365,11 @@ LITELLM_CALLED_BY_NAME = {
     "toolcall-kilo": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
     "gliner2-pii-nvidia": "an extractor of structured data, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
     "toolcall-vercel": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "typhoon-v2-5-30b-a3b-instruct-typhoon": "a language model tuned for Thai, which the general cascades do not hold",
+    "typhoon-ocr-typhoon": "an OCR model served on the chat route, which reads a page picture and is no conversation model",
+    "typhoon-ocr-v1-5-typhoon": "an OCR model served on the chat route, for the same reason as the first of them",
+    "typhoon-ocr-preview-typhoon": "an OCR model served on the chat route, for the same reason as the first of them",
+    "typhoon-asr-realtime-typhoon": "a speech-to-text model for Thai alone, which \"Auto-STT\" does not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
@@ -3621,6 +3627,13 @@ LITELLM_DATA_GROUPS = {
         "and whose site terms give it permission to use content that users submit to it in various ways; with no "
         "statement to hold it to, it is Public-Data-Only, as is any provider whose terms say nothing of training",
         "docs.meganova.ai/legal-docs/privacy-policy and docs.meganova.ai/legal-docs/terms-of-service, 2026-12-12"),
+    "TYPHOON_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "SCB 10X, the venture arm of Siam Commercial Bank, whose FAQ says it collects usage data from the API to improve the "
+        "model and the API and never shares it with third parties, without saying that prompts and outputs are excluded or "
+        "for how long anything is kept; its privacy notice follows Thai law and names no processing region, and no terms "
+        "page was found",
+        "docs.opentyphoon.ai/en/faq and opentyphoon.ai/privacy, 2026-12-12"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -3731,6 +3744,7 @@ LITELLM_FREE_API_TIER = {
     "AXFORGE_API_KEY": (True, "3 million free tokens every 30 days for the whole account, after a card check that charges nothing", "AxForge pricing page and terms, 2026-11-24"),
     "BAZAARLINK_API_KEY": (True, "a few rotating free models, ten requests a minute and 60 weighted units a day for an account with no credit, shared by every free model, no card", "bazaarlink.ai/free and api.bazaarlink.ai/v1/models, 2026-12-12"),
     "MEGANOVA_API_KEY": (True, "a daily quota per model and per account on the models of its free page, reset at 00:00 UTC, no card at its first tier, and paid use past the quota only if the account turns it on", "docs.meganova.ai/free-model-quota and api.meganova.ai/v1/models, 2026-12-12"),
+    "TYPHOON_API_KEY": (True, "a research showcase said to be free to use, with no end date, credit or price stated, limited per model by requests a second and a minute, and no card or phone stated", "docs.opentyphoon.ai/en/faq and docs.opentyphoon.ai/en/rate-limits, 2026-12-12"),
     "SYNAP_API_KEY": (True, "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day for 7 days, then 50,000 tokens and 10 requests a day, no card", "synap402.com/free.html and its free-tier address, 2026-12-12"),
     "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
     "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),

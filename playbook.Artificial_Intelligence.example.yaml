@@ -131,6 +131,9 @@
         # "Auto-Fiction" holds. Buy no credit and leave "Allow paid usage after free Quota" off, so that nothing past the quota
         # can be billed.
         Artificial_Intelligence_LiteLLM_MegaNova_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_MegaNova_API_key }}"
+        # Typhoon, a research showcase of SCB 10X, is free to use with no end date stated and collects usage data. Its models are
+        # Thai-language ones (chat, OCR, speech recognition), each called by name. It has no credit to buy.
+        Artificial_Intelligence_LiteLLM_Typhoon_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Typhoon_API_key }}"
 
         # A LIST (#103), empty by default: one entry per additional person, each becoming their own
         # restricted "internal_user" LiteLLM login with one virtual key -- which reaches every model

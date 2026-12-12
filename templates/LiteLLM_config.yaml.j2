@@ -35,7 +35,8 @@
   'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0,
   'Synap': Artificial_Intelligence_LiteLLM_Synap_API_key is string and Artificial_Intelligence_LiteLLM_Synap_API_key | length > 0,
   'BazaarLink': Artificial_Intelligence_LiteLLM_BazaarLink_API_key is string and Artificial_Intelligence_LiteLLM_BazaarLink_API_key | length > 0,
-  'MegaNova': Artificial_Intelligence_LiteLLM_MegaNova_API_key is string and Artificial_Intelligence_LiteLLM_MegaNova_API_key | length > 0
+  'MegaNova': Artificial_Intelligence_LiteLLM_MegaNova_API_key is string and Artificial_Intelligence_LiteLLM_MegaNova_API_key | length > 0,
+  'Typhoon': Artificial_Intelligence_LiteLLM_Typhoon_API_key is string and Artificial_Intelligence_LiteLLM_Typhoon_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
@@ -187,6 +188,12 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/MEGANOVA_API_KEY"
+{% endif %}
+{% if has.Typhoon %}
+  - credential_name: typhoon
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/TYPHOON_API_KEY"
 {% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
@@ -4670,6 +4677,130 @@ model_list:
   #     model: jina_ai/bge-reranker-v2-m3
   #     api_base: "https://api.meganova.ai/v1"
   #     litellm_credential_name: "meganova"
+
+{% endif %}
+
+{% if has.Typhoon %}
+  # ============================================================================
+  # Typhoon ("openai/" through its OpenAI-compatible endpoint, the Thai-language models of SCB 10X)
+  #
+  # Checked 2026-12-12. Its public catalogue, "api.opentyphoon.ai/v1/models" (no key), lists seven ids and states no price, no
+  # window and no kind, and its documentation ("docs.opentyphoon.ai") gives the base address "https://api.opentyphoon.ai/v1".
+  # LiteLLM has no provider of that name, so an entry is "openai/<id>" with an "api_base": the prefix is cut once and the id
+  # reaches Typhoon as written. No call was made while writing this, there being no key.
+  #
+  # Its FAQ ("docs.opentyphoon.ai/en/faq", read 2026-12-12) calls the API "a research showcase and free to use", gives no end
+  # date, credit or price, and says it is in beta, provided as-is with no formal support. Its rate-limits page
+  # ("docs.opentyphoon.ai/en/rate-limits", the same day) limits each model by requests a second and a minute and states no cap
+  # on tokens or on a day. The FAQ says the API collects usage data "to improve the model and the API", so every entry below
+  # is "Public-Data-Only"; the operator is SCB 10X, "the venture arm of Siam Commercial Bank", and no terms page was found.
+  #
+  # Every model is made for Thai (a chat model, OCR, speech recognition), so each is called by name and is in no cascade.
+  # ============================================================================
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. A Thai-and-English language model of 30B parameters with 3B active (a mixture of experts), described by
+  # "docs.opentyphoon.ai/en/models" as agentic and tuned for Thai, with a window of 128K tokens, 5 requests a second and 200 a
+  # minute ("docs.opentyphoon.ai/en/rate-limits"). Its tokens page still says 8K tokens for every model, and its API reference
+  # caps "max_tokens" at 8192: neither is written here. No page states that it reads images, takes tool calls or what its
+  # answers are capped at.
+  - model_name: typhoon-v2-5-30b-a3b-instruct-typhoon
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/typhoon-v2.5-30b-a3b-instruct
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. Typhoon OCR 1.5, a 2B model "for Thai text recognition and document processing" ("docs.opentyphoon.ai/en/ocr", the
+  # same day), at 2 requests a second and 20 a minute ("docs.opentyphoon.ai/en/rate-limits"). It is served on the chat route: its
+  # own client ("typhoon-ocr" on PyPI) sends "/chat/completions" a prompt and the page as an "image_url" and reads Markdown back,
+  # so it is an OCR model that reads a page picture and not one of LiteLLM's "ocr" mode. The page gives it no window.
+  - model_name: typhoon-ocr-typhoon
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: true
+    litellm_params:
+      model: openai/typhoon-ocr
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. An id no documentation page names: "docs.opentyphoon.ai/en/ocr" calls the model of its default OCR endpoint Typhoon
+  # OCR 1.5 and lists no other id of it, and the rate-limits page gives this id no limit. Whether it answers from the same
+  # counter as that endpoint is not stated, so it is kept. Served on the chat route with a page picture, like the other OCR
+  # models of Typhoon.
+  - model_name: typhoon-ocr-v1-5-typhoon
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: true
+    litellm_params:
+      model: openai/typhoon-ocr-v1.5
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. The first Typhoon OCR, a 7B model, which "docs.opentyphoon.ai/en/ocr" calls legacy, says it "will be deprecated on
+  # 31 December 2025" and limits to 2 requests a second and 20 a minute, as it does the current OCR endpoint. The catalogue still
+  # lists it after that day, and the page names no replacement for it other than that endpoint. Its limit is its own, a model's
+  # counter being kept per model, so the newer model does not make it redundant. Served on the chat route with a page picture.
+  - model_name: typhoon-ocr-preview-typhoon
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      supports_vision: true
+    litellm_params:
+      model: openai/typhoon-ocr-preview
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Free as the whole API is, by "docs.opentyphoon.ai/en/faq" (read 2026-12-12), and listed by "api.opentyphoon.ai/v1/models" the
+  # same day. A 114M streaming speech recognition model for Thai, at 100 requests a minute ("docs.opentyphoon.ai/en/asr" and its
+  # rate-limits page). The ASR page gives it the OpenAI "audio.transcriptions.create" call on the base address, for ".wav", ".mp3",
+  # ".flac", ".ogg" and ".opus" files, which is the route LiteLLM's "openai/" provider calls for a transcription. It is for Thai
+  # alone, a language-specific model, so it is called by name and "Auto-STT" does not hold it.
+  - model_name: typhoon-asr-realtime-typhoon
+    model_info:
+      mode: audio_transcription
+      access_groups: ["STT", "Public-Data-Only"]
+    litellm_params:
+      model: openai/typhoon-asr-realtime
+      max_retries: 0
+      api_base: "https://api.opentyphoon.ai/v1"
+      litellm_credential_name: "typhoon"
+
+  # Served, but not routed to: "api.opentyphoon.ai/v1/models" lists it (read 2026-12-12), and no page read documents it. The ASR page
+  # ("docs.opentyphoon.ai/en/asr") and the models page describe Typhoon's realtime speech recognition model alone, and the
+  # rate-limits page gives this id no limit, so neither its route nor its terms are known. Its name suggests Thai's Isan dialect,
+  # which nothing read says.
+  # - model_name: typhoon-isan-asr-realtime-typhoon
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/typhoon-isan-asr-realtime
+  #     max_retries: 0
+  #     api_base: "https://api.opentyphoon.ai/v1"
+  #     litellm_credential_name: "typhoon"
+
+  # Served, but not routed to: "api.opentyphoon.ai/v1/models" lists it (read 2026-12-12), and no page read documents it. The ASR page
+  # ("docs.opentyphoon.ai/en/asr") and the models page describe Typhoon's realtime speech recognition model alone, and the
+  # rate-limits page gives this id no limit, so neither its route nor its terms are known.
+  # - model_name: typhoon-asr-edge-typhoon
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/typhoon-asr-edge
+  #     max_retries: 0
+  #     api_base: "https://api.opentyphoon.ai/v1"
+  #     litellm_credential_name: "typhoon"
 
 {% endif %}
 

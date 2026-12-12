@@ -208,6 +208,17 @@ providers:
       Sao10K/L3-70B-Euryale-v2.1: *meganova_free
       FallenMerick/MN-Violet-Lotus-12B: *meganova_free
       Sao10K/L3-8B-Stheno-v3.2: *meganova_free
+  Typhoon:
+    scope: model
+    source: https://docs.opentyphoon.ai/en/rate-limits/
+    read: "2026-12-12"
+    note: "la page des limites donne à chaque modèle des requêtes par seconde et par minute, et aucun plafond de jetons ni de jour ; la FAQ dit l'API « free to use » sans date de fin ; chat : 5 par seconde et 200 par minute, OCR : 2 par seconde et 20 par minute, reconnaissance vocale : 100 par minute, sans limite par seconde ; l'id typhoon-ocr-v1.5 est dans le catalogue et pas sur la page des limites, d'où son absence de chiffre"
+    models:
+      typhoon-v2.5-30b-a3b-instruct: [{unit: requests, amount: 200, period: minute}]
+      typhoon-ocr: &typhoon_ocr [{unit: requests, amount: 20, period: minute}]
+      typhoon-ocr-preview: *typhoon_ocr
+      typhoon-ocr-v1.5: [{unit: unknown}]
+      typhoon-asr-realtime: [{unit: requests, amount: 100, period: minute}]
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés

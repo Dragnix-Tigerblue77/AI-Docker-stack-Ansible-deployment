@@ -221,6 +221,8 @@ PROVIDER_COLOURS = {
     "BazaarLink": "000000",
     # The dominant colour of the favicon, meganova.ai/favicon.ico: the site serves no SVG of its logo.
     "MegaNova": "4D5EF6",
+    # The dominant colour of the favicon, opentyphoon.ai/images/favicon.ico: the site serves no SVG of its logo.
+    "Typhoon": "726BDF",
     # The fill of the square behind the mark, in kilo.ai/favicon/favicon.svg.
     "Kilo": "FFDD00",
     # The fill of the mark, "cls-1", in www.ovhcloud.com/icon.svg.

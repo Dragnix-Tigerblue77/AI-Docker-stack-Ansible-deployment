@@ -714,6 +714,7 @@ def selftest_answers():
         "synap": {"object": "list", "data": []},
         "bazaarlink": {"object": "list", "data": []},
         "meganova": {"object": "list", "data": []},
+        "typhoon": {"object": "list", "data": []},
         "anthropic": {"data": [], "has_more": False, "first_id": None, "last_id": None},
     }
 
@@ -760,6 +761,7 @@ def answers_listing(text, without=()):
         "synap": {"data": [{"id": i, "object": "model"} for i in sorted(ids["synap"])]},
         "bazaarlink": {"data": [{"id": i, "object": "model"} for i in sorted(ids["bazaarlink"])]},
         "meganova": {"data": [{"id": i, "object": "model"} for i in sorted(ids["meganova"])]},
+        "typhoon": {"data": [{"id": i, "object": "model"} for i in sorted(ids["typhoon"])]},
         "anthropic": {"data": [anthropic_model(i) for i in sorted(ids["anthropic"])], "has_more": False},
     }
 
@@ -6145,6 +6147,31 @@ def run_specialised_usage_cases():
                (meganova["usages"].get("vendor/rank-22") == "rerank", "usages: %r" % meganova["usages"]),
                (len(meganova["members"]) == 6, "members: %r" % meganova["members"]),
                (meganova["sheets"].get("vendor/chat-22") == {"max_input_tokens": 8192}, "sheets: %r" % meganova["sheets"])))
+
+    # Typhoon lists ids and nothing else, and says its whole API is free: every id is offered, and the id alone tells what it is
+    # for. An "ocr" part is an OCR model served on the chat route, an "asr" part a transcription, and any other a model tuned
+    # for Thai. The parts are told apart whole, so that an id which merely contains the letters is not read as one.
+    typhoon = drift.read_typhoon([{"data": [
+        {"id": "typhoon-v9-30b-instruct", "object": "model", "display_name": "typhoon-v9-30b-instruct"},
+        {"id": "typhoon-ocr-v9.1", "object": "model"},
+        {"id": "typhoon-ocr", "object": "model"},
+        {"id": "typhoon-asr-realtime", "object": "model"},
+        {"id": "typhoon-isan-asr-edge", "object": "model"},
+        {"id": "typhoon-quasar-instruct", "object": "model"},
+        {"id": "typhoon bad id", "object": "model"}]}])
+    judged("Typhoon offers every id it lists, and tells the kind of each by the parts of its id",
+           first_wrong(
+               (set(typhoon["candidates"]) == {"typhoon-v9-30b-instruct", "typhoon-ocr-v9.1", "typhoon-ocr",
+                                              "typhoon-asr-realtime", "typhoon-isan-asr-edge", "typhoon-quasar-instruct"},
+                "offered: %r" % typhoon["candidates"]),
+               (typhoon["usages"].get("typhoon-v9-30b-instruct") == "domain", "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-ocr-v9.1") == drift.TYPHOON_CHAT_OCR, "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-ocr") == "page-reader", "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-asr-realtime") == "transcription", "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-isan-asr-edge") == "transcription", "usages: %r" % typhoon["usages"]),
+               (typhoon["usages"].get("typhoon-quasar-instruct") == "domain", "usages: %r" % typhoon["usages"]),
+               (typhoon["unsafe"] == 1, "unsafe: %r" % typhoon["unsafe"]),
+               (len(typhoon["members"]) == 7, "members: %r" % typhoon["members"])))
 
     # What becomes of one: an entry called by name in the pull request to verify alone, with no slot and no rank; a
     # safety classifier is written in its mode, in no cascade.
