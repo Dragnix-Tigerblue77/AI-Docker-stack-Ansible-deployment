@@ -1230,8 +1230,8 @@
   },
   "2026-12-12": {
    "capacity": {
-    "requests": 732585,
-    "sure_requests": 674925,
+    "requests": 740935,
+    "sure_requests": 678275,
     "sure_tokens": 1010409946,
     "tokens": 2366523866
    },
@@ -1253,7 +1253,7 @@
      "members": 2
     },
     "Auto-Fiction": {
-     "members": 10
+     "members": 11
     },
     "Auto-Flash": {
      "best": 54.0,
@@ -1263,7 +1263,7 @@
     "Auto-Flash-Lite": {
      "best": 31.0,
      "median": 6.0,
-     "members": 97
+     "members": 98
     },
     "Auto-Image": {
      "best": 1206.0,
@@ -1291,7 +1291,7 @@
     "Auto-STT": {
      "best": 2.18,
      "median": 2.39,
-     "members": 4
+     "members": 5
     },
     "Auto-TTS": {
      "best": 1286.0,
@@ -1301,10 +1301,10 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 582,
+   "models": 585,
    "providers": 20,
    "routers": 15,
-   "scores": 191,
+   "scores": 193,
    "unfigured": 1
   }
  }

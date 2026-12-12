@@ -3137,6 +3137,7 @@ LITELLM_KEPT_APART_MODELS = {
         "openai/Sao10K/L3-70B-Euryale-v2.1": "Fiction",
         "openai/FallenMerick/MN-Violet-Lotus-12B": "Fiction",
         "openai/Sao10K/L3-8B-Stheno-v3.2": "Fiction",
+        "openai/meganova-ai/manta-pro-1.0": "Fiction",
         "openai/meganova-ai/manta-flash-1.0": "Fiction",
         "openai/meganova-ai/manta-mini-1.0": "Fiction",
     },
@@ -3167,7 +3168,7 @@ def litellm_access_group(mode, reference=None, model=None):
 # names the Claude Code agent may be given, and the agent never asks for transcription, speech, decisions or
 # extraction.
 LITELLM_MEDIA_ROUTERS = {
-    "stt": (frozenset({"Groq", "Gemini"}), "audio_transcription"),
+    "stt": (frozenset({"Groq", "Gemini", "MegaNova"}), "audio_transcription"),
     "tts": (frozenset({"Gemini"}), "audio_speech"),
     "decision": (frozenset({"Cloudflare"}), "evaluation"),
     "extraction": (frozenset({"Cloudflare"}), "extraction"),
@@ -3755,7 +3756,7 @@ LITELLM_FREE_API_TIER = {
     "VOYAGE_API_KEY": (True, "a one-time free quota per model and account", "docs.voyageai.com/docs/pricing, 2026-11-24"),
     "AXFORGE_API_KEY": (True, "3 million free tokens every 30 days for the whole account, after a card check that charges nothing", "AxForge pricing page and terms, 2026-11-24"),
     "BAZAARLINK_API_KEY": (True, "a few rotating free models, ten requests a minute and 60 weighted units a day for an account with no credit, shared by every free model, no card", "bazaarlink.ai/free and api.bazaarlink.ai/v1/models, 2026-12-12"),
-    "MEGANOVA_API_KEY": (True, "a daily quota per model and per account on the models of its free page, reset at 00:00 UTC, no card at its first tier, and paid use past the quota only if the account turns it on", "docs.meganova.ai/free-model-quota and api.meganova.ai/v1/models, 2026-12-12"),
+    "MEGANOVA_API_KEY": (True, "a daily quota per model and per account on the models of its free page, reset at 00:00 UTC, at the second tier that a one-time deposit of 1 USD opens (the first tier needs no card and gives most models 50 a day), and paid use past the quota only if the account turns it on, which it does not", "docs.meganova.ai/free-model-quota, docs.meganova.ai/tiers/tier-2 and api.meganova.ai/v1/models, 2026-12-12"),
     "TYPHOON_API_KEY": (True, "a research showcase said to be free to use, with no end date, credit or price stated, limited per model by requests a second and a minute, and no card or phone stated", "docs.opentyphoon.ai/en/faq and docs.opentyphoon.ai/en/rate-limits, 2026-12-12"),
     "MOONDREAM_API_KEY": (True, "a monthly credit of 5 dollars of usage on every workspace, spent at the prices of its catalogue, limited to 2 requests a second, with no card stated", "moondream.ai/pricing, docs.moondream.ai/rate-limits and api.moondream.ai/v1/models, 2026-12-12"),
     "SYNAP_API_KEY": (True, "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day for 7 days, then 50,000 tokens and 10 requests a day, no card", "synap402.com/free.html and its free-tier address, 2026-12-12"),

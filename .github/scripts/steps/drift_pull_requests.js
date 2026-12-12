@@ -221,7 +221,7 @@ const ADDITION_RERANK_ROUTES = { vercel: 'https://ai-gateway.vercel.sh' };
 // provider's members are written under in a cascade (null for a provider that needs no key).
 const ADDITION_ROUTERS = {
   'flash-lite': { name: 'Auto-Flash-Lite' },
-  stt: { name: 'Auto-STT', providers: ['groq', 'gemini'] },
+  stt: { name: 'Auto-STT', providers: ['groq', 'gemini', 'meganova'] },
   tts: { name: 'Auto-TTS', providers: ['gemini'] },
   decision: { name: 'Auto-Decision', providers: ['cloudflare'], members: ['gemini', 'openrouter', 'vercel'] },
   extraction: { name: 'Auto-Extraction', providers: ['cloudflare'] },

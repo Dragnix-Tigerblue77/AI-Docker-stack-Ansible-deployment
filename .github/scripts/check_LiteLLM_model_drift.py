@@ -10464,7 +10464,7 @@ ROUTER_OF_USAGE = {CHAT: "flash-lite", "speech": "tts", "transcription": "stt", 
 ROUTER_OF_PROVIDER = {"aionlabs": "fiction", "anthropic": "paid"}
 # The providers a router routes to (check_compose_template.py's LITELLM_MEDIA_ROUTERS): the router exists
 # when one of them has a key, so a member of another provider could be in none of its renderings.
-ROUTER_PROVIDERS = {"stt": {"groq", "gemini"}, "tts": {"gemini"}, "decision": {"cloudflare"},
+ROUTER_PROVIDERS = {"stt": {"groq", "gemini", "meganova"}, "tts": {"gemini"}, "decision": {"cloudflare"},
                     "extraction": {"cloudflare"}, "rerank": {"voyageai", "axforge"}, "fiction": {"aionlabs", "meganova"},
                     "paid": {"anthropic"}, "image": {"vercel"}, "image_edit": {"vercel"}}
 # The providers beside those whose models a router also holds, which LiteLLM calls for that kind and the gateway has a key

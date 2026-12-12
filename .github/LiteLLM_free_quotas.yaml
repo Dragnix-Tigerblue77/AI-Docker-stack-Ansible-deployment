@@ -197,17 +197,20 @@ providers:
     scope: model
     source: https://docs.meganova.ai/free-model-quota
     read: "2026-12-12"
-    note: "50 par jour et par modèle au premier palier, remis à zéro à 00:00 UTC ; la page ne dit pas l'unité, les pages des paliers parlent de requêtes par jour"
+    note: "quotas du deuxième palier, qu'un dépôt unique de 1 $ ouvre (le premier palier donne 50 par jour à la plupart des modèles et rien à Manta Pro, GLM-4.7-Flash et Faster-Whisper), remis à zéro à 00:00 UTC ; la page ne dit pas l'unité, les pages des paliers parlent de requêtes par jour ; la page du quota gratuit donne 5 000 à Faster-Whisper et la page du deuxième palier 300 requêtes par jour, d'où le chiffre variable"
     models:
-      meganova-ai/manta-mini-1.0: &meganova_free [{unit: requests, amount: 50, period: day}]
-      meganova-ai/manta-flash-1.0: *meganova_free
-      mistralai/Mistral-Small-3.2-24B-Instruct-2506: *meganova_free
-      Qwen/Qwen3-Embedding-8B: *meganova_free
-      BruhzWater/Sapphira-L3.3-70b-0.1: *meganova_free
-      Steelskull/L3.3-MS-Nevoria-70b: *meganova_free
-      Sao10K/L3-70B-Euryale-v2.1: *meganova_free
-      FallenMerick/MN-Violet-Lotus-12B: *meganova_free
-      Sao10K/L3-8B-Stheno-v3.2: *meganova_free
+      meganova-ai/manta-mini-1.0: &meganova_500 [{unit: requests, amount: 500, period: day}]
+      meganova-ai/manta-flash-1.0: *meganova_500
+      meganova-ai/manta-pro-1.0: &meganova_50 [{unit: requests, amount: 50, period: day}]
+      zai-org/GLM-4.7-Flash: *meganova_50
+      mistralai/Mistral-Small-3.2-24B-Instruct-2506: &meganova_300 [{unit: requests, amount: 300, period: day}]
+      Qwen/Qwen3-Embedding-8B: *meganova_500
+      BruhzWater/Sapphira-L3.3-70b-0.1: *meganova_300
+      Steelskull/L3.3-MS-Nevoria-70b: *meganova_300
+      Sao10K/L3-70B-Euryale-v2.1: *meganova_300
+      FallenMerick/MN-Violet-Lotus-12B: *meganova_500
+      Sao10K/L3-8B-Stheno-v3.2: *meganova_500
+      Systran/faster-whisper-large-v3: [{unit: requests, amount: 5000, period: day, certainty: variable, why: "la page du quota gratuit donne 5 000 par jour au deuxième palier sans en dire l'unité, et la page du deuxième palier 300 requêtes par jour : les deux pages se contredisent"}]
   Typhoon:
     scope: model
     source: https://docs.opentyphoon.ai/en/rate-limits/

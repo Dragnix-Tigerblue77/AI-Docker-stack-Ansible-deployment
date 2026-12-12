@@ -6150,6 +6150,24 @@ def run_specialised_usage_cases():
                (len(meganova["members"]) == 6, "members: %r" % meganova["members"]),
                (meganova["sheets"].get("vendor/chat-22") == {"max_input_tokens": 8192}, "sheets: %r" % meganova["sheets"])))
 
+    # MegaNova's quota page gives Faster-Whisper a daily quota while its catalogue entry has no "free" tag and prices the audio
+    # by the minute. The reader takes the tag as the catalogue's word for "free", so the model is never offered as new; and the
+    # diff raises nothing for an entry of the template that the list holds, whatever the tag says, so the run neither flags an
+    # active entry as paid nor proposes to comment it out, and a commented-out one is no finding either.
+    whisper_listing = drift.read_meganova([{"data": [
+        {"id": "Systran/faster-whisper-large-v3", "name": "Faster-Whisper-Large-V3", "tags": ["audio", "speech_to_text", "Whisper"],
+         "pricing": {"prompt": "0.00", "completion": "0.00", "audio_per_minute": "0.0060"},
+         "architecture": {"input_modalities": ["audio"], "output_modalities": ["text"]}}]}])
+    whisper_known = {"Systran/faster-whisper-large-v3": ["faster-whisper-large-v3-meganova"]}
+    judged("MegaNova's untagged transcription model is no finding, as an active entry or a commented-out one",
+           first_wrong(
+               (not whisper_listing["candidates"], "offered: %r" % whisper_listing["candidates"]),
+               (whisper_listing["members"] == {"Systran/faster-whisper-large-v3"}, "members: %r" % whisper_listing["members"]),
+               (drift.diff("meganova", whisper_listing, whisper_known, {}, set()) == [],
+                "an active entry was flagged: %r" % drift.diff("meganova", whisper_listing, whisper_known, {}, set())),
+               (drift.diff("meganova", whisper_listing, {}, whisper_known, set()) == [],
+                "a commented-out entry was flagged: %r" % drift.diff("meganova", whisper_listing, {}, whisper_known, set()))))
+
     # Typhoon lists ids and nothing else, and says its whole API is free: every id is offered, and the id alone tells what it is
     # for. An "ocr" part is an OCR model served on the chat route, an "asr" part a transcription, and any other a model tuned
     # for Thai. The parts are told apart whole, so that an id which merely contains the letters is not read as one.
