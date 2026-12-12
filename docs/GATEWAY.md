@@ -213,7 +213,7 @@ pas un fichier), ni `configs.content` (que `docker stack` refuse).
 ## Le `model_list` du compte de la passerelle (périmètre v1)
 
 `LiteLLM_config.yaml.j2` porte désormais le `model_list` réel du compte de la passerelle -- ses entrées actives, à
-travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Voyage AI (vecteurs et reclassement seulement), AxForge et OmniRoute en
+travers Gemini, Mistral, Groq, OpenRouter (`:free`), Kilo Gateway et OVHcloud AI Endpoints (sans clé), Cloudflare Workers AI, Z AI, NVIDIA, Cent AI, Aion Labs (à part, voir plus bas), Vercel AI Gateway, Anthropic (payant, à part, voir plus bas), Voyage AI (vecteurs et reclassement seulement), AxForge, Synap et OmniRoute en
 dernier recours -- repris de son propre POC fonctionnel plutôt que ré-inventé. DeepSeek s'y ajoute en accès direct, mais ses
 entrées, comme celles de Mistral, sont commentées : l'un et l'autre sont payants et ne sont routés nulle part. La liste suit la règle du mainteneur
 (`CLAUDE.md`, « The model list keeps only what can be called ») : un modèle retiré par son fournisseur
@@ -327,6 +327,7 @@ Tout le reste est `Public-Data-Only`, et **un fournisseur dont les conditions n'
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | `Public-Data-Only` | Les conditions de Vercel n'ont pas pu être lues. Le catalogue donne par modèle s'il s'engage à ne pas s'entraîner sur les prompts (`no_training`) et à ne rien conserver (`zdr`), et la valeur varie d'un modèle à l'autre : elle n'a pas été relevée entrée par entrée. Un fournisseur dont les conditions n'ont pas pu être lues est `Public-Data-Only` par défaut ([catalogue](https://ai-gateway.vercel.sh/v1/models), lu le 2026-11-24) |
 | ![Anthropic][badge-Anthropic] | `Private-Data` | Conditions commerciales, celles d'une clé de la Claude Console : « Anthropic may not train models on Customer Content from Services », et le contractant d'un client de l'EEE, de Suisse ou du Royaume-Uni est Anthropic Ireland. Pour l'API, « we automatically delete inputs and outputs on our backend within 30 days of receipt or generation », jusqu'à deux ans seulement pour ce que la surveillance des abus signale, et « By default, no Anthropic personnel can read your retained conversations ». Traitement sous l'accord de traitement des données, qui porte des clauses contractuelles types. Le lieu de traitement est mondial par défaut, hors de l'UE ([conditions](https://www.anthropic.com/legal/commercial-terms), [conservation](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [modèles couverts](https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-mythos-class-models), [accord](https://www.anthropic.com/legal/data-processing-addendum), lus le 2026-11-25) |
 | ![Voyage AI][badge-Voyage_AI] | `Public-Data-Only` | « to train, improve, and otherwise further develop the Service (such as by training the artificial intelligence models we use) » : le contenu envoyé sert à entraîner ses modèles tant que le compte ne l'a pas désactivé ; la désactivation exige un moyen de paiement enregistré et un administrateur de l'organisation, ne vaut que pour le contenu envoyé après, et ne se remet pas dans le tableau de bord ([confidentialité](https://www.voyageai.com/privacy), [FAQ](https://docs.voyageai.com/docs/faq)) |
+| ![Synap][badge-Synap] | `Public-Data-Only` | Société américaine (Linkrra LLC, Wyoming) : « we do not use your prompts or Google data to train models » et « We do not retain prompt or completion text for API requests » (le catalogue le redit : `training_on_customer_data` à faux), mais les modèles « run on GPUs we rent from cloud GPU marketplaces (Vast.ai) », dont les machines appartiennent à ceux qui les louent, « we cannot audit every machine, so treat the service as you would any third-party cloud: do not send secrets, credentials, or data you are contractually barred from sending to a processor » ; le journal des serveurs garde l'adresse IP 14 jours ([confidentialité](https://synap402.com/privacy.html), [conditions](https://synap402.com/terms.html)) |
 | ![AxForge][badge-AxForge] | `Private-Data` | Société irlandaise (AxForge LTD, Cork), sous-traitante pour le contenu envoyé par l'API, traité à Stockholm : « Customer content is never used to train, fine-tune or evaluate any AxForge model. No exception. », « never written to disk, logs or backups », seul un serveur de modèle peut garder les dernières invites en mémoire « until they are overwritten or the server restarts (every night at 04:45 UTC) », les embeddings n'en gardent aucune ; la politique ne dit rien d'une relecture humaine du contenu de l'API ([confidentialité](https://axforge.ai/privacy.html), [conditions](https://axforge.ai/terms.html)) |
 
 </details>
@@ -343,7 +344,7 @@ Les entrées d'embeddings, de transcription, de synthèse vocale, de décision e
 
 ### Les clés fournisseurs : au moins une, et seuls les fournisseurs dont la clé est donnée sont rendus
 
-Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Voyage AI, AxForge), et échoue en les
+Le rôle exige **au moins une** des clés de fournisseurs (Gemini, Mistral, Groq, OpenRouter, DeepSeek, Cloudflare, Z AI, Requesty, NVIDIA, Cent AI, Aion Labs, Vercel AI Gateway, Anthropic, Voyage AI, AxForge, Synap), et échoue en les
 nommant toutes quand aucune n'est renseignée. Chaque personne choisit son fournisseur : le rôle n'impose ni
 Mistral ni DeepSeek, dont les entrées payantes ne sont pas routées, à qui n'en veut pas. Un fournisseur sans clé n'a **aucune entrée** dans
 `LiteLLM_config.yaml.j2` et aucun emplacement dans les cascades : un modèle listé sans clé échouerait à chaque
@@ -405,7 +406,7 @@ donc LibreChat les propose toujours. À connaître :
 
 Chaque clé fournisseur arrive à LiteLLM comme un **identifiant nommé** du `credential_list` de `LiteLLM_config.yaml.j2`
 (`gemini`, `mistral`, `groq`, `openrouter`, `deepseek`, `cloudflare`, `zai`, `requesty`, `nvidia-nim`, `cent-ai`,
-`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `voyage`, `axforge`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
+`aion-labs`, `vercel-ai-gateway`, `anthropic-console`, `voyage`, `axforge`, `synap`, et `<fournisseur>-<étiquette>` pour la clé d'un autre compte), et les entrées disent `litellm_credential_name`
 là où elles disaient `api_key`. L'onglet « LLM Credentials » de `/ui` les liste donc, avec la source `config` : la
 valeur y est masquée (il en reste les deux premiers et les deux derniers caractères, pour l'administrateur seul : un
 utilisateur interne reçoit un 401 sur `GET /credentials`), et LiteLLM refuse de la modifier ou de la supprimer depuis `/ui` ou l'API.
@@ -972,6 +973,7 @@ des fournisseurs sans clé d'OmniRoute sont émulés depuis le prompt ou ignoré
 [badge-OmniRoute]: https://img.shields.io/badge/OmniRoute-E54D5E
 [badge-OpenRouter]: https://img.shields.io/badge/OpenRouter-7624F4
 [badge-Requesty]: https://img.shields.io/badge/Requesty-1677FF
+[badge-Synap]: https://img.shields.io/badge/Synap-050608
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
 [badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
 [badge-Zai]: https://img.shields.io/badge/Z%20AI-808080

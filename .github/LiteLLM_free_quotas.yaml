@@ -178,6 +178,13 @@ providers:
     limits:
       - {unit: tokens, amount: 3000000, period: month}
     note: "3 millions de jetons tous les 30 jours pour le compte, après une vérification de carte sans débit ; un appel à la fois sur un compte gratuit, servi après les clients payants ; les conditions du 2026-11-21 le disent « a launch offer », et la page des tarifs parle de prix d'ouverture, sans échéance fixée, qui peuvent changer dans les deux sens"
+  Synap:
+    scope: account
+    source: https://synap402.com/free.html
+    read: "2026-12-12"
+    limits:
+      - {unit: tokens, amount: 50000, period: day}
+    note: "un seul modèle gratuit, Qwen3 Coder 30B : 100 000 jetons et 50 requêtes par jour les 7 premiers jours d'un compte, puis 50 000 jetons et 10 requêtes par jour (le chiffre compté est celui d'après les 7 jours) ; une allocation par compte Google ou adresse électronique et par adresse IP, et un plafond quotidien commun à tous les comptes gratuits ; sans carte, sans date de fin écrite, la page d'accueil disant le palier « not unlimited »"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés

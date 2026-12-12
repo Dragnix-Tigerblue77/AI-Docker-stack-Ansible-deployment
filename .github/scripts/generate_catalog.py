@@ -215,6 +215,8 @@ PROVIDER_COLOURS = {
     # No colour: the logo, axforge.ai/assets/favicon.svg, is a glass cube of pale blues and white bands with no fill
     # that is the main one.
     "AxForge": NEUTRAL,
+    # The fill of the square behind the mark, in the favicon of synap402.com, a near-black.
+    "Synap": "050608",
     # The fill of the square behind the mark, in kilo.ai/favicon/favicon.svg.
     "Kilo": "FFDD00",
     # The fill of the mark, "cls-1", in www.ovhcloud.com/icon.svg.

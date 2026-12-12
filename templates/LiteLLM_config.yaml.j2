@@ -32,7 +32,8 @@
   'Vercel_AI_Gateway': Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key is string and Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key | length > 0,
   'Anthropic': Artificial_Intelligence_LiteLLM_Anthropic_API_key is string and Artificial_Intelligence_LiteLLM_Anthropic_API_key | length > 0,
   'Voyage_AI': Artificial_Intelligence_LiteLLM_Voyage_AI_API_key is string and Artificial_Intelligence_LiteLLM_Voyage_AI_API_key | length > 0,
-  'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0
+  'AxForge': Artificial_Intelligence_LiteLLM_AxForge_API_key is string and Artificial_Intelligence_LiteLLM_AxForge_API_key | length > 0,
+  'Synap': Artificial_Intelligence_LiteLLM_Synap_API_key is string and Artificial_Intelligence_LiteLLM_Synap_API_key | length > 0
 } %}
 # The routers below, the transcription and text-to-speech routers included, are aliases, whatever the keys: each stands for the first model of its own cascade
 # that has a key or needs none, so that the order of a cascade alone decides and no provider is placed first
@@ -51,7 +52,7 @@
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else false,
+  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
   'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
@@ -166,6 +167,12 @@ credential_list:
     credential_info: {}
     credential_values:
       api_key: "os.environ/AXFORGE_API_KEY"
+{% endif %}
+{% if has.Synap %}
+  - credential_name: synap
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/SYNAP_API_KEY"
 {% endif %}
   # Declared when their providers are given a key and their entries are put back:
   # - credential_name: cerebras
@@ -4281,6 +4288,42 @@ model_list:
   # drift-ignore: axforge/flux2-klein-4b -- priced per edit (0.06 euro), not free under an allowance counted in tokens, and the gateway serves no image model
   # drift-ignore: axforge/ocr-eu -- priced per page (0.003 euro), not free under an allowance counted in tokens, and its "/v1/ocr" route is no route LiteLLM calls
   # drift-ignore: axforge/xev-latest -- its own "/v1/systemone" route, no route LiteLLM calls, and priced per input token only beyond the allowance
+{% endif %}
+
+{% if has.Synap %}
+  # Synap ("openai/" through its OpenAI-compatible endpoint), Qwen3 Coder 30B, the one model of its free tier.
+  #
+  # Checked 2026-12-12. Synap's public catalogue, "synap402.com/v1/models" (no key), lists 21 models, all priced per token
+  # and none flagged free ("is_free" is false or absent on every one), and gives the base address "https://synap402.com/v1".
+  # LiteLLM has no provider of that name, so the entry is "openai/<id>" with an "api_base": the prefix is cut once and the id
+  # reaches Synap as written. No call was made while writing this, there being no key.
+  #
+  # The free tier is one model, not an allowance over the catalogue: "synap402.com/free.html" gives Qwen3 Coder 30B alone,
+  # "only on GPUs dedicated to this model", with no fallback to another one (a 503 when none is online), and a free key that
+  # asks for any other model gets a 402 with a top-up link. The page reads its figures live from "synap402.com/api/account/free-tier":
+  # 100,000 tokens and 50 requests a day, 10 a minute, for the first 7 days of an account, then 50,000 tokens and 10 requests a day,
+  # answers of up to 4,096 tokens, one allowance per Google account or mailbox and per network address (the smaller remainder
+  # applies), a daily ceiling shared by every free account, and a reset at 00:00 UTC. It asks for no card, and the quota has no
+  # stated end date; the front page calls the tier "not unlimited". A top-up would end the allowance as the only limit, so the
+  # account is given none.
+  # The terms ("synap402.com/terms.html") say "One person, one account; do not share your API keys", which a gateway of one's own is
+  # not read to do. The privacy policy and the catalogue say prompts are not used to train models and that no prompt or answer text is
+  # stored, but its GPUs are rented from cloud marketplaces (Vast.ai), the machines belong to the hosts who list them, and the privacy
+  # policy says it "cannot audit every machine" and tells its users to send no secrets; the operator is a US company: the entry is
+  # "Public-Data-Only".
+  # Alibaba's Qwen3 Coder 30B A3B Instruct, a coding model with tool calls, with 131,072 tokens of context. The free tier caps an
+  # answer at 4,096 tokens, which is the longest one this key can get (the catalogue states 131,072 for a paid call).
+  - model_name: qwen3-coder-30b-synap
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
+      max_input_tokens: 131072
+      max_output_tokens: 4096
+      supports_vision: false
+    litellm_params:
+      model: openai/qwen3-coder-30b
+      max_retries: 0
+      api_base: "https://synap402.com/v1"
+      litellm_credential_name: "synap"
 {% endif %}
 
 {% if has.Aion_Labs %}
@@ -9681,6 +9724,9 @@ router_settings:
         - qwen3-6-27b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
+{% if has.Synap %}
+        - qwen3-coder-30b-synap
+{% endif %}
 {% if has.OpenRouter %}
         - openrouter-auto-free
 {% endif %}
@@ -9932,6 +9978,9 @@ router_settings:
         - glm-4-5-flash-zai
 {% endif %}
         - laguna-xs-2-1-ovh
+{% if has.Synap %}
+        - qwen3-coder-30b-synap
+{% endif %}
         - omniroute-free-code
 {% endfilter %}
 {% endif %}
@@ -9991,6 +10040,9 @@ router_settings:
 {% endif %}
 {% if has.Zai %}
         - glm-4-5-flash-zai
+{% endif %}
+{% if has.Synap %}
+        - qwen3-coder-30b-synap
 {% endif %}
 {% endfilter %}
 {% endif %}

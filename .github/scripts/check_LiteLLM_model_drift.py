@@ -171,12 +171,12 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 and, as "openai/<id>" with
 an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
 OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
-("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
+("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Synap ("synap402.com") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
 model, and the Auto router, which calls only other routers, are exempt, and the report says how many
 there are. The names a "drift-ignore:" line takes are those of the table below, Cent AI's being "centai" and Aion
-Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflow's tables read a name as plain letters.
+Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge" and Synap's "synap": the workflow's tables read a name as plain letters.
 
   provider    catalogue, and how its key is sent       what the provider's own filter keeps, for NEW
   openrouter  openrouter.ai/api/v1/models              ":free" and both prices "0"
@@ -213,6 +213,8 @@ Labs' "aionlabs" and Voyage AI's "voyageai" and AxForge's "axforge": the workflo
   axforge     api.axforge.ai/v1/public/models -- no key  a model its pricing page prices by the token, which the
                                                        account's free tokens pay for, read from axforge.ai/pricing/
                                                        -- no key
+  synap       synap402.com/v1/models -- no key         the one model its free-tier page names, read from
+                                                       synap402.com/api/account/free-tier -- no key
 
 No filter drops a model for what it is for: every provider and every kind of model is on the same
 footing, so a new speech, transcription, embedding or image model is reported like a new chat one.
@@ -1140,7 +1142,7 @@ DRIFT_IGNORE = re.compile(r"^\s*drift-ignore\s*:\s*(?P<target>\S+)\s+--\s+(?P<re
 PROVIDER_KEY_VARIABLES = tuple(
     "Artificial_Intelligence_LiteLLM_%s_API_key" % provider
     for provider in ("Gemini", "Mistral", "Groq", "OpenRouter", "DeepSeek", "Cloudflare", "Zai", "Requesty", "NVIDIA",
-                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge")
+                     "Cent_AI", "Aion_Labs", "Vercel_AI_Gateway", "Anthropic", "Voyage_AI", "AxForge", "Synap")
 )
 # What the template reads besides the keys: switches of the configuration itself, which have no say in its model
 # list. They are given here at their default, which is the state every deployment starts in, so that reading one is
@@ -1766,7 +1768,7 @@ NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openro
 OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
                 "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
                 "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai",
-                "vercel": "ai-gateway.vercel.sh"}
+                "synap": "synap402.com", "vercel": "ai-gateway.vercel.sh"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
 # machine itself holds, so its virtual "auto/..." routes are listed nowhere upstream and no reader could cover them.
 # An "api_base" read whole from the environment, because the address holds the account's identifier: LiteLLM's
@@ -3185,6 +3187,54 @@ def add_axforge_free_page(opener, url, catalogue):
     catalogue["free_listed"] = axforge_priced_ids(catalogue, by_token) - priced
 
 
+def read_synap(pages):
+    """Synap: a public list of the models it serves, each with a price per token, none flagged free ("is_free" is false or
+    absent on every one) and no retirement date. Its free tier is one model's, named on its free-tier page and read there
+    (add_synap_free_page): every model is offered as NEW with the usage its id gives it. It lists no retirement either: a
+    model is retired by leaving the list. No sheet is recorded, since what a free key may ask of a model (an answer of
+    4,096 tokens at most) is not what the list states of it."""
+    catalogue = new_catalogue()
+    for model in listed(pages[0]):
+        identifier = model["id"]
+        catalogue["members"].add(identifier)
+        label = model.get("name")
+        offer(catalogue, identifier, label if isinstance(label, str) else "", usage_of_id(identifier))
+    return catalogue
+
+
+# Synap's free tier is one model, "only on GPUs dedicated to this model" with no fallback, and every other model is paid
+# from a prepaid credit (a free key that asks for another gets a 402). Its free page, synap402.com/free.html, reads its
+# terms live from the address below, which names that model, so this reads the address and not the page's HTML.
+SYNAP_FREE_PAGE = "https://synap402.com/api/account/free-tier"
+
+
+def read_synap_free_model(raw):
+    """The id of the one model Synap's free tier serves, as the answer of its free-tier address gives it. An answer that
+    is not a JSON object naming a model, or that does not say the tier is live, is a failed read: nothing is then free."""
+    try:
+        answer = json.loads(raw)
+    except (ValueError, RecursionError):
+        raise FetchError("the free-tier answer is not JSON") from None
+    model = answer.get("model") if isinstance(answer, dict) else None
+    if not isinstance(model, str) or not SAFE_MODEL_ID.fullmatch(model):
+        raise FetchError("the free-tier answer names no model")
+    if answer.get("live") is not True:
+        raise FetchError("the free-tier answer does not say the tier is live")
+    return model
+
+
+def add_synap_free_page(opener, url, catalogue):
+    """Read Synap's free-tier address after its catalogue: the one model it names is free ("free_listed"), and every other
+    model of the catalogue is paid ("priced_listed"), the catalogue giving each a price per token. The page offers no model
+    of its own and deletes nothing. It is public and no key is sent to it."""
+    raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "application/json"}, FREE_LISTING_LIMIT)
+    if len(raw) > FREE_LISTING_LIMIT:
+        raise FetchError("the free-tier answer is too big to read")
+    free = read_synap_free_model(raw)
+    catalogue["free_listed"] = {free} & set(catalogue["candidates"])
+    catalogue["priced_listed"] = set(catalogue["candidates"]) - {free}
+
+
 def read_flagged(pages):
     """Cerebras and SambaNova: an OpenAI-style list, with a "deprecated" flag where there is one."""
     catalogue = new_catalogue()
@@ -3496,6 +3546,8 @@ PROVIDERS = (
     ("voyageai", VOYAGE_PAGES[0], None, None, read_voyageai, voyage_next),
     # AxForge's "/v1/models" answers 401 without a key, and its public catalogue is the same list without one.
     ("axforge", "https://api.axforge.ai/v1/public/models", None, None, read_axforge, None),
+    # Synap's catalogue answers without a key and prices every model; its free-tier address names the one that is free.
+    ("synap", "https://synap402.com/v1/models", None, None, read_synap, None),
 )
 PROVIDER_NAMES = tuple(provider[0] for provider in PROVIDERS)
 # The providers whose catalogue omits models they serve. An entry of theirs that the catalogue does not
@@ -3548,18 +3600,19 @@ ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
 FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel"}
 # The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
 # is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
-FREE_LISTED = {"groq", "zai", "cloudflare", "axforge"}
+FREE_LISTED = {"groq", "zai", "cloudflare", "axforge", "synap"}
 # A second source read for a provider, after its catalogue: the page that states which of its models are free, and
 # how it is read into the catalogue. A page that cannot be read is that provider's error, and what the catalogue
 # alone says stands (see run_online).
 FREE_PAGES = {"vercel": (VERCEL_FREE_PAGE, add_vercel_free_page), "groq": (GROQ_FREE_PAGE, add_groq_free_page),
               "cloudflare": (CLOUDFLARE_FREE_PAGE, add_cloudflare_free_page),
-              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page), "axforge": (AXFORGE_FREE_PAGE, add_axforge_free_page)}
+              "ovhcloud": (OVHCLOUD_PAGE, add_ovhcloud_page), "axforge": (AXFORGE_FREE_PAGE, add_axforge_free_page),
+              "synap": (SYNAP_FREE_PAGE, add_synap_free_page)}
 # What each of those pages is called in the provider's error, and, for the one that lists models its API omits (Vercel's),
 # the reason an unread page leaves the catalogue incomplete. Groq's lists nothing its API does not: an unread page costs
 # its models their free tier, which is a finding left to verify and never a deletion held back.
 FREE_PAGE_NAMES = {"vercel": "its models page", "groq": "its rate-limits page", "cloudflare": "its pricing page",
-                   "ovhcloud": "its catalogue page", "axforge": "its pricing page"}
+                   "ovhcloud": "its catalogue page", "axforge": "its pricing page", "synap": "its free-tier page"}
 
 # Where each other provider says what is free, which the report links under "to examine": its API
 # does not say, so whoever checks a NEW model is sent to the page that does. Cerebras and Groq are
@@ -3581,6 +3634,7 @@ PRICING_PAGES = {
     "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
     "voyageai": "https://docs.voyageai.com/docs/pricing",
     "axforge": "https://axforge.ai/pricing/",
+    "synap": "https://synap402.com/free.html",
 }
 
 
@@ -8740,6 +8794,7 @@ PROVIDER_LABELS = {
     "kilo": "Kilo Gateway",
     "nvidia": "NVIDIA", "ovhcloud": "OVHcloud", "requesty": "Requesty", "zai": "Z AI", "centai": "Cent AI",
     "aionlabs": "Aion Labs", "vercel": "Vercel AI Gateway", "anthropic": "Anthropic", "voyageai": "Voyage AI", "axforge": "AxForge",
+    "synap": "Synap",
 }
 # How a row of docs/ROUTING.md shows a provider: its badge alone, labelled with the display name of PROVIDER_DISPLAY_NAMES
 # in generate_catalog.py and referenced by the provider's key there, then what is not part of the name in parentheses
@@ -8753,7 +8808,7 @@ PROVIDER_ROUTING_CELLS = {
     "requesty": "![Requesty][badge-Requesty]", "zai": "![Z AI][badge-Zai]", "centai": "![Cent AI][badge-Cent_AI]",
     "aionlabs": "![Aion Labs][badge-Aion_Labs]", "vercel": "![Vercel AI Gateway][badge-Vercel_AI_Gateway]",
     "anthropic": "![Anthropic][badge-Anthropic]", "voyageai": "![Voyage AI][badge-Voyage_AI]",
-    "axforge": "![AxForge][badge-AxForge]",
+    "axforge": "![AxForge][badge-AxForge]", "synap": "![Synap][badge-Synap]",
 }
 # GitHub refuses an issue or pull request body past 65536 characters, and the run's summary is held
 # to the same size.
@@ -8852,7 +8907,7 @@ def conflict_text(notice, french=False):
 # The providers whose entries are "openai/<id>" with the provider's "api_base", by the name the report gives them.
 OPENAI_COMPATIBLE = {"sambanova": "SambaNova", "kilo": "Kilo Gateway", "ovhcloud": "OVHcloud",
                      "requesty": "Requesty", "centai": "Cent AI",
-                     "aionlabs": "Aion Labs", "axforge": "AxForge"}
+                     "aionlabs": "Aion Labs", "axforge": "AxForge", "synap": "Synap"}
 
 
 def litellm_id(provider, identifier):
@@ -9157,11 +9212,12 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "cerebras": "-cerebras", "sambanova": "-sambanova", "deepseek": "-direct",
                  "cloudflare": "-cloudflare", "kilo": "-kilo", "nvidia": "-nvidia", "zai": "-zai",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
-                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge"}
+                 "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge", "synap": "-synap"}
 DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
                  "ovhcloud": "http://ovhcloud_relay:8080/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
-                 "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1"}
+                 "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1",
+                 "synap": "https://synap402.com/v1"}
 # The access group of an entry written for a provider whose models are kept out of "LLM" on purpose, and the one
 # every other provider's entries are in. "check_compose_template.py" holds the template to the same table.
 ACCESS_GROUPS = {"aionlabs": "Fiction"}
@@ -9175,7 +9231,8 @@ DATA_GROUPS = {"gemini": "Private-Data", "mistral": "Private-Data", "cloudflare"
                "openrouter": "Public-Data-Only", "groq": "Public-Data-Only", "deepseek": "Public-Data-Only",
                "zai": "Public-Data-Only", "requesty": "Public-Data-Only", "nvidia": "Public-Data-Only",
                "centai": "Public-Data-Only", "kilo": "Public-Data-Only", "cerebras": "Public-Data-Only",
-               "sambanova": "Public-Data-Only", "vercel": "Public-Data-Only", "voyageai": "Public-Data-Only"}
+               "sambanova": "Public-Data-Only", "vercel": "Public-Data-Only", "voyageai": "Public-Data-Only",
+               "synap": "Public-Data-Only"}
 DEFAULT_DATA_GROUP = "Public-Data-Only"
 
 
@@ -10040,6 +10097,9 @@ FREE_TIER_CHECKS = {
                "workflow lit sur cette page ; un modèle à vérifier n'y est tarifé ni au jeton ni à ce qu'il produit, "
                "et son prix se cherche ailleurs sur la page ou sur sa fiche ; ses conditions disent l'offre « a "
                "launch offer » qui peut changer",
+    "synap": "la page de l'offre gratuite : un seul modèle est gratuit (Qwen3 Coder 30B), et les autres, tarifés au jeton "
+             "sur le crédit prépayé, sont écrits payants ; ses conditions disent « One person, one account; do not "
+             "share your API keys », et le catalogue ne marque aucun modèle gratuit",
     "cloudflare": "la note qui nomme les modèles demandant un moyen de facturation payant : un modèle qui "
                   "n'y est pas est gratuit dans la limite des 10 000 neurons par jour de tout le compte, "
                   "mais la page ne le dit pas, et rien dans l'API ne le dit : c'est une déduction, que "
@@ -10149,7 +10209,7 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
                    "vercel": "vercel.com/ai-gateway/models?freeTier=true",
                    "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
                    "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/",
-                   "axforge": "axforge.ai/pricing/"}
+                   "axforge": "axforge.ai/pricing/", "synap": "synap402.com/free.html"}
 # Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
@@ -10303,7 +10363,7 @@ ROUTER_KEYLESS_MEMBERS = {"image"}
 SLOT_CONDITIONS = {"gemini": "has.Gemini", "mistral": "has.Mistral", "groq": "has.Groq",
                    "openrouter": "has.OpenRouter", "deepseek": "has.DeepSeek", "cloudflare": "has.Cloudflare",
                    "zai": "has.Zai", "requesty": "has.Requesty", "nvidia": "has.NVIDIA", "centai": "has.Cent_AI",
-                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge",
+                   "aionlabs": "has.Aion_Labs", "vercel": "has.Vercel_AI_Gateway", "anthropic": "has.Anthropic", "axforge": "has.AxForge", "synap": "has.Synap",
                    "voyageai": "has.Voyage_AI", "kilo": None, "ovhcloud": None, "omniroute": None}
 ROUTER_NAMES = ROUTER_PUBLIC_NAMES
 SLOT_INDENT = "        - "
@@ -11674,7 +11734,10 @@ FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée 
                                "(son API ne dit rien de la gratuité)",
                  "axforge": "les 3 millions de jetons gratuits par période de 30 jours sont ceux du compte et paient les "
                             "modèles que sa page des prix tarife au jeton ; un modèle qu'elle tarife à ce qu'il produit (une "
-                            "image, une minute, des caractères, une page) est écrit payant (son API ne dit aucun prix)"}
+                            "image, une minute, des caractères, une page) est écrit payant (son API ne dit aucun prix)",
+                 "synap": "le seul modèle que sa page de l'offre gratuite nomme, lue à l'adresse que la page lit elle-même, est "
+                          "gratuit, et tout autre modèle de son catalogue est écrit payant (son catalogue ne marque aucun "
+                          "modèle gratuit)"}
 FREE_READING = " ; ".join("chez %s, <%s> : %s" % (
     PROVIDER_LABELS[name], FREE_PAGES[name][0] if name in FREE_PAGES
     else INCOMPLETE_CATALOGUES[name]["free_listing"] if name in FREE_LISTED else catalogue_url(name), reading)

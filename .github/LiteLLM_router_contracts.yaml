@@ -247,6 +247,7 @@ inputs:
     vercel_ai_gateway: "A monthly included credit, \"not an expiring trial\", shared by every entry of the provider and on a subset of its models, per vercel.com/docs/ai-gateway/pricing and its FAQ (read 2026-11-24): its amount is on no page read now (an older version of the pages said 5 USD every 30 days, and a renewal has not been observed yet), the rate limits per model are \"lower\" than the paid tier's and given no figure, a request with no credit answers 402 and a model outside the subset 403; the first purchase of credit ends the free credit for good"
     anthropic: "No free quota: every call is paid from the balance of the key's organisation, which the monthly credit of a Max, Ultra or Team plan of Claude fills, 100, 200 or up to 500 USD each billing cycle, expiring at its end and covering the Claude API but not Claude Code, per platform.claude.com/docs/en/about-claude/api-credits-for-subscribers (read 2026-11-25); an organisation with no other credit, no payment method and Auto-reload off refuses a request once the credit is spent"
     omniroute: "No quota of its own: local and keyless; the limits of the free providers behind it, the Cloudflare AI Playground and AI Horde among them, were not read"
+    synap: "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day (10 a minute) for the first 7 days of an account, then 50,000 tokens and 10 requests a day, answers of up to 4,096 tokens, one allowance per Google account or mailbox and per network address, and a daily ceiling shared by every free account, resetting at 00:00 UTC, per synap402.com/free.html and the free-tier address it reads (read 2026-12-12); no card, a free key asking for another model gets a 402, and the front page calls the tier \"not unlimited\""
   observed_error_rate: "not measured yet: a future input from the gateway"
 
 routers:
@@ -1202,6 +1203,10 @@ models:
     tools: {support: "yes", source: "api.axforge.ai/v1/public/models, read 2026-11-24: \"tools\": true for this model, declared by the provider and not tried here"}
     epoch:
       ale_bench_external: [mimo-v2.6-flash]
+  qwen3-coder-30b-synap:
+    no_record: "Artificial Analysis lists Qwen3 Coder 30B A3B Instruct on its own page with no Intelligence Index (read 2026-12-12), and the benchmark files of Epoch AI hold only the 480B model of that family and no capabilities index of this one (read 2026-12-12)"
+    tools: {support: "yes", source: "synap402.com/v1/models, read 2026-12-12: tools among supported_parameters and a note saying a coding model with tool calls, declared by the provider and not tried here"}
+    epoch: unknown
   aion-3-5-aion-labs:
     no_record: "Artificial Analysis publishes no record of any Aion Labs model that this repository knows of (the ranking was not read when this row was written, 2026-11-23: no key), and neither Epoch AI's capabilities index nor its code benchmarks are read for it"
     tools: {support: "yes", source: "api.aionlabs.ai/v1/models, read 2026-11-23: tool_calls true"}

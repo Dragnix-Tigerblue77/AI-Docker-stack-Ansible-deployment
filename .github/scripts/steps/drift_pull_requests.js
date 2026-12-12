@@ -179,6 +179,7 @@ const ADDITION_PROVIDERS = {
   anthropic: { prefix: 'anthropic/', label: 'Anthropic', data: 'Private-Data', cell: '![Anthropic][badge-Anthropic]' },
   voyageai: { prefix: 'voyage/', label: 'Voyage AI', data: 'Public-Data-Only', cell: '![Voyage AI][badge-Voyage_AI]' },
   axforge: { prefix: 'openai/', label: 'AxForge', free: 'axforge.ai/pricing/', data: 'Private-Data', cell: '![AxForge][badge-AxForge]' },
+  synap: { prefix: 'openai/', label: 'Synap', free: 'synap402.com/free.html', data: 'Public-Data-Only', cell: '![Synap][badge-Synap]' },
 };
 // The usages other than chat an item may carry, each with the "model_info.mode" and the access
 // group the template holds its entries to (check_compose_template.py). The first five are served
@@ -230,7 +231,7 @@ const ADDITION_ROUTER_OF_USAGE = { chat: 'flash-lite', speech: 'tts', transcript
 const ADDITION_SLOT_CONDITIONS = {
   gemini: 'has.Gemini', mistral: 'has.Mistral', groq: 'has.Groq', openrouter: 'has.OpenRouter', deepseek: 'has.DeepSeek',
   cloudflare: 'has.Cloudflare', zai: 'has.Zai', requesty: 'has.Requesty', nvidia: 'has.NVIDIA', centai: 'has.Cent_AI',
-  aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null, omniroute: null,
+  aionlabs: 'has.Aion_Labs', vercel: 'has.Vercel_AI_Gateway', anthropic: 'has.Anthropic', axforge: 'has.AxForge', synap: 'has.Synap', voyageai: 'has.Voyage_AI', kilo: null, ovhcloud: null, omniroute: null,
 };
 const slotRouter = (provider, usage) => {
   if (provider === 'aionlabs') return usage === 'chat' ? 'fiction' : null;
@@ -412,6 +413,7 @@ const providerOf = (model, apiBase) => {
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.cent-ai.dev')) return 'centai';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.aionlabs.ai')) return 'aionlabs';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.axforge.ai')) return 'axforge';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('synap402.com')) return 'synap';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
   if (prefix === 'cohere' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.vercel.sh')) return 'vercel';
   return null;
@@ -538,7 +540,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
     else if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
     else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
     else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
-    else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
+    else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge', 'synap'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
     else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
     // A kept one carries the note of a person's decision alone, which the gate reads as it is.
     if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified')) note = `${note.slice(0, -1)}; ${ADDITION_SPECIALISED[item.specialised].en} by its card or its id, called by name and in no general cascade.`;

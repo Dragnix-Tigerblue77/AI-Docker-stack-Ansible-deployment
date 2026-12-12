@@ -469,6 +469,17 @@ Artificial_Intelligence_LiteLLM_Voyage_AI_API_key: ""
 # household, is not read to do (not validated by AxForge). ONE account.
 # The container reads the key as "AXFORGE_API_KEY".
 Artificial_Intelligence_LiteLLM_AxForge_API_key: ""
+# Synap, an inference provider behind an OpenAI-compatible endpoint, which LiteLLM has no provider of its own for: the entry
+# is "openai/<id>" with its "api_base". Its free page (read 2026-12-12) gives one model, Qwen3 Coder 30B, with no card: 100,000
+# tokens and 50 requests a day for the first 7 days of an account, then 50,000 tokens and 10 requests a day, answers of up to
+# 4,096 tokens, one allowance per Google account or mailbox and per network address, and a daily ceiling shared by every free
+# account. Any other model needs prepaid credit, so BUY NO CREDIT and the key asks for nothing else. Its terms say "One person,
+# one account; do not share your API keys", which a gateway of one's own, serving one household, is not read to do (not
+# validated by Synap). Its privacy policy says prompts are not used to train models and are not stored, but the GPUs belong
+# to machines rented from cloud marketplaces (Vast.ai), whose hosts it says it "cannot audit", and the operator is a US
+# company, so its entry is "Public-Data-Only". ONE account.
+# The container reads the key as "SYNAP_API_KEY".
+Artificial_Intelligence_LiteLLM_Synap_API_key: ""
 
 # GitHub Models retired 2026-07-30 (#109): every "github/*" entry of "LiteLLM_config.yaml.j2" that
 # used to read this key is commented out, so nothing consumes it any more. It is no longer a secret

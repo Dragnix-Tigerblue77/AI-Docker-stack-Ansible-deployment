@@ -169,7 +169,7 @@ const ADD_MODES = {
 };
 const ADD_LABELS = [
   'OpenRouter', 'Cerebras', 'SambaNova', 'Gemini', 'Groq', 'Mistral', 'DeepSeek', 'Cloudflare', 'Kilo Gateway', 'NVIDIA',
-  'OVHcloud', 'Requesty', 'Z AI', 'Cent AI', 'Aion Labs', 'Vercel AI Gateway', 'Anthropic', 'Voyage AI', 'AxForge',
+  'OVHcloud', 'Requesty', 'Z AI', 'Cent AI', 'Aion Labs', 'Vercel AI Gateway', 'Anthropic', 'Voyage AI', 'AxForge', 'Synap',
 ];
 // How a row of docs/ROUTING.md shows the provider: its badge alone, then what is not part of the name in
 // parentheses, as every other row of the document does.
@@ -193,6 +193,7 @@ const ADD_PROVIDER_CELLS = [
   '![Anthropic][badge-Anthropic]',
   '![Voyage AI][badge-Voyage_AI]',
   '![AxForge][badge-AxForge]',
+  '![Synap][badge-Synap]',
 ];
 const ADD_ROW_CELLS = [
   'à compléter', 'non fixé : à compléter', 'proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne',

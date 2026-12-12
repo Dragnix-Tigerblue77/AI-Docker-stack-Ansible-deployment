@@ -3081,13 +3081,14 @@ LITELLM_PROVIDERS = {
     "Anthropic": "ANTHROPIC_CONSOLE_API_KEY",
     "Voyage_AI": "VOYAGE_API_KEY",
     "AxForge": "AXFORGE_API_KEY",
+    "Synap": "SYNAP_API_KEY",
 }
 # The five routers: aliases, whatever the keys, of their cascade's first member, which the rendering then leaves
 # out of the cascade, and absent when no member of the cascade has a key or needs none. None is an entry of the
 # model list: no provider is first by construction.
 LITELLM_ROUTERS = ("pro", "flash", "flash-lite", "code", "code-agent")
 # The only providers whose models "code-agent" routes to, and so the ones its existence depends on.
-LITELLM_CODE_AGENT_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA", "AxForge"})
+LITELLM_CODE_AGENT_PROVIDERS = frozenset({"Gemini", "Groq", "Cloudflare", "Zai", "NVIDIA", "AxForge", "Synap"})
 # The access group each entry of the model list is in, which is what lets a virtual key be limited to a type of
 # models in "/ui": by "model_info.mode" -- an entry with none is a text model. A router is an alias of its head, and
 # LiteLLM lets a key call an alias when the entry it resolves to is in an allowed group, so the routers follow their
@@ -3578,6 +3579,13 @@ LITELLM_DATA_GROUPS = {
         "Stockholm: 'never used to train, fine-tune or evaluate any AxForge model. No exception', 'never written to "
         "disk, logs or backups', kept only in a model server's memory until overwritten or the nightly restart",
         "axforge.ai/privacy.html, axforge.ai/terms.html, 2026-11-24"),
+    "SYNAP_API_KEY": (
+        LITELLM_DATA_PUBLIC,
+        "a US company (Linkrra LLC, Wyoming) whose privacy policy and catalogue say prompts are not used to train models "
+        "and no prompt or answer text is stored, but whose models run on GPUs rented from cloud marketplaces (Vast.ai) "
+        "that belong to the hosts who list them, which it says it 'cannot audit', and whose zero-retention rests on a "
+        "policy promise ('operator_audit': 'policy_promise'): not a known processor on EU or equivalent terms",
+        "synap402.com/privacy.html, the 'privacy' block of synap402.com/v1/models, 2026-12-12"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,
         "hosted in the European Union, never used for training, only billing data kept; the page describes the service "
@@ -3686,6 +3694,7 @@ LITELLM_FREE_API_TIER = {
         "platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, 2026-11-25"),
     "VOYAGE_API_KEY": (True, "a one-time free quota per model and account", "docs.voyageai.com/docs/pricing, 2026-11-24"),
     "AXFORGE_API_KEY": (True, "3 million free tokens every 30 days for the whole account, after a card check that charges nothing", "AxForge pricing page and terms, 2026-11-24"),
+    "SYNAP_API_KEY": (True, "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day for 7 days, then 50,000 tokens and 10 requests a day, no card", "synap402.com/free.html and its free-tier address, 2026-12-12"),
     "CEREBRAS_API_KEY": (False, "a card is required and the signup credits expire", "inference-docs.cerebras.ai/support/rate-limits, 2026-09-27"),
     "SAMBANOVA_API_KEY": (False, "a payment method and purchased credits come first", "cloud.sambanova.ai/plans, 2026-11-02"),
 }

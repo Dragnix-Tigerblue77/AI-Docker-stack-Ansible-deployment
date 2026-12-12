@@ -67,7 +67,7 @@ Ce niveau n'est qu'une valeur par défaut : si un client envoie son propre nivea
 Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tous les types de modèles. La colonne « Comptée par » dit ce qui partage un même compteur : un modèle (ses entrées seules), un compte (toutes les entrées du fournisseur ensemble) ou une adresse IP. Les chiffres viennent du [registre des fournisseurs](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés), qui donne la page lue et sa date pour chacun ; ceux de Google sont ceux de la page des limites de Google AI Studio du projet de la passerelle, niveau sans frais, lue le 2026-11-22.
 
 <details open>
-<summary>Tableau : Fournisseur · Modèles · Limite gratuite · Comptée par · Remise à zéro (25 lignes)</summary>
+<summary>Tableau : Fournisseur · Modèles · Limite gratuite · Comptée par · Remise à zéro (26 lignes)</summary>
 
 | Fournisseur | Modèles | Limite gratuite | Comptée par | Remise à zéro |
 | --- | --- | --- | --- | --- |
@@ -95,6 +95,7 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![Anthropic][badge-Anthropic] | modèles Claude, `Auto-Paid` seul | aucune : payant, sur le solde de l'organisation de la clé, que le crédit mensuel d'un forfait Claude Max (100 $), Ultra (200 $) ou Team (jusqu'à 500 $) alimente ; ce crédit expire à la fin de chaque cycle de facturation et ne couvre pas Claude Code ; sans autre crédit, une demande est refusée une fois le crédit dépensé | organisation | chaque cycle de facturation du forfait |
 | ![Voyage AI][badge-Voyage_AI] | modèles de vecteurs, appelés par leur nom, dans aucun routeur, et reclasseurs, dont `Auto-Rerank` tient les deux gratuits | quota gratuit unique par modèle et par compte (200 ou 50 millions de jetons), puis facturé ; limites écrites pour le palier 1 (2 000 requêtes par minute), qui exige un moyen de paiement | compte | jamais : le quota ne se renouvelle pas |
 | ![AxForge][badge-AxForge] | les modèles de texte, `Auto-Pro`, `Auto-Flash`, `Auto-Code` et `Auto-Code-Agent` | 3 millions de jetons par période de 30 jours pour tout le compte, après une vérification de carte sans débit, et un appel à la fois sur un compte gratuit, servi après les clients payants, avec 8 places par modèle de chat partagées entre tous les comptes gratuits ; 120 appels par minute et par clé pour chaque type d'appel, aucune limite par jour (page des limites, relue le 2026-12-07) | compte | glissant, 30 jours |
+| ![Synap][badge-Synap] | `qwen3-coder-30b`, dans `Auto-Flash`, `Auto-Code` et `Auto-Code-Agent` | 100 000 jetons et 50 requêtes par jour (10 par minute) les 7 premiers jours d'un compte, puis 50 000 jetons et 10 requêtes par jour ; réponses de 4 096 jetons au plus ; un plafond quotidien commun à tous les comptes gratuits (page de l'offre gratuite, lue le 2026-12-12) | compte Google ou adresse électronique, et adresse IP : la limite atteinte la première joue | 00:00 UTC |
 | ![Mistral][badge-Mistral] | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![DeepSeek][badge-DeepSeek] | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![OmniRoute][badge-OmniRoute] | tous | agrégateur local, aucun quota à lui | — | — |
@@ -267,10 +268,11 @@ L'assistant de tous les jours : le meilleur score, au prix d'une attente plus lo
 | 93 | `qwen3-6-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
 | 94 | `nemotron3-omni-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 | 95 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
-| 96 | `openrouter-auto-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : routeur qui choisit un modèle par requête | — | — | route virtuelle : dernier recours |
-| 97 | `kilo-auto-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
-| 98 | `kilo-openrouter-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
-| 99 | `omniroute-free-auto` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 96 | `qwen3-coder-30b-synap` | ![Synap][badge-Synap] | un seul modèle gratuit, 100 000 jetons par jour puis 50 000, compteur du compte et de l'adresse | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 97 | `openrouter-auto-free` | ![OpenRouter][badge-OpenRouter] (:free) | à la requête, compteur commun | non fixé : routeur qui choisit un modèle par requête | — | — | route virtuelle : dernier recours |
+| 98 | `kilo-auto-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
+| 99 | `kilo-openrouter-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
+| 100 | `omniroute-free-auto` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -409,7 +411,8 @@ Classé par position de code (Epoch AI, plus petite = meilleure).
 | 22 | `omniroute-cfp-glm-4-7-flash` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | — | non mesuré : en queue des gratuits |
 | 23 | `glm-4-5-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
 | 24 | `laguna-xs-2-1-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | — | non mesuré : en queue des gratuits |
-| 25 | `omniroute-free-code` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | — | route virtuelle : dernier recours |
+| 25 | `qwen3-coder-30b-synap` | ![Synap][badge-Synap] | un seul modèle gratuit, 100 000 jetons par jour puis 50 000, compteur du compte et de l'adresse | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
+| 26 | `omniroute-free-code` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -441,6 +444,7 @@ La cascade de `Auto-Code` sans les membres qui ne prennent pas les appels d'outi
 | 15 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et `Auto-Flash-Lite` ne monte pas de niveau | 10,0 | 71 % (estimé) | — | position de code estimée 71 % d'après l'indice 10,0 |
 | 16 | `laguna-xs-2-1-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
 | 17 | `glm-4-5-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
+| 18 | `qwen3-coder-30b-synap` | ![Synap][badge-Synap] | un seul modèle gratuit, 100 000 jetons par jour puis 50 000, compteur du compte et de l'adresse | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
 
 </details>
 
@@ -836,6 +840,7 @@ python3 .github/scripts/check_routing_document.py
 [badge-OpenRouter]: https://img.shields.io/badge/OpenRouter-7624F4
 [badge-Requesty]: https://img.shields.io/badge/Requesty-1677FF
 [badge-SambaNova]: https://img.shields.io/badge/SambaNova-808080
+[badge-Synap]: https://img.shields.io/badge/Synap-050608
 [badge-Vercel_AI_Gateway]: https://img.shields.io/badge/Vercel%20AI%20Gateway-000000
 [badge-Voyage_AI]: https://img.shields.io/badge/Voyage%20AI-012E33
 [badge-Zai]: https://img.shields.io/badge/Z%20AI-808080

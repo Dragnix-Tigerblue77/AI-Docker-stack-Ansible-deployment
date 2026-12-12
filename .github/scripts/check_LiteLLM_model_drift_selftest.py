@@ -711,6 +711,7 @@ def selftest_answers():
         "zai": {"object": "list", "data": []},
         "centai": {"object": "list", "data": []},
         "vercel": {"object": "list", "data": []},
+        "synap": {"object": "list", "data": []},
         "anthropic": {"data": [], "has_more": False, "first_id": None, "last_id": None},
     }
 
@@ -754,6 +755,7 @@ def answers_listing(text, without=()):
         "zai": {"data": [{"id": i} for i in sorted(ids["zai"])]},
         "centai": {"data": [{"id": i} for i in sorted(ids["centai"])]},
         "vercel": {"data": [vercel_model(i) for i in sorted(ids["vercel"])]},
+        "synap": {"data": [{"id": i, "object": "model"} for i in sorted(ids["synap"])]},
         "anthropic": {"data": [anthropic_model(i) for i in sorted(ids["anthropic"])], "has_more": False},
     }
 
@@ -895,6 +897,12 @@ def canned_opener(answers, calls):
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else answer.encode()
+        if url == drift.SYNAP_FREE_PAGE:
+            # Synap's free-tier address: a case serves one in "answers", and the others get one that names a model nobody knows.
+            answer = answers.get("synap_free") or {"live": True, "model": "synap-selftest-unknown"}
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else json.dumps(answer).encode()
         if url == drift.AXFORGE_FREE_PAGE:
             # AxForge's pricing page: a case serves one in "answers", and the others get one that prices by the token a
             # model nobody knows, so that none of theirs is free or paid.
@@ -7837,7 +7845,7 @@ def run_pricing_page_cases():
                    "deepseek": "api-docs.deepseek.com", "cloudflare": "developers.cloudflare.com",
                    "nvidia": "build.nvidia.com", "ovhcloud": "www.ovhcloud.com", "zai": "docs.z.ai",
                    "centai": "cent-ai.dev",
-                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "voyageai": "docs.voyageai.com", "axforge": "axforge.ai"}
+                   "aionlabs": "www.aionlabs.ai", "anthropic": "platform.claude.com", "voyageai": "docs.voyageai.com", "axforge": "axforge.ai", "synap": "synap402.com"}
 
     def foreign(table):
         return ["%s -> %s" % (name, urllib.parse.urlparse(url).hostname)
