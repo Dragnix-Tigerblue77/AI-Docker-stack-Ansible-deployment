@@ -140,6 +140,7 @@ pourquoi.
 | `Artificial_Intelligence_Open_WebUI_PostgreSQL_Docker_network_name` | `open_webui_postgres`, `open_webui`, quand Open WebUI est déployé | Le PostgreSQL d'Open WebUI et son seul client |
 | `Artificial_Intelligence_Open_WebUI_folder_sync_Docker_network_name` | `open_webui_folder_sync`, `open_webui`, quand des dossiers sont synchronisés | La synchronisation et le seul service qu'elle appelle |
 | `Artificial_Intelligence_published_Docker_network_name` | `open_webui` quand l'appelant le donne, et `searxng` quand il a aussi un nom | Défini seulement si `Artificial_Intelligence_published_Docker_network_definition` est une chaîne. Il appartient à l'appelant, qui le crée et y attache son proxy inverse : le stack s'y accroche (`external: true`) |
+| `Artificial_Intelligence_LiteLLM_clients_Docker_network_name` | `litellm` seul, quand l'appelant le donne | Le réseau de l'appelant où ses services d'autres stacks appellent la passerelle par son nom. Il appartient à l'appelant, qui le crée : le stack s'y accroche (`external: true`) |
 
 Les services de toujours n'ont que le réseau interne ; un réseau de plus ne porte que des services qui s'appellent,
 et `check_compose_template.py` tient chacun à ses membres.

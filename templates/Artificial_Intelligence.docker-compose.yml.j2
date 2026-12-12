@@ -465,6 +465,10 @@ services:
 
     networks:
       - {{ Artificial_Intelligence_internal_Docker_network_name }}
+{% if Artificial_Intelligence_LiteLLM_clients_Docker_network_name is string %}
+      # The caller's services that call the gateway, by its service name.
+      - {{ Artificial_Intelligence_LiteLLM_clients_Docker_network_name }}
+{% endif %}
 
   # ------------------------------------------------------------------------------------------------
   # OmniRoute -- the gateway's keyless, free, last-resort fallback (#73). No provider key is ever
@@ -1603,4 +1607,9 @@ networks:
   # attach their reverse proxy to it. We only hook onto it, hence the "external: true" its definition
   # carries. Open WebUI attaches to it, and SearXNG when it is given a name to be published on.
   {{ Artificial_Intelligence_published_Docker_network_definition }}
+{% endif %}
+{% if Artificial_Intelligence_LiteLLM_clients_Docker_network_definition is string %}
+
+  # The caller's network for the services that call the gateway: the caller creates it, the gateway alone hooks onto it.
+  {{ Artificial_Intelligence_LiteLLM_clients_Docker_network_definition }}
 {% endif %}

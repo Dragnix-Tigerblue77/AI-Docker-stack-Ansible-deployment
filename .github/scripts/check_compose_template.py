@@ -184,6 +184,14 @@ PUBLISHED_NETWORK = {
     "Artificial_Intelligence_published_Docker_network_definition": "DMZ:\n      external: true\n      name: DMZ\n",
 }
 
+# The gateway's clients network as a caller supplies it, written the same way.
+LITELLM_CLIENTS_NETWORK = {
+    "Artificial_Intelligence_LiteLLM_clients_Docker_network_name": "LiteLLM_clients",
+    "Artificial_Intelligence_LiteLLM_clients_Docker_network_definition":
+        "LiteLLM_clients:\n      external: true\n      name: LiteLLM_clients\n",
+}
+LITELLM_CLIENTS_STATE = "gateway clients network set"
+
 # The checksums "tasks/main.yml" hands the deployment role for each configuration a container mounts
 # (#161), which the template turns into the NAME of the Docker config that carries the file. Their
 # default is "false", so the branch that writes them is one no default render ever evaluates -- the
@@ -867,6 +875,29 @@ def check_states(off, on, failures):
         failures.append(
             f"turning the published network on added {sorted(on_networks - off_networks)}, "
             f"expected exactly ['{published}']"
+        )
+
+
+def check_clients_network(off, on, failures):
+    """Hold the gateway's clients network to joining the gateway and the "networks:" block, and to nothing else.
+
+    The network is the caller's, shared with services of other stacks: a service of this stack on it beside the
+    gateway would be reachable from every one of them, the gateway's database first.
+    """
+    network = LITELLM_CLIENTS_NETWORK["Artificial_Intelligence_LiteLLM_clients_Docker_network_name"]
+    members = network_members(on).get(network, set())
+    if members != {"litellm"}:
+        failures.append(f"the gateway's clients network {network!r} carries {sorted(members)}, expected exactly ['litellm']")
+    if network not in mapping(on, "networks"):
+        failures.append(f"the gateway's clients network {network!r} is joined but not declared")
+    normalised = copy.deepcopy(on)
+    for block in mapping(normalised, "services").values():
+        if isinstance(block, dict) and network in (block.get("networks") or []):
+            block["networks"] = [name for name in block["networks"] if name != network]
+    (normalised.get("networks") or {}).pop(network, None)
+    if normalised != off:
+        failures.append(
+            f"setting the gateway's clients network changed more than {network!r} itself: it must change nothing else"
         )
 
 
@@ -2444,6 +2475,26 @@ STATE_CASES = [
      {"services": {}, "networks": {"Artificial_Intelligence_internal": None}},
      {"services": {}, "networks": {"Artificial_Intelligence_internal": None, "DMZ": None, "extra": None}},
      "expected exactly ['DMZ']"),
+]
+
+_INTERNAL = "Artificial_Intelligence_internal"
+_CLIENTS = "LiteLLM_clients"
+_CLIENTS_OFF = {"services": {"litellm": {"networks": [_INTERNAL]}, "postgres": {"networks": [_INTERNAL]}},
+                "networks": {_INTERNAL: None}}
+_CLIENTS_ON = {"services": {"litellm": {"networks": [_INTERNAL, _CLIENTS]}, "postgres": {"networks": [_INTERNAL]}},
+               "networks": {_INTERNAL: None, _CLIENTS: {"external": True, "name": _CLIENTS}}}
+
+# (name, render without the clients network, render with it, expected substring or None)
+CLIENTS_NETWORK_CASES = [
+    ("the gateway alone joins it", _CLIENTS_OFF, _CLIENTS_ON, None),
+    ("the database joins it too", _CLIENTS_OFF,
+     {**_CLIENTS_ON, "services": {"litellm": {"networks": [_INTERNAL, _CLIENTS]},
+                                  "postgres": {"networks": [_INTERNAL, _CLIENTS]}}},
+     "expected exactly ['litellm']"),
+    ("joined but not declared", _CLIENTS_OFF, {**_CLIENTS_ON, "networks": {_INTERNAL: None}},
+     "is joined but not declared"),
+    ("it changed something else", _CLIENTS_OFF, {**_CLIENTS_ON, "volumes": {"data": None}},
+     "must change nothing else"),
 ]
 
 _AGENT_VOLUMES = ("ws", "home")
@@ -6476,6 +6527,15 @@ def selftest():
             continue
         problems.extend(_verdict(name, failures, expected))
 
+    for name, off, on, expected in CLIENTS_NETWORK_CASES:
+        failures = []
+        try:
+            check_clients_network(off, on, failures)
+        except Exception as error:  # noqa: BLE001
+            problems.append(f"{name!r}: raised {type(error).__name__}: {error}")
+            continue
+        problems.extend(_verdict(name, failures, expected))
+
     for name, named, host, disabled, expected in AGENT_WORKSPACE_CASES:
         failures = []
         try:
@@ -6701,7 +6761,7 @@ def selftest():
         f"check_compose_template selftest: {len(DEFAULTS_CASES) + len(DEFAULTS_OVERRIDE_CASES)} defaults case(s), "
         f"{len(CONVENTION_CASES)} convention case(s), {len(LIMITS_SET_CASES)} memory-limit case(s), "
         f"{len(NO_HEALTHCHECK_TABLE_CASES)} healthcheck table case(s), "
-        f"{len(STATE_CASES)} two-state case(s), "
+        f"{len(STATE_CASES)} two-state case(s), {len(CLIENTS_NETWORK_CASES)} gateway clients network case(s), "
         f"{len(LITELLM_KEY_ENVIRONMENT_CASES)} LiteLLM key environment case(s), "
         f"{len(OVHCLOUD_RELAY_CONFIGURATION_CASES)} relay configuration case(s), "
         f"{len(OVHCLOUD_RELAY_SERVICE_CASES)} relay service case(s), "
@@ -6766,6 +6826,7 @@ def main():
     for state, extra in (
         ("published network unset", {}),
         ("published network set", PUBLISHED_NETWORK),
+        (LITELLM_CLIENTS_STATE, LITELLM_CLIENTS_NETWORK),
         (CLAUDE_CODE_STATE, CLAUDE_CODE_ENABLED),
         (
             CLAUDE_CODE_TOKEN_STATE,
@@ -6905,6 +6966,8 @@ def main():
 
     if "published network unset" in documents and "published network set" in documents:
         check_states(documents["published network unset"], documents["published network set"], failures)
+    if "published network unset" in documents and LITELLM_CLIENTS_STATE in documents:
+        check_clients_network(documents["published network unset"], documents[LITELLM_CLIENTS_STATE], failures)
 
     limit_names = [name for name in defaults if name.endswith("_memory_limit")]
     if not limit_names:
