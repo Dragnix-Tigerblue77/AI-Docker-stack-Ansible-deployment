@@ -70,11 +70,30 @@ which makes the figure a floor. The date of the line is the newest day a page wa
 to the section, since neither carries a number of its own. Being part of the catalogue, it is rewritten by the plain run,
 so the drift workflow's deletions regenerate it with the rest.
 
+THE HISTORY AND ITS CHARTS
+--------------------------
+Under each table, a folded "Évolution" shows its measures day by day: how many rows it has, the free capacity a day as a
+maximum and its guaranteed part, and for each router its members and, where a figure ranks it, the figure of its best
+member and the median of those a source measures. They are read in "docs/catalog_history.json", a point per day on which
+a measure changed: the plain run, the one that writes the catalogue in "docs/", measures the sources ("metrics") and adds
+the point of the day, or rewrites the newest one when the day is the same, and leaves the file alone when the newest
+point already says the same. A day with no point keeps the value of the one before. The charts are Mermaid line charts
+of every day from the first point to the newest, starting where every line of a chart has a value; the history before
+this script wrote it was measured once, with this code, on the last commit of each day of main.
+
+"--check" stays independent of the day it runs: it holds the history to its shape and its newest point to what the
+sources measure, which keeps a history written by anyone true of the day it lands, and the catalogue to what the sources
+and the history produce. The days before the newest no source can tell again: the gate that merges the drift pull
+requests reads the history whole on main and on the head and lets the newest point alone change, or one day be added
+after it ("historyProblem" in ".github/scripts/steps/drift_guards.js"). A catalogue written elsewhere than "docs/" is a
+proposal's, so "--output" asks for "--history-output", and "--history" says which history it starts from.
+
 WHAT IT DELIBERATELY DOES NOT WRITE
 -----------------------------------
 No figure no source holds: a dash. No offer prose of its own, since "docs/ROUTING.md" keeps the free limits of the
-providers with the page read and its day; the only figures it adds are the sums of the free quotas file. Nothing is dated by the day it was generated, so that the same sources give
-the same bytes on any day: the only days in the file are those of the figures file.
+providers with the page read and its day; the only figures it adds are the sums of the free quotas file and the measures
+of its history. Nothing is dated by the day it was generated, so that the same sources give the same bytes on any day:
+the only days in the file are those of the figures file and those of the history.
 
 A row is one fact about one thing and no count, no total and no number of rank is written, so that an entry that goes
 takes its rows and nothing else of the file changes; the order of a cascade is the order of its rows, and "docs/ROUTING.md"
@@ -88,25 +107,29 @@ WHY THE CHECK COMPARES BYTES
 hand edit included: a copy that is edited by hand is a copy a regeneration silently reverts. A change to the template,
 to the contracts file or to the figures file therefore regenerates the catalogue in the same commit, and so do the pull
 requests of the drift workflow: its job that reads the providers' catalogues runs this script, with a template, a
-figures file and an output file of its own, on the template it edited and on each one it proposes, and the job that
-writes commits the three together. That is also what lets the deletion pull request merge by itself with a catalogue and
-a figures file that were rewritten: the check proves the first is what the other two produce.
+figures file, a history and an output file of its own, on the template it edited and on each one it proposes, and the
+job that writes commits them together. That is also what lets the deletion pull request merge by itself with a catalogue,
+a figures file and a history that were rewritten: the check proves the first is what the others produce.
 
 Its verification cases are Python literals rather than fixture files, for the reason CLAUDE.md gives: a fixture on
 disk is reachable by "ansible-lint --fix". Run it from the repository root:
 
-    python3 .github/scripts/generate_catalog.py              # writes docs/CATALOG.md
+    python3 .github/scripts/generate_catalog.py              # writes docs/CATALOG.md and the point of the day
     python3 .github/scripts/generate_catalog.py --check      # exits 1 when the committed file is stale
     python3 .github/scripts/generate_catalog.py --selftest
-    python3 .github/scripts/generate_catalog.py --template FILE --scores FILE --output FILE   # others than the repository's
+    python3 .github/scripts/generate_catalog.py --template FILE --scores FILE --contracts FILE --history FILE
+                                                --output FILE --history-output FILE   # others than the repository's
 """
 
 import collections
 import copy
 import datetime
 import difflib
+import json
+import math
 import os
 import re
+import statistics
 import sys
 import urllib.parse
 from pathlib import Path
@@ -426,7 +449,8 @@ def section(title, body, top):
     return "## %s\n\n%s\n\n[↑ Retour en haut](#%s)\n" % (title, body.strip("\n"), top)
 
 
-def groups_section(entries):
+def group_rows(entries):
+    """([(group, LiteLLM type, usage, remark)] of the type groups, [(extra group, type group)] of the others)."""
     type_groups = collections.OrderedDict()
     type_groups[compose.litellm_access_group(None)] = (None, "")
     for mode, group in compose.LITELLM_ACCESS_GROUPS.items():
@@ -445,6 +469,18 @@ def groups_section(entries):
             MODE_USAGES.get(mode, NO_VALUE),
             note or NO_VALUE,
         ))
+    extra = collections.OrderedDict()
+    for entry in entries:
+        for group in groups_of(entry):
+            if group not in type_groups:
+                extra.setdefault(group, []).append(entry)
+    extra_rows = [("`%s`" % group, "`%s`" % type_group)
+                  for group, members in extra.items() for type_group in sorted({type_group_of(member) for member in members})]
+    return rows, extra_rows
+
+
+def groups_section(entries, history=None):
+    rows, extra_rows = group_rows(entries)
     text = (
         "Chaque entrée est dans le groupe de son type, ce qui permet de limiter une clé virtuelle à un type de "
         "modèles dans l'interface de LiteLLM. Les groupes sont des étiquettes que ce dépôt pose sur les entrées "
@@ -453,19 +489,12 @@ def groups_section(entries):
         "l'entrée atteint les routeurs dont elle est la tête.\n\n"
         + table(("Groupe", "Type LiteLLM", "Usage", "Remarque"), rows)
     )
-    extra = collections.OrderedDict()
-    for entry in entries:
-        for group in groups_of(entry):
-            if group not in type_groups:
-                extra.setdefault(group, []).append(entry)
-    extra_rows = [("`%s`" % group, "`%s`" % type_group)
-                  for group, members in extra.items() for type_group in sorted({type_group_of(member) for member in members})]
     text += (
         "\n\nCes groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi dans celui de son "
         "type, et la ligne dit sur quel groupe de type il se trouve.\n\n"
         + table(("Groupe supplémentaire", "Groupe de type"), extra_rows)
     )
-    return text
+    return text + evolution(history, [count_chart(history, "groups", "Lignes des deux tableaux des groupes", "groupes")])
 
 
 def router_facts(short, contract_routers, public_names):
@@ -513,7 +542,7 @@ def router_figures(template_text, contracts, scores):
             for router, members in explain.items()}
 
 
-def routers_section(document, entries, contracts, purpose_of, figures=None):
+def routers_section(document, entries, contracts, purpose_of, figures=None, history=None):
     by_name = {entry.get("model_name"): entry for entry in entries}
     figures = figures or {}
     ranked_by = contracts.get("ranked_by") if isinstance(contracts.get("ranked_by"), dict) else {}
@@ -550,6 +579,7 @@ def routers_section(document, entries, contracts, purpose_of, figures=None):
         "depuis la suivante, Epoch AI ou LMArena (%s), et un tiret un membre qu'aucune source ne mesure.\n\n"
         % drift.LMARENA_ATTRIBUTION
         + table(("Routeur", "Rôle", "Tête"), summary)
+        + evolution(history, [count_chart(history, "routers", "Routeurs", "routeurs")])
     )
     subsections = []
     for entry in tier_entries:
@@ -570,26 +600,37 @@ def routers_section(document, entries, contracts, purpose_of, figures=None):
                          level_of(found, contract_models.get(member)) if found else NO_VALUE)
                         + tuple(shown.get(column, NO_VALUE) for column in columns) + (remark,))
         bullets = "".join("- %s : %s\n" % fact for fact in facts)
-        subsections.append("### `%s`\n\n%s\n%s" % (
-            public, bullets, table(("Entrée", "Fournisseur", "Niveau") + columns + ("Remarque",), rows)))
+        figure = (ranked_by.get(short) or {}).get("figure")
+        subsections.append("### `%s`\n\n%s\n%s%s" % (
+            public, bullets, table(("Entrée", "Fournisseur", "Niveau") + columns + ("Remarque",), rows),
+            evolution(history, [count_chart(history, ("cascades", public, "members"), "Membres de %s" % public, "membres"),
+                                figure_chart(history, public, figure)])))
     named = [(name, members) for name, members in lists.items() if name not in drift.ROUTER_OF_PUBLIC_NAME]
     pairs = [("`%s`" % name, "`%s`" % member) for name, members in named for member in members]
     if pairs:
         rows = pairs
         subsections.append("### %s\n\nUne entrée appelée par son nom, qui n'est la tête d'aucun routeur, et ce que "
-                           "LiteLLM essaie quand elle échoue.\n\n%s" % (NAMED_FALLBACKS, table(("Entrée", "Repli"), rows)))
+                           "LiteLLM essaie quand elle échoue.\n\n%s%s" % (
+                               NAMED_FALLBACKS, table(("Entrée", "Repli"), rows),
+                               evolution(history, [count_chart(history, "fallbacks", "Replis des entrées appelées par leur nom",
+                                                               "replis")])))
     return text + "\n\n" + "\n\n".join(subsections), [
         entry["model_name"] for entry in tier_entries] + [public for _, public in routers] + (
             [NAMED_FALLBACKS] if pairs else [])
 
 
-def providers_section(document, entries, contracts):
-    lists = orders(document)
-    public_names = drift.ROUTER_PUBLIC_NAMES
+def provider_names(entries):
+    """The providers the entries read, in the order of the compose check's table, the others after it."""
     counts = collections.Counter(provider_of(entry) for entry in entries)
     counts.pop(None, None)
     names = [name for name in compose.LITELLM_PROVIDERS if name in counts]
-    names += sorted(name for name in counts if name not in compose.LITELLM_PROVIDERS)
+    return names + sorted(name for name in counts if name not in compose.LITELLM_PROVIDERS)
+
+
+def providers_section(document, entries, contracts, history=None):
+    lists = orders(document)
+    public_names = drift.ROUTER_PUBLIC_NAMES
+    names = provider_names(entries)
     appears = collections.defaultdict(list)
     by_name = {entry.get("model_name"): entry for entry in entries}
     for public in public_names.values():
@@ -607,6 +648,7 @@ def providers_section(document, entries, contracts):
         "additionnées dans [la capacité gratuite](#%s). Celles que le modèle de configuration fixe à une entrée, `rpm`, "
         "`tpm` et `rpd`, sont dans le tableau des modèles.\n\n" % (LIMITS_NAME, LIMITS_LINK, slug(CAPACITY_TITLE))
         + table(("Fournisseur", "Variable de la clé"), rows)
+        + evolution(history, [count_chart(history, "providers", "Fournisseurs", "fournisseurs")])
     )
     for name in names:
         text += "\n\n### %s\n\n- Variable de la clé : %s\n- Routeurs où il figure : %s" % (
@@ -635,31 +677,43 @@ def unfigured_levels(entries, scores):
     return found
 
 
-def unfigured_levels_section(entries, scores):
+def unfigured_levels_section(entries, scores, history=None):
     """The section that lists them, for the point of docs/ROUTING.md that links to it and names none of them."""
     found = unfigured_levels(entries, scores)
     intro = ("Une entrée dont le modèle de configuration fixe un `reasoning_effort` et dont aucune source ne donne le "
              "délai avant la première réponse : on ne sait pas combien de temps ce niveau prend, l'entrée garde donc "
              "l'attente du routeur, et un niveau trop lent serait abandonné au profit du membre suivant.")
+    chart = evolution(history, [count_chart(history, "unfigured", "Entrées à niveau fixé sans délai mesuré", "entrées")])
     if not found:
-        return intro + "\n\nAucune entrée n'est dans ce cas."
-    return intro + "\n\n" + table(("Entrée", "Niveau fixé"), [("`%s`" % name, "`%s`" % level) for name, level in found])
+        return intro + "\n\nAucune entrée n'est dans ce cas." + chart
+    return intro + "\n\n" + table(("Entrée", "Niveau fixé"), [("`%s`" % name, "`%s`" % level) for name, level in found]) + chart
 
 
-def scores_section(entries, contracts, scores):
+def scored_entries(entries, contracts, scores):
+    """The entries of the scores table: those the figures file holds figures for or the contracts map to a source."""
+    contract_models = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
+    speech = contracts.get("speech") if isinstance(contracts.get("speech"), dict) else {}
+    found = []
+    for entry in entries:
+        name = entry.get("model_name")
+        mapping = contract_models.get(name) if isinstance(contract_models.get(name), dict) else {}
+        if scores["entries"].get(name) or mapping.get("slug") or isinstance(mapping.get("eci"), str) or isinstance(
+                mapping.get("lmarena"), str) or name in speech:
+            found.append(entry)
+    return found
+
+
+def scores_section(entries, contracts, scores, history=None):
     """The figures of Artificial Analysis and of Epoch AI of each entry the contracts map or the file holds, with the
     record and the model the contracts say they are those of. A dash says that no source gives the figure."""
     contract_models = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
     figures = scores["entries"]
+    speech = contracts.get("speech") if isinstance(contracts.get("speech"), dict) else {}
     rows = []
-    for entry in entries:
+    for entry in scored_entries(entries, contracts, scores):
         name = entry.get("model_name")
         mapping = contract_models.get(name) if isinstance(contract_models.get(name), dict) else {}
         got = figures.get(name, {})
-        speech = contracts.get("speech") if isinstance(contracts.get("speech"), dict) else {}
-        if not got and not mapping.get("slug") and not isinstance(mapping.get("eci"), str) and not isinstance(
-                mapping.get("lmarena"), str) and name not in speech:
-            continue
         record = NO_VALUE
         if isinstance(mapping.get("slug"), str):
             level = mapping.get("level")
@@ -711,11 +765,12 @@ def scores_section(entries, contracts, scores):
         + folded("Le tableau des scores (%d entrées)" % len(rows),
                  table(("Entrée", "Enregistrement AA", "Indice AA", "Premier mot AA (s)", "Modèle Epoch", "ECI Epoch",
                         "Position de code Epoch (%)", "Nom LMArena", "Score LMArena", "Taux d'erreur AA (%)", "Elo AA"), rows))
+        + evolution(history, [count_chart(history, "scores", "Entrées du tableau des scores", "entrées")])
     )
     return text
 
 
-def models_section(document, entries, contracts, scores):
+def models_section(document, entries, contracts, scores, history=None):
     lists = orders(document)
     public_names = drift.ROUTER_PUBLIC_NAMES
     contract_models = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
@@ -753,8 +808,281 @@ def models_section(document, entries, contracts, scores):
         + folded("Le tableau des modèles (%d entrées)" % len(rows),
                  table(("Entrée", "Fournisseur", "Type", "Groupes", "Routeurs", "Niveau", "Contexte", "Sortie max",
                         "rpm", "tpm", "rpd"), rows))
+        + evolution(history, [count_chart(history, "models", "Entrées de la liste des modèles", "entrées")])
     )
-    return text + "\n\n### %s\n\n%s" % (SCORES_TITLE, scores_section(entries, contracts, scores))
+    return text + "\n\n### %s\n\n%s" % (SCORES_TITLE, scores_section(entries, contracts, scores, history))
+
+
+# ------------------------------------------------------------------------------------------------
+# The history and its charts
+# ------------------------------------------------------------------------------------------------
+
+HISTORY = ROOT / "docs" / "catalog_history.json"
+HISTORY_NAME = "docs/catalog_history.json"
+# A bound on the file, which only grows: ten years of a point a day.
+HISTORY_MAX_DAYS = 3660
+HISTORY_COUNTS = ("groups", "routers", "fallbacks", "unfigured", "providers", "models", "scores")
+CAPACITY_KEYS = ("requests", "sure_requests", "tokens", "sure_tokens")
+CASCADE_KEYS = ("members", "best", "median")
+ROUTER_NAME = re.compile(r"Auto(-[A-Za-z]+)*")
+# The figures where a smaller value is the better one; for the others, a larger one is.
+LOWER_IS_BETTER = {"code_position", "aa_wer_index"}
+FIGURE_WORDS = {"intelligence": "indice d'intelligence", "code_position": "position de code (%)",
+                "aa_wer_index": "taux d'erreur de mots (%)", "aa_elo": "note Elo", "aa_image_elo": "note Elo"}
+HISTORY_NOTE = (
+    " Sous chaque tableau, « Évolution » déplie ses mesures jour par jour depuis le premier point, lues dans "
+    "`docs/catalog_history.json` : un point par jour où une mesure a changé, que le générateur ajoute quand une source "
+    "change, et chaque jour sans point garde la valeur du précédent.")
+CAPACITY_NOTE = "La courbe bleue est le maximum, l'orange sa part garantie."
+# The colours of the lines, first and second, which read on GitHub's light and dark backgrounds alike: Mermaid's own first
+# colour is too pale to see on a white page.
+CHART_COLOURS = ("#2f6fd6", "#e08a00")
+# Up to this many days, each day's date is written under the axis. Beyond it the dates would overlap, so the axis title
+# says the first and the last day, and the axis counts the days rather than naming them: a day and month come back each
+# year, and Mermaid draws a line wrong over a category named twice.
+LABELLED_DAYS = 15
+
+
+def member_figure(facts, figure):
+    """The figure that ranks a member, as the computation of the order found it, or None when no source gives one."""
+    if not facts:
+        return None
+    if figure in ("intelligence", "code_position"):
+        value = (facts.get("row") or {}).get(figure)
+    else:
+        value = facts.get("value") if facts.get("column") else None
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def metrics(template_text, contracts, scores, quotas):
+    """The point of the history for these sources: what each table of the catalogue counts, and for each router the best
+    figure of its members and their median. "quotas" may be None, for a day before the free quotas file existed."""
+    document = rendered_document(template_text)
+    entries = [entry for entry in (document.get("model_list") or []) if isinstance(entry, dict)]
+    contracts = contracts if isinstance(contracts, dict) else {}
+    ranked_by = contracts.get("ranked_by") if isinstance(contracts.get("ranked_by"), dict) else {}
+    explain = {}
+    try:
+        cascade_order.cascade_orders(template_text, contracts, scores, explain)
+    except cascade_order.OrderError:
+        explain = {}
+    lists = orders(document)
+    type_rows, extra_rows = group_rows(entries)
+    tier_entries = [entry for entry in entries
+                    if (entry.get("litellm_params") or {}).get("model") == compose.LITELLM_TIER_ROUTER_MODEL]
+    routers = [(short, public) for short, public in drift.ROUTER_PUBLIC_NAMES.items() if public in lists]
+    cascades_point = {}
+    for short, public in routers:
+        point = {"members": len(lists[public])}
+        figure = (ranked_by.get(short) or {}).get("figure")
+        values = [value for value in (member_figure((explain.get(short) or {}).get(member), figure)
+                                      for member in lists[public]) if value is not None]
+        if values:
+            point["best"] = round(min(values) if figure in LOWER_IS_BETTER else max(values), 2)
+            point["median"] = round(statistics.median(values), 2)
+        cascades_point[public] = point
+    point = {
+        "groups": len(type_rows) + len(extra_rows),
+        "routers": len(tier_entries) + len(routers),
+        "cascades": cascades_point,
+        "fallbacks": sum(len(members) for name, members in lists.items() if name not in drift.ROUTER_OF_PUBLIC_NAME),
+        "unfigured": len(unfigured_levels(entries, scores)),
+        "providers": len(provider_names(entries)),
+        "models": len(entries),
+        "scores": len(scored_entries(entries, contracts, scores)),
+    }
+    if quotas is not None:
+        found = capacity(quotas, entries)
+        point["capacity"] = {key: found[key] for key in CAPACITY_KEYS}
+    return point
+
+
+def is_count(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def is_figure(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+
+
+def point_problems(day, point):
+    if not isinstance(point, dict):
+        return ["the point of %s is not a mapping" % day]
+    found = ["the point of %s has the unknown key %r" % (day, key) for key in sorted(point)
+             if key not in HISTORY_COUNTS + ("cascades", "capacity")]
+    found += ["the %s of %s is not a count" % (key, day) for key in HISTORY_COUNTS if key in point
+              and not is_count(point[key])]
+    capacity_point = point.get("capacity", {})
+    if not isinstance(capacity_point, dict) or any(key not in CAPACITY_KEYS or not is_count(value)
+                                                   for key, value in capacity_point.items()):
+        found.append("the capacity of %s is not a mapping of counts of %s" % (day, ", ".join(CAPACITY_KEYS)))
+    cascades_point = point.get("cascades", {})
+    if not isinstance(cascades_point, dict):
+        return found + ["the cascades of %s are not a mapping" % day]
+    for name, cascade in cascades_point.items():
+        if not isinstance(name, str) or not ROUTER_NAME.fullmatch(name):
+            found.append("%r of %s is not the name of a router" % (name, day))
+        elif not isinstance(cascade, dict) or not is_count(cascade.get("members")) or any(
+                key not in CASCADE_KEYS or (key != "members" and not is_figure(value)) for key, value in cascade.items()):
+            found.append("the cascade %s of %s is not its count of members and its figures" % (name, day))
+    return found
+
+
+def history_problems(history):
+    """What is wrong with the shape of the document of "catalog_history.json": only days, each a point of counts and
+    figures, so that nothing a source or a reader could put in it is more than a wrong number."""
+    if not isinstance(history, dict) or set(history) != {"days"} or not isinstance(history["days"], dict):
+        return ["the history is not a mapping of one key, \"days\", holding a mapping"]
+    days = history["days"]
+    if not days:
+        return ["the history holds no day"]
+    if len(days) > HISTORY_MAX_DAYS:
+        return ["the history holds %d days, more than %d" % (len(days), HISTORY_MAX_DAYS)]
+    found = []
+    for day, point in days.items():
+        if not isinstance(day, str) or not ISO_DAY.fullmatch(day) or not day_is_valid(day):
+            found.append("%r is not a day written YYYY-MM-DD" % (day,))
+        else:
+            found += point_problems(day, point)
+    return found
+
+
+def history_text(history):
+    """The one way the file is written, so that the same history is always the same bytes."""
+    return json.dumps(history, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def read_history(path):
+    """(history, problems) of the file, or (None, []) when it does not exist."""
+    if not path.exists():
+        return None, []
+    try:
+        history = json.loads(path.read_bytes().decode("utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError) as error:
+        return None, ["%s is unreadable (%s)" % (path.name, error.__class__.__name__)]
+    problems = history_problems(history)
+    if not problems and path.read_bytes().decode("utf-8") != history_text(history):
+        problems = ["%s is not written the way the generator writes it" % path.name]
+    return (None if problems else history), problems
+
+
+def updated_history(history, point, day):
+    """The history with this point of this day: unchanged when the newest point already says the same, a new point when the
+    day is after the newest one, and the newest one replaced otherwise -- the same day, or a day before it, which a clock
+    gone back would give."""
+    days = dict(history["days"]) if history else {}
+    if not days:
+        return {"days": {day: point}}
+    last = max(days)
+    if days[last] == point:
+        return {"days": days}
+    days[day if day > last else last] = point
+    return {"days": days}
+
+
+def value_at(point, path):
+    for key in path:
+        if not isinstance(point, dict) or key not in point:
+            return None
+        point = point[key]
+    return point if isinstance(point, (int, float)) and not isinstance(point, bool) else None
+
+
+def window(history):
+    """The calendar days the charts show: every day from the first point to the newest."""
+    first, last = (datetime.date.fromisoformat(day) for day in (min(history["days"]), max(history["days"])))
+    return [(first + datetime.timedelta(days=forward)).isoformat() for forward in range((last - first).days + 1)]
+
+
+def series(history, path, days):
+    """The value of each day: that of the newest point on or before it, None where that point has none."""
+    known = sorted(history["days"])
+    values, current, position = [], None, 0
+    for day in days:
+        while position < len(known) and known[position] <= day:
+            current = value_at(history["days"][known[position]], path)
+            position += 1
+        values.append(current)
+    return values
+
+
+def plain(value):
+    """A number as Mermaid reads one: a point, no exponent, at most two decimals."""
+    text = "%.2f" % value
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def axis_bounds(values, integers):
+    """The bottom and the top of the y axis: the values with a tenth of their range on each side, on a round step, never
+    below zero since every measure is a count or a positive figure."""
+    low, high = min(values), max(values)
+    spread = high - low or max(abs(high) / 10, 1)
+    step = 10 ** math.floor(math.log10(spread / 4))
+    step = next(factor * step for factor in (1, 2, 5, 10) if spread / (factor * step) <= 8)
+    if integers:
+        step = max(step, 1)
+    bottom = max(0, math.floor((low - spread / 10) / step) * step)
+    top = math.ceil((high + spread / 10) / step) * step
+    return bottom, top
+
+
+def line_chart(history, paths, title, axis, note="", scale=1):
+    """A Mermaid chart of one line per path, over the days each of them has a value up to the newest, or "" when fewer
+    than two days have them all."""
+    if history is None:
+        return ""
+    days = window(history)
+    lines = [series(history, path if isinstance(path, tuple) else (path,), days) for path in paths]
+    start = 0
+    for position in range(len(days)):
+        if any(line[position] is None for line in lines):
+            start = position + 1
+    if len(days) - start < 2:
+        return ""
+    lines = [[value / scale for value in line[start:]] for line in lines]
+    bottom, top = axis_bounds([value for line in lines for value in line],
+                              scale == 1 and all(float(value).is_integer() for line in lines for value in line))
+    shown = days[start:]
+    labelled = len(shown) <= LABELLED_DAYS
+    config = {"themeVariables": {"xyChart": {"plotColorPalette": ", ".join(CHART_COLOURS)}}}
+    if not labelled:
+        config["xyChart"] = {"xAxis": {"showLabel": False}}
+    if labelled:
+        labels = "[%s]" % ", ".join('"%s"' % datetime.date.fromisoformat(day).strftime("%d/%m") for day in shown)
+    else:
+        labels = "1 --> %d" % len(shown)
+    span = "du %s au %s, un point par jour" % (french_day(shown[0]), french_day(shown[-1]))
+    chart = "\n".join(["```mermaid", "%%%%{init: %s}%%%%" % json.dumps(config, sort_keys=True), "xychart-beta",
+                       '    title "%s"' % title, '    x-axis "%s" %s' % (span, labels),
+                       '    y-axis "%s" %s --> %s' % (axis, plain(bottom), plain(top))]
+                      + ["    line [%s]" % ", ".join(plain(value) for value in line) for line in lines] + ["```"])
+    return chart + ("\n\n" + note if note else "")
+
+
+def count_chart(history, path, title, axis):
+    return line_chart(history, [path], title, axis)
+
+
+def pair_chart(history, top_path, bottom_path, title, axis, note, scale=1):
+    return line_chart(history, [top_path, bottom_path], title, axis, note, scale)
+
+
+def figure_chart(history, router, figure):
+    """The best figure of a router's members and their median, or "" for a router no figure ranks."""
+    if figure not in FIGURE_WORDS:
+        return ""
+    note = "La courbe bleue est le meilleur membre%s, l'orange la médiane des membres qu'une source mesure." % (
+        ", le plus petit chiffre étant le meilleur" if figure in LOWER_IS_BETTER else "")
+    return line_chart(history, [("cascades", router, "best"), ("cascades", router, "median")],
+                      "Meilleur membre et médiane de %s" % router, FIGURE_WORDS[figure], note)
+
+
+def evolution(history, charts):
+    """The charts folded under the table they follow, or "" when there is none."""
+    charts = [chart for chart in charts if chart]
+    if not charts:
+        return ""
+    return "\n\n" + folded("Évolution", "\n\n".join(charts))
 
 
 def rendered_document(template_text):
@@ -771,25 +1099,26 @@ def entry_names(template_text):
     return [entry.get("model_name") for entry in (document.get("model_list") or []) if isinstance(entry, dict)]
 
 
-def build(template_text, contracts, scores, quotas):
+def build(template_text, contracts, scores, quotas, history=None):
     """The text of the catalogue for this template, these contracts (a mapping, or None for none) and these figures
     (the document of "catalog_scores.json", which holds nothing but numbers for entries of the template) and these
-    free quotas (the document of "LiteLLM_free_quotas.yaml", which the caller has already held to its shape)."""
+    free quotas (the document of "LiteLLM_free_quotas.yaml", which the caller has already held to its shape), with the
+    charts of this history (the document of "catalog_history.json", held to its shape too), or none when it is None."""
     document = rendered_document(template_text)
     entries = [entry for entry in (document.get("model_list") or []) if isinstance(entry, dict)]
     contracts = contracts if isinstance(contracts, dict) else {}
     purpose_of = purposes(template_text)
     top = slug(TITLE)
     routers_body, router_headings = routers_section(document, entries, contracts, purpose_of,
-                                                    router_figures(template_text, contracts, scores))
-    providers_body, provider_headings = providers_section(document, entries, contracts)
+                                                    router_figures(template_text, contracts, scores), history)
+    providers_body, provider_headings = providers_section(document, entries, contracts, history)
     sections = [
-        (CAPACITY_TITLE, capacity_section(capacity(quotas, entries)), []),
-        (SECTION_GROUPS, groups_section(entries), []),
+        (CAPACITY_TITLE, capacity_section(capacity(quotas, entries), history), []),
+        (SECTION_GROUPS, groups_section(entries, history), []),
         (SECTION_ROUTERS, routers_body, router_headings),
-        (SECTION_UNFIGURED, unfigured_levels_section(entries, scores), []),
+        (SECTION_UNFIGURED, unfigured_levels_section(entries, scores, history), []),
         (SECTION_PROVIDERS, providers_body, provider_headings),
-        (SECTION_MODELS, models_section(document, entries, contracts, scores), [SCORES_TITLE]),
+        (SECTION_MODELS, models_section(document, entries, contracts, scores, history), [SCORES_TITLE]),
     ]
     contents = []
     for title, _, subs in sections:
@@ -803,15 +1132,16 @@ def build(template_text, contracts, scores, quotas):
         "> [!NOTE]\n"
         "> Ce fichier est généré par `%s` à partir du modèle de configuration de LiteLLM "
         "(`templates/LiteLLM_config.yaml.j2`), des contrats des routeurs "
-        "(`.github/LiteLLM_router_contracts.yaml`), des scores lus en ligne (`docs/catalog_scores.json`) et des quotas "
-        "gratuits des fournisseurs (`.github/LiteLLM_free_quotas.yaml`). Ne le "
+        "(`.github/LiteLLM_router_contracts.yaml`), des scores lus en ligne (`docs/catalog_scores.json`), des quotas "
+        "gratuits des fournisseurs (`.github/LiteLLM_free_quotas.yaml`) et de son historique "
+        "(`docs/catalog_history.json`). Ne le "
         "modifiez pas à la main : la CI refuse un fichier qui n'est pas ce que ces sources produisent, et un "
         "changement de l'une d'elles le régénère dans le même commit.\n\n"
         "Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les routeurs et leurs membres, les "
         "fournisseurs, et chaque modèle, avec ses limites et ses scores. Il décrit la configuration rendue avec la "
-        "clé de tous les fournisseurs donnée.\n\n"
+        "clé de tous les fournisseurs donnée.%s\n\n"
         "## Sommaire\n\n%s\n"
-    ) % (TITLE, NAVIGATION, COMMAND, "\n".join(contents))
+    ) % (TITLE, NAVIGATION, COMMAND, HISTORY_NOTE if history is not None else "", "\n".join(contents))
     return header + "\n" + "\n".join(section(title, body, top) for title, body, _ in sections)
 
 
@@ -1136,7 +1466,7 @@ def why_cell(row):
     return " ; ".join("%s : %s" % (" et ".join(labels), why) for why, labels in grouped.items())
 
 
-def capacity_section(cap):
+def capacity_section(cap, history=None):
     """The section of the catalogue, without its heading: the totals as a maximum and its guaranteed part, a chart of the
     maximum of requests a day of each provider, a row for each provider and the paid ones."""
     rows = cap["rows"]
@@ -1206,8 +1536,12 @@ def capacity_section(cap):
         "donne reste inconnue et n'est pas comptée. Le graphique montre le maximum de chaque fournisseur, garanti et "
         "variable ensemble. Les chiffres viennent de "
         "`.github/LiteLLM_free_quotas.yaml`, que `%s` additionne ; ils se changent là, avec le jour de la page lue.\n\n"
-        "%s\n\n%s\n\n%s\n\nPayants, sans palier gratuit : %s.\n"
-    ) % (capacity_summary(cap), COMMAND, totals, chart, detail, paid)
+        "%s%s\n\n%s\n\n%s\n\nPayants, sans palier gratuit : %s.\n"
+    ) % (capacity_summary(cap), COMMAND, totals, evolution(history, [
+        pair_chart(history, ("capacity", "requests"), ("capacity", "sure_requests"), "Requêtes gratuites par jour",
+                   "requêtes par jour", CAPACITY_NOTE),
+        pair_chart(history, ("capacity", "tokens"), ("capacity", "sure_tokens"), "Jetons gratuits par jour, en millions",
+                   "millions de jetons par jour", CAPACITY_NOTE, scale=1e6)]), chart, detail, paid)
 
 
 def capacity_summary(cap):
@@ -1333,14 +1667,26 @@ def documents():
     return {str(path.relative_to(ROOT)): path.read_text(encoding="utf-8") for path in paths}
 
 
-def check(template_text, contracts, scores, committed, quotas):
+def check(template_text, contracts, scores, committed, quotas, history):
     """(status, message) of a committed catalogue (None when absent) against what the sources produce: 0 when it is
     that, 1 when it is not, 2 when the sources cannot be read. "scores" is the document of the figures file, which
-    the caller has already held to its shape."""
+    the caller has already held to its shape, and "history" that of the history file, held to its shape too (None when
+    the file does not exist). The newest point of the history has to be what these sources measure, which is what keeps
+    a history written by anyone true of the day it lands; the days before it are the gate's to keep, since no source
+    can say what they were. Nothing here depends on the day the check runs."""
+    if history is None:
+        return 1, ("%s does not exist. Write it with `%s` and commit it with the catalogue." % (HISTORY_NAME, COMMAND))
     try:
-        wanted = build(template_text, contracts, scores, quotas)
+        wanted = build(template_text, contracts, scores, quotas, history)
+        point = metrics(template_text, contracts, scores, quotas)
     except (drift.RenderError, yaml.YAMLError) as error:
         return 2, "The template cannot be read: %s" % error
+    newest = max(history["days"])
+    if history["days"][newest] != point:
+        return 1, ("The newest point of %s, that of %s, is not what the template, the router contracts, the figures and the "
+                   "free quotas measure. Run `%s` and commit the result in the same commit as the change.\n\n%s" % (
+                       HISTORY_NAME, newest, COMMAND, difference(HISTORY_NAME, history_text(history["days"][newest]),
+                                                                 history_text(point))))
     if committed is None:
         return 1, "docs/CATALOG.md does not exist. Write it with `%s` and commit it." % COMMAND
     if committed == wanted:
@@ -1445,17 +1791,163 @@ def scores_refused(text, names=("alpha", "bravo"), phrase=""):
     return None if phrase in "; ".join(problems) else "refused for another reason: %s" % problems[0]
 
 
+SELFTEST_DAY = "2026-12-01"
+
+
+def selftest_history(template=SELFTEST_TEMPLATE, contracts=SELFTEST_CONTRACTS, scores=SELFTEST_SCORES,
+                     quotas=SELFTEST_QUOTAS):
+    """A history of two points whose newest is what these sources measure, the one before it three days earlier with a
+    model, a member of "Auto-Pro" and some capacity fewer; the selftest's own when these sources cannot be read."""
+    try:
+        point = metrics(template, contracts, scores, quotas)
+    except (drift.RenderError, yaml.YAMLError):
+        point = metrics(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS)
+    older = copy.deepcopy(point)
+    older["models"] -= 1
+    for cascade in older["cascades"].values():
+        cascade["members"] = max(0, cascade["members"] - 1)
+    if "capacity" in older:
+        older["capacity"] = {key: value // 2 for key, value in older["capacity"].items()}
+    return {"days": {"2026-11-28": older, SELFTEST_DAY: point}}
+
+
+def history_cases():
+    """(purpose, a function that returns what is wrong, or None) of the history and its charts."""
+    point = metrics(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS)
+    history = selftest_history()
+    other = dict(point, models=point["models"] + 7)
+
+    def refused(change, phrase):
+        document = copy.deepcopy(history)
+        change(document)
+        found = history_problems(document)
+        return None if any(phrase in problem for problem in found) else "not refused for %r: %s" % (phrase, found)
+
+    def days(count, start="2026-09-01", **values):
+        first = datetime.date.fromisoformat(start)
+        return {"days": {(first + datetime.timedelta(days=n)).isoformat(): dict(point, **values) for n in range(count)}}
+
+    def chart_lines(chart):
+        return [line for line in chart.split("\n") if line.startswith("    line [")]
+
+    gappy = {"days": {"2026-11-01": {"models": 3}, "2026-11-03": dict(point, models=5), "2026-11-04": dict(point, models=6)}}
+    long_history = days(20)
+    long_history["days"]["2026-09-20"] = dict(point, models=1)
+    return [
+        ("the point of a later day is added, that of the same day or an earlier one replaces the newest, and the same "
+         "point leaves the history alone",
+         lambda: None if (updated_history(None, point, "2026-12-01") == {"days": {"2026-12-01": point}}
+                          and updated_history(history, point, "2026-12-09") == history
+                          and sorted(updated_history(history, other, "2026-12-09")["days"]) == ["2026-11-28", SELFTEST_DAY, "2026-12-09"]
+                          and updated_history(history, other, SELFTEST_DAY)["days"][SELFTEST_DAY] == other
+                          and updated_history(history, other, "2026-11-01")["days"] == dict(history["days"], **{SELFTEST_DAY: other}))
+         else "a point went elsewhere"),
+        ("the measures count the rows of each table, and say the best and the median of a router a figure ranks only",
+         lambda: None if (point["models"] == len(entry_names(SELFTEST_TEMPLATE)) and point["providers"] == 4
+                          and point["cascades"]["Auto-Pro"] == {"members": 2} and point["fallbacks"] == 1
+                          and set(point["capacity"]) == set(CAPACITY_KEYS) and not history_problems({"days": {SELFTEST_DAY: point}})
+                          and metrics(cascade_order.SELFTEST_TEMPLATE, cascade_order.selftest_contracts(),
+                                      cascade_order.SELFTEST_SCORES, None)["cascades"]
+                          == {"Auto-Pro": {"members": 7, "best": 40.0, "median": 30.25}, "Auto-STT": {"members": 2}})
+         else "measures: %r" % point),
+        ("a day before the free quotas file existed has no capacity, and its point has the shape of the others",
+         lambda: None if "capacity" not in metrics(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, None)
+         else "a capacity with no quotas"),
+        ("the best of a figure where smaller is better is the smallest, and the chart says so",
+         lambda: None if ("code_position" in LOWER_IS_BETTER and "aa_wer_index" in LOWER_IS_BETTER
+                          and "le plus petit chiffre" in figure_chart(days(3, cascades={"Auto-Pro": {"members": 2, "best": 4, "median": 9}}),
+                                                                       "Auto-Pro", "code_position")
+                          and "le plus petit" not in figure_chart(days(3, cascades={"Auto-Pro": {"members": 2, "best": 9, "median": 4}}),
+                                                                  "Auto-Pro", "intelligence"))
+         else "the note does not follow the direction"),
+        ("the history is refused for a shape that is not its own",
+         lambda: refused(lambda d: d.update(more=1), "one key")
+         or refused(lambda d: d["days"].clear(), "no day")
+         or refused(lambda d: d["days"].update({"2026-02-30": point}), "not a day")
+         or refused(lambda d: d["days"].update({"yesterday": point}), "not a day")
+         or refused(lambda d: d["days"][SELFTEST_DAY].update(colour=1), "unknown key")
+         or refused(lambda d: d["days"][SELFTEST_DAY].update(models=-1), "not a count")
+         or refused(lambda d: d["days"][SELFTEST_DAY].update(models=True), "not a count")
+         or refused(lambda d: d["days"][SELFTEST_DAY].update(models=2.5), "not a count")
+         or refused(lambda d: d["days"][SELFTEST_DAY]["capacity"].update(neurons=3), "capacity")
+         or refused(lambda d: d["days"][SELFTEST_DAY]["capacity"].update(requests=-3), "capacity")
+         or refused(lambda d: d["days"][SELFTEST_DAY]["cascades"].update({"pro": {"members": 1}}), "name of a router")
+         or refused(lambda d: d["days"][SELFTEST_DAY]["cascades"].update({"Auto-Pro": {"members": 1, "best": float("nan")}}),
+                    "count of members")
+         or refused(lambda d: d["days"][SELFTEST_DAY]["cascades"].update({"Auto-Pro": {"best": 3}}), "count of members")
+         or refused(lambda d: d["days"][SELFTEST_DAY]["cascades"].update({"Auto-Pro": {"members": 1, "worst": 3}}),
+                    "count of members")
+         or refused(lambda d: d["days"].update(
+             {(datetime.date(2000, 1, 1) + datetime.timedelta(days=n)).isoformat(): point for n in range(HISTORY_MAX_DAYS)}),
+             "more than")),
+        ("the history is written one way, and a file written otherwise is refused",
+         lambda: None if (history_text(history) == history_text(json.loads(history_text(history)))
+                          and history_text(history).endswith("}\n") and '\n "days": {' in history_text(history))
+         else "not one way"),
+        ("a day with no point keeps the value of the one before, and a chart starts where every line has one",
+         lambda: None if (series(gappy, ("models",), ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04"]) == [3, 3, 5, 6]
+                          and series(gappy, ("capacity", "requests"), ["2026-11-01", "2026-11-02", "2026-11-03"])[:2] == [None, None]
+                          and '"03/11", "04/11"]' in line_chart(gappy, [("models",), ("capacity", "requests")], "t", "a")
+                          and '"01/11"' not in line_chart(gappy, [("models",), ("capacity", "requests")], "t", "a"))
+         else "the gap or the forward fill is wrong"),
+        ("a chart needs two days, shows every day from the first, and dates each day only while they fit",
+         lambda: None if (line_chart({"days": {SELFTEST_DAY: point}}, [("models",)], "t", "a") == ""
+                          and chart_lines(line_chart(days(400), [("models",)], "t", "a"))[0].count(", ") == 399
+                          and '" 1 --> 400\n' in line_chart(days(400), [("models",)], "t", "a")
+                          and '"01/09", "02/09"' in line_chart(days(LABELLED_DAYS), [("models",)], "t", "a")
+                          and '"showLabel": false' in line_chart(long_history, [("models",)], "t", "a")
+                          and '"01/09"' not in line_chart(long_history, [("models",)], "t", "a")
+                          and "au 20/09/2026, un point par jour" in line_chart(long_history, [("models",)], "t", "a")
+                          and '"showLabel"' not in line_chart(days(LABELLED_DAYS), [("models",)], "t", "a")
+                          and chart_lines(line_chart(long_history, [("models",)], "t", "a"))[0].endswith(", 1]"))
+         else "the window or the labels are wrong"),
+        ("a chart is a Mermaid line chart in the stated colours, its axis round and never below zero",
+         lambda: expect_all(line_chart(history, [("capacity", "requests"), ("capacity", "sure_requests")], "Titre", "axe",
+                                       "note"),
+                            "```mermaid\n%%{init: ", "#2f6fd6, #e08a00", "xychart-beta\n", '    title "Titre"',
+                            '    y-axis "axe" ', "\n\nnote")
+         or (None if axis_bounds([3, 3], True) == (2, 4) and axis_bounds([0, 1000], True)[0] == 0
+             and axis_bounds([0.4, 0.6], False)[1] > 0.6 else "axis %r" % (axis_bounds([3, 3], True),))),
+        ("the charts fold under their tables, and a catalogue written with no history has none",
+         lambda: expect_all(build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS, history),
+                            "<summary>Évolution</summary>", 'title "Requêtes gratuites par jour"', 'title "Membres de Auto-Pro"',
+                            'title "Entrées de la liste des modèles"', "docs/catalog_history.json")
+         or (None if "Évolution" not in build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS)
+             else "charts with no history")),
+        ("a catalogue written elsewhere than docs/ writes its history elsewhere too, and a day is a day",
+         lambda: None if (parse_arguments(["--output", "x.md"]) is None and parse_arguments(["--day", "2026-02-30"]) is None
+                          and parse_arguments(["--output", "x.md", "--history-output", "x.json"])["history_output"] == Path("x.json")
+                          and parse_arguments(["--day", "2026-12-01"])["history_output"] == HISTORY
+                          and parse_arguments(["--day", "2026-12-01", "--day", "2026-12-02"]) is None)
+         else "the arguments are not held"),
+    ]
+
+
+def expect_all(text, *phrases):
+    missing = [phrase for phrase in phrases if phrase not in text]
+    return "missing %r" % missing if missing else None
+
+
+def paths(arguments):
+    """The mode and the paths "parse_arguments" reads, or None."""
+    parsed = parse_arguments(arguments)
+    return None if parsed is None else tuple(parsed[key] for key in ("mode", "template", "output", "scores", "contracts"))
+
+
 def selftest_cases():
     """(purpose, a function of the catalogue that returns what is wrong with it, or None)."""
-    good = build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS)
+    history = selftest_history()
+    good = build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS, history)
     written = drift.render_scores(SELFTEST_SCORES)
 
     def expect(text, *phrases):
         missing = [phrase for phrase in phrases if phrase not in text]
         return "missing %r" % missing if missing else None
 
-    def verdict(template, contracts, committed, wanted_status, phrase="", scores=SELFTEST_SCORES, quotas=SELFTEST_QUOTAS):
-        status, message = check(template, contracts, scores, committed, quotas)
+    def verdict(template, contracts, committed, wanted_status, phrase="", scores=SELFTEST_SCORES, quotas=SELFTEST_QUOTAS,
+                history=None):
+        history = selftest_history(template, contracts, scores, quotas) if history is None else history
+        status, message = check(template, contracts, scores, committed, quotas, history)
         if status != wanted_status or phrase not in message:
             return "status %d (wanted %d): %s" % (status, wanted_status, message[:200])
         return None
@@ -1492,7 +1984,7 @@ def selftest_cases():
         ("the document of the routes must link to the section that lists the levels with no measured delay",
          lambda: None if levels_link_problem("see (%s)" % UNFIGURED_LINK) is None and levels_link_problem("x") else "not held"),
         ("the same sources give the same bytes", lambda: None if build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS,
-                                                                       SELFTEST_SCORES, SELFTEST_QUOTAS) == good
+                                                                       SELFTEST_SCORES, SELFTEST_QUOTAS, history) == good
          and good.endswith("\n") and "\r" not in good else "the output differs between two runs"),
         ("the file starts with its SPDX header and says it is generated, and by which command",
          lambda: expect(good, "généré par `%s`" % COMMAND) if good.startswith(SPDX_HEADER + "\n# ")
@@ -1651,18 +2143,28 @@ def selftest_cases():
         ("the figures file of the repository is the one a run writes, for the entries of the real template",
          lambda: "; ".join(drift.read_scores(SCORES, entry_names(real_sources()[0]))[1]) or None),
         ("a template and an output file can be given, each once, and nothing else is a command line",
-         lambda: None if (parse_arguments(["--template", "a", "--output", "b"]) == ("write", Path("a"), Path("b"), SCORES, CONTRACTS)
-                          and parse_arguments(["--output", "b"]) == ("write", TEMPLATE, Path("b"), SCORES, CONTRACTS)
-                          and parse_arguments(["--scores", "c"]) == ("write", TEMPLATE, CATALOG, Path("c"), CONTRACTS)
-                          and parse_arguments(["--contracts", "d"]) == ("write", TEMPLATE, CATALOG, SCORES, Path("d"))
-                          and parse_arguments([]) == ("write", TEMPLATE, CATALOG, SCORES, CONTRACTS)
+         lambda: None if (paths(["--template", "a", "--output", "b", "--history-output", "h"]) == ("write", Path("a"), Path("b"), SCORES, CONTRACTS)
+                          and paths(["--output", "b", "--history-output", "h"]) == ("write", TEMPLATE, Path("b"), SCORES, CONTRACTS)
+                          and paths(["--scores", "c"]) == ("write", TEMPLATE, CATALOG, Path("c"), CONTRACTS)
+                          and paths(["--contracts", "d"]) == ("write", TEMPLATE, CATALOG, SCORES, Path("d"))
+                          and paths([]) == ("write", TEMPLATE, CATALOG, SCORES, CONTRACTS)
+                          and paths(["--check"])[0] == "check" and paths(["--selftest"])[0] == "selftest"
                           and all(parse_arguments(each) is None for each in (
                               ["--template"], ["--template", "a", "--template", "b"], ["--check", "x"], ["a"],
                               ["--scores", "a", "--scores", "b"], ["--contracts", "a", "--contracts", "b"])))
          else "the arguments are not read as they should be"),
         ("a catalogue that is not there is refused", lambda: verdict(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, None, 1, "does not exist")),
+        ("a history that is not there is refused, and one whose newest point is not what the sources measure",
+         lambda: (None if check(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, good, SELFTEST_QUOTAS, None)
+                  == (1, "%s does not exist. Write it with `%s` and commit it with the catalogue." % (HISTORY_NAME, COMMAND))
+                  else "no history was accepted")
+         or verdict(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, good, 1, "newest point",
+                    history={"days": dict(history["days"], **{SELFTEST_DAY: dict(history["days"][SELFTEST_DAY], models=99)})})),
+        ("a history that only adds a day of the same measures changes the charts, and the catalogue must follow",
+         lambda: verdict(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, good, 1, "CATALOG.md is not what",
+                         history={"days": dict(history["days"], **{"2026-12-05": history["days"][SELFTEST_DAY]})})),
         ("a template that does not render cannot be read", lambda: verdict("model_list: [", SELFTEST_CONTRACTS, good, 2)),
-    ] + capacity_cases()
+    ] + capacity_cases() + history_cases()
 
 
 def capacity_cases():
@@ -1776,8 +2278,9 @@ def capacity_cases():
              " ", number(16200)), "img.shields.io/badge/Google%20Gemini", "comme si la pile tournait 24 h sur 24")),
         ("a change of the free quotas makes the catalogue stale",
          lambda: None if check(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES,
-                               build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS),
-                               fake_quotas(Gemini={"scope": "model", "limits": [limit("requests", 21)]}))[0] == 1
+                               build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS, selftest_history()),
+                               fake_quotas(Gemini={"scope": "model", "limits": [limit("requests", 21)]}),
+                               selftest_history())[0] == 1
          else "the catalogue was accepted"),
         ("a document without the link to the section is refused, and one with it is not",
          lambda: None if (capacity_link_problems({"README.md": "x", "docs/PROVIDERS.md": "[a](%s)" % CAPACITY_LINK})
@@ -1851,31 +2354,43 @@ def read_sources(template=TEMPLATE, contracts_path=CONTRACTS):
     return template_text, contracts
 
 
+def today():
+    return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+
+
 def parse_arguments(arguments):
-    """(mode, template, output, scores, contracts): "check", "selftest" or "write", and for a write the template to read, the
-    file to write, the figures file to read and the router contracts to read (the pull request that links entries hands over
-    its own), or None when the arguments are none of those."""
-    if arguments == ["--selftest"]:
-        return "selftest", TEMPLATE, CATALOG, SCORES, CONTRACTS
-    if arguments == ["--check"]:
-        return "check", TEMPLATE, CATALOG, SCORES, CONTRACTS
-    paths = {"--template": TEMPLATE, "--output": CATALOG, "--scores": SCORES, "--contracts": CONTRACTS}
-    wanted = list(paths)
+    """{mode, template, output, scores, contracts, history, history_output, day}: "check", "selftest" or "write", and for a
+    write the template to read, the file to write, the figures file to read, the router contracts to read (the pull request
+    that links entries hands over its own), the history to read and the one to write, and the day of the point, or None
+    when the arguments are none of those. A catalogue written elsewhere than docs/ is a proposal's, so its history goes
+    elsewhere too: "--output" asks for "--history-output"."""
+    found = {"mode": "write", "template": TEMPLATE, "output": CATALOG, "scores": SCORES, "contracts": CONTRACTS,
+             "history": HISTORY, "history_output": HISTORY, "day": today()}
+    if arguments in (["--selftest"], ["--check"]):
+        return dict(found, mode=arguments[0][2:])
+    options = {"--template": "template", "--output": "output", "--scores": "scores", "--contracts": "contracts",
+               "--history": "history", "--history-output": "history_output", "--day": "day"}
+    given = set()
     while arguments:
-        if len(arguments) < 2 or arguments[0] not in wanted:
+        if len(arguments) < 2 or arguments[0] not in options or arguments[0] in given:
             return None
-        paths[arguments[0]] = Path(arguments[1])
-        wanted.remove(arguments[0])
+        given.add(arguments[0])
+        key = options[arguments[0]]
+        found[key] = arguments[1] if key == "day" else Path(arguments[1])
         arguments = arguments[2:]
-    return "write", paths["--template"], paths["--output"], paths["--scores"], paths["--contracts"]
+    if ("--output" in given) != ("--history-output" in given) or not day_is_valid(found["day"]):
+        return None
+    return found
 
 
 def main(argv=None):
     parsed = parse_arguments(list(sys.argv[1:] if argv is None else argv))
     if parsed is None:
-        print("usage: generate_catalog.py [--check | --selftest | [--template FILE] [--output FILE] [--scores FILE] [--contracts FILE]]")
+        print("usage: generate_catalog.py [--check | --selftest | [--template FILE] [--scores FILE] [--contracts FILE] "
+              "[--history FILE] [--output FILE --history-output FILE] [--day YYYY-MM-DD]]")
         return 2
-    mode, template, output, scores_path, contracts_path = parsed
+    mode, template, output, scores_path, contracts_path = (parsed[key] for key in (
+        "mode", "template", "output", "scores", "contracts"))
     if mode == "selftest":
         return run_selftest()
     try:
@@ -1894,6 +2409,11 @@ def main(argv=None):
     if problems:
         print("The free quotas file %s is refused:\n- %s" % (FREE_QUOTAS.name, "\n- ".join(problems)))
         return 1
+    history, problems = read_history(parsed["history"])
+    if problems:
+        print("The history %s is refused:\n- %s\n\nThe generator writes it; take back the change made by hand." % (
+            parsed["history"], "\n- ".join(problems)))
+        return 1
     if mode == "check":
         try:
             committed = CATALOG.read_bytes().decode("utf-8") if CATALOG.exists() else None
@@ -1904,7 +2424,7 @@ def main(argv=None):
         if routage_problem(routage) or levels_link_problem(routage):
             print(routage_problem(routage) or levels_link_problem(routage))
             return 1
-        status, message = check(template_text, contracts, scores, committed, quotas)
+        status, message = check(template_text, contracts, scores, committed, quotas, history)
         if status:
             print(message)
             return status
@@ -1935,16 +2455,19 @@ def main(argv=None):
             print("\n".join(unlinked))
             return 1
         print("Catalogue: docs/CATALOG.md is what the template, the router contracts, the figures and the free quotas "
-              "produce.")
+              "produce, and the newest point of %s is what they measure." % HISTORY_NAME)
         return 0
     try:
-        text = build(template_text, contracts, scores, quotas)
+        history = updated_history(history, metrics(template_text, contracts, scores, quotas), parsed["day"])
+        text = build(template_text, contracts, scores, quotas, history)
     except (drift.RenderError, yaml.YAMLError) as error:
         print("The template cannot be read: %s" % error)
         return 2
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_bytes(text.encode("utf-8"))
-    print("Catalogue: wrote %s (%d lines)." % (output, len(text.splitlines())))
+    for path, content in ((parsed["history_output"], history_text(history)), (output, text)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content.encode("utf-8"))
+    print("Catalogue: wrote %s (%d lines) and %s (%d days)." % (output, len(text.splitlines()), parsed["history_output"],
+                                                                 len(history["days"])))
     return 0
 
 

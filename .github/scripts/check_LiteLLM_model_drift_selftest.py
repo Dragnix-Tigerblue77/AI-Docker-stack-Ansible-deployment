@@ -5882,13 +5882,32 @@ def run_free_page_cases():
     judged("a name of AxForge's pricing page is the model whose display name it is, or else the one whose display name "
            "begins it, the longest, and a display name two models share names neither",
            first_wrong((found == {"ax-two", "ax-picture-pro"}, "found %r" % sorted(found))))
+    catalogue = drift.read_axforge([{"data": [
+        {"id": "ax-page-reader", "display_name": "AxForge Page Reader", "type": "ocr", "context_length": 49152},
+        {"id": "ax-pages", "display_name": "AxForge Pages", "type": "ocr"},
+        {"id": "ax-null-window", "display_name": "AxForge Null", "type": "ocr", "context_length": None},
+        {"id": "ax-true-window", "display_name": "AxForge True", "type": "ocr", "context_length": True},
+        {"id": "ax-zero-window", "display_name": "AxForge Zero", "type": "ocr", "context_length": 0},
+        {"id": "ax-embed", "display_name": "AxForge Embed", "type": "embeddings", "context_length": 32768}]}])
+    usages = catalogue["usages"]
+    judged("an AxForge model typed \"ocr\" with a context window is the one AxForge serves on chat completions, a "
+           "specialised chat model, and one with none, or with a window that is no positive whole number, keeps the usage "
+           "its id gives; another type keeps its own whatever its window",
+           first_wrong((usages.get("ax-page-reader") == drift.AXFORGE_CHAT_OCR, "the windowed one: %r" % usages.get("ax-page-reader")),
+                       (drift.AXFORGE_CHAT_OCR in drift.SPECIALISED_USAGES, "its kind is no specialised one"),
+                       (usages.get("ax-pages") == drift.UNCLASSIFIED, "the one with no window: %r" % usages.get("ax-pages")),
+                       ([usages.get(each) for each in ("ax-null-window", "ax-true-window", "ax-zero-window")]
+                        == [drift.UNCLASSIFIED] * 3, "a window that is none: %r" % usages),
+                       (usages.get("ax-embed") == "embeddings", "the embedding: %r" % usages.get("ax-embed"))))
 
     def axforge_run(page):
         answers = selftest_answers()
         answers["axforge"]["data"] += [
             {"id": "axforge-two", "object": "model", "owned_by": "axforge", "display_name": "AxForge Two", "type": "chat"},
             {"id": "axforge-voice", "object": "model", "owned_by": "axforge", "display_name": "AxForge Voice", "type": "speech"},
-            {"id": "axforge-reader", "object": "model", "owned_by": "axforge", "display_name": "AxForge Reader", "type": "chat"}]
+            {"id": "axforge-reader", "object": "model", "owned_by": "axforge", "display_name": "AxForge Reader", "type": "chat"},
+            {"id": "axforge-pages", "object": "model", "owned_by": "axforge", "display_name": "AxForge Pages", "type": "ocr",
+             "context_length": 49152}]
         answers["axforge_page"] = page
         calls = []
         result = run_online(SELFTEST_TEMPLATE, SELFTEST_KEYS, canned_opener(answers, calls), "2026-01-01")
@@ -5906,7 +5925,8 @@ def run_free_page_cases():
            "a key",
            first_wrong(
                (report["status"] == "read", "the status is %r" % report["status"]),
-               (sorted(findings) == ["axforge-reader", "axforge-two", "axforge-voice"], "findings %r" % sorted(findings)),
+               (sorted(findings) == ["axforge-pages", "axforge-reader", "axforge-two", "axforge-voice"],
+                "findings %r" % sorted(findings)),
                (findings.get("axforge-two", {}).get("free") is True, "the model priced by the token is not free"),
                ("free" not in [what for what, _ in findings.get("axforge-two", {}).get("missing", [])],
                 "the free tier of the model priced by the token is still missing"),
@@ -5920,13 +5940,27 @@ def run_free_page_cases():
                 "the model the page does not price is not to examine"),
                ([headers.get("Authorization") for url, headers in calls if url == drift.AXFORGE_FREE_PAGE] == [None],
                 "the page is not asked for once without a key")))
+    pages = next((item for item in proposals["to_verify"]["items"] if item["id"] == "axforge-pages"), None)
+    judged("an AxForge OCR model served on chat completions is proposed in the pull request to verify as a specialised chat "
+           "model called by name, with no slot, and never in the ready one",
+           first_wrong((findings.get("axforge-pages", {}).get("usage") == drift.AXFORGE_CHAT_OCR,
+                        "its usage: %r" % findings.get("axforge-pages", {}).get("usage")),
+                       (pages is not None and pages.get("specialised") == drift.AXFORGE_CHAT_OCR,
+                        "the item to verify: %r" % (pages,)),
+                       (not any(item["id"] == "axforge-pages" for item in proposals["ready"]["items"]),
+                        "it is in the ready pull request"),
+                       ("an OCR model served on the chat route, which reads a page picture by its card or its id, called by "
+                        "name and in no general cascade." in (proposals["to_verify"].get("text") or ""), "the entry or its comment"),
+                       (not any(re.search(r"^        - [^\n]*axforge-pages", proposals[kind].get("text") or "", re.M)
+                                for kind in ("ready", "to_verify")), "it has a slot")))
     result, proposals, report, calls, text = axforge_run(http_error(500))
     findings = {finding["id"]: finding for finding in report["findings"]}
     judged("an AxForge pricing page that cannot be read is AxForge's error, and leaves every NEW model to examine, none "
            "free and none paid",
            first_wrong(
                (report["status"] == "error" and "its pricing page" in report.get("error", ""), "the report: %r" % report.get("error")),
-               (sorted(findings) == ["axforge-reader", "axforge-two", "axforge-voice"], "findings %r" % sorted(findings)),
+               (sorted(findings) == ["axforge-pages", "axforge-reader", "axforge-two", "axforge-voice"],
+                "findings %r" % sorted(findings)),
                (not any(finding.get("free") or finding.get("priced") for finding in findings.values()),
                 "a model is free or paid: %r" % findings)))
     return failures
@@ -12828,12 +12862,39 @@ def run_litellm_route_cases():
     provider_served = (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] if entry else None
     usage_served = next((usage for usage, mode in drift.USAGE_MODES.items()
                          if entry and mode == entry["fields"]["mode"]), None)
-    judged("what the file already serves through the provider is known without asking, and LiteLLM's refusal does not undo it",
+    own_prefix = entry["fields"]["model"].split("/")[0] if entry else None
+    judged("what the file already serves through the provider is known without asking, and a refusal that concerns another "
+           "prefix, or that a failed lookup gives, does not undo it",
            first_wrong((provider_served is not None and usage_served in drift.LITELLM_DISPATCH,
                         "the selftest template serves no kind with a lookup: %r" % (entry and entry["fields"].get("mode"),)),
+                       (drift.route_known(served, provider_served, usage_served), "a served route is not known"),
+                       (drift.route_known(served, provider_served, usage_served,
+                                          stand_in({(usage_served, own_prefix + "-other"): "unsupported"})),
+                        "a refusal of another prefix undid a served route"),
                        (drift.litellm_verdict(provider_served, usage_served, served,
-                                              stand_in({(usage_served, drift.litellm_prefix(provider_served)): "unsupported"}))
-                        is None, "a served route was refused")))
+                                              stand_in({(usage_served, own_prefix): "unsupported"}, error="x"))
+                        is None, "a failed lookup refused a served route")))
+    # An active entry the run wrote before it read LiteLLM's refusal, under the very prefix LiteLLM refuses, answers an
+    # error to every call: it proves no route, and a new model of its kind is written uncallable like the first one was.
+    live = addition_entries("""model_list:
+  - model_name: live-vercel
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/openai/live-1
+      litellm_credential_name: "vercel-ai-gateway"
+""".split("\n"))
+    refusing = stand_in({("realtime", "vercel_ai_gateway"): "unsupported"})
+    judged("an entry written under the prefix LiteLLM's dispatch refuses for its kind proves no route, and the refusal is read",
+           first_wrong(([each["name"] for each in live] == ["live-vercel"] and not live[0]["uncallable"], "the stand-in entry"),
+                       (drift.route_known(live, "vercel", "realtime"), "the entry is not counted with no lookup"),
+                       (not drift.route_known(live, "vercel", "realtime", refusing), "a refused entry showed a route"),
+                       (drift.litellm_verdict("vercel", "realtime", live, refusing) == "unsupported", "the refusal is not read"),
+                       (drift.litellm_uncallable("vercel", "realtime", live, refusing, "2026-01-01")
+                        == "litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-01-01)", "the reason of the refusal"),
+                       (drift.litellm_verdict("vercel", "realtime", live, stand_in({("realtime", "vercel_ai_gateway"): "supported"}))
+                        is None, "a supported route the entry shows was asked again")))
     judged("the prefix LiteLLM sees is the one the entry is written with: an OpenAI-compatible provider's is openai, Voyage's voyage",
            first_wrong((drift.litellm_prefix("sambanova") == "openai", drift.litellm_prefix("sambanova")),
                        (drift.litellm_prefix("voyageai") == "voyage", drift.litellm_prefix("voyageai")),

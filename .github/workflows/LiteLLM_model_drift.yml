@@ -34,17 +34,19 @@ name: LiteLLM model drift
 # carries links alone, the template unchanged, merges the same way.
 #
 # Every pull request carries, in the same commit as its template, the catalogue of what the gateway
-# serves, "docs/CATALOG.md", and the file of the Artificial Analysis, Epoch AI and LMArena figures it shows,
-# "docs/catalog_scores.json". The catalogue is generated from the template, the router contracts and
-# those figures, and a copy that is not what they produce is refused by the check every pull request
+# serves, "docs/CATALOG.md", the file of the Artificial Analysis, Epoch AI and LMArena figures it shows,
+# "docs/catalog_scores.json", and, when a measure of the catalogue changed, the history its charts read,
+# "docs/catalog_history.json", with the point of the day. The catalogue is generated from the template, the
+# router contracts, those figures and that history, and a copy that is not what they produce, or a history whose
+# newest point is not what they measure, is refused by the check every pull request
 # runs, so a template changed alone would be red. The figures are the one thing the CI cannot read:
 # the "read" step that compares the model list with the providers also reads the two sites, with the
 # key it holds, and writes the file again (in place when something was deleted, beside the template of
 # each pull request of additions and of the sheet corrections otherwise), carrying what the file held of
 # a source it could not read, with its day, and dropping the figures of an entry the template no longer
-# has. The "read" job then generates the catalogue from the template it edited, or from that of each
-# pull request of additions and of the sheet corrections, with that file, and hands the three over;
-# "publish" commits the three together.
+# has. The "read" job then generates the catalogue and its history from the template it edited, or from that of each
+# pull request of additions and of the sheet corrections, with that file, and hands them over with the template;
+# "publish" commits them together.
 #
 # The order of the cascades is computed, not written: "generate_cascade_order.py" writes it from the router contracts, their
 # placements and the figures file, and the check of every pull request refuses any other. So the "read" job also writes, in
@@ -749,7 +751,8 @@ jobs:
           retention-days: 1
 
       # The catalogue of what the gateway serves is generated from the template, the contracts and the
-      # figures file, and a change to any of them changes it in the same commit: it is regenerated here,
+      # figures file, with the point of the day added to its history, and a change to any of them changes both in the
+      # same commit: they are regenerated here,
       # where PyYAML and Jinja2 are installed and the generator needs nothing else, from the template
       # this job edited with the figures file the step above rewrote, and from the template of each
       # proposal and of the sheet corrections with its figures, and handed over beside them. This
@@ -770,12 +773,15 @@ jobs:
           # pull requests still hold, and the catalogue generated from them would not be the one the check expects.
           main_contracts="$RUNNER_TEMP/main_LiteLLM_router_contracts.yaml"
           git show HEAD:.github/LiteLLM_router_contracts.yaml > "$main_contracts" || rm -f "$main_contracts"
+          # Their history is main's with their own point: the checkout's has the point of the deletions.
+          main_history="$RUNNER_TEMP/main_catalog_history.json"
+          git show HEAD:docs/catalog_history.json > "$main_history" || rm -f "$main_history"
           # The catalogue of a template the script built beside its figures, in the folder it wrote
           # them to, under the prefix it named them by. One whose catalogue could not be generated is
           # left without one, which the job that writes refuses for that pull request alone.
           beside() {
             if [ -f "$1/$2_template.j2" ]; then
-              rm -f "$1/$2_catalog.md"
+              rm -f "$1/$2_catalog.md" "$1/$2_history.json"
               # In the order the rules give, where the script could write it: the catalogue lists each router in its order.
               template="$1/$2_template.j2"
               if [ -f "$1/$2_template_ordered.j2" ]; then
@@ -790,7 +796,13 @@ jobs:
                 --template "$template" \
                 --scores "$1/$2_scores.json" \
                 --contracts "$contracts" \
-                --output "$1/$2_catalog.md" || rm -f "$1/$2_catalog.md"
+                --history "$main_history" \
+                --history-output "$1/$2_history.json" \
+                --output "$1/$2_catalog.md" || rm -f "$1/$2_catalog.md" "$1/$2_history.json"
+              # Handed over only when a measure changed, as for the deletions: the same history is no change to push.
+              if [ -f "$1/$2_history.json" ] && cmp -s "$1/$2_history.json" "$main_history"; then
+                rm -f "$1/$2_history.json"
+              fi
             fi
           }
           for kind in ready to_verify; do
@@ -798,9 +810,9 @@ jobs:
           done
           beside "$out/sheets" sheets
 
-      # What the script changed in the checkout. It edits the template, and the catalogue and the
-      # figures file follow it, as the routing document, the router contracts and the compose check do
-      # when they had lines of an entry it deleted: those six files and no other, the template always
+      # What the script changed in the checkout. It edits the template, and the catalogue, the
+      # figures file and the history follow it, as the routing document, the router contracts and the compose check do
+      # when they had lines of an entry it deleted: those seven files and no other, the template always
       # among them.
       # Anything else modified here is a bug to stop at, not a change to push, and so is a catalogue
       # that changed with no change of the template, or a template that changed with a catalogue that
@@ -816,7 +828,7 @@ jobs:
           while IFS= read -r line; do
             case "$line" in
               "$template") ;;
-              " M docs/CATALOG.md" | " M docs/catalog_scores.json") ;;
+              " M docs/CATALOG.md" | " M docs/catalog_scores.json" | " M docs/catalog_history.json") ;;
               " M docs/ROUTING.md" | " M .github/LiteLLM_router_contracts.yaml" | " M .github/scripts/check_compose_template.py") ;;
               *) rest=true ;;
             esac
@@ -831,6 +843,10 @@ jobs:
             cp templates/LiteLLM_config.yaml.j2 "$RUNNER_TEMP/drift/LiteLLM_config.yaml.j2"
             cp docs/CATALOG.md "$RUNNER_TEMP/drift/CATALOG.md"
             cp docs/catalog_scores.json "$RUNNER_TEMP/drift/catalog_scores.json"
+            # The history changes only when a measure of the catalogue does.
+            if grep -qxF " M docs/catalog_history.json" <<< "$changed"; then
+              cp docs/catalog_history.json "$RUNNER_TEMP/drift/catalog_history.json"
+            fi
             # The lines of the entries deleted, taken out of the files that name entries besides the template, go with
             # it, and only a file that changed is handed over.
             if grep -qxF " M docs/ROUTING.md" <<< "$changed"; then
@@ -843,7 +859,7 @@ jobs:
               cp .github/scripts/check_compose_template.py "$RUNNER_TEMP/drift/check_compose_template.py"
             fi
           else
-            echo "::error::The drift check changed something other than templates/LiteLLM_config.yaml.j2, the docs/CATALOG.md and docs/catalog_scores.json that follow it and the docs/ROUTING.md, .github/LiteLLM_router_contracts.yaml and .github/scripts/check_compose_template.py that lose the lines of the entries it deleted, or left the template alone. Nothing will be pushed."
+            echo "::error::The drift check changed something other than templates/LiteLLM_config.yaml.j2, the docs/CATALOG.md, docs/catalog_scores.json and docs/catalog_history.json that follow it and the docs/ROUTING.md, .github/LiteLLM_router_contracts.yaml and .github/scripts/check_compose_template.py that lose the lines of the entries it deleted, or left the template alone. Nothing will be pushed."
             echo "changed=invalid" >> "$GITHUB_OUTPUT"
           fi
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -994,14 +1010,16 @@ jobs:
           # go in the same commit.
           CATALOG_FILE: ${{ runner.temp }}/drift/CATALOG.md
           SCORES_FILE: ${{ runner.temp }}/drift/catalog_scores.json
+          # The history, when a measure of the catalogue changed: the other job hands it over only then.
+          HISTORY_FILE: ${{ runner.temp }}/drift/catalog_history.json
           # The routing document, the router contracts and the compose check without the lines of the entries deleted,
           # when the deletion took any: the other job hands each over only then.
           ROUTING_FILE: ${{ runner.temp }}/drift/ROUTING.md
           CONTRACTS_FILE: ${{ runner.temp }}/drift/LiteLLM_router_contracts.yaml
           COMPOSE_FILE: ${{ runner.temp }}/drift/check_compose_template.py
           # What the script proposes to add: "proposals.json", and per pull request its body, its
-          # commit message, the template as the script built it, the figures of its entries and the
-          # catalogue generated from both.
+          # commit message, the template as the script built it, the figures of its entries, the
+          # catalogue generated from both and, when a measure changed, its history.
           PROPOSALS: ${{ runner.temp }}/drift/proposals
           # What it proposes to correct: "sheets.json", and when a sheet can be rewritten the body, the
           # commit message and the template with those values rewritten.

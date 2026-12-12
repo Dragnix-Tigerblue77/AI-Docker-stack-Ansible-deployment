@@ -221,8 +221,8 @@ the last segment of the id where it does not (USAGE_MARKERS: "tts", "whisper", "
 a vendor's segment, "fish-audio/...", says nothing of its models). A model that reads as a chat model is then read
 once more, on its card where the catalogue carries one, for whether it is a specialised one (card_usage): a
 translator, a summariser, a code-apply model, an extractor, an SVG or image-description generator, a voice-agent
-model, a domain or language fine-tune, a retrieval or search-synthesis model, a tool-call-only model, a detector, a classifier (SPECIALISED_USAGES), or a safety
-classifier, which is "moderation". CLAUDE.md keeps those out of the general cascades, so none of them gets the slot a
+model, a domain or language fine-tune, a retrieval or search-synthesis model, a tool-call-only model, a detector, a classifier, an
+OCR model served on the chat route (SPECIALISED_USAGES), or a safety classifier, which is "moderation". CLAUDE.md keeps those out of the general cascades, so none of them gets the slot a
 chat model gets: a safety classifier is written in its mode and in no cascade, and the others, which have no mode of
 their own, are written as chat entries called by name, with no slot, in the pull request of the models to verify,
 since a person confirms what the card or the id suggests, and reach the ready one by a reaction to their comment like
@@ -325,7 +325,10 @@ tables no model is that provider's error and deletes nothing. No model is called
 AxForge's public catalogue ("/v1/public/models", which answers without a key, where "/v1/models" answers 401
 without one) lists every model it serves with its "type" ("chat", "embeddings", "rerank", "transcription",
 "speech", "image", "ocr", "decision"), and no price and no free flag: its free tier is the free tokens of the
-account, which pay for the models priced by the token and for no other. Its pricing page, read next, tables every
+account, which pay for the models priced by the token and for no other. Its type "ocr" covers two kinds of model: one
+its "/v1/ocr" route serves, which reads a whole file page by page and has no context window, and one it serves on chat
+completions, which reads a page picture as a prompt and has one; the second is a specialised chat model
+(AXFORGE_CHAT_OCR). Its pricing page, read next, tables every
 price, a row per part of it with its unit, under the display name the catalogue gives the model: a NEW model the page
 prices by the token is free, one it prices by what it makes (an image, a minute, characters, a page) is paid and
 written commented out, and one it prices neither way is listed to examine and proposed only in the pull request of
@@ -1344,7 +1347,7 @@ def litellm_verdict(provider, usage, entries, lookup=None):
     """"supported" or "unsupported" for a NEW model of this usage under this provider where the file does not already
     serve the usage through it, and LiteLLM's dispatch says; None otherwise, which leaves the route to be verified."""
     lookup = route_lookup(lookup)
-    if lookup is None or usage not in LITELLM_DISPATCH or route_known(entries, provider, usage):
+    if lookup is None or usage not in LITELLM_DISPATCH or route_known(entries, provider, usage, lookup):
         return None
     return lookup.verdict(usage, provider)
 
@@ -1479,6 +1482,7 @@ SPECIALISED_USAGES = {
     "tool-calls": "un modèle qui ne renvoie que des appels d'outils, jamais de texte",
     "detector": "un détecteur (contenu généré, deepfake, ou autre)",
     "classifier": "un classifieur",
+    "page-reader": "un modèle d'OCR servi en chat, qui lit l'image d'une page",
     "specialised": "un modèle que sa fiche dit spécialisé",
 }
 # The same, in English, for the comment above the entry and its row of LITELLM_CALLED_BY_NAME.
@@ -1494,6 +1498,7 @@ SPECIALISED_KINDS = {
     "tool-calls": "a model that returns tool calls only, never text",
     "detector": "a detector of generated content, deepfakes or other",
     "classifier": "a classifier",
+    "page-reader": "an OCR model served on the chat route, which reads a page picture",
     "specialised": "a model its card says is specialised",
 }
 # What a chat model's own card says that makes it a specialised one, read in its description (and, on Vercel AI Gateway,
@@ -1558,12 +1563,13 @@ CLOUDFLARE_FAMILY_USAGES = (("@cf/cloudflare/clef", "decision"), ("@cf/cloudflar
 # "dependabot-auto-merge.yml" lets the pull request merge itself only when the body has no section
 # of this title, and "check_auto_merge_gate.py" holds the two to the same text.
 REVIEW_HEADING = "## À relire"
-# What the gate of "dependabot-auto-merge.yml" asks of the two files generated with the template, in the bodies of the
+# What the gate of "dependabot-auto-merge.yml" asks of the files generated with the template, in the bodies of the
 # two pull requests it merges: said once, since it is the same for both.
 GENERATED_FILES_CONDITION = (
     "que le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json`, commités avec le modèle, ne sont "
     "que réécrits (jamais ajoutés, supprimés ni renommés), quelles que soient les lignes qu'ils gagnent ou perdent "
-    "et sous un plafond de lignes modifiées")
+    "et sous un plafond de lignes modifiées, et que l'historique `docs/catalog_history.json`, quand il vient avec eux, "
+    "garde chaque jour de `main` sauf le dernier et ne fait que réécrire celui-ci ou ajouter le jour du passage")
 
 # The exit status of a crash: 0, 1 and 2 mean something, and the status of an uncaught exception
 # (1) would be read as drift.
@@ -3084,6 +3090,11 @@ TEXT_READERS = (read_voyageai,)
 # What a type of the public catalogue of AxForge is, as the usage the report names it by.
 AXFORGE_TYPE_USAGES = {"chat": CHAT, "embeddings": "embeddings", "rerank": "rerank", "transcription": "transcription",
                        "speech": "speech", "image": "image"}
+# AxForge types two kinds of model "ocr": one its "/v1/ocr" route serves, which reads a whole PDF or picture page by page,
+# and one it serves on chat completions, which reads one page picture as a prompt ("Tables and layouts: OvisOCR3" in
+# dev.axforge.ai/llms-full.txt, read 2026-12-11). Its catalogue gives a context window to the second and not to the first,
+# which is all that tells them apart there, so the second is this specialised chat model, whose kind a person confirms.
+AXFORGE_CHAT_OCR = "page-reader"
 
 
 def read_axforge(pages):
@@ -3097,6 +3108,9 @@ def read_axforge(pages):
         catalogue["members"].add(identifier)
         kind = model.get("type")
         usage = AXFORGE_TYPE_USAGES.get(kind) if isinstance(kind, str) else None
+        window = model.get("context_length")
+        if kind == "ocr" and isinstance(window, int) and not isinstance(window, bool) and window > 0:
+            usage = AXFORGE_CHAT_OCR
         offer(catalogue, identifier, model.get("display_name") or "",
               usage or usage_of_id(identifier, UNCLASSIFIED))
     return catalogue
@@ -10974,13 +10988,23 @@ def certain_match(row):
     return bool(model) and row["how"] == "identifiant" and not VARIANT_MARKER.search(model["name"])
 
 
-def route_known(entries, provider, usage):
+def route_known(entries, provider, usage, lookup=None):
     """Whether the file already serves this usage through this provider (an entry of the mode, active or
     commented out), which is what shows LiteLLM has a route for it under the provider's prefix. An entry this run
-    wrote as uncallable shows the opposite, and is not counted."""
+    wrote as uncallable shows the opposite, and is not counted; nor is one written under a prefix the given lookup
+    reads LiteLLM's dispatch refusing for the usage, which answers an error to every call and so proves nothing."""
     return any(not entry.get("uncallable") and entry["fields"].get("mode") == USAGE_MODES[usage]
                and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider
+               and not refused_prefix(entry, usage, lookup)
                for entry in entries)
+
+
+def refused_prefix(entry, usage, lookup):
+    """Whether the lookup, one that did not fail, reads LiteLLM's dispatch refusing this usage under the prefix the
+    entry's own "model:" starts with."""
+    model = entry["fields"].get("model")
+    return bool(lookup is not None and not lookup.error and isinstance(model, str)
+                and lookup.answers.get((usage, model.split("/")[0])) == "unsupported")
 
 
 def epoch_figure(epoch, identifier):
@@ -11032,7 +11056,7 @@ def missing_facts(result, provider, finding, entries=(), lookup=None):
     if finding["usage"] in SPECIALISED_USAGES:
         return missing
     if entry_usage(finding["usage"]) != CHAT:
-        if not route_known(entries, provider, finding["usage"]) and litellm_verdict(
+        if not route_known(entries, provider, finding["usage"], route_lookup(lookup)) and litellm_verdict(
                 provider, finding["usage"], entries, lookup) != "supported":
             missing.append(("route", "le fichier ne sert encore l'usage `%s` par aucune entrée de %s : rien ne montre "
                             "que LiteLLM le route sous ce préfixe" % (finding["usage"], PROVIDER_LABELS[provider])))
