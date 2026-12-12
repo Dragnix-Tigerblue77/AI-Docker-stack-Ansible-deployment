@@ -365,10 +365,10 @@ routers:
     ranking:
       criterion: intelligence
       tie_margin_points: 0
-      reason: "No member has an index, so no figure orders them and the report keeps each where it is, flagged; the order is the maintainer's, by hand: the newest and largest model first, the smallest last."
+      reason: "No member has an index, so no figure orders them and the report keeps each where it is, flagged; the order is set by hand by the placements: Aion Labs' models first, then MegaNova's, each provider's newest and largest model first and its smallest last."
     last_resort:
       members: []
-      reason: "No member is paid apart from the others or keyless: all six are the same provider's models on the same account allowance, and none is a last resort."
+      reason: "No member is paid apart from the others or keyless: every member is a free model of its provider's account allowance, Aion Labs' or MegaNova's, and none is a last resort."
   paid:
     intelligence_floor:
       none: true
@@ -617,7 +617,7 @@ placements:
       source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
     - entry: manta-mini-1-0-meganova
       rank: 11
-      reason: "The older of MegaNova's lines, the smaller one, with a window of 8,192 tokens. No figure is read for any member of this router."
+      reason: "The older of MegaNova's lines, the smallest one, with a window of 8,192 tokens. No figure is read for any member of this router."
       source: "api.meganova.ai/v1/models and docs.meganova.ai/free-model-quota, read 2026-12-12"
   rerank:
     - entry: rerank-3-voyage

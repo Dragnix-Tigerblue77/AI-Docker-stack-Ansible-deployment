@@ -476,7 +476,7 @@ Les modèles de jeu de rôle routés d'Aion Labs, puis ceux de MegaNova, et eux 
 | 8 | `l3-8b-stheno-v3-2-meganova` | ![MegaNova][badge-MegaNova] | gratuit, quota du modèle | défaut du fournisseur | — | — | placé à la main : The same date, the smallest (8B) of the models dated 2025-12-12. No figure is read for any member of this router |
 | 9 | `manta-pro-1-0-meganova` | ![MegaNova][badge-MegaNova] | gratuit, quota du modèle | défaut du fournisseur | — | — | placé à la main : The older of MegaNova's lines (2025-11-07 in the catalogue), the largest one, sized from 8B to 1T parameters by the quota page, with a window of 65,536 tokens. No figure is read for any member of this router |
 | 10 | `manta-flash-1-0-meganova` | ![MegaNova][badge-MegaNova] | gratuit, quota du modèle | défaut du fournisseur | — | — | placé à la main : The older of MegaNova's lines (2025-11-07 in the catalogue), the middle one, with a window of 16,384 tokens. No figure is read for any member of this router |
-| 11 | `manta-mini-1-0-meganova` | ![MegaNova][badge-MegaNova] | gratuit, quota du modèle | défaut du fournisseur | — | — | placé à la main : The older of MegaNova's lines, the smaller one, with a window of 8,192 tokens. No figure is read for any member of this router |
+| 11 | `manta-mini-1-0-meganova` | ![MegaNova][badge-MegaNova] | gratuit, quota du modèle | défaut du fournisseur | — | — | placé à la main : The older of MegaNova's lines, the smallest one, with a window of 8,192 tokens. No figure is read for any member of this router |
 
 ### `Auto-Paid`
 
