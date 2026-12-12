@@ -1223,6 +1223,7 @@ the role.
    its place (a re-activation, whose line counts GitHub's must bear out); entries with no cap on their number, each a
    block the builder writes line for line, copied from the entry it follows (its prefix, `api_base`, key or
    credential, headers and data group are that entry's, so no new provider, address or credential can come in,
+   bar the data group of a commented-out one after a commented-out entry that carries none, which routes nothing,
    and its type group is the one its mode gives), an active one under the free-tier comment and a
    commented-out one, after an active or a commented-out entry, under the comment of a paid model or of one
    LiteLLM cannot call; its slots at the tail of a cascade, alone or under a condition the

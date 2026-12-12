@@ -182,7 +182,9 @@ name: Dependabot auto-merge
 #     that writes the pull request takes no more than its own ADDITION_LIMIT items. Each is written line for line
 #     as the builder writes it and copied from the entry of the same provider it follows: the prefix of its
 #     model, its "api_base", its key or credential, its headers and its data group are that entry's, so no
-#     provider, address, credential or header can come in that the file did not already have, its type
+#     provider, address, credential or header can come in that the file did not already have (a commented-out
+#     entry written by hand may carry no groups, and one written after it, commented out too, routes nothing,
+#     so its data group is then not compared: check_compose_template.py holds it the day it is made active), its type
 #     group is the one its mode gives, and no other entry calls its model at its address. An active entry carries the comment of a model listed free, a
 #     commented-out one, after an active entry or a commented-out one, the comment of a model that is paid or
 #     that LiteLLM cannot call, which routes nothing;
