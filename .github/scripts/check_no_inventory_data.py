@@ -203,6 +203,7 @@ ALLOWED_HOSTS = {
     "www.gnu.org": "licence text",
     "spdx.org": "licence identifiers",
     "reuse.software": "specification of the licence headers",
+    "freellmapihub.com": "the public list of free LLM API tiers the weekly watch reads (free_provider_watch.yml), and the page of each provider it links from its issue: a public source, not the caller's",
 }
 
 # The addresses that designate no machine and that a configuration file has to be able to write:

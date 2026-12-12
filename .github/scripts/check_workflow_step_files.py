@@ -20,9 +20,9 @@ it exports, and the file loads nothing itself and exports every name it declares
 having its code where the loading line stands, which is how "resolve" hands it to the checks.
 
 The checks that play these scripts with Node ("check_drift_publish_guard.py", "check_auto_merge_gate.py",
-"check_drift_rebuild.py") read the workflows through "resolve", which puts back in each step the script its file
-holds, the code of a shared file in place of the line that loads it, so that they play what the step runs, and
-refuses a step wired any other way.
+"check_drift_rebuild.py", "check_free_provider_watch.py") read the workflows through "resolve", which puts back in
+each step the script its file holds, the code of a shared file in place of the line that loads it, so that they play
+what the step runs, and refuses a step wired any other way.
 
 WHAT IT CHECKS
 --------------

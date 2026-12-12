@@ -40,6 +40,7 @@ deliberately do not overlap -- a second copy of a document drifts away from the 
 | What the gateway offers for free in total, and how that total is added up: one figure per provider or per model, with the page it comes from and the day it was read | `.github/LiteLLM_free_quotas.yaml` (its header says how to keep it), summed into the "Capacité gratuite" section of `docs/CATALOG.md` by `generate_catalog.py`, whose `--check` holds the file's shape and the catalogue to it; a figure changed in `docs/PROVIDERS.md` or `docs/ROUTING.md` is changed in that file in the same commit |
 | What the model-drift run, its pull requests and its issue of unreadable catalogues are, when it runs and retries, which secrets feed it, what repository setting it needs, and why it never runs on a pull request | the header of `.github/workflows/LiteLLM_model_drift.yml`, and `docs/DRIFT.md` for the readable account |
 | Why the drift run starts again as soon as main leaves one of its pull requests behind, and what it listens to | the header of `.github/workflows/LiteLLM_model_drift_rebuild.yml` |
+| Which free providers a public list names that the registry has not read, how the weekly watch keeps one issue of them, and what to write once one is read | the header of `.github/workflows/free_provider_watch.yml`; `.github/free_provider_watch.json` holds what the registry has read, and `check_free_provider_watch.py` holds it to `docs/PROVIDERS.md` and `docs/GATEWAY.md` |
 | How to set a clone up, what to run before pushing, what submitting a contribution grants, and what signing a commit off means | `CONTRIBUTING.md` |
 | What the commercial arm covers, and who actually needs one | `LICENSE-COMMERCIAL.md` |
 | Who holds the copyright, and what in a checkout is not covered by the grant | `NOTICE` |
@@ -969,6 +970,8 @@ python3 .github/scripts/check_auto_merge_gate.py --selftest   # needs node on th
 python3 .github/scripts/check_auto_merge_gate.py
 python3 .github/scripts/check_drift_rebuild.py --selftest   # needs node on the PATH
 python3 .github/scripts/check_drift_rebuild.py
+python3 .github/scripts/check_free_provider_watch.py --selftest   # needs node on the PATH
+python3 .github/scripts/check_free_provider_watch.py
 gitleaks dir . --no-banner --redact
 
 # The "role run" jobs: the example playbook RUN, not read -- needs Docker, the "requests" package that
