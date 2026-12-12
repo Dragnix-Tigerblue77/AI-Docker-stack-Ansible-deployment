@@ -2118,6 +2118,21 @@ def scenarios():
         "      extra_headers:", '        Authorization: ""']), "neither a line of the base")
     refused("the data group of another provider", one(a_entry("m1", "gemini/m1", groups='"LLM", "Public-Data-Only"')),
             "another data group than the entry it follows")
+    # The model list holds commented-out entries written by hand with no groups, and the builder writes its own after one
+    # of them with its provider's: an entry commented out routes nothing, so its data group is not the gate's to hold.
+    legacy = ["  # - model_name: c0", "  #   litellm_params:", "  #     model: cerebras/c0", '  #     litellm_credential_name: "cerebras"', ""]
+    legacy_base = a_base[:a_base.index("router_settings:")] + legacy + a_base[a_base.index("router_settings:"):]
+    legacy_paid = a_entry("c1", "cerebras/c1", commented=True, credential="cerebras", groups='"LLM", "Public-Data-Only"')
+    add("additions: a paid entry commented out after a hand-written one that carries no groups", "merged",
+        addition(with_entries(legacy_base, ("c0", a_block(PAID_NOTE, legacy_paid))), base=legacy_base))
+    bare = ["  - model_name: n0", "    litellm_params:", "      model: groq/n0", '      litellm_credential_name: "groq"', ""]
+    bare_base = a_base[:a_base.index("router_settings:")] + bare + a_base[a_base.index("router_settings:"):]
+    add("additions: an active entry after an active one that carries no groups", "not merged", addition(with_entries(bare_base, (
+        "n0", a_block(FREE_NOTE, a_entry("n1", "groq/n1", credential="groq")))), base=bare_base),
+        needle="another data group than the entry it follows")
+    refused("a paid entry commented out after one that carries a data group, in another", with_entries(a_base, (
+        "p0", a_block(PAID_NOTE, a_entry("p1", "mistral/p1", commented=True, credential="mistral", groups='"LLM", "Public-Data-Only"')))),
+            "another data group than the entry it follows")
     refused("a type group that is not its mode's", one(a_entry("m1", "gemini/m1", groups='"STT", "Private-Data"')),
             "a type group its mode does not give")
     refused("a third group, the agent's", one(a_entry("m1", "gemini/m1", groups='"LLM", "Private-Data", "Code-Agent"')),
@@ -3272,7 +3287,11 @@ MUTATIONS = [
     ("an addition may read another credential than the entry it follows", [
         ("if (!credential || credential[1] !== anchor.fields.litellm_credential_name || anchor.fields.api_key !== undefined || anchor.fields.Authorization !== undefined) {", "if (!credential) {")]),
     ("an addition may be in another data group than the entry it follows", [
-        ("if (groups[2] !== anchor.fields.data) return", "if (false) return")]),
+        ("if (!groupless && groups[2] !== anchor.fields.data) return", "if (false) return")]),
+    ("a commented-out addition may be in another data group than the commented-out entry it follows", [
+        ("const groupless = commented && anchor.commented && anchor.fields.data === undefined;", "const groupless = commented && anchor.commented;")]),
+    ("an active addition may be in another data group than an entry with no groups", [
+        ("const groupless = commented && anchor.commented && anchor.fields.data === undefined;", "const groupless = anchor.fields.data === undefined;")]),
     ("an addition may be in a type group that is not its mode's", [
         ("if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return", "if (false) return")]),
     ("an addition may have a mode the template does not know", [

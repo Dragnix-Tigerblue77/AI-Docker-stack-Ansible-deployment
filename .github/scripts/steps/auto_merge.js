@@ -361,7 +361,10 @@ const additionsProblem = (baseText, newText) => {
     for (const field of ['rpm', 'tpm', 'rpd', 'tpd', 'max_completion_tokens']) take(` {4}${field}: [1-9][0-9]{0,11}`);
     if (own.mode !== undefined && !Object.hasOwn(ADD_MODES, own.mode)) return { problem: `${name} has a mode the template does not know` };
     const wanted = own.mode === undefined ? 'LLM' : ADD_MODES[own.mode];
-    if (groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
+    // A commented-out entry written by hand may carry no groups at all: one the builder writes after it routes nothing,
+    // and check_compose_template.py holds it to its provider's data group the day it is made active.
+    const groupless = commented && anchor.commented && anchor.fields.data === undefined;
+    if (!groupless && groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
     if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
     if (old !== null) reactivated.add(name);
     entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined });
