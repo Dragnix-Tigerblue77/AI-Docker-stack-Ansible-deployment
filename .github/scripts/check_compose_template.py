@@ -3342,6 +3342,7 @@ LITELLM_CALLED_BY_NAME = {
     "toolcall-kilo": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
     "gliner2-pii-nvidia": "an extractor of structured data, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
     "toolcall-vercel": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-09: a specialised model, which the general cascades do not hold",
+    "ovisocr3-axforge": "an OCR model served on the chat route, which reads a page picture, by its card or its id, confirmed by a person on 2026-12-11: a specialised model, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
