@@ -852,6 +852,9 @@ CAPACITY_NOTE = "La courbe bleue est le maximum, l'orange sa part garantie."
 # The colours of the lines, first and second, which read on GitHub's light and dark backgrounds alike: Mermaid's own first
 # colour is too pale to see on a white page.
 CHART_COLOURS = ("#2f6fd6", "#e08a00")
+# The width a chart is drawn at, in pixels: Mermaid's own 700 leaves a third of GitHub's column empty, and a chart wider
+# than the column it sits in is scaled down to fit it.
+CHART_WIDTH = 1000
 # Up to this many days, each day's date is written under the axis. Beyond it the dates would overlap, so the axis title
 # says the first and the last day, and the axis counts the days rather than naming them: a day and month come back each
 # year, and Mermaid draws a line wrong over a category named twice.
@@ -1059,9 +1062,10 @@ def line_chart(history, paths, title, axis, note="", scale=1):
                               scale == 1 and all(float(value).is_integer() for line in lines for value in line))
     shown = days[start:]
     labelled = len(shown) <= LABELLED_DAYS
-    config = {"themeVariables": {"xyChart": {"plotColorPalette": ", ".join(CHART_COLOURS)}}}
+    config = {"themeVariables": {"xyChart": {"plotColorPalette": ", ".join(CHART_COLOURS)}},
+              "xyChart": {"width": CHART_WIDTH}}
     if not labelled:
-        config["xyChart"] = {"xAxis": {"showLabel": False}}
+        config["xyChart"]["xAxis"] = {"showLabel": False}
     if labelled:
         labels = "[%s]" % ", ".join('"%s"' % datetime.date.fromisoformat(day).strftime("%d/%m") for day in shown)
     else:
@@ -1490,8 +1494,12 @@ def capacity_section(cap, history=None):
                     for label, key in (("Requêtes, jusqu'à", "requests"), ("dont requêtes garanties", "sure_requests"),
                                        ("Jetons, jusqu'à", "tokens"), ("dont jetons garantis", "sure_tokens"))])
     bars = sorted((row for row in rows if row["requests"]), key=lambda row: (-row["requests"], row["name"]))
+    # Bars lying down, so that each provider's name has a line of its own instead of overlapping its neighbours'.
+    config = {"themeVariables": {"xyChart": {"plotColorPalette": CHART_COLOURS[0]}},
+              "xyChart": {"chartOrientation": "horizontal", "width": CHART_WIDTH}}
     chart = "\n".join([
-        "```mermaid", "xychart-beta", '    title "Requêtes gratuites par jour et par fournisseur, au maximum"',
+        "```mermaid", "%%%%{init: %s}%%%%" % json.dumps(config, sort_keys=True), "xychart-beta",
+        '    title "Requêtes gratuites par jour et par fournisseur, au maximum"',
         "    x-axis [%s]" % ", ".join('"%s"' % provider_label(row["name"]) for row in bars),
         '    y-axis "requêtes par jour" 0 --> %d' % chart_top(max(row["requests"] for row in bars)),
         "    bar [%s]" % ", ".join(str(row["requests"]) for row in bars), "```"]) if bars else ""
@@ -1916,11 +1924,11 @@ def history_cases():
                           and '"showLabel"' not in line_chart(days(LABELLED_DAYS), [("models",)], "t", "a")
                           and chart_lines(line_chart(long_history, [("models",)], "t", "a"))[0].endswith(", 1]"))
          else "the window or the labels are wrong"),
-        ("a chart is a Mermaid line chart in the stated colours, its axis round and never below zero",
+        ("a chart is a Mermaid line chart in the stated colours and width, its axis round and never below zero",
          lambda: expect_all(line_chart(history, [("capacity", "requests"), ("capacity", "sure_requests")], "Titre", "axe",
                                        "note"),
-                            "```mermaid\n%%{init: ", "#2f6fd6, #e08a00", "xychart-beta\n", '    title "Titre"',
-                            '    y-axis "axe" ', "\n\nnote")
+                            "```mermaid\n%%{init: ", "#2f6fd6, #e08a00", '"width": %d' % CHART_WIDTH, "xychart-beta\n",
+                            '    title "Titre"', '    y-axis "axe" ', "\n\nnote")
          or (None if axis_bounds([3, 3], True) == (2, 4) and axis_bounds([0, 1000], True)[0] == 0
              and axis_bounds([0.4, 0.6], False)[1] > 0.6 else "axis %r" % (axis_bounds([3, 3], True),))),
         ("the charts fold under their tables, and a catalogue written with no history has none",
@@ -2289,7 +2297,8 @@ def capacity_cases():
         ("a provider with no entry in the template has no capacity",
          lambda: None if capacity(good, [])["rows"] == [] else "a provider with no entry has a row"),
         ("the section has its totals, the chart, the badges, a week and a month, and says it counts round the clock",
-         lambda: expect(capacity_section(per_model), "xychart-beta", "bar [540]", "| Requêtes, jusqu'à | 540 | 3%s780 | %s |" % (
+         lambda: expect(capacity_section(per_model), "xychart-beta", "bar [540]", '"chartOrientation": "horizontal"',
+                        '"width": %d' % CHART_WIDTH, "| Requêtes, jusqu'à | 540 | 3%s780 | %s |" % (
              " ", number(16200)), "img.shields.io/badge/Google%20Gemini", "comme si la pile tournait 24 h sur 24")),
         ("a change of the free quotas makes the catalogue stale",
          lambda: None if check(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES,
