@@ -2134,6 +2134,41 @@ def render_keyset(text, given):
         return None
 
 
+# A line at the left margin that can start a key of the file's top-level mapping: not a blank, a comment, or the
+# dash of a sequence that is the value of the key above it.
+TOP_LEVEL_LINE = re.compile(r"^[^\s#-]", re.M)
+ROUTER_SETTINGS_LINE = re.compile(r"^router_settings:", re.M)
+# A directive or a document marker changes how the whole stream reads, which a section cut out of it would not see.
+STREAM_LINE = re.compile(r"^(%|---|\.\.\.)", re.M)
+
+
+def render_router_settings(text, given):
+    """{"router_settings": ...} of the file rendered with the keys of "given" given, that section parsed on its own;
+    the whole parsed file where the section is not there once, does not parse alone or sits in a stream with a
+    directive or a document marker, and None when it does not render. A rendering is thousands of lines of entries
+    that no fallback list is in, and parsing them for each set of keys was most of what working out the head table
+    cost. A rendering broken outside this section is still read here: read_template, which every caller reads the
+    file with, parses each rendering whole and says so."""
+    try:
+        rendered = render_with_keys(text, frozenset(given))
+    except RenderError:
+        return None
+    starts = [match.start() for match in ROUTER_SETTINGS_LINE.finditer(rendered)]
+    if len(starts) == 1 and not STREAM_LINE.search(rendered):
+        newline = rendered.find("\n", starts[0])
+        following = TOP_LEVEL_LINE.search(rendered, newline + 1) if newline >= 0 else None
+        try:
+            section = yaml.safe_load(rendered[starts[0]:following.start() if following else len(rendered)])
+        except yaml.YAMLError:
+            section = None
+        if isinstance(section, dict) and list(section) == ["router_settings"]:
+            return section
+    try:
+        return yaml.safe_load(rendered)
+    except yaml.YAMLError:
+        return None
+
+
 def provider_name(variable):
     """The provider a key variable is for: "Artificial_Intelligence_LiteLLM_<Provider>_API_key", a name that
     may hold underscores ("Cent_AI"), which a count of them from the end would cut."""
@@ -7263,15 +7298,20 @@ class HeadFallbacks(dict):
     read = frozenset()
 
 
+def head_probe(text, rows):
+    """"text" with each row of its head table, of "rows", replaced by a name that is always set."""
+    lines = text.split("\n")
+    for router, row in rows.items():
+        lines[row["line"]] = head_row_text(router, row, HEAD_PLACEHOLDER)
+    return "\n".join(lines)
+
+
 def head_fallbacks(text, rows):
     """{frozenset of providers: {router: [members]}} of the fallback cascades for the sets of providers that
     key_set_plan gives, empty set included, read from "text" with each row of the table replaced by a name that
     is always set: a router whose row is empty would have no cascade to read, and the row is what is being worked
     out. None when a set does not render or the file reads more keys in a condition than the sets can cover."""
-    lines = text.split("\n")
-    for router, row in rows.items():
-        lines[row["line"]] = head_row_text(router, row, HEAD_PLACEHOLDER)
-    probe = "\n".join(lines)
+    probe = head_probe(text, rows)
     found = HeadFallbacks()
     try:
         plan = key_set_plan(probe, with_empty=True)
@@ -7279,7 +7319,7 @@ def head_fallbacks(text, rows):
         return None
     found.read = frozenset(provider_name(variable) for variable in plan.keys)
     for given in plan.sets:
-        document = render_keyset(probe, given)
+        document = render_router_settings(probe, given)
         if not isinstance(document, dict):
             return None
         found[frozenset(provider_name(variable) for variable in given)] = {
