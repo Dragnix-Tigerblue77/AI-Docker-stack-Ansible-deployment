@@ -73,11 +73,11 @@ neither. A value is recognised by its marker -- the variable's own name, an "@" 
 place that percent-encodes the value on purpose, as a connection URL does, turns the "@" into "%40"
 and is not followed: what an encoder does is that encoder's to justify.
 
-It renders the LiteLLM routing configuration (`LiteLLM_config.yaml.j2`) for a covering array of the
-provider keys, not for every set of them: that was 2^n - 1 renderings, which doubled with each provider
+It renders the LiteLLM routing configuration (`LiteLLM_config.yaml.j2`) for sets of the provider keys built
+from its conditions, not for every set of them: that was 2^n - 1 renderings, which doubled with each provider
 until the checks outran their time. The template's conditions each read some of the keys, and the sets are such
-that every case of the keys any one condition reads is rendered, plus each key alone, every key and every key
-but one; the empty set is none of them. The most keys one condition reads, and the number of sets, are printed
+that every case of the keys any one condition reads is rendered, every case of any three keys, plus each key
+alone, every key and every key but one; the empty set is none of them. The most keys one condition reads, and the number of sets, are printed
 on every run, and a condition that reads more than KEY_SET_STRENGTH_LIMIT of them is refused, since the sets
 would no longer hold all its cases: it is split. The sets are worked out by "key_set_plan" of
 "check_LiteLLM_model_drift.py", the one place that knows how, so that both checks render the file for the same
@@ -3406,7 +3406,7 @@ AGENT_AUTO_MODE_MODEL_CASES = [
 ]
 
 
-# --- The LiteLLM routing configuration, rendered for a covering array of the provider keys ---
+# --- The LiteLLM routing configuration, rendered for sets of the provider keys built from its conditions ---
 
 LITELLM_CONFIG_TEMPLATE = "LiteLLM_config.yaml.j2"
 # The provider, and the environment variable its key reaches the gateway under.
@@ -4200,9 +4200,9 @@ def litellm_key_variables(providers=None):
 
 def litellm_key_sets(source, providers=None):
     """(sets, strength) for the routing configuration "source": the sets of provider keys to render it for, as
-    frozensets of provider names, and the most keys a single condition of it reads. The sets are a covering array of
-    that strength and the boundary sets, so that every case of the keys any one condition reads is rendered, and
-    their number grows with the logarithm of the keys read instead of doubling with each. Raises KeySetRefusal for
+    frozensets of provider names, and the most keys a single condition of it reads. The sets hold every case of the
+    keys any one condition reads, every case of any three keys and the boundary sets, so that their number follows
+    the widest condition instead of doubling with each key. Raises KeySetRefusal for
     a file with a condition above KEY_SET_STRENGTH_LIMIT."""
     plan = key_set_plan(source, litellm_key_variables(providers))
     return [frozenset(provider_name(variable) for variable in given) for given in plan.sets], plan.strength

@@ -1936,15 +1936,23 @@ def router_orders(document):
     return found
 
 
-# The key sets a template is rendered for are a covering array, not every set: a template that reads n keys has
-# 2^n - 1 of them, which doubled with each provider until the checks that render them outran their time. Each
-# condition of the file reads some of the keys, "strength" of them at most; a covering array of that strength gives
-# every assignment of any "strength" keys to some rendering, so every condition meets its whole truth table. The
-# strength is held to this limit: past it the array grows too fast to keep, and the condition has to be split so
-# that none reads more keys than that. A condition that is a decision list over its keys (a router's head, the
-# first provider given along a chain) reads all of them, which is why the limit sits above what one plain
+# The key sets a template is rendered for are built from its conditions, not every set: a template that reads n keys
+# has 2^n - 1 of them, which doubled with each provider until the checks that render them outran their time. Each
+# condition of the file reads some of the keys, "strength" of them at most, and every assignment of the keys of each
+# condition is given to some rendering, so every condition meets its whole truth table. A covering array of that
+# strength over every key did the same and more, every case of any "strength" keys, but building it grows with the
+# number of groups of that many keys among all of them: one key more in a head's chain made it take minutes in
+# every process that reads the file. What a condition needs costs 2^strength sets whatever the number of keys. The
+# strength is held to this limit: each key more doubles what the widest condition needs, and the condition has to be
+# split so that none reads more keys than that. A condition that is a decision list over its keys (a router's head,
+# the first provider given along a chain) reads all of them, which is why the limit sits above what one plain
 # condition reads.
 KEY_SET_STRENGTH_LIMIT = 10
+
+# Every case of any this many keys is rendered besides, whatever the conditions: a block two conditions build
+# together, a cascade whose members each have their own, is no one condition's, and this keeps the cases of a few
+# keys across conditions in view for a few dozen sets.
+KEY_SET_BASE_STRENGTH = 3
 
 
 class KeySetRefusal(ValueError):
@@ -2028,30 +2036,46 @@ def covering_array(columns, strength):
     return tuple(tuple(row) for row in rows)
 
 
-def covering_key_sets(count, strength, with_empty=False):
-    """The sets of "count" keys, as tuples of the indexes given, that a template whose conditions read at most
-    "strength" keys each is rendered for: the covering array of that strength and the boundary sets, which are
-    each key alone, every key and every key but one. Unless "with_empty" the empty set is none of them, and the one
-    assignment only it could cover, "strength" keys all missing, gets a set of its own wherever no other has it."""
+def covering_key_sets(count, groups, with_empty=False):
+    """The sets of "count" keys, as tuples of the indexes given, that a template is rendered for when its conditions
+    read the keys of "groups" (tuples of indexes, one per condition): every case of the keys of each group, every
+    case of any KEY_SET_BASE_STRENGTH keys, and the boundary sets, which are each key alone, every key and every key
+    but one. A case no set holds yet is put in a set of its own, or in one made for another case it agrees with on
+    their common keys, the keys no case sets missing. Unless "with_empty" the empty set is none of them: each key
+    alone leaves every other key missing, so the one case that goes with it, every key of a group missing, is only
+    lost for a group of every key, where it is the empty set the role never renders."""
     if count == 0:
         return [()]
-    array = covering_array(count, strength)
     everything = tuple(range(count))
     boundary = [(index,) for index in everything] + [everything] + [
         tuple(other for other in everything if other != index) for index in everything]
-    found = list(dict.fromkeys(boundary + [tuple(index for index, value in enumerate(row) if value)
-                                           for row in array]))
+    rows = [tuple(int(index in each) for index in everything) for each in boundary]
+    rows += covering_array(count, min(KEY_SET_BASE_STRENGTH, count))
+    # A group within another has its cases among the larger one's, and the larger ones are placed first.
+    unique = {tuple(sorted(set(group))) for group in groups if group}
+    wanted = sorted((group for group in unique if not any(set(group) < set(other) for other in unique)),
+                    key=lambda group: (-len(group), group))
+    added = []
+    for group in wanted:
+        held = {tuple(row[index] for index in group) for row in rows}
+        held |= {tuple(row[index] for index in group) for row in added
+                 if all(row[index] is not None for index in group)}
+        for values in itertools.product((0, 1), repeat=len(group)):
+            if values in held:
+                continue
+            for row in added:
+                if all(row[index] in (None, value) for index, value in zip(group, values)):
+                    break
+            else:
+                row = [None] * count
+                added.append(row)
+            for index, value in zip(group, values):
+                row[index] = value
+    rows += [tuple(0 if cell is None else cell for cell in row) for row in added]
+    found = list(dict.fromkeys(tuple(index for index, value in enumerate(row) if value) for row in rows))
     if with_empty:
         return list(dict.fromkeys(found + [()]))
-    found = [each for each in found if each]
-    if count > strength and any(not any(row) for row in array):
-        absent = [sum(1 << index for index in everything if index not in each) for each in found]
-        for columns in itertools.combinations(everything, strength):
-            mask = sum(1 << index for index in columns)
-            if not any(missing & mask == mask for missing in absent):
-                found.append(tuple(index for index in everything if index not in columns))
-                absent.append(mask)
-    return found
+    return [each for each in found if each]
 
 
 KeySetPlan = collections.namedtuple("KeySetPlan", "sets strength conditions keys")
@@ -2076,13 +2100,14 @@ def key_set_plan(text, variables=None, with_empty=False):
         widest = max(conditions, key=lambda each: len(each[2]))
         raise KeySetRefusal(
             "line %d of the file has a condition that reads %d provider keys at once (%s): %s\n"
-            "    The file is rendered for a covering array of the keys, in which every case of the keys one condition\n"
-            "    reads is rendered, and that holds for up to %d keys per condition: past it the number of renderings\n"
-            "    grows too fast to keep. Split the condition so that none reads more keys, or raise\n"
+            "    The file is rendered for sets of the keys in which every case of the keys one condition reads is\n"
+            "    rendered, and that holds for up to %d keys per condition: each key more doubles the renderings the\n"
+            "    condition needs. Split the condition so that none reads more keys, or raise\n"
             "    KEY_SET_STRENGTH_LIMIT of check_LiteLLM_model_drift.py knowing what it costs."
             % (widest[0], len(widest[2]), ", ".join(provider_name(each) for each in keys if each in widest[2]),
                widest[1], KEY_SET_STRENGTH_LIMIT))
-    sets = [tuple(keys[index] for index in each) for each in covering_key_sets(len(keys), strength, with_empty)]
+    groups = [tuple(index for index, key in enumerate(keys) if key in each[2]) for each in conditions]
+    sets = [tuple(keys[index] for index in each) for each in covering_key_sets(len(keys), groups, with_empty)]
     return KeySetPlan(tuple(sets), strength if keys else 0, tuple(conditions), keys)
 
 
