@@ -4124,6 +4124,36 @@ model_list:
   #     api_base: "https://api.cent-ai.dev/v1"
   #     litellm_credential_name: "cent-ai"
 
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: gpt-6-3-astra-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/gpt-6.3-astra
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: qwen4-35b-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/qwen4-35b
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: qwen4-35b-uncensored-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/qwen4-35b-uncensored
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
 {% endif %}
 
 {% if has.AxForge %}
@@ -4426,6 +4456,86 @@ model_list:
       max_retries: 0
       api_base: "https://synap402.com/v1"
       litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: dolphin-mistral-24b-venice-edition-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/cognitivecomputations/dolphin-mistral-24b-venice-edition
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: deepseek-v4-flash-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/deepseek/deepseek-v4-flash
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: deepseek-v4-flash-0731-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/deepseek/deepseek-v4-flash-0731
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: deepseek-v4-pro-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/deepseek/deepseek-v4-pro
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: deepseek-v4-1-flash-1017-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/deepseek/deepseek-v4.1-flash-1017
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: gemma-4-26b-a4b-it-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/gemma-4-26b-a4b-it
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: gpt-oss-20b-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/gpt-oss-20b
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: qwen3-8-27b-abliterated-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/huihui-ai/qwen3.8-27b-abliterated
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
 {% endif %}
 
 {% if has.BazaarLink %}
@@ -4964,6 +5074,56 @@ model_list:
       api_base: "https://api.sea-lion.ai/v1"
       litellm_credential_name: "sea-lion"
 
+  # Verified by tigerblue77 on 2026-12-13: sealion/aisingapore/Gemma-SEA-LION-v4-27B-IT.
+  - model_name: gemma-sea-lion-v4-27b-it-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Gemma-SEA-LION-v4-27B-IT
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Verified by tigerblue77 on 2026-12-13: sealion/aisingapore/Nemotron-SEA-LION-v4.8-120B-A12B.
+  - model_name: nemotron-sea-lion-v4-8-120b-a12b-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Nemotron-SEA-LION-v4.8-120B-A12B
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Verified by tigerblue77 on 2026-12-13: sealion/aisingapore/Qwen-SEA-LION-v4-32B-IT.
+  - model_name: qwen-sea-lion-v4-32b-it-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Qwen-SEA-LION-v4-32B-IT
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Verified by tigerblue77 on 2026-12-13: sealion/aisingapore/Qwen-SEA-LION-v5-27B.
+  - model_name: qwen-sea-lion-v5-27b-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Qwen-SEA-LION-v5-27B
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Verified by tigerblue77 on 2026-12-13: sealion/aisingapore/Qwen-SEA-LION-v5-397B-A17B-Plus-NVFP4.
+  - model_name: qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Qwen-SEA-LION-v5-397B-A17B-Plus-NVFP4
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
   # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
   # the same day, which says it produces 1024-dimensional embeddings for 11 Southeast Asian languages and calls it on
   # "/v1/embeddings"; "docs.sea-lion.ai/models/sea-embedding/sea-modernbert.md" (read the same day) gives it a context length of 8k. An
@@ -4974,6 +5134,39 @@ model_list:
       access_groups: ["Embeddings", "Public-Data-Only"]
     litellm_params:
       model: openai/aisingapore/SEA-LION-ModernBERT-Embedding-600M
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day.
+  - model_name: bge-m3-sea-lion
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/BAAI/bge-m3
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day.
+  - model_name: sea-lion-e5-embedding-600m-sea-lion
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/SEA-LION-E5-Embedding-600M
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day.
+  - model_name: sea-lion-modernbert-embedding-300m-sea-lion
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/SEA-LION-ModernBERT-Embedding-300M
       max_retries: 0
       api_base: "https://api.sea-lion.ai/v1"
       litellm_credential_name: "sea-lion"
@@ -4989,6 +5182,17 @@ model_list:
       access_groups: ["Moderation", "Public-Data-Only"]
     litellm_params:
       model: openai/aisingapore/SEA-Guard
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day.
+  - model_name: gemma-sea-lion-guard-v2-31b-sea-lion
+    model_info:
+      mode: moderation
+      access_groups: ["Moderation", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Gemma-SEA-LION-Guard-v2-31B
       max_retries: 0
       api_base: "https://api.sea-lion.ai/v1"
       litellm_credential_name: "sea-lion"
@@ -7148,6 +7352,51 @@ model_list:
     litellm_params:
       model: vercel_ai_gateway/scaledown/toolcall
       litellm_credential_name: "vercel-ai-gateway"
+
+  # Verified by tigerblue77 on 2026-12-12: vercel/meta/llama-guard-4-12b.
+  - model_name: llama-guard-4-12b-vercel
+    model_info:
+      mode: moderation
+      access_groups: ["Moderation", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/meta/llama-guard-4-12b
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-13).
+  # - model_name: tts-1-1-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/assemblyai/tts-1.1
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-13).
+  # - model_name: inworld-stt-1-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/inworld/inworld-stt-1
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-13).
+  # - model_name: inworld-tts-2-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/inworld/inworld-tts-2
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-13).
+  # - model_name: inworld-tts-2-flash-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/inworld/inworld-tts-2-flash
+  #     litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-10, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-10).
   # - model_name: gemini-transcribe-1-vercel
