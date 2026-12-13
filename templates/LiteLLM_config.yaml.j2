@@ -56,7 +56,7 @@
 {% set head = {
   'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
-  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
+  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'nemotron-lightning-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
   'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else 'faster-whisper-tiny-inpherio' if has.Inpherio else false,
@@ -4757,20 +4757,6 @@ model_list:
       api_base: "https://api.meganova.ai/v1"
       litellm_credential_name: "meganova"
 
-  # Served, but not routed to: free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota"
-  # (500 requests a day on the second tier, read 2026-12-12), and "/v1/rerank" is listed among its endpoints
-  # ("docs.meganova.ai/api-reference/inference-models"), but no page read gives the body that route takes or the answer it
-  # gives, and LiteLLM's "openai/" provider has no rerank route; its "cohere/" and "jina_ai/" ones post a Cohere-shaped body,
-  # which nothing says this route reads. No call was made, there being no key, so the shape is not established.
-  # - model_name: bge-reranker-v2-m3-meganova
-  #   model_info:
-  #     mode: rerank
-  #     access_groups: ["Rerank", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: jina_ai/bge-reranker-v2-m3
-  #     api_base: "https://api.meganova.ai/v1"
-  #     litellm_credential_name: "meganova"
-
 {% endif %}
 
 {% if has.Typhoon %}
@@ -4974,22 +4960,6 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/aisingapore/Qwen-SEA-LION-v4.5-27B-IT
-      max_retries: 0
-      api_base: "https://api.sea-lion.ai/v1"
-      litellm_credential_name: "sea-lion"
-
-  # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
-  # the same day. A reasoning chat model tuned for the languages of Southeast Asia, with a context of 128K tokens by
-  # "docs.sea-lion.ai/models/sea-lion-v3.5/llama-sea-lion-v3.5-70b.md" (read 2026-12-12). The guide says it reasons by default and
-  # turns that off with "thinking_mode" in the "chat_template_kwargs" of the request; it gives no "reasoning_effort" and no level
-  # of its own, so no level is set and the model keeps the one its maker chose. It gives no longest answer.
-  - model_name: llama-sea-lion-v3-5-70b-r-sea-lion
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 128000
-      supports_vision: false
-    litellm_params:
-      model: openai/aisingapore/Llama-SEA-LION-v3.5-70B-R
       max_retries: 0
       api_base: "https://api.sea-lion.ai/v1"
       litellm_credential_name: "sea-lion"
@@ -10781,7 +10751,6 @@ router_settings:
         - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
-        - lfm-3-1-7b-free
         - nemotron-lightning-free
 {% endif %}
 {% if has.Requesty %}
@@ -10800,6 +10769,9 @@ router_settings:
 {% if has.BazaarLink %}
         - nemotron-lightning-bazaarlink
 {% endif %}
+{% if has.OpenRouter %}
+        - lfm-3-1-7b-free
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
@@ -10809,6 +10781,7 @@ router_settings:
 {% if has.NVIDIA %}
         - inkling-2-mini-nvidia
         - inkling-2-small-nvidia
+        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
@@ -10825,7 +10798,6 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - nova-micro-vercel
         - qwen3-coder-next-vercel
-        - nova-lite-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -10835,29 +10807,29 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
+        - nova-lite-vercel
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-12b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
         - gpt-4-1-fast-vercel
         - gpt-4-1-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-12b-nvidia
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
         - nova-pro-vercel
         - mistral-large-3-vercel
+        - ling-3-0-flash-vercel
         - command-a-vercel
         - gpt-5-1-codex-mini-vercel
-        - ling-3-0-flash-vercel
         - deepseek-r1-vercel
         - gpt-5-1-codex-vercel
-        - step-3-7-flash-vercel
         - glm-4-5-air-vercel
+        - step-3-7-flash-vercel
         - minimax-m2-5-vercel
         - hy3-vercel
 {% endif %}
