@@ -1905,6 +1905,16 @@ def scenarios():
         addition(f_new, base=f_base,
                  routing=with_rows(ROUTING_BASE, [routing_row(3, "m1", label="![MegaNova][badge-MegaNova]")], 7),
                  compose=with_rows(COMPOSE_BASE, [window_row("m1", "MegaNova")], 3)))
+    # A provider whose label holds a hyphen: the builder writes it as it is in the window row, and the gate reads it so.
+    sea_lion = dict(credential="sea-lion", api_base="https://api.sea-lion.ai/v1", retries=True,
+                    groups='"LLM", "Public-Data-Only"')
+    l_base = with_entries(a_base, ("k0", [""] + a_entry("l0", "openai/l0", **sea_lion)))
+    l_new = with_slots(with_entries(l_base, ("l0", a_block(FREE_NOTE, a_entry("l1", "openai/l1", **sea_lion)))),
+                       "Auto-Flash-Lite", "        - l1")
+    add("additions: a chat entry of a provider whose label holds a hyphen, with its window row, is merged", "merged",
+        addition(l_new, base=l_base,
+                 routing=with_rows(ROUTING_BASE, [routing_row(3, "l1", label="![SEA-LION][badge-SEA_LION]")], 7),
+                 compose=with_rows(COMPOSE_BASE, [window_row("l1", "SEA-LION")], 3)))
     add("additions: a role-play entry in the group of the router of Fiction and in no cascade of it", "not merged",
         addition(with_entries(f_base, ("m0", a_block(FREE_NOTE, f_entry))), base=f_base),
         needle="has no slot in the cascade of Auto-Fiction")

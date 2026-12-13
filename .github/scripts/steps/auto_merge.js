@@ -535,7 +535,7 @@ const additionsCompanionProblem = (path, baseText, newText, found) => {
   };
   const row = (line) => {
     if (close >= 0) {
-      const found = /^    "([a-z0-9]+(?:-[a-z0-9]+)*)": "the catalogue of ([A-Za-z ]+), read by the drift run that proposed it, states no window: to be read on the provider's page",$/.exec(line);
+      const found = /^    "([a-z0-9]+(?:-[a-z0-9]+)*)": "the catalogue of ([A-Za-z -]+), read by the drift run that proposed it, states no window: to be read on the provider's page",$/.exec(line);
       return found && ADD_LABELS.includes(found[2]) && windowless.has(found[1]) && slotted.has(found[1]) ? found[1] : null;
     }
     const cells = line.startsWith('| ') && line.endsWith(' |') ? line.slice(2, -2).split(' | ') : null;
