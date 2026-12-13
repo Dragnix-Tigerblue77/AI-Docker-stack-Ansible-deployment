@@ -59,7 +59,7 @@
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'nemotron-lightning-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
-  'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else 'faster-whisper-tiny-inpherio' if has.Inpherio else false,
+  'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
@@ -5011,7 +5011,8 @@ model_list:
   # for a transcription, which also has 5 minutes of audio an hour), a longest answer per call that the listing gives per model, and
   # ONE free request at a time. The template cannot hold an entry to one request at a time, so concurrent requests are refused by
   # Inpherio and fall to the next member of a cascade. Past a limit a call is billed at the listed price when the account holds credit
-  # and refused (402) when it holds none, so the account is given none. Every free request is screened by a safety classifier, and
+  # and refused (402) when it holds none, so the account is given none, and a model the listing marks free only for an account in
+  # credit ("credit_only") is no free model here. Every free request is screened by a safety classifier, and
   # several blocked requests in a day pause the account's free use for 24 hours; free use yields to paid traffic and has no
   # service level. Its pages disagree on the daily figure: the free-models page and the FAQ say 25 calls a day in total, a blog post
   # of the same site says 100, and the lower one is followed. Creating several accounts and reselling free access are forbidden, and
@@ -5038,20 +5039,19 @@ model_list:
       api_base: "https://inpherio.co.uk/v1"
       litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A chat model that the listing tags "tools", with a context of 131072 tokens and a longest answer of
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A chat model that the listing tags "tools", with a context of 131072 tokens and a longest answer of
   # 300 tokens per call.
-  # It is in "Auto-Flash-Lite" and no other cascade.
-  - model_name: granite3-3-2b-inpherio
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 131072
-      max_output_tokens: 300
-      supports_vision: false
-    litellm_params:
-      model: openai/granite3.3:2b
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: granite3-3-2b-inpherio
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #     max_input_tokens: 131072
+  #     max_output_tokens: 300
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/granite3.3:2b
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
   # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A chat model that the listing tags "tools", with a context of 131072 tokens and a longest answer of
   # 400 tokens per call.
@@ -5098,20 +5098,19 @@ model_list:
       api_base: "https://inpherio.co.uk/v1"
       litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A chat model that the listing tags "vision, tools and reasoning", with a context of 262144 tokens and a longest answer of
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A chat model that the listing tags "vision, tools and reasoning", with a context of 262144 tokens and a longest answer of
   # 1000 tokens per call. It reads images (the tag "vision"). It reasons by default and takes no level of its own here, so none is set.
-  # It is in "Auto-Flash-Lite" and no other cascade.
-  - model_name: qwen3-5-2b-inpherio
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 262144
-      max_output_tokens: 1000
-      supports_vision: true
-    litellm_params:
-      model: openai/qwen3.5:2b
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: qwen3-5-2b-inpherio
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #     max_input_tokens: 262144
+  #     max_output_tokens: 1000
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/qwen3.5:2b
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
   # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A chat model that the listing tags "tools and reasoning", with a context of 40960 tokens and a longest answer of
   # 400 tokens per call. It reasons by default and takes no level of its own here, so none is set.
@@ -5143,90 +5142,88 @@ model_list:
       api_base: "https://inpherio.co.uk/v1"
       litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A function-calling model that the listing tags "tools" and "router", with a context of 32768 tokens and a longest
-  # answer of 400 tokens per call: it returns tool calls and is not a model for conversation, so it is called by name and is in no
-  # cascade.
-  - model_name: functiongemma-inpherio
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 32768
-      max_output_tokens: 400
-      supports_vision: false
-    litellm_params:
-      model: openai/functiongemma:latest
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A function-calling model that the listing tags "tools" and "router", with a context of 32768 tokens and a longest
+  # answer of 400 tokens per call: it returns tool calls and is not a model for conversation.
+  # - model_name: functiongemma-inpherio
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #     max_input_tokens: 32768
+  #     max_output_tokens: 400
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/functiongemma:latest
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A safety classifier (IBM's Granite Guardian) that the listing tags "safety", with a context of 8192 tokens and a longest
-  # answer of 256 tokens per call. Its mode says what it is, not the route it answers on: a client calls it by name on the chat route.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A safety classifier (IBM's Granite Guardian) that the listing tags "safety", with a context of 8192 tokens and a longest
+  # answer of 256 tokens per call. Its mode says what it is, not the route it answers on, which is the chat route.
   # Inpherio screens every free request with a classifier of its own, so text that one blocks never reaches this model, and
   # several blocks in a day pause the account's free use for 24 hours: it is not a model to send unsafe text to in bulk.
-  - model_name: granite3-guardian-2b-inpherio
-    model_info:
-      mode: moderation
-      access_groups: ["Moderation", "Public-Data-Only"]
-    litellm_params:
-      model: openai/granite3-guardian:2b
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: granite3-guardian-2b-inpherio
+  #   model_info:
+  #     mode: moderation
+  #     access_groups: ["Moderation", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/granite3-guardian:2b
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A safety classifier (Meta's Llama Guard) that the listing tags "safety", with a context of 131072 tokens and a longest
-  # answer of 256 tokens per call. Its mode says what it is, not the route it answers on: a client calls it by name on the chat route.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A safety classifier (Meta's Llama Guard) that the listing tags "safety", with a context of 131072 tokens and a longest
+  # answer of 256 tokens per call. Its mode says what it is, not the route it answers on, which is the chat route.
   # Inpherio screens every free request with a classifier of its own, so text that one blocks never reaches this model, and
   # several blocks in a day pause the account's free use for 24 hours: it is not a model to send unsafe text to in bulk.
-  - model_name: llama-guard3-1b-inpherio
-    model_info:
-      mode: moderation
-      access_groups: ["Moderation", "Public-Data-Only"]
-    litellm_params:
-      model: openai/llama-guard3:1b
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: llama-guard3-1b-inpherio
+  #   model_info:
+  #     mode: moderation
+  #     access_groups: ["Moderation", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/llama-guard3:1b
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A safety classifier (Google's ShieldGemma) that the listing tags "safety", with a context of 8192 tokens and a longest
-  # answer of 256 tokens per call. Its mode says what it is, not the route it answers on: a client calls it by name on the chat route.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A safety classifier (Google's ShieldGemma) that the listing tags "safety", with a context of 8192 tokens and a longest
+  # answer of 256 tokens per call. Its mode says what it is, not the route it answers on, which is the chat route.
   # Inpherio screens every free request with a classifier of its own, so text that one blocks never reaches this model, and
   # several blocks in a day pause the account's free use for 24 hours: it is not a model to send unsafe text to in bulk.
-  - model_name: shieldgemma-2b-inpherio
-    model_info:
-      mode: moderation
-      access_groups: ["Moderation", "Public-Data-Only"]
-    litellm_params:
-      model: openai/shieldgemma:2b
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: shieldgemma-2b-inpherio
+  #   model_info:
+  #     mode: moderation
+  #     access_groups: ["Moderation", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/shieldgemma:2b
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A safety classifier (a Qwen3Guard build) that the listing tags "safety", with a context of 32768 tokens and a longest
-  # answer of 256 tokens per call. Its mode says what it is, not the route it answers on: a client calls it by name on the chat route.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A safety classifier (a Qwen3Guard build) that the listing tags "safety", with a context of 32768 tokens and a longest
+  # answer of 256 tokens per call. Its mode says what it is, not the route it answers on, which is the chat route.
   # Inpherio screens every free request with a classifier of its own, so text that one blocks never reaches this model, and
   # several blocks in a day pause the account's free use for 24 hours: it is not a model to send unsafe text to in bulk.
-  - model_name: qwen3guard-0-6b-inpherio
-    model_info:
-      mode: moderation
-      access_groups: ["Moderation", "Public-Data-Only"]
-    litellm_params:
-      model: openai/sileader/qwen3guard:0.6b
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: qwen3guard-0-6b-inpherio
+  #   model_info:
+  #     mode: moderation
+  #     access_groups: ["Moderation", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/sileader/qwen3guard:0.6b
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A transcription model (Systran's Faster-Whisper Tiny, the listing tags it "multilingual") with 5 calls and 5
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A transcription model (Systran's Faster-Whisper Tiny, the listing tags it "multilingual") with 5 calls and 5
   # minutes of audio an hour. Its documentation gives "POST /v1/audio/transcriptions" with the model and the file as multipart
   # fields, the OpenAI route LiteLLM's "openai/" provider calls for a transcription. Not tried with a call, there being no key.
-  # It is in "Auto-STT".
-  - model_name: faster-whisper-tiny-inpherio
-    model_info:
-      mode: audio_transcription
-      access_groups: ["STT", "Public-Data-Only"]
-    litellm_params:
-      model: openai/Systran/faster-whisper-tiny
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: faster-whisper-tiny-inpherio
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/Systran/faster-whisper-tiny
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
   # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12, 20 calls an hour. An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
   # The listing gives no usable context and no dimension for it, so none is claimed.
@@ -5252,29 +5249,29 @@ model_list:
       api_base: "https://inpherio.co.uk/v1"
       litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12, 20 calls an hour. An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
   # The listing gives no usable context and no dimension for it, so none is claimed.
-  - model_name: embeddinggemma-2-440m-inpherio
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-    litellm_params:
-      model: openai/embeddinggemma-2:440m
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: embeddinggemma-2-440m-inpherio
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/embeddinggemma-2:440m
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12, 20 calls an hour. An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
   # The listing gives no usable context and no dimension for it, so none is claimed.
-  - model_name: granite-embedding-278m-inpherio
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-    litellm_params:
-      model: openai/granite-embedding:278m
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: granite-embedding-278m-inpherio
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/granite-embedding:278m
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
   # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12, 20 calls an hour. An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
   # The listing gives no usable context and no dimension for it, so none is claimed.
@@ -5288,41 +5285,41 @@ model_list:
       api_base: "https://inpherio.co.uk/v1"
       litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12, 20 calls an hour. An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
   # The listing gives no usable context and no dimension for it, so none is claimed.
-  - model_name: nomic-embed-text-inpherio
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-    litellm_params:
-      model: openai/nomic-embed-text:latest
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: nomic-embed-text-inpherio
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/nomic-embed-text:latest
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12, 20 calls an hour. An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
   # The listing gives no usable context and no dimension for it, so none is claimed.
-  - model_name: qwen3-embedding-0-6b-inpherio
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-    litellm_params:
-      model: openai/qwen3-embedding:0.6b
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: qwen3-embedding-0-6b-inpherio
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/qwen3-embedding:0.6b
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
-  # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12, 20 calls an hour. An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
+  # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable.
   # The listing gives no usable context and no dimension for it, so none is claimed.
-  - model_name: snowflake-arctic-embed-inpherio
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-    litellm_params:
-      model: openai/snowflake-arctic-embed:latest
-      max_retries: 0
-      api_base: "https://inpherio.co.uk/v1"
-      litellm_credential_name: "inpherio"
+  # - model_name: snowflake-arctic-embed-inpherio
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/snowflake-arctic-embed:latest
+  #     max_retries: 0
+  #     api_base: "https://inpherio.co.uk/v1"
+  #     litellm_credential_name: "inpherio"
 
   # Looked at on 2026-12-12 and turned down: the drift report stops listing this id, and its line says why.
   # drift-ignore: inpherio/d3:2b -- a decision model documented on "/v1/systemone" alone, which LiteLLM's "openai/" provider does not call (it posts a decision to "/v1/decisions")
@@ -10929,11 +10926,9 @@ router_settings:
 {% endif %}
 {% if has.Inpherio %}
         - falcon3-1b-inpherio
-        - granite3-3-2b-inpherio
         - llama3-2-1b-inpherio
         - qwen2-5-0-5b-inpherio
         - qwen3-5-0-8b-inpherio
-        - qwen3-5-2b-inpherio
         - qwen3-0-6b-inpherio
         - smollm2-360m-inpherio
 {% endif %}
@@ -11092,9 +11087,6 @@ router_settings:
 {% endif %}
 {% if has.MegaNova %}
         - faster-whisper-large-v3-meganova
-{% endif %}
-{% if has.Inpherio %}
-        - faster-whisper-tiny-inpherio
 {% endif %}
 {% endfilter %}
 {% endif %}

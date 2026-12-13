@@ -2753,10 +2753,13 @@ def read_moondream(pages):
 # Inpherio's public marketplace listing is a list and not a "data" object: each model has a "model_id", a "type" (llm, embedding, stt,
 # decision), tags, a "context_window" and, where it is served free, a "free_tier" with the longest answer of a call. It lists only
 # the models some device of its grid serves at that moment, so a model's absence says nothing of its retirement (see
-# INCOMPLETE_CATALOGUES). A model is offered when it carries a "free_tier"; the kind comes from the type and the tags.
+# INCOMPLETE_CATALOGUES). A model is offered when it carries a "free_tier"; the kind comes from the type and the tags. A "free_tier"
+# marked "credit_only" is free only for an account in credit, and the account the template is written for holds none, since a call
+# past a limit would otherwise be billed: such a model is no free model here, and is not offered.
 def read_inpherio(pages):
-    """Inpherio: every model the listing gives is a member, and only one with a "free_tier" is offered as NEW. The sheet is the
-    usable context and the longest answer of a call, for a model that answers in text."""
+    """Inpherio: every model the listing gives is a member, and only one with a "free_tier" that is not "credit_only" is offered
+    as NEW; one marked "credit_only" is a notice, like a paid one. The sheet is the usable context and the longest answer of a
+    call, for a model that answers in text."""
     catalogue = new_catalogue()
     payload = pages[0]
     if not isinstance(payload, list):
@@ -2781,6 +2784,9 @@ def read_inpherio(pages):
         else:
             usage = CHAT
         free = model.get("free_tier") if isinstance(model.get("free_tier"), dict) else None
+        if free and free.get("credit_only") is True:
+            catalogue["notices"][identifier] = {"what": "credit"}
+            free = None
         if usage in (CHAT, "tool-calls") and free:
             record_sheet(catalogue, (identifier,), sheet_of(model.get("usable_context"), free.get("max_tokens_per_call"),
                                                             "vision" in tags))
@@ -9098,10 +9104,12 @@ def notice_head(what, date, french=False):
     if french:
         text = {"expiration": "expiration annoncée", "deprecation": "déprécié",
                 "inactive": "marqué inactif", "paid": "n'est plus gratuit",
+                "credit": "gratuit seulement pour un compte qui a du crédit",
                 "priced": "n'est plus à 0 $"}.get(what, what)
         return text + (" (`%s`)" % date if date else "")
     text = {"expiration": "expires", "deprecation": "deprecated",
             "inactive": "listed as inactive", "paid": "no longer flagged free",
+            "credit": "free only for an account in credit",
             "priced": "no longer priced at 0"}.get(what, what)
     return text + (" on %s" % date if date else "")
 
