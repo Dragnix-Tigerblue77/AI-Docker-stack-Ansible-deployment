@@ -1025,6 +1025,7 @@ models:
       ale_bench_external: [gemma-4-26b-a4b]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   llama-3-3-70b-cloudflare:
+    lmarena: "Llama 3.3 70B Instruct"
     slug: llama-3-3-instruct-70b
     level: n/a
     level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
@@ -1118,6 +1119,7 @@ models:
     epoch:
       ale_bench_external: [kimi-k3.1-pro_max]
   mistral-large-4-nvidia:
+    lmarena: "Mistral Large 4"
     slug: mistral-large-4
     level: high
     level_source: "the model card of Mistral Large 4 on the NVIDIA API Catalog, read 2026-11-22, gives high as the vendor's default reasoning effort and says the options of the hosted endpoint depend on its serving configuration: the default of the endpoint itself is not confirmed"
@@ -1171,6 +1173,7 @@ models:
       deepswe_external: [glm-5.3-flash_max]
       ale_bench_external: [glm-5.3-flash_high]
   minimax-m3-1-flash-nvidia:
+    not_lmarena_minimaxm3: "MiniMax-M3"
     slug: minimax-m3-1-flash
     level: unknown
     level_source: "unknown: the model card of MiniMax-M3.1-Flash on the NVIDIA API Catalog, read 2026-11-22, says the reasoning effort is set in the chat template and gives no default"
@@ -1666,6 +1669,7 @@ models:
     tools: {support: "unknown", source: "ai.google.dev/gemini-api/docs/models, read 2026-11-24, says nothing of the tools of the model behind an alias"}
     epoch: unknown
   muse-spark-open-vercel:
+    not_lmarena_musespark: "Muse Spark"
     slug: muse-spark-open
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium, high and xhigh and gives no default"
@@ -1842,6 +1846,8 @@ models:
       ale_bench_external: [glm-4.7]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   mistral-medium-3-5-vercel:
+    not_lmarena_mistralmedium: "Mistral Medium"
+    lmarena: "Mistral Medium 3.5"
     slug: mistral-medium-3-5
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none and high and gives no default"
@@ -1932,6 +1938,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   minimax-m3-1-flash-vercel:
+    not_lmarena_minimaxm3: "MiniMax-M3"
     slug: minimax-m3-1-flash
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium, high, xhigh and max and gives no default"
@@ -1939,6 +1946,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   llama-4-scout-vercel:
+    lmarena: "Llama 4 Scout 17B 16E Instruct"
     slug: llama-4-scout
     level: n/a
     level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
@@ -1946,6 +1954,7 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   llama-3-3-70b-vercel:
+    lmarena: "Llama 3.3 70B Instruct"
     slug: llama-3-3-instruct-70b
     level: n/a
     level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
@@ -1958,6 +1967,8 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   qwen-3-30b-vercel:
+    lmarena: "Qwen3-30B-A3B"
+    not_lmarena_qwen330ba3binstruct2507: "Qwen3-30B-A3B-Instruct (2507)"
     no_record: "No Artificial Analysis record was matched to alibaba/qwen-3-30b on 2026-11-24"
     eci: "Qwen3-30B-A3B"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
@@ -2101,11 +2112,13 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   llama-3-1-8b-vercel:
+    lmarena: "Llama 3.1 8B Instruct"
     no_record: "No Artificial Analysis record was matched to meta/llama-3.1-8b on 2026-11-24"
     eci: "Llama 3.1-8B"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   llama-4-maverick-vercel:
+    lmarena: "Llama 4 Maverick 17B 128E Instruct"
     slug: llama-4-maverick
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
@@ -2121,12 +2134,16 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   minimax-m2-5-vercel:
+    not_lmarena_minimaxm2: "MiniMax-M2"
+    lmarena: "MiniMax-M2.5"
     slug: minimax-m2-5
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   minimax-m2-7-vercel:
+    not_lmarena_minimaxm2: "MiniMax-M2"
+    lmarena: "MiniMax-M2.7"
     slug: minimax-m2-7
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
@@ -2384,6 +2401,9 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   mistral-small-vercel:
+    not_lmarena_mistralsmall24binstruct2501: "Mistral Small 24B Instruct (2501)"
+    not_lmarena_mistralsmall3124binstruct2503: "Mistral Small 3.1 24B Instruct (2503)"
+    not_lmarena_mistralsmall322506: "Mistral Small 3.2 (2506)"
     slug: mistral-small-4
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"

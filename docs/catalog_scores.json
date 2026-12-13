@@ -1,7 +1,7 @@
 {
  "artificial_analysis_read": "2026-12-13",
  "epoch_read": "2026-12-13",
- "lmarena_read": "2026-12-12",
+ "lmarena_read": "2026-12-13",
  "artificial_analysis_speech_read": "2026-12-13",
  "floors": {
   "code": 83.04,
@@ -57,19 +57,39 @@
    "epoch_eci": 158.85
   },
   "flux-2-flex-vercel": {
+   "lmarena_rating": 1156.5,
    "aa_image_elo": 1024.0
   },
   "flux-2-klein-4b-vercel": {
+   "lmarena_rating": 1029.84,
    "aa_image_elo": 835.0
   },
   "flux-2-klein-9b-vercel": {
+   "lmarena_rating": 1070.2,
    "aa_image_elo": 929.0
   },
   "flux-2-max-vercel": {
+   "lmarena_rating": 1160.92,
    "aa_image_elo": 1019.0
   },
   "flux-2-pro-vercel": {
+   "lmarena_rating": 1152.63,
    "aa_image_elo": 1001.0
+  },
+  "flux-kontext-max-edit-vercel": {
+   "lmarena_rating": 1182.12
+  },
+  "flux-kontext-max-vercel": {
+   "lmarena_rating": 1074.94
+  },
+  "flux-kontext-pro-edit-vercel": {
+   "lmarena_rating": 1177.27
+  },
+  "flux-kontext-pro-vercel": {
+   "lmarena_rating": 1058.84
+  },
+  "flux-pro-1-1-vercel": {
+   "lmarena_rating": 1015.6
   },
   "gemini-2-5-flash-lite-vercel": {
    "epoch_eci": 133.06
@@ -195,6 +215,9 @@
    "lmarena_rating": 1332.62
   },
   "glm-4-7-flash-cloudflare": {
+   "lmarena_rating": 1350.71
+  },
+  "glm-4-7-flash-meganova": {
    "lmarena_rating": 1350.71
   },
   "glm-4-7-flash-vercel": {
@@ -330,9 +353,11 @@
    "lmarena_rating": 1287.57
   },
   "grok-imagine-image-edit-vercel": {
+   "lmarena_rating": 1328.05,
    "aa_image_elo": 1075.0
   },
   "grok-imagine-image-vercel": {
+   "lmarena_rating": 1168.79,
    "aa_image_elo": 1022.0
   },
   "hy3-vercel": {
@@ -395,19 +420,23 @@
    "aa_index": 30.0
   },
   "llama-3-1-8b-vercel": {
-   "epoch_eci": 111.04
+   "epoch_eci": 111.04,
+   "lmarena_rating": 1186.57
   },
   "llama-3-3-70b-cloudflare": {
    "aa_first_answer_seconds": 1.61,
-   "epoch_eci": 126.21
+   "epoch_eci": 126.21,
+   "lmarena_rating": 1274.29
   },
   "llama-3-3-70b-vercel": {
    "aa_first_answer_seconds": 1.61,
-   "epoch_eci": 126.21
+   "epoch_eci": 126.21,
+   "lmarena_rating": 1274.29
   },
   "llama-4-maverick-vercel": {
    "aa_first_answer_seconds": 1.07,
-   "epoch_eci": 132.28
+   "epoch_eci": 132.28,
+   "lmarena_rating": 1287.25
   },
   "llama-4-scout-17b-16e-instruct-cloudflare": {
    "aa_first_answer_seconds": 1.14,
@@ -416,18 +445,21 @@
   },
   "llama-4-scout-vercel": {
    "aa_first_answer_seconds": 1.14,
-   "epoch_eci": 127.76
+   "epoch_eci": 127.76,
+   "lmarena_rating": 1279.07
   },
   "mai-image-2-6-flash-vercel": {
    "aa_image_elo": 1122.0
   },
   "mai-image-2-6-vercel": {
+   "lmarena_rating": 1328.73,
    "aa_image_elo": 1167.0
   },
   "mai-image-2-7-flash-vercel": {
    "aa_image_elo": 1160.0
   },
   "mai-image-2-7-vercel": {
+   "lmarena_rating": 1377.01,
    "aa_image_elo": 1206.0
   },
   "mimo-v2-6-flash-axforge": {
@@ -441,7 +473,11 @@
    "lmarena_rating": 1450.33
   },
   "minimax-m2-5-vercel": {
-   "aa_first_answer_seconds": 20.73
+   "aa_first_answer_seconds": 20.73,
+   "lmarena_rating": 1359.33
+  },
+  "minimax-m2-7-vercel": {
+   "lmarena_rating": 1404.6
   },
   "minimax-m3-1-flash-nvidia": {
    "aa_index": 29.0,
@@ -458,12 +494,14 @@
   "mistral-large-4-nvidia": {
    "aa_index": 26.0,
    "aa_first_answer_seconds": 47.43,
-   "epoch_eci": 154.93
+   "epoch_eci": 154.93,
+   "lmarena_rating": 1413.67
   },
   "mistral-medium-3-5-vercel": {
    "aa_index": 5.0,
    "aa_first_answer_seconds": 26.32,
-   "epoch_eci": 140.22
+   "epoch_eci": 140.22,
+   "lmarena_rating": 1420.73
   },
   "mistral-nemo-vercel": {
    "epoch_eci": 114.01
@@ -567,9 +605,11 @@
    "aa_image_elo": 740.0
   },
   "omniroute-aihorde-krea2-turbo-fp8": {
+   "lmarena_rating": 1114.58,
    "aa_image_elo": 1018.0
   },
   "omniroute-aihorde-z-image-turbo": {
+   "lmarena_rating": 1081.63,
    "aa_image_elo": 934.0
   },
   "omniroute-cfp-gemma-4-26b": {
@@ -599,7 +639,8 @@
    "epoch_eci": 136.22
   },
   "qwen-3-30b-vercel": {
-   "epoch_eci": 134.36
+   "epoch_eci": 134.36,
+   "lmarena_rating": 1316.75
   },
   "qwen-3-32b-vercel": {
    "epoch_eci": 136.96,
@@ -672,19 +713,35 @@
   "qwen4-35b-a3b-vercel": {
    "epoch_eci": 151.26
   },
+  "recraft-v3-vercel": {
+   "lmarena_rating": 1021.83
+  },
+  "recraft-v4-1-flash-v2-vercel": {
+   "lmarena_rating": 1099.21
+  },
   "recraft-v4-1-flash-vercel": {
+   "lmarena_rating": 1098.47,
    "aa_image_elo": 947.0
   },
   "recraft-v4-1-utility-vercel": {
    "aa_image_elo": 1026.0
   },
+  "recraft-v4-vercel": {
+   "lmarena_rating": 1116.81
+  },
+  "seedream-4-0-vercel": {
+   "lmarena_rating": 1115.71
+  },
   "seedream-4-5-vercel": {
+   "lmarena_rating": 1147.6,
    "aa_image_elo": 1029.0
   },
   "seedream-5-0-lite-vercel": {
+   "lmarena_rating": 1142.08,
    "aa_image_elo": 1017.0
   },
   "seedream-5-0-pro-vercel": {
+   "lmarena_rating": 1246.87,
    "aa_image_elo": 1101.0
   },
   "step-3-7-flash-vercel": {
