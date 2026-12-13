@@ -74,6 +74,11 @@ Artificial_Intelligence_generated_secrets_open_webui_table:
   - variable: Artificial_Intelligence_Open_WebUI_virtual_key
     length: 40
     prefix: "sk-"
+# The key of Open WebUI's second connection, shaped as its first, only with that connection on.
+Artificial_Intelligence_generated_secrets_open_webui_private_data_table:
+  - variable: Artificial_Intelligence_Open_WebUI_private_data_virtual_key
+    length: 40
+    prefix: "sk-"
 Artificial_Intelligence_generated_secrets_searxng_table:
   - variable: Artificial_Intelligence_SearXNG_secret_key
     length: 64

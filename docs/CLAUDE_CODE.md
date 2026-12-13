@@ -79,9 +79,10 @@ tête, appelée par le nom du routeur, puis ne bascule que sur des modèles du g
 **Le rôle remet la liste et l'alias de la clé à niveau à chaque passage.** Si la clé existe déjà avec une autre liste
 ou un autre alias, il les remplace par `POST /key/update`, qui prend le même SHA-256 ; un passage qui la trouve à niveau ne change rien. Un
 changement de `Artificial_Intelligence_Claude_code_additional_models` atteint donc l'agent au passage suivant,
-sans rien supprimer à la main. **Faire tourner la clé**, en revanche, demande toujours de supprimer
-l'ancienne depuis `/ui` : son alias est unique, `POST /key/generate` refuserait la nouvelle tant que
-l'ancienne existe, et la tâche étant en `no_log`, l'échec n'en dit pas la cause. Le conteneur peut
+sans rien supprimer à la main. **Faire tourner la clé**, c'est changer sa valeur et redéployer : LiteLLM ne donne un
+alias qu'à une clé, donc le rôle **supprime** d'abord toute autre clé qui porte celui de l'agent, l'ancienne comme une
+clé faite à la main sous ce nom, puis enregistre la nouvelle. Si LiteLLM refuse un appel, la dernière tâche échoue en
+disant ce qu'il a répondu, la clé et la clé maîtresse masquées. Le conteneur peut
 démarrer quelques secondes avant que sa clé existe : il n'appelle la passerelle que lorsqu'on s'en sert,
 et sa politique de redémarrage (`any`) le relance s'il sort entre-temps. Le rôle saute ces tâches avec
 `--check` : le stack n'y est que rendu, il n'y a pas de LiteLLM à interroger.
