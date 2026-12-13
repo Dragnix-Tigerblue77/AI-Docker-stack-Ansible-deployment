@@ -1144,7 +1144,7 @@ const additions = async (kind) => {
     }
     await github.rest.issues.createComment({
       owner, repo, issue_number: existing.number,
-      body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main`, écarté par une ligne `drift-ignore`, décidé par une case cochée (il est alors dans la pull request des modèles prêts), ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
+      body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main`, écarté par une ligne `drift-ignore`, tranché par une réaction 👍 ou 👎 sur son commentaire (il est alors dans la pull request des modèles prêts), ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
     });
     await github.rest.pulls.update({ owner, repo, pull_number: existing.number, state: 'closed' });
     core.notice(`Nothing left to propose: #${existing.number} closed.`);
