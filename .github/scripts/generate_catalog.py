@@ -544,6 +544,25 @@ FIGURE_COLUMNS = {"intelligence": ("Indice",), "code_position": ("Indice", "Posi
                   "aa_image_elo": (cascade_order.ELO_COLUMN,)}
 
 
+# The figures besides the index and the code position that order a router ranked on one of them: the time to the first
+# word, which decides between members its margin does not tell apart, and, for a router that values time, the worth it
+# orders by. Shown so that a move between two members that show the same index has its reason in the row.
+TIMED_FIGURES = ("intelligence", "code_position")
+
+
+def figure_columns(router, ranked_by, contract_routers):
+    """The columns of a router's table that show what orders it, in the words "docs/ROUTING.md" writes them in."""
+    figure = (ranked_by.get(router) or {}).get("figure")
+    columns = FIGURE_COLUMNS.get(figure, ())
+    if figure not in TIMED_FIGURES:
+        return columns
+    try:
+        criterion = drift.effective_contract(contract_routers, router)["ranking"]["criterion"]
+    except (KeyError, TypeError):
+        criterion = None
+    return columns + ((cascade_order.WORTH_COLUMN,) if criterion == "intelligence_for_time" else ()) + ("Délai",)
+
+
 def router_figures(template_text, contracts, scores):
     """{router: {name: [(column, text)]}}: the figure of each member of each cascade as "docs/ROUTING.md" writes it, from
     the computation that orders the cascades, so that the two documents show the same figure. Empty when the cascades
@@ -591,7 +610,10 @@ def routers_section(document, entries, contracts, purpose_of, figures=None, hist
         "quand sa cascade la tient aussi, un contournement à retirer quand LiteLLM sera corrigé. La colonne du chiffre qui "
         "classe un routeur (son indice d'intelligence, sa position de code, son taux d'erreur ou sa note Elo) est celle de "
         "`docs/ROUTING.md`, calculée de la même façon : « estimé » dit un chiffre converti à l'échelle de la première source "
-        "depuis la suivante, Epoch AI ou LMArena (%s), et un tiret un membre qu'aucune source ne mesure.\n\n"
+        "depuis la suivante, Epoch AI ou LMArena (%s), et un tiret un membre qu'aucune source ne mesure. Un routeur classé sur "
+        "l'indice ou la position de code montre aussi le délai avant le premier mot, au centième, qui départage deux membres que "
+        "sa marge ne sépare pas, et un routeur qui classe sur ce que vaut un membre pour son temps (son indice moins les points "
+        "par seconde de délai que fixe son contrat) montre cette valeur, au centième elle aussi.\n\n"
         % drift.LMARENA_ATTRIBUTION
         + table(("Routeur", "Rôle", "Tête"), summary)
         + evolution(history, [count_chart(history, "routers", "Routeurs", "routeurs")])
@@ -604,7 +626,7 @@ def routers_section(document, entries, contracts, purpose_of, figures=None, hist
                            % (entry["model_name"], table(("Complexité de la requête", "Routeur choisi"), rows)))
     for short, public in routers:
         facts, last = router_facts(short, contract_routers, public_names)
-        columns = FIGURE_COLUMNS.get((ranked_by.get(short) or {}).get("figure"), ())
+        columns = figure_columns(short, ranked_by, contract_routers)
         rows = []
         for member in lists[public]:
             found = by_name.get(member) or {}
@@ -1980,11 +2002,14 @@ def selftest_cases():
         document["alpha"][key] = value
         return dict(SELFTEST_SCORES, entries=document)
 
-    def ranked_table(figure, figures):
-        """The routers section of the selftest's template, its "Auto-Pro" ranked on "figure" and shown with "figures"."""
+    def ranked_table(figure, figures, criterion=None):
+        """The routers section of the selftest's template, its "Auto-Pro" ranked on "figure" and shown with "figures",
+        its contract ordering by "criterion" where one is given."""
         document = rendered_document(SELFTEST_TEMPLATE)
         entries = [entry for entry in document.get("model_list") or [] if isinstance(entry, dict)]
         contracts = dict(SELFTEST_CONTRACTS, ranked_by={"pro": {"figure": figure}})
+        if criterion:
+            contracts["routers"] = {"pro": {"ranking": {"criterion": criterion}}}
         return routers_section(document, entries, contracts, purposes(SELFTEST_TEMPLATE), {"pro": figures})[0]
 
     def speech_figures():
@@ -2037,11 +2062,19 @@ def selftest_cases():
          lambda: expect(good, "| Entrée | Fournisseur | Niveau | Remarque |")),
         ("a router ranked on a figure shows it in a column of its own, a member no source measures a dash",
          lambda: expect(ranked_table("intelligence", {"alpha": [("Indice", "53,9")]}),
-                        "| Entrée | Fournisseur | Niveau | Indice | Remarque |",
-                        "| `alpha` | %s | `high` | 53,9 | tête, appelée par l'alias |" % provider_name("Gemini"),
-                        "| `bravo` | %s | défaut : medium | — | dernier recours |" % provider_name("Kilo"))),
-        ("a code router shows its index and its code position",
-         lambda: expect(ranked_table("code_position", {}), "| Niveau | Indice | Position de code | Remarque |")),
+                        "| Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |",
+                        "| `alpha` | %s | `high` | 53,9 | — | tête, appelée par l'alias |" % provider_name("Gemini"),
+                        "| `bravo` | %s | défaut : medium | — | — | dernier recours |" % provider_name("Kilo"))),
+        ("a code router shows its index, its code position and the time that breaks a tie",
+         lambda: expect(ranked_table("code_position", {}), "| Niveau | Indice | Position de code | Délai | Remarque |")),
+        ("a router that values time shows the worth it orders by and the time, at the hundredth",
+         lambda: expect(ranked_table("intelligence", {"alpha": [("Indice", "6,0"), (cascade_order.WORTH_COLUMN, "-27,12"),
+                                                                ("Délai", "11,04 s")]}, "intelligence_for_time"),
+                        "| Entrée | Fournisseur | Niveau | Indice | Valeur | Délai | Remarque |",
+                        "| `alpha` | %s | `high` | 6,0 | -27,12 | 11,04 s | tête, appelée par l'alias |" % provider_name("Gemini"))),
+        ("a router ranked on a figure of the media endpoints shows no time",
+         lambda: None if figure_columns("stt", {"stt": {"figure": "aa_wer_index"}}, {}) == (cascade_order.WER_COLUMN,)
+         else "a time column for a speech router"),
         ("the figures are the ones the routing document writes, from the computation that orders the cascades",
          lambda: None if dict(router_figures(cascade_order.SELFTEST_TEMPLATE, cascade_order.selftest_contracts(),
                                              cascade_order.SELFTEST_SCORES)["pro"]["alpha"]).get("Indice") == "40,0"
