@@ -47,8 +47,8 @@ providers:
   Gemini:
     scope: model
     source: docs/ROUTING.md#les-limites-gratuites-des-fournisseurs
-    read: "2026-11-22"
-    note: "figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle"
+    read: "2026-12-13"
+    note: "figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle ; les modèles de l'API Live n'y ont qu'un débit de jetons, leurs requêtes étant « illimitées » ; sans chiffre : gemini-3.1-flash-live-preview (la page ne nomme qu'un « 3 Flash Live »), gemini-robotics-er-2-streaming-preview (la page ne nomme que « Robotics ER 2 Preview », aux limites d'un modèle sans session), gemini-3.7-flash et les deux alias « latest », absents de la page"
     models:
       gemini-4-hydrogen: &gemini_flash [{unit: requests, amount: 20, period: day}, {unit: requests, amount: 5, period: minute}, {unit: tokens, amount: 250000, period: minute}]
       gemini-3.8-flash: *gemini_flash
@@ -65,10 +65,20 @@ providers:
       gemini-3.1-flash-tts-preview: *gemini_tts
       gemini-2.5-flash-preview-tts: *gemini_tts
       gemini-3.5-transcribe: [{unit: requests, amount: 25, period: day}, {unit: requests, amount: 3, period: minute}, {unit: tokens, amount: 10000, period: minute}]
+      gemini-transcribe-1: [{unit: requests, amount: 300, period: day}, {unit: requests, amount: 30, period: minute}, {unit: tokens, amount: 100000, period: minute}]
+      gemini-decision-1: [{unit: requests, amount: 10000, period: day}, {unit: requests, amount: 200, period: minute}, {unit: tokens, amount: 50000, period: minute}]
+      gemini-2.5-flash-native-audio-preview-12-2025: [{unit: tokens, amount: 1000000, period: minute}]
+      gemini-4-live: &gemini_live [{unit: tokens, amount: 65000, period: minute}]
+      gemini-3.8-live: *gemini_live
+      gemini-3.8-live-extended-thinking: *gemini_live
+      gemini-transcribe-live-1: [{unit: tokens, amount: 50000, period: minute}]
+      gemini-4-live-translate: &gemini_live_translate [{unit: tokens, amount: 20000, period: minute}]
+      gemini-3.5-live-translate-preview: *gemini_live_translate
+      gemini-3.5-transcribe-live: *gemini_live_translate
   Groq:
     scope: model
     source: https://console.groq.com/docs/rate-limits
-    read: "2026-12-06"
+    read: "2026-12-13"
     note: "tableau « Free Plan Limits » de la page ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons"
     models:
       openai/gpt-oss-120b: &groq_text [{unit: requests, amount: 1000, period: day}, {unit: requests, amount: 30, period: minute}, {unit: tokens, amount: 200000, period: day}, {unit: tokens, amount: 8000, period: minute}]
@@ -84,7 +94,7 @@ providers:
   Cloudflare:
     scope: account
     source: https://developers.cloudflare.com/workers-ai/platform/pricing/
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: neurons, amount: 10000, period: day}
     neuron_prices:
@@ -105,7 +115,7 @@ providers:
   OpenRouter:
     scope: account
     source: https://openrouter.ai/docs/api_reference/limits
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: requests, amount: 50, period: day}
       - {unit: requests, amount: 20, period: minute}
@@ -113,7 +123,7 @@ providers:
   Requesty:
     scope: account
     source: https://docs.requesty.ai/features/free-models
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: requests, amount: 200, period: day}
       - {unit: requests, amount: 20, period: minute}
@@ -121,7 +131,7 @@ providers:
   Aion_Labs:
     scope: account
     source: https://www.aionlabs.ai/docs/rate-limits/
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: tokens, amount: 20000, period: day}
       - {unit: tokens, amount: 20000, period: minute}
@@ -139,42 +149,42 @@ providers:
   Kilo:
     scope: ip
     source: https://kilo.ai/docs/gateway/authentication
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: requests, amount: 200, period: hour}
     note: "tous les modèles gratuits ensemble, par adresse IP"
   OVHcloud:
     scope: model
     source: https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: requests, amount: 2, period: minute}
-    note: "par adresse IP et par modèle, sans clé ; 400 par minute avec une clé, mais un moyen de paiement est alors exigé"
+    note: "par adresse IP et par modèle, sans clé ; 400 par minute, par projet et par modèle, avec une clé, mais un moyen de paiement est alors exigé"
   Vercel_AI_Gateway:
     scope: account
     source: https://vercel.com/docs/ai-gateway/pricing
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: unknown}
     note: "crédit mensuel gratuit commun, dont ni la page des tarifs ni celle des limites ne donne le montant ; limites par modèle non chiffrées"
   Zai:
     scope: account
     source: https://docs.z.ai/guides/overview/pricing
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: unknown}
     note: "trois modèles gratuits, aucune limite écrite sur la page"
   Voyage_AI:
     scope: model
     source: https://docs.voyageai.com/docs/pricing
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: unknown}
     note: "un quota gratuit unique par modèle, sans renouvellement écrit : 200 millions de jetons pour voyage-4-large, voyage-4, voyage-4-lite, voyage-context-4 et voyage-code-4, 50 millions pour voyage-finance-2 et voyage-law-2 ; la page ne le donne pas par période, donc aucun chiffre n'est compté"
   AxForge:
     scope: account
     source: https://axforge.ai/pricing/
-    read: "2026-12-06"
+    read: "2026-12-13"
     limits:
       - {unit: tokens, amount: 3000000, period: month}
     note: "3 millions de jetons tous les 30 jours pour le compte, après une vérification de carte sans débit ; un appel à la fois sur un compte gratuit, servi après les clients payants ; les conditions du 2026-11-21 le disent « a launch offer », et la page des tarifs parle de prix d'ouverture, sans échéance fixée, qui peuvent changer dans les deux sens"
