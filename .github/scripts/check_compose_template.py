@@ -3669,8 +3669,9 @@ LITELLM_DATA_GROUPS = {
     "INPHERIO_API_KEY": (
         LITELLM_DATA_PUBLIC,
         "a prompt is processed in plaintext on the consumer device of whoever serves the model, a stranger to the gateway; "
-        "Inpherio says it does not store prompts, but the people serving the models are not bound by its terms as an "
-        "operator of a data centre is",
+        "the people serving the models are contractually forbidden from storing or inspecting a prompt, but Inpherio's terms "
+        "say one who controls the machine can technically observe the plaintext, and tell buyers to send only what they "
+        "would email a stranger",
         "inpherio.co.uk/privacy and inpherio.co.uk/terms, 2026-12-12"),
     "OVHcloud": (
         LITELLM_DATA_PRIVATE,

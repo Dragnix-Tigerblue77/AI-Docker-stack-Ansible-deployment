@@ -541,8 +541,9 @@ Artificial_Intelligence_LiteLLM_SEA_LION_API_key: ""
 # across all of them, one free request at a time, and a safety classifier that screens every free request (several blocked
 # requests in a day pause the account's free use for 24 hours). Past a limit a call is billed at the model's listed price when
 # the account holds credit, so the account holds none. Which models are free is read from its public marketplace listing, and
-# the sign-up refuses accounts opened from cloud servers or VPNs. The prompt is processed in plaintext on the host's device
-# (inpherio.co.uk/privacy, the same day), so its entries are "Public-Data-Only". The container reads the key as "INPHERIO_API_KEY".
+# an account opened from a cloud server or a VPN gets no free model until Inpherio has looked at it. The prompt is processed in
+# plaintext on the host's device (inpherio.co.uk/privacy, the same day), so its entries are "Public-Data-Only". The container
+# reads the key as "INPHERIO_API_KEY".
 Artificial_Intelligence_LiteLLM_Inpherio_API_key: ""
 
 # GitHub Models retired 2026-07-30 (#109): every "github/*" entry of "LiteLLM_config.yaml.j2" that

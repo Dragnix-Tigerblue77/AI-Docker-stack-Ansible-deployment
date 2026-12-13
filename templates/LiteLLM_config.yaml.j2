@@ -5045,12 +5045,13 @@ model_list:
   # several blocked requests in a day pause the account's free use for 24 hours; free use yields to paid traffic and has no
   # service level. Its pages disagree on the daily figure: the free-models page and the FAQ say 25 calls a day in total, a blog post
   # of the same site says 100, and the lower one is followed. Creating several accounts and reselling free access are forbidden, and
-  # its sign-up refuses accounts made from cloud servers and VPNs (its privacy page), so the key must come from an account made
-  # from an ordinary connection.
+  # an account opened from a cloud server or a VPN gets no free model until Inpherio has looked at it (its privacy page), so the
+  # key comes from an account opened from an ordinary connection.
   #
-  # Its privacy page says prompts are processed in plaintext on the devices of the people who serve the models and are not stored
-  # by Inpherio, under UK GDPR; the operator is a UK company. A prompt reaches a stranger's machine, so every entry below is
-  # "Public-Data-Only". ONE account.
+  # Its privacy page says prompts are processed in plaintext on the devices of the people who serve the models, who are
+  # contractually forbidden from storing or inspecting them, and are not stored by Inpherio, under UK GDPR; the operator is a UK
+  # company. Its terms add that a provider who controls the machine can technically observe the plaintext. A prompt reaches a
+  # stranger's machine, so every entry below is "Public-Data-Only". ONE account.
   # ============================================================================
   # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A chat model that the listing gives no tag of capability, with a context of 8192 tokens and a longest answer of
   # 400 tokens per call.
@@ -5113,7 +5114,7 @@ model_list:
       litellm_credential_name: "inpherio"
 
   # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A chat model that the listing tags "vision, tools and reasoning", with a context of 262144 tokens and a longest answer of
-  # 600 tokens per call. It reads images (the tag "vision"). reasons by default and takes no level of its own here, so none is set.
+  # 600 tokens per call. It reads images (the tag "vision"). It reasons by default and takes no level of its own here, so none is set.
   # It is in "Auto-Flash-Lite" and no other cascade.
   - model_name: qwen3-5-0-8b-inpherio
     model_info:
@@ -5128,7 +5129,7 @@ model_list:
       litellm_credential_name: "inpherio"
 
   # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A chat model that the listing tags "vision, tools and reasoning", with a context of 262144 tokens and a longest answer of
-  # 1000 tokens per call. It reads images (the tag "vision"). reasons by default and takes no level of its own here, so none is set.
+  # 1000 tokens per call. It reads images (the tag "vision"). It reasons by default and takes no level of its own here, so none is set.
   # It is in "Auto-Flash-Lite" and no other cascade.
   - model_name: qwen3-5-2b-inpherio
     model_info:
@@ -5143,7 +5144,7 @@ model_list:
       litellm_credential_name: "inpherio"
 
   # Free by "inpherio.co.uk/free-models" and by its public marketplace listing, "inpherio.co.uk/api/public/marketplace" (a "free_tier" on the model), read 2026-12-12. A chat model that the listing tags "tools and reasoning", with a context of 40960 tokens and a longest answer of
-  # 400 tokens per call. reasons by default and takes no level of its own here, so none is set.
+  # 400 tokens per call. It reasons by default and takes no level of its own here, so none is set.
   # It is in "Auto-Flash-Lite" and no other cascade.
   - model_name: qwen3-0-6b-inpherio
     model_info:
