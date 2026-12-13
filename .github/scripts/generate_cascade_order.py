@@ -287,6 +287,12 @@ def fr(value):
     return ("%.1f" % value).replace(".", ",")
 
 
+def fr_hundredth(value):
+    """A time or a worth as the document writes it: two decimals, a comma. One decimal hides the hundredths that order two
+    members of a router that values time, so a move would show no reason."""
+    return ("%.2f" % value).replace(".", ",")
+
+
 def fr_media(value):
     """A figure of the media endpoints as the document writes it: the decimals the figures file keeps, a comma. One decimal
     would write a word error rate of 2.65 % as 2,6 %."""
@@ -311,7 +317,9 @@ def explain_row(row, tag, floor, code, eci=None, rating=None):
     else:
         figure = "aucun indice"
     if row["first_answer"] is not None:
-        figure += ", %s s avant le premier mot" % fr(row["first_answer"])
+        figure += ", %s s avant le premier mot" % fr_hundredth(row["first_answer"])
+    if row.get("worth") is not None:
+        figure += ", valeur %s" % fr_hundredth(row["worth"])
     if tag == "below":
         figure = "sous le plancher de %s : après ceux qui le respectent ; %s" % (fr(floor), figure) if floor is not None else figure
     if row["shared_quota"]:
@@ -358,6 +366,9 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
 SPEECH_FIGURES = ("aa_wer_index", "aa_elo", "aa_image_elo")
 # The column that shows a figure of the media endpoints, by the figure.
 WER_COLUMN, ELO_COLUMN = "Taux d'erreur", "Elo"
+# The column of the worth a router that values time orders by (the index less its rate times the time), which only the
+# catalogue shows: "docs/ROUTING.md" writes it in the reason, since the drift run writes that document's rows by column.
+WORTH_COLUMN = "Valeur"
 
 
 def speech_order(router, members, spec, entries, placements):
@@ -481,7 +492,7 @@ def table_rows(lines, router_public):
 
 def generated_cells(facts):
     """[(column, text)] of the cells of a table row that the figures and the placements write: the intelligence index, the
-    code position, the time to the first word, the figure of a router of the media endpoints and the reason. A member with no row of the ranking (a router with no
+    code position, the time to the first word, the worth a router that values time orders by, the figure of a router of the media endpoints and the reason. A member with no row of the ranking (a router with no
     contract) has no figure to write and keeps those cells."""
     row, why = facts["row"], facts["why"]
     cells = []
@@ -490,7 +501,8 @@ def generated_cells(facts):
         place = row.get("code_position")
         cells += [("Indice", index),
                   ("Position de code", "—" if place is None else "%d %%%s" % (round(place), " (estimé)" if row["code_estimated"] else "")),
-                  ("Délai", "—" if row["first_answer"] is None else fr(row["first_answer"]) + " s")]
+                  ("Délai", "—" if row["first_answer"] is None else fr_hundredth(row["first_answer"]) + " s"),
+                  (WORTH_COLUMN, "—" if row.get("worth") is None else fr_hundredth(row["worth"]))]
     if facts.get("column"):
         value = facts.get("value")
         cells.append((facts["column"], "—" if value is None else fr_media(value) + (" %" if facts["column"] == WER_COLUMN else "")
@@ -717,6 +729,12 @@ SELFTEST_SCORES = {"floors": {"pro": 10}, "entries": {
 SELFTEST_PRO = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "omni"]
 
 
+# A member of a router that values time, as the ranking writes its row: two members a tenth of a second apart differ in
+# the hundredths, which is what the document has to show.
+TIMED_ROW = {"intelligence": 6.0, "estimated": False, "code_position": None, "code_estimated": False,
+             "first_answer": 11.04, "worth": 6.0 - 3 * 11.04, "shared_quota": False}
+
+
 def selftest_contracts(**placements):
     contracts = copy.deepcopy(SELFTEST_CONTRACTS)
     contracts["placements"] = {"stt": [
@@ -801,15 +819,21 @@ def selftest_cases():
         ("too few pairs for a calibration leave a rating no place", arena_alone.index("zeta") > arena_alone.index("delta")),
         ("the reason of a member placed by a rating says whose it is", "LMArena" in (arena_explained["pro"]["zeta"]["why"] or "")
          and "estimé" in arena_explained["pro"]["zeta"]["why"]),
-        ("a member's reason is its figure and where it comes from", wording["alpha"] == "indice AA 40,0, 10,0 s avant le premier mot"),
+        ("a member's reason is its figure and where it comes from", wording["alpha"] == "indice AA 40,0, 10,00 s avant le premier mot"),
+        ("a router that values time writes the time and the worth it orders by at the hundredth, in the reason and in cells",
+         explain_row(TIMED_ROW, "main", None, False) == "indice AA 6,0, 11,04 s avant le premier mot, valeur -27,12"
+         and dict(generated_cells({"row": TIMED_ROW, "why": "w"})).get("Délai") == "11,04 s"
+         and dict(generated_cells({"row": TIMED_ROW, "why": "w"})).get(WORTH_COLUMN) == "-27,12"),
+        ("a member of a router that does not value time has no worth to show",
+         dict(generated_cells(explain["pro"]["alpha"])).get(WORTH_COLUMN) == "—"),
         ("a member under the floor says so", wording["delta"].startswith("sous le plancher de 10,0 : après ceux qui le respectent")),
         ("a member no figure places says it is unmeasured and at the tail of the free ones",
          wording["epsilon"] == "non mesuré : en queue des gratuits"),
         ("a last resort route says so", wording["omni"] == "route virtuelle : dernier recours"),
         ("a placed member's reason is its placement's own", wording["zeta"] == "placé à la main : x"),
         ("the index, the time and the reason of a row are written from the figures, the provider cell left alone",
-         "| 1 (tête) | `alpha` | Acme | 40,0 | 10,0 s | indice AA 40,0, 10,0 s avant le premier mot |" in rewritten.split("\n")
-         and "| 3 | `beta` | Acme | 30,0 | 5,0 s | indice AA 30,0, 5,0 s avant le premier mot |" in rewritten.split("\n")
+         "| 1 (tête) | `alpha` | Acme | 40,0 | 10,00 s | indice AA 40,0, 10,00 s avant le premier mot |" in rewritten.split("\n")
+         and "| 3 | `beta` | Acme | 30,0 | 5,00 s | indice AA 30,0, 5,00 s avant le premier mot |" in rewritten.split("\n")
          and "| 6 | `epsilon` | Acme | — | — | non mesuré : en queue des gratuits |" in rewritten.split("\n")),
         ("a row edited by hand is written back", ordered_routing(rewritten.replace("indice AA 30,0", "indice AA 99"), {
             "pro": ["alpha", "zeta", "beta", "gamma", "delta", "epsilon", "omni"]}, explain=explain) == rewritten),
