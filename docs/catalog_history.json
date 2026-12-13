@@ -1317,7 +1317,7 @@
    "cascades": {
     "Auto-Code": {
      "best": 10.53,
-     "median": 52.92,
+     "median": 54.61,
      "members": 26
     },
     "Auto-Code-Agent": {
@@ -1336,7 +1336,7 @@
     },
     "Auto-Flash": {
      "best": 54.0,
-     "median": 14.0,
+     "median": 13.98,
      "members": 100
     },
     "Auto-Flash-Lite": {
@@ -1346,7 +1346,7 @@
     },
     "Auto-Image": {
      "best": 1206.0,
-     "median": 1020.5,
+     "median": 1001.0,
      "members": 137
     },
     "Auto-Image-Edit": {
