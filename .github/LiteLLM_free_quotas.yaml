@@ -242,7 +242,7 @@ providers:
     read: "2026-12-12"
     limits:
       - {unit: requests, amount: 25, period: day}
-    note: "un compteur pour tout le compte, tous les modèles gratuits confondus : 25 appels par jour au total selon la page des modèles gratuits et sa FAQ (un billet de blog du même site en annonce 100, et le plus bas est suivi), et par modèle 10 appels par heure (20 pour un modèle de vecteurs, 5 pour la transcription), une seule requête gratuite à la fois, un classifieur de sécurité sur chaque requête dont plusieurs blocages dans la journée suspendent l'usage gratuit 24 heures, et aucun crédit sur le compte, le dépassement étant sinon facturé"
+    note: "un compteur pour tout le compte, tous les modèles gratuits confondus : 25 appels par jour au total selon la page des modèles gratuits et sa FAQ (un billet de blog du même site en annonce 100, et le plus bas est suivi), et par modèle 10 appels par heure (20 pour un modèle de vecteurs, 5 pour la transcription), une seule requête gratuite à la fois, un classifieur de sécurité sur chaque requête dont plusieurs blocages dans la journée suspendent l'usage gratuit 24 heures, et aucun crédit sur le compte, le dépassement étant sinon facturé ; les modèles « Free with credit » (credit_only), gratuits seulement pour un compte qui a du crédit, ne sont donc pas routés"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés

@@ -6235,6 +6235,7 @@ def run_specialised_usage_cases():
 
     # Inpherio's listing is a list of the models live on its grid, each with a type, tags and, where it is free, a "free_tier": only
     # such a model is offered, of the usage its type and tags give it, and the sheet is the usable context and the longest answer.
+    # A free tier marked "credit_only" is free only for an account in credit, which the template's is not: that model is a notice.
     inpherio = drift.read_inpherio([[
         {"model_id": "chat-9:2b", "type": "llm", "tags": ["vision", "tools"], "usable_context": 32768,
          "free_tier": {"max_tokens_per_call": 600}},
@@ -6243,10 +6244,15 @@ def run_specialised_usage_cases():
         {"model_id": "embed-9:latest", "type": "embedding", "free_tier": {"hourly_calls": 20}},
         {"model_id": "Vendor/whisper-9", "type": "stt", "free_tier": {"hourly_calls": 5}},
         {"model_id": "paid-9:70b", "type": "llm", "tags": ["tools"], "usable_context": 8192},
+        {"model_id": "credit-9:2b", "type": "llm", "tags": ["tools"], "usable_context": 8192,
+         "free_tier": {"max_tokens_per_call": 300, "credit_only": True}},
+        {"model_id": "open-9:1b", "type": "llm", "tags": [], "usable_context": 8192,
+         "free_tier": {"max_tokens_per_call": 400, "credit_only": False}},
         {"model_id": "bad id", "type": "llm", "free_tier": {"max_tokens_per_call": 100}}]])
     judged("Inpherio offers only a model with a free tier, of the usage its type and tags give it, and lists the others as members",
            first_wrong(
-               (set(inpherio["candidates"]) == {"chat-9:2b", "guard-9:1b", "calls-9:latest", "embed-9:latest", "Vendor/whisper-9"},
+               (set(inpherio["candidates"]) == {"chat-9:2b", "guard-9:1b", "calls-9:latest", "embed-9:latest", "Vendor/whisper-9",
+                                                "open-9:1b"},
                 "offered: %r" % inpherio["candidates"]),
                (inpherio["usages"].get("chat-9:2b") == "chat", "usages: %r" % inpherio["usages"]),
                (inpherio["usages"].get("guard-9:1b") == "moderation", "usages: %r" % inpherio["usages"]),
@@ -6256,6 +6262,10 @@ def run_specialised_usage_cases():
                (inpherio["sheets"].get("chat-9:2b") == {"max_input_tokens": 32768, "max_output_tokens": 600,
                                                         "supports_vision": True}, "sheets: %r" % inpherio["sheets"]),
                ("paid-9:70b" in inpherio["members"], "members: %r" % inpherio["members"]),
+               ("credit-9:2b" in inpherio["members"] and inpherio["notices"] == {"credit-9:2b": {"what": "credit"}},
+                "credit-only: %r, %r" % (inpherio["members"], inpherio["notices"])),
+               ("credit-9:2b" not in inpherio["sheets"], "sheets: %r" % inpherio["sheets"]),
+               (drift.notice_head("credit", None) == "free only for an account in credit", "head: %r" % drift.notice_head("credit", None)),
                (inpherio["unsafe"] == 1, "unsafe: %r" % inpherio["unsafe"])))
 
     # A role-play model its provider tags is the one specialised kind whose router holds it and whose kind its catalogue states:

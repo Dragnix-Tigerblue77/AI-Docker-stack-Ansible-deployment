@@ -1318,10 +1318,6 @@ models:
     no_record: "No Artificial Analysis record was linked to Falcon3 1B when this entry was written (2026-12-12); the daily relinking looks again for it"
     tools: {support: "unknown", source: "inpherio.co.uk/api/public/marketplace, read 2026-12-12: the model carries no tag tools, which says nothing of whether it takes tool calls"}
     epoch: unknown
-  granite3-3-2b-inpherio:
-    no_record: "No Artificial Analysis record was linked to Granite 3.3 2B when this entry was written (2026-12-12); the daily relinking looks again for it"
-    tools: {support: "yes", source: "inpherio.co.uk/api/public/marketplace, read 2026-12-12: the model carries the tag tools"}
-    epoch: unknown
   llama3-2-1b-inpherio:
     no_record: "No Artificial Analysis record was linked to Llama 3.2 1B when this entry was written (2026-12-12); the daily relinking looks again for it"
     tools: {support: "yes", source: "inpherio.co.uk/api/public/marketplace, read 2026-12-12: the model carries the tag tools"}
@@ -1332,12 +1328,6 @@ models:
     epoch: unknown
   qwen3-5-0-8b-inpherio:
     no_record: "No Artificial Analysis record was linked to Qwen3.5 0.8B when this entry was written (2026-12-12); the daily relinking looks again for it"
-    level: unknown
-    level_source: "unknown: the listing of inpherio.co.uk, read 2026-12-12, tags the model with reasoning and gives no default level"
-    tools: {support: "yes", source: "inpherio.co.uk/api/public/marketplace, read 2026-12-12: the model carries the tag tools"}
-    epoch: unknown
-  qwen3-5-2b-inpherio:
-    no_record: "No Artificial Analysis record was linked to Qwen3.5 2B when this entry was written (2026-12-12); the daily relinking looks again for it"
     level: unknown
     level_source: "unknown: the listing of inpherio.co.uk, read 2026-12-12, tags the model with reasoning and gives no default level"
     tools: {support: "yes", source: "inpherio.co.uk/api/public/marketplace, read 2026-12-12: the model carries the tag tools"}

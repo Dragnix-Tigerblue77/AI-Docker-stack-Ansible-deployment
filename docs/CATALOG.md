@@ -110,7 +110,7 @@ xychart-beta
 | ![Typhoon](https://img.shields.io/badge/Typhoon-726BDF) | modèle | 489 600 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h | 5 modèles routés | limite inconnue ; la page des limites donne à chaque modèle des requêtes par seconde et par minute, et aucun plafond de jetons ni de jour ; la FAQ dit l'API « free to use » sans date de fin ; chat : 5 par seconde et 200 par minute, OCR : 2 par seconde et 20 par minute, reconnaissance vocale : 100 par minute, sans limite par seconde ; l'id typhoon-ocr-v1.5 est dans le catalogue et pas sur la page des limites, d'où son absence de chiffre | 12/12/2026 | [docs.opentyphoon.ai](https://docs.opentyphoon.ai/en/rate-limits/) |
 | ![Moondream](https://img.shields.io/badge/Moondream-000000) | compte | — | — | — | — | — |  | 5 $ de crédit par mois ; crédit d'usage de 5 $ par mois et par espace de travail du plan gratuit, dépensé aux prix du catalogue (aucun modèle n'est à 0) ; la page des tarifs ne dit pas si le crédit se reporte ; 2 requêtes par seconde et par modèle, 10 une fois un solde de 10 $ acquis (page des limites) | 12/12/2026 | [moondream.ai](https://moondream.ai/pricing) |
 | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | compte | 14 400 | 0 | — | — | requêtes : débit par minute que le fournisseur énonce, ramené à 24 h |  | palier d'essai « for proof-of-concept (POC) development », 10 requêtes par minute et par utilisateur, que la FAQ dit ne pas pouvoir relever ; une seule clé d'essai par utilisateur, donc un seul compteur pour tous les modèles du compte ; aucun plafond de jetons ni de jour écrit ; la FAQ cite une clé « expired » sans en dire la durée de vie | 12/12/2026 | [docs.sea-lion.ai](https://docs.sea-lion.ai/overview/readme/faq.md) |
-| ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | compte | 25 | 0 | — | — | requêtes : quota par jour que le fournisseur énonce |  | un compteur pour tout le compte, tous les modèles gratuits confondus : 25 appels par jour au total selon la page des modèles gratuits et sa FAQ (un billet de blog du même site en annonce 100, et le plus bas est suivi), et par modèle 10 appels par heure (20 pour un modèle de vecteurs, 5 pour la transcription), une seule requête gratuite à la fois, un classifieur de sécurité sur chaque requête dont plusieurs blocages dans la journée suspendent l'usage gratuit 24 heures, et aucun crédit sur le compte, le dépassement étant sinon facturé | 12/12/2026 | [inpherio.co.uk](https://inpherio.co.uk/free-models) |
+| ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | compte | 25 | 0 | — | — | requêtes : quota par jour que le fournisseur énonce |  | un compteur pour tout le compte, tous les modèles gratuits confondus : 25 appels par jour au total selon la page des modèles gratuits et sa FAQ (un billet de blog du même site en annonce 100, et le plus bas est suivi), et par modèle 10 appels par heure (20 pour un modèle de vecteurs, 5 pour la transcription), une seule requête gratuite à la fois, un classifieur de sécurité sur chaque requête dont plusieurs blocages dans la journée suspendent l'usage gratuit 24 heures, et aucun crédit sur le compte, le dépassement étant sinon facturé ; les modèles « Free with credit » (credit_only), gratuits seulement pour un compte qui a du crédit, ne sont donc pas routés | 12/12/2026 | [inpherio.co.uk](https://inpherio.co.uk/free-models) |
 | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | compte | — | — | — | — | — |  | aucune limite annoncée ; agrégateur local sans quota à lui | 21/11/2026 | [registre](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés) |
 
 Payants, sans palier gratuit : ![Mistral](https://img.shields.io/badge/Mistral-FA500F), ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE), ![Cent AI](https://img.shields.io/badge/Cent%20AI-FBBF24), ![Anthropic](https://img.shields.io/badge/Anthropic-D97757).
@@ -533,11 +533,9 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `mistral-small-3-2-meganova` | ![MegaNova](https://img.shields.io/badge/MegaNova-4D5EF6) | — | — | — |
 | `glm-4-7-flash-meganova` | ![MegaNova](https://img.shields.io/badge/MegaNova-4D5EF6) | — | — | — |
 | `falcon3-1b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
-| `granite3-3-2b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
 | `llama3-2-1b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
 | `qwen2-5-0-5b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
 | `qwen3-5-0-8b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
-| `qwen3-5-2b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
 | `qwen3-0-6b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
 | `smollm2-360m-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
 | `omniroute-free-fast` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | dernier recours |
@@ -551,7 +549,7 @@ xychart-beta
     title "Membres de Auto-Flash-Lite"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
     y-axis "membres" 0 --> 120
-    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 106]
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 104]
 ```
 
 ```mermaid
@@ -690,7 +688,6 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 | `gemini-3-5-transcribe` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 2,6 % | — |
 | `whisper-large-v3-turbo-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | — | — | — |
 | `faster-whisper-large-v3-meganova` | ![MegaNova](https://img.shields.io/badge/MegaNova-4D5EF6) | — | — | — |
-| `faster-whisper-tiny-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | — | — | — |
 
 <details>
 <summary>Évolution</summary>
@@ -701,7 +698,7 @@ xychart-beta
     title "Membres de Auto-STT"
     x-axis "du 22/11/2026 au 13/12/2026, un point par jour" 1 --> 22
     y-axis "membres" 2 --> 7
-    line [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 6, 6]
+    line [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 6, 5]
 ```
 
 ```mermaid
@@ -1295,7 +1292,7 @@ xychart-beta
 ### ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B)
 
 - Variable de la clé : `Artificial_Intelligence_LiteLLM_Inpherio_API_key`
-- Routeurs où il figure : `Auto-Flash-Lite`, `Auto-STT`
+- Routeurs où il figure : `Auto-Flash-Lite`
 
 ### ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00)
 
@@ -1319,7 +1316,7 @@ xychart-beta
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (610 entrées)</summary>
+<summary>Le tableau des modèles (597 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1533,27 +1530,14 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `sea-lion-modernbert-embedding-600m-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `sea-guard-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `falcon3-1b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 8 192 | 400 | — | — | — |
-| `granite3-3-2b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 131 072 | 300 | — | — | — |
 | `llama3-2-1b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 131 072 | 400 | — | — | — |
 | `qwen2-5-0-5b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 32 768 | 400 | — | — | — |
 | `qwen3-5-0-8b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 600 | — | — | — |
-| `qwen3-5-2b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 1 000 | — | — | — |
 | `qwen3-0-6b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 40 960 | 400 | — | — | — |
 | `smollm2-360m-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 8 192 | 400 | — | — | — |
-| `functiongemma-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | — | — | 32 768 | 400 | — | — | — |
-| `granite3-guardian-2b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `llama-guard3-1b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `shieldgemma-2b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `qwen3guard-0-6b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `faster-whisper-tiny-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `audio_transcription` | `STT`, `Public-Data-Only` | `Auto-STT` | — | — | — | — | — | — |
 | `all-minilm-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `embeddinggemma-2-270m-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `embeddinggemma-2-440m-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `granite-embedding-278m-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `granite-embedding-30m-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `nomic-embed-text-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `qwen3-embedding-0-6b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
-| `snowflake-arctic-embed-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `aion-3-5-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-3-5-mini-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 262 144 | 32 768 | — | — | — |
 | `aion-rp-llama-3-1-8b-aion-labs` | ![Aion Labs](https://img.shields.io/badge/Aion%20Labs-061929) | chat | `Fiction`, `Private-Data` | `Auto-Fiction` | — | 32 768 | 32 768 | — | — | — |
@@ -1945,7 +1929,7 @@ xychart-beta
     title "Entrées de la liste des modèles"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 610]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 597]
 ```
 
 </details>
