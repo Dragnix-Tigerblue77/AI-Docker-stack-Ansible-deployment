@@ -420,9 +420,10 @@ jobs:
   repository-rules:
     name: Repository rules
     runs-on: ubuntu-latest
-    # A single job for the checks in ".github/scripts/". Actions bills by the job and rounds each
-    # one up to the minute: three scripts each running in a second would cost three minutes, and
-    # would pay for a "checkout" and a "setup-python" each. A fourth check is free to add here.
+    # A single job for the checks in ".github/scripts/", each a step that names itself when it fails, so
+    # that a check of a few seconds does not pay for a runner, a checkout and an install of its own. A
+    # check long enough to hold the whole run back has a job of its own instead, as the drift pull request
+    # guard below does: alone, it runs beside these rather than after them, on cores of its own.
     #
     # "check_no_inventory_data.py" imports nothing outside the standard library.
     # "check_LiteLLM_account_isolation.py" and "check_required_checks.py" read PyYAML: it is the
@@ -625,9 +626,36 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_free_provider_watch.py
 
+  drift-publish-guard:
+    name: Drift pull request guard
+    runs-on: ubuntu-latest
+    # The rule the drift run's pull requests are pushed and merged under, checked and then played. It is
+    # most of what the checks of ".github/scripts/" take, hence a job of its own, set up as "Repository
+    # rules" is: the script imports the drift check, which reads PyYAML and Jinja2, and plays its
+    # harnesses with Node.
+    steps:
+      - name: Check the repository out
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: ".python-version"
+          cache: "pip"
+
+      - name: Install the tooling
+        run: pip install -r requirements.txt
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+          check-latest: true
+
       # The step of "LiteLLM_model_drift.yml" that pushes the deletion pull request holds a write token
       # and accepts a template only in one shape: main's with lines deleted and rows of its "head"
-      # table written again. Nothing else runs that rule either, and it runs with the same Node.
+      # table written again. Nothing else runs that rule. "!cancelled()": a guard that fails its own
+      # scenarios still has the real ones played, and the other way round.
       - name: "Drift pull request guard: check the check itself"
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/check_drift_publish_guard.py --selftest
