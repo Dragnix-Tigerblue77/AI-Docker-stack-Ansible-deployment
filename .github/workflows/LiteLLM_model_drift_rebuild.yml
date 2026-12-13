@@ -48,7 +48,6 @@ jobs:
   rebuild:
     name: Rebuild the model drift pull requests main has left behind
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     # "Secret scan" counts only on main and not on a pull request (a fork's branch may be called main
     # too); the gate counts on any branch, since its runs on other branches are skipped and never
     # succeed.
@@ -70,6 +69,7 @@ jobs:
       # never a pull request's code, and no credential left on the disk ("check_workflow_step_files.py").
       - name: Check out the scripts of this job's steps
         uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -78,6 +78,7 @@ jobs:
 
       - name: Start the drift run when one of its pull requests is behind main
         uses: actions/github-script@v9
+        timeout-minutes: 5
         env:
           # The branches "LiteLLM_model_drift.yml" opens and the gate merges.
           REMOVALS_BRANCH: claude/LiteLLM-model-drift-removals

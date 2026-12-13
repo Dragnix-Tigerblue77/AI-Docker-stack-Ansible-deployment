@@ -1017,7 +1017,8 @@ rename or a new part waits for the maintainer to import it. On a pull request th
 only when the change touches a file they read or describe (the list is the first step of the job, with
 the reason of each entry); otherwise each ends in success at once with a notice saying so, because the
 checks are required and a job that is skipped or filtered out never reports. A push to `main` and a
-dispatch run everything. Each job's `timeout-minutes` is a guard against a hung run, never a budget.
+dispatch run everything. The jobs carry no `timeout-minutes`, since the cases only compute: the steps
+that can wait, the checkout and the installs, carry their own.
 
 **`ansible-lint --fix` works, and stays working only because `.yamllint` agrees with ansible-lint's
 own yamllint profile on these settings**: `comments.min-spaces-from-content`, `comments-indentation`,

@@ -30,7 +30,8 @@ In every workflow of ".github/workflows/":
 - a github-script step whose script names a file of the directory is exactly the two lines that load that file
   and run it with what github-script hands a script;
 - its job's first step checks out that directory alone, at "github.sha", without keeping its credentials, under no
-  condition of its own, so that it ran before any step of the job could;
+  condition of its own, so that it ran before any step of the job could; a time cap is the one key it may carry
+  besides, since a checkout that runs out of time fails the job rather than letting the next step run;
 - the file exists, starts with comment lines only and then the line that exports the function, and ends with the
   line that closes it, so that loading it defines the function and runs nothing;
 - a shared file it loads is loaded as the function's first statement, which names every name the shared file
@@ -171,11 +172,14 @@ def body(text, name, root=ROOT, shared=None):
     return code + rest
 
 
+CHECKOUT_KEYS = {"name", "uses", "with", "timeout-minutes"}
+
+
 def checkout_problem(step):
     if not isinstance(step, dict) or not CHECKOUT_USES.fullmatch(str(step.get("uses", ""))):
         return "its first step is not a checkout"
-    if set(step) - {"name", "uses", "with"}:
-        return "its checkout carries %s" % ", ".join(sorted(set(step) - {"name", "uses", "with"}))
+    if set(step) - CHECKOUT_KEYS:
+        return "its checkout carries %s" % ", ".join(sorted(set(step) - CHECKOUT_KEYS))
     if step.get("with") != CHECKOUT_WITH:
         return "its checkout is not %s" % CHECKOUT_WITH
     return None
@@ -337,6 +341,7 @@ def selftest():
         ("no checkout", dict(change_job=without_checkout)),
         ("the checkout after the step", dict(change_job=swapped)),
         ("the checkout under a condition", dict(change_job=step(0, **{"if": "${{ always() }}"}))),
+        ("the checkout allowed to fail", dict(change_job=step(0, **{"continue-on-error": True}))),
         ("the checkout of another commit", dict(change_job=checkout(ref="main"))),
         ("the checkout of a pull request's head",
          dict(change_job=checkout(ref="${{ github.event.workflow_run.head_sha }}"))),
@@ -383,6 +388,9 @@ def selftest():
     if not selftest_case(shared=SELFTEST_SHARED):
         failures += 1
         print("selftest: FAILED -- a script that loads a shared file as it should is refused")
+    if not selftest_case(change_job=step(0, **{"timeout-minutes": 5})):
+        failures += 1
+        print("selftest: FAILED -- a checkout with a time cap is refused")
     for label, case in refused:
         if selftest_case(**case):
             failures += 1

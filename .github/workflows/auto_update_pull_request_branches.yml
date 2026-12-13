@@ -171,9 +171,6 @@ jobs:
     # mergeability flags. The step below needs gh and jq, which GitHub's hosted
     # image has.
     runs-on: ubuntu-latest
-    # The wait and then the pass, so it has to stay above QUIET_PERIOD_MINUTES by
-    # as much as a pass may take. A hosted job is cut off at six hours.
-    timeout-minutes: 75
     env:
       # How long main must have gone without a push before the pull requests
       # are touched.
@@ -197,6 +194,7 @@ jobs:
         id: app-token
         if: vars.PULL_REQUESTS_UPDATE_APP_CLIENT_ID != ''
         uses: actions/create-github-app-token@v3
+        timeout-minutes: 5
         with:
           client-id: ${{ vars.PULL_REQUESTS_UPDATE_APP_CLIENT_ID }}
           private-key: ${{ secrets.PULL_REQUESTS_UPDATE_APP_PRIVATE_KEY }}
@@ -212,6 +210,7 @@ jobs:
           # Whether a pull request whose rebase conflicts is updated with a
           # merge commit rather than left behind.
           FALL_BACK_TO_MERGE: "true"
+        timeout-minutes: 15
         run: |
           set -euo pipefail
 

@@ -31,13 +31,13 @@ jobs:
   sign-off:
     name: sign-off
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       # The whole history, because the script reads base..head and a shallow checkout has neither
       # end of that range: it would fail closed on every pull request, for a reason in this file
       # and not in the contribution.
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           fetch-depth: 0
 
@@ -45,6 +45,7 @@ jobs:
       # pinned by nobody. There is no "cache", since nothing is installed for it to keep.
       - name: Install Python
         uses: actions/setup-python@v7
+        timeout-minutes: 5
         with:
           python-version-file: ".python-version"
 
