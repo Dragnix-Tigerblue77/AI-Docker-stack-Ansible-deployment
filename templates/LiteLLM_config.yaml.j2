@@ -56,7 +56,7 @@
 {% set head = {
   'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
-  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'nemotron-lightning-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
+  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
   'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else false,
@@ -4458,6 +4458,127 @@ model_list:
       litellm_credential_name: "synap"
 
   # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: muse-glimmer-30b-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/meta/muse-glimmer-30b
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: minimax-m3-1-flash-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/minimax/minimax-m3.1-flash
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: qwen3-30b-a3b-instruct-2507-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/qwen/qwen3-30b-a3b-instruct-2507
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: qwen3-vl-30b-a3b-instruct-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/qwen/qwen3-vl-30b-a3b-instruct
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: qwen4-35b-a3b-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/qwen/qwen4-35b-a3b
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: qwen3-embedding-0-6b-synap
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/qwen3-embedding-0.6b
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: synap-v1-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/synap-v1
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: synap-v1-pro-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/synap-v1-pro
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: team-planner-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/team-planner
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: team-worker-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/team-worker
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: glm-5-3-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/z-ai/glm-5.3
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
+  # - model_name: glm-5-3-flash-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/z-ai/glm-5.3-flash
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
   # - model_name: dolphin-mistral-24b-venice-edition-synap
   #   model_info:
   #     access_groups: ["LLM", "Public-Data-Only"]
@@ -4849,6 +4970,17 @@ model_list:
       api_base: "https://api.meganova.ai/v1"
       litellm_credential_name: "meganova"
 
+  # Not routed to: proposed by the drift run on 2026-12-13, LiteLLM cannot call it: litellm.rerank refuses the openai prefix (read 2026-12-13).
+  # - model_name: bge-reranker-v2-m3-meganova
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/BAAI/bge-reranker-v2-m3
+  #     max_retries: 0
+  #     api_base: "https://api.meganova.ai/v1"
+  #     litellm_credential_name: "meganova"
+
   # Free by "docs.meganova.ai/free-model-quota" (read 2026-12-12), which gives it 5,000 a day on the second tier and none on the first,
   # without saying the unit; the second-tier page ("docs.meganova.ai/tiers/tier-2") says 300 requests a day and the first-tier page
   # 50 where the quota page says none, so the pages disagree and the quota page is the one followed. Its catalogue entry has no "free" tag
@@ -5123,6 +5255,17 @@ model_list:
       max_retries: 0
       api_base: "https://api.sea-lion.ai/v1"
       litellm_credential_name: "sea-lion"
+
+  # Not routed to: proposed by the drift run on 2026-12-13, LiteLLM cannot call it: litellm.rerank refuses the openai prefix (read 2026-12-13).
+  # - model_name: bge-reranker-v2-m3-sea-lion
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/BAAI/bge-reranker-v2-m3
+  #     max_retries: 0
+  #     api_base: "https://api.sea-lion.ai/v1"
+  #     litellm_credential_name: "sea-lion"
 
   # Free by the proof-of-concept tier of "docs.sea-lion.ai/overview/readme/faq.md" (read 2026-12-12) and named by "docs.sea-lion.ai/guides/inferencing/api.md"
   # the same day, which says it produces 1024-dimensional embeddings for 11 Southeast Asian languages and calls it on
@@ -10997,6 +11140,7 @@ router_settings:
         - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
+        - lfm-3-1-7b-free
         - nemotron-lightning-free
 {% endif %}
 {% if has.Requesty %}
@@ -11014,9 +11158,6 @@ router_settings:
 {% endif %}
 {% if has.BazaarLink %}
         - nemotron-lightning-bazaarlink
-{% endif %}
-{% if has.OpenRouter %}
-        - lfm-3-1-7b-free
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
@@ -11054,25 +11195,25 @@ router_settings:
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
         - nova-lite-vercel
-        - gpt-4o-mini-fast-vercel
-        - gpt-4o-mini-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
+        - gpt-4o-mini-fast-vercel
+        - gpt-4o-mini-vercel
         - gpt-4-1-fast-vercel
         - gpt-4-1-vercel
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
         - nova-pro-vercel
         - mistral-large-3-vercel
         - ling-3-0-flash-vercel
         - command-a-vercel
-        - gpt-5-1-codex-mini-vercel
         - deepseek-r1-vercel
+        - gpt-5-1-codex-mini-vercel
         - gpt-5-1-codex-vercel
         - glm-4-5-air-vercel
         - step-3-7-flash-vercel
