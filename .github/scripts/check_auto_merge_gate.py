@@ -1885,6 +1885,40 @@ def scenarios():
     ordered_refused("an order that changes a cell of a row the rules do not write", ordered_new, "is not the base's but for its rank",
             routing=[line.replace("| payant |", "| gratuit |") for line in ordered_rows])
     ordered_refused("an order that takes a row of the base out", ordered_new, "loses a row", routing=[line for line in ordered_rows if "`g0`" not in line])
+    # A provider whose key keeps only some of its models apart: its role-play models are in the group of the router of Fiction
+    # and in that cascade, and no other entry is in either. The base holds one of them, in a cascade of its own.
+    fiction_entry = a_entry("m0", "openai/m0", credential="meganova", api_base="https://api.meganova.ai/v1", retries=True,
+                            groups='"Fiction", "Public-Data-Only"')
+    f_base = with_entries(a_base, ("k0", [""] + fiction_entry))
+    at_other = f_base.index("    - Auto-Other:")
+    f_base[at_other:at_other] = ["    - Auto-Fiction:", "{% if has.MegaNova %}", "        - m0", "{% endif %}", "{% endfilter %}"]
+    f_entry = a_entry("m1", "openai/m1", credential="meganova", api_base="https://api.meganova.ai/v1", retries=True,
+                      groups='"Fiction", "Public-Data-Only"')
+    f_new = written(with_entries(f_base, ("m0", a_block(FREE_NOTE, f_entry))), "Auto-Fiction",
+                    [("m0", "has.MegaNova"), ("m1", "has.MegaNova")])
+    add("additions: a role-play entry copied from one of its provider's, in the group of the router of Fiction and in its cascade",
+        "merged", addition(f_new, base=f_base))
+    # What the drift run writes today for a role-play model its provider's catalogue tags: the plain free-tier note, no person's
+    # decision, the slot in that cascade, and the row of its table and of the unpublished windows beside it.
+    add("additions: a role-play entry under the plain free-tier note, with its slot, its row of the routing document and "
+        "its window row, is merged without a person's note", "merged",
+        addition(f_new, base=f_base,
+                 routing=with_rows(ROUTING_BASE, [routing_row(3, "m1", label="![MegaNova][badge-MegaNova]")], 7),
+                 compose=with_rows(COMPOSE_BASE, [window_row("m1", "MegaNova")], 3)))
+    add("additions: a role-play entry in the group of the router of Fiction and in no cascade of it", "not merged",
+        addition(with_entries(f_base, ("m0", a_block(FREE_NOTE, f_entry))), base=f_base),
+        needle="has no slot in the cascade of Auto-Fiction")
+    llm_after_llm = a_entry("g3", "gemini/g3", credential="gemini", groups='"Fiction", "Private-Data"')
+    add("additions: an entry of the group of Fiction written after an entry of the text group", "not merged",
+        addition(with_slots(with_entries(f_base, ("g0", a_block(FREE_NOTE, llm_after_llm))), "Auto-Fiction",
+                            *wrapped_slot("g3", "has.Gemini")), base=f_base),
+        needle="is in a type group its mode does not give")
+    chat_entry = a_entry("m2", "openai/m2", credential="meganova", api_base="https://api.meganova.ai/v1", retries=True,
+                         groups='"LLM", "Public-Data-Only"')
+    add("additions: an entry of the text group given a slot in the cascade of Fiction", "not merged",
+        addition(written(with_entries(f_base, ("m0", a_block(FREE_NOTE, chat_entry))), "Auto-Fiction",
+                         [("m0", "has.MegaNova"), ("m2", "has.MegaNova")]), base=f_base),
+        needle="names an entry that is not in the group Fiction")
     kilo = a_entry("k1", "openai/k1", key="kilo", header="", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
                    groups='"LLM", "Public-Data-Only"')
     router = a_entry("o1", "openrouter/vendor/o1:free", credential="openrouter", api_base="https://openrouter.ai/api/v1",
@@ -3233,6 +3267,10 @@ MUTATIONS = [
     ("the additions' guard lets a line of its own choice through", [
         ("return fail(`line ${index + 1} is neither a line of the base nor one the builder writes: ${line.slice(0, 120)}`);",
          "index += 1; continue;")]),
+    ("a slot of the cascade of Fiction may name an entry of another group", [
+        ("if ([...fictionSlots].some((name) => groupOf.get(name) !== ADD_FICTION_GROUP)) return", "if (false) return")]),
+    ("an active entry of the group of Fiction may have no slot in its cascade", [
+        ("if (entries.some((each) => !each.commented && each.group === ADD_FICTION_GROUP && !fictionSlots.has(each.name))) return", "if (false) return")]),
     ("an entry may follow something that is no entry's end", [
         ("if (!anchor) return fail(`the entry ${header[2].slice(0, 80)} is written somewhere that is not right after another entry`);",
          "if (!anchor) { index += 1; continue; }")]),

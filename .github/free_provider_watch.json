@@ -55,6 +55,13 @@
     "free_type": "renewing-quota",
     "card_required": true
   },
+  "bytez": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Bytez",
+    "category": "ongoing",
+    "free_type": "recurring-credit",
+    "card_required": null
+  },
   "cartesia": {
     "registry": "docs/GATEWAY.md",
     "name": "Cartesia",
@@ -97,11 +104,25 @@
     "free_type": "renewing-quota",
     "card_required": null
   },
+  "experiential-labs": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Experiential Labs",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": true
+  },
   "fireworks-ai": {
     "registry": "docs/PROVIDERS.md",
     "name": "Fireworks",
     "category": "trial",
     "free_type": "trial-credit",
+    "card_required": false
+  },
+  "fish-audio": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Fish Audio",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
     "card_required": false
   },
   "gladia": {
@@ -121,6 +142,20 @@
   "google-cloud-stt": {
     "registry": "docs/GATEWAY.md",
     "name": "Google Cloud Speech-to-Text",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "google-cloud-tts": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Google Cloud Text-to-Speech",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": true
+  },
+  "google-cloud-vision": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Google Cloud Vision",
     "category": "ongoing",
     "free_type": "renewing-quota",
     "card_required": null
@@ -146,6 +181,13 @@
     "free_type": "recurring-credit",
     "card_required": null
   },
+  "ibm-watsonx": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "IBM watsonx",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": true
+  },
   "jina-ai": {
     "registry": "docs/PROVIDERS.md",
     "name": "Jina AI",
@@ -167,11 +209,53 @@
     "free_type": "renewing-quota",
     "card_required": null
   },
+  "meganova": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "MegaNova",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
+  },
+  "moark": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Moark",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "modal": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Modal",
+    "category": "ongoing",
+    "free_type": "recurring-credit",
+    "card_required": true
+  },
   "modelscope": {
     "registry": "docs/PROVIDERS.md",
     "name": "ModelScope",
     "category": "ongoing",
     "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "moondream": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Moondream",
+    "category": "ongoing",
+    "free_type": "recurring-credit",
+    "card_required": false
+  },
+  "morph": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Morph",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "netlify-ai-gateway": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Netlify",
+    "category": "ongoing",
+    "free_type": "recurring-credit",
     "card_required": null
   },
   "nscale": {
@@ -181,12 +265,26 @@
     "free_type": "trial-credit",
     "card_required": false
   },
+  "nutrient": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Nutrient",
+    "category": "ongoing",
+    "free_type": "recurring-credit",
+    "card_required": false
+  },
   "nvidia-nim": {
     "registry": "docs/PROVIDERS.md",
     "name": "NVIDIA",
     "category": "trial",
     "free_type": "trial-credit",
     "card_required": null
+  },
+  "ocr-space": {
+    "registry": "docs/GATEWAY.md",
+    "name": "OCR.space",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
   },
   "openrouter": {
     "registry": "docs/PROVIDERS.md",
@@ -201,6 +299,27 @@
     "category": "ongoing",
     "free_type": "perpetual",
     "card_required": false
+  },
+  "photoroom": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Photoroom",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "pinecone-inference": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Pinecone",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "plamo": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "PLaMo",
+    "category": "ongoing",
+    "free_type": "perpetual",
+    "card_required": null
   },
   "pollinations": {
     "registry": "docs/PROVIDERS.md",
@@ -223,6 +342,13 @@
     "free_type": "renewing-quota",
     "card_required": false
   },
+  "rime": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Rime",
+    "category": "ongoing",
+    "free_type": "recurring-credit",
+    "card_required": false
+  },
   "sambanova": {
     "registry": "docs/PROVIDERS.md",
     "name": "SambaNova",
@@ -237,12 +363,26 @@
     "free_type": "trial-credit",
     "card_required": true
   },
+  "sea-lion": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "SEA-LION",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
   "siliconflow": {
     "registry": "docs/PROVIDERS.md",
     "name": "SiliconFlow",
     "category": "ongoing",
     "free_type": "perpetual",
     "card_required": null
+  },
+  "speechify": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Speechify",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
   },
   "speechmatics": {
     "registry": "docs/GATEWAY.md",
@@ -258,6 +398,34 @@
     "free_type": "trial-credit",
     "card_required": null
   },
+  "synap": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Synap",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
+  },
+  "twelve-labs": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Twelve Labs",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
+  "typhoon": {
+    "registry": "docs/PROVIDERS.md",
+    "name": "Typhoon",
+    "category": "ongoing",
+    "free_type": "perpetual",
+    "card_required": null
+  },
+  "unreal-speech": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Unreal Speech",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": null
+  },
   "unstructured": {
     "registry": "docs/GATEWAY.md",
     "name": "Unstructured",
@@ -271,6 +439,13 @@
     "category": "ongoing",
     "free_type": "recurring-credit",
     "card_required": true
+  },
+  "veryfi": {
+    "registry": "docs/GATEWAY.md",
+    "name": "Veryfi",
+    "category": "ongoing",
+    "free_type": "renewing-quota",
+    "card_required": false
   },
   "voyage-ai": {
     "registry": "docs/PROVIDERS.md",

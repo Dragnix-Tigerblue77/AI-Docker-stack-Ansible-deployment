@@ -29,7 +29,7 @@
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
 
     # The Claude Code agent stays off: it asks for several more images and for a provider that serves its model.
-    # Set it to true, with a key of Gemini, Groq, Cloudflare, Z AI, NVIDIA or AxForge, to have it.
+    # Set it to true, with a key of Gemini, Groq, Cloudflare, Z AI, NVIDIA, AxForge or Synap, to have it.
     Artificial_Intelligence_Claude_code_enabled: false
 
     # The one LibreChat account, an administrator, whose gateway key the role makes and stores itself, so that the chat

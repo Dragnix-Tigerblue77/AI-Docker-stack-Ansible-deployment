@@ -537,7 +537,10 @@ line for what it is for. The drift run tells a specialised model by its catalogu
 second, and never gives it a cascade slot: a safety classifier is proposed in its own mode, and any other free one
 that can be carried is proposed called by name, with its two declarations, in the pull request to verify, where a
 person's reaction to its comment confirms its kind or sets it aside like any other model to verify; one that cannot be
-carried is a report line saying what it is. The maintainer set it on 2026-11-29.
+carried is a report line saying what it is. A model whose kind its provider's catalogue states by a tag, and that
+the router of its kind holds, is no guess a person confirms: it is written in the ready pull request, in the group of
+that router with its slot at the tail of its cascade, as soon as its free tier is known, MegaNova's `best_role_play`
+being the case (the maintainer set it on 2026-12-12). The maintainer set the rest on 2026-11-29.
 
 **Under a quota shared between the models of a provider, only the latest version of each line is routed, unless
 an older one gives what every newer one lacks.** Where one counter serves every model of a provider -- a credit,
@@ -1241,7 +1244,12 @@ the role.
    says; and, for a new active chat entry with no slot under the note of a person's decision, a specialised model
    kept by a reaction, one row at the end of the routing document's section of the entries called by name and one
    at the end of `LITELLM_CALLED_BY_NAME`, in the builder's words for the day of that note, for no other entry and
-   once each. The gate trusts that note as it stands because only the drift workflow's writing job pushes that
+   once each; a role-play model of a provider that keeps only some of its models apart (MegaNova) is the one exception to
+   "no slot", and needs no person's note, its kind being the provider's own tag and a router holding it: it is an entry
+   of the group `Fiction`, copied from that provider's own, under the plain free-tier comment, with its slot at the tail
+   of the cascade of `Auto-Fiction` and no other, and an entry of another group with such a slot, or one of that group
+   with none, is refused (the maintainer set it on 2026-12-12).
+   The gate trusts that note as it stands because only the drift workflow's writing job pushes that
    branch, and it writes the note only for a decision the drift gate read off a reaction. A model that costs money
    is a commented-out entry in no cascade, so it routes nothing. A model of a
    provider the file does not know, a changed line, a sixth active entry, a member of the base written into another cascade
