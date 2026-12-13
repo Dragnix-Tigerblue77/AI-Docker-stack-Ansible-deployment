@@ -1309,10 +1309,10 @@
   },
   "2026-12-13": {
    "capacity": {
-    "requests": 755360,
-    "sure_requests": 692700,
-    "sure_tokens": 1010409946,
-    "tokens": 2366523866
+    "requests": 765660,
+    "sure_requests": 703000,
+    "sure_tokens": 3105609946,
+    "tokens": 4461723866
    },
    "cascades": {
     "Auto-Code": {

@@ -64,10 +64,10 @@ Ce niveau n'est qu'une valeur par défaut : si un client envoie son propre nivea
 
 ## Les limites gratuites des fournisseurs
 
-Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tous les types de modèles. La colonne « Comptée par » dit ce qui partage un même compteur : un modèle (ses entrées seules), un compte (toutes les entrées du fournisseur ensemble) ou une adresse IP. Les chiffres viennent du [registre des fournisseurs](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés), qui donne la page lue et sa date pour chacun ; ceux de Google sont ceux de la page des limites de Google AI Studio du projet de la passerelle, niveau sans frais, lue le 2026-11-22.
+Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tous les types de modèles. La colonne « Comptée par » dit ce qui partage un même compteur : un modèle (ses entrées seules), un compte (toutes les entrées du fournisseur ensemble) ou une adresse IP. Les chiffres viennent du [registre des fournisseurs](PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés), qui donne la page lue et sa date pour chacun ; ceux de Google sont ceux de la page des limites de Google AI Studio du projet de la passerelle, niveau sans frais, lue le 2026-12-13.
 
 <details open>
-<summary>Tableau : Fournisseur · Modèles · Limite gratuite · Comptée par · Remise à zéro (30 lignes)</summary>
+<summary>Tableau : Fournisseur · Modèles · Limite gratuite · Comptée par · Remise à zéro (43 lignes)</summary>
 
 | Fournisseur | Modèles | Limite gratuite | Comptée par | Remise à zéro |
 | --- | --- | --- | --- | --- |
@@ -78,17 +78,24 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![Google Gemini][badge-Gemini] | Gemini Embedding 1 et 2 | 100 par minute, 30 000 jetons par minute, 1 000 par jour | modèle et projet | minuit, heure du Pacifique |
 | ![Google Gemini][badge-Gemini] | Synthèse vocale : 3.8 Flash TTS, 3.8 Flash Lite TTS, 3.1 Flash TTS, 2.5 Flash TTS | 3 par minute, 10 000 jetons par minute, 10 par jour | modèle et projet | minuit, heure du Pacifique |
 | ![Google Gemini][badge-Gemini] | Gemini 3.5 Transcribe | 3 par minute, 10 000 jetons par minute, 25 par jour | modèle et projet | minuit, heure du Pacifique |
+| ![Google Gemini][badge-Gemini] | Gemini Transcribe 1 | 30 par minute, 100 000 jetons par minute, 300 par jour | modèle et projet | minuit, heure du Pacifique |
+| ![Google Gemini][badge-Gemini] | Gemini Decision 1 | 200 par minute, 50 000 jetons par minute, 10 000 par jour | modèle et projet | minuit, heure du Pacifique |
+| ![Google Gemini][badge-Gemini] | Gemini Robotics ER 2 Preview (la page ne dit rien de la version en flux que la passerelle appelle) | 5 par minute, 250 000 jetons par minute, 20 par jour | modèle et projet | minuit, heure du Pacifique |
+| ![Google Gemini][badge-Gemini] | API Live : Gemini 2.5 Flash Native Audio Dialog | 1 000 000 de jetons par minute, requêtes illimitées | modèle et projet | minuit, heure du Pacifique |
+| ![Google Gemini][badge-Gemini] | API Live : Gemini 4 Live, 3.8 Live, 3.8 Live Extended Thinking, 3 Flash Live (la page ne nomme aucun 3.1 Flash Live) | 65 000 jetons par minute, requêtes illimitées | modèle et projet | minuit, heure du Pacifique |
+| ![Google Gemini][badge-Gemini] | API Live : Gemini Transcribe Live 1 | 50 000 jetons par minute, requêtes illimitées | modèle et projet | minuit, heure du Pacifique |
+| ![Google Gemini][badge-Gemini] | API Live : Gemini 4 Live Translate, 3.5 Live Translate, 3.5 Transcribe Live | 20 000 jetons par minute, requêtes illimitées | modèle et projet | minuit, heure du Pacifique |
 | ![Google Gemini][badge-Gemini] | Gemini 3.1 Pro, 2.5 Pro, Gemini 4 Argon, Neon et Carbon | aucune : pas servis en gratuit | — | — |
-| ![Groq][badge-Groq] | gpt-oss, qwen3.8-27b | 30 requêtes par minute, 8 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (tableau du palier gratuit, page des limites relue le 2026-12-06). Les jetons de raisonnement comptent dans le quota de jetons (sonde du 2026-11-22 : effort bas, 8 jetons de raisonnement ; haut, 562) ; une valeur d'effort que Groq ne liste pas peut recevoir un 400 | modèle et organisation | non relevé |
-| ![Groq][badge-Groq] | whisper-large-v3, whisper-large-v3-turbo | 20 requêtes par minute et 2 000 par jour, 7 200 secondes d'audio par heure et 28 800 par jour (tableau du palier gratuit, page des limites relue le 2026-12-06), 25 Mo par fichier | modèle et organisation | non relevé |
-| ![Groq][badge-Groq] | llama-prompt-guard-2-22m, llama-prompt-guard-2-86m | 30 requêtes par minute, 15 000 jetons par minute ; 14 400 requêtes et 500 000 jetons par jour (tableau du palier gratuit, page des limites lue le 2026-11-30) | modèle et organisation | non relevé |
-| ![Groq][badge-Groq] | gpt-oss-safeguard-20b | 3 requêtes par minute, 2 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (tableau du palier gratuit, page des limites lue le 2026-11-30) | modèle et organisation | non relevé |
+| ![Groq][badge-Groq] | gpt-oss, qwen3.8-27b | 30 requêtes par minute, 8 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (tableau du palier gratuit, page des limites relue le 2026-12-13). Les jetons de raisonnement comptent dans le quota de jetons (sonde du 2026-11-22 : effort bas, 8 jetons de raisonnement ; haut, 562) ; une valeur d'effort que Groq ne liste pas peut recevoir un 400 | modèle et organisation | non relevé |
+| ![Groq][badge-Groq] | whisper-large-v3, whisper-large-v3-turbo | 20 requêtes par minute et 2 000 par jour, 7 200 secondes d'audio par heure et 28 800 par jour (tableau du palier gratuit, page des limites relue le 2026-12-13), 25 Mo par fichier | modèle et organisation | non relevé |
+| ![Groq][badge-Groq] | llama-prompt-guard-2-22m, llama-prompt-guard-2-86m | 30 requêtes par minute, 15 000 jetons par minute ; 14 400 requêtes et 500 000 jetons par jour (tableau du palier gratuit, page des limites relue le 2026-12-13) | modèle et organisation | non relevé |
+| ![Groq][badge-Groq] | gpt-oss-safeguard-20b | 3 requêtes par minute, 2 000 jetons par minute ; 1 000 requêtes et 200 000 jetons par jour (tableau du palier gratuit, page des limites relue le 2026-12-13) | modèle et organisation | non relevé |
 | ![Cloudflare Workers AI][badge-Cloudflare] | tous | 10 000 « neurons » par jour ; texte : 300 requêtes par minute | compte | 00:00 UTC |
 | ![NVIDIA][badge-NVIDIA] (API Catalog) | tous | 40 requêtes par minute ; plafond quotidien inconnu | compte | — |
 | ![OpenRouter][badge-OpenRouter] | modèles `:free` | 20 requêtes par minute, 50 par jour (1 000 une fois 10 crédits achetés) | compte | non relevé |
 | ![Requesty][badge-Requesty] | modèles gratuits | 20 requêtes par minute, 200 par jour | organisation | non relevé |
 | ![Kilo Gateway][badge-Kilo] | modèles gratuits, sans clé | 200 requêtes par heure | adresse IP | — |
-| ![OVHcloud AI Endpoints][badge-OVHcloud] | modèles sans clé | 2 requêtes par minute, observées, écrites sur aucune page | adresse IP et modèle | — |
+| ![OVHcloud AI Endpoints][badge-OVHcloud] | modèles sans clé | 2 requêtes par minute, par adresse IP et par modèle (page de démarrage, relue le 2026-12-13) ; 400 par minute avec la clé d'un projet, qui exige un moyen de paiement | adresse IP et modèle | — |
 | ![Z AI][badge-Zai] | GLM-4.7-Flash | non publiées hors de la console du compte : inconnues | — | — |
 | ![Aion Labs][badge-Aion_Labs] | six modèles de jeu de rôle, `Auto-Fiction` seul | 15 requêtes par minute, 20 000 jetons par minute et 20 000 jetons par jour, tous les modèles ensemble | compte | non relevé |
 | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | sous-ensemble de modèles, dans `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Decision`, `Auto-Rerank`, `Auto-Image` et `Auto-Image-Edit` | crédit gratuit mensuel commun à toutes ses entrées, dont le montant n'est publié sur aucune page lue (une version plus ancienne des pages disait 5 $ tous les 30 jours, sans renouvellement observé) ; limites par modèle abaissées, non chiffrées ; 402 une fois le crédit épuisé | compte | non relevé |
