@@ -502,13 +502,16 @@ only: a provider's catalogue still unreadable at the day's last attempt, after i
 to decide (below), whose votes the pull request of the sheets would lose by merging before the next run reads them. What the workflow needs
 and what it refuses to delete are in its header and in the docstring of the script.
 
-The checks render that file for a covering array of the provider keys, never for every set of them, which
-doubled with each provider: every case of the keys any one condition reads is rendered, plus each key alone,
-every key and every key but one. `key_set_plan` in `check_LiteLLM_model_drift.py` works the sets out for both
-checks, and `check_compose_template.py` prints, on every run, the most keys one condition reads and the number of
-sets. A condition that reads more keys than `KEY_SET_STRENGTH_LIMIT` is refused with its line and its keys, so a
-guarantee cannot erode unseen: it is split, and the limit is raised only knowing what the larger array costs.
-A router's `head` row reads the keys of its whole chain, so a chain longer than the limit is the case to watch.
+The checks render that file for sets of the provider keys built from its conditions, never for every set of them,
+which doubled with each provider: every case of the keys any one condition reads is rendered, every case of any
+three keys, plus each key alone, every key and every key but one. It is not a covering array of the widest
+condition's strength over every key: that holds more, but building it grows with the groups of that many keys among
+all of them, and one key more in a chain made it take minutes in every process that reads the file. `key_set_plan`
+in `check_LiteLLM_model_drift.py` works the sets out for both checks, and `check_compose_template.py` prints, on
+every run, the most keys one condition reads and the number of sets. A condition that reads more keys than
+`KEY_SET_STRENGTH_LIMIT` is refused with its line and its keys, so a guarantee cannot erode unseen: it is split,
+and the limit is raised only knowing that each key more doubles the sets that condition needs. A router's `head`
+row reads the keys of its whole chain, so a chain longer than the limit is the case to watch.
 
 **What a cleanup of the model list may remove.** A cleanup removes only what its provider has retired or
 redirected, what is paid only, what cannot be called, a time-limited trial or one-time quota, what a

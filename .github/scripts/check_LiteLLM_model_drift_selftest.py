@@ -72,7 +72,7 @@ from check_LiteLLM_model_drift import (
     eci_scale, eci_to_index, epoch_member_name, epoch_position, error_class, exit_status,
     fallback_lists, fetch_json, floor_text, given_text, guarded, index_to_position, is_bare,
     is_comment, is_complete, is_zero, jinja_balance, jinja_refusal, keyed, keyset_documents, KEY_SET_STRENGTH_LIMIT,
-    KeySetRefusal, covering_array, covering_key_sets, key_set_plan,
+    KEY_SET_BASE_STRENGTH, KeySetRefusal, covering_array, covering_key_sets, key_set_plan,
     goes_with_the_entry, left_behind, left_outside_pull_requests, litellm_id, main, match_ranking, median_position, member_quality,
     offline_contract_notices, offline_contract_problems, place, plan_lines, pricing_page_problems,
     propose_additions, propose_name, proposed, ranking_families, read_catalogue, read_epoch, read_head,
@@ -7839,9 +7839,9 @@ def key_condition_template(names, conditions):
 
 
 def run_covering_key_set_cases():
-    """The sets of keys a file is rendered for are a covering array of the most keys one of its conditions reads:
-    every case of those keys is rendered, a condition past the limit is refused, a file that reads no key is
-    rendered once, and the number of sets stays small as the keys grow."""
+    """The sets of keys a file is rendered for hold every case of the keys each of its conditions reads, and of any
+    KEY_SET_BASE_STRENGTH keys: a condition past the limit is refused, a file that reads no key is rendered once,
+    and the number of sets follows the widest condition, not the number of keys."""
     failures = 0
     judged = []
 
@@ -7866,6 +7866,11 @@ def run_covering_key_set_cases():
          covering_failure(plan.sets, variables, variables[:3]) or (None if plan.strength == 3 else
                                                                  "its strength is %d" % plan.strength))
     case("the empty set is never one of them", None if all(plan.sets) else "a set gives no key")
+    plan = key_set_plan(key_condition_template(real, ["has.K%d" % number for number in range(5)]))
+    missing = next((columns for columns in itertools.combinations(variables, KEY_SET_BASE_STRENGTH)
+                    if covering_failure(plan.sets, variables, columns)), None)
+    case("a file whose conditions each read one key still renders every case of any %d keys" % KEY_SET_BASE_STRENGTH,
+         None if missing is None else "%s are not covered" % ", ".join(missing))
     plan = key_set_plan("a: 1\n")
     case("a file that reads no key renders once, for none",
          None if plan.sets == ((),) and plan.strength == 0 else "%r, strength %d" % (plan.sets, plan.strength))
@@ -7903,16 +7908,25 @@ def run_covering_key_set_cases():
          covering_failure(plan.sets, plan.keys, plan.keys[:2]) or (None if len(plan.sets) <= 64 else
                                                                  "%d sets" % len(plan.sets)))
 
-    # The array itself: every case of every group of columns, for sizes the file does not need, and the same
-    # array each time it is built.
-    for count, strength in ((5, 2), (6, 3), (7, 4), (8, 3), (9, 5)):
-        sets = covering_key_sets(count, strength)
-        missing = next((columns for columns in itertools.combinations(range(count), strength)
-                        if len({tuple(index in each for index in columns) for each in sets}) != 2 ** strength),
+    # The sets themselves, for groups the file does not have: every case of each group and of any
+    # KEY_SET_BASE_STRENGTH keys, no empty set, and the same sets each time they are worked out. Twenty-two keys and
+    # a group of seven, the widest condition of the model list when the covering array of that strength took minutes,
+    # take the cases of the seven and the few dozen sets every file gets.
+    for count, groups in ((5, [(0, 1)]), (6, [(0, 1, 2), (3, 4)]), (8, [(0, 2, 4, 6), (1, 3), (2, 4)]),
+                          (9, [(0, 1, 2, 3, 4), (4, 5, 6, 7, 8)]), (22, [tuple(range(7)), tuple(range(3, 8)), (20, 21)])):
+        sets = covering_key_sets(count, groups)
+        missing = next((columns for columns in list(groups) + list(itertools.combinations(
+                            range(count), KEY_SET_BASE_STRENGTH))
+                        if len({tuple(index in each for index in columns) for each in sets}) != 2 ** len(columns)),
                        None)
-        case("%d keys, strength %d: every case of every %d of them is rendered, with no empty set"
-             % (count, strength, strength),
-             None if missing is None and all(sets) else "columns %r are not covered, or a set is empty" % (missing,))
+        bound = 2 ** max(len(group) for group in groups) + 2 * count + 1 + len(covering_array(
+            count, KEY_SET_BASE_STRENGTH))
+        case("%d keys, groups of %s: every case of each group and of any %d keys is rendered in %d sets, with no empty "
+             "set" % (count, " and ".join(str(len(group)) for group in groups), KEY_SET_BASE_STRENGTH, len(sets)),
+             "columns %r are not covered" % (missing,) if missing is not None else "a set is empty" if not all(sets)
+             else "%d sets, more than %d" % (len(sets), bound) if len(sets) > bound else None)
+    case("the sets worked out twice are the same",
+         None if covering_key_sets(22, [tuple(range(7))]) == covering_key_sets(22, [tuple(range(7))]) else "they are not")
     case("the array built twice is the same", None if covering_array.__wrapped__(9, 4) == covering_array(9, 4)
          else "it is not")
 
