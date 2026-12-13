@@ -1316,7 +1316,7 @@ xychart-beta
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (597 entrées)</summary>
+<summary>Le tableau des modèles (607 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1527,8 +1527,17 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `typhoon-asr-realtime-typhoon` | ![Typhoon](https://img.shields.io/badge/Typhoon-726BDF) | `audio_transcription` | `STT`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `moondream3-preview-moondream` | ![Moondream](https://img.shields.io/badge/Moondream-000000) | chat | `LLM`, `Public-Data-Only` | — | — | 32 000 | 4 096 | — | — | — |
 | `qwen-sea-lion-v4-5-27b-it-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | chat | `LLM`, `Public-Data-Only` | — | — | 262 144 | — | — | — | — |
+| `gemma-sea-lion-v4-27b-it-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `nemotron-sea-lion-v4-8-120b-a12b-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `qwen-sea-lion-v4-32b-it-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `qwen-sea-lion-v5-27b-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | chat | `LLM`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `sea-lion-modernbert-embedding-600m-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `bge-m3-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `sea-lion-e5-embedding-600m-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `sea-lion-modernbert-embedding-300m-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `sea-guard-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
+| `gemma-sea-lion-guard-v2-31b-sea-lion` | ![SEA-LION](https://img.shields.io/badge/SEA--LION-00004A) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `falcon3-1b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 8 192 | 400 | — | — | — |
 | `llama3-2-1b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 131 072 | 400 | — | — | — |
 | `qwen2-5-0-5b-inpherio` | ![Inpherio](https://img.shields.io/badge/Inpherio-FFC24B) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 32 768 | 400 | — | — | — |
@@ -1670,6 +1679,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `flint-v1-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 262 144 | — | — | — |
 | `beam-contributor-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 131 072 | — | — | — |
 | `toolcall-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | chat | `LLM`, `Public-Data-Only` | — | — | 1 000 000 | — | — | — | — |
+| `llama-guard-4-12b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `moderation` | `Moderation`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `rerank-v3-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `rerank` | `Rerank`, `Public-Data-Only` | `Auto-Rerank` | — | — | — | — | — | — |
 | `rerank-v4-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `rerank` | `Rerank`, `Public-Data-Only` | `Auto-Rerank` | — | — | — | — | — | — |
 | `rerank-v4-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `rerank` | `Rerank`, `Public-Data-Only` | `Auto-Rerank` | — | — | — | — | — | — |
@@ -1929,7 +1939,7 @@ xychart-beta
     title "Entrées de la liste des modèles"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 597]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 607]
 ```
 
 </details>
