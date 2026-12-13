@@ -236,7 +236,7 @@ ALLOWED_HOSTS = {
     "docs.sea-lion.ai": "SEA-LION's own documentation, cited in the providers registry (docs/PROVIDERS.md)",
     "sea-lion.ai": "SEA-LION's own terms of use page, cited in the providers registry (docs/PROVIDERS.md)",
     "docs.siliconflow.com": "SiliconFlow's own rate limits documentation, cited in the providers registry (docs/PROVIDERS.md)",
-    "inpherio.co.uk": "Inpherio's own pages, API address and catalogue, cited in the providers registry (docs/PROVIDERS.md)",
+    "inpherio.co.uk": "Inpherio's own pages, OpenAI-compatible API address and public marketplace listing, the api_base of its entries in the model list, the address the drift check reads and the pages cited in the comments of the role's variable and of the model list and in the providers registry (docs/PROVIDERS.md): a public service address, not the caller's",
     "moark.com": "Moark's own documentation pages, cited in the providers registry (docs/PROVIDERS.md)",
     "modal.com": "Modal's own pricing, billing, budgets and Model APIs pages, cited in the providers registry (docs/PROVIDERS.md)",
     "docs.netlify.com": "Netlify's own AI Gateway and credits documentation, cited in the providers registry (docs/PROVIDERS.md)",

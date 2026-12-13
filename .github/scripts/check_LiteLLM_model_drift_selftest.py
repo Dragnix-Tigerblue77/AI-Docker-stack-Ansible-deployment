@@ -717,6 +717,7 @@ def selftest_answers():
         "typhoon": {"object": "list", "data": []},
         "moondream": {"object": "list", "data": []},
         "sealion": {"object": "list", "data": []},
+        "inpherio": [],
         "anthropic": {"data": [], "has_more": False, "first_id": None, "last_id": None},
     }
 
@@ -766,6 +767,7 @@ def answers_listing(text, without=()):
         "typhoon": {"data": [{"id": i, "object": "model"} for i in sorted(ids["typhoon"])]},
         "moondream": {"data": [{"id": "moondream/" + i, "object": "model"} for i in sorted(ids["moondream"])]},
         "sealion": {"data": [{"id": i, "object": "model"} for i in sorted(ids["sealion"])]},
+        "inpherio": [{"model_id": i, "type": "llm", "free_tier": {"hourly_calls": 10}} for i in sorted(ids["inpherio"])],
         "anthropic": {"data": [anthropic_model(i) for i in sorted(ids["anthropic"])], "has_more": False},
     }
 
@@ -6231,6 +6233,31 @@ def run_specialised_usage_cases():
                (sealion["unsafe"] == 1, "unsafe: %r" % sealion["unsafe"]),
                (len(sealion["members"]) == 4, "members: %r" % sealion["members"])))
 
+    # Inpherio's listing is a list of the models live on its grid, each with a type, tags and, where it is free, a "free_tier": only
+    # such a model is offered, of the usage its type and tags give it, and the sheet is the usable context and the longest answer.
+    inpherio = drift.read_inpherio([[
+        {"model_id": "chat-9:2b", "type": "llm", "tags": ["vision", "tools"], "usable_context": 32768,
+         "free_tier": {"max_tokens_per_call": 600}},
+        {"model_id": "guard-9:1b", "type": "llm", "tags": ["safety"], "free_tier": {"max_tokens_per_call": 256}},
+        {"model_id": "calls-9:latest", "type": "llm", "tags": ["tools", "router"], "free_tier": {"max_tokens_per_call": 400}},
+        {"model_id": "embed-9:latest", "type": "embedding", "free_tier": {"hourly_calls": 20}},
+        {"model_id": "Vendor/whisper-9", "type": "stt", "free_tier": {"hourly_calls": 5}},
+        {"model_id": "paid-9:70b", "type": "llm", "tags": ["tools"], "usable_context": 8192},
+        {"model_id": "bad id", "type": "llm", "free_tier": {"max_tokens_per_call": 100}}]])
+    judged("Inpherio offers only a model with a free tier, of the usage its type and tags give it, and lists the others as members",
+           first_wrong(
+               (set(inpherio["candidates"]) == {"chat-9:2b", "guard-9:1b", "calls-9:latest", "embed-9:latest", "Vendor/whisper-9"},
+                "offered: %r" % inpherio["candidates"]),
+               (inpherio["usages"].get("chat-9:2b") == "chat", "usages: %r" % inpherio["usages"]),
+               (inpherio["usages"].get("guard-9:1b") == "moderation", "usages: %r" % inpherio["usages"]),
+               (inpherio["usages"].get("calls-9:latest") == "tool-calls", "usages: %r" % inpherio["usages"]),
+               (inpherio["usages"].get("embed-9:latest") == "embeddings", "usages: %r" % inpherio["usages"]),
+               (inpherio["usages"].get("Vendor/whisper-9") == "transcription", "usages: %r" % inpherio["usages"]),
+               (inpherio["sheets"].get("chat-9:2b") == {"max_input_tokens": 32768, "max_output_tokens": 600,
+                                                        "supports_vision": True}, "sheets: %r" % inpherio["sheets"]),
+               ("paid-9:70b" in inpherio["members"], "members: %r" % inpherio["members"]),
+               (inpherio["unsafe"] == 1, "unsafe: %r" % inpherio["unsafe"])))
+
     # A role-play model its provider tags is the one specialised kind whose router holds it and whose kind its catalogue states:
     # it is written in the ready pull request at once, under the plain free-tier note and in the group of that router, where
     # every other specialised model waits in the one to verify for a person's reaction.
@@ -11351,6 +11378,7 @@ def sheet_answers(openrouter=None, gemini=None, mistral=None, groq=None, cloudfl
     """The catalogues of a run that list exactly the models of SHEET_TEMPLATE, each as the arguments say (a dict
     of what that model states)."""
     answers = {name: {"data": []} for name, *_ in PROVIDERS}
+    answers["inpherio"] = []
     answers["openrouter"] = {"data": [
         dict(openrouter_model("vendor/one:free"), **(openrouter or {})),
         openrouter_model("vendor/paid-one", price="0.000001", outputs=("text",)),

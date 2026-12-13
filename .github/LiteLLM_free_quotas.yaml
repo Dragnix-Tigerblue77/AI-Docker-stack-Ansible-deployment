@@ -236,6 +236,13 @@ providers:
     limits:
       - {unit: requests, amount: 10, period: minute}
     note: "palier d'essai « for proof-of-concept (POC) development », 10 requêtes par minute et par utilisateur, que la FAQ dit ne pas pouvoir relever ; une seule clé d'essai par utilisateur, donc un seul compteur pour tous les modèles du compte ; aucun plafond de jetons ni de jour écrit ; la FAQ cite une clé « expired » sans en dire la durée de vie"
+  Inpherio:
+    scope: account
+    source: https://inpherio.co.uk/free-models
+    read: "2026-12-12"
+    limits:
+      - {unit: requests, amount: 25, period: day}
+    note: "un compteur pour tout le compte, tous les modèles gratuits confondus : 25 appels par jour au total selon la page des modèles gratuits et sa FAQ (un billet de blog du même site en annonce 100, et le plus bas est suivi), et par modèle 10 appels par heure (20 pour un modèle de vecteurs, 5 pour la transcription), une seule requête gratuite à la fois, un classifieur de sécurité sur chaque requête dont plusieurs blocages dans la journée suspendent l'usage gratuit 24 heures, et aucun crédit sur le compte, le dépassement étant sinon facturé"
   OmniRoute:
     scope: account
     source: docs/PROVIDERS.md#les-fournisseurs-gratuits-examinés-ceux-retenus-et-ceux-écartés

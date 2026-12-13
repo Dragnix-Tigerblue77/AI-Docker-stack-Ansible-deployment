@@ -721,10 +721,11 @@ d'autres routeurs, en sont exemptés.
 | ![Typhoon][badge-Typhoon] | `api.opentyphoon.ai/v1/models` | aucun | tout identifiant listé : sa FAQ dit toute l'API gratuite et son catalogue ne donne que des identifiants, sans prix ni genre ; le genre se lit dans l'identifiant, un `ocr` est un lecteur de page servi en conversation et un `asr` une transcription, tout autre est un modèle réglé pour le thaï, et chacun est proposé comme spécialisé, appelé par son nom |
 | ![Moondream][badge-Moondream] | `api.moondream.ai/v1/models` | aucun | tout modèle listé : le plan gratuit est un crédit mensuel dépensé aux prix du catalogue, aucun modèle n'y est à 0 ni marqué gratuit ; l'identifiant du catalogue porte le préfixe `moondream/` que la route ne prend pas, et la veille l'ôte ; chaque modèle est proposé comme spécialisé (vision : détection, pointage, OCR), appelé par son nom |
 | ![SEA-LION][badge-SEA_LION] | `api.sea-lion.ai/v1/models` | `MODEL_DRIFT_SEA_LION_API_KEY` | tout modèle listé : la FAQ dit l'API gratuite un palier d'essai et le catalogue, que seule une clé lit, ne donne aucun prix ; le genre se lit dans l'identifiant, `embed` est un modèle de vecteurs, `guard` un classifieur de sécurité et tout autre un modèle réglé pour les langues d'Asie du Sud-Est, proposé comme spécialisé et appelé par son nom ; la réponse est lue comme la liste de style OpenAI du guide, qu'aucune exécution n'a encore lue |
+| ![Inpherio][badge-Inpherio] | `inpherio.co.uk/api/public/marketplace` | aucun | tout modèle portant un `free_tier` : la liste est un tableau et non un objet `data`, et ne tient que les modèles servis à cet instant, d'où l'absence d'un modèle qui n'est jamais une disparition (sa disparition est un avis, jamais une suppression) ; le genre se lit dans le `type` (`embedding`, `stt`, `decision`) et les étiquettes (`safety` : un classifieur de sécurité, `router` : un modèle qui ne rend que des appels d'outils), et la fiche donne le contexte utilisable et la réponse la plus longue d'un appel |
 
 </details>
 
-Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge` ou `synap` ou `bazaarlink` ou `meganova` ou `typhoon` ou `moondream` ou `sealion`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
+Dans une ligne `drift-ignore`, le fournisseur s'écrit `openrouter`, `cerebras`, `sambanova`, `gemini`, `groq`, `mistral`, `deepseek`, `cloudflare`, `kilo`, `nvidia`, `ovhcloud`, `requesty`, `zai`, `centai`, `aionlabs`, `vercel`, `anthropic` ou `voyageai` ou `axforge` ou `synap` ou `bazaarlink` ou `meganova` ou `typhoon` ou `moondream` ou `sealion` ou `inpherio`, et l'identifiant est celui du catalogue, pas celui du `model:` de l'entrée (`nvidia/<id>` pour une entrée `nvidia_nim/<id>`).
 
 Pour couvrir ceux qui demandent un secret, créer dans *Settings → Secrets and variables → Actions* ceux du tableau, dont
 **deux** pour Cloudflare Workers AI : `MODEL_DRIFT_CLOUDFLARE_API_KEY`, un jeton d'API du compte dont la seule
@@ -838,6 +839,7 @@ plus protégée qu'une autre branche.
 [badge-Typhoon]: https://img.shields.io/badge/Typhoon-726BDF
 [badge-Moondream]: https://img.shields.io/badge/Moondream-000000
 [badge-SEA_LION]: https://img.shields.io/badge/SEA--LION-00004A
+[badge-Inpherio]: https://img.shields.io/badge/Inpherio-FFC24B
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220
 [badge-DeepSeek]: https://img.shields.io/badge/DeepSeek-4D6BFE

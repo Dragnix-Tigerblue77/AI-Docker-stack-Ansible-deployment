@@ -534,6 +534,17 @@ Artificial_Intelligence_LiteLLM_Moondream_API_key: ""
 # reads the key as "SEA_LION_API_KEY".
 Artificial_Intelligence_LiteLLM_SEA_LION_API_key: ""
 
+# Inpherio, a UK marketplace that routes each request to a model hosted on a third party's own device (a phone, a tablet, a
+# Mac), behind an OpenAI-compatible endpoint, which LiteLLM has no provider of its own for: the entries are "openai/<id>" with
+# its "api_base". Its free-models page (inpherio.co.uk/free-models, read 2026-12-12) gives any account with a verified email
+# address the models badged "Free*", with no card and no credit: an hourly limit of its own for each model, 25 free calls a day
+# across all of them, one free request at a time, and a safety classifier that screens every free request (several blocked
+# requests in a day pause the account's free use for 24 hours). Past a limit a call is billed at the model's listed price when
+# the account holds credit, so the account holds none. Which models are free is read from its public marketplace listing, and
+# the sign-up refuses accounts opened from cloud servers or VPNs. The prompt is processed in plaintext on the host's device
+# (inpherio.co.uk/privacy, the same day), so its entries are "Public-Data-Only". The container reads the key as "INPHERIO_API_KEY".
+Artificial_Intelligence_LiteLLM_Inpherio_API_key: ""
+
 # GitHub Models retired 2026-07-30 (#109): every "github/*" entry of "LiteLLM_config.yaml.j2" that
 # used to read this key is commented out, so nothing consumes it any more. It is no longer a secret
 # guarding a real quota, just an unused container environment variable, and "tasks/main.yml" does not

@@ -101,6 +101,7 @@ Un seul tableau pour tous les fournisseurs que la passerelle appelle et pour tou
 | ![Typhoon][badge-Typhoon] | `typhoon-v2.5-30b-a3b-instruct`, les lecteurs de pages `typhoon-ocr`, `typhoon-ocr-v1.5` et `typhoon-ocr-preview`, et `typhoon-asr-realtime`, tous appelés par leur nom | par modèle, sans plafond de jetons ni de jour : 5 requêtes par seconde et 200 par minute pour le modèle de conversation, 2 par seconde et 20 par minute pour la lecture de pages (rien d'écrit pour `typhoon-ocr-v1.5`), 100 par minute pour la reconnaissance vocale (pages des limites et de l'OCR, lues le 2026-12-12) | modèle | glissante, à la seconde et à la minute |
 | ![Moondream][badge-Moondream] | `moondream3-preview`, un modèle de vision appelé par son nom | un crédit d'usage de 5 $ par mois pour tout le compte, dépensé aux prix du catalogue (0,30 $ le million de jetons en entrée, 2,50 $ en sortie), et 2 requêtes par seconde et par modèle (pages des tarifs et des limites, lues le 2026-12-12) | compte | le crédit est mensuel ; la page ne dit pas quel jour il revient |
 | ![SEA-LION][badge-SEA_LION] | `Qwen-SEA-LION-v4.5-27B-IT` et `Llama-SEA-LION-v3.5-70B-R`, deux modèles de conversation réglés pour les langues d'Asie du Sud-Est, le classifieur `SEA-Guard` et le modèle de vecteurs `SEA-LION-ModernBERT-Embedding-600M`, tous appelés par leur nom | 10 requêtes par minute et par utilisateur, pour tous les modèles ensemble : un palier d'essai que la FAQ dit ne pas pouvoir relever (FAQ, lue le 2026-12-12) ; la durée de vie de la clé n'est pas dite | compte | glissante, à la minute |
+| ![Inpherio][badge-Inpherio] | huit modèles de conversation dans `Auto-Flash-Lite`, Faster-Whisper-Tiny dans `Auto-STT`, et appelés par leur nom un modèle d'appels d'outils, quatre classifieurs de sécurité et huit modèles de vecteurs | une allocation quotidienne d'appels pour tout le compte, tous modèles gratuits confondus (25 par jour d'après la page des modèles gratuits et la FAQ, 100 d'après un billet de blog du même site : le plus bas est suivi), 10 appels par heure et par modèle de conversation, de garde ou d'appels d'outils, 20 pour un modèle de vecteurs, 5 pour la transcription, une seule requête gratuite à la fois (pages des modèles gratuits et des conditions gratuites, lues le 2026-12-12) | compte | l'allocation est quotidienne ; l'heure du renouvellement n'est pas dite |
 | ![Mistral][badge-Mistral] | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![DeepSeek][badge-DeepSeek] | tous | aucune : payant, sur un solde prépayé | compte | — |
 | ![OmniRoute][badge-OmniRoute] | tous | agrégateur local, aucun quota à lui | — | — |
@@ -286,7 +287,7 @@ L'assistant de tous les jours : le meilleur score, au prix d'une attente plus lo
 Demandes simples et courtes : le score moins 3 points par seconde d'attente, puis les membres sans indice, puis ceux qui partagent un quota.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (75 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (83 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -387,7 +388,15 @@ Demandes simples et courtes : le score moins 3 points par seconde d'attente, pui
 | 95 | `beam-contributor-bazaarlink` | ![BazaarLink][badge-BazaarLink] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 96 | `mistral-small-3-2-meganova` | ![MegaNova][badge-MegaNova] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 97 | `glm-4-7-flash-meganova` | ![MegaNova][badge-MegaNova] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 98 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 98 | `falcon3-1b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 99 | `granite3-3-2b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 100 | `llama3-2-1b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 101 | `qwen2-5-0-5b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 102 | `qwen3-5-0-8b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 103 | `qwen3-5-2b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 104 | `qwen3-0-6b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 105 | `smollm2-360m-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 106 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -684,7 +693,7 @@ Les modèles d'édition d'image que la passerelle sait appeler et qui sont gratu
 Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les place, ou aucun routeur ne peut les tenir (un niveau sous ce que demande chaque routeur, un modèle de garde ou de traduction qui ne répond pas comme un modèle de conversation), ou ce sont des modèles spécialisés, que la règle des modèles spécialisés tient hors des cascades générales ; elles sont dans la liste pour qu'une personne choisisse dans la liste entière. Ce sont les seules entrées d'un mode qui a un routeur à n'être dans aucune cascade : `check_compose_template.py` refuse toute autre, et `check_routing_document.py` vérifie que cette section liste exactement celles qu'il déclare.
 
 <details open>
-<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (124 lignes)</summary>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison (125 lignes)</summary>
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -818,6 +827,7 @@ Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les 
 | 129 | `moondream3-preview-moondream` | ![Moondream][badge-Moondream] | gratuit, par le crédit mensuel de 5 $ du compte (page des tarifs, lue le 2026-12-12), dépensé à 0,30 $ le million de jetons en entrée et 2,50 $ en sortie ; 2 requêtes par seconde | non fixé : sans niveau de raisonnement | — | — | modèle de vision réglé pour la détection, le pointage, l'OCR et les sorties structurées (32 000 jetons de fenêtre, 4 096 en sortie, images en URL `data:` seulement, ni `stop` ni appels d'outils) : modèle spécialisé, appelé par son nom et hors des cascades générales |
 | 130 | `qwen-sea-lion-v4-5-27b-it-sea-lion` | ![SEA-LION][badge-SEA_LION] | gratuit, palier d'essai de 10 requêtes par minute pour tout le compte (FAQ, lue le 2026-12-12) | non fixé : sans niveau de raisonnement | — | — | modèle de conversation réglé pour les langues d'Asie du Sud-Est, avec appels de fonctions (guide d'inférence) et une fenêtre de 262 144 jetons d'après sa page : modèle spécialisé, appelé par son nom et hors des cascades générales |
 | 131 | `llama-sea-lion-v3-5-70b-r-sea-lion` | ![SEA-LION][badge-SEA_LION] | gratuit, palier d'essai de 10 requêtes par minute pour tout le compte (FAQ, lue le 2026-12-12) | non fixé : sans niveau de raisonnement (il raisonne par défaut, et le guide ne donne qu'un interrupteur `thinking_mode`) | — | — | modèle de raisonnement réglé pour les langues d'Asie du Sud-Est, fenêtre de 128 000 jetons d'après sa page : modèle spécialisé, appelé par son nom et hors des cascades générales |
+| 132 | `functiongemma-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure (page des modèles gratuits, lue le 2026-12-12) | non fixé : sans niveau de raisonnement | — | — | modèle d'appels de fonctions que sa liste étiquette `tools` et `router`, avec une fenêtre de 32 768 jetons et une réponse d'au plus 400 jetons : il rend des appels d'outils et non du texte, donc appelé par son nom et hors des cascades générales |
 
 
 </details>
@@ -861,6 +871,7 @@ python3 .github/scripts/check_routing_document.py
 [badge-Typhoon]: https://img.shields.io/badge/Typhoon-726BDF
 [badge-Moondream]: https://img.shields.io/badge/Moondream-000000
 [badge-SEA_LION]: https://img.shields.io/badge/SEA--LION-00004A
+[badge-Inpherio]: https://img.shields.io/badge/Inpherio-FFC24B
 [badge-Cent_AI]: https://img.shields.io/badge/Cent%20AI-FBBF24
 [badge-Cerebras]: https://img.shields.io/badge/Cerebras-808080
 [badge-Cloudflare]: https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220

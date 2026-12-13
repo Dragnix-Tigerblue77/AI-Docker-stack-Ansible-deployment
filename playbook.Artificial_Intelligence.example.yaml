@@ -142,6 +142,10 @@
         # whose lifetime is not stated. Its terms let it use content to improve its services, so its entries are "Public-Data-Only".
         # Its models (Southeast Asian languages, a guard, an embedding) are each called by name.
         Artificial_Intelligence_LiteLLM_SEA_LION_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_SEA_LION_API_key }}"
+        # Inpherio gives any account with a verified email address a few small models for free: an hourly limit per model and 25
+        # free calls a day for the whole account, one at a time, and a call past a limit is billed when the account holds credit,
+        # so keep none on it. Every prompt is processed on a third party's own device, so its entries are "Public-Data-Only".
+        Artificial_Intelligence_LiteLLM_Inpherio_API_key: "{{ vault_Artificial_Intelligence_LiteLLM_Inpherio_API_key }}"
 
         # A LIST (#103), empty by default: one entry per additional person, each becoming their own
         # restricted "internal_user" LiteLLM login with one virtual key -- which reaches every model
