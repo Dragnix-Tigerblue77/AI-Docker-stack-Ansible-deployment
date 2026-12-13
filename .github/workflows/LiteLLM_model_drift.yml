@@ -692,7 +692,7 @@ jobs:
           if [ -f "$out/summary.md" ]; then
             {
               if [ "$EVENT" = schedule ]; then
-                echo "Tentative $ATTEMPT sur 4 du jour, état de sortie $status."
+                echo "Tentative $ATTEMPT sur 3 du jour, état de sortie $status."
               else
                 echo "Exécution lancée à la main, une seule tentative, état de sortie $status."
               fi
