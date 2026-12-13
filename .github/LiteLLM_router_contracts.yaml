@@ -100,8 +100,9 @@
 # the highest level the model takes where requests are counted (Gemini, OpenRouter, Kilo, Requesty), since
 # thinking more then costs time only; none where tokens are counted (Groq, Aion Labs, Cloudflare), since
 # thinking empties the quota and the model keeps the balance its maker chose, and none on a paid provider
-# (Mistral, DeepSeek direct, Anthropic). "flash-lite" is ranked on time, so a model it shares with another router has
-# one entry per level, named "<entry>-<level>", and an entry it holds is never raised. A level is set only where the values the model takes are known, and
+# (Mistral, DeepSeek direct, Anthropic). Gemini 4 Hydrogen and Gemini 3.8 Flash are kept out of "flash-lite": their
+# 20 requests a day are what the heads of "pro" and "flash" need (the maintainer's choice of 2026-12-13), and the
+# entries at Low that served it are gone. A level is set only where the values the model takes are known, and
 # "check_compose_template.py" holds each to them: LiteLLM forwards none to NVIDIA, Cloudflare and Z AI,
 # and no page gives them for OVHcloud's or Cent AI's models, so those keep the provider's default. A
 # static level is only a DEFAULT: an effort a client sends replaces it, and Claude Code always sends one.
@@ -661,14 +662,6 @@ models:
     epoch:
       cursorbench_external: [gemini-4-hydrogen_high, gemini-4-hydrogen_low, gemini-4-hydrogen_medium, gemini-4-hydrogen_xhigh]
       ale_bench_external: [gemini-4-hydrogen_xhigh]
-  gemini-4-hydrogen-low:
-    slug: gemini-4-hydrogen-low
-    level: low
-    level_source: "static reasoning_effort low in the template, which LiteLLM sends to Google as the thinking level (run locally 2026-11-22); the level the exchange rate of flash-lite keeps"
-    eci: "Gemini 4 Hydrogen"
-    tools: {support: "yes", source: "ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen, read 2026-11-21: function calling supported"}
-    epoch:
-      cursorbench_external: [gemini-4-hydrogen_low]
   gemini-3-8-flash:
     lmarena: "Gemini 3.8 Flash (High)"
     slug: gemini-3-8-flash-medium
@@ -680,13 +673,6 @@ models:
     epoch:
       deepswe_external: [gemini-3.8-flash_high, gemini-3.8-flash_medium]
       ale_bench_external: [gemini-3.8-flash_high]
-  gemini-3-8-flash-low:
-    slug: gemini-3-8-flash-low
-    level: low
-    level_source: "static reasoning_effort low in the template, which LiteLLM sends to Google as the thinking level (run locally 2026-11-22); the level the exchange rate of flash-lite keeps, and in flash-lite only"
-    eci: "Gemini 3.8 Flash"
-    tools: {support: "yes", source: "LiteLLM model map, supports_function_calling"}
-    epoch: unknown
   gemini-3-7-flash:
     slug: gemini-3-7-flash
     level: unknown

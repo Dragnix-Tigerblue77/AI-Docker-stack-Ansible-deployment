@@ -292,13 +292,10 @@ model_list:
   #
   # The level an entry sets follows how its provider counts the free tier: the highest level the model accepts
   # where requests are counted, as Google counts them, since thinking longer then costs time only; none where
-  # tokens are counted or on a paid provider, which keeps the model's own default. "Auto-Flash-Lite" is ranked
-  # on time, so a model it shares with another router has one entry per level, named "<entry>-<level>", the
-  # unsuffixed name carrying the highest.
+  # tokens are counted or on a paid provider, which keeps the model's own default.
   # "check_compose_template.py" holds each level to the values its model accepts, and "docs/ROUTING.md" says where
   # each entry stands. A static level is only a DEFAULT: a client that sends an effort replaces it, and Claude
-  # Code always sends one. The entries of one model draw on the same quota, which is why "Auto-Flash-Lite",
-  # whose members should not spend the quota "Auto-Pro" and "Auto-Flash" need, holds its own last.
+  # Code always sends one. Google counts its free quota per model, whatever the level.
 
   # Added 2026-11-21. Free of charge: the "Gemini 4 Hydrogen" table of
   # "ai.google.dev/gemini-api/docs/pricing", read that day in full, gives "Free of charge" in its Free Tier
@@ -318,7 +315,8 @@ model_list:
   # (read 2026-11-21) gives it 47 s on average to the first answer token and 76 s in the median, so the entry
   # waits 180 s for that token, more than twice the median, and 240 s for a whole answer that is not streamed,
   # where a minute more writes thousands of tokens at its 164 a second. LiteLLM reads an entry's own timeouts
-  # before the router's (its source, read 2026-11-24).
+  # before the router's (its source, read 2026-11-24). Kept out of "Auto-Flash-Lite", the router of short asks:
+  # its 20 requests a day are what "Auto-Pro" and "Auto-Flash" need (the maintainer's choice of 2026-12-13).
   - model_name: gemini-4-hydrogen
     model_info:
       access_groups: ["LLM", "Private-Data", "Code-Agent"]
@@ -335,22 +333,6 @@ model_list:
       stream_timeout: 180
       timeout: 240
 
-  # The level "Auto-Flash-Lite" keeps: Medium buys 2.6 points a second, under the 3 it asks, and Low is the
-  # lowest level Hydrogen has (it cannot be turned off).
-  - model_name: gemini-4-hydrogen-low
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 1048576
-      max_output_tokens: 65536
-      supports_vision: true
-    litellm_params:
-      model: gemini/gemini-4-hydrogen
-      litellm_credential_name: "gemini"
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      reasoning_effort: low
-
   # GA 2026-09-02 per "ai.google.dev/gemini-api/docs/changelog", checked 2026-09-27 (this line said
   # 2026-09-13 until then). "ai.google.dev/gemini-api/docs/latest-model": "our most intelligent Flash
   # model, engineered for long-horizon software engineering, autonomous agents, and complex
@@ -358,7 +340,9 @@ model_list:
   # pricing" -- verified directly against both pages, not assumed from the naming pattern alone.
   # High is the highest level it takes ("ai.google.dev/gemini-api/docs/thinking", read 2026-11-24): 28.1 s to the
   # first answer token (Artificial Analysis, read 2026-11-21), under a third of the router's wait, so it keeps the
-  # router's timeouts; the same source gives it 30.8 tokens per second.
+  # router's timeouts; the same source gives it 30.8 tokens per second. Kept out of "Auto-Flash-Lite", the router
+  # of short asks: its 20 requests a day are what "Auto-Pro" and "Auto-Flash" need (the maintainer's choice of
+  # 2026-12-13).
   - model_name: gemini-3-8-flash
     model_info:
       access_groups: ["LLM", "Private-Data", "Code-Agent"]
@@ -372,22 +356,6 @@ model_list:
       tpm: 250000
       rpd: 20
       reasoning_effort: high
-
-  # The level "Auto-Flash-Lite" keeps: Medium buys 7.6 points over Low for 9.4 s, 0.81 a second, under the 3 it
-  # asks (Artificial Analysis, read 2026-11-21). It draws on the quota of its model, which every level of it shares.
-  - model_name: gemini-3-8-flash-low
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 1048576
-      max_output_tokens: 65536
-      supports_vision: true
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      litellm_credential_name: "gemini"
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      reasoning_effort: low
 
   # A twin, in every cascade, of the model its endpoint routes to: "ai.google.dev/gemini-api/docs/deprecations", read
   # 2026-11-24, says "gemini-3.7-flash" is no longer available in Google AI Studio and that its endpoint "is not
@@ -11219,10 +11187,6 @@ router_settings:
         - step-3-7-flash-vercel
         - minimax-m2-5-vercel
         - hy3-vercel
-{% endif %}
-{% if has.Gemini %}
-        - gemini-4-hydrogen-low
-        - gemini-3-8-flash-low
 {% endif %}
 {% if has.Groq %}
         - qwen3-8-27b-groq
