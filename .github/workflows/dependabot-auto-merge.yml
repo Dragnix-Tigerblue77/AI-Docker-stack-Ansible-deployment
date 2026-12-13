@@ -265,7 +265,6 @@ jobs:
   merge:
     name: Merge a green Dependabot update or model drift pull request
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     # A cheap filter so that the completion of every workflow on every branch does not take a
     # runner. It decides nothing: the step below checks the author, the commits and the checks
     # itself, and a branch merely named "dependabot/..." gets no further than that.
@@ -288,6 +287,7 @@ jobs:
       # never a pull request's code, and no credential left on the disk ("check_workflow_step_files.py").
       - name: Check out the scripts of this job's steps
         uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -299,6 +299,7 @@ jobs:
       - name: Merge the pull request if every required check passed on its head
         id: merge
         uses: actions/github-script@v9
+        timeout-minutes: 5
         env:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           # The model-drift deletions, sheet corrections and ready additions: see the header.
@@ -364,13 +365,13 @@ jobs:
     needs: merge
     if: needs.merge.outputs.merged == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     permissions:
       # Creating a "workflow_dispatch" event, and nothing else.
       actions: write
     steps:
       - name: Dispatch the checks on main
         uses: actions/github-script@v9
+        timeout-minutes: 5
         env:
           # The FILES of the workflows "on.workflow_run.workflows" above names by their "name:",
           # bar those "check_required_checks.py" lists as NOT_DISPATCHED with their reason. It holds

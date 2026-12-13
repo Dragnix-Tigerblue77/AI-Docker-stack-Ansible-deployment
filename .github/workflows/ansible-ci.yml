@@ -54,18 +54,20 @@ jobs:
   yamllint:
     name: yamllint
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
       - name: Install Python
         uses: actions/setup-python@v7
+        timeout-minutes: 5
         with:
           python-version-file: ".python-version"
           cache: "pip"
 
       - name: Install the tooling
+        timeout-minutes: 10
         run: pip install -r requirements.txt
 
       - name: Run yamllint
@@ -74,16 +76,17 @@ jobs:
   reuse:
     name: REUSE compliance
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       # Symlinks are checked out as symlinks, which matters here: "LICENSES/AGPL-3.0-only.txt" is
       # one, pointing at "LICENSE", so that the file REUSE requires and the file GitHub reads for the
       # repository's licence badge are the same bytes rather than two copies free to drift.
-      - name: Check out the repository
+      - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
-      - name: Set up Python
+      - name: Install Python
         uses: actions/setup-python@v7
+        timeout-minutes: 5
         with:
           python-version-file: ".python-version"
           cache: "pip"
@@ -92,6 +95,7 @@ jobs:
       # the one file Dependabot watches. It pulls in ansible-core for nothing here, which is what the
       # yamllint job above already does and is cheaper than a second place to bump.
       - name: Install the tooling
+        timeout-minutes: 10
         run: pip install -r requirements.txt
 
       # Every authored file needs a copyright line and an SPDX identifier. The two groups that cannot
@@ -103,27 +107,30 @@ jobs:
   ansible-lint:
     name: ansible-lint
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
       - name: Set up the Ansible role environment
         uses: ./.github/actions/ansible-role-environment
+        timeout-minutes: 15
 
       - name: Run ansible-lint
+        timeout-minutes: 10
         run: ansible-lint
 
   syntax-check:
     name: ansible-playbook --syntax-check
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
       - name: Set up the Ansible role environment
         uses: ./.github/actions/ansible-role-environment
+        timeout-minutes: 15
 
       # Playbooks are DISCOVERED, not named. A hard-coded name ("playbook.Artificial_Intelligence.example.yaml") would
       # mean coming back here on the first rename, and above all it would stay green in silence if
@@ -186,15 +193,16 @@ jobs:
   role-run-agent-off:
     name: role run (Claude Code agent off)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     env:
       ROLE_RUN_CLAUDE_CODE_AGENT: "off"
     steps: &role_run_steps
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
       - name: Set up the Ansible role environment
         uses: ./.github/actions/ansible-role-environment
+        timeout-minutes: 15
 
       # Listens on 127.0.0.1:4000 until the job ends. Started here for both jobs, though only the agent-on
       # one calls it: one step list is the reason these are two jobs and not a matrix.
@@ -205,6 +213,7 @@ jobs:
         env: &role_run_playbook_environment
           ANSIBLE_ROLES_PATH: ${{ github.workspace }}/.github/role_run/roles:~/.ansible/roles
           ANSIBLE_FORCE_COLOR: "1"
+        timeout-minutes: 10
         run: |
           extra_vars=(-e @.github/role_run/vars.yml)
           case "$ROLE_RUN_CLAUDE_CODE_AGENT" in
@@ -223,6 +232,7 @@ jobs:
       - name: Run the example playbook again, with the agent key's list changed
         if: env.ROLE_RUN_CLAUDE_CODE_AGENT == 'on'
         env: *role_run_playbook_environment
+        timeout-minutes: 10
         run: |
           python3 .github/role_run/stand_in_gateway.py --expect-agent-models Auto-Code-Agent Auto-Pro Auto-Flash Auto-Flash-Lite Auto-Code Code-Agent
           ansible-playbook -i .github/role_run/inventory.ini -e @.github/role_run/vars.yml \
@@ -232,7 +242,6 @@ jobs:
   role-run-agent-on:
     name: role run (Claude Code agent on)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     env:
       ROLE_RUN_CLAUDE_CODE_AGENT: "on"
     steps: *role_run_steps
@@ -245,20 +254,21 @@ jobs:
   # run ever presents to a provider, and the secrets are the generated ones.
   #
   # Then a second run, which must change nothing, and checks that no generated value reached the log and that
-  # the files holding them are as private as the role says. The image pull is several gigabytes: the cap below is
-  # a guard against a run that hangs, not a budget, and the role's own wait for the services is half an hour.
+  # the files holding them are as private as the role says. The image pull is several gigabytes and the role's own
+  # wait for the services is half an hour: the cap on each run is a guard against a pull that hangs, not a budget.
   #
   # A job of its own and not a leg of the two above, for the reason given there: its "name:" is a plain string.
   role-run-built-in-deployer:
     name: role run (built-in Compose deployer)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
       - name: Set up the Ansible role environment
         uses: ./.github/actions/ansible-role-environment
+        timeout-minutes: 15
 
       # What a newcomer does with "quickstart.vars.example.yml", with a placeholder where they put their key.
       - name: Give the quickstart its provider key
@@ -267,12 +277,14 @@ jobs:
       - name: Run the quickstart
         env:
           ANSIBLE_FORCE_COLOR: "1"
+        timeout-minutes: 45
         run: ansible-playbook quickstart.yml 2>&1 | tee "$RUNNER_TEMP/quickstart_first_run.log"
         shell: bash -o pipefail {0}
 
       - name: Run the quickstart again, which must change nothing
         env:
           ANSIBLE_FORCE_COLOR: "0"
+        timeout-minutes: 45
         run: |
           ansible-playbook quickstart.yml 2>&1 | tee "$RUNNER_TEMP/quickstart_second_run.log"
           grep -E "localhost +: ok=[0-9]+ +changed=0 " "$RUNNER_TEMP/quickstart_second_run.log"
@@ -294,12 +306,14 @@ jobs:
           [ "$(stat -c %a /opt/Artificial_Intelligence/Artificial_Intelligence.docker-compose.yml)" = "600" ]
 
       - name: Check the gateway and the chat answer
+        timeout-minutes: 5
         run: |
           curl --fail --silent --show-error http://localhost:4000/health/readiness > /dev/null
           curl --fail --silent --show-error http://localhost:3080/ > /dev/null
 
       - name: Show what is running, if the run failed
         if: failure()
+        timeout-minutes: 5
         run: docker ps --all --format "table {{.Names}}\t{{.Status}}"
 
   # The verification cases of the drift check take far longer than every other check together, so they
@@ -321,6 +335,7 @@ jobs:
       # its first parent, which the next step compares it with, comes with it.
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           fetch-depth: 2
 
@@ -379,9 +394,10 @@ jobs:
             echo "::notice title=Verification cases::Skipped: the change touches none of the files they test (the script, its cases, the model list, the router contracts, the workflows and checks around it, requirements.txt, .python-version)."
           fi
 
-      - name: Set up Python
+      - name: Install Python
         if: steps.scope.outputs.run == 'true'
         uses: actions/setup-python@v7
+        timeout-minutes: 5
         with:
           python-version-file: ".python-version"
           cache: "pip"
@@ -389,6 +405,7 @@ jobs:
       # PyYAML and Jinja2, which the cases render the model list with, come from requirements.txt.
       - name: Install the tooling
         if: steps.scope.outputs.run == 'true'
+        timeout-minutes: 10
         run: pip install -r requirements.txt
 
       # The script's "--selftest" runs every case; the module is named here to run a part.
@@ -441,15 +458,18 @@ jobs:
     steps:
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
       # The python3 of ubuntu-latest is pinned by nobody; a single installation serves both scripts.
       - name: Install Python
         uses: actions/setup-python@v7
+        timeout-minutes: 5
         with:
           python-version-file: ".python-version"
           cache: "pip"
 
       - name: Install the tooling
+        timeout-minutes: 10
         run: pip install -r requirements.txt
 
       # "check_auto_merge_gate.py" runs the script of the Dependabot merge step with Node. The Node
@@ -460,6 +480,7 @@ jobs:
       # harnesses' plain read of their input relies on.
       - name: Install Node
         uses: actions/setup-node@v7
+        timeout-minutes: 5
         with:
           node-version: "lts/*"
           check-latest: true
@@ -636,18 +657,22 @@ jobs:
     steps:
       - name: Check the repository out
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
       - name: Install Python
         uses: actions/setup-python@v7
+        timeout-minutes: 5
         with:
           python-version-file: ".python-version"
           cache: "pip"
 
       - name: Install the tooling
+        timeout-minutes: 10
         run: pip install -r requirements.txt
 
       - name: Install Node
         uses: actions/setup-node@v7
+        timeout-minutes: 5
         with:
           node-version: "lts/*"
           check-latest: true

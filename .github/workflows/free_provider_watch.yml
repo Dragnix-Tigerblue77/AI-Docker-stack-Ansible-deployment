@@ -32,8 +32,6 @@ jobs:
   watch:
     name: List the free providers the registry has not read
     runs-on: ubuntu-latest
-    # The list is fetched from a host that can hang; the script gives up after a minute.
-    timeout-minutes: 5
     permissions:
       # Reading ".github/free_provider_watch.json" at this commit.
       contents: read
@@ -44,14 +42,17 @@ jobs:
       # never a pull request's code, and no credential left on the disk ("check_workflow_step_files.py").
       - name: Check out the scripts of this job's steps
         uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: /.github/scripts/steps/
           sparse-checkout-cone-mode: false
 
+      # The list is fetched from a host that can hang; the script gives up after a minute.
       - name: Open, update or close the issue of the free providers to examine
         uses: actions/github-script@v9
+        timeout-minutes: 5
         with:
           script: |
             const run = require('./.github/scripts/steps/free_provider_watch.js');
