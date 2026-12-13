@@ -2705,9 +2705,12 @@ def typhoon_usage(identifier):
 def read_typhoon(pages):
     """Typhoon: a public list of ids with no price, window or kind. Its FAQ calls the whole API "a research showcase and free
     to use", so nothing here says one model is free: every id is offered as NEW, the kind its id gives it, and the specialised
-    ones are called by name. It lists no retirement either: a model is retired by leaving the list."""
+    ones are called by name. It lists no retirement either: a model is retired by leaving the list. The list is the whole
+    answer, a JSON array with no "data" object around it, unlike the OpenAI shape the rest of its API follows."""
     catalogue = new_catalogue()
-    for model in listed(pages[0]):
+    if not isinstance(pages[0], list):
+        raise FetchError("the answer is no list")
+    for model in listed({"data": pages[0]}):
         identifier = model["id"]
         catalogue["members"].add(identifier)
         offer(catalogue, identifier, model.get("display_name") or "", typhoon_usage(identifier))

@@ -714,7 +714,7 @@ def selftest_answers():
         "synap": {"object": "list", "data": []},
         "bazaarlink": {"object": "list", "data": []},
         "meganova": {"object": "list", "data": []},
-        "typhoon": {"object": "list", "data": []},
+        "typhoon": [],
         "moondream": {"object": "list", "data": []},
         "sealion": {"object": "list", "data": []},
         "inpherio": [],
@@ -764,7 +764,7 @@ def answers_listing(text, without=()):
         "synap": {"data": [{"id": i, "object": "model"} for i in sorted(ids["synap"])]},
         "bazaarlink": {"data": [{"id": i, "object": "model"} for i in sorted(ids["bazaarlink"])]},
         "meganova": {"data": [{"id": i, "object": "model"} for i in sorted(ids["meganova"])]},
-        "typhoon": {"data": [{"id": i, "object": "model"} for i in sorted(ids["typhoon"])]},
+        "typhoon": [{"id": i, "object": "model"} for i in sorted(ids["typhoon"])],
         "moondream": {"data": [{"id": "moondream/" + i, "object": "model"} for i in sorted(ids["moondream"])]},
         "sealion": {"data": [{"id": i, "object": "model"} for i in sorted(ids["sealion"])]},
         "inpherio": [{"model_id": i, "type": "llm", "free_tier": {"hourly_calls": 10}} for i in sorted(ids["inpherio"])],
@@ -6176,14 +6176,14 @@ def run_specialised_usage_cases():
     # Typhoon lists ids and nothing else, and says its whole API is free: every id is offered, and the id alone tells what it is
     # for. An "ocr" part is an OCR model served on the chat route, an "asr" part a transcription, and any other a model tuned
     # for Thai. The parts are told apart whole, so that an id which merely contains the letters is not read as one.
-    typhoon = drift.read_typhoon([{"data": [
+    typhoon = drift.read_typhoon([[
         {"id": "typhoon-v9-30b-instruct", "object": "model", "display_name": "typhoon-v9-30b-instruct"},
         {"id": "typhoon-ocr-v9.1", "object": "model"},
         {"id": "typhoon-ocr", "object": "model"},
         {"id": "typhoon-asr-realtime", "object": "model"},
         {"id": "typhoon-isan-asr-edge", "object": "model"},
         {"id": "typhoon-quasar-instruct", "object": "model"},
-        {"id": "typhoon bad id", "object": "model"}]}])
+        {"id": "typhoon bad id", "object": "model"}]])
     judged("Typhoon offers every id it lists, and tells the kind of each by the parts of its id",
            first_wrong(
                (set(typhoon["candidates"]) == {"typhoon-v9-30b-instruct", "typhoon-ocr-v9.1", "typhoon-ocr",
@@ -6197,6 +6197,15 @@ def run_specialised_usage_cases():
                (typhoon["usages"].get("typhoon-quasar-instruct") == "domain", "usages: %r" % typhoon["usages"]),
                (typhoon["unsafe"] == 1, "unsafe: %r" % typhoon["unsafe"]),
                (len(typhoon["members"]) == 7, "members: %r" % typhoon["members"])))
+    # Its answer is the array alone, as api.opentyphoon.ai/v1/models gives it; the OpenAI shape the rest of its API follows
+    # would be another answer, which the run reports unread rather than taking for an empty list.
+    try:
+        drift.read_typhoon([{"object": "list", "data": [{"id": "typhoon-v9-30b-instruct", "object": "model"}]}])
+        wrapped = "read"
+    except drift.FetchError as error:
+        wrapped = str(error)
+    judged("Typhoon's answer is read as the bare array it is, and an answer wrapped in a \"data\" object is a failed read",
+           None if wrapped == "the answer is no list" else "the wrapped answer gave %r" % wrapped)
 
     # Moondream lists its models "moondream/<id>" with a price and a sheet and no flag for free, since its free plan is a monthly
     # credit: every model listed is offered, a specialised one, under the id the route takes, which is the list's less its prefix.
@@ -11463,7 +11472,8 @@ def sheet_answers(openrouter=None, gemini=None, mistral=None, groq=None, cloudfl
     """The catalogues of a run that list exactly the models of SHEET_TEMPLATE, each as the arguments say (a dict
     of what that model states)."""
     answers = {name: {"data": []} for name, *_ in PROVIDERS}
-    answers["inpherio"] = []
+    # The two whose answer is the list alone, with no "data" object around it.
+    answers["inpherio"] = answers["typhoon"] = []
     answers["openrouter"] = {"data": [
         dict(openrouter_model("vendor/one:free"), **(openrouter or {})),
         openrouter_model("vendor/paid-one", price="0.000001", outputs=("text",)),
