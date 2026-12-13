@@ -56,7 +56,7 @@
 {% set head = {
   'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
-  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
+  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'nemotron-lightning-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
   'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else 'faster-whisper-tiny-inpherio' if has.Inpherio else false,
@@ -4990,6 +4990,56 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/aisingapore/Llama-SEA-LION-v3.5-70B-R
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day; a model tuned for a domain or a language by its card or its id, called by name and in no general cascade.
+  - model_name: gemma-sea-lion-v4-27b-it-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Gemma-SEA-LION-v4-27B-IT
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day; a model tuned for a domain or a language by its card or its id, called by name and in no general cascade.
+  - model_name: nemotron-sea-lion-v4-8-120b-a12b-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Nemotron-SEA-LION-v4.8-120B-A12B
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day; a model tuned for a domain or a language by its card or its id, called by name and in no general cascade.
+  - model_name: qwen-sea-lion-v4-32b-it-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Qwen-SEA-LION-v4-32B-IT
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day; a model tuned for a domain or a language by its card or its id, called by name and in no general cascade.
+  - model_name: qwen-sea-lion-v5-27b-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Qwen-SEA-LION-v5-27B
+      max_retries: 0
+      api_base: "https://api.sea-lion.ai/v1"
+      litellm_credential_name: "sea-lion"
+
+  # Proposed by the drift run on 2026-12-13: listed free by "docs.sea-lion.ai/overview/readme/faq.md" that day; a model tuned for a domain or a language by its card or its id, called by name and in no general cascade.
+  - model_name: qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: openai/aisingapore/Qwen-SEA-LION-v5-397B-A17B-Plus-NVFP4
       max_retries: 0
       api_base: "https://api.sea-lion.ai/v1"
       litellm_credential_name: "sea-lion"
@@ -10509,14 +10559,14 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - ling-3-1-flash-1019-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -10603,14 +10653,14 @@ router_settings:
         - ling-3-1-flash-1019-vercel
         - muse-ember-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -10781,7 +10831,6 @@ router_settings:
         - gemini-3-1-flash-lite
 {% endif %}
 {% if has.OpenRouter %}
-        - lfm-3-1-7b-free
         - nemotron-lightning-free
 {% endif %}
 {% if has.Requesty %}
@@ -10800,6 +10849,9 @@ router_settings:
 {% if has.BazaarLink %}
         - nemotron-lightning-bazaarlink
 {% endif %}
+{% if has.OpenRouter %}
+        - lfm-3-1-7b-free
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
@@ -10809,6 +10861,7 @@ router_settings:
 {% if has.NVIDIA %}
         - inkling-2-mini-nvidia
         - inkling-2-small-nvidia
+        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
@@ -10825,7 +10878,6 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - nova-micro-vercel
         - qwen3-coder-next-vercel
-        - nova-lite-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -10835,29 +10887,29 @@ router_settings:
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
 {% if has.Vercel_AI_Gateway %}
+        - nova-lite-vercel
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-12b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
         - gpt-4-1-fast-vercel
         - gpt-4-1-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-12b-nvidia
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
         - nova-pro-vercel
         - mistral-large-3-vercel
+        - ling-3-0-flash-vercel
         - command-a-vercel
         - gpt-5-1-codex-mini-vercel
-        - ling-3-0-flash-vercel
         - deepseek-r1-vercel
         - gpt-5-1-codex-vercel
-        - step-3-7-flash-vercel
         - glm-4-5-air-vercel
+        - step-3-7-flash-vercel
         - minimax-m2-5-vercel
         - hy3-vercel
 {% endif %}
@@ -11313,22 +11365,22 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - seedream-5-0-lite-vercel
         - flux-2-pro-vercel
+        - recraft-v4-vercel
+        - seedream-4-0-vercel
+        - recraft-v4-1-flash-v2-vercel
         - recraft-v4-1-flash-vercel
 {% endif %}
         - omniroute-aihorde-z-image-turbo
 {% if has.Vercel_AI_Gateway %}
+        - flux-kontext-max-vercel
         - flux-2-klein-9b-vercel
+        - flux-kontext-pro-vercel
         - flux-2-klein-4b-vercel
+        - recraft-v3-vercel
+        - flux-pro-1-1-vercel
 {% endif %}
         - omniroute-aihorde-flux-1-schnell-fp8-compact
 {% if has.Vercel_AI_Gateway %}
-        - recraft-v4-vercel
-        - seedream-4-0-vercel
-        - recraft-v4-1-flash-v2-vercel
-        - flux-kontext-max-vercel
-        - flux-kontext-pro-vercel
-        - recraft-v3-vercel
-        - flux-pro-1-1-vercel
         - flux-pro-1-1-ultra-vercel
 {% endif %}
         - stable-diffusion-xl-base-ovh

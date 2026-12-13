@@ -3734,6 +3734,11 @@ LITELLM_CALLED_BY_NAME = {
     "qwen-sea-lion-v4-5-27b-it-sea-lion": "a chat model tuned for the languages of Southeast Asia, which the general cascades do not hold",
     "functiongemma-inpherio": "a function-calling model that returns tool calls and not text, which the general cascades do not hold",
     "llama-sea-lion-v3-5-70b-r-sea-lion": "a reasoning chat model tuned for the languages of Southeast Asia, which the general cascades do not hold",
+    "gemma-sea-lion-v4-27b-it-sea-lion": "a model tuned for a domain or a language, by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold",
+    "nemotron-sea-lion-v4-8-120b-a12b-sea-lion": "a model tuned for a domain or a language, by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold",
+    "qwen-sea-lion-v4-32b-it-sea-lion": "a model tuned for a domain or a language, by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold",
+    "qwen-sea-lion-v5-27b-sea-lion": "a model tuned for a domain or a language, by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold",
+    "qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion": "a model tuned for a domain or a language, by its card or its id, proposed by the drift run: a specialised model, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
