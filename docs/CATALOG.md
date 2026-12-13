@@ -56,7 +56,7 @@ Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Requêtes gratuites par jour"
     x-axis "du 29/11/2026 au 13/12/2026, un point par jour" ["29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -68,7 +68,7 @@ xychart-beta
 La courbe bleue est le maximum, l'orange sa part garantie.
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Jetons gratuits par jour, en millions"
     x-axis "du 29/11/2026 au 13/12/2026, un point par jour" ["29/11", "30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -82,6 +82,7 @@ La courbe bleue est le maximum, l'orange sa part garantie.
 </details>
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6"}}, "xyChart": {"chartOrientation": "horizontal", "width": 1000}}}%%
 xychart-beta
     title "Requêtes gratuites par jour et par fournisseur, au maximum"
     x-axis ["Typhoon", "OVHcloud AI Endpoints", "NVIDIA", "Google Gemini", "Groq", "Aion Labs", "SEA-LION", "MegaNova", "Kilo Gateway", "Requesty", "BazaarLink", "OpenRouter", "Inpherio"]
@@ -165,7 +166,7 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Lignes des deux tableaux des groupes"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -203,7 +204,7 @@ Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie le
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Routeurs"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -271,7 +272,7 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Pro"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -280,7 +281,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Pro"
     x-axis "du 02/12/2026 au 13/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -405,7 +406,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Flash"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -414,7 +415,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash"
     x-axis "du 02/12/2026 au 13/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -544,7 +545,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Flash-Lite"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -553,7 +554,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash-Lite"
     x-axis "du 02/12/2026 au 13/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -604,7 +605,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Code"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -613,7 +614,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Code"
     x-axis "du 02/12/2026 au 13/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -656,7 +657,7 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Code-Agent"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -665,7 +666,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Code-Agent"
     x-axis "du 06/12/2026 au 13/12/2026, un point par jour" ["06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -693,7 +694,7 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-STT"
     x-axis "du 22/11/2026 au 13/12/2026, un point par jour" 1 --> 22
@@ -702,7 +703,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-STT"
     x-axis "du 05/12/2026 au 13/12/2026, un point par jour" ["05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -729,7 +730,7 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-TTS"
     x-axis "du 22/11/2026 au 13/12/2026, un point par jour" 1 --> 22
@@ -738,7 +739,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-TTS"
     x-axis "du 05/12/2026 au 13/12/2026, un point par jour" ["05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -793,7 +794,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Decision"
     x-axis "du 23/11/2026 au 13/12/2026, un point par jour" 1 --> 21
@@ -815,7 +816,7 @@ xychart-beta
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Extraction"
     x-axis "du 23/11/2026 au 13/12/2026, un point par jour" 1 --> 21
@@ -847,7 +848,7 @@ xychart-beta
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Fiction"
     x-axis "du 24/11/2026 au 13/12/2026, un point par jour" 1 --> 20
@@ -872,7 +873,7 @@ xychart-beta
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Paid"
     x-axis "du 26/11/2026 au 13/12/2026, un point par jour" 1 --> 18
@@ -881,7 +882,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Paid"
     x-axis "du 02/12/2026 au 13/12/2026, un point par jour" ["02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -914,7 +915,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Rerank"
     x-axis "du 30/11/2026 au 13/12/2026, un point par jour" ["30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -1071,7 +1072,7 @@ xychart-beta
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Image"
     x-axis "du 03/12/2026 au 13/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -1080,7 +1081,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Image"
     x-axis "du 03/12/2026 au 13/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -1106,7 +1107,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Image-Edit"
     x-axis "du 03/12/2026 au 13/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -1115,7 +1116,7 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Image-Edit"
     x-axis "du 03/12/2026 au 13/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12"]
@@ -1142,7 +1143,7 @@ Une entrée dont le modèle de configuration fixe un `reasoning_effort` et dont 
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées à niveau fixé sans délai mesuré"
     x-axis "du 24/11/2026 au 13/12/2026, un point par jour" 1 --> 20
@@ -1189,7 +1190,7 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Fournisseurs"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -1934,7 +1935,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées de la liste des modèles"
     x-axis "du 13/09/2026 au 13/12/2026, un point par jour" 1 --> 92
@@ -2162,7 +2163,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"xAxis": {"showLabel": false}}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées du tableau des scores"
     x-axis "du 24/11/2026 au 13/12/2026, un point par jour" 1 --> 20
