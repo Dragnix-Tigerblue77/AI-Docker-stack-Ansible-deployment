@@ -3732,6 +3732,11 @@ LITELLM_CALLED_BY_NAME = {
     "moondream3-preview-moondream": "a vision-language model tuned for detection, pointing, OCR and structured outputs on an image, "
                                     "which the general cascades do not hold",
     "qwen-sea-lion-v4-5-27b-it-sea-lion": "a chat model tuned for the languages of Southeast Asia, which the general cascades do not hold",
+    "gemma-sea-lion-v4-27b-it-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
+    "nemotron-sea-lion-v4-8-120b-a12b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
+    "qwen-sea-lion-v4-32b-it-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
+    "qwen-sea-lion-v5-27b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
+    "qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
 }
 # The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
 # its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
