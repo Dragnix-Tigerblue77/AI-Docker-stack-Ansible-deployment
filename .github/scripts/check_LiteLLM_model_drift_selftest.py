@@ -3757,6 +3757,7 @@ def run_hardening_cases():
                       ("antigravity-preview-latest", "agent"), ("WHISPER-large-v9", "transcription"),
                       ("playai-tts", "speech"), ("canopylabs/orpheus-v1-english", "speech"),
                       ("text-embedding-9", "embeddings"), ("bge-reranker-v2", "rerank"),
+                      ("BAAI/bge-m3", "embeddings"), ("bge-large-en-v1.5", "embeddings"),
                       ("veo-3.1-generate-preview", "video"), ("lyria-3-pro-preview", "music"),
                       ("llama-guard-4-12b", "moderation"), ("mistral-ocr-latest", "ocr"),
                       ("mistral-large-4", "chat"), ("gemini-4-argon", "chat"),
@@ -6217,21 +6218,24 @@ def run_specialised_usage_cases():
                (len(moondream["members"]) == 3, "members: %r" % moondream["members"])))
 
     # SEA-LION's list is a bare list of ids, read with a key, which the id sorts: the family's own name is a model tuned for
-    # Southeast Asian languages (a domain one), "embed" an embedding and "guard" a safety classifier, each offered under its id.
+    # Southeast Asian languages (a domain one), "embed" or BAAI's "bge-" an embedding and "guard" a safety classifier, each
+    # offered under its id.
     sealion = drift.read_sealion([{"data": [
         {"id": "aisingapore/Chat-SEA-LION-v9-27B-IT", "object": "model"},
         {"id": "aisingapore/SEA-LION-Embed-9-600M", "object": "model"},
         {"id": "aisingapore/SEA-Guard-9", "object": "model"},
+        {"id": "BAAI/bge-m3", "object": "model"},
         {"id": "aisingapore/bad id", "object": "model"}]}])
     judged("SEA-LION offers every model it lists, of the usage its id gives it",
            first_wrong(
                (set(sealion["candidates"]) == {"aisingapore/Chat-SEA-LION-v9-27B-IT", "aisingapore/SEA-LION-Embed-9-600M",
-                                               "aisingapore/SEA-Guard-9"}, "offered: %r" % sealion["candidates"]),
+                                               "aisingapore/SEA-Guard-9", "BAAI/bge-m3"}, "offered: %r" % sealion["candidates"]),
                (sealion["usages"].get("aisingapore/Chat-SEA-LION-v9-27B-IT") == "domain", "usages: %r" % sealion["usages"]),
                (sealion["usages"].get("aisingapore/SEA-LION-Embed-9-600M") == "embeddings", "usages: %r" % sealion["usages"]),
                (sealion["usages"].get("aisingapore/SEA-Guard-9") == "moderation", "usages: %r" % sealion["usages"]),
+               (sealion["usages"].get("BAAI/bge-m3") == "embeddings", "usages: %r" % sealion["usages"]),
                (sealion["unsafe"] == 1, "unsafe: %r" % sealion["unsafe"]),
-               (len(sealion["members"]) == 4, "members: %r" % sealion["members"])))
+               (len(sealion["members"]) == 5, "members: %r" % sealion["members"])))
 
     # Inpherio's listing is a list of the models live on its grid, each with a type, tags and, where it is free, a "free_tier": only
     # such a model is offered, of the usage its type and tags give it, and the sheet is the usable context and the longest answer.

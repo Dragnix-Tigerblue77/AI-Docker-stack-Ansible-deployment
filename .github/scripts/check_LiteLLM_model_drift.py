@@ -1196,6 +1196,8 @@ USAGE_MARKERS = (
     ("whisper", "transcription"), ("transcribe", "transcription"),
     ("tts", "speech"), ("speech", "speech"), ("orpheus", "speech"), ("playai", "speech"),
     ("embed", "embeddings"), ("rerank", "rerank"),
+    # BAAI's General Embedding family names neither in its ids; its rerankers say "rerank", which comes first.
+    ("bge-", "embeddings"),
     ("imagen", "image"), ("banana", "image"), ("image", "image"),
     ("veo", "video"), ("lyria", "music"), ("music", "music"), ("sound-effect", "music"),
     ("decision", "decision"),
