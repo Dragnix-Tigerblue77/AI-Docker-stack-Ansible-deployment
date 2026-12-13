@@ -7838,6 +7838,77 @@ def key_condition_template(names, conditions):
     return head + "".join("{%% if %s %%}x: 1\n{%% endif %%}" % condition for condition in conditions)
 
 
+def run_router_settings_cases():
+    """The head table is worked out from the router_settings section of each rendering, parsed on its own: it is the
+    section the whole file gives, for every set of keys of the real file and for every shape that could make a
+    section cut out of the text read otherwise, where the whole file is parsed instead."""
+    failures = 0
+    judged = []
+
+    def case(purpose, why):
+        judged.append((purpose, why))
+
+    # What a fallback list is read from: the section, and whether there was a mapping to read it in.
+    def section(document):
+        return (isinstance(document, dict), document.get("router_settings") if isinstance(document, dict) else None)
+
+    def whole(text, given=()):
+        try:
+            return section(yaml.safe_load(drift.render_with_keys(text, frozenset(given))))
+        except (drift.RenderError, yaml.YAMLError):
+            return section(None)
+
+    def same(purpose, text, given=()):
+        got, wanted = section(drift.render_router_settings(text, given)), whole(text, given)
+        case(purpose, None if got == wanted else "%r, where the whole file gives %r" % (got, wanted))
+
+    real = CONFIG.read_text(encoding="utf-8")
+    rows = drift.read_head(real)
+    probe = drift.head_probe(real, rows) if rows else None
+    if probe is None:
+        case("the real file has a head table to probe", "read_head finds none")
+    else:
+        with quick_rendering():
+            plan = key_set_plan(probe, with_empty=True)
+            different = [given for given in plan.sets
+                         if section(drift.render_router_settings(probe, given)) != whole(probe, given)]
+        case("the section of the real file is the one the whole file gives, for each of its %d sets of keys"
+             % len(plan.sets), None if not different else "%d sets differ, the first giving %s" % (
+                 len(different), ", ".join(map(drift.provider_name, different[0])) or "no key"))
+
+    settings = "router_settings:\n  fallbacks:\n  - auto-pro:\n    - a\n    - b\n"
+    same("a section between two others", "model_list:\n- model_name: a\n" + settings + "general_settings: {}\n")
+    same("a section last in the file", "model_list: []\n" + settings)
+    same("a comment at the margin inside the section",
+         "router_settings:\n  fallbacks:\n# a note\n  - auto-pro:\n    - a\n" + "litellm_settings: {}\n")
+    same("a sequence at the margin that is the section's value",
+         "model_list: []\nrouter_settings:\n- a\n- b\ngeneral_settings: {}\n")
+    same("an alias to an anchor the section does not hold",
+         "model_list: &names\n- a\nrouter_settings:\n  fallbacks:\n  - auto-pro: *names\n")
+    same("the section twice, the last one counting",
+         settings + "general_settings: {}\n" + settings.replace("- b", "- c"))
+    same("a document marker in the stream", "---\nmodel_list: []\n" + settings)
+    same("a second document after the section", settings + "---\nother: 1\n")
+    same("the section in a second document", "model_list: []\n---\n" + settings)
+    same("the section after the end of a document", "model_list: []\n...\n" + settings)
+    same("no section at all", "model_list: []\n")
+    same("a section that is a mapping in flow style", "router_settings: {fallbacks: [{auto-pro: [a]}]}\n")
+    broken = "model_list: [\n" + settings
+    case("a file broken outside the section still gives its section, which read_template parses whole",
+         None if drift.render_router_settings(broken, ()) == yaml.safe_load(settings)
+         and drift.render_keyset(broken, ()) is None else "%r" % (drift.render_router_settings(broken, ()),))
+    case("a file that does not render gives nothing",
+         None if drift.render_router_settings("{{ nowhere }}", ()) is None else "it gives something")
+
+    for purpose, why in judged:
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+    return failures
+
+
 def run_covering_key_set_cases():
     """The sets of keys a file is rendered for hold every case of the keys each of its conditions reads, and of any
     KEY_SET_BASE_STRENGTH keys: a condition past the limit is refused, a file that reads no key is rendered once,
@@ -13815,18 +13886,20 @@ def run_pool_cases():
 # What each costs, measured as the CPU seconds one process spends on it, on a shared machine, so that only
 # the ratios mean anything:
 #
-#   a deletion from the real model list    5 to 8 whatever it deletes, about 23 for the largest; real_parts
-#                                          deals them out one in turn, which gives each part about 1,150
-#   run_head_cases                         6
-#   run_coverage_cases                     5
-#   run_apply_cases                        4
+#   a deletion from the real model list    3.5 to 8 whatever it deletes, about 4 for the largest; real_parts
+#                                          deals them out one in turn, which gives each part about 900
+#   run_specialised_usage_cases            23
+#   run_head_cases                         9
+#   run_router_settings_cases              4
+#   run_coverage_cases,
+#   run_apply_cases                        about 3.5 each
 #   run_contract_cases,
 #   run_ovhcloud_page_cases,
-#   run_canned_catalogue_cases             about 2 each
-#   each of the others                     1.3 or less, about 16 in all
+#   run_canned_catalogue_cases             about 2.5 each
+#   each of the others                     1.4 or less, about 15 in all
 #
-# The groups of a part come to between 7 and 13, about a hundredth of its deletions, so they do not decide
-# how long a part takes, and their order within a part does not matter: they all start before the
+# The groups of a part come to between 7 and 38, a few hundredths of its deletions at most, so they do not
+# decide how long a part takes, and their order within a part does not matter: they all start before the
 # deletions. A new group goes to the part whose groups weigh least once its own cost is counted, and one
 # that costs as much as a few deletions gets its line here.
 GROUPS_OF_THE_PARTS = (
@@ -13868,6 +13941,7 @@ GROUPS_OF_THE_PARTS = (
         run_deprecation_cases,
         run_confirmation_cases,
         run_keyset_cases,
+        run_router_settings_cases,
         run_verify_cases,
         run_carried_cases,
         run_safety_net_case,
