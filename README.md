@@ -111,6 +111,7 @@ The documents are in French.
 | [Routing](docs/ROUTING.md) | The order of the cascades and the reasoning level of each model |
 | [Providers](docs/PROVIDERS.md) | The register of the providers examined, kept or set aside |
 | [Catalogue](docs/CATALOG.md) | Everything the gateway serves, generated from the template |
+| [Model ladder](https://dragnix-tigerblue77.github.io/AI-Docker-stack-Ansible-deployment/ladder.html) | Every model the gateway serves, free and paid, beside the paid models of Google, OpenAI and Anthropic it does not serve, on one intelligence scale, with filters: an interactive page drawn from `docs/ladder.json`, generated with the catalogue |
 | [Model watch](docs/DRIFT.md) | The daily workflow that proposes to add, remove or correct models |
 | [LibreChat](docs/LIBRECHAT.md) | The chat interface, its accounts and its secrets |
 | [Claude Code](docs/CLAUDE_CODE.md) | The agent, its virtual key and its model |

@@ -1,0 +1,424 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+SPDX-License-Identifier: AGPL-3.0-only
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Échelle des modèles</title>
+<!-- Written by hand and served by GitHub Pages from docs/. Everything it shows comes from ladder.json, which
+     generate_catalog.py writes: no text of that file is ever parsed as HTML, every one is set with textContent. -->
+<style>
+/* One tall ruler in the middle, the free entries and their labels on its left, the paid ones and the models the
+   gateway does not route on its right. */
+:root {
+  --bg: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #7c7b75; --grid: #e6e5e1; --band: #f1f0ed;
+  --free: #2a78d6; --paid: #eb6834; --threshold: #6a6963;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86; --grid: #2c2c2a; --band: #232322;
+    --free: #3987e5; --paid: #d95926; --threshold: #a6a59b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86; --grid: #2c2c2a; --band: #232322;
+  --free: #3987e5; --paid: #d95926; --threshold: #a6a59b; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding: 28px 16px 56px; }
+main { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+h1 { font-family: var(--font-head); font-weight: 600; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-family: var(--font-head); font-weight: 500; font-size: 1.2rem; margin: 0 0 8px; text-wrap: balance; }
+p { margin: 0; max-width: 68ch; color: var(--ink-2); }
+a { color: var(--free); }
+.lead { font-size: 1.02rem; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-bottom: 12px; }
+.filters label { display: grid; gap: 3px; font-size: 12px; color: var(--ink-2); min-width: 0; }
+.filters select { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--grid);
+  border-radius: 8px; padding: 5px 8px; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-2); margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.legend svg { flex: none; }
+.seg { display: inline-flex; border: 1px solid var(--grid); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 6px 12px; background: transparent; color: var(--ink-2); border: 0; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--grid); }
+.seg button[aria-pressed="true"] { background: var(--band); color: var(--ink); font-weight: 600; }
+.seg button:focus-visible, .filters select:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.chart { position: relative; overflow-x: auto; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
+#ladder { display: block; min-width: 780px; width: 100%; height: auto; }
+#ladder text { font-family: var(--font-body); }
+.tip { position: fixed; z-index: 20; pointer-events: none; max-width: 320px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--ink-3); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.tip b { font-weight: 600; }
+.tip .dim { color: var(--ink-2); display: block; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-weight: 600; color: var(--ink-2); font-size: 12px; letter-spacing: .03em; text-transform: uppercase; }
+td.n, th.n { text-align: right; }
+td.served { font-weight: 600; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+ul.notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); max-width: 72ch; }
+details summary { cursor: pointer; font-weight: 500; }
+.small { font-size: 12.5px; color: var(--ink-3); }
+.error { color: var(--paid); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Échelle des modèles</h1>
+    <p class="lead">Chaque entrée de conversation de la passerelle, les gratuites à gauche et les payantes à droite, à côté des modèles payants de Google, d'OpenAI et d'Anthropic qu'elle ne sert pas, sur la règle de l'indice d'intelligence d'Artificial Analysis au milieu. Plus un point est haut, plus le modèle est capable.</p>
+  </header>
+
+  <section aria-label="Échelle">
+    <div class="filters">
+      <label>Routeur<select id="f-router"><option value="">Tous</option></select></label>
+      <label>Fournisseur ou créateur<select id="f-provider"><option value="">Tous</option></select></label>
+      <label>Groupe de données<select id="f-group"><option value="">Tous</option><option value="Private-Data">Private-Data</option><option value="Public-Data-Only">Public-Data-Only</option></select></label>
+      <label>Passerelle<select id="f-served"><option value="">Servis ou non</option><option value="yes">Servis par la passerelle</option><option value="no">Non servis</option></select></label>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Modèles affichés">
+        <button type="button" id="b-all" aria-pressed="true">Tous les modèles</button>
+        <button type="button" id="b-recent" aria-pressed="false">Récents (Epoch ≥ 150)</button>
+      </div>
+      <ul class="legend">
+        <li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--ink-2)"/></svg>Indice mesuré par Artificial Analysis</li>
+        <li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="var(--bg)" stroke="var(--ink-2)" stroke-width="2"/></svg>Indice estimé (Epoch AI ou LMArena)</li>
+        <li><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="var(--threshold)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Seuil d'un routeur</li>
+        <li><span><b style="font-weight:600;color:var(--ink)">Gras</b> : servi par la passerelle</span></li>
+      </ul>
+    </div>
+    <div class="chart" id="chart" style="margin-top:14px"><svg id="ladder" role="img" aria-label="Échelle des modèles sur l'indice d'intelligence. Le tableau complet est plus bas."></svg></div>
+    <p class="small" id="status" style="margin-top:10px">Chargement des données…</p>
+    <p class="small" style="margin-top:4px">Survolez un point pour voir ses chiffres. Le délai est le temps moyen avant le premier jeton de la réponse, réflexion comprise.</p>
+  </section>
+
+  <section aria-labelledby="h-eq">
+    <h2 id="h-eq">Le modèle payant le plus proche de chaque entrée gratuite</h2>
+    <p style="margin-bottom:14px">Pour chaque entrée gratuite affichée dont l'indice est mesuré, le point de droite le plus proche en capacité, avec le délai de chacun.</p>
+    <div class="tablewrap"><table id="eqtable">
+      <thead><tr><th>Entrée gratuite</th><th class="n">Indice</th><th class="n">Délai</th><th>Payant le plus proche</th><th class="n">Indice</th><th class="n">Délai</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-src">
+    <h2 id="h-src">D'où viennent les chiffres</h2>
+    <ul class="notes" id="sources"></ul>
+  </section>
+
+  <section>
+    <details>
+      <summary>Tout en tableau</summary>
+      <div class="tablewrap" style="margin-top:12px"><table id="alltable">
+        <thead><tr><th>Modèle</th><th>Effort</th><th>Entrée</th><th>Fournisseur</th><th>Groupe</th><th>Routeurs</th><th class="n">Indice</th><th>Source</th><th class="n">Epoch</th><th class="n">Délai</th><th class="n">Jetons/s</th><th class="n">Prix entrée</th><th class="n">Prix sortie</th><th>Sortie</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </details>
+  </section>
+</main>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("ladder");
+const tip = document.getElementById("tip");
+const statusLine = document.getElementById("status");
+const filters = { router: document.getElementById("f-router"), provider: document.getElementById("f-provider"),
+                  group: document.getElementById("f-group"), served: document.getElementById("f-served") };
+let DATA = null;
+let onlyRecent = false;
+
+const fr = (n, d = 1) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const secs = s => s == null ? "—" : (s < 10 ? fr(s, 1) : fr(Math.round(s), 0)) + " s";
+const money = n => n == null ? "—" : fr(n, n < 1 ? 3 : 2) + " $";
+const effort = level => level ? level.charAt(0).toUpperCase() + level.slice(1) : "";
+const RANK = { "non-reasoning": 0, minimal: 1, low: 2, medium: 3, reasoning: 4, high: 5, xhigh: 6, max: 7 };
+const rank = level => RANK[level] ?? 4;
+
+// Every element is built here, and a text of the data is only ever written with textContent.
+function el(name, attrs = {}, text) {
+  const node = document.createElementNS(NS, name);
+  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  if (text != null) node.textContent = text;
+  return node;
+}
+function html(name, text, className) {
+  const node = document.createElement(name);
+  if (text != null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+// The calibration of the capabilities index of Epoch AI on the intelligence index, both ways.
+function eciToIndex(eci) {
+  const points = DATA.calibration;
+  if (points.length < 2) return null;
+  let low = points[0], high = points[1];
+  if (eci >= points[points.length - 1][0]) { low = points[points.length - 2]; high = points[points.length - 1]; }
+  else if (eci > points[0][0]) for (let i = 0; i + 1 < points.length; i++) if (points[i][0] <= eci && eci <= points[i + 1][0]) { low = points[i]; high = points[i + 1]; break; }
+  return Math.max(0, low[1] + (eci - low[0]) * (high[1] - low[1]) / (high[0] - low[0]));
+}
+
+// Pool adjacent violators: the closest label positions to the targets that keep a minimum gap.
+function spread(targets, gap) {
+  const blocks = [];
+  targets.forEach((y, i) => {
+    blocks.push({ sum: y - i * gap, n: 1 });
+    while (blocks.length > 1) {
+      const a = blocks[blocks.length - 2], b = blocks[blocks.length - 1];
+      if (a.sum / a.n > b.sum / b.n) { a.sum += b.sum; a.n += b.n; blocks.pop(); } else break;
+    }
+  });
+  const out = [];
+  blocks.forEach(b => { for (let i = 0; i < b.n; i++) out.push(b.sum / b.n); });
+  return out.map((v, i) => v + i * gap);
+}
+
+function labelOf(point) {
+  return (point.model || point.name) + (point.level ? " · " + effort(point.level) : "");
+}
+
+// A router and a data group are what an entry of the gateway has: they choose among the served points and leave the
+// models the gateway does not serve beside them, which is what they are compared with.
+function visible(point) {
+  const router = filters.router.value, provider = filters.provider.value, group = filters.group.value, served = filters.served.value;
+  if (point.served && router && !point.routers.includes(router)) return false;
+  if (point.served && group && point.group !== group) return false;
+  if (provider && point.provider !== provider) return false;
+  if (served && point.served !== (served === "yes")) return false;
+  if (onlyRecent) {
+    const recent = point.eci != null ? point.eci >= 150 : point.index != null && point.index >= eciToIndex(150);
+    if (!recent) return false;
+  }
+  return true;
+}
+
+// The points of one side that share a model, a level and an index are one label: the same model served by several
+// providers is one place on the ruler, and its tooltip names every entry.
+function grouped(points) {
+  const groups = new Map();
+  for (const point of points) {
+    const key = point.side + "\u0000" + labelOf(point) + "\u0000" + point.index;
+    if (!groups.has(key)) groups.set(key, { side: point.side, label: labelOf(point), index: point.index, points: [] });
+    groups.get(key).points.push(point);
+  }
+  for (const group of groups.values()) {
+    group.served = group.points.some(point => point.served);
+    group.measured = group.points.some(point => point.how === "measured");
+    const times = group.points.map(point => point.first_answer).filter(value => value != null);
+    group.first_answer = times.length ? Math.min(...times) : null;
+    group.level = group.points[0].level;
+    group.eci = group.points.map(point => point.eci).find(value => value != null) ?? null;
+  }
+  return [...groups.values()];
+}
+
+function tipLines(group) {
+  const lines = [];
+  const head = html("b", group.label);
+  lines.push(head);
+  const first = group.points[0];
+  lines.push(html("span", "Indice " + fr(group.index) + (group.measured ? " (Artificial Analysis)" : " (estimé)") +
+    (group.eci != null ? " · Epoch " + fr(group.eci) : ""), "dim"));
+  lines.push(html("span", secs(group.first_answer) + " avant la réponse" + (first.speed != null ? " · " + fr(first.speed, 0) + " jetons/s" : ""), "dim"));
+  if (first.price_input != null && first.price_output != null)
+    lines.push(html("span", money(first.price_input) + " en entrée, " + money(first.price_output) + " en sortie par million de jetons", "dim"));
+  if (first.release) lines.push(html("span", "Sorti le " + first.release, "dim"));
+  for (const point of group.points.filter(point => point.served))
+    lines.push(html("span", point.name + " · " + point.provider + (point.group ? " · " + point.group : "") +
+      (point.routers.length ? " · " + point.routers.join(", ") : ""), "dim"));
+  if (!group.served) lines.push(html("span", "Non servi par la passerelle · " + first.provider, "dim"));
+  return lines;
+}
+function showTip(event, group) {
+  tip.replaceChildren(...tipLines(group));
+  tip.hidden = false;
+  const box = tip.getBoundingClientRect(), pad = 14;
+  let x = event.clientX + pad, y = event.clientY + pad;
+  if (x + box.width > innerWidth - 8) x = event.clientX - box.width - pad;
+  if (y + box.height > innerHeight - 8) y = event.clientY - box.height - pad;
+  tip.style.left = Math.max(8, x) + "px";
+  tip.style.top = Math.max(8, y) + "px";
+}
+
+function draw() {
+  tip.hidden = true;
+  svg.replaceChildren();
+  const shown = DATA.points.filter(visible);
+  const placed = shown.filter(point => point.index != null);
+  const groups = grouped(placed);
+  statusLine.textContent = placed.length + " point" + (placed.length > 1 ? "s" : "") + " sur la règle" +
+    (shown.length > placed.length ? ", " + (shown.length - placed.length) + " sans indice, dans le tableau seulement" : "") + ".";
+  const router = filters.router.value;
+  const thresholds = DATA.thresholds.filter(item => !router || item.router === router);
+  const ys = groups.map(group => group.index).concat(thresholds.map(item => item.index));
+  if (!ys.length) { svg.setAttribute("viewBox", "0 0 960 40"); return; }
+  const lo = Math.max(0, Math.floor((Math.min(...ys) - 1.5) / 5) * 5), hi = Math.ceil((Math.max(...ys) + 1) / 5) * 5;
+  const k = 24, gap = 15, W = 960, cx = 480, half = 38;
+  const sides = [["free", -1], ["paid", 1]].map(([side, dir]) => {
+    const list = groups.filter(group => group.side === side)
+      .sort((a, b) => b.index - a.index || rank(b.level) - rank(a.level) || a.label.localeCompare(b.label));
+    return { side, dir, list, spots: spread(list.map(group => (hi - group.index) * k), gap) };
+  });
+  // Labels of a dense cluster are spread beyond it, so the drawing makes room above and below.
+  const minSpot = Math.min(0, ...sides.flatMap(s => s.spots)), maxSpot = Math.max((hi - lo) * k, ...sides.flatMap(s => s.spots));
+  const pad = Math.max(24, 20 - minSpot), H = pad + maxSpot + 24;
+  const Y = value => pad + (hi - value) * k;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.appendChild(el("text", { x: cx - half - 40, y: 14, "text-anchor": "end", "font-size": 12, "font-weight": 600, fill: "var(--free)" }, "Gratuits"));
+  svg.appendChild(el("text", { x: cx + half + 40, y: 14, "font-size": 12, "font-weight": 600, fill: "var(--paid)" }, "Payants ou non servis"));
+  svg.appendChild(el("rect", { x: cx - half, y: Y(hi) - 10, width: half * 2, height: Y(lo) - Y(hi) + 20, rx: 10, fill: "var(--band)" }));
+  for (let value = lo; value <= hi; value += 5) {
+    svg.appendChild(el("line", { x1: 0, x2: W, y1: Y(value), y2: Y(value), stroke: "var(--grid)", "stroke-width": 1 }));
+    svg.appendChild(el("text", { x: cx, y: Y(value) + 4, "text-anchor": "middle", "font-size": 12, fill: "var(--ink-2)", "font-weight": 500 }, String(value)));
+  }
+  // The points of the calibration, as the capabilities index of Epoch AI they stand for.
+  DATA.calibration.forEach(([eci, index]) => {
+    if (index < lo || index > hi) return;
+    svg.appendChild(el("line", { x1: cx - half + 6, x2: cx - half + 14, y1: Y(index), y2: Y(index), stroke: "var(--ink-3)", "stroke-width": 1 }));
+    svg.appendChild(el("text", { x: cx - half + 18, y: Y(index) + (index % 5 === 0 ? 15 : 3.5), "font-size": 10, fill: "var(--ink-3)" }, "Epoch " + eci));
+  });
+  thresholds.forEach(item => {
+    if (item.index < lo || item.index > hi) return;
+    svg.appendChild(el("line", { x1: 0, x2: W, y1: Y(item.index), y2: Y(item.index), stroke: "var(--threshold)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
+    svg.appendChild(el("text", { x: W - 4, y: Y(item.index) - 5, "text-anchor": "end", "font-size": 11, "font-style": "italic", fill: "var(--ink-2)",
+      stroke: "var(--bg)", "stroke-width": 4, "paint-order": "stroke" }, "seuil " + item.router));
+  });
+  sides.forEach(({ side, dir, list, spots }) => {
+    const mx = cx + dir * (half - 4), lx = cx + dir * (half + 34);
+    list.forEach((group, i) => {
+      const recent = group.eci != null ? group.eci >= 150 : group.index >= eciToIndex(150);
+      const g = el("g", { opacity: recent ? 1 : 0.6 });
+      const ty = Y(group.index), ly = pad + spots[i];
+      g.appendChild(el("polyline", { points: `${mx},${ty} ${lx - dir * 10},${ly} ${lx - dir * 2},${ly}`, fill: "none", stroke: `var(--${side})`, "stroke-width": 1, opacity: 0.55 }));
+      const text = el("text", { x: lx, y: ly + 4, "text-anchor": dir < 0 ? "end" : "start", "font-size": 12, fill: "var(--ink)", "font-weight": group.served ? 600 : 400 });
+      text.appendChild(document.createTextNode(group.label + (group.points.length > 1 ? " ×" + group.points.length : "")));
+      if (group.first_answer != null) text.appendChild(el("tspan", { fill: "var(--ink-2)", "font-weight": 400 }, "  " + secs(group.first_answer)));
+      g.appendChild(text);
+      if (group.measured) g.appendChild(el("circle", { cx: mx, cy: ty, r: 5, fill: `var(--${side})`, stroke: "var(--bg)", "stroke-width": 2 }));
+      else g.appendChild(el("circle", { cx: mx, cy: ty, r: 4.5, fill: "var(--bg)", stroke: `var(--${side})`, "stroke-width": 2 }));
+      const hit = el("rect", { x: dir < 0 ? lx - 300 : lx - 2, y: ly - 8, width: 302, height: 16, fill: "transparent" });
+      const hitDot = el("circle", { cx: mx, cy: ty, r: 9, fill: "transparent" });
+      [hit, hitDot].forEach(target => {
+        target.addEventListener("pointermove", event => showTip(event, group));
+        target.addEventListener("pointerleave", () => { tip.hidden = true; });
+        g.appendChild(target);
+      });
+      svg.appendChild(g);
+    });
+  });
+  fillEquivalences(groups);
+  fillAllTable(shown);
+}
+
+function row(cells) {
+  const tr = document.createElement("tr");
+  for (const [text, className] of cells) tr.appendChild(html("td", text, className));
+  return tr;
+}
+
+function fillEquivalences(groups) {
+  const paid = groups.filter(group => group.side === "paid");
+  const free = groups.filter(group => group.side === "free" && group.measured).sort((a, b) => b.index - a.index);
+  const body = document.querySelector("#eqtable tbody");
+  body.replaceChildren(...free.map(group => {
+    const near = paid.reduce((best, other) => best == null || Math.abs(other.index - group.index) < Math.abs(best.index - group.index) ? other : best, null);
+    return row([[group.label, group.served ? "served" : ""], [fr(group.index), "n"], [secs(group.first_answer), "n"],
+                [near ? near.label : "—", near && near.served ? "served" : ""], [near ? fr(near.index) : "—", "n"],
+                [near ? secs(near.first_answer) : "—", "n"]]);
+  }));
+}
+
+function fillAllTable(points) {
+  const body = document.querySelector("#alltable tbody");
+  const sorted = [...points].sort((a, b) => (b.index ?? -1) - (a.index ?? -1) || a.name.localeCompare(b.name));
+  body.replaceChildren(...sorted.map(point => {
+    const tr = row([
+      [point.model || point.name, point.served ? "served" : ""], [effort(point.level) || "—", ""],
+      [point.served ? point.name : "non servi", ""], [point.provider || "—", ""], [point.group || "—", ""],
+      [point.routers.join(", ") || "—", ""], [point.index != null ? fr(point.index) : "—", "n"],
+      [point.how === "measured" ? "mesuré" : point.how === "estimated" ? "estimé" : "—", ""],
+      [point.eci != null ? fr(point.eci) : "—", "n"], [secs(point.first_answer), "n"],
+      [point.speed != null ? fr(point.speed, 0) : "—", "n"], [money(point.price_input), "n"], [money(point.price_output), "n"],
+      [point.release || "—", ""]]);
+    const swatch = html("span", null, "sw");
+    swatch.style.background = "var(--" + (point.side === "free" ? "free" : "paid") + ")";
+    tr.firstChild.prepend(swatch);
+    return tr;
+  }));
+}
+
+function link(text, address) {
+  const node = html("a", text);
+  node.href = address;
+  return node;
+}
+function fillSources() {
+  const days = DATA.sources;
+  const items = [
+    ["La règle est l'indice d'intelligence d'", link("Artificial Analysis", "https://artificialanalysis.ai/"),
+     " (API gratuite, lue le " + (days.artificial_analysis || "—") + ") : chaque niveau d'effort d'un modèle y a son propre point."],
+    ["Un modèle qu'Artificial Analysis ne mesure pas est placé par l'indice de capacités d'", link("Epoch AI", "https://epoch.ai/data"),
+     " (jeu de données benchmark_data, licence CC BY 4.0, lu le " + (days.epoch || "—") + "), converti par la courbe des contrats de routeurs, dont les points sont les graduations « Epoch » de la règle. Un indice sous le bas de cette courbe ne place rien : le modèle reste dans le tableau."],
+    ["À défaut, une entrée est placée par sa note du classement texte de ", link("LMArena", "https://lmarena.ai/"),
+     " (licence CC BY 4.0, lu le " + (days.lmarena || "—") + "), convertie sur les entrées qui ont les deux chiffres."],
+    ["Les seuils sont ceux des routeurs, dans docs/catalog_scores.json, et la place de chaque entrée est celle qui ordonne les cascades dans docs/ROUTING.md."],
+  ];
+  document.getElementById("sources").replaceChildren(...items.map(parts => {
+    const item = document.createElement("li");
+    for (const part of parts) item.append(part);
+    return item;
+  }));
+}
+
+function options(select, values) {
+  for (const value of values) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    select.appendChild(option);
+  }
+}
+
+function setMode(recent) {
+  onlyRecent = recent;
+  document.getElementById("b-all").setAttribute("aria-pressed", String(!recent));
+  document.getElementById("b-recent").setAttribute("aria-pressed", String(recent));
+  draw();
+}
+
+fetch("ladder.json").then(answer => {
+  if (!answer.ok) throw new Error(String(answer.status));
+  return answer.json();
+}).then(data => {
+  DATA = data;
+  const routers = [...new Set(data.points.flatMap(point => point.routers))].sort();
+  options(filters.router, routers);
+  options(filters.provider, [...new Set(data.points.map(point => point.provider).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+  Object.values(filters).forEach(select => select.addEventListener("change", draw));
+  document.getElementById("b-all").addEventListener("click", () => setMode(false));
+  document.getElementById("b-recent").addEventListener("click", () => setMode(true));
+  fillSources();
+  draw();
+  // On a narrow screen the drawing scrolls inside its frame: it opens on the ruler, not on the left edge.
+  const chart = document.getElementById("chart");
+  chart.scrollLeft = (chart.scrollWidth - chart.clientWidth) / 2;
+}).catch(error => {
+  statusLine.textContent = "Les données (ladder.json) n'ont pas pu être lues : " + error.message + ".";
+  statusLine.className = "small error";
+});
+</script>
+</body>
+</html>

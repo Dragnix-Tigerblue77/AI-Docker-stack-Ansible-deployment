@@ -88,6 +88,22 @@ requests reads the history whole on main and on the head and lets the newest poi
 after it ("historyProblem" in ".github/scripts/steps/drift_guards.js"). A catalogue written elsewhere than "docs/" is a
 proposal's, so "--output" asks for "--history-output", and "--history" says which history it starts from.
 
+THE LADDER
+----------
+"docs/ladder.html" draws every entry of conversation on one ruler, the intelligence index of Artificial Analysis, the free
+entries on the left and the paid ones on the right, beside the models of the creators of "REFERENCE_CREATORS" (in
+"check_LiteLLM_model_drift.py") that the gateway does not route, with the thresholds of the routers whose floor is on that
+index. The page is written by hand and served by GitHub Pages from "docs/" ("docs/.nojekyll" keeps Jekyll off the Markdown
+of that folder); what it draws is "docs/ladder.json", which this script writes beside the catalogue, from the same sources,
+one line a point, so that every commit that regenerates the catalogue regenerates it too, the drift run's included. An
+entry stands where the figure that orders its cascade puts it, else on its measured index, else on its capabilities index
+converted by the calibration of the contracts ("fallback_index"), said estimated; a reference model on its measured index,
+else on the converted capabilities index of the same model, and a capabilities index below the calibration places nothing.
+A record the gateway already serves, through the slug or the model a mapping names, is drawn once, as the entry. "--check"
+holds the data file to what the sources give and the page to building its elements and setting text, never writing HTML or
+code from a string ("ladder_page_problems"), since a figures file a drift pull request merges unread is what the page shows.
+A proposal's catalogue asks for "--ladder-output" too.
+
 WHAT IT DELIBERATELY DOES NOT WRITE
 -----------------------------------
 No figure no source holds: a dash. No offer prose of its own, since "docs/ROUTING.md" keeps the free limits of the
@@ -114,11 +130,12 @@ a figures file and a history that were rewritten: the check proves the first is 
 Its verification cases are Python literals rather than fixture files, for the reason CLAUDE.md gives: a fixture on
 disk is reachable by "ansible-lint --fix". Run it from the repository root:
 
-    python3 .github/scripts/generate_catalog.py              # writes docs/CATALOG.md and the point of the day
+    python3 .github/scripts/generate_catalog.py              # writes docs/CATALOG.md, docs/ladder.json and the point of the day
     python3 .github/scripts/generate_catalog.py --check      # exits 1 when the committed file is stale
     python3 .github/scripts/generate_catalog.py --selftest
     python3 .github/scripts/generate_catalog.py --template FILE --scores FILE --contracts FILE --history FILE
-                                                --output FILE --history-output FILE   # others than the repository's
+                                                --output FILE --history-output FILE --ladder-output FILE
+                                                # others than the repository's
 """
 
 import collections
@@ -1181,8 +1198,9 @@ def build(template_text, contracts, scores, quotas, history=None):
         "Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les routeurs et leurs membres, les "
         "fournisseurs, et chaque modèle, avec ses limites et ses scores. Il décrit la configuration rendue avec la "
         "clé de tous les fournisseurs donnée.%s\n\n"
+        "%s\n\n"
         "## Sommaire\n\n%s\n"
-    ) % (TITLE, NAVIGATION, COMMAND, HISTORY_NOTE if history is not None else "", "\n".join(contents))
+    ) % (TITLE, NAVIGATION, COMMAND, HISTORY_NOTE if history is not None else "", LADDER_LINE, "\n".join(contents))
     return header + "\n" + "\n".join(section(title, body, top) for title, body, _ in sections)
 
 
@@ -1742,6 +1760,241 @@ def check(template_text, contracts, scores, committed, quotas, history):
 
 
 # ------------------------------------------------------------------------------------------------
+# The ladder: every chat entry and the reference models on the scale of the intelligence index
+# ------------------------------------------------------------------------------------------------
+
+# "docs/ladder.html" draws, on one ruler, every chat entry of the gateway, the free ones on the left and the paid ones on
+# the right, beside the models of the creators of "REFERENCE_CREATORS" that the gateway does not route, read by the daily
+# run into the figures file. The page is written by hand and served by GitHub Pages from "docs/"; what it shows is
+# "docs/ladder.json", written here from the same sources as the catalogue, so that the page is regenerated in every
+# commit that changes one, the drift run's pull requests included. The data file holds nothing the page would read as
+# code: names of plain characters, numbers and days, which the page writes with textContent and never as HTML.
+LADDER = ROOT / "docs" / "ladder.json"
+LADDER_NAME = "docs/ladder.json"
+LADDER_PAGE = ROOT / "docs" / "ladder.html"
+LADDER_PAGE_NAME = "docs/ladder.html"
+LADDER_URL = "https://dragnix-tigerblue77.github.io/AI-Docker-stack-Ansible-deployment/ladder.html"
+LADDER_LINE = ("L'[échelle des modèles](%s) place chaque entrée de conversation de la passerelle, gratuite à gauche et "
+               "payante à droite, à côté des modèles payants de Google, d'OpenAI et d'Anthropic qu'elle ne sert pas, sur "
+               "la règle de l'indice d'intelligence, avec les seuils des routeurs." % LADDER_URL)
+# The routers whose rows say which figure places an entry, in the order their figure is taken: the chat routers ranked on
+# the intelligence index, then those ranked on code, whose rows carry the index too.
+LADDER_ROUTERS = ("pro", "flash", "flash-lite", "fiction", "paid", "code", "code-agent")
+# What the page must not do with a source's text, and the one file it reads: checked on the page as committed, which no
+# drift pull request may change, so that a later edit that brings one back is refused.
+LADDER_PAGE_SINKS = re.compile(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new\s+Function|"
+                               r"setAttribute\(\s*['\"]on|<script[^>]*\bsrc\s*=|<link[^>]*\bstylesheet\b(?![^>]*fonts\.googleapis\.com)")
+LADDER_PAGE_DATA = 'fetch("ladder.json"'
+
+
+def router_thresholds(scores):
+    """{short router id: its threshold} of the figures file, the one place its key is read."""
+    found = scores.get(drift.SCORE_FLOORS) if isinstance(scores, dict) else None
+    return found if isinstance(found, dict) else {}
+
+
+def calibration_points(contracts):
+    """The points of the calibration of the capabilities index on the intelligence index, as the contracts declare them,
+    or [] when they declare none that can be read."""
+    block = contracts.get("fallback_index") if isinstance(contracts.get("fallback_index"), dict) else {}
+    points = block.get("points")
+    if not isinstance(points, list) or len(points) < 2 or any(
+            not isinstance(point, list) or len(point) != 2 or any(drift.figure(item) is None for item in point)
+            for point in points):
+        return []
+    return [[float(low), float(high)] for low, high in points]
+
+
+def estimated_index(eci, points):
+    """The capabilities index "eci" on the scale of the intelligence index, or None: below the calibration the line is
+    clamped at 0, which places nothing, so a model there is left off the ruler rather than drawn on its foot."""
+    if drift.figure(eci) is None or not points:
+        return None
+    value = round(drift.eci_to_index(eci, points), 2)
+    return value if value > 0 else None
+
+
+def ladder_estimate(figures, points, arena):
+    """(index, how) of an entry the cascades do not place: the index of Artificial Analysis, else the capabilities index
+    or the arena rating converted, said estimated, else (None, None)."""
+    if drift.figure(figures.get("aa_index")) is not None:
+        return figures["aa_index"], "measured"
+    if estimated_index(figures.get("epoch_eci"), points) is not None:
+        return estimated_index(figures["epoch_eci"], points), "estimated"
+    if arena is not None and arena > 0:
+        return round(arena, 2), "estimated"
+    return None, None
+
+
+def ladder_entry_figures(template_text, contracts, scores):
+    """{entry: (index, how, first answer)} of the entries the computation that orders the cascades places, from the first
+    router of LADDER_ROUTERS whose row gives an index: the figure that ranks the chat cascades, as the routing document
+    shows it."""
+    explain = {}
+    try:
+        cascade_order.cascade_orders(template_text, contracts, scores, explain)
+    except cascade_order.OrderError:
+        return {}
+    found = {}
+    for router in LADDER_ROUTERS:
+        for name, facts in (explain.get(router) or {}).items():
+            row = facts.get("row") if isinstance(facts, dict) else None
+            if (name not in found and isinstance(row, dict) and row.get("intelligence") is not None
+                    and (row["intelligence"] > 0 or not row.get("estimated"))):
+                found[name] = (round(row["intelligence"], 2), "estimated" if row.get("estimated") else "measured",
+                               row.get("first_answer"))
+    return found
+
+
+def match_key(name):
+    """A model's name as two sources spell it alike: "Gemini 2.5 Flash (Sep '25)" and "Gemini 2.5 Flash (Sep 2025)" are
+    one model, and so are "Sept 2024" and "September 2024"."""
+    text = re.sub(r"'(\d\d)\b", r"20\1", str(name).lower())
+    text = re.sub(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*", r"\1", text)
+    return drift.squash(text)
+
+
+def entry_is_paid(entry):
+    """Whether the entry's provider has no free tier, as the compose check's table says: such an entry sits in no cascade
+    but the paid one."""
+    variable = compose.LITELLM_PROVIDERS.get(provider_of(entry))
+    row = compose.LITELLM_FREE_API_TIER.get(variable)
+    return isinstance(row, tuple) and row[0] is False
+
+
+def ladder_point(**fields):
+    """A point of the page with every field it reads, None where nothing gives one."""
+    point = dict.fromkeys(("name", "model", "level", "served", "side", "index", "how", "provider", "group", "routers",
+                           "first_answer", "speed", "price_input", "price_output", "release", "eci"))
+    point.update(fields)
+    point["routers"] = point["routers"] or []
+    return point
+
+
+def ladder(template_text, contracts, scores):
+    """The document of "docs/ladder.json": the days the sources were read, the calibration, the thresholds of the
+    routers on the index, and one point per chat entry and per reference model the gateway does not route."""
+    document = rendered_document(template_text)
+    entries = [entry for entry in (document.get("model_list") or []) if isinstance(entry, dict)]
+    contracts = contracts if isinstance(contracts, dict) else {}
+    mappings = contracts.get("models") if isinstance(contracts.get("models"), dict) else {}
+    figures = scores.get("entries") if isinstance(scores.get("entries"), dict) else {}
+    reference = scores.get(drift.SCORE_REFERENCE) if isinstance(scores.get(drift.SCORE_REFERENCE), dict) else {}
+    analysis = reference.get("artificial_analysis") or {}
+    epoch = reference.get("epoch") or {}
+    points = calibration_points(contracts)
+    placed = ladder_entry_figures(template_text, contracts, scores)
+    arena, _ = drift.arena_estimates(figures, [entry.get("model_name") for entry in entries])
+    lists = orders(document)
+    found = []
+    served_slugs, served_models = set(), set()
+    for entry in entries:
+        name = entry.get("model_name")
+        if not isinstance(name, str) or mode_of(entry) is not None or name == "Auto":
+            continue
+        mapping = mappings.get(name) if isinstance(mappings.get(name), dict) else {}
+        own = figures.get(name) if isinstance(figures.get(name), dict) else {}
+        index, how, first = placed.get(name) or (ladder_estimate(own, points, arena.get(name)) + (None,))
+        slug_name = mapping["slug"].lower() if isinstance(mapping.get("slug"), str) else None
+        record = analysis.get(slug_name) if slug_name else None
+        record = record if isinstance(record, dict) else {}
+        if slug_name:
+            served_slugs.add(slug_name)
+        if isinstance(mapping.get("eci"), str):
+            served_models.add(match_key(mapping["eci"]))
+        level = mapping.get("level") if mapping.get("level") in drift.LEVEL_ORDER else None
+        found.append(ladder_point(
+            name=name, model=record.get("name") or mapping.get("eci"), level=level, served=True,
+            side="paid" if entry_is_paid(entry) else "free", index=index, how=how,
+            provider=provider_label(provider_of(entry)),
+            group=next((group for group in groups_of(entry) if group in ("Private-Data", "Public-Data-Only")), None),
+            routers=[public for public in drift.ROUTER_OF_PUBLIC_NAME if name in (lists.get(public) or [])],
+            first_answer=own.get("aa_first_answer_seconds", first), speed=record.get("aa_tokens_per_second"),
+            price_input=record.get("aa_price_input"), price_output=record.get("aa_price_output"),
+            release=record.get("release"), eci=own.get("epoch_eci")))
+    epoch_by_key = {match_key(record["name"]): record for record in epoch.values() if isinstance(record, dict)}
+    families = set()
+    for slug_name in sorted(analysis):
+        record = analysis[slug_name]
+        if not isinstance(record, dict):
+            continue
+        families.add(match_key(record["name"]))
+        if slug_name in served_slugs:
+            continue
+        model = epoch_by_key.get(match_key(record["name"])) or {}
+        index, how = record.get("aa_index"), "measured"
+        if index is None:
+            index, how = estimated_index(model.get("epoch_eci"), points), "estimated"
+        found.append(ladder_point(
+            name=record["name"] + (" (%s)" % record["level"] if record.get("level") else ""), model=record["name"],
+            level=record.get("level"), served=False, side="paid", index=index, how=how if index is not None else None,
+            provider=record["creator"], first_answer=record.get("aa_first_answer_seconds"),
+            speed=record.get("aa_tokens_per_second"), price_input=record.get("aa_price_input"),
+            price_output=record.get("aa_price_output"), release=record.get("release") or model.get("release"),
+            eci=model.get("epoch_eci")))
+    for key in sorted(epoch):
+        record = epoch[key]
+        if not isinstance(record, dict) or match_key(record["name"]) in families | served_models:
+            continue
+        index = estimated_index(record.get("epoch_eci"), points)
+        found.append(ladder_point(name=record["name"], model=record["name"], served=False, side="paid", index=index,
+                                  how="estimated" if index is not None else None, provider=record["creator"],
+                                  release=record.get("release"), eci=record.get("epoch_eci")))
+    found.sort(key=lambda point: (point["index"] is None, -(point["index"] or 0), point["side"], point["name"]))
+    contract_routers = contracts.get("routers") if isinstance(contracts.get("routers"), dict) else {}
+    thresholds = []
+    for router, value in sorted(router_thresholds(scores).items()):
+        contract = contract_routers.get(router) if isinstance(contract_routers.get(router), dict) else {}
+        block = contract.get("intelligence_floor") if isinstance(contract.get("intelligence_floor"), dict) else {}
+        if drift.figure(value) is not None and "anchor" in block and drift.anchor_scale(block["anchor"]) == "index":
+            thresholds.append({"router": drift.ROUTER_PUBLIC_NAMES.get(router, router), "index": value})
+    return {"sources": {"artificial_analysis": scores.get("artificial_analysis_read"), "epoch": scores.get("epoch_read"),
+                        "lmarena": scores.get("lmarena_read")},
+            "calibration": points, "thresholds": thresholds, "points": found}
+
+
+def ladder_text(data):
+    """The data file as it is written: one line per key, and one line per point, so that a figure that moves is a line
+    that changes."""
+    def line(value):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    rows = [line(point) for point in data["points"]]
+    return ("{\n" + "".join(' "%s": %s,\n' % (key, line(data[key])) for key in ("sources", "calibration", "thresholds"))
+            + ' "points": [\n' + ",\n".join("  " + row for row in rows) + ("\n" if rows else "") + " ]\n}\n")
+
+
+def ladder_page_problems(text):
+    """Why the committed page is not one that keeps a source's text from running as code, as a list."""
+    if text is None:
+        return ["%s does not exist" % LADDER_PAGE_NAME]
+    problems = []
+    for match in LADDER_PAGE_SINKS.finditer(text):
+        problems.append("%s writes HTML or code from a string, or loads a script or a style from elsewhere (\"%s\"): it must "
+                        "build its elements and write a source's text with textContent" % (LADDER_PAGE_NAME, match.group(0)[:40]))
+    if LADDER_PAGE_DATA not in text:
+        problems.append('%s does not read its data from %s' % (LADDER_PAGE_NAME, LADDER_NAME))
+    return problems
+
+
+def ladder_check(template_text, contracts, scores, committed, page):
+    """(status, message) of the committed data file (None when absent) and page against what the sources produce."""
+    wrong = ladder_page_problems(page)
+    if wrong:
+        return 1, "\n".join(wrong)
+    try:
+        wanted = ladder_text(ladder(template_text, contracts, scores))
+    except (drift.RenderError, yaml.YAMLError) as error:
+        return 2, "The template cannot be read: %s" % error
+    if committed == wanted:
+        return 0, ""
+    if committed is None:
+        return 1, "%s does not exist. Write it with `%s` and commit it." % (LADDER_NAME, COMMAND)
+    return 1, ("%s is not what the template, the router contracts and the figures produce. It is generated: run `%s` and "
+               "commit the result in the same commit as the change.\n\n%s"
+               % (LADDER_NAME, COMMAND, difference(LADDER_NAME, committed, wanted)))
+
+
+# ------------------------------------------------------------------------------------------------
 # Its own verification
 # ------------------------------------------------------------------------------------------------
 
@@ -1959,9 +2212,15 @@ def history_cases():
                             'title "Entrées de la liste des modèles"', "docs/catalog_history.json")
          or (None if "Évolution" not in build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS)
              else "charts with no history")),
-        ("a catalogue written elsewhere than docs/ writes its history elsewhere too, and a day is a day",
+        ("a catalogue written elsewhere than docs/ writes its history and its ladder elsewhere too, and a day is a day",
          lambda: None if (parse_arguments(["--output", "x.md"]) is None and parse_arguments(["--day", "2026-02-30"]) is None
-                          and parse_arguments(["--output", "x.md", "--history-output", "x.json"])["history_output"] == Path("x.json")
+                          and parse_arguments(["--output", "x.md", "--history-output", "x.json"]) is None
+                          and parse_arguments(["--output", "x.md", "--ladder-output", "l.json"]) is None
+                          and parse_arguments(["--output", "x.md", "--history-output", "x.json", "--ladder-output", "l.json"])[
+                              "ladder_output"] == Path("l.json")
+                          and parse_arguments(["--output", "x.md", "--history-output", "x.json", "--ladder-output", "l.json"])[
+                              "history_output"] == Path("x.json")
+                          and parse_arguments(["--day", "2026-12-01"])["ladder_output"] == LADDER
                           and parse_arguments(["--day", "2026-12-01"])["history_output"] == HISTORY
                           and parse_arguments(["--day", "2026-12-01", "--day", "2026-12-02"]) is None)
          else "the arguments are not held"),
@@ -2199,8 +2458,10 @@ def selftest_cases():
         ("the figures file of the repository is the one a run writes, for the entries of the real template",
          lambda: "; ".join(drift.read_scores(SCORES, entry_names(real_sources()[0]))[1]) or None),
         ("a template and an output file can be given, each once, and nothing else is a command line",
-         lambda: None if (paths(["--template", "a", "--output", "b", "--history-output", "h"]) == ("write", Path("a"), Path("b"), SCORES, CONTRACTS)
-                          and paths(["--output", "b", "--history-output", "h"]) == ("write", TEMPLATE, Path("b"), SCORES, CONTRACTS)
+         lambda: None if (paths(["--template", "a", "--output", "b", "--history-output", "h", "--ladder-output", "l"])
+                          == ("write", Path("a"), Path("b"), SCORES, CONTRACTS)
+                          and paths(["--output", "b", "--history-output", "h", "--ladder-output", "l"])
+                          == ("write", TEMPLATE, Path("b"), SCORES, CONTRACTS)
                           and paths(["--scores", "c"]) == ("write", TEMPLATE, CATALOG, Path("c"), CONTRACTS)
                           and paths(["--contracts", "d"]) == ("write", TEMPLATE, CATALOG, SCORES, Path("d"))
                           and paths([]) == ("write", TEMPLATE, CATALOG, SCORES, CONTRACTS)
@@ -2220,7 +2481,93 @@ def selftest_cases():
          lambda: verdict(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, good, 1, "CATALOG.md is not what",
                          history={"days": dict(history["days"], **{"2026-12-05": history["days"][SELFTEST_DAY]})})),
         ("a template that does not render cannot be read", lambda: verdict("model_list: [", SELFTEST_CONTRACTS, good, 2)),
-    ] + capacity_cases() + history_cases()
+    ] + capacity_cases() + history_cases() + ladder_cases()
+
+
+def ladder_cases():
+    """(purpose, a function that returns what is wrong, or None) of the data of the ladder and of the guard of its page,
+    on the template, contracts and figures of the order generator's own verification, given a calibration, figures from
+    the capabilities index and reference records."""
+    template = cascade_order.SELFTEST_TEMPLATE
+    contracts = cascade_order.selftest_contracts()
+    contracts["fallback_index"] = {"points": [[140, 4], [147, 12], [152, 21], [159, 31], [167, 50]]}
+    contracts["models"]["alpha"]["eci"] = "Alpha One"
+    contracts["routers"]["code"] = {"intelligence_floor": {"anchor": {"name": "x", "code_epoch": {"a": ["b"]}}, "reason": "x"}}
+    scores = copy.deepcopy(cascade_order.SELFTEST_SCORES)
+    scores.update(artificial_analysis_read="2026-12-01", epoch_read="2026-12-02", floors={"pro": 10, "code": 80.0})
+    scores["entries"].update(epsilon={"epoch_eci": 150.0}, zeta={"epoch_eci": 100.0})
+    scores["reference"] = {
+        "artificial_analysis": {
+            "alpha": {"name": "Alpha", "creator": "Google", "aa_index": 40.0, "aa_price_input": 0.5, "aa_price_output": 2.0},
+            "omega-max": {"name": "Omega", "creator": "OpenAI", "level": "max", "aa_index": 45.0, "aa_first_answer_seconds": 30.0,
+                          "aa_tokens_per_second": 90.0, "aa_price_input": 1.25, "aa_price_output": 10.0, "release": "2026-01-01"}},
+        "epoch": {"omega": {"name": "Omega", "creator": "OpenAI", "epoch_eci": 165.0},
+                  "sigma": {"name": "Sigma", "creator": "Anthropic", "epoch_eci": 152.0, "release": "2025-05-05"},
+                  "ancient": {"name": "Ancient", "creator": "Google", "epoch_eci": 100.0},
+                  "alpha-one": {"name": "Alpha One", "creator": "Google", "epoch_eci": 160.0}}}
+    data = ladder(template, contracts, scores)
+    text = ladder_text(data)
+    point = {item["name"]: item for item in data["points"]}
+    page = LADDER_PAGE.read_text(encoding="utf-8")
+
+    def wrong_page(change, phrase):
+        found = ladder_page_problems(change(page))
+        return None if any(phrase in problem for problem in found) else "not refused for %r: %s" % (phrase, found)
+
+    def status(committed, page_text=page):
+        return ladder_check(template, contracts, scores, committed, page_text)
+
+    return [
+        ("the ladder is the same bytes from the same sources, JSON with one line per point",
+         lambda: None if (ladder_text(ladder(template, contracts, scores)) == text and json.loads(text) == data
+                          and len(text.splitlines()) == len(data["points"]) + 7 and text.endswith("]\n}\n"))
+         else "not one way"),
+        ("every entry of conversation is a point and the reference models the gateway does not serve beside them, once each",
+         lambda: None if sorted(point) == sorted(["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "omni", "one", "two",
+                                                   "Omega (max)", "Sigma", "Ancient"])
+         else "points %r" % sorted(point)),
+        ("an entry is placed by its index, measured, or estimated from the capabilities index, and left off below the calibration",
+         lambda: None if ((point["alpha"]["index"], point["alpha"]["how"]) == (40.0, "measured")
+                          and (point["epsilon"]["index"], point["epsilon"]["how"]) == (17.4, "estimated")
+                          and point["zeta"]["index"] is None and point["zeta"]["how"] is None)
+         else "%r" % [(name, point[name]["index"], point[name]["how"]) for name in ("alpha", "epsilon", "zeta")]),
+        ("a served entry takes the prices of the record its mapping names, and that record is not drawn a second time",
+         lambda: None if ((point["alpha"]["price_input"], point["alpha"]["model"], point["alpha"]["served"]) == (0.5, "Alpha", True)
+                          and all(not item["served"] for name, item in point.items() if name in ("Omega (max)", "Sigma", "Ancient")))
+         else "%r" % point["alpha"]),
+        ("a record of Artificial Analysis takes the capabilities index of its twin in Epoch AI, which is not drawn on its own",
+         lambda: None if ((point["Omega (max)"]["index"], point["Omega (max)"]["how"], point["Omega (max)"]["eci"],
+                           point["Omega (max)"]["level"], point["Omega (max)"]["side"], point["Omega (max)"]["provider"])
+                          == (45.0, "measured", 165.0, "max", "paid", "OpenAI") and "Omega" not in point)
+         else "%r" % point.get("Omega (max)")),
+        ("a model only Epoch AI measures is estimated, and one below the calibration is left off the ruler",
+         lambda: None if ((point["Sigma"]["index"], point["Sigma"]["how"], point["Sigma"]["release"]) == (21.0, "estimated", "2025-05-05")
+                          and point["Ancient"]["index"] is None)
+         else "%r %r" % (point["Sigma"], point["Ancient"])),
+        ("the thresholds are those on the index, under the public name of their router, and none of a router on the code scale",
+         lambda: None if data["thresholds"] == [{"router": "Auto-Pro", "index": 10}] else "%r" % data["thresholds"]),
+        ("an entry of a provider with no free tier is on the paid side",
+         lambda: None if entry_is_paid(fake_entry("Mistral", "m")) and not entry_is_paid(fake_entry("Gemini", "g"))
+         else "the side is wrong"),
+        ("the page builds its elements and sets text, and anything that writes HTML or code from a string is refused",
+         lambda: (None if ladder_page_problems(page) == [] else "%r" % ladder_page_problems(page))
+         or wrong_page(lambda text: text + "x.innerHTML = y;", "writes HTML")
+         or wrong_page(lambda text: text + "x.insertAdjacentHTML('beforeend', y);", "writes HTML")
+         or wrong_page(lambda text: text + "eval (y);", "writes HTML")
+         or wrong_page(lambda text: text + "new Function(y);", "writes HTML")
+         or wrong_page(lambda text: text + "x.setAttribute('onclick', y);", "writes HTML")
+         or wrong_page(lambda text: text + '<script src="https://example.com/x.js"></script>', "writes HTML")
+         or wrong_page(lambda text: text.replace(LADDER_PAGE_DATA, 'fetch("other.json"'), "does not read")
+         or (None if ladder_page_problems(None) else "a missing page was accepted")),
+        ("the data file is held to what the sources give, and to a page that keeps it data",
+         lambda: None if (status(text) == (0, "") and status(None)[0] == 1 and "does not exist" in status(None)[1]
+                          and status(text.replace("Sigma", "Sigma2"))[0] == 1
+                          and "is not what the template" in status(text.replace("Sigma", "Sigma2"))[1]
+                          and status(text, page + "x.innerHTML = y;")[0] == 1)
+         else "%r" % (status(text),)),
+        ("the catalogue links to the page of the ladder",
+         lambda: None if LADDER_URL in build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS) else "no link"),
+    ]
 
 
 def capacity_cases():
@@ -2416,17 +2763,19 @@ def today():
 
 
 def parse_arguments(arguments):
-    """{mode, template, output, scores, contracts, history, history_output, day}: "check", "selftest" or "write", and for a
-    write the template to read, the file to write, the figures file to read, the router contracts to read (the pull request
-    that links entries hands over its own), the history to read and the one to write, and the day of the point, or None
-    when the arguments are none of those. A catalogue written elsewhere than docs/ is a proposal's, so its history goes
-    elsewhere too: "--output" asks for "--history-output"."""
+    """{mode, template, output, scores, contracts, history, history_output, ladder_output, day}: "check", "selftest" or
+    "write", and for a write the template to read, the file to write, the figures file to read, the router contracts to
+    read (the pull request that links entries hands over its own), the history to read and the one to write, the data of
+    the ladder to write, and the day of the point, or None when the arguments are none of those. A catalogue written
+    elsewhere than docs/ is a proposal's, so its history and its ladder go elsewhere too: "--output" asks for
+    "--history-output" and "--ladder-output"."""
     found = {"mode": "write", "template": TEMPLATE, "output": CATALOG, "scores": SCORES, "contracts": CONTRACTS,
-             "history": HISTORY, "history_output": HISTORY, "day": today()}
+             "history": HISTORY, "history_output": HISTORY, "ladder_output": LADDER, "day": today()}
     if arguments in (["--selftest"], ["--check"]):
         return dict(found, mode=arguments[0][2:])
     options = {"--template": "template", "--output": "output", "--scores": "scores", "--contracts": "contracts",
-               "--history": "history", "--history-output": "history_output", "--day": "day"}
+               "--history": "history", "--history-output": "history_output", "--ladder-output": "ladder_output",
+               "--day": "day"}
     given = set()
     while arguments:
         if len(arguments) < 2 or arguments[0] not in options or arguments[0] in given:
@@ -2435,7 +2784,7 @@ def parse_arguments(arguments):
         key = options[arguments[0]]
         found[key] = arguments[1] if key == "day" else Path(arguments[1])
         arguments = arguments[2:]
-    if ("--output" in given) != ("--history-output" in given) or not day_is_valid(found["day"]):
+    if not ("--output" in given) == ("--history-output" in given) == ("--ladder-output" in given) or not day_is_valid(found["day"]):
         return None
     return found
 
@@ -2444,7 +2793,7 @@ def main(argv=None):
     parsed = parse_arguments(list(sys.argv[1:] if argv is None else argv))
     if parsed is None:
         print("usage: generate_catalog.py [--check | --selftest | [--template FILE] [--scores FILE] [--contracts FILE] "
-              "[--history FILE] [--output FILE --history-output FILE] [--day YYYY-MM-DD]]")
+              "[--history FILE] [--output FILE --history-output FILE --ladder-output FILE] [--day YYYY-MM-DD]]")
         return 2
     mode, template, output, scores_path, contracts_path = (parsed[key] for key in (
         "mode", "template", "output", "scores", "contracts"))
@@ -2511,20 +2860,34 @@ def main(argv=None):
         if unlinked:
             print("\n".join(unlinked))
             return 1
-        print("Catalogue: docs/CATALOG.md is what the template, the router contracts, the figures and the free quotas "
-              "produce, and the newest point of %s is what they measure." % HISTORY_NAME)
+        try:
+            ladder_committed = LADDER.read_bytes().decode("utf-8") if LADDER.exists() else None
+            page = LADDER_PAGE.read_bytes().decode("utf-8") if LADDER_PAGE.exists() else None
+        except (OSError, UnicodeDecodeError) as error:
+            print("%s or %s is unreadable (%s)." % (LADDER_NAME, LADDER_PAGE_NAME, error.__class__.__name__))
+            return 2
+        status, message = ladder_check(template_text, contracts, scores, ladder_committed, page)
+        if status:
+            print(message)
+            return status
+        print("Catalogue: docs/CATALOG.md and %s are what the template, the router contracts, the figures and the free "
+              "quotas produce, and the newest point of %s is what they measure." % (LADDER_NAME, HISTORY_NAME))
         return 0
     try:
         history = updated_history(history, metrics(template_text, contracts, scores, quotas), parsed["day"])
         text = build(template_text, contracts, scores, quotas, history)
+        drawn = ladder(template_text, contracts, scores)
+        data = ladder_text(drawn)
     except (drift.RenderError, yaml.YAMLError) as error:
         print("The template cannot be read: %s" % error)
         return 2
-    for path, content in ((parsed["history_output"], history_text(history)), (output, text)):
+    for path, content in ((parsed["history_output"], history_text(history)), (output, text),
+                          (parsed["ladder_output"], data)):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content.encode("utf-8"))
-    print("Catalogue: wrote %s (%d lines) and %s (%d days)." % (output, len(text.splitlines()), parsed["history_output"],
-                                                                 len(history["days"])))
+    print("Catalogue: wrote %s (%d lines), %s (%d days) and %s (%d points)." % (
+        output, len(text.splitlines()), parsed["history_output"], len(history["days"]), parsed["ladder_output"],
+        len(drawn["points"])))
     return 0
 
 

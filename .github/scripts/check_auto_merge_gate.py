@@ -38,6 +38,9 @@ WHAT IT RUNS
   played for the sheet corrections, whose template is read as ever, the counts and the lines of the patch being its
   alone: the files beside it count for nothing against the cap on values, and a change of the template that is no
   sheet value, a line added to it or a sheet line outside a "model_info" is refused with them as without them;
+* the data the ladder page draws, generated with the catalogue and handed over only when one of its points moved: let
+  through rewritten beside a deletion, a sheet correction, an addition or links alone, and never added, removed,
+  renamed, unchanged in its lines, past the cap, twice, or without the template;
 * the same deletions opened by the workflow's GitHub App, whose bot the step accepts as author beside
   the Actions bot only while the repository variable holding its slug is a slug: with the variable
   unset, empty, another App's or no slug, and with an author that is not exactly that App's bot, they
@@ -324,6 +327,15 @@ SCORES = "docs/catalog_scores.json"
 HISTORY = "docs/catalog_history.json"
 HISTORY_DAYS = {"2026-11-27": {"models": 9, "cascades": {"Auto-Pro": {"members": 4, "best": 40.5}}},
                 "2026-11-28": {"models": 8, "cascades": {"Auto-Pro": {"members": 3, "best": 40.5}}}}
+
+
+# The data the ladder page draws, in miniature: the generator writes it one point to a line.
+LADDER = "docs/ladder.json"
+LADDER_LINES = ["{", ' "points": [', '  {"index": 40.5, "name": "m1"},', '  {"index": 20.5, "name": "m2"}', " ]", "}", ""]
+
+
+def ladder_file(remove=(), add=(), **changes):
+    return generated_file(LADDER, LADDER_LINES, remove, add, **changes)
 
 
 def history_text(days):
@@ -1327,6 +1339,34 @@ def scenarios():
     add("history: alone, with no template", "not merged",
         with_history(removals(patch, files=[]), one_more), needle=needle)
 
+    # --- the ladder page's data beside the deletions ---------------------------------------------------------
+    # The run hands it over only when one of its points moved, so it may be missing; when it is there, the gate lets it
+    # through as it does the catalogue, for its identity alone, the check every pull request runs holding what it says.
+    moved = ladder_file(remove={2}, add=['  {"index": 41.5, "name": "m1"}'])
+
+    def with_ladder(scenario, file=None):
+        """The scenario with the ladder's data listed before its files, as GitHub lists them by path."""
+        scenario["files"] = [moved if file is None else file] + scenario["files"]
+        return scenario
+
+    add("ladder: rewritten beside the deletion and the two other generated files", "merged",
+        with_ladder(removals(patch, files=[lost, figures, with_template])))
+    add("ladder: rewritten beside the template alone", "merged", with_ladder(removals(patch)))
+    add("ladder: rewritten, opened by the App", "merged", with_ladder(by_app(files=[lost, figures, with_template])))
+    add("ladder: rewritten beside the history", "merged",
+        with_ladder(with_history(removals(patch, files=[lost, figures, with_template]), one_more)))
+    for status in ("added", "removed", "renamed"):
+        add("ladder: the file is %s" % status, "not merged",
+            with_ladder(removals(patch, files=[lost, figures, with_template]), dict(moved, status=status)), needle=rewrites)
+    add("ladder: the file is a mode change, no line of it changed", "not merged",
+        with_ladder(removals(patch), dict(moved, additions=0, deletions=0, changes=0, patch=None)), needle=rewrites)
+    add("ladder: the file changes one line more than the cap", "not merged",
+        with_ladder(removals(patch, env={"DRIFT_GENERATED_MAX_CHANGES": str(moved["changes"] - 1)})), needle=rewrites)
+    add("ladder: two entries for the file", "not merged", with_ladder(with_ladder(removals(patch))), needle=rewrites)
+    add("ladder: alone, with no template", "not merged", with_ladder(removals(patch, files=[])), needle=needle)
+    add("ladder: beside the catalogue and the figures, with no template", "not merged",
+        with_ladder(removals(patch, files=[lost, figures])), needle=needle)
+
     # --- the deletions that take the lines of the entries they delete out of the three files that name them -----
     # The routing document keeps a row for an entry in the table of each router it is a member of, and in other tables;
     # the router contracts a mapping of it under "models:" or "speech:", an item of it in the lists of "routers:" and
@@ -1798,6 +1838,10 @@ def scenarios():
     add("sheets, history: a day before the newest changed beside the sheet values", "not merged",
         with_history(with_generated(sheets(sheet_base, one_value), lost, figures), history_days(("2026-11-27", {"models": 10}))),
         needle="before the newest, is changed or gone")
+    add("sheets, ladder: rewritten beside the sheet values", "merged",
+        with_ladder(with_generated(sheets(sheet_base, one_value), lost, figures)))
+    add("sheets, ladder: the file is added", "not merged",
+        with_ladder(with_generated(sheets(sheet_base, one_value), lost, figures), dict(moved, status="added")), needle=rewrites)
     add("sheets, history: the file is added", "not merged",
         with_history(with_generated(sheets(sheet_base, one_value), lost, figures), one_more, status="added"), needle=rewrites)
     add("sheets, generated: the three, and a check red", "not merged",
@@ -1831,6 +1875,10 @@ def scenarios():
     add("additions: the same, opened by the App", "merged",
         addition(a_new, a_rows, a_window, author="drift-app-2[bot]", env={"MODEL_DRIFT_APP_SLUG": "drift-app-2"}))
     add("additions: the entry and its slot alone", "merged", addition(a_new, generated=False))
+    add("additions: the ladder's data rewritten beside the generated files", "merged",
+        with_ladder(addition(a_new, a_rows, a_window)))
+    add("additions: the ladder's data is added", "not merged",
+        with_ladder(addition(a_new, a_rows, a_window), dict(moved, status="added")), needle="does not rewrite")
     add("additions: the three files in another order", "merged", addition(a_new, a_rows, a_window, files=list(reversed(
         addition(a_new, a_rows, a_window)["files"]))))
     # The order of the cascades is the rules': an addition arrives with its cascades written in the order they give, the new slot
@@ -2676,6 +2724,11 @@ def scenarios():
     add("links, sheets: links alone, the history beside the catalogue and the figures", "merged", with_history(links_only(), one_more))
     add("links, sheets: links alone and the history, with no catalogue", "not merged",
         with_history(links_only(generated=(False, True)), one_more), needle="does not rewrite")
+    add("links, sheets: links alone, the ladder's data beside the catalogue and the figures", "merged", with_ladder(links_only()))
+    add("links, sheets: links alone and the ladder's data, with no catalogue", "not merged",
+        with_ladder(links_only(generated=(False, True))), needle="does not rewrite")
+    add("links, sheets: links alone and the ladder's data, with no figures file", "not merged",
+        with_ladder(links_only(generated=(True, False))), needle="does not rewrite")
     add("links, sheets: links alone and a day before the newest changed", "not merged",
         with_history(links_only(), history_days(("2026-11-27", {"models": 10}))), needle="before the newest, is changed or gone")
     add("links, sheets: links alone beside another file", "not merged",
@@ -3042,16 +3095,21 @@ MUTATIONS = [
         ("!(each.changes <= maxGenerated)", "each.changes > maxGenerated"),
         ("!Number.isInteger(maxGenerated) ||", ""), ("|| maxGenerated < 1", "")]),
     ("the figures file is not told from another file", [
-        ("const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE];",
-         "const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_HISTORY_FILE];")]),
+        ("const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, ",
+         "const generatedNames = [process.env.DRIFT_CATALOG_FILE, ")]),
     ("the history is not told from another file", [
-        ("const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE];",
-         "const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE];")]),
+        ("process.env.DRIFT_HISTORY_FILE,\n    process.env.DRIFT_LADDER_FILE];", "\n    process.env.DRIFT_LADDER_FILE];")]),
     ("the history is not read", [("if (generated.some((each) => each.filename === historyName)) {", "if (false) {")]),
     ("the history is read the wrong way round", [
         ("historyProblem(await read(mergeBase, historyName), await read(headSha, historyName), new Date())",
          "historyProblem(await read(headSha, historyName), await read(mergeBase, historyName), new Date())")]),
-    ("the history is required beside links alone", [("generatedNames[at] !== historyName && ", "")]),
+    ("the history is required beside links alone", [("const optionalNames = [historyName, process.env.DRIFT_LADDER_FILE];",
+                                                     "const optionalNames = [process.env.DRIFT_LADDER_FILE];")]),
+    ("the ladder's data is required beside links alone", [("const optionalNames = [historyName, process.env.DRIFT_LADDER_FILE];",
+                                                          "const optionalNames = [historyName];")]),
+    ("the ladder's data is not told from another file", [
+        ("const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE,\n    process.env.DRIFT_LADDER_FILE];",
+         "const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE];")]),
     ("a renamed file passes", [("file.status !== 'modified' ||", "")]),
     ("a second commit passes", [("commits.length !== 1 ||", "")]),
     ("a person's commit passes", [("commits[0].author?.login !== 'github-actions[bot]'", "false")]),
@@ -3198,7 +3256,7 @@ MUTATIONS = [
     ("GitHub's account of the template's growth is not asked", [("if (file.additions - file.deletions !== grown ||", "if (false ||")]),
     ("the additions guard is asked of the head as written, not of the head put back in order", [
         ("additionsProblem(baseTemplate, ordered.rebuilt)", "additionsProblem(baseTemplate, headTemplate)")]),
-    ("a pull request of links alone needs not hold the two generated files", [("same.length > 1 || (linksOnly && generatedNames[at] !== historyName && same.length !== 1) ||", "same.length > 1 ||")]),
+    ("a pull request of links alone needs not hold the two generated files", [("same.length > 1 || (linksOnly && !optionalNames.includes(generatedNames[at]) && same.length !== 1) ||", "same.length > 1 ||")]),
     ("a pull request of links alone may change the template", [("if (baseTemplate !== headTemplate) {", "if (false) {")]),
     ("a pull request of links alone may hold any other file", [
         ("const linksOnly = sheets && !removals && !adds && others.length === 0 && companions.some(contractsLinked);",
@@ -3231,6 +3289,7 @@ MUTATIONS = [
     ("the catalogue is another file", [], {"DRIFT_CATALOG_FILE": "docs/elsewhere.md"}),
     ("the figures file is another file", [], {"DRIFT_SCORES_FILE": "docs/elsewhere.json"}),
     ("the history is another file", [], {"DRIFT_HISTORY_FILE": "docs/elsewhere_history.json"}),
+    ("the ladder's data is another file", [], {"DRIFT_LADDER_FILE": "docs/elsewhere_ladder.json"}),
     ("the cap on the generated files is raised", [], {"DRIFT_GENERATED_MAX_CHANGES": "1000000"}),
     ("the heading that asks for a reading is another", [], {"REMOVALS_REVIEW_HEADING": "## Elsewhere"}),
     ("the heading that asks for a reading of the sheet corrections is another", [], {"SHEETS_REVIEW_HEADING": "## Elsewhere"}),

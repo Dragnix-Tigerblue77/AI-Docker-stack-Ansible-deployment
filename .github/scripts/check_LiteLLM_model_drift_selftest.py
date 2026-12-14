@@ -25,6 +25,7 @@ import collections
 import concurrent.futures
 import concurrent.futures.process
 import contextlib
+import copy
 import difflib
 import http.client
 import http.server
@@ -7302,6 +7303,137 @@ router_settings:
     return failures
 
 
+def run_reference_cases():
+    """The reference models of the ladder: the records of the creators of REFERENCE_CREATORS each site gives, read from a
+    page of Artificial Analysis and from the archive of Epoch AI, carried when a site is not read, held to their shape
+    by the check of the figures file, and written one record a line."""
+    failures = 0
+    names = [entry["name"] for entry in read_template(SELFTEST_TEMPLATE)[0]["active"]]
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def released(model, day):
+        return dict(model, release_date=day)
+
+    page = ranking_page(
+        released(ranking_model("gemini-9-pro-high", "Gemini 9 Pro (High)", 61.234, speed=88.8, price=2.5, creator="Google"),
+                 "2026-10-01"),
+        released(ranking_model("gpt-9", "GPT-9", 58.0, price=0.0625, creator="OpenAI"), "not a day"),
+        ranking_model("claude-9-max", "Claude 9 (Max)", 70.0, creator="Anthropic"),
+        ranking_model("other-1", "Other 1", 40.0, creator="Vendor"),
+        ranking_model("mixed-1", "Mixed 1", 40.0, creator="Google, Vendor"),
+        ranking_model("markup", "Gemini <b>9</b>", 40.0, creator="Google"),
+        ranking_model("twin", "Twin A", 10.0, creator="OpenAI"), ranking_model("twin", "Twin B", 11.0, creator="OpenAI"))
+    records = drift.reference_from_ranking(read_ranking_models(page))
+    judged("the records of Artificial Analysis are those of the creators of the table, each level its own, with their figures, "
+           "prices and day, and a name with markup, another creator and a slug given twice are left out",
+           None if records == {
+               "gemini-9-pro-high": {"name": "Gemini 9 Pro", "creator": "Google", "level": "high", "aa_index": 61.23,
+                                     "aa_first_answer_seconds": 1.2, "aa_tokens_per_second": 88.8, "aa_price_input": 2.5,
+                                     "aa_price_output": 2.5, "release": "2026-10-01"},
+               "gpt-9": {"name": "GPT-9", "creator": "OpenAI", "aa_index": 58.0, "aa_first_answer_seconds": 1.2,
+                         "aa_price_input": 0.062, "aa_price_output": 0.062},
+               "claude-9-max": {"name": "Claude 9", "creator": "Anthropic", "level": "max", "aa_index": 70.0,
+                                "aa_first_answer_seconds": 1.2}}
+           else "%r" % records)
+
+    eci = ("Model,Display name,eci,eci_ci_low,eci_ci_high,date,Organization\n"
+           "g1,Gemini 9 Flash (Sep 2026),151.25,0,0,2026-09-01,Google DeepMind\n"
+           "g2,Gemini 8,140,0,0,2025-01-01,\"Google DeepMind,Google\"\n"
+           "o1,o9-mini,147.5,0,0,bad,OpenAI\n"
+           "x1,Joint,150,0,0,2026-01-01,\"Google,Meta\"\n"
+           "m1,Llama 9,150,0,0,2026-01-01,Meta AI\n"
+           "a1,<script>,150,0,0,2026-01-01,Anthropic\n"
+           "a2,Claude 9,not a number,0,0,2026-01-01,Anthropic\n")
+    archive = epoch_zip(dict(epoch_members(), **{EPOCH_ECI_MEMBER: eci}))
+    reference = drift.read_epoch_reference(archive)
+    judged("the records of Epoch AI are the rows of a creator of the table with a plain name and a figure, a row of two "
+           "creators kept only when both are one of them",
+           None if reference == {"Gemini 9 Flash (Sep 2026)": {"creator": "Google", "epoch_eci": 151.25, "release": "2026-09-01"},
+                                 "Gemini 8": {"creator": "Google", "epoch_eci": 140.0, "release": "2025-01-01"},
+                                 "o9-mini": {"creator": "OpenAI", "epoch_eci": 147.5, "release": None}}
+           else "%r" % reference)
+    state, _ = epoch_read(epoch_zip(epoch_members()))
+    judged("an archive whose capabilities index has no creator column is read all the same, with no reference record",
+           None if state["status"] == "read" and state["reference"] is None else "%r" % {key: state.get(key) for key in ("status", "reference")})
+    epoch_records = drift.reference_from_epoch(reference)
+    judged("a record of Epoch AI is keyed by its name in lower case, its day kept only when it is one",
+           None if epoch_records == {"gemini-9-flash-sep-2026": {"name": "Gemini 9 Flash (Sep 2026)", "creator": "Google", "epoch_eci": 151.25,
+                                                                 "release": "2026-09-01"},
+                                     "gemini-8": {"name": "Gemini 8", "creator": "Google", "epoch_eci": 140.0, "release": "2025-01-01"},
+                                     "o9-mini": {"name": "o9-mini", "creator": "OpenAI", "epoch_eci": 147.5}}
+           else "%r" % epoch_records)
+
+    ranking = {"status": "read", "models": read_ranking_models(page)}
+    epoch = dict(SCORES_EPOCH, reference=reference)
+    document = catalog_scores(SELFTEST_TEMPLATE, SCORES_CONTRACTS, ranking, epoch, None, "2026-11-24")
+    judged("the figures file holds both sections when both sites are read",
+           None if document.get(drift.SCORE_REFERENCE) == {"artificial_analysis": records, "epoch": epoch_records}
+           else "%r" % document.get(drift.SCORE_REFERENCE))
+    text = render_scores(document)
+    lines = text.splitlines()
+    judged("the file writes one line per record, the sections in the order of the table, the records by key, and the check "
+           "accepts it",
+           None if scores_file_problems(text, names) == (document, [])
+           and '   "claude-9-max": {"name": "Claude 9", "creator": "Anthropic", "level": "max", "aa_index": 70.0, '
+               '"aa_first_answer_seconds": 1.2},' in lines
+           and lines.index('  "artificial_analysis": {') < lines.index('  "epoch": {')
+           and text.index('"claude-9-max"') < text.index('"gemini-9-pro-high"') < text.index('"gpt-9"')
+           else text[text.index('"reference"'):])
+    reordered = text.replace('{"name": "Claude 9", "creator": "Anthropic"', '{"creator": "Anthropic", "name": "Claude 9"')
+    judged("a record written in another order is refused, so that the file keeps one spelling",
+           None if scores_file_problems(reordered, names)[1] else "it was accepted")
+
+    carried = catalog_scores(SELFTEST_TEMPLATE, SCORES_CONTRACTS, {"status": "error"}, dict(SCORES_EPOCH, reference=None),
+                             document, "2026-11-25")
+    judged("a site that was not read keeps the section the file held of it, and one whose archive gave no reference table too",
+           None if carried.get(drift.SCORE_REFERENCE) == document[drift.SCORE_REFERENCE] else "%r" % carried.get(drift.SCORE_REFERENCE))
+    spoiled = copy.deepcopy(document)
+    spoiled[drift.SCORE_REFERENCE]["artificial_analysis"]["gpt-9"]["name"] = "<img src=x>"
+    refreshed = catalog_scores(SELFTEST_TEMPLATE, SCORES_CONTRACTS, None, epoch, spoiled, "2026-11-25")
+    judged("a section the file held out of its shape is not carried, and the section read stands beside it",
+           None if refreshed.get(drift.SCORE_REFERENCE) == {"artificial_analysis": {}, "epoch": epoch_records}
+           else "%r" % refreshed.get(drift.SCORE_REFERENCE))
+    judged("no section at all when neither site gives a record",
+           None if drift.SCORE_REFERENCE not in catalog_scores(SELFTEST_TEMPLATE, SCORES_CONTRACTS, None, None, None, "2026-11-25")
+           else "a section was written")
+
+    def refused(change, needle):
+        wrong = copy.deepcopy(document)
+        change(wrong)
+        problems = drift.figures_problems(wrong, names)
+        return None if any(needle in problem for problem in problems) else "%r" % problems
+
+    aa = lambda wrong: wrong[drift.SCORE_REFERENCE]["artificial_analysis"]  # noqa: E731
+    for purpose, change, needle in (
+            ("a name with markup", lambda wrong: aa(wrong)["gpt-9"].update(name="GPT <b>9</b>"), "name is not"),
+            ("a name past its length", lambda wrong: aa(wrong)["gpt-9"].update(name="G" * 81), "name is not"),
+            ("a creator outside the table", lambda wrong: aa(wrong)["gpt-9"].update(creator="Vendor"), "creator is not"),
+            ("a level that is none", lambda wrong: aa(wrong)["gpt-9"].update(level="turbo"), "level is not"),
+            ("a figure out of its bounds", lambda wrong: aa(wrong)["gpt-9"].update(aa_index=500.0), "aa_index is not"),
+            ("a figure that is a string", lambda wrong: aa(wrong)["gpt-9"].update(aa_price_input="1"), "aa_price_input is not"),
+            ("a figure past its decimals", lambda wrong: aa(wrong)["gpt-9"].update(aa_index=58.123), "aa_index is not"),
+            ("a day that is none", lambda wrong: aa(wrong)["gpt-9"].update(release="2026-13-01"), "release is not"),
+            ("a field of another source", lambda wrong: aa(wrong)["gpt-9"].update(epoch_eci=140.0), "is not an object of"),
+            ("a record without a name", lambda wrong: aa(wrong)["gpt-9"].pop("name"), "is not an object of"),
+            ("a key with capitals", lambda wrong: aa(wrong).update({"GPT-9": aa(wrong).pop("gpt-9")}), "is not a key"),
+            ("a section missing", lambda wrong: wrong[drift.SCORE_REFERENCE].pop("epoch"), "exactly the keys"),
+            ("a section besides those", lambda wrong: wrong[drift.SCORE_REFERENCE].update(lmarena={}), "exactly the keys"),
+            ("records of a site the file says was never read", lambda wrong: wrong.update(artificial_analysis_read=None),
+             "never read"),
+            ("more records than the bound", lambda wrong: aa(wrong).update(
+                {"m-%d" % number: {"name": "M", "creator": "OpenAI"} for number in range(drift.REFERENCE_MAX_RECORDS)}),
+             "more than")):
+        judged("the shape check refuses %s" % purpose, refused(change, needle))
+    return failures
+
+
 def run_cascade_order_cases():
     """What the drift run owes the order of the cascades: the figure of each floor in the figures file (read from the sources,
     carried from the file when a source was not read, held to its shape), the shape of the placements of the contracts, a stale
@@ -14158,6 +14290,7 @@ GROUPS_OF_THE_PARTS = (
         run_catalog_scores_cases,
         run_cascade_order_cases,
         run_relink_cases,
+        run_reference_cases,
     ),
 )
 

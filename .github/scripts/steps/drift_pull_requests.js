@@ -23,6 +23,8 @@ const template = 'templates/LiteLLM_config.yaml.j2';
 const catalog = 'docs/CATALOG.md';
 const scores = 'docs/catalog_scores.json';
 const history = 'docs/catalog_history.json';
+// The data the ladder page draws, which the generator writes with the catalogue.
+const ladder = 'docs/ladder.json';
 // The three files that name entries besides the template: the deletions take the lines of the entries they
 // delete out of them (the companion guard below), and the additions write rows into the first and, for a
 // window no catalogue states or a model called by name, into the check that holds the template to it.
@@ -136,6 +138,16 @@ const handedHistory = async (path, baseRef) => {
   const days = historyDays(text, 'handed');
   const flaw = typeof days === 'string' ? days : baseText === null ? null : historyProblem(baseText, text, new Date());
   return flaw ? { problem: flaw } : { files: [[history, text]] };
+};
+
+// The ladder page's data the other job wrote beside a catalogue, when one of its points moved. Its content is the
+// generator's to hold, which the check that runs on the pull request does; this step bounds it and asks a JSON object,
+// as of the figures.
+const handedLadder = (path) => {
+  if (!fs.existsSync(path)) return { files: [] };
+  const text = fs.readFileSync(path, 'utf8');
+  const flaw = scoresProblem(text);
+  return flaw ? { problem: flaw } : { files: [[ladder, text]] };
 };
 
 // BEGIN additions builder
@@ -1023,6 +1035,11 @@ const removals = async () => {
     core.setFailed(`The history the other job handed over is refused, and nothing is pushed: ${historyHanded.problem}.`);
     return;
   }
+  const ladderHanded = handedLadder(process.env.LADDER_FILE);
+  if (ladderHanded.problem) {
+    core.setFailed(`The ladder data the other job handed over is refused, and nothing is pushed: ${ladderHanded.problem}.`);
+    return;
+  }
 
   // The lines of the entries deleted, which the other job took out of the three files that name entries
   // besides the template: pushed only when they are the files on that commit with those taken out and
@@ -1053,7 +1070,7 @@ const removals = async () => {
     companionFiles.push([path, handedText]);
   }
 
-  await publish(branch, head, [[template, content], [catalog, catalogText], [scores, scoresText], ...historyHanded.files, ...companionFiles], message,
+  await publish(branch, head, [[template, content], [catalog, catalogText], [scores, scoresText], ...historyHanded.files, ...ladderHanded.files, ...companionFiles], message,
     { title, body, existing, draft: false });
 };
 
@@ -1212,6 +1229,11 @@ const additions = async (kind) => {
     core.setFailed(`The history handed over for ${spec.branch} is refused, and nothing is pushed: ${historyHanded.problem}.`);
     return;
   }
+  const ladderHanded = handedLadder(`${folder}/${kind}_ladder.json`);
+  if (ladderHanded.problem) {
+    core.setFailed(`The ladder data handed over for ${spec.branch} is refused, and nothing is pushed: ${ladderHanded.problem}.`);
+    return;
+  }
   // The rules write the order of the cascades and the rows that follow it ("generate_cascade_order.py"), and the job
   // that built the template wrote them beside it, the catalogue being generated from that order: pushed only when
   // each is the file built here with nothing moved but the order (see "orderProblem" above).
@@ -1241,7 +1263,7 @@ const additions = async (kind) => {
   const content = kept !== null && onlyDaysDiffer(kept, { text: orderedText, notes: built.notes }) ? kept : orderedText;
 
   const pr = await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
-    ...historyHanded.files, [routingDocument, orderedRouting], [composeCheck, companions.compose]], message, {
+    ...historyHanded.files, ...ladderHanded.files, [routingDocument, orderedRouting], [composeCheck, companions.compose]], message, {
     title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
   });
   // One comment per model of the pull request to verify, which a person reacts to.
@@ -1474,10 +1496,15 @@ const sheetCorrections = async () => {
     core.setFailed(`The history handed over for ${sheetBranch} is refused, and nothing is pushed: ${sheetHistory.problem}.`);
     return;
   }
+  const sheetLadder = handedLadder(`${folder}/sheets_ladder.json`);
+  if (sheetLadder.problem) {
+    core.setFailed(`The ladder data handed over for ${sheetBranch} is refused, and nothing is pushed: ${sheetLadder.problem}.`);
+    return;
+  }
   // The rules' order, written beside the template by the job that made it, is pushed in its place when it is that
   // template with nothing moved but the order of the cascades (see "orderProblem" above), and the routing
   // document with it when it is the one on main with nothing moved but its rows.
-  const pushed = [[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files];
+  const pushed = [[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files, ...sheetLadder.files];
   // The links the relinking found go into the router contracts, which the job that made them handed over whole: pushed
   // only when it is main's file with nothing but links written in (see "linksProblem" above).
   if (sheetContracts !== null) {
