@@ -805,9 +805,14 @@ replaces it, a figure it no longer gives being dropped. The file is rewritten in
 so that the entries that went take their figures with them, and for each pull request of additions "<kind>_scores.json"
 is written beside its template, for the entries of that template, and "sheets_scores.json" beside the template of the
 sheet corrections, which has the entries of main's. Nothing is written otherwise, so a run that changes
-nothing leaves the file alone. The file is held to its shape by "scores_problems" and written the one way
+nothing leaves the file alone. The file is held to its shape by "figures_problems" and written the one way
 "render_scores" writes it, which "generate_catalog.py --check" requires of every copy: it is data, numbers within
 bounds for entries of the template, and nothing a reader of those sites could write into it is more than a wrong figure.
+
+Its section "reference" keeps, for the ladder page, every record the two sites give of the models of the creators of
+REFERENCE_CREATORS, routed or not, one section per site, carried like the entries' figures when a site is not read. A
+record is a name of plain characters (REFERENCE_NAME), a creator of that table, a level, figures within REFERENCE_BOUNDS
+and a release day, and nothing else: a name a site wrote otherwise is left out, never cut or escaped.
 
 PROPOSING WHAT IS NEW
 --------------------
@@ -1606,8 +1611,9 @@ REVIEW_HEADING = "## À relire"
 GENERATED_FILES_CONDITION = (
     "que le catalogue `docs/CATALOG.md` et les scores `docs/catalog_scores.json`, commités avec le modèle, ne sont "
     "que réécrits (jamais ajoutés, supprimés ni renommés), quelles que soient les lignes qu'ils gagnent ou perdent "
-    "et sous un plafond de lignes modifiées, et que l'historique `docs/catalog_history.json`, quand il vient avec eux, "
-    "garde chaque jour de `main` sauf le dernier et ne fait que réécrire celui-ci ou ajouter le jour du passage")
+    "et sous un plafond de lignes modifiées, que l'historique `docs/catalog_history.json`, quand il vient avec eux, "
+    "garde chaque jour de `main` sauf le dernier et ne fait que réécrire celui-ci ou ajouter le jour du passage, et que "
+    "les données de l'échelle `docs/ladder.json`, quand elles viennent avec eux, ne sont que réécrites aussi")
 
 # The exit status of a crash: 0, 1 and 2 mean something, and the status of an uncaught exception
 # (1) would be read as drift.
@@ -4331,6 +4337,10 @@ def read_ranking_models(payload):
             "slug": slug if SAFE_ID.fullmatch(slug) else "",
             "first_answer": seconds_figure(performance.get("mean_time_to_first_answer_token_seconds")),
             "price": blended_price(pricing.get("price_1m_input_tokens"), pricing.get("price_1m_output_tokens")),
+            # Read for the ladder of reference models alone, which shows them.
+            "price_in": figure(pricing.get("price_1m_input_tokens")),
+            "price_out": figure(pricing.get("price_1m_output_tokens")),
+            "release": reference_day(item.get("release_date")),
         })
     return models
 
@@ -4859,6 +4869,13 @@ def read_epoch_member(archive, name, column, id_column=EPOCH_ID_COLUMN):
     """The scores of one member of the archive, found by its exact name, as read_epoch_scores gives
     them, or the reason it is not read. At most EPOCH_MAX_MEMBER bytes of it are read, whatever its
     header says."""
+    data = epoch_member_bytes(archive, name)
+    return data if isinstance(data, str) else read_epoch_scores(data, column, id_column)
+
+
+def epoch_member_bytes(archive, name):
+    """The bytes of one member of the archive, found by its exact name, or the reason it is not read. At most
+    EPOCH_MAX_MEMBER bytes of it are read, whatever its header says."""
     info = archive.NameToInfo.get(name)
     if info is None or info.is_dir():
         return "absent from the archive"
@@ -4871,7 +4888,7 @@ def read_epoch_member(archive, name, column, id_column=EPOCH_ID_COLUMN):
         return "unreadable (%s)" % error.__class__.__name__
     if len(data) > EPOCH_MAX_MEMBER:
         return "larger than %d bytes" % EPOCH_MAX_MEMBER
-    return read_epoch_scores(data, column, id_column)
+    return data
 
 
 def read_epoch_archive(raw):
@@ -4900,6 +4917,49 @@ def read_epoch_archive(raw):
     return files, skipped, eci
 
 
+# The capabilities index also says who made each model and when: the ladder of reference models
+# ("docs/ladder.html") shows the models of the creators of REFERENCE_CREATORS that the gateway does not route,
+# and reads those two columns of the same member for them.
+EPOCH_ECI_CREATOR_COLUMN = "Organization"
+EPOCH_ECI_DATE_COLUMN = "date"
+
+
+def read_epoch_reference(raw):
+    """{display name: {"creator", "epoch_eci", "release"}} of the models of the capabilities index that a creator of
+    REFERENCE_CREATORS made, from the bytes of the archive, or None when the member cannot be read as that table. A row
+    whose name is not one the ladder can show, or whose creator is not one creator of the table, is left out: the answer
+    is untrusted text, and what is kept of it is a name of plain characters, a creator of the table and a day."""
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(raw))
+        with archive:
+            data = epoch_member_bytes(archive, EPOCH_ECI_MEMBER)
+        if isinstance(data, str):
+            return None
+        reader = csv.DictReader(io.StringIO(data.decode("utf-8-sig", errors="replace")))
+        wanted = (EPOCH_ECI_ID_COLUMN, EPOCH_ECI_COLUMN, EPOCH_ECI_CREATOR_COLUMN, EPOCH_ECI_DATE_COLUMN)
+        if any(column not in (reader.fieldnames or ()) for column in wanted):
+            return None
+        found, twins = {}, set()
+        for count, row in enumerate(reader):
+            if count >= EPOCH_MAX_ROWS:
+                break
+            name = row.get(EPOCH_ECI_ID_COLUMN)
+            creator = reference_creator(row.get(EPOCH_ECI_CREATOR_COLUMN))
+            try:
+                eci = figure(float(row.get(EPOCH_ECI_COLUMN) or ""))
+            except ValueError:
+                eci = None
+            if not isinstance(name, str) or creator is None or eci is None or not REFERENCE_NAME.fullmatch(name.strip()):
+                continue
+            name = name.strip()
+            if name in found:
+                twins.add(name)
+            found[name] = {"creator": creator, "epoch_eci": eci, "release": reference_day(row.get(EPOCH_ECI_DATE_COLUMN))}
+    except (zipfile.BadZipFile, ValueError, OSError, csv.Error):
+        return None
+    return {name: record for name, record in found.items() if name not in twins}
+
+
 def read_epoch(opener, today):
     """The state of Epoch AI's archive: {"status": "read" | "error", "date", ...}. "read" holds the
     benchmark files that gave scores, the capabilities index ("eci", empty when its member is not
@@ -4918,7 +4978,8 @@ def read_epoch(opener, today):
         return {"status": "error", "date": today, "error": safe_text(error, 120)}
     except Exception as error:
         return {"status": "error", "date": today, "error": "failed: %s" % error.__class__.__name__}
-    return {"status": "read", "date": today, "files": files, "skipped": skipped, "eci": eci}
+    return {"status": "read", "date": today, "files": files, "skipped": skipped, "eci": eci,
+            "reference": read_epoch_reference(raw)}
 
 # ------------------------------------------------------------------------------------------------
 # LMArena's text leaderboard and Artificial Analysis's speech figures, read like the other sources: untrusted data
@@ -6765,7 +6826,21 @@ def render_scores(document):
         ordered[SCORE_THRESHOLDS] = {router: document[SCORE_THRESHOLDS][router] for router in sorted(document[SCORE_THRESHOLDS])}
     ordered["entries"] = {name: {key: document["entries"][name][key] for key in SCORE_KEYS
                                  if key in document["entries"][name]} for name in sorted(document["entries"])}
-    return json.dumps(ordered, indent=1) + "\n"
+    text = json.dumps(ordered, indent=1) + "\n"
+    if SCORE_REFERENCE in document:
+        text = text[:-len("\n}\n")] + ",\n" + reference_text(ordered_reference(document[SCORE_REFERENCE])) + "\n}\n"
+    return text
+
+
+def reference_text(reference):
+    """The section of the reference models as the file writes it: one line per record, so that the first day a source
+    is read adds a line a model and a figure that moves changes one line, which keeps a pull request of the drift run
+    within what its gate lets a generated file change."""
+    sections = []
+    for source, records in reference.items():
+        rows = ['   %s: %s' % (json.dumps(key), json.dumps(record, separators=(", ", ": "))) for key, record in records.items()]
+        sections.append('  %s: %s' % (json.dumps(source), "{\n" + ",\n".join(rows) + "\n  }" if rows else "{}"))
+    return ' %s: {\n%s\n }' % (json.dumps(SCORE_REFERENCE), ",\n".join(sections))
 
 
 def parse_scores(text):
@@ -6785,7 +6860,7 @@ def scores_file_problems(text, names):
     """(document, problems) of the text of the figures file against the entries "names": the problems of its shape, or
     that it is not written the one way it is."""
     document, problems = parse_scores(text)
-    problems = problems or scores_problems(document, names)
+    problems = problems or figures_problems(document, names)
     if not problems and text != render_scores(document):
         problems = ["the file is not written the way the generator writes it (entries by name, one space of "
                     "indentation, a newline at the end)"]
@@ -6893,6 +6968,9 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
     if thresholds:
         document[SCORE_THRESHOLDS] = thresholds
     document["entries"] = {name: figures for name, figures in fresh.items() if figures}
+    reference = score_reference(ranking, epoch, previous)
+    if reference:
+        document[SCORE_REFERENCE] = reference
     return document
 
 
@@ -6924,6 +7002,210 @@ def score_thresholds(contracts, ranking, epoch, previous):
         elif router in held and thresholds_problems({router: held[router]}) == []:
             found[router] = held[router]
     return found
+
+
+# ------------------------------------------------------------------------------------------------
+# The reference models of the ladder: what the creators of REFERENCE_CREATORS publish, routed or not
+# ------------------------------------------------------------------------------------------------
+
+# The ladder page ("docs/ladder.html", its data "docs/ladder.json", written by "generate_catalog.py") shows where the
+# entries stand against the models the gateway does not route because they are paid. The two sources read for the
+# entries also measure those models, and the figures file keeps, under SCORE_REFERENCE, every record of these creators
+# that each source gives, one section per source, so that a day when one is not read carries its section as the
+# entries' figures are carried. A creator is one line: its name as the page shows it, and its spellings in the
+# sources, in lower case (the capabilities index names some organisations twice, "Google DeepMind,Google").
+REFERENCE_CREATORS = (
+    ("Google", ("google", "google deepmind")),
+    ("OpenAI", ("openai",)),
+    ("Anthropic", ("anthropic",)),
+)
+SCORE_REFERENCE = "reference"
+# The section of each source, the day that says whether it was read, and the fields of one of its records, in the order
+# the file writes them. "name" and "creator" are always there, the rest only when the source gave it.
+REFERENCE_SOURCES = {
+    "artificial_analysis": ("artificial_analysis_read", ("name", "creator", "level", "aa_index", "aa_first_answer_seconds",
+                                                         "aa_tokens_per_second", "aa_price_input", "aa_price_output", "release")),
+    "epoch": ("epoch_read", ("name", "creator", "epoch_eci", "release")),
+}
+# The widest range of each figure, a bound and not a judgement, and the decimals it is written to: a price per million
+# tokens keeps three, since the cheapest are a few hundredths.
+REFERENCE_BOUNDS = {"aa_index": (0, 200, 2), "aa_first_answer_seconds": (0, 3600, 2), "aa_tokens_per_second": (0, 100000, 2),
+                    "aa_price_input": (0, 100000, 3), "aa_price_output": (0, 100000, 3), "epoch_eci": (0, 1000, 2)}
+# What a source's text may be once in the file: the page shows it, through a pull request that merges by itself, so a
+# name is plain characters of a model's name and nothing a page or a Markdown table could read as markup, and a key is
+# the record's address in lower case. A record or a source past these is left out, never cut.
+REFERENCE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .,:;+()/'_-]{0,79}")
+REFERENCE_KEY = re.compile(r"[a-z0-9][a-z0-9.-]{0,99}")
+REFERENCE_MAX_RECORDS = 1000
+REFERENCE_FIRST_DAY = datetime.date(2015, 1, 1)
+
+
+def reference_day(value):
+    """The day "value" names, written YYYY-MM-DD, or None when it is no day a model was released on."""
+    if not isinstance(value, str) or not SCORE_DATE.fullmatch(value.strip()):
+        return None
+    try:
+        day = datetime.date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+    return day.isoformat() if REFERENCE_FIRST_DAY <= day <= datetime.date(2100, 1, 1) else None
+
+
+def reference_creator(value):
+    """The creator of REFERENCE_CREATORS that the source names in "value", or None: every name a comma parts must be one
+    of the same creator's spellings, so that a model made with another organisation is not given to either."""
+    if not isinstance(value, str):
+        return None
+    found = set()
+    for part in value.split(","):
+        part = " ".join(part.split()).lower()
+        creator = next((name for name, spellings in REFERENCE_CREATORS if part in spellings), None)
+        if creator is None:
+            return None
+        found.add(creator)
+    return found.pop() if len(found) == 1 else None
+
+
+def reference_figure(value, key):
+    """The figure as the file writes it, or None when it is no figure of this kind."""
+    number = figure(value)
+    low, high, decimals = REFERENCE_BOUNDS[key]
+    return round(number, decimals) if number is not None and low <= number <= high else None
+
+
+def reference_key(name):
+    """The address of a record of the capabilities index, which has none of its own: its name in lower case, every run
+    of other characters a hyphen."""
+    return re.sub(r"[^a-z0-9.]+", "-", name.lower()).strip("-")
+
+
+def reference_from_ranking(models):
+    """{slug: record} of the records of Artificial Analysis made by a creator of REFERENCE_CREATORS, each level its own
+    record. Two records under one slug make it no address, and both are left out."""
+    found, twins = {}, set()
+    for model in models:
+        creator = reference_creator(model.get("creator"))
+        slug = (model.get("slug") or "").lower()
+        if creator is None or not REFERENCE_KEY.fullmatch(slug) or not REFERENCE_NAME.fullmatch(model.get("name") or ""):
+            continue
+        family, level = split_level(model["name"])
+        record = {"name": family, "creator": creator}
+        if level is not None:
+            record["level"] = level
+        for key, value in (("aa_index", model.get("intelligence")), ("aa_first_answer_seconds", model.get("first_answer")),
+                           ("aa_tokens_per_second", model.get("speed")), ("aa_price_input", model.get("price_in")),
+                           ("aa_price_output", model.get("price_out"))):
+            if reference_figure(value, key) is not None:
+                record[key] = reference_figure(value, key)
+        if model.get("release"):
+            record["release"] = model["release"]
+        if slug in found:
+            twins.add(slug)
+        found[slug] = record
+    return {slug: record for slug, record in found.items() if slug not in twins}
+
+
+def reference_from_epoch(reference):
+    """{key: record} of the models of the capabilities index that "read_epoch_reference" kept. Two names that give one
+    key make it no address, and both are left out."""
+    found, twins = {}, set()
+    for name, row in reference.items():
+        key = reference_key(name)
+        if not REFERENCE_KEY.fullmatch(key):
+            continue
+        record = {"name": name, "creator": row["creator"]}
+        if reference_figure(row.get("epoch_eci"), "epoch_eci") is not None:
+            record["epoch_eci"] = reference_figure(row["epoch_eci"], "epoch_eci")
+        if row.get("release"):
+            record["release"] = row["release"]
+        if key in found:
+            twins.add(key)
+        found[key] = record
+    return {key: record for key, record in found.items() if key not in twins}
+
+
+def reference_source_problems(source, records):
+    """Why "records" is not the section of "source" of the reference models, as a list."""
+    fields = REFERENCE_SOURCES[source][1]
+    creators = {name for name, _ in REFERENCE_CREATORS}
+    if not isinstance(records, dict):
+        return ["%s.%s is not an object" % (SCORE_REFERENCE, source)]
+    if len(records) > REFERENCE_MAX_RECORDS:
+        return ["%s.%s holds more than %d records" % (SCORE_REFERENCE, source, REFERENCE_MAX_RECORDS)]
+    problems = []
+    for key, record in records.items():
+        where = "%s.%s.%s" % (SCORE_REFERENCE, source, safe_text(key, 60))
+        if not isinstance(key, str) or not REFERENCE_KEY.fullmatch(key):
+            problems.append("%s is not a key of lower-case letters, digits, dots and hyphens" % where)
+        elif not isinstance(record, dict) or set(record) - set(fields) or not {"name", "creator"} <= set(record):
+            problems.append("%s is not an object of %s with a name and a creator" % (where, ", ".join(fields)))
+        else:
+            for field, value in record.items():
+                if field == "name":
+                    wrong = not isinstance(value, str) or not REFERENCE_NAME.fullmatch(value)
+                elif field == "creator":
+                    wrong = value not in creators
+                elif field == "level":
+                    wrong = value not in LEVEL_ORDER
+                elif field == "release":
+                    wrong = reference_day(value) != value
+                else:
+                    wrong = reference_figure(value, field) is None or reference_figure(value, field) != value
+                if wrong:
+                    problems.append("%s: %s is not what the file accepts there" % (where, field))
+    return problems
+
+
+def reference_problems(reference, document):
+    """Why "reference" is not the section of the reference models of the figures file "document", as a list: an object
+    of the sections of REFERENCE_SOURCES, each of records of the shape the page shows, and none of a source the file says
+    was never read."""
+    if not isinstance(reference, dict) or set(reference) != set(REFERENCE_SOURCES):
+        return ["%s is not an object with exactly the keys %s" % (SCORE_REFERENCE, ", ".join(REFERENCE_SOURCES))]
+    problems = []
+    for source, (read, _) in REFERENCE_SOURCES.items():
+        problems += reference_source_problems(source, reference[source])
+        if reference[source] and not isinstance(document.get(read), str):
+            problems.append("%s.%s holds records of a source the file says was never read" % (SCORE_REFERENCE, source))
+    return problems
+
+
+def figures_problems(document, names):
+    """scores_problems of the figures file, and the problems of its section of the reference models when it has one."""
+    if not isinstance(document, dict) or SCORE_REFERENCE not in document:
+        return scores_problems(document, names)
+    rest = {key: value for key, value in document.items() if key != SCORE_REFERENCE}
+    return scores_problems(rest, names) + reference_problems(document[SCORE_REFERENCE], document)
+
+
+def ordered_reference(reference):
+    """The section of the reference models as the file writes it: the sources in the order of REFERENCE_SOURCES, the
+    records by key, the fields in the order of their source."""
+    return {source: {key: {field: reference[source][key][field] for field in fields if field in reference[source][key]}
+                     for key in sorted(reference[source])}
+            for source, (_, fields) in REFERENCE_SOURCES.items()}
+
+
+def score_reference(ranking, epoch, previous):
+    """The section of the reference models as the sources read now give it, and for a source not read (no key, an error,
+    none asked, a member of the archive that could not be read) what the file held of it when that is of the right
+    shape. {} when no source gives a record, which the file then leaves out."""
+    held = previous.get(SCORE_REFERENCE) if isinstance(previous, dict) else None
+    held = held if isinstance(held, dict) else {}
+    found = {}
+    for source in REFERENCE_SOURCES:
+        records = None
+        try:
+            if source == "artificial_analysis" and (ranking or {}).get("status") == "read":
+                records = reference_from_ranking(ranking["models"])
+            elif source == "epoch" and (epoch or {}).get("status") == "read" and isinstance(epoch.get("reference"), dict):
+                records = reference_from_epoch(epoch["reference"])
+        except Exception:
+            records = None
+        if records is None or reference_source_problems(source, records):
+            records = held.get(source) if not reference_source_problems(source, held.get(source)) else {}
+        found[source] = records
+    return found if any(found.values()) else {}
 
 
 def scores_text(text, contracts, ranking, epoch, previous, today, arena=None, speech=None):

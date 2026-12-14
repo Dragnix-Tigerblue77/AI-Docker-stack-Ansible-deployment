@@ -695,10 +695,13 @@ if (dependabot) {
   // figures, which reorder the members of the cascades and move nothing else (the order guard holds
   // that), a risk accepted on purpose. The history is the one of the three read further: the check holds its newest
   // point to the sources, and "historyProblem" holds the days before it, which no source can tell again. It changes only
-  // when a measure of the catalogue does, so it may be missing where the other two are asked for. Every count and rule
-  // below is of the template's patch alone.
-  const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE];
+  // when a measure of the catalogue does, so it may be missing where the other two are asked for. The ladder page's data
+  // is let through as the catalogue is, and changes only when one of its points does, so it may be missing too. Every
+  // count and rule below is of the template's patch alone.
+  const generatedNames = [process.env.DRIFT_CATALOG_FILE, process.env.DRIFT_SCORES_FILE, process.env.DRIFT_HISTORY_FILE,
+    process.env.DRIFT_LADDER_FILE];
   const historyName = process.env.DRIFT_HISTORY_FILE;
+  const optionalNames = [historyName, process.env.DRIFT_LADDER_FILE];
   const generated = files.filter((each) => generatedNames.includes(each.filename));
   // A deletion may also take, out of the routing document, the router contracts and the compose check, the lines
   // of the entries it deletes: the contracts and the compose check must exist and lose lines and gain none, and what
@@ -749,7 +752,7 @@ if (dependabot) {
     return;
   }
   const rewritten = generatedNames.map((name) => generated.filter((each) => each.filename === name));
-  if (rewritten.some((same, at) => same.length > 1 || (linksOnly && generatedNames[at] !== historyName && same.length !== 1) ||
+  if (rewritten.some((same, at) => same.length > 1 || (linksOnly && !optionalNames.includes(generatedNames[at]) && same.length !== 1) ||
       same.some((each) => each.status !== 'modified' || !(each.changes >= 1) || !(each.changes <= maxGenerated)))) {
     core.notice(`${label} does not rewrite ${generatedNames.join(' and ')} as files that exist, changed as text and under ${maxGenerated} changed lines each. It is waiting for a human.`);
     return;

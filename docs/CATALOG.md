@@ -12,6 +12,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 Ce catalogue dit tout ce que la passerelle sert : les groupes d'accès, les routeurs et leurs membres, les fournisseurs, et chaque modèle, avec ses limites et ses scores. Il décrit la configuration rendue avec la clé de tous les fournisseurs donnée. Sous chaque tableau, « Évolution » déplie ses mesures jour par jour depuis le premier point, lues dans `docs/catalog_history.json` : un point par jour où une mesure a changé, que le générateur ajoute quand une source change, et chaque jour sans point garde la valeur du précédent.
 
+L'[échelle des modèles](https://dragnix-tigerblue77.github.io/AI-Docker-stack-Ansible-deployment/ladder.html) place chaque entrée de conversation de la passerelle, gratuite à gauche et payante à droite, à côté des modèles payants de Google, d'OpenAI et d'Anthropic qu'elle ne sert pas, sur la règle de l'indice d'intelligence, avec les seuils des routeurs.
+
 ## Sommaire
 
 - [Capacité gratuite](#capacité-gratuite)

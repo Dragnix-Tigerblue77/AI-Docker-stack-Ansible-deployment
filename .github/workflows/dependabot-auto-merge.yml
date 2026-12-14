@@ -63,7 +63,8 @@ name: Dependabot auto-merge
 #     entries deleted, and for the additions alone the two files that gain the rows of the entries added):
 #     the catalogue of what the gateway serves, the figures file that catalogue shows
 #     (the Artificial Analysis and Epoch AI figures of each entry, which the drift workflow reads online
-#     and the CI cannot) and, when a measure of the catalogue changed, the history its charts read. What is
+#     and the CI cannot), when a measure of the catalogue changed, the history its charts read, and, when
+#     one of its points moved, the data the ladder page draws. What is
 #     allowed of the template is the one thing each kind adds, below. The
 #     generated files are not held to lines: each is let through for its identity, which must be a file
 #     that exists and is modified, not added, removed or renamed, with at least one changed line and at
@@ -312,12 +313,13 @@ jobs:
           # App is configured. Used only if it is a slug, which is lowercase letters, digits and
           # hyphens; anything else leaves the Actions bot alone.
           MODEL_DRIFT_APP_SLUG: ${{ vars.MODEL_DRIFT_APP_SLUG }}
-          # The one model file either changes, and the two files generated from it that either may rewrite
+          # The one model file either changes, and the files generated from it that either may rewrite
           # beside it, under a cap on the lines each changes.
           DRIFT_FILE: templates/LiteLLM_config.yaml.j2
           DRIFT_CATALOG_FILE: docs/CATALOG.md
           DRIFT_SCORES_FILE: docs/catalog_scores.json
           DRIFT_HISTORY_FILE: docs/catalog_history.json
+          DRIFT_LADDER_FILE: docs/ladder.json
           DRIFT_GENERATED_MAX_CHANGES: '4000'
           # Two of the three files a deletion takes the lines of the entries it deletes out of, and nothing else; the third
           # is the compose check below.

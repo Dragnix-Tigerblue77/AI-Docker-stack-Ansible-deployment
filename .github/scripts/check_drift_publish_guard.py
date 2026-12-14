@@ -70,6 +70,11 @@ added, and the keys of a point in another order accepted; a day before the newes
 taken out, the newest taken out, two days added, a day before the newest, a day added with the newest rewritten, a
 day past the next one, a text that is not JSON or not a mapping of days, and a key that is not a day refused.
 
+Each pull request may also carry the data the ladder page draws, "docs/ladder.json", which the other job hands over
+only when one of its points moved. The step bounds it and asks a JSON object, as of the figures, and pushes it in the
+template's tree; its content is the generator's, which the check that runs on the pull request holds. This check plays
+it in the three pull requests: handed over, pushed in the one tree; empty or an array, refused with nothing pushed.
+
 The deletions may take out of "docs/ROUTING.md", ".github/LiteLLM_router_contracts.yaml" and the compose check the
 lines that speak only of an entry they delete, and the step pushes those files only if the function between the
 "BEGIN/END companion guard" markers finds each the repository's own with whole lines taken out and nothing added,
@@ -636,7 +641,8 @@ def load_companion_guard():
             (r"const flaw = asked === baseText && path === routingDocument \? null : companionProblem\(path, baseText, asked, gone, kept\);\s*"
              r"if \(flaw\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}\s*companionFiles\.push\(\[path, handedText\]\);",
              "ask the companion guard of each file it was handed, and stop at a problem"),
-            (r"\[scores, scoresText\], \.\.\.historyHanded\.files, \.\.\.companionFiles\], message,", "push the files the guard passed")):
+            (r"\[scores, scoresText\], \.\.\.historyHanded\.files, \.\.\.ladderHanded\.files, \.\.\.companionFiles\], message,",
+             "push the files the guard passed")):
         if not re.search(pattern, script):
             raise SystemExit("the step does not %s" % what)
     return script.split(COMPANION_BEGIN, 1)[1].split(COMPANION_END, 1)[0]
@@ -1668,7 +1674,8 @@ def load_history_guard():
              "stop an addition at a history the guard refuses"),
             (r"const sheetHistory = await handedHistory\(`\$\{folder\}/sheets_history\.json`, base\);" + stop % "sheetHistory",
              "stop the sheet corrections at a history the guard refuses"),
-            (r"\[scores, sheetScores\], \.\.\.sheetHistory\.files\];", "push the history of the sheet corrections the guard passed")):
+            (r"\[scores, sheetScores\], \.\.\.sheetHistory\.files, \.\.\.sheetLadder\.files\];",
+             "push the history of the sheet corrections the guard passed")):
         if not re.search(pattern, script):
             raise SystemExit("the step does not %s" % what)
     return history_block(script, "the step's script")
@@ -2076,7 +2083,7 @@ def load_builder():
             (r"if \(kind === 'to_verify' && pr\) await syncDecisionComments\(pr, part\.items\);",
              "give every model of the pull request to verify, a specialised one included, its comment to react to"),
             (r"publish\(spec\.branch, head, \[\[template, content\], \[catalog, handedCatalog\], \[scores, handedScores\],\s*"
-             r"\.\.\.historyHanded\.files, \[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
+             r"\.\.\.historyHanded\.files, \.\.\.ladderHanded\.files, \[routingDocument, orderedRouting\], \[composeCheck, companions\.compose\]\], message,",
              "push that text, the catalogue generated from it, the figures it shows and the rows its slots call for")):
         if not re.search(pattern, script):
             raise SystemExit("the step does not %s" % what)
@@ -3576,6 +3583,57 @@ def step_scenarios(real, drift, folder):
                              (blob_texts(r) == [corrected, sheet_catalog, sheet_figures], "it pushed another text")),
              parts=empty_parts, sheets=one_change, sheet_files=sheet_files,
              refs=ours(sheet_branch, corrected, scores='{\n "entries": {}\n}\n'), pulls=[sheet_pull(7)])
+    # The ladder page's data is handed over only when one of its points moved, and pushed with the template then. Like
+    # the figures, the step bounds it and asks a JSON object; its content is the generator's, which the check holds.
+    ladder_data = '{\n "points": [\n  {"name": "a"}\n ]\n}\n'
+    ladder_path = "docs/ladder.json"
+
+    def ladder_env(where_files):
+        return dict(removal_env(where_files), LADDER_FILE=where_files + "/removed_ladder.json")
+
+    def tree_paths(result):
+        return [[entry["path"] for entry in args["tree"]] for args in calls(result, "git.createTree")]
+
+    scenario("the deletions: the ladder data handed over is pushed with their template, in one tree",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [deleted, removal_catalog, removal_figures, ladder_data], "it pushed another text"),
+                 (tree_paths(r) == [files_of_a_commit + [ladder_path]], "the ladder data is not in the commit's tree")),
+             parts=empty_parts, files=dict(removal_files, **{"removed_ladder.json": ladder_data}), env_files=ladder_env)
+    ready_only = {"ready": {"complete": True, "items": READY_ITEMS}, "to_verify": {"complete": True, "items": []}}
+    scenario("a proposal handed ladder data: it is pushed with its template, in one tree",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == addition_texts("ready")[:3] + [ladder_data] + addition_texts("ready")[3:],
+                  "it pushed another text"),
+                 (tree_paths(r) == [files_of_a_commit + [ladder_path] + files_of_an_addition[3:]],
+                  "the ladder data is not in the commit's tree")),
+             parts=ready_only, files={"ready_ladder.json": ladder_data})
+    scenario("the sheet corrections: the ladder data handed over is pushed with their template, in one tree",
+             lambda r: first(
+                 (not r["failures"], "it failed: %s" % r["failures"][:1]),
+                 (blob_texts(r) == [corrected, sheet_catalog, sheet_figures, ladder_data], "it pushed another text"),
+                 (tree_paths(r) == [files_of_a_commit + [ladder_path]], "the ladder data is not in the commit's tree")),
+             parts=empty_parts, sheets=one_change, sheet_files=dict(sheet_files, **{"sheets_ladder.json": ladder_data}))
+    for what, text in (("empty", ""), ("an array", "[1]")):
+        scenario("the deletions: ladder data that is %s is not pushed, and nothing is opened" % what,
+                 lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
+                                 (not calls(r, "pulls.create"), "a pull request was opened"),
+                                 (any("ladder data the other job handed over is refused" in failure
+                                      for failure in r["failures"]), "it did not fail")),
+                 parts=empty_parts, files=dict(removal_files, **{"removed_ladder.json": text}), env_files=ladder_env)
+        scenario("a proposal's ladder data that is %s: nothing is pushed for it, the other one is opened" % what,
+                 lambda r: first(
+                     (not pushed(r, branches["ready"]) and not created(r, branches["ready"]), "it was pushed"),
+                     (any("ladder data handed over for" in failure for failure in r["failures"]), "it did not fail"),
+                     (len(created(r, branches["to_verify"])) == 1, "the other one was not opened")),
+                 files={"ready_ladder.json": text})
+        scenario("the sheet corrections: ladder data that is %s is not pushed, and nothing is opened" % what,
+                 lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
+                                 (not calls(r, "pulls.create"), "a pull request was opened"),
+                                 (any("ladder data handed over for" in failure for failure in r["failures"]),
+                                  "it did not fail")),
+                 parts=empty_parts, sheets=one_change, sheet_files=dict(sheet_files, **{"sheets_ladder.json": text}))
     scenario("the sheet corrections: the same ones again rewrite nothing",
              lambda r: first(
                  (not r["failures"], "it failed: %s" % r["failures"][:1]),
@@ -4168,8 +4226,24 @@ ADDITION_MUTATIONS = [
     ("commit the figures of the deletions with their template",
      "[[template, content], [catalog, catalogText], [scores, scoresText],",
      "[[template, content], [catalog, catalogText],"),
-    ("commit the rows the deletions took out of the two files", "[scores, scoresText], ...historyHanded.files, ...companionFiles]",
-     "[scores, scoresText], ...historyHanded.files]"),
+    ("commit the rows the deletions took out of the two files",
+     "[scores, scoresText], ...historyHanded.files, ...ladderHanded.files, ...companionFiles]",
+     "[scores, scoresText], ...historyHanded.files, ...ladderHanded.files]"),
+    ("commit the ladder data of the deletions with their template", "...historyHanded.files, ...ladderHanded.files, ...companionFiles]",
+     "...historyHanded.files, ...companionFiles]"),
+    ("commit the ladder data of an addition with its template", "...historyHanded.files, ...ladderHanded.files, [routingDocument",
+     "...historyHanded.files, [routingDocument"),
+    ("commit the ladder data of the sheet corrections with their template", "...sheetHistory.files, ...sheetLadder.files]",
+     "...sheetHistory.files]"),
+    ("refuse ladder data that is not bounded or not a JSON object", "const flaw = scoresProblem(text);", "const flaw = null;"),
+    ("stop the deletions at ladder data that is refused",
+     "if (ladderHanded.problem) {\n    core.setFailed(`The ladder data the other job", "if (false) {\n    core.setFailed(`The ladder data the other job"),
+    ("stop an addition at ladder data that is refused",
+     "if (ladderHanded.problem) {\n    core.setFailed(`The ladder data handed over for", "if (false) {\n    core.setFailed(`The ladder data handed over for"),
+    ("stop the sheet corrections at ladder data that is refused", "if (sheetLadder.problem) {", "if (false) {"),
+    ("read the ladder data of the deletions", "handedLadder(process.env.LADDER_FILE)", "handedLadder('none')"),
+    ("read the ladder data each proposal is handed with", "handedLadder(`${folder}/${kind}_ladder.json`)", "handedLadder('none')"),
+    ("read the ladder data the sheet corrections are handed with", "handedLadder(`${folder}/sheets_ladder.json`)", "handedLadder('none')"),
     ("refuse a companion file that is not the base's with lines of deleted entries taken out",
      "const flaw = asked === baseText && path === routingDocument ? null : companionProblem(path, baseText, asked, gone, kept);",
      "const flaw = null;"),
@@ -4271,11 +4345,11 @@ ADDITION_MUTATIONS = [
     ("keep the sheet pull request open when a provider could not be read", "if (status === '2' || !sheets.complete",
      "if (!sheets.complete"),
     ("commit the catalogue and the figures of the sheet corrections with their template",
-     "[[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files]",
-     "[[template, content], ...sheetHistory.files]"),
+     "[[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files",
+     "[[template, content], ...sheetHistory.files"),
     ("commit the figures of the sheet corrections with their template",
-     "[[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files]",
-     "[[template, content], [catalog, sheetCatalog], ...sheetHistory.files]"),
+     "[[template, content], [catalog, sheetCatalog], [scores, sheetScores], ...sheetHistory.files",
+     "[[template, content], [catalog, sheetCatalog], ...sheetHistory.files"),
     ("read the catalogue the sheet corrections are handed with", "fs.readFileSync(`${folder}/sheets_catalog.md`, 'utf8')", "''"),
     ("read the figures the sheet corrections are handed with", "fs.readFileSync(`${folder}/sheets_scores.json`, 'utf8')", "''"),
     ("refuse the catalogue of the sheet corrections that is refused", "const sheetCatalogFlaw = catalogProblem(sheetCatalog);", "const sheetCatalogFlaw = null;"),
