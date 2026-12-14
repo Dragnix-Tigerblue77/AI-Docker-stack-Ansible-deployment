@@ -2095,6 +2095,16 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_completion_tokens: 32768
 
+  # Not routed to: proposed by the drift run on 2026-12-14, paid: Cloudflare prices it on its pricing page (developers.cloudflare.com/workers-ai/platform/pricing/, 2026-12-14).
+  # - model_name: deepseek-v4-1-flash-1214-cloudflare
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 1048576
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: cloudflare/@cf/deepseek-ai/deepseek-v4.1-flash-1214
+  #     litellm_credential_name: "cloudflare"
+
   # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
   # - model_name: flux-1-schnell-cloudflare
   #   model_info:
@@ -11188,12 +11198,11 @@ router_settings:
 {% if has.NVIDIA %}
         - inkling-2-mini-nvidia
         - inkling-2-small-nvidia
-        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
         - llama-4-maverick-vercel
+        - qwen3-next-80b-a3b-instruct-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
@@ -11205,6 +11214,9 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - nova-micro-vercel
         - qwen3-coder-next-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
@@ -11222,20 +11234,20 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
         - nova-pro-vercel
         - mistral-large-3-vercel
-        - ling-3-0-flash-vercel
         - command-a-vercel
+        - ling-3-0-flash-vercel
         - deepseek-r1-vercel
         - gpt-5-1-codex-mini-vercel
-        - gpt-5-1-codex-vercel
         - glm-4-5-air-vercel
+        - gpt-5-1-codex-vercel
         - step-3-7-flash-vercel
         - minimax-m2-5-vercel
         - hy3-vercel
