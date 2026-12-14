@@ -722,6 +722,8 @@ services:
 
     volumes:
       - "{{ Artificial_Intelligence_LibreChat_uploads_Docker_volume_name }}:/app/uploads:rw"
+      # The images LibreChat writes itself (pasted, generated, avatars) and serves from this directory.
+      - "{{ Artificial_Intelligence_LibreChat_images_Docker_volume_name }}:/app/client/public/images:rw"
 
     # Published: this is the Artificial Intelligence stack's human-facing chat interface, same reasoning as LiteLLM's "/ui"
     # (#1) and OmniRoute's dashboard (#73). "ALLOW_REGISTRATION: false" above is what stands between
@@ -1555,9 +1557,10 @@ volumes:
   # Qdrant's storage (#3). Named, so it survives a container recreation.
   {{ Artificial_Intelligence_Qdrant_data_Docker_volume_name }}:
 {% if Artificial_Intelligence_LibreChat_enabled %}
-  # LibreChat's uploaded attachments and its MongoDB store (#76). Named, so both survive a container
-  # recreation.
+  # LibreChat's uploaded attachments, the images it writes and its MongoDB store. Named, so all three survive
+  # a container recreation.
   {{ Artificial_Intelligence_LibreChat_uploads_Docker_volume_name }}:
+  {{ Artificial_Intelligence_LibreChat_images_Docker_volume_name }}:
   {{ Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name }}:
 {% endif %}
 {% if Artificial_Intelligence_Claude_code_enabled %}
