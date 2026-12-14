@@ -17,18 +17,18 @@ WHAT IT READS
 1. The template, rendered with every provider key given: the members of each cascade, and the condition (the provider's
    key, or none) each one is written under.
 2. The contracts, ".github/LiteLLM_router_contracts.yaml": the ranking of each router (its criterion, its tie margin,
-   its floor, the quota it shares), its last resort tier, and its "placements".
+   its threshold, the quota it shares), its last resort tier, and its "placements".
 3. The figures, "docs/catalog_scores.json": the intelligence index and the time to the first answer token of each entry at
-   the level it is called at, its capabilities index and its code position, and the figure of each floor.
+   the level it is called at, its capabilities index and its code position, and the figure of each threshold.
 
 HOW A CASCADE IS ORDERED
 ------------------------
 The ranking is the one "check_LiteLLM_model_drift.py" reports ("contract_order", and the rows it ranks): this script
 adds no rule of its own to it, it feeds it the figures of the file in place of the sites. In order, a cascade is:
 
-1. the members that conform to the floor, best first (the router's criterion, the shorter time deciding between two
+1. the members that conform to the threshold, best first (the router's criterion, the shorter time deciding between two
    members less than the margin apart);
-2. the members under the floor, in the same order, which is what the last resort tier means;
+2. the members under the threshold, in the same order, which is what the last resort tier means;
 3. the members no figure places (no index, no time, no code position, nor a capabilities index to estimate one
    from): at the tail of the free members, in the order they have in the template, so that a figure that arrives later
    moves a member on its own;
@@ -211,15 +211,15 @@ def capabilities(mappings, entries):
             and isinstance(entries.get(name), dict) and "epoch_eci" in entries[name]}
 
 
-def resolved(contract, router, floors):
-    """The contract with its floor read from the figures file ("floors", by router; a router that derives from another
+def resolved(contract, router, thresholds):
+    """The contract with its threshold read from the figures file ("thresholds", by router; a router that derives from another
     has its base's): the figure and the scale, and nothing to compare, since the anchors are read by the run that wrote it."""
-    block = contract["intelligence_floor"]
+    block = contract["intelligence_threshold"]
     if block.get("none"):
-        return dict(contract, intelligence_floor=dict(block, value=None, text=None, candidates=[], candidate_texts=[]))
-    value = floors.get(contract.get("derives_from") or router)
+        return dict(contract, intelligence_threshold=dict(block, value=None, text=None, candidates=[], candidate_texts=[]))
+    value = thresholds.get(contract.get("derives_from") or router)
     value = value if drift.figure(value) is not None else None
-    return dict(contract, intelligence_floor=dict(
+    return dict(contract, intelligence_threshold=dict(
         block, value=value, text="the figures file", scale=drift.anchor_scale(block["anchor"]),
         candidates=[], candidate_texts=[]))
 
@@ -299,7 +299,7 @@ def fr_media(value):
     return "{:g}".format(value).replace(".", ",")
 
 
-def explain_row(row, tag, floor, code, eci=None, rating=None):
+def explain_row(row, tag, threshold, code, eci=None, rating=None):
     """What placed a member the ranking placed, in the document's words: its figure and where it comes from, or that no
     figure places it, or that it is a last resort route. "tag" is how the order took the row: main, below, loose or tail."""
     if tag == "tail":
@@ -321,21 +321,21 @@ def explain_row(row, tag, floor, code, eci=None, rating=None):
     if row.get("worth") is not None:
         figure += ", valeur %s" % fr_hundredth(row["worth"])
     if tag == "below":
-        figure = "sous le plancher de %s : après ceux qui le respectent ; %s" % (fr(floor), figure) if floor is not None else figure
+        figure = "sous le seuil de %s : après ceux qui le respectent ; %s" % (fr(threshold), figure) if threshold is not None else figure
     if row["shared_quota"]:
         figure += " ; quota partagé avec un autre routeur : après les membres à quota propre"
     return figure
 
 
 def ranked_order(router, members, contracts, entries, scores, lists, active):
-    """The order of the members of a router that has a contract, before its placements: conforming, under the floor,
+    """The order of the members of a router that has a contract, before its placements: conforming, under the threshold,
     unmeasured, last resort. The ranking is "check_LiteLLM_model_drift.py"'s, fed with the figures file. Also what says why
     each member is where it is: {name: {"row": the ranking's row, "why": the sentence}} for every member, the placed ones included
     (their row is the figures they would have, their sentence the caller's to write)."""
     mappings, by_slug, families = synthetic_ranking(contracts.get("models") or {}, entries)
     scale = drift.eci_scale({"status": "read", "eci": capabilities(contracts.get("models") or {}, entries)}, contracts)
     points = drift.code_points(contracts)
-    contract = resolved(drift.effective_contract(contracts["routers"], router), router, scores.get("floors") or {})
+    contract = resolved(drift.effective_contract(contracts["routers"], router), router, scores.get("thresholds") or {})
     ranking = contract["ranking"]
     quality = None
     if ranking["criterion"] == "code_quality":
@@ -349,15 +349,15 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
     rows = [row for row in all_rows if row["name"] not in placed]
     last_resort = contract["last_resort"]["members"]
     main = [row for row in rows if row["kind"] == "conforming" and not row["last_resort"]]
-    below = [dict(row, kind="conforming") for row in rows if row["kind"] == "below_floor"]
-    loose = [row["name"] for row in rows if row["kind"] not in ("conforming", "below_floor") and not row["last_resort"]]
+    below = [dict(row, kind="conforming") for row in rows if row["kind"] == "below_threshold"]
+    loose = [row["name"] for row in rows if row["kind"] not in ("conforming", "below_threshold") and not row["last_resort"]]
     tail = [name for name in last_resort if name in {row["name"] for row in rows if row["last_resort"]}]
     order = drift.contract_order(main, ranking) + drift.contract_order(below, ranking) + loose + tail
-    floor = contract["intelligence_floor"].get("value")
+    threshold = contract["intelligence_threshold"].get("value")
     tags = {row["name"]: "main" for row in main} | {row["name"]: "below" for row in below} \
         | {name: "loose" for name in loose} | {name: "tail" for name in tail}
     code = quality is not None
-    info = {row["name"]: {"row": row, "why": explain_row(row, tags[row["name"]], floor, code, entries.get(row["name"], {}).get("epoch_eci"),
+    info = {row["name"]: {"row": row, "why": explain_row(row, tags[row["name"]], threshold, code, entries.get(row["name"], {}).get("epoch_eci"),
                                                                    None if row["name"] not in arena else entries[row["name"]].get("lmarena_rating")) if row["name"] in tags else None}
             for row in all_rows}
     return order, info
@@ -707,7 +707,7 @@ router_settings:
 
 SELFTEST_CONTRACTS = {
     "routers": {"pro": {
-        "intelligence_floor": {"anchor": {"entry": "alpha"}, "margin": 0, "reason": "x"},
+        "intelligence_threshold": {"anchor": {"entry": "alpha"}, "margin": 0, "reason": "x"},
         "level_gain": {"min_points_per_second": 0.2, "reason": "x"},
         "ranking": {"criterion": "intelligence", "tie_margin_points": 2, "reason": "x"},
         "last_resort": {"members": ["omni"], "reason": "x"}}},
@@ -718,14 +718,14 @@ SELFTEST_CONTRACTS = {
                       "epoch": "unknown"} for name in ("alpha", "beta", "gamma", "delta", "epsilon", "zeta")}
     | {name: {"no_record": "x", "tools": {"support": "yes", "source": "x"}} for name in ("omni", "one", "two")},
 }
-SELFTEST_SCORES = {"floors": {"pro": 10}, "entries": {
+SELFTEST_SCORES = {"thresholds": {"pro": 10}, "entries": {
     "alpha": {"aa_index": 40.0, "aa_first_answer_seconds": 10.0},
     "beta": {"aa_index": 30.0, "aa_first_answer_seconds": 5.0},
     "gamma": {"aa_index": 30.5, "aa_first_answer_seconds": 9.0},
     "delta": {"aa_index": 5.0, "aa_first_answer_seconds": 2.0},
 }}
 # By the rules: alpha first, beta and gamma less than the margin apart so the shorter time decides (beta), delta under the
-# floor, epsilon and zeta with no figure in the order the template has them, the virtual route last.
+# threshold, epsilon and zeta with no figure in the order the template has them, the virtual route last.
 SELFTEST_PRO = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "omni"]
 
 
@@ -826,7 +826,7 @@ def selftest_cases():
          and dict(generated_cells({"row": TIMED_ROW, "why": "w"})).get(WORTH_COLUMN) == "-27,12"),
         ("a member of a router that does not value time has no worth to show",
          dict(generated_cells(explain["pro"]["alpha"])).get(WORTH_COLUMN) == "—"),
-        ("a member under the floor says so", wording["delta"].startswith("sous le plancher de 10,0 : après ceux qui le respectent")),
+        ("a member under the threshold says so", wording["delta"].startswith("sous le seuil de 10,0 : après ceux qui le respectent")),
         ("a member no figure places says it is unmeasured and at the tail of the free ones",
          wording["epsilon"] == "non mesuré : en queue des gratuits"),
         ("a last resort route says so", wording["omni"] == "route virtuelle : dernier recours"),
@@ -837,7 +837,7 @@ def selftest_cases():
          and "| 6 | `epsilon` | Acme | — | — | non mesuré : en queue des gratuits |" in rewritten.split("\n")),
         ("a row edited by hand is written back", ordered_routing(rewritten.replace("indice AA 30,0", "indice AA 99"), {
             "pro": ["alpha", "zeta", "beta", "gamma", "delta", "epsilon", "omni"]}, explain=explain) == rewritten),
-        ("the rules order a cascade: best first, the time deciding inside the margin, the floor, no figure, the last resort",
+        ("the rules order a cascade: best first, the time deciding inside the margin, the threshold, no figure, the last resort",
          selftest_orders()["pro"] == SELFTEST_PRO),
         ("a router with no contract is placed by its placements alone", selftest_orders()["stt"] == ["one", "two"]),
         ("a member of a router with no contract that has no placement goes to the tail of the free members, said so", (

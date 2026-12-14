@@ -565,18 +565,18 @@ the one it replaces, or says why it keeps it. Different lines of one provider st
 back to the next member when one model fails for a reason of its own, which `docs/ROUTING.md` says. The maintainer
 set it on 2026-11-25, and the comparison with every newer version on 2026-11-26.
 
-The routers' contracts live in `.github/LiteLLM_router_contracts.yaml`: per router a floor (on the
+The routers' contracts live in `.github/LiteLLM_router_contracts.yaml`: per router a threshold (on the
 intelligence index, or on a code scale for `code` and `code-agent`, or none), the gain in index points an
-extra reasoning level must buy, how its members are ordered and the members exempt from the floor on
+extra reasoning level must buy, how its members are ordered and the members exempt from the threshold on
 purpose, plus the explicit mapping from each entry to the Artificial Analysis record, and the reasoning
 level, that describes it. **No router has a time budget**: a slow free model is never ineligible, time only
 orders. Their `status` says whether the maintainer has validated them, and they are **enforced**, since the
 maintainer decided on 2026-12-01 that the order of a cascade must never drift from the rules, with the placements
 he makes by hand kept: `.github/scripts/generate_cascade_order.py` COMPUTES the order of every cascade and the
 rows of the `head` table from the contracts, from `docs/catalog_scores.json` (its figures, and the figure of each
-floor) and from the contracts' `placements`, and rewrites the rows of `docs/ROUTING.md` to follow; its `--check`,
+threshold) and from the contracts' `placements`, and rewrites the rows of `docs/ROUTING.md` to follow; its `--check`,
 a step of the compose job that the gate requires green, refuses a template or a routing document in any other
-order, and says to run it. A member under a floor goes to the router's last resort tier rather than out of it, a
+order, and says to run it. A member under a threshold goes to the router's last resort tier rather than out of it, a
 member no figure places goes to the tail of the free members and moves by itself the day it has one, and the
 members of a router's `last_resort` (the virtual routes, which have no record) close it. A **placement** is the
 maintainer's own word: an entry, one place (`rank`, `after` or `last`), a reason and a source, always respected

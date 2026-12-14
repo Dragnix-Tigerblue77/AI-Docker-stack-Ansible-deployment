@@ -718,7 +718,7 @@ def companion_scenarios():
             ("an entry called by name", ("olala-translate-ovh",), (ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH)),
             ("an entry placed by hand", ("gemini-3-7-flash",), (ROUTING_PATH, CONTRACTS_PATH)),
             ("an entry of the speech section", ("gemini-3-5-transcribe",), (CONTRACTS_PATH,)),
-            ("an entry that is a candidate of a floor", ("gemini-3-5-flash-lite",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry that is a candidate of a threshold", ("gemini-3-5-flash-lite",), (ROUTING_PATH, CONTRACTS_PATH)),
             ("an entry of a last resort", ("kilo-auto-free",), (ROUTING_PATH, CONTRACTS_PATH))):
         new_template = without(*names)
         made[label] = drift.deletion_companions(real, new_template, files[ROUTING_PATH], files[CONTRACTS_PATH],

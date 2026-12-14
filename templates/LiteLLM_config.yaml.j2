@@ -3495,7 +3495,7 @@ model_list:
 
   # Served by the endpoint, but no model card was found at the address the catalogue's pattern gives: its tool
   # support and its context are unknown. In "Auto-Flash-Lite" only, where Artificial Analysis's timing (3.1 s to the
-  # first answer token) places it; that router has no floor. NVIDIA has no card for it to say whether it takes images;
+  # first answer token) places it; that router has no threshold. NVIDIA has no card for it to say whether it takes images;
   # Google's card says Gemma 3 at this size and at 4B does (ai.google.dev/gemma/docs/core/model_card_3, read 2026-11-29).
   - model_name: gemma-3-12b-nvidia
     model_info:
@@ -6127,7 +6127,7 @@ model_list:
       litellm_credential_name: "vercel-ai-gateway"
 
   # No Artificial Analysis index at any level of it: Epoch AI's capabilities index, converted, gives 24.6, flagged
-  # estimated, past the floor of "Auto-Pro". Its record is at Xhigh, 54.5 s, and the level called is unknown.
+  # estimated, past the threshold of "Auto-Pro". Its record is at Xhigh, 54.5 s, and the level called is unknown.
   - model_name: gpt-5-2-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -6250,7 +6250,7 @@ model_list:
       model: vercel_ai_gateway/deepseek/deepseek-v3.1
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Epoch AI's capabilities index, converted: 19.5, estimated, just under the floor of "Auto-Pro", so "Auto-Flash"
+  # Epoch AI's capabilities index, converted: 19.5, estimated, just under the threshold of "Auto-Pro", so "Auto-Flash"
   # only.
   - model_name: kimi-k2-7-code-vercel
     model_info:
@@ -6297,7 +6297,7 @@ model_list:
       model: vercel_ai_gateway/mistral/mistral-medium-3.5
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Gemini 2.5 Flash: capabilities index 4.9, estimated, the figure the floor of "Auto-Flash" is drawn from.
+  # Gemini 2.5 Flash: capabilities index 4.9, estimated, the figure the threshold of "Auto-Flash" is drawn from.
   - model_name: gemini-2-5-flash-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -10901,7 +10901,7 @@ router_settings:
     # by the CI where it is not what that script writes. Capability first, most capable to least -- the intelligence
     # index for "Auto-Pro" and "Auto-Flash", what a member is worth for its time for "Auto-Flash-Lite", the code position
     # for "Auto-Code" and "Auto-Code-Agent" -- with speed only a secondary tie-breaker and cost barely entering the
-    # comparison at all, since almost every entry here is free; the members under the router's floor, then those no figure
+    # comparison at all, since almost every entry here is free; the members under the router's threshold, then those no figure
     # places, then the virtual routes close it. A model's ELIGIBILITY for a cascade is a separate question from its rank
     # inside it: it must first fit that cascade's own purpose profile (Auto-Flash-Lite is for simple, short asks,
     # Auto-Code-Agent additionally requires confirmed structured tool/function-calling support) before its capability

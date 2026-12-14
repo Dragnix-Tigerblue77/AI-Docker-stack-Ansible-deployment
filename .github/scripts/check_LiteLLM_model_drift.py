@@ -822,7 +822,7 @@ An active entry whose mode has a router is also given a slot, because an entry t
 none of its cascades is one the template's own checks refuse. The slot is the safe place, the TAIL of the
 cascade, written under the provider's key condition ("{% if has.Groq %}") unless the router has that provider
 alone, so that the cascade holds no name the rendering does not have; the person who reviews moves it. A text
-model goes to the tail of Auto-Flash-Lite (the router that takes every model that answers, held to no floor),
+model goes to the tail of Auto-Flash-Lite (the router that takes every model that answers, held to no threshold),
 Aion Labs' to Auto-Fiction, Anthropic's to Auto-Paid. A slot never changes the "head" table: a tail is never the first member, and it is
 verified for the key sets that matter (slot_keysets_problem). A model whose router does not route to its
 provider (a Groq speech model, since only Gemini has a key that serves Auto-TTS) cannot be given the slot the
@@ -941,20 +941,20 @@ entries, then itself. Whatever has no pull request to ride on that run is in the
 
 THE ROUTER CONTRACTS
 --------------------
-".github/LiteLLM_router_contracts.yaml" says what each router is held to: a floor, written as an
+".github/LiteLLM_router_contracts.yaml" says what each router is held to: a threshold, written as an
 ANCHOR, "at least as good as that model", whose figure is read at every run and never copied into the
 file, on one of two scales -- the intelligence index (on the version the file names), from the Artificial
 Analysis ranking for an entry of the template or from Epoch AI's capabilities index for a model that
-index names, or, for "code", the code position described below -- or NO floor, for a router that takes
-every model that answers. A floor on the index may carry a "margin", in points of the index and 0 where it
-is omitted: a member conforms while its figure is no more than the margin under the floor, and the report
-says the margin wherever it says the floor. The file also gives the exchange rate an extra reasoning level
+index names, or, for "code", the code position described below -- or NO threshold, for a router that takes
+every model that answers. A threshold on the index may carry a "margin", in points of the index and 0 where it
+is omitted: a member conforms while its figure is no more than the margin under the threshold, and the report
+says the margin wherever it says the threshold. The file also gives the exchange rate an extra reasoning level
 must reach to be worth climbing to (points of index per extra second to the first answer token), how its
-members are ordered, the members exempt from the floor on purpose (the last resort), and, for each entry
+members are ordered, the members exempt from the threshold on purpose (the last resort), and, for each entry
 of the template, the Artificial Analysis record that describes it at the reasoning level the entry is
 called at, with the page that gives that level, or "unknown". There is NO time budget: the goal is to use
 as many free models as possible, so a slow model is never ineligible. A member is eligible for a router if
-it reaches the floor (and, for "code-agent", takes tool calls), and time only orders: "flash-lite" puts the
+it reaches the threshold (and, for "code-agent", takes tool calls), and time only orders: "flash-lite" puts the
 shortest mean time to the first answer token first, and the other routers put the best quality first, the
 time deciding between members whose quality is less than the router's "tie_margin_points" apart.
 
@@ -974,7 +974,7 @@ allow-list; the other members of that folder are never opened), with the same at
 nearly every model the ranking has no index for, and the file declares how to turn it into the scale of the
 intelligence index: calibration points, joined by a line that goes on past its ends with the slope of the
 end segment and is never below 0. Every figure so obtained is an ESTIMATE, said "estimé" wherever it is
-shown. It is used for two things. A floor may name a model of that index ("epoch") and then is the
+shown. It is used for two things. A threshold may name a model of that index ("epoch") and then is the
 converted figure. A member the ranking has no index for at the level it is called at, whether it has no
 record, an index-less record or a level that is not verified, is placed on the converted index of the model
 its entry names ("eci"), ordered by it like any other with the margin and the time rule (the time is the
@@ -996,9 +996,9 @@ variants included. The position of a member in a file is that of the best score 
 entry lists for that file, and its code position is the median of its positions over the files where it
 has one, two at least: with fewer it has none, which is not the same as a bad one. A position belongs to
 the member alone and depends on no cascade, so "code-agent", which derives from "code", is ranked as
-"code" is. A floor on this scale is an anchor "code_epoch" naming, per file (two at least), the versions
+"code" is. A threshold on this scale is an anchor "code_epoch" naming, per file (two at least), the versions
 that stand for a model, with the "name" the report shows; its position is computed exactly as a member's,
-and a member conforms while its position is no more than the floor's plus the margin, which "code" has
+and a member conforms while its position is no more than the threshold's plus the margin, which "code" has
 none of.
 
 A member with no code position of its own (no version listed, none found, or found in one file only) but
@@ -1006,24 +1006,24 @@ with an effective intelligence (the ranking's index, or the estimate from the ca
 placed on an ESTIMATED position: the file's "code_fallback" gives points [index, position], the index
 going up and the position never, joined by straight segments and kept at the first and the last position
 beyond them, since the calibration holds no model there. Such a position is said "estimé" wherever it is
-shown, is judged against the floor like any other, and has no time of its own, as no estimate has. A
+shown, is judged against the threshold like any other, and has no time of its own, as no estimate has. A
 member with neither stays where it is, flagged unrankable. The router puts the members that have a
 position first, the smallest first, the shorter time deciding between two members whose positions are
 less than the router's "tie_margin_points" apart (an estimated member has no time and goes last among
-them); the last resort and the members past the floor go to the tail as for every other router. A read
+them); the last resort and the members past the threshold go to the tail as for every other router. A read
 that fails, whatever the reason (the network, a size, the shape of the archive, no usable row), is
-reported as "not read" in that section and changes nothing else: the floor of "code" is not found and
+reported as "not read" in that section and changes nothing else: the threshold of "code" is not found and
 judges nobody, and the intelligence index orders the cascade, as it did before any of this. The status
 the summary shows is what the run read, never what the file declares. The plain run reads no archive.
 
 It is a report and nothing else. The summary gains a section "Contrats par routeur" (and no other
 text carries it) with, per router, a table of its members (record, level called, intelligence, time,
 speed, the level the router would keep, the verdict), the order the contract would give against the
-current one, the outcome of each floor the contract proposes to compare, and for a derived router how its
+current one, the outcome of each threshold the contract proposes to compare, and for a derived router how its
 cascade differs from the one it must be; then the entries without a mapping, those with no record, the
 names the file keeps that the template no longer has, the mappings whose slug the ranking no longer has
 ("stale") and those called at a level the ranking does not cover. A verdict is "conforme", "sous le
-plancher" (the member goes to the last resort tier, it is not removed), "inclassable" (no index, or, for a
+seuil" (the member goes to the last resort tier, it is not removed), "inclassable" (no index, or, for a
 router ranked on code, no code position, or, for a router ordered by time, no time), or "variante non
 vérifiée" (the level is unknown and the family has several, or the ranking has the family at other levels
 only). No member is removed from a cascade by it,
@@ -1035,7 +1035,7 @@ computation fails.
 
 The plain offline run reads the file too, and fails on its structure alone: a router that does not exist
 or has no contract, a number that is not a number, a value with no reason, a mapping with fields that are
-wrong (no tools declaration, say), a floor anchor that is not well formed or a floor on two scales, a
+wrong (no tools declaration, say), a threshold anchor that is not well formed or a threshold on two scales, a
 conversion of the index into a code position that does not go the way it should, a file that cannot be
 read, a key written twice. It reads it only
 against the repository's template (or the file given by "--contracts"), since a contract written for one
@@ -4810,7 +4810,7 @@ EPOCH_MAX_MEMBER = 2 * 1024 * 1024
 EPOCH_MAX_ROWS = 20000
 EPOCH_MAX_BAD_ROWS = 1000
 EPOCH_MAX_ID = 200
-# A member has a code position only if this many benchmark files hold a score for it, and a floor on the
+# A member has a code position only if this many benchmark files hold a score for it, and a threshold on the
 # code scale is read from at least this many files too.
 EPOCH_MIN_FILES = 2
 
@@ -5687,9 +5687,9 @@ def describe_entry(mapping, by_slug, families):
     return found
 
 
-def floor_figure(value):
-    """A floor as the report writes it: one decimal at most, as the figures of the ranking are, since a
-    floor converted from the capabilities index has more digits than anything says."""
+def threshold_figure(value):
+    """A threshold as the report writes it: one decimal at most, as the figures of the ranking are, since a
+    threshold converted from the capabilities index has more digits than anything says."""
     return "%g" % round(value, 1)
 
 
@@ -5704,22 +5704,22 @@ def effective_intelligence(found, estimate):
 
 
 def scale_text(value, code):
-    """A figure of a floor's scale as the report writes it: a code position is a percentage."""
-    return ("%s %%" if code else "%s") % floor_figure(value)
+    """A figure of a threshold's scale as the report writes it: a code position is a percentage."""
+    return ("%s %%" if code else "%s") % threshold_figure(value)
 
 
-def entry_verdict(found, value, estimated, floor, last_resort, tools, needs_time, needs_index=True,
+def entry_verdict(found, value, estimated, threshold, last_resort, tools, needs_time, needs_index=True,
                   margin=0, code=False):
-    """(kind, text) of one entry against its router's floor, the only bound there is: no time makes a
+    """(kind, text) of one entry against its router's threshold, the only bound there is: no time makes a
     member ineligible. "value" is the figure of the member on the scale of the router: its effective
     intelligence (see effective_intelligence) or, on a router ranked on code, its code position, and
-    "estimated" says it is an estimate. A member conforms while it is no further than the floor's
-    "margin" from the floor, on the side that is worse: under it on the index, over it on the code scale,
-    where a smaller position is better. A member of the last resort is exempt from the floor; one past it
-    is not removed but goes to the last resort tier ("below_floor"). "tools" is what the entry's
+    "estimated" says it is an estimate. A member conforms while it is no further than the threshold's
+    "margin" from the threshold, on the side that is worse: under it on the index, over it on the code scale,
+    where a smaller position is better. A member of the last resort is exempt from the threshold; one past it
+    is not removed but goes to the last resort tier ("below_threshold"). "tools" is what the entry's
     provider declares of tool calls, given only to a router that requires them: "no" excludes the entry,
     and "unknown" is said and excludes nothing. "needs_time" is given to a router ordered by time, where
-    a member with no time cannot be placed. "needs_index" is false for such a router that has no floor,
+    a member with no time cannot be placed. "needs_index" is false for such a router that has no threshold,
     whose members need no index."""
     if found["state"] == "unmapped":
         return "unmapped", "sans correspondance"
@@ -5738,11 +5738,11 @@ def entry_verdict(found, value, estimated, floor, last_resort, tools, needs_time
                                   else "inclassable : pas d'indice") + note
     if needs_time and found["record"]["first_answer"] is None:
         return "unrankable", "inclassable : pas de délai" + note
-    if not last_resort and floor is not None and value is not None and (
-            value > floor + margin if code else value < floor - margin):
-        return "below_floor", ("sous le plancher (%s%s contre %s%s) : dernier recours" % (
+    if not last_resort and threshold is not None and value is not None and (
+            value > threshold + margin if code else value < threshold - margin):
+        return "below_threshold", ("sous le seuil (%s%s contre %s%s) : dernier recours" % (
             scale_text(value, code) if code else "%.1f" % value, " estimé" if estimated else "",
-            scale_text(floor, code), ", marge %g" % margin if margin else "")) + note
+            scale_text(threshold, code), ", marge %g" % margin if margin else "")) + note
     if last_resort:
         return "conforming", "conforme (dernier recours)" + note
     return "conforming", ("conforme (estimé)" if estimated else "conforme") + note
@@ -5778,7 +5778,7 @@ def epoch_position(score, scores):
 
 def code_positions(listed, epoch):
     """{benchmark file: position} of a model given as {benchmark file: [model versions]} (the "epoch" of an
-    entry, or the versions a floor anchor stands for) in the archive read: in each file, the position of
+    entry, or the versions a threshold anchor stands for) in the archive read: in each file, the position of
     the best score among the versions listed for it. A file the archive does not hold, or in which none of
     its versions is, gives nothing."""
     found = {}
@@ -5867,7 +5867,7 @@ def time_worth(intelligence, seconds, rate):
 
 def contract_order(rows, ranking):
     """The order a router's contract would give: the members that conform, then the last resort tier
-    in the order it has now (the members the contract declares exempt and those under the floor). A
+    in the order it has now (the members the contract declares exempt and those under the threshold). A
     router that values time puts the members that have a worth first, the greatest first (see
     time_worth), then those that have a time and no index, the shortest first, the current order
     settling a tie, then the members whose quota is shared with a member of the routers it
@@ -5877,7 +5877,7 @@ def contract_order(rows, ranking):
     estimated, the smallest first; without the archive the intelligence index orders them all, as a
     stand-in. A member that cannot be judged is not placed."""
     main = [row for row in rows if row["kind"] == "conforming" and not row["last_resort"]]
-    tail = [row["name"] for row in rows if row["last_resort"] or row["kind"] == "below_floor"]
+    tail = [row["name"] for row in rows if row["last_resort"] or row["kind"] == "below_threshold"]
     if ranking["criterion"] == "intelligence_for_time":
         def by_worth(row):
             return (row["worth"] is None, -(row["worth"] or 0), row["record"]["first_answer"], row["position"])
@@ -5937,21 +5937,21 @@ def eci_scale(epoch, contracts):
 
 
 def anchor_scale(anchor):
-    """The scale a floor anchor is on: "code" for an anchor that names the model versions of Epoch AI's
+    """The scale a threshold anchor is on: "code" for an anchor that names the model versions of Epoch AI's
     benchmark files ("code_epoch"), where a smaller position is better, and the intelligence index
     ("index") for any other."""
     return "code" if isinstance(anchor, dict) and "code_epoch" in anchor else "index"
 
 
-def anchor_floor(anchor, mappings, by_slug, families, scale=None, archive=None):
-    """(value, text) of a floor anchor: the index of the record of the entry it names, or, with a
+def anchor_threshold(anchor, mappings, by_slug, families, scale=None, archive=None):
+    """(value, text) of a threshold anchor: the index of the record of the entry it names, or, with a
     "level", the index of that level of the entry's family; or, for an anchor that names an "epoch"
     model, its capabilities index converted to the scale of the index, and said estimated; or, for an
     anchor that names the model versions of benchmark files ("code_epoch"), their code position in the
     archive "archive", computed as a member's is. (None, why) when the entry has no mapping, its record
     or the level is not in the ranking, or the record has no index, or the model is not in the
     capabilities index read, or it was not read, or the archive has the versions in too few files: a
-    floor that cannot be read judges nothing, and the report says so."""
+    threshold that cannot be read judges nothing, and the report says so."""
     if "code_epoch" in anchor:
         text = "%s (Epoch, position de code)" % safe_text(anchor["name"], 60)
         if archive is None:
@@ -5986,36 +5986,36 @@ def anchor_floor(anchor, mappings, by_slug, families, scale=None, archive=None):
 
 
 def resolved_contract(contract, mappings, by_slug, families, scale=None, archive=None):
-    """The contract with the anchors of its floor read: the floor gets a "value" and a "text" (the
+    """The contract with the anchors of its threshold read: the threshold gets a "value" and a "text" (the
     record it is the index of), a "scale" ("index" or "code") and its "candidates" become the numbers of
-    the anchors that could be read, "candidate_texts" naming them. A floor that cannot be read has no
-    value (None), and a router that says it has no floor ("none") has no value, no text and no
+    the anchors that could be read, "candidate_texts" naming them. A threshold that cannot be read has no
+    value (None), and a router that says it has no threshold ("none") has no value, no text and no
     candidate."""
-    block = contract["intelligence_floor"]
+    block = contract["intelligence_threshold"]
     if block.get("none"):
-        return dict(contract, intelligence_floor=dict(block, value=None, text=None, candidates=[], candidate_texts=[]))
-    value, text = anchor_floor(block["anchor"], mappings, by_slug, families, scale, archive)
-    read = [anchor_floor(anchor, mappings, by_slug, families, scale, archive) for anchor in block.get("candidates") or []]
-    return dict(contract, intelligence_floor=dict(
+        return dict(contract, intelligence_threshold=dict(block, value=None, text=None, candidates=[], candidate_texts=[]))
+    value, text = anchor_threshold(block["anchor"], mappings, by_slug, families, scale, archive)
+    read = [anchor_threshold(anchor, mappings, by_slug, families, scale, archive) for anchor in block.get("candidates") or []]
+    return dict(contract, intelligence_threshold=dict(
         block, value=value, text=text, scale=anchor_scale(block["anchor"]),
         candidates=[item[0] for item in read if item[0] is not None],
         candidate_texts=[item[1] for item in read if item[0] is not None]))
 
 
-def floor_text(block):
-    """The floor of a resolved contract, as the report says it: its figure, the anchor it is read from and
+def threshold_text(block):
+    """The threshold of a resolved contract, as the report says it: its figure, the anchor it is read from and
     the margin it tolerates, if it has one."""
     if block.get("none"):
         return "aucun"
     if block["value"] is None:
-        return "introuvable (%s), aucun membre n'est jugé sous le plancher" % block["text"]
+        return "introuvable (%s), aucun membre n'est jugé sous le seuil" % block["text"]
     return "%s (%s)%s" % (scale_text(block["value"], block["scale"] == "code"), block["text"],
                           ", marge %g" % block["margin"] if block.get("margin") else "")
 
 
-def router_rows(members, contract, mappings, by_slug, families, floor=None, quality=None, scale=None, points=None,
+def router_rows(members, contract, mappings, by_slug, families, threshold=None, quality=None, scale=None, points=None,
                 shared=frozenset(), arena=None):
-    """One row per member of a cascade against its router's contract, at the floor given or the
+    """One row per member of a cascade against its router's contract, at the threshold given or the
     contract's own. "quality" is the code quality of the members (see router_quality), or None: the
     members are then judged and ordered on the intelligence index, and otherwise on their code position,
     measured or, for a member that has none, estimated from its index by "points" (see code_points) and
@@ -6026,8 +6026,8 @@ def router_rows(members, contract, mappings, by_slug, families, floor=None, qual
     names (see shared_quota_names). "arena" is {name: estimated index}, what a member that neither the ranking nor the
     capabilities index measures is placed on when LMArena rates it (see arena_estimates), the third source in order."""
     rate = contract["level_gain"]["min_points_per_second"]
-    block = contract["intelligence_floor"]
-    floor = block["value"] if floor is None else floor
+    block = contract["intelligence_threshold"]
+    threshold = block["value"] if threshold is None else threshold
     needs_time = contract["ranking"]["criterion"] == "intelligence_for_time"
     needs_index = not (needs_time and block.get("none"))
     code = quality is not None
@@ -6044,7 +6044,7 @@ def router_rows(members, contract, mappings, by_slug, families, floor=None, qual
         value, estimated = effective_intelligence(found, estimate)
         place, place_estimated = code_figure(quality[name], value, points) if code else (None, False)
         kind, text = entry_verdict(found, place if code else value, place_estimated if code else estimated,
-                                   floor, last_resort, tools if "tools" in contract.get("requires", ()) else None,
+                                   threshold, last_resort, tools if "tools" in contract.get("requires", ()) else None,
                                    needs_time, needs_index, block.get("margin", 0), code)
         record = found.get("record")
         timed = record is not None and not (place_estimated if code else estimated)
@@ -6079,18 +6079,18 @@ def shared_quota_names(members, ranking, lists, entries):
     return frozenset(name for name in members if name in entries and quota_identity(entries[name]) in wanted)
 
 
-def floor_effects(members, contract, mappings, by_slug, families, quality=None, scale=None, points=None,
+def threshold_effects(members, contract, mappings, by_slug, families, quality=None, scale=None, points=None,
                   shared=frozenset(), arena=None):
-    """What each floor the contract proposes to compare does to a cascade: who stays in front and who
-    goes to the last resort tier. Who is not placed at all does not depend on the floor."""
+    """What each threshold the contract proposes to compare does to a cascade: who stays in front and who
+    goes to the last resort tier. Who is not placed at all does not depend on the threshold."""
     effects = []
-    block = contract["intelligence_floor"]
+    block = contract["intelligence_threshold"]
     compared = list(zip(block.get("candidates") or [], block.get("candidate_texts") or []))
-    for floor, anchor_name in compared or ([(block["value"], block["text"])] if block["value"] is not None else []):
-        rows = router_rows(members, contract, mappings, by_slug, families, floor, quality, scale, points, shared, arena)
+    for threshold, anchor_name in compared or ([(block["value"], block["text"])] if block["value"] is not None else []):
+        rows = router_rows(members, contract, mappings, by_slug, families, threshold, quality, scale, points, shared, arena)
         placed = contract_order(rows, contract["ranking"])
-        tail = [row["name"] for row in rows if row["last_resort"] or row["kind"] == "below_floor"]
-        effects.append({"floor": floor, "text": anchor_name, "main": [name for name in placed if name not in tail], "last": tail})
+        tail = [row["name"] for row in rows if row["last_resort"] or row["kind"] == "below_threshold"]
+        effects.append({"threshold": threshold, "text": anchor_name, "main": [name for name in placed if name not in tail], "last": tail})
     return effects
 
 
@@ -6123,7 +6123,7 @@ def epoch_state(epoch):
 
 def stale_eci_names(contracts, scale):
     """The capabilities index names the contracts keep and the archive read no longer holds, as
-    (entry, name), the entry being "" for a name only a floor anchor holds: information for a person to
+    (entry, name), the entry being "" for a name only a threshold anchor holds: information for a person to
     correct, as for a name the template lost. Nothing is stale until the index was read."""
     if scale is None:
         return []
@@ -6163,7 +6163,7 @@ def contracts_report(template, ranking, contracts, epoch=None):
         routers.append({
             "name": router, "contract": contract, "rows": rows, "current": list(members),
             "proposed": contract_order(rows, contract["ranking"]),
-            "floors": floor_effects(members, contract, mappings, by_slug, families, quality, scale, points, shared),
+            "thresholds": threshold_effects(members, contract, mappings, by_slug, families, quality, scale, points, shared),
             "base": base, "quality": quality,
             "differences": derivation_differences(lists.get((CONTRACT_FALLBACKS, base), []), members, tools)
             if base else None})
@@ -6209,7 +6209,7 @@ def contracts_problems(contracts, template):
     if contracts.get("status") not in CONTRACT_STATUSES:
         problems.append('"status" must be one of %s' % ", ".join(CONTRACT_STATUSES))
     if figure(contracts.get("index_version")) is None:
-        problems.append('"index_version" must be a number: the floors are on one version of the index')
+        problems.append('"index_version" must be a number: the thresholds are on one version of the index')
     routers = contracts.get("routers")
     if not isinstance(routers, dict):
         problems.append('"routers" is missing or is not a mapping')
@@ -6403,7 +6403,7 @@ def fallback_problems(block, problems, name="fallback_index"):
 
 
 def anchor_problems(anchor, where, problems):
-    """The shape of a floor anchor: the "entry" it is read from, and optionally the "level" of that
+    """The shape of a threshold anchor: the "entry" it is read from, and optionally the "level" of that
     entry's family to take; or an "epoch" model, named as the capabilities index names it, and then no
     level; or, on the code scale, a "code_epoch": the model versions of the benchmark files that stand for
     the model, with the "name" the report shows. Exactly one of the three is named."""
@@ -6436,15 +6436,15 @@ def anchor_problems(anchor, where, problems):
 
 def contract_anchors(routers):
     """Every anchor of the contracts of "routers" (a mapping), as (where, anchor). A router with no
-    floor ("none") has none."""
+    threshold ("none") has none."""
     found = []
     for router, contract in routers.items():
-        block = contract.get("intelligence_floor") if isinstance(contract, dict) else None
+        block = contract.get("intelligence_threshold") if isinstance(contract, dict) else None
         if isinstance(block, dict) and not block.get("none"):
-            found.append(('router "%s", "intelligence_floor", "anchor"' % router, block.get("anchor")))
+            found.append(('router "%s", "intelligence_threshold", "anchor"' % router, block.get("anchor")))
             candidates = block.get("candidates")
             for number, anchor in enumerate(candidates if isinstance(candidates, list) else []):
-                found.append(('router "%s", "intelligence_floor", candidate %d' % (router, number + 1), anchor))
+                found.append(('router "%s", "intelligence_threshold", candidate %d' % (router, number + 1), anchor))
     return found
 
 
@@ -6472,27 +6472,27 @@ def full_contract_problems(contract, where, problems):
         value = figure(block.get("min_points_per_second"))
         if value is None or value < 0:
             problems.append('%s, "level_gain", has a "min_points_per_second" that is not a number from 0 up' % where)
-    block = contract_block_problems(contract.get("intelligence_floor"), '%s, "intelligence_floor",' % where, problems)
+    block = contract_block_problems(contract.get("intelligence_threshold"), '%s, "intelligence_threshold",' % where, problems)
     if block is not None and "none" in block:
         if block["none"] is not True:
-            problems.append('%s, "intelligence_floor", has a "none" that is not true: a router with a floor says '
+            problems.append('%s, "intelligence_threshold", has a "none" that is not true: a router with a threshold says '
                             "no such thing" % where)
         elif "anchor" in block or "candidates" in block:
-            problems.append('%s, "intelligence_floor", says "none" and so names no "anchor" and no "candidates"' % where)
+            problems.append('%s, "intelligence_threshold", says "none" and so names no "anchor" and no "candidates"' % where)
     elif block is not None:
         candidates = block.get("candidates")
         if candidates is not None and not isinstance(candidates, list):
-            problems.append('%s, "intelligence_floor", must list its "candidates" as anchors' % where)
+            problems.append('%s, "intelligence_threshold", must list its "candidates" as anchors' % where)
         if "margin" in block and (figure(block["margin"]) is None or block["margin"] < 0):
-            problems.append('%s, "intelligence_floor", has a "margin" that is not a number from 0 up' % where)
+            problems.append('%s, "intelligence_threshold", has a "margin" that is not a number from 0 up' % where)
         scales = {anchor_scale(anchor) for _, anchor in contract_anchors({"router": contract})}
         wanted = "code" if isinstance(contract.get("ranking"), dict) and contract["ranking"].get("criterion") == "code_quality" else "index"
         if scales and scales != {wanted}:
-            problems.append('%s, "intelligence_floor", must be on one scale, the code scale ("code_epoch" anchors) '
+            problems.append('%s, "intelligence_threshold", must be on one scale, the code scale ("code_epoch" anchors) '
                             'for a router ranked on "code_quality" and the intelligence index for any other'
                             % where)
     if block is not None and block.get("none") is True and "margin" in block:
-        problems.append('%s, "intelligence_floor", says "none" and so has no "margin"' % where)
+        problems.append('%s, "intelligence_threshold", says "none" and so has no "margin"' % where)
     block = contract_block_problems(contract.get("ranking"), '%s, "ranking",' % where, problems)
     if block is not None:
         if block.get("criterion") not in CONTRACT_CRITERIA:
@@ -6683,11 +6683,11 @@ SCORE_BOUNDS = {"aa_index": (0, 200), "aa_first_answer_seconds": (0, 3600), "epo
                 "epoch_code_position": (0, 100), "lmarena_rating": (0, 3000), "aa_wer_index": (0, 100), "aa_elo": (0, 3000), "aa_image_elo": (0, 3000)}
 SCORE_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 SCORE_TOP = tuple(read for read, _ in SCORE_SOURCES) + ("entries",)
-# The one optional key: the figure of each router's floor, by router, as the sources gave it that day. It is what the
-# order of a cascade is computed against ("generate_cascade_order.py"), the anchors of the floors being models the
+# The one optional key: the figure of each router's threshold, by router, as the sources gave it that day. It is what the
+# order of a cascade is computed against ("generate_cascade_order.py"), the anchors of the thresholds being models the
 # template does not route and so having no entry of their own. A router that derives from another has none.
-SCORE_FLOORS = "floors"
-SCORE_FLOOR_BOUNDS = (0, 200)
+SCORE_THRESHOLDS = "thresholds"
+SCORE_THRESHOLD_BOUNDS = (0, 200)
 
 
 def score_figure(value, key):
@@ -6698,20 +6698,20 @@ def score_figure(value, key):
     return round(number, 2) if number is not None and low <= number <= high else None
 
 
-def floors_problems(floors):
-    """Why "floors" is not the figures of the floors of some routers, as a list: an object of short router ids, each with
+def thresholds_problems(thresholds):
+    """Why "thresholds" is not the figures of the thresholds of some routers, as a list: an object of short router ids, each with
     a number within bounds written to two decimals at most."""
-    if not isinstance(floors, dict) or not floors:
-        return ["%s is not an object with a figure for at least one router" % SCORE_FLOORS]
+    if not isinstance(thresholds, dict) or not thresholds:
+        return ["%s is not an object with a figure for at least one router" % SCORE_THRESHOLDS]
     problems = []
-    for router, value in floors.items():
+    for router, value in thresholds.items():
         number = figure(value)
         if router not in ROUTER_PUBLIC_NAMES:
-            problems.append("%s: %s is no router" % (SCORE_FLOORS, safe_text(router, 40)))
-        elif number is None or not SCORE_FLOOR_BOUNDS[0] <= number <= SCORE_FLOOR_BOUNDS[1]:
-            problems.append("%s: the floor of %s is not a number within %s and %s" % ((SCORE_FLOORS, router) + SCORE_FLOOR_BOUNDS))
+            problems.append("%s: %s is no router" % (SCORE_THRESHOLDS, safe_text(router, 40)))
+        elif number is None or not SCORE_THRESHOLD_BOUNDS[0] <= number <= SCORE_THRESHOLD_BOUNDS[1]:
+            problems.append("%s: the threshold of %s is not a number within %s and %s" % ((SCORE_THRESHOLDS, router) + SCORE_THRESHOLD_BOUNDS))
         elif round(number, 2) != value:
-            problems.append("%s: the floor of %s is not written to two decimals at most" % (SCORE_FLOORS, router))
+            problems.append("%s: the threshold of %s is not written to two decimals at most" % (SCORE_THRESHOLDS, router))
     return problems
 
 
@@ -6719,10 +6719,10 @@ def scores_problems(document, names):
     """Why "document" is not a file of figures for the entries "names", as a list: a list of nothing means the shape
     is the one the generator reads. Every figure is a number, every key one of the four, every entry one of the
     template's, every date a real day or none, and a figure of a source that was never read is refused."""
-    if not isinstance(document, dict) or set(document) - {SCORE_FLOORS} != set(SCORE_TOP):
-        return ["the file is not an object with exactly the keys %s, and %s besides if it holds floors"
-                % (", ".join(SCORE_TOP), SCORE_FLOORS)]
-    problems = floors_problems(document.get(SCORE_FLOORS)) if SCORE_FLOORS in document else []
+    if not isinstance(document, dict) or set(document) - {SCORE_THRESHOLDS} != set(SCORE_TOP):
+        return ["the file is not an object with exactly the keys %s, and %s besides if it holds thresholds"
+                % (", ".join(SCORE_TOP), SCORE_THRESHOLDS)]
+    problems = thresholds_problems(document.get(SCORE_THRESHOLDS)) if SCORE_THRESHOLDS in document else []
     dates = {}
     for read, _ in SCORE_SOURCES:
         value = document[read]
@@ -6761,8 +6761,8 @@ def render_scores(document):
     SCORE_KEYS, one space of indentation, a newline at the end. A copy that is not exactly this is refused, so that
     the file has one spelling and no room in it."""
     ordered = {read: document[read] for read, _ in SCORE_SOURCES}
-    if SCORE_FLOORS in document:
-        ordered[SCORE_FLOORS] = {router: document[SCORE_FLOORS][router] for router in sorted(document[SCORE_FLOORS])}
+    if SCORE_THRESHOLDS in document:
+        ordered[SCORE_THRESHOLDS] = {router: document[SCORE_THRESHOLDS][router] for router in sorted(document[SCORE_THRESHOLDS])}
     ordered["entries"] = {name: {key: document["entries"][name][key] for key in SCORE_KEYS
                                  if key in document["entries"][name]} for name in sorted(document["entries"])}
     return json.dumps(ordered, indent=1) + "\n"
@@ -6889,20 +6889,20 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
                 if key in old and score_figure(old[key], key) == old[key]:
                     fresh[name][key] = old[key]
     document = {source: read[source] for source, _ in SCORE_SOURCES}
-    floors = score_floors(contracts, ranking, epoch, previous)
-    if floors:
-        document[SCORE_FLOORS] = floors
+    thresholds = score_thresholds(contracts, ranking, epoch, previous)
+    if thresholds:
+        document[SCORE_THRESHOLDS] = thresholds
     document["entries"] = {name: figures for name, figures in fresh.items() if figures}
     return document
 
 
-def score_floors(contracts, ranking, epoch, previous):
-    """{router: the figure of its floor} as the sources read now give it, and for a floor they cannot give (a source not
-    read, an anchor that is not in it) what the file held, so that a day with one source down does not lose the floors of the
-    other. The anchors are read as the report reads them (anchor_floor), at two decimals."""
+def score_thresholds(contracts, ranking, epoch, previous):
+    """{router: the figure of its threshold} as the sources read now give it, and for a threshold they cannot give (a source not
+    read, an anchor that is not in it) what the file held, so that a day with one source down does not lose the thresholds of the
+    other. The anchors are read as the report reads them (anchor_threshold), at two decimals."""
     mappings = contracts.get("models") if isinstance(contracts, dict) and isinstance(contracts.get("models"), dict) else {}
     routers = contracts.get("routers") if isinstance(contracts, dict) and isinstance(contracts.get("routers"), dict) else {}
-    held = previous.get(SCORE_FLOORS) if isinstance(previous, dict) and isinstance(previous.get(SCORE_FLOORS), dict) else {}
+    held = previous.get(SCORE_THRESHOLDS) if isinstance(previous, dict) and isinstance(previous.get(SCORE_THRESHOLDS), dict) else {}
     archive = epoch if epoch and epoch.get("status") == "read" else None
     by_slug, families = ranking_families(ranking["models"]) if (ranking or {}).get("status") == "read" else ({}, {})
     try:
@@ -6911,17 +6911,17 @@ def score_floors(contracts, ranking, epoch, previous):
         scale = None
     found = {}
     for router, contract in routers.items():
-        block = contract.get("intelligence_floor") if isinstance(contract, dict) else None
+        block = contract.get("intelligence_threshold") if isinstance(contract, dict) else None
         if not isinstance(block, dict) or block.get("none") or "derives_from" in contract:
             continue
         value = None
         try:
-            value, _ = anchor_floor(block["anchor"], mappings, by_slug, families, scale, archive)
+            value, _ = anchor_threshold(block["anchor"], mappings, by_slug, families, scale, archive)
         except Exception:
             value = None
-        if value is not None and 0 <= value <= SCORE_FLOOR_BOUNDS[1]:
+        if value is not None and 0 <= value <= SCORE_THRESHOLD_BOUNDS[1]:
             found[router] = round(value, 2)
-        elif router in held and floors_problems({router: held[router]}) == []:
+        elif router in held and thresholds_problems({router: held[router]}) == []:
             found[router] = held[router]
     return found
 
@@ -7045,8 +7045,8 @@ def quality_lines(router, epoch, fallback=None):
            "de modèles du fichier, en pourcentage : plus elle est petite, meilleur est le modèle, et les "
            "variantes d'effort d'un modèle comptent chacune pour un modèle. La position d'un membre dans un "
            "benchmark est celle du meilleur score parmi les modèles que son entrée y liste, et sa position de "
-           "code est la médiane de ses positions, sur %d benchmarks au moins. Un membre est sous le plancher "
-           "quand sa position de code le dépasse de plus que la marge du plancher. %s WebDev Arena et toute "
+           "code est la médiane de ses positions, sur %d benchmarks au moins. Un membre est sous le seuil "
+           "quand sa position de code le dépasse de plus que la marge du seuil. %s WebDev Arena et toute "
            "arène de design ou d'interface ne sont pas lues."
            % (EPOCH_ATTRIBUTION, EPOCH_SITE, epoch["date"], EPOCH_MIN_FILES,
               "Un membre qui n'a aucune position de code mesurée en reçoit une, estimée d'après son indice "
@@ -7063,7 +7063,7 @@ def quality_lines(router, epoch, fallback=None):
         elif row["last_resort"]:
             place = "dernier recours"
         else:
-            place = "sous le plancher" if row["kind"] == "below_floor" else row["verdict"]
+            place = "sous le seuil" if row["kind"] == "below_threshold" else row["verdict"]
         out.append("| `%s` | %s | %s | %s |" % (
             safe_text(row["name"], 60),
             " | ".join(position_text(found["positions"][key]) if key in found["positions"] else "—"
@@ -7091,7 +7091,7 @@ def quality_lines(router, epoch, fallback=None):
 
 def contracts_section(result):
     """The section "Contrats par routeur" of the summary, in French: one table per router, the
-    order the contract would give against the current one, the floors side by side, and what the
+    order the contract would give against the current one, the thresholds side by side, and what the
     mapping does not cover. A report, whose every violation is information."""
     report = result.get("contracts")
     if not report:
@@ -7109,12 +7109,12 @@ def contracts_section(result):
     out += ["Les cascades lues contre `.github/LiteLLM_router_contracts.yaml`, d'après les chiffres "
             "d'Artificial Analysis lus le %s (<%s>)%s. **C'est un rapport** : rien ne change une cascade, une "
             "entrée ni une ligne `head`, et un écart n'est qu'une information : un membre dit inclassable ou "
-            "sous le plancher n'est retiré d'aucune cascade. Aucun délai ne rend un membre inéligible : la "
-            "seule borne est le plancher (et les appels d'outils pour `code-agent`), le délai "
+            "sous le seuil n'est retiré d'aucune cascade. Aucun délai ne rend un membre inéligible : la "
+            "seule borne est le seuil (et les appels d'outils pour `code-agent`), le délai "
             "moyen avant le premier jeton de la réponse ne sert qu'à ordonner. Le niveau retenu pour un "
             "modèle s'obtient en montant de niveau tant que chaque seconde de plus avant la première réponse "
-            "rapporte au moins le nombre de points d'indice que le routeur demande. Un membre sous le plancher "
-            "passe au dernier recours, et la marge d'un plancher, quand il en a une, est tolérée : un membre qui "
+            "rapporte au moins le nombre de points d'indice que le routeur demande. Un membre sous le seuil "
+            "passe au dernier recours, et la marge d'un seuil, quand il en a une, est tolérée : un membre qui "
             "en reste à moins de cette marge n'est pas dessous. L'échelle "
             "d'intelligence est comprimée dans le bas, où deux points séparent des modèles qu'on ne mettrait "
             "pas dans la même classe, et la plupart des enregistrements n'ont aucun indice : %s."
@@ -7132,31 +7132,31 @@ def contracts_section(result):
                 "l'échelle de l'indice d'intelligence par les points de calibration du fichier, une droite par "
                 "morceaux prolongée au-delà de ses extrémités par la pente du dernier segment et bornée à 0 : "
                 "tout chiffre ainsi obtenu est une **estimation**, marquée « estimé » partout où il sert, soit "
-                "pour un plancher qui nomme un modèle d'Epoch AI, soit pour placer un membre qui n'a pas d'indice "
+                "pour un seuil qui nomme un modèle d'Epoch AI, soit pour placer un membre qui n'a pas d'indice "
                 "au niveau où il est appelé (le niveau retenu et le délai restent ceux d'Artificial Analysis)."
                 % (epoch["date"], EPOCH_ATTRIBUTION, EPOCH_SITE), ""]
     else:
-        out += ["L'indice de capacités d'Epoch AI (ECI) n'est pas lu%s : un plancher qui s'y ancre est introuvable et "
+        out += ["L'indice de capacités d'Epoch AI (ECI) n'est pas lu%s : un seuil qui s'y ancre est introuvable et "
                 "ne juge personne, et aucun membre n'est placé sur une estimation."
                 % (", l'archive étant %s" % epoch_status_text(epoch) if epoch["status"] != "read"
                    else " (%s)" % safe_text(epoch["skipped"].get(EPOCH_ECI_KEY, "il ne contient aucun modèle"), 80)), ""]
     if (report["version"] is not None and report["wanted_version"] is not None
             and report["version"] != report["wanted_version"]):
-        out += ["**L'indice d'intelligence est maintenant en version %g, les planchers sont écrits pour la "
+        out += ["**L'indice d'intelligence est maintenant en version %g, les seuils sont écrits pour la "
                 "version %g : à revoir avant de se fier à une ligne.**" % (report["version"],
                                                                          report["wanted_version"]), ""]
     for router in report["routers"]:
         contract = router["contract"]
         out += ["### `%s`" % router["name"], ""]
         if router["base"]:
-            out += ["Dérivé de `%s` : mêmes plancher (%s), taux d'échange (%g points par seconde) et classement, et les "
+            out += ["Dérivé de `%s` : mêmes seuil (%s), taux d'échange (%g points par seconde) et classement, et les "
                     "modèles sans appels d'outils en sont exclus." % (
-                        router["base"], floor_text(contract["intelligence_floor"]),
+                        router["base"], threshold_text(contract["intelligence_threshold"]),
                         contract["level_gain"]["min_points_per_second"]), ""]
         else:
             out += ["%s, un niveau de plus tant qu'il rapporte au moins %g points d'indice par seconde de plus, classé par %s." % (
-                "Aucun plancher" if contract["intelligence_floor"].get("none")
-                else "Plancher %s" % floor_text(contract["intelligence_floor"]), contract["level_gain"]["min_points_per_second"],
+                "Aucun seuil" if contract["intelligence_threshold"].get("none")
+                else "Seuil %s" % threshold_text(contract["intelligence_threshold"]), contract["level_gain"]["min_points_per_second"],
                 ranking_text(contract, report["epoch"])), ""]
         out += ["| Membre | Enregistrement | Appelé à | Indice | Délai (s) | Jetons/s | Niveau retenu | Verdict |",
                 "| --- | --- | --- | --- | --- | --- | --- | --- |"]
@@ -7168,14 +7168,14 @@ def contracts_section(result):
             out += quality_lines(router, report["epoch"], report["code_fallback"])
         if router["base"]:
             out += derivation_lines(router)
-        if len(router["floors"]) > 1:
-            margin = contract["intelligence_floor"].get("margin")
-            out += ["Effet de chaque plancher%s :" % (", avec la marge de %g" % margin if margin else ""), "",
-                    "| Plancher | En tête | Dernier recours |", "| --- | --- | --- |"]
+        if len(router["thresholds"]) > 1:
+            margin = contract["intelligence_threshold"].get("margin")
+            out += ["Effet de chaque seuil%s :" % (", avec la marge de %g" % margin if margin else ""), "",
+                    "| Seuil | En tête | Dernier recours |", "| --- | --- | --- |"]
             out += ["| %s (%s)%s | %s | %s |" % (
-                scale_text(effect["floor"], contract["intelligence_floor"]["scale"] == "code"), effect["text"],
-                " (proposé)" if effect["floor"] == contract["intelligence_floor"]["value"] else "",
-                names_text(effect["main"]), names_text(effect["last"])) for effect in router["floors"]]
+                scale_text(effect["threshold"], contract["intelligence_threshold"]["scale"] == "code"), effect["text"],
+                " (proposé)" if effect["threshold"] == contract["intelligence_threshold"]["value"] else "",
+                names_text(effect["main"]), names_text(effect["last"])) for effect in router["thresholds"]]
             out.append("")
     for title, entries in (
             ("Entrées sans correspondance (à ajouter au fichier des contrats)",
@@ -7189,7 +7189,7 @@ def contracts_section(result):
                              else "dernier recours de `%s`" % safe_text(where, 20)) for where, name in report["absent"]]),
             ("Noms absents de l'indice de capacités d'Epoch AI (le nom est à corriger dans le fichier des contrats)",
              ["`%s` : `%s`" % (safe_text(entry, 60), safe_text(name, 60)) if entry
-              else "ancre d'un plancher : `%s`" % safe_text(name, 60) for entry, name in report["eci_stale"]]),
+              else "ancre d'un seuil : `%s`" % safe_text(name, 60) for entry, name in report["eci_stale"]]),
             ("Correspondances périmées (l'enregistrement n'est plus au classement)",
              ["`%s` : `%s`" % (safe_text(name, 60), safe_text(slug, 80)) for name, slug in report["stale"]]),
             ("Appelées à un niveau que le classement ne couvre pas",

@@ -11,8 +11,8 @@
 # rules, so it is no longer written by hand and compared with the contracts: it is written by the generator, and
 # the CI refuses a template whose cascades or "head" table differ from what it writes, with the command to run. Hand
 # placements, which no source can rank, are kept and always respected: they are the "placements" below, each with its reason
-# and its source, and no figure ever overrides one. What stays a report is each member's standing against its floor
-# in the summary, which says why a member is where it is; a member under its floor is still not removed, it goes
+# and its source, and no figure ever overrides one. What stays a report is each member's standing against its threshold
+# in the summary, which says why a member is where it is; a member under its threshold is still not removed, it goes
 # to the last resort tier. The drift run, which refreshes the figures, writes the order they give in the same
 # pull request. The one thing that fails the plain run besides is the file's own shape (a router that does
 # not exist, a number that is not a number, a value with no reason, a placement that is not well formed, a malformed
@@ -31,22 +31,22 @@
 # "flash-lite", "code", "code-agent", "fiction", "paid"). The template publishes it under the name a client types, "Auto-Pro",
 # "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Code-Agent", "Auto-Fiction" and "Auto-Paid", and the script reads one for the other.
 # "Auto", which picks one of three of these routers for each request by the complexity of the request, has no row below:
-# it has no member of its own to hold to a floor, and the router it picks is held to its own.
+# it has no member of its own to hold to a threshold, and the router it picks is held to its own.
 #
 # A router's "cascade" in this file is its order, head first, as the template writes it: the head is called by the
 # router's alias, and the template renders the cascade LiteLLM gets without it, so that a failed head is not called a
 # second time. The script reads the order as the alias's target followed by that cascade.
 #
 # The order the generator writes, in this sequence: the members that conform, by the router's criterion; those under
-# the floor, in the same order (the last resort tier of the rules below); the members no figure places (no index, no
+# the threshold, in the same order (the last resort tier of the rules below); the members no figure places (no index, no
 # time, no code position, no capabilities index to estimate from), at the tail of the free members in the order the
 # template has them, so that a figure that arrives moves them by itself; the members of the router's "last_resort",
 # in the order it lists them. The placements come after, and win. The current order settles a tie between two members
 # the figures do not tell apart, as the validated rules below say, which makes the order a fixed point that the check
-# proves. The floors are read from the figures file ("floors"), since their anchors are models the template does not
+# proves. The thresholds are read from the figures file ("thresholds"), since their anchors are models the template does not
 # route.
 #
-# VALIDATED by the maintainer on 2026-11-22: the floors, the margin, the exchange rates, the code scale
+# VALIDATED by the maintainer on 2026-11-22: the thresholds, the margin, the exchange rates, the code scale
 # and the curve that estimates it, and the rules of the ranking below. Two of those rules were changed
 # by the maintainer the same day, after a first validation: the ranking of "flash-lite" (it was the
 # shortest time to the first answer token alone, and is now the intelligence index less the exchange
@@ -58,7 +58,7 @@
 #
 # NO TIME BUDGET. The goal is to use as many free models as possible, so a slow model is never
 # disqualified for being slow. A member is eligible for a router if it reaches the router's
-# floor (and, for "code-agent", takes tool calls), and for nothing else. Time is an
+# threshold (and, for "code-agent", takes tool calls), and for nothing else. Time is an
 # ordering key: "pro", "flash" and "code" put the best quality first, and the time decides only between
 # two members whose quality differs by less than the router's "tie_margin_points"; "flash-lite" values
 # time, and orders its members by what they are worth for the time they take (below). The report keeps
@@ -113,28 +113,30 @@
 # Artificial Analysis Intelligence Index on the version below, and both are the published figures, as
 # the terms of that API ask the summary to cite them.
 #
-# Floors. A member past its router's floor is not removed: it goes to the router's last resort
-# tier, after the members that conform. A floor is an ANCHOR, never a number: "at least as good as
+# Thresholds. A threshold splits a router into two groups, each ranked by its figure: every member at or above it
+# (at or better, on the code scale) first, then every member below it; then the members no figure places, then the
+# virtual routes of its "last_resort". A member below its router's threshold is therefore not removed, and the
+# group below it is what the rules call the last resort tier. A threshold is an ANCHOR, never a number: "at least as good as
 # that model", whose figure the report reads at every run. Nothing is copied here, so nothing goes
 # stale when a source revises a figure, and an anchor that can no longer be read is said in the
 # summary instead of leaving a figure nobody checks: the router is then judged against nothing until a
-# person names another anchor. The anchor tells the scale of the floor, and a floor keeps to one.
+# person names another anchor. The anchor tells the scale of the threshold, and a threshold keeps to one.
 #
 # On the intelligence index (more is better), an anchor names either an entry of the template
 # ("entry", and where it has several levels, "level"), whose index the report reads from the Artificial
 # Analysis ranking, or a model of Epoch AI's capabilities index ("epoch", its display name as the
 # index spells it), read from the archive the online run already reads and converted to the scale of the
-# intelligence index by the calibration below, which makes it an estimate, shown "estimé". The floors
+# intelligence index by the calibration below, which makes it an estimate, shown "estimé". The thresholds
 # of "pro" and "flash" are on the capabilities index because it measures nearly every model that
-# Artificial Analysis has no index for and measures the older Gemini models the floors are drawn from:
+# Artificial Analysis has no index for and measures the older Gemini models the thresholds are drawn from:
 # "pro" is at least as good as Gemini 3 Pro, and "flash" at least as good as Gemini 2.5 Flash (the
-# measurement of June 2025). "flash-lite" has NO floor: it is ordered by what a member is worth for
+# measurement of June 2025). "flash-lite" has NO threshold: it is ordered by what a member is worth for
 # its time (above), and every member that answers conforms.
 #
-# A floor on the index may carry a "margin", in points of the index and 0 where it is omitted: a
-# member conforms while its figure is no more than the margin under the floor, and is under it only
+# A threshold on the index may carry a "margin", in points of the index and 0 where it is omitted: a
+# member conforms while its figure is no more than the margin under the threshold, and is under it only
 # past that. "pro" and "flash" have 2, which is also what their "tie_margin_points" takes for two
-# members not to be told apart. The report says the margin wherever it says the floor.
+# members not to be told apart. The report says the margin wherever it says the threshold.
 #
 # On the code scale (smaller is better), which "code" and so "code-agent" are held to, an anchor is a
 # "code_epoch": the model versions of Epoch AI's benchmark files that stand for the model, per file
@@ -145,10 +147,10 @@
 # included. The position of a member in a file is that of the best score among the versions its "epoch"
 # below lists for the file, and its code position is the MEDIAN of its positions over the files where
 # it has a score, which takes two files at least: with fewer it has none. The position of an anchor is
-# computed exactly as a member's, from the versions it names. A member conforms to a floor of this scale
-# while its position is no more than the floor's plus the margin, which is none here. "code" is not
-# held to the floor of "pro": coding is done well by models that are not the most capable ones, and
-# its floor is the code position of Gemini 2.5 Flash. Each router lists, as "candidates", other anchors
+# computed exactly as a member's, from the versions it names. A member conforms to a threshold of this scale
+# while its position is no more than the threshold's plus the margin, which is none here. "code" is not
+# held to the threshold of "pro": coding is done well by models that are not the most capable ones, and
+# its threshold is the code position of Gemini 2.5 Flash. Each router lists, as "candidates", other anchors
 # of its scale worth comparing, and the report shows the outcome of each side by side so that the
 # choice is made on what each one does to the cascade.
 #
@@ -168,10 +170,10 @@
 # listed, none found, or found in one file only) is placed on an ESTIMATED one, converted from its
 # intelligence index by "code_fallback" below, flagged "estimé" and with no time of its own; one that
 # has neither a position nor an index is unrankable, not removed: it stays where it is, flagged. A member
-# of the last resort or past the floor goes to the tail as for every other router. Its known weaknesses:
+# of the last resort or past the threshold goes to the tail as for every other router. Its known weaknesses:
 # the harnesses differ from one benchmark to the next, efforts are mixed, the sets of models differ per
 # benchmark, and the effort of some entries is not stated in the file. When the archive cannot be read,
-# the summary says so, the floor of "code" is not found and judges nobody, and the intelligence
+# the summary says so, the threshold of "code" is not found and judges nobody, and the intelligence
 # index orders the whole cascade, as a stand-in and nothing more. Each entry of "models" below
 # records the Epoch AI model ids it was found under, effort suffix included, or "unknown".
 #
@@ -187,7 +189,7 @@
 #
 # The intelligence scale is COMPRESSED at its low end. Of the 157 records that have an index on
 # 2026-11-21, 37 sit below 15 and 24 below 10, where two points separate models nobody would put in
-# the same class, while the top of the scale spreads from 40 to 65. A floor of 5 or 10 is therefore a
+# the same class, while the top of the scale spreads from 40 to 65. A threshold of 5 or 10 is therefore a
 # coarse line.
 #
 # Quota and availability are declared inputs, not constraints: a rate limit or an error on a member
@@ -201,7 +203,7 @@ source: "Artificial Analysis free API (artificialanalysis.ai), figures read 2026
 
 # The calibration of Epoch AI's capabilities index (ECI) on the intelligence index, read by the online
 # run from the archive it reads for the code position, which covers many models that have no index. It turns
-# the index of a model into the scale of the floors, by the line through the points below (extended
+# the index of a model into the scale of the thresholds, by the line through the points below (extended
 # past its ends by the slope of its end segment, and never below 0), and every figure it gives is
 # "estimé" wherever it is shown. The points are read off the 41 models that have both an index (the
 # median over their levels) and an ECI, whose rank correlation is 0.94, on 2026-11-21.
@@ -209,7 +211,7 @@ fallback_index:
   source: "Epoch AI Capabilities Index (ECI, benchmark_data.zip of epoch.ai/benchmarks, CC BY 4.0)"
   status: "read"
   flag: "estimated"
-  method: "A monotone calibration of the Artificial Analysis index on the ECI, over the models that have both: the median index across a model's levels against its ECI. Used for a floor anchored on an Epoch AI model and for a member with no index at the level it is called at, and flagged estimated wherever it is used. Read by the online run, from the same archive as the code position."
+  method: "A monotone calibration of the Artificial Analysis index on the ECI, over the models that have both: the median index across a model's levels against its ECI. Used for a threshold anchored on an Epoch AI model and for a member with no index at the level it is called at, and flagged estimated wherever it is used. Read by the online run, from the same archive as the code position."
   uncertainty: "ECI is one figure per model whereas the index has one per level, so at an ECI of 150 to 165 the index of one model spans about 10 points across its levels, and the points below are a middle line, not a measure."
   points: [[140, 4], [147, 12], [152, 21], [159, 31], [167, 50]]
 
@@ -256,14 +258,14 @@ inputs:
 
 routers:
   pro:
-    intelligence_floor:
+    intelligence_threshold:
       anchor: {epoch: "Gemini 3 Pro"}
       margin: 2
       candidates:
         - {epoch: "Gemini 2.5 Flash (Jun 2025)"}
         - {epoch: "Gemini 3 Pro"}
         - {epoch: "Gemini 3.1 Pro"}
-      reason: "At least as good as Gemini 3 Pro on Epoch AI's capabilities index, which covers nearly every model that Artificial Analysis has no index for (read 2026-11-21), so a reasoning router is not anchored on the one Gemini Flash that has an index at its lowest level. Gemini 2.5 Flash and Gemini 3.1 Pro are shown to compare. The margin of 2 points of the index, the one the router takes for two members not to be told apart, is there because the capabilities index measures one figure per model, with a confidence interval of about two points of its own scale (the interval Epoch AI publishes for each model, read 2026-11-21), so a model within the margin of the floor is not told apart from it."
+      reason: "At least as good as Gemini 3 Pro on Epoch AI's capabilities index, which covers nearly every model that Artificial Analysis has no index for (read 2026-11-21), so a reasoning router is not anchored on the one Gemini Flash that has an index at its lowest level. Gemini 2.5 Flash and Gemini 3.1 Pro are shown to compare. The margin of 2 points of the index, the one the router takes for two members not to be told apart, is there because the capabilities index measures one figure per model, with a confidence interval of about two points of its own scale (the interval Epoch AI publishes for each model, read 2026-11-21), so a model within the margin of the threshold is not told apart from it."
     level_gain:
       min_points_per_second: 0.2
       reason: "pro asks little of an extra second, since nothing here is bounded by time: 0.2 points a second stops Gemini 4 Hydrogen at High (the step to Xhigh buys 3.1 points in 25.9 s, 0.12 a second) and keeps Gemini 3.8 Flash at Medium (High buys 0.7 in 13.6 s, 0.05), on the figures of 2026-11-21."
@@ -276,7 +278,7 @@ routers:
         - omniroute-free-reasoning
       reason: "The template places the keyless local entry after every free one on purpose, and it has no record to be judged on."
   flash:
-    intelligence_floor:
+    intelligence_threshold:
       anchor: {epoch: "Gemini 2.5 Flash (Jun 2025)"}
       margin: 2
       candidates:
@@ -285,7 +287,7 @@ routers:
         - {entry: gemini-3-5-flash-lite}
         - {entry: gemini-3-1-flash-lite}
         - {epoch: "Gemini 3 Pro"}
-      reason: "At least as good as Gemini 2.5 Flash, as Epoch AI's capabilities index measured it in June 2025: a Flash of the generation before the current ones is the least a daily driver is asked to be, and the index measures the models that Artificial Analysis has no figure for. Gemini 2.5 Flash-Lite, the two Gemini Flash-Lite that the template serves and Gemini 3 Pro, the floor of pro, are shown to compare. The margin of 2 points is the one of pro, for the same reason: the capabilities index gives one figure per model, with an interval of about two points of its own scale, so a model within the margin of the floor is not told apart from it."
+      reason: "At least as good as Gemini 2.5 Flash, as Epoch AI's capabilities index measured it in June 2025: a Flash of the generation before the current ones is the least a daily driver is asked to be, and the index measures the models that Artificial Analysis has no figure for. Gemini 2.5 Flash-Lite, the two Gemini Flash-Lite that the template serves and Gemini 3 Pro, the threshold of pro, are shown to compare. The margin of 2 points is the one of pro, for the same reason: the capabilities index gives one figure per model, with an interval of about two points of its own scale, so a model within the margin of the threshold is not told apart from it."
     level_gain:
       min_points_per_second: 1
       reason: "A daily driver asks more of each extra second than pro does: 1 point a second takes Gemini 4 Hydrogen to High, Google's default for the model that replaces the Flash line (High buys 9.6 points over Medium in 8.4 s, 1.1 a second; Xhigh buys 0.12), which gives flash the same head as pro, and keeps Gemini 3.8 Flash at Low (Medium buys 7.6 in 9.4 s, 0.81), on the figures of 2026-11-21."
@@ -301,9 +303,9 @@ routers:
         - omniroute-free-auto
       reason: "The virtual routes, which pick a model of their own at each request and have no record, close the cascade by design: OpenRouter's free router, Kilo's two (its own free router and OpenRouter's through it, a second quota) and the keyless local entry."
   flash-lite:
-    intelligence_floor:
+    intelligence_threshold:
       none: true
-      reason: "The router exists for speed and takes every model that answers: a floor would only remove the models that answer fast and think little, which are what it is for, so what a member is worth for its time orders it and nothing goes under a floor."
+      reason: "The router exists for speed and takes every model that answers: a threshold would only remove the models that answer fast and think little, which are what it is for, so what a member is worth for its time orders it and nothing goes under a threshold."
     level_gain:
       min_points_per_second: 3
       reason: "The router that values time most asks the most of each extra second: 3 points a second keeps Gemini 4 Hydrogen at Low (Medium buys 14.3 points in 5.4 s, 2.6 a second) and Gemini 3.8 Flash at Low (Medium buys 0.81), on the figures of 2026-11-21. The same 3 points a second is the rate at which two models are compared in the ranking below."
@@ -316,7 +318,7 @@ routers:
         - omniroute-free-fast
       reason: "The keyless local entry, OmniRoute's latency-first route, closes the cascade after the members that share a quota, as the local entry closes pro and flash."
   code:
-    intelligence_floor:
+    intelligence_threshold:
       anchor:
         name: "Gemini 2.5 Flash"
         code_epoch:
@@ -336,7 +338,7 @@ routers:
           code_epoch:
             deepswe_external: [gemini-3.6-flash_high]
             ale_bench_external: [gemini-3.6-flash_high]
-      reason: "At the code position of Gemini 2.5 Flash, the model the floor of flash is drawn from too: coding is not reserved to the most capable models, which a floor at the level of pro would do, and a floor on the intelligence index would judge a coding router by a measure that is not coding. The versions are those of the model's own entry, in the two files that hold a score for it. Gemini 3 Pro, the floor of pro, and Gemini 3.6 Flash are shown to compare."
+      reason: "At the code position of Gemini 2.5 Flash, the model the threshold of flash is drawn from too: coding is not reserved to the most capable models, which a threshold at the level of pro would do, and a threshold on the intelligence index would judge a coding router by a measure that is not coding. The versions are those of the model's own entry, in the two files that hold a score for it. Gemini 3 Pro, the threshold of pro, and Gemini 3.6 Flash are shown to compare."
     level_gain:
       min_points_per_second: 0.2
       reason: "Like pro, since code is not bounded by time either: 0.2 points a second stops Gemini 4 Hydrogen at High and keeps Gemini 3.8 Flash at Medium, on the figures of 2026-11-21."
@@ -358,9 +360,9 @@ routers:
     requires: [tools]
     reason: "The router exists for tool calls: it is code without the models that cannot take them, ranked as code is, in the same order."
   fiction:
-    intelligence_floor:
+    intelligence_threshold:
       none: true
-      reason: "The router exists for what its models are tuned for, role-play and fiction, which no index measures, and no member has a figure to be held to a floor with: nothing goes under one."
+      reason: "The router exists for what its models are tuned for, role-play and fiction, which no index measures, and no member has a figure to be held to a threshold with: nothing goes under one."
     level_gain:
       min_points_per_second: 0
       reason: "No member has a level the template sets or an index at a level to climb by: the provider's default level is the only one called, so there is no rate to ask."
@@ -372,9 +374,9 @@ routers:
       members: []
       reason: "No member is paid apart from the others or keyless: every member is a free model of its provider's account allowance, Aion Labs' or MegaNova's, and none is a last resort."
   paid:
-    intelligence_floor:
+    intelligence_threshold:
       none: true
-      reason: "The router exists to spend a credit on the models of the one provider it holds, every one of which that credit pays for and which no other router holds: a floor would only send the cheapest of them to the last resort, so nothing goes under one."
+      reason: "The router exists to spend a credit on the models of the one provider it holds, every one of which that credit pays for and which no other router holds: a threshold would only send the cheapest of them to the last resort, so nothing goes under one."
     level_gain:
       min_points_per_second: 0
       reason: "No member has a level the template sets: each is called at the effort its provider sets as its default, thinking being billed, so there is no rate to ask."
@@ -435,7 +437,7 @@ ranked_by:
   flash:
     figure: intelligence
     sources: [artificial_analysis, epoch_eci, lmarena]
-    reason: "Same figure as pro: the router differs by its floor and its time, not by what ranks it."
+    reason: "Same figure as pro: the router differs by its threshold and its time, not by what ranks it."
   flash-lite:
     figure: intelligence
     sources: [artificial_analysis, epoch_eci, lmarena]
@@ -643,7 +645,7 @@ placements:
 # on the entries whose "level_source" says so, the level of every other entry is the provider's
 # default, and "level_source" gives the provider's page and the day it was read, or says "unknown". An entry with no record at all says why in "no_record".
 # "eci" names the model of Epoch AI's capabilities index (its display name, spelt as the index has it)
-# that describes the entry, for the floors and for a member the ranking has no index for; an entry
+# that describes the entry, for the thresholds and for a member the ranking has no index for; an entry
 # whose model the index does not hold says nothing.
 # "epoch" lists, per benchmark file of Epoch AI's data kept for the code position (not WebDev Arena,
 # which is refused), the model ids the entry was found under (effort suffix included), or says

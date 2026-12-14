@@ -64,13 +64,13 @@ from check_LiteLLM_model_drift import (
     JINJA_PLACEHOLDER, LOOKUPS, LOOKUP_LIMIT, MAX_PAGES, PRICING_PAGES, PROPOSAL_LIMIT,
     PROPOSAL_SIGNATURE, PROVIDERS, PROVIDER_KEY_VARIABLES, PROVIDER_NAMES, Path, RANKING_LISTED,
     RANKING_URL, REASON, REFUSALS, REVIEW_HEADING, SETTINGS_SECTIONS, TIMEOUT, UNCARRIED_HEADING,
-    WORD, absent_names, addition_name, addition_problem, alias_drift, anchor_floor, anchor_scale,
+    WORD, absent_names, addition_name, addition_problem, alias_drift, anchor_threshold, anchor_scale,
     apply_removals, apply_to_result, ask_for, attribute, build_additions, carried_sections,
     catalogue_command, catalogue_url, changed_heads, chosen_level, code_figure, code_points,
     code_span, comment_content, confirm_absences, contract_order, contracts_problems, time_worth, shared_quota_names,
     contracts_report, contracts_section, derivation_differences, derivation_lines, describe_entry,
     eci_scale, eci_to_index, epoch_member_name, epoch_position, error_class, exit_status,
-    fallback_lists, fetch_json, floor_text, given_text, guarded, index_to_position, is_bare,
+    fallback_lists, fetch_json, threshold_text, given_text, guarded, index_to_position, is_bare,
     is_comment, is_complete, is_zero, jinja_balance, jinja_refusal, keyed, keyset_documents, KEY_SET_STRENGTH_LIMIT,
     KEY_SET_BASE_STRENGTH, KeySetRefusal, covering_array, covering_key_sets, key_set_plan,
     goes_with_the_entry, left_behind, left_outside_pull_requests, litellm_id, main, match_ranking, median_position, member_quality,
@@ -7293,7 +7293,7 @@ router_settings:
     kept = catalog_scores(SELFTEST_TEMPLATE, {"models": {}}, None, None, figures, "2026-12-03", {"status": "error"}, {"status": "no key"})
     judged("a source that was not read keeps what the file held of it, with its day",
            None if kept["lmarena_read"] == "2026-12-02" and kept["entries"] == figures["entries"] else "%r" % kept)
-    estimate_rows = router_rows(["a", "b"], {"level_gain": {"min_points_per_second": 0}, "intelligence_floor": {"none": True, "value": None},
+    estimate_rows = router_rows(["a", "b"], {"level_gain": {"min_points_per_second": 0}, "intelligence_threshold": {"none": True, "value": None},
                                              "ranking": {"criterion": "intelligence"}, "last_resort": {"members": []}},
                                 {}, {}, {}, arena={"a": 22.0})
     judged("a member no source measures is placed on the index its rating gives, flagged estimated, and on none when the rating has no line",
@@ -7303,7 +7303,7 @@ router_settings:
 
 
 def run_cascade_order_cases():
-    """What the drift run owes the order of the cascades: the figure of each floor in the figures file (read from the sources,
+    """What the drift run owes the order of the cascades: the figure of each threshold in the figures file (read from the sources,
     carried from the file when a source was not read, held to its shape), the shape of the placements of the contracts, a stale
     placement said and not refused, and the ordered files written beside each template a run proposes."""
     failures = 0
@@ -7319,35 +7319,35 @@ def run_cascade_order_cases():
     def first_wrong(*checks):
         return next((message for ok, message in checks if not ok), None)
 
-    floor = {"intelligence_floor": {"anchor": {"entry": "flash", "level": "high"}, "margin": 0, "reason": "x"}}
-    contracts = dict(SCORES_CONTRACTS, routers={"pro": floor, "flash": {"derives_from": "pro"},
-                                                "fast": {"intelligence_floor": {"none": True, "reason": "x"}}})
+    threshold = {"intelligence_threshold": {"anchor": {"entry": "flash", "level": "high"}, "margin": 0, "reason": "x"}}
+    contracts = dict(SCORES_CONTRACTS, routers={"pro": threshold, "flash": {"derives_from": "pro"},
+                                                "fast": {"intelligence_threshold": {"none": True, "reason": "x"}}})
     document = catalog_scores(SELFTEST_TEMPLATE, contracts, SCORES_RANKING, SCORES_EPOCH, None, "2026-11-24")
-    judged("the figure of a floor is read from its anchor, to two decimals, for the routers that have one of their own",
-           first_wrong((document.get("floors") == {"pro": 50.12}, "%r" % document.get("floors"))))
-    judged("a floor no source gives is carried from the file, and none is written where there is none to carry",
-           first_wrong((catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, {"floors": {"pro": 33.5}}, "2026-11-24").get(
-               "floors") == {"pro": 33.5}, "the floor was lost"),
-                       ("floors" not in catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, None, "2026-11-24"),
-                        "a floor was invented")))
-    judged("a floor out of its bounds that the file held is not carried",
-           first_wrong(("floors" not in catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, {"floors": {"pro": 999.0}},
-                                                      "2026-11-24"), "a floor out of bounds was carried")))
+    judged("the figure of a threshold is read from its anchor, to two decimals, for the routers that have one of their own",
+           first_wrong((document.get("thresholds") == {"pro": 50.12}, "%r" % document.get("thresholds"))))
+    judged("a threshold no source gives is carried from the file, and none is written where there is none to carry",
+           first_wrong((catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, {"thresholds": {"pro": 33.5}}, "2026-11-24").get(
+               "thresholds") == {"pro": 33.5}, "the threshold was lost"),
+                       ("thresholds" not in catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, None, "2026-11-24"),
+                        "a threshold was invented")))
+    judged("a threshold out of its bounds that the file held is not carried",
+           first_wrong(("thresholds" not in catalog_scores(SELFTEST_TEMPLATE, contracts, None, None, {"thresholds": {"pro": 999.0}},
+                                                      "2026-11-24"), "a threshold out of bounds was carried")))
     names = [entry["name"] for entry in read_template(SELFTEST_TEMPLATE)[0]["active"]]
-    with_floors = dict(SCORES_FOUND, floors={"pro": 22.47, "flash": 4.9})
-    text = render_scores(with_floors)
-    judged("a figures file with floors is canonical, floors by router before the entries, and the shape check accepts it",
-           first_wrong((scores_file_problems(text, names) == (with_floors, []), "the check refuses it"),
-                       (text.index('"floors"') < text.index('"entries"'), "the floors do not come before the entries")))
-    for purpose, floors, needle in (("a floor that is no number", {"pro": "high"}, "is not a number"),
-                                    ("a floor out of its bounds", {"pro": 5000}, "is not a number within"),
-                                    ("a floor with more than two decimals", {"pro": 1.234}, "two decimals"),
-                                    ("a floor of what is no router", {"nowhere": 1.0}, "is no router"),
-                                    ("a floor of nothing", {}, "at least one router")):
-        problems = scores_problems(dict(SCORES_FOUND, floors=floors), names)
+    with_thresholds = dict(SCORES_FOUND, thresholds={"pro": 22.47, "flash": 4.9})
+    text = render_scores(with_thresholds)
+    judged("a figures file with thresholds is canonical, thresholds by router before the entries, and the shape check accepts it",
+           first_wrong((scores_file_problems(text, names) == (with_thresholds, []), "the check refuses it"),
+                       (text.index('"thresholds"') < text.index('"entries"'), "the thresholds do not come before the entries")))
+    for purpose, thresholds, needle in (("a threshold that is no number", {"pro": "high"}, "is not a number"),
+                                    ("a threshold out of its bounds", {"pro": 5000}, "is not a number within"),
+                                    ("a threshold with more than two decimals", {"pro": 1.234}, "two decimals"),
+                                    ("a threshold of what is no router", {"nowhere": 1.0}, "is no router"),
+                                    ("a threshold of nothing", {}, "at least one router")):
+        problems = scores_problems(dict(SCORES_FOUND, thresholds=thresholds), names)
         judged("the shape check refuses %s" % purpose,
                first_wrong((any(needle in problem for problem in problems), "%r" % problems)))
-    judged("a file with a key besides floors is still refused",
+    judged("a file with a key besides thresholds is still refused",
            first_wrong((scores_problems(dict(SCORES_FOUND, other={}), names) != [], "it was accepted")))
     # The placements of the contracts.
     lists = {(CONTRACT_FALLBACKS, "pro"): ["a", "b"]}
@@ -8258,7 +8258,7 @@ router_settings:
 
 
 def code_anchor(name, **versions):
-    """A floor anchor on the code scale: the model versions of benchmark files that stand for "name"."""
+    """A threshold anchor on the code scale: the model versions of benchmark files that stand for "name"."""
     return {"name": name, "code_epoch": versions}
 
 
@@ -8268,13 +8268,13 @@ def contract_router(anchor, rate, criterion="intelligence", last_resort=(), cand
         ranking["tie_margin_points"] = 2
     if criterion == "code_quality":
         ranking.update(source="Epoch AI selftest source", source_status="read", stand_in="intelligence")
-    contract = {"intelligence_floor": {"anchor": anchor, "reason": "selftest"},
+    contract = {"intelligence_threshold": {"anchor": anchor, "reason": "selftest"},
                 "level_gain": {"min_points_per_second": rate, "reason": "selftest"},
                 "ranking": ranking, "last_resort": {"members": list(last_resort), "reason": "selftest"}}
     if candidates:
-        contract["intelligence_floor"]["candidates"] = list(candidates)
+        contract["intelligence_threshold"]["candidates"] = list(candidates)
     if margin is not None:
-        contract["intelligence_floor"]["margin"] = margin
+        contract["intelligence_threshold"]["margin"] = margin
     return contract
 
 
@@ -8302,11 +8302,11 @@ def contract_document():
             "code": contract_router(code_anchor("Alpha code", deepswe_external=["alpha_medium"],
                                                 swe_bench_verified=["alpha_medium"]), 0.2, criterion="code_quality"),
             "code-agent": {"derives_from": "code", "requires": ["tools"], "reason": "selftest"},
-            "fiction": {"intelligence_floor": {"none": True, "reason": "selftest"},
+            "fiction": {"intelligence_threshold": {"none": True, "reason": "selftest"},
                         "level_gain": {"min_points_per_second": 0, "reason": "selftest"},
                         "ranking": {"criterion": "intelligence", "tie_margin_points": 0, "reason": "selftest"},
                         "last_resort": {"members": [], "reason": "selftest"}},
-            "paid": {"intelligence_floor": {"none": True, "reason": "selftest"},
+            "paid": {"intelligence_threshold": {"none": True, "reason": "selftest"},
                      "level_gain": {"min_points_per_second": 0, "reason": "selftest"},
                      "ranking": {"criterion": "intelligence", "tie_margin_points": 2, "reason": "selftest"},
                      "last_resort": {"members": [], "reason": "selftest"}},
@@ -8490,7 +8490,7 @@ def run_contract_cases():
     code, code_order = contract_rows(report, "code")
     claude, claude_order = contract_rows(report, "code-agent")
 
-    judged("a member that reaches the floor conforms whatever its time, with its figures, the level it is called at and the level the router would keep",
+    judged("a member that reaches the threshold conforms whatever its time, with its figures, the level it is called at and the level the router would keep",
            first_wrong(
                (pro["alpha"]["kind"] == "conforming" and pro["alpha"]["verdict"] == "conforme", "alpha: %r" % pro["alpha"]["verdict"]),
                (pro["alpha"]["record"]["slug"] == "alpha-medium" and pro["alpha"]["record"]["intelligence"] == 30.0
@@ -8500,15 +8500,15 @@ def run_contract_cases():
                (code["oscar"]["kind"] == "conforming" and code["oscar"]["verdict"] == "conforme", "oscar, at 99 s: %r" % code["oscar"]["verdict"]),
                (flash["lima"]["kept"]["slug"] == "lima-high", "lima's level was not kept at high, 45 points for 82 s"),
                (flash["bravo"]["kept"]["slug"] == "bravo", "a family of one has no level to keep")))
-    judged("a member exactly at the floor conforms, one under it goes to the last resort tier and is not refused",
+    judged("a member exactly at the threshold conforms, one under it goes to the last resort tier and is not refused",
            first_wrong(
-               (flash["mike"]["kind"] == "conforming", "mike, at the floor of 10, is refused: %r" % flash["mike"]["verdict"]),
-               (pro["india"]["kind"] == "below_floor" and pro["india"]["verdict"] == "sous le plancher (8.0 contre 20) : dernier recours",
+               (flash["mike"]["kind"] == "conforming", "mike, at the threshold of 10, is refused: %r" % flash["mike"]["verdict"]),
+               (pro["india"]["kind"] == "below_threshold" and pro["india"]["verdict"] == "sous le seuil (8.0 contre 20) : dernier recours",
                 "india: %r" % pro["india"]["verdict"]),
-               (flash["romeo"]["kind"] == "below_floor" and flash["romeo"]["verdict"] == "sous le plancher (9.0 contre 10) : dernier recours",
+               (flash["romeo"]["kind"] == "below_threshold" and flash["romeo"]["verdict"] == "sous le seuil (9.0 contre 10) : dernier recours",
                 "romeo: %r" % flash["romeo"]["verdict"]),
                (code["sierra"]["kind"] == "conforming" and code["sierra"]["verdict"] == "conforme",
-                "sierra, slow and weak, was judged against a floor of the code scale that nothing read: %r" % code["sierra"]["verdict"])))
+                "sierra, slow and weak, was judged against a threshold of the code scale that nothing read: %r" % code["sierra"]["verdict"])))
     judged("a model with no index cannot be ranked; one with no time cannot be placed only where the router is ordered by time",
            first_wrong(
                (pro["echo"]["kind"] == "unrankable" and pro["echo"]["verdict"] == "inclassable : pas d'indice",
@@ -8518,7 +8518,7 @@ def run_contract_cases():
                (claude["quebec"]["kind"] == "conforming" and claude["quebec"]["verdict"] == "conforme ; appels d'outils inconnus",
                 "quebec in code-agent, whose order does not need its time: %r" % claude["quebec"]["verdict"]),
                (claude["quebec"]["kept"]["slug"] == "quebec", "the level of a record with no time was lost")))
-    judged("the last resort is exempt from the floor",
+    judged("the last resort is exempt from the threshold",
            first_wrong(
                (pro["juliet"]["last_resort"] and pro["juliet"]["kind"] == "conforming"
                 and pro["juliet"]["verdict"] == "conforme (dernier recours)",
@@ -8597,25 +8597,25 @@ def run_contract_cases():
                (flash_order["current"] == ["bravo", "kilo", "lima", "hotel", "golf", "mike", "papa", "romeo"], "the current order moved"),
                (report["provisional"] and report["version"] == 5.0 and report["wanted_version"] == 5.0, "the header facts")))
     def played(order):
-        return [{key: value for key, value in effect.items() if key != "text"} for effect in order["floors"]]
+        return [{key: value for key, value in effect.items() if key != "text"} for effect in order["thresholds"]]
 
-    judged("each floor a contract proposes is played side by side, each named by the record it is the index of: who stays in front, who goes to the last resort tier",
+    judged("each threshold a contract proposes is played side by side, each named by the record it is the index of: who stays in front, who goes to the last resort tier",
            first_wrong(
-               (played(pro_order) == [{"floor": 5, "main": ["alpha", "india"], "last": ["juliet", "foxtrot"]},
-                                      {"floor": 20, "main": ["alpha"], "last": ["india", "juliet", "foxtrot"]},
-                                      {"floor": 40, "main": [], "last": ["alpha", "india", "juliet", "foxtrot"]}],
+               (played(pro_order) == [{"threshold": 5, "main": ["alpha", "india"], "last": ["juliet", "foxtrot"]},
+                                      {"threshold": 20, "main": ["alpha"], "last": ["india", "juliet", "foxtrot"]},
+                                      {"threshold": 40, "main": [], "last": ["alpha", "india", "juliet", "foxtrot"]}],
                 "pro: %r" % played(pro_order)),
-               ([effect["text"] for effect in pro_order["floors"]] == ["Sierra", "Alpha (Low)", "Alpha (High)"],
-                "the anchors are not named: %r" % [effect["text"] for effect in pro_order["floors"]]),
-               (played(flash_order) == [{"floor": 10, "main": ["lima", "papa", "bravo", "kilo", "mike"], "last": ["romeo"]},
-                                        {"floor": 15, "main": ["lima"], "last": ["bravo", "kilo", "mike", "papa", "romeo"]}],
+               ([effect["text"] for effect in pro_order["thresholds"]] == ["Sierra", "Alpha (Low)", "Alpha (High)"],
+                "the anchors are not named: %r" % [effect["text"] for effect in pro_order["thresholds"]]),
+               (played(flash_order) == [{"threshold": 10, "main": ["lima", "papa", "bravo", "kilo", "mike"], "last": ["romeo"]},
+                                        {"threshold": 15, "main": ["lima"], "last": ["bravo", "kilo", "mike", "papa", "romeo"]}],
                 "flash: %r" % played(flash_order)),
-               (played(lite_order) == [{"floor": 8, "main": ["bravo", "kilo", "lima", "india"], "last": []}],
-                "a contract with no candidates is played at its own floor: %r" % played(lite_order))))
+               (played(lite_order) == [{"threshold": 8, "main": ["bravo", "kilo", "lima", "india"], "last": []}],
+                "a contract with no candidates is played at its own threshold: %r" % played(lite_order))))
     anchor_slugs, anchor_families = ranking_families(contract_ranking()["models"])
 
     def anchored(entry, level=None):
-        return anchor_floor(dict({"entry": entry}, **({"level": level} if level else {})), document["models"], anchor_slugs, anchor_families)
+        return anchor_threshold(dict({"entry": entry}, **({"level": level} if level else {})), document["models"], anchor_slugs, anchor_families)
 
     judged("an anchor is read from the ranking: the record of the entry, or the level of its family that it names; one that cannot be read has no value and says why",
            first_wrong(
@@ -8628,17 +8628,17 @@ def run_contract_cases():
                (anchored("golf")[0] is None and "enregistrement introuvable" in anchored("golf")[1], "an entry whose record left the ranking"),
                (anchored("foxtrot")[0] is None, "an entry that is a router, with no record")))
     unread = contract_document()
-    unread["routers"]["pro"]["intelligence_floor"]["anchor"] = {"entry": "echo"}
+    unread["routers"]["pro"]["intelligence_threshold"]["anchor"] = {"entry": "echo"}
     unread_report = contracts_report(template, contract_ranking(), unread)
     unread_pro, unread_order = contract_rows(unread_report, "pro")
     unread_section = "\n".join(contracts_section({"contracts": unread_report}))
-    judged("a floor whose anchor cannot be read judges nothing: no member is under it, the floor has no value, the candidates still readable are compared, and the summary says that the anchor is not found",
+    judged("a threshold whose anchor cannot be read judges nothing: no member is under it, the threshold has no value, the candidates still readable are compared, and the summary says that the anchor is not found",
            first_wrong(
-               (unread_order["contract"]["intelligence_floor"]["value"] is None, "a floor of an unreadable anchor has a value"),
-               (not any(row["kind"] == "below_floor" for row in unread_pro.values()), "a member was put under a floor that is not there"),
-               ([effect["text"] for effect in unread_order["floors"]] == ["Sierra", "Alpha (Low)", "Alpha (High)"],
-                "the candidates, which can still be read, were not compared: %r" % unread_order["floors"]),
-               ("Plancher introuvable (Echo : pas d'indice), aucun membre n'est jugé sous le plancher" in unread_section,
+               (unread_order["contract"]["intelligence_threshold"]["value"] is None, "a threshold of an unreadable anchor has a value"),
+               (not any(row["kind"] == "below_threshold" for row in unread_pro.values()), "a member was put under a threshold that is not there"),
+               ([effect["text"] for effect in unread_order["thresholds"]] == ["Sierra", "Alpha (Low)", "Alpha (High)"],
+                "the candidates, which can still be read, were not compared: %r" % unread_order["thresholds"]),
+               ("Seuil introuvable (Echo : pas d'indice), aucun membre n'est jugé sous le seuil" in unread_section,
                 "the unreadable anchor is not said: %s" % unread_section[:600])))
 
     judged("a router that derives from another is held to its contract, requires tools of its members, and is checked against its cascade",
@@ -8714,12 +8714,12 @@ def run_contract_cases():
         ("a tie margin that is a string", set_in(("routers", "pro", "ranking", "tie_margin_points"), "2"), 'must have a "tie_margin_points"'),
         ("a tie margin below zero", set_in(("routers", "pro", "ranking", "tie_margin_points"), -1), 'must have a "tie_margin_points"'),
         ("a tie margin on code quality that is missing", drop("routers", "code", "ranking", "tie_margin_points"), 'must have a "tie_margin_points"'),
-        ("a floor with no anchor", drop("routers", "pro", "intelligence_floor", "anchor"), '"anchor" must be a mapping that names an "entry"'),
-        ("a floor that is a number, not an anchor", set_in(("routers", "pro", "intelligence_floor", "anchor"), 22.5), '"anchor" must be a mapping that names an "entry"'),
-        ("an anchor with no entry", set_in(("routers", "pro", "intelligence_floor", "anchor"), {"level": "low"}), '"anchor" must be a mapping that names an "entry"'),
-        ("an anchor with an entry of blanks", set_in(("routers", "pro", "intelligence_floor", "anchor"), {"entry": " "}), '"anchor" must be a mapping that names an "entry"'),
-        ("an anchor naming an entry no mapping has", set_in(("routers", "pro", "intelligence_floor", "anchor"), {"entry": "zulu"}), 'names "zulu", which "models" does not map'),
-        ("an anchor with a level that is none", set_in(("routers", "pro", "intelligence_floor", "anchor"), {"entry": "alpha", "level": "loud"}), 'has a "level" that is none of'),
+        ("a threshold with no anchor", drop("routers", "pro", "intelligence_threshold", "anchor"), '"anchor" must be a mapping that names an "entry"'),
+        ("a threshold that is a number, not an anchor", set_in(("routers", "pro", "intelligence_threshold", "anchor"), 22.5), '"anchor" must be a mapping that names an "entry"'),
+        ("an anchor with no entry", set_in(("routers", "pro", "intelligence_threshold", "anchor"), {"level": "low"}), '"anchor" must be a mapping that names an "entry"'),
+        ("an anchor with an entry of blanks", set_in(("routers", "pro", "intelligence_threshold", "anchor"), {"entry": " "}), '"anchor" must be a mapping that names an "entry"'),
+        ("an anchor naming an entry no mapping has", set_in(("routers", "pro", "intelligence_threshold", "anchor"), {"entry": "zulu"}), 'names "zulu", which "models" does not map'),
+        ("an anchor with a level that is none", set_in(("routers", "pro", "intelligence_threshold", "anchor"), {"entry": "alpha", "level": "loud"}), 'has a "level" that is none of'),
         ("a fallback that is no mapping", set_in(("fallback_index",), "eci"), '"fallback_index" is not a mapping'),
         ("a fallback with no source", drop("fallback_index", "source"), '"fallback_index" has no "source"'),
         ("a fallback with no status", drop("fallback_index", "status"), '"fallback_index" has no "status"'),
@@ -8737,13 +8737,13 @@ def run_contract_cases():
         ("a fallback whose source figure does not go up", set_in(("fallback_index", "points"), [[140, 4], [140, 5]]), "do not go up with the source figure"),
         ("a fallback whose source figure goes down", set_in(("fallback_index", "points"), [[150, 4], [140, 5]]), "do not go up with the source figure"),
         ("a fallback whose index goes down", set_in(("fallback_index", "points"), [[140, 6], [150, 5]]), "do not go up with the source figure"),
-        ("floor candidates that are no list", set_in(("routers", "pro", "intelligence_floor", "candidates"), "alpha"), 'must list its "candidates" as anchors'),
-        ("a floor candidate that is no anchor", set_in(("routers", "pro", "intelligence_floor", "candidates"), [{"entry": "alpha"}, 5]), 'candidate 2 must be a mapping that names an "entry"'),
-        ("a floor candidate naming an entry no mapping has", set_in(("routers", "pro", "intelligence_floor", "candidates"), [{"entry": "zulu"}]), 'candidate 1 names "zulu", which "models" does not map'),
-        ("a reason of blanks", set_in(("routers", "pro", "intelligence_floor", "reason"), "  "), '"intelligence_floor", has no "reason"'),
+        ("threshold candidates that are no list", set_in(("routers", "pro", "intelligence_threshold", "candidates"), "alpha"), 'must list its "candidates" as anchors'),
+        ("a threshold candidate that is no anchor", set_in(("routers", "pro", "intelligence_threshold", "candidates"), [{"entry": "alpha"}, 5]), 'candidate 2 must be a mapping that names an "entry"'),
+        ("a threshold candidate naming an entry no mapping has", set_in(("routers", "pro", "intelligence_threshold", "candidates"), [{"entry": "zulu"}]), 'candidate 1 names "zulu", which "models" does not map'),
+        ("a reason of blanks", set_in(("routers", "pro", "intelligence_threshold", "reason"), "  "), '"intelligence_threshold", has no "reason"'),
         ("a reason that is no text", set_in(("routers", "pro", "ranking", "reason"), 5), '"ranking", has no "reason"'),
         ("a last resort with no reason", drop("routers", "pro", "last_resort", "reason"), '"last_resort", has no "reason"'),
-        ("a block that is missing", drop("routers", "pro", "intelligence_floor"), "is missing or is not a mapping"),
+        ("a block that is missing", drop("routers", "pro", "intelligence_threshold"), "is missing or is not a mapping"),
         ("a criterion that is none of the three", set_in(("routers", "pro", "ranking", "criterion"), "speed"),
          '"criterion" among: intelligence, intelligence_for_time, code_quality'),
         ("a shared quota on a router that does not value time", set_in(("routers", "pro", "ranking", "shared_quota_with"), ["flash"]),
@@ -8821,7 +8821,7 @@ def run_contract_cases():
                        (mutated(set_in(("routers", "pro", "last_resort", "members"), ["juliet", "zulu"])) == [],
                         "a last resort naming a deleted entry was refused")))
     judged("structure: an anchor on a level, a rate of zero, a note, an epoch said unknown and a derived router are no problem",
-           first_wrong((mutated(set_in(("routers", "pro", "intelligence_floor", "anchor"), {"entry": "alpha", "level": "high"})) == [], "an anchor on a level was refused"),
+           first_wrong((mutated(set_in(("routers", "pro", "intelligence_threshold", "anchor"), {"entry": "alpha", "level": "high"})) == [], "an anchor on a level was refused"),
                        (mutated(set_in(("routers", "pro", "level_gain", "min_points_per_second"), 0)) == [], "a rate of 0 was refused"),
                        (mutated(set_in(("routers", "pro", "ranking", "tie_margin_points"), 0)) == [], "a tie margin of 0 was refused"),
                        (mutated(drop("fallback_index")) == [], "a file with no fallback was refused"),
@@ -8830,8 +8830,8 @@ def run_contract_cases():
                        (mutated(set_in(("models", "alpha", "epoch"), "unknown")) == [], "an epoch said unknown was refused"),
                        (mutated(drop("models", "alpha", "epoch")) == [], "an entry with no epoch was refused"),
                        (mutated(set_in(("models", "alpha", "epoch"), {key: ["a"] for key in EPOCH_KEYS})) == [], "the five benchmark files were refused"),
-                       (mutated(drop("routers", "pro", "intelligence_floor", "candidates")) == [], "a floor with no candidates was refused"),
-                       (mutated(set_in(("routers", "pro", "intelligence_floor", "candidates"), [{"entry": "alpha"}, {"entry": "sierra", "level": "low"}])) == [],
+                       (mutated(drop("routers", "pro", "intelligence_threshold", "candidates")) == [], "a threshold with no candidates was refused"),
+                       (mutated(set_in(("routers", "pro", "intelligence_threshold", "candidates"), [{"entry": "alpha"}, {"entry": "sierra", "level": "low"}])) == [],
                         "candidates that are anchors were refused")))
 
     # The file itself: unreadable, or not YAML, says so; a good one is read.
@@ -8874,26 +8874,26 @@ def run_contract_cases():
         online = ["--online", "--config", config, "--summary", summary, "--contracts", path]
         status, out, body = run(online)
         section = body.split("## Contrats par routeur")[1].split("\n## ")[0] if "## Contrats par routeur" in body else ""
-        judged("with the ranking read, the summary carries a section of contracts: a table per router, the two orders, the floors side by side and what the mapping does not cover, and nothing else changes",
+        judged("with the ranking read, the summary carries a section of contracts: a table per router, the two orders, the thresholds side by side and what the mapping does not cover, and nothing else changes",
                first_wrong(
                    (status == 0 and "Aucune dérive." in body, "the section changed the status or the drift: %d" % status),
                    ("### `pro`" in section and "### `flash-lite`" in section and "### `code-agent`" in section, "a router has no table"),
-                   ("Plancher 20 (Alpha (Low)), un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par l'indice d'intelligence, "
+                   ("Seuil 20 (Alpha (Low)), un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par l'indice d'intelligence, "
                     "le délai départageant deux membres à moins de 2 points d'écart." in section, "pro's contract is not said"),
-                   ("Plancher 8 (India), un niveau de plus tant qu'il rapporte au moins 1.5 points d'indice par seconde de plus, classé par l'indice d'intelligence moins 1.5 points par seconde de délai moyen avant le premier jeton de la réponse, le plus grand en tête ; un membre qui a un délai et pas d'indice vient après ceux qui ont les deux, le plus rapide d'abord ; un membre qui est le même modèle chez le même fournisseur qu'un membre de `pro`, donc sur le même quota, passe après tous les autres, dans le même ordre." in section,
+                   ("Seuil 8 (India), un niveau de plus tant qu'il rapporte au moins 1.5 points d'indice par seconde de plus, classé par l'indice d'intelligence moins 1.5 points par seconde de délai moyen avant le premier jeton de la réponse, le plus grand en tête ; un membre qui a un délai et pas d'indice vient après ceux qui ont les deux, le plus rapide d'abord ; un membre qui est le même modèle chez le même fournisseur qu'un membre de `pro`, donc sur le même quota, passe après tous les autres, dans le même ordre." in section,
                     "flash-lite's criterion is not said"),
-                   ("Plancher introuvable (Alpha code (Epoch, position de code) : archive d'Epoch AI non lue), aucun membre n'est jugé sous le plancher, "
+                   ("Seuil introuvable (Alpha code (Epoch, position de code) : archive d'Epoch AI non lue), aucun membre n'est jugé sous le seuil, "
                     "un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par la position de code "
                     "(source : Epoch AI selftest source, non lue (HTTP 404)) ; Artificial Analysis n'a pas d'indice de code, l'indice "
                     "d'intelligence en tient lieu à titre provisoire, le délai départageant deux membres à moins de 2 points d'écart." in section,
-                    "code's ranking is not said as a stand-in, nor its floor as one nothing read"),
-                   ("Dérivé de `code` : mêmes plancher (introuvable (Alpha code (Epoch, position de code) : archive d'Epoch AI non lue), "
-                    "aucun membre n'est jugé sous le plancher), taux d'échange (0.2 points par seconde) et classement, et les modèles sans "
+                    "code's ranking is not said as a stand-in, nor its threshold as one nothing read"),
+                   ("Dérivé de `code` : mêmes seuil (introuvable (Alpha code (Epoch, position de code) : archive d'Epoch AI non lue), "
+                    "aucun membre n'est jugé sous le seuil), taux d'échange (0.2 points par seconde) et classement, et les modèles sans "
                     "appels d'outils en sont exclus." in section, "the derived router is not said"),
                    ("| `alpha` | Alpha (Medium) | medium | 30.0 | 12.0 | 100.0 | xhigh (indice 50.0, 60.0 s) | conforme |" in section,
                     "alpha's row is wrong: %s" % section[:1500]),
                    ("| `india` | India | sans niveau | 8.0 | 2.0 | 100.0 | niveau unique (indice 8.0, 2.0 s) | "
-                    "sous le plancher (8.0 contre 20) : dernier recours |" in section, "india's row is wrong"),
+                    "sous le seuil (8.0 contre 20) : dernier recours |" in section, "india's row is wrong"),
                    ("| `juliet` (dernier recours) | Juliet | inconnu | — | 50.0 | 100.0 | aucun niveau n'a d'indice | "
                     "conforme (dernier recours) |" in section, "juliet's row is wrong"),
                    ("| `foxtrot` (dernier recours) | — | — | — | — | — | — | sans enregistrement |" in section, "an entry with no record has no row"),
@@ -8908,8 +8908,8 @@ def run_contract_cases():
                    ("Ordre des contrats : `alpha` > `india` > `juliet` > `foxtrot`." in section, "pro's order is missing"),
                    ("| 5 (Sierra) | `alpha`, `india` | `juliet`, `foxtrot` |" in section
                     and "| 20 (Alpha (Low)) (proposé) | `alpha` | `india`, `juliet`, `foxtrot` |" in section
-                    and "| 40 (Alpha (High)) | — | `alpha`, `india`, `juliet`, `foxtrot` |" in section, "the floors are not played side by side"),
-                   (section.count("Effet de chaque plancher :") == 2, "a table of floors for a contract that proposes one floor"),
+                    and "| 40 (Alpha (High)) | — | `alpha`, `india`, `juliet`, `foxtrot` |" in section, "the thresholds are not played side by side"),
+                   (section.count("Effet de chaque seuil :") == 2, "a table of thresholds for a contract that proposes one threshold"),
                    ("La cascade de `code-agent` n'est **pas** la cascade de `code` sans les membres sans outils, dans le même ordre." in section
                     and "- dans `code-agent` mais pas dans `code` : `echo`, `quebec`" in section
                     and "- sans appels d'outils déclarés, pourtant dans `code-agent` : `november`" in section
@@ -8934,10 +8934,10 @@ def run_contract_cases():
         judged("the contracts are read from the file's text, once, and the same run's exit status is the one the drift gives",
                first_wrong((run(["--online", "--config", config, "--contracts", path])[0] == status, "the status moved")))
 
-        # The ranking at another version of the index warns that the floors are on the other one.
+        # The ranking at another version of the index warns that the thresholds are on the other one.
         warned = run(online, version=6.0)[2]
-        judged("an index that is not the version the floors were written for is said before any row",
-               first_wrong(("L'indice d'intelligence est maintenant en version 6, les planchers sont écrits pour la version 5"
+        judged("an index that is not the version the thresholds were written for is said before any row",
+               first_wrong(("L'indice d'intelligence est maintenant en version 6, les seuils sont écrits pour la version 5"
                             in warned.split("### `pro`")[0], "the version change is not said"),
                            ("**L'indice d'intelligence est maintenant en version 6" in warned and "à revoir avant de se fier à une ligne.**" in warned,
                             "the version change is not in bold"),
@@ -9060,7 +9060,7 @@ EPOCH_SCORES = {
                            "x1": 1600, "x2": 1400, "x3": 1100, "x4": 800, "x5": 700},
 }
 # Made-up capabilities indexes, by display name.
-EPOCH_ECI = {"Pee Model": 145.0, "Que Model": 165.0, "Floor Model": 155.0, "Low Model": 135.0, "High Model": 175.0}
+EPOCH_ECI = {"Pee Model": 145.0, "Que Model": 165.0, "Threshold Model": 155.0, "Low Model": 135.0, "High Model": 175.0}
 EPOCH_IDS = {
     "p": {"deepswe_external": ["p_high"], "swe_bench_verified": ["p_high"], "ale_bench_external": ["p_low", "p_high"]},
     "q": {"deepswe_external": ["q_high"], "swe_bench_verified": ["q_high"], "ale_bench_external": ["q_high"],
@@ -9072,8 +9072,8 @@ EPOCH_IDS = {
     "v": {"deepswe_external": ["v_high"], "ale_bench_external": ["v_high"]},
     "y": {"deepswe_external": ["y_high"]},
 }
-# The floor of "code" in the made-up archive: the model x3, at 50 in both files that hold it.
-EPOCH_FLOOR = code_anchor("Floor Model", deepswe_external=["x3"], ale_bench_external=["x3"])
+# The threshold of "code" in the made-up archive: the model x3, at 50 in both files that hold it.
+EPOCH_THRESHOLD = code_anchor("Threshold Model", deepswe_external=["x3"], ale_bench_external=["x3"])
 
 
 def epoch_csv(column, scores, extra=""):
@@ -9134,12 +9134,12 @@ def epoch_archive(scores=None, eci=None):
 
 
 def epoch_document():
-    """The contracts of "code" and of "code-agent" over the cascades of EPOCH_TEMPLATE: a floor at the code
-    position of EPOCH_FLOOR (and two other anchors to compare), z exempt from it, the made-up model versions
+    """The contracts of "code" and of "code-agent" over the cascades of EPOCH_TEMPLATE: a threshold at the code
+    position of EPOCH_THRESHOLD (and two other anchors to compare), z exempt from it, the made-up model versions
     of EPOCH_IDS, and a conversion that gives 70 at an index of 10 and 14 from an index of 20 up."""
     document = {"routers": {"code": contract_router(
-                    EPOCH_FLOOR, 0.2, criterion="code_quality", last_resort=("z",),
-                    candidates=(EPOCH_FLOOR, code_anchor("Pee Code", deepswe_external=["p_high"], swe_bench_verified=["p_high"]),
+                    EPOCH_THRESHOLD, 0.2, criterion="code_quality", last_resort=("z",),
+                    candidates=(EPOCH_THRESHOLD, code_anchor("Pee Code", deepswe_external=["p_high"], swe_bench_verified=["p_high"]),
                                 code_anchor("Vee Code", deepswe_external=["v_high"], ale_bench_external=["v_high"]))),
                             "code-agent": {"derives_from": "code", "requires": ["tools"], "reason": "selftest"}},
                 "models": {name: contract_mapping(name, "n/a") for name in "pqrstuvwyz"},
@@ -9348,24 +9348,24 @@ def run_epoch_cases():
                        (code_figure(quality_of("t"), 15, None) == (None, False), "no conversion declared, no estimate"),
                        (code_figure(quality_of("y"), 12, points) == (index_to_position(12, points), True), "a member in one file is estimated")))
 
-    # The anchor of a floor on the code scale: the versions it names, computed as a member's, and what it says when it cannot be read.
+    # The anchor of a threshold on the code scale: the versions it names, computed as a member's, and what it says when it cannot be read.
     def anchored(anchor, given=archive):
-        return anchor_floor(anchor, {}, {}, {}, None, given)
+        return anchor_threshold(anchor, {}, {}, {}, None, given)
 
-    judged("a floor anchored on model versions of benchmark files has the code position those versions have, as a member's is computed, and says it is read in the archive of Epoch AI",
-           first_wrong((anchored(EPOCH_FLOOR) == (50, "Floor Model (Epoch, position de code)"), "the floor: %r" % (anchored(EPOCH_FLOOR),)),
+    judged("a threshold anchored on model versions of benchmark files has the code position those versions have, as a member's is computed, and says it is read in the archive of Epoch AI",
+           first_wrong((anchored(EPOCH_THRESHOLD) == (50, "Threshold Model (Epoch, position de code)"), "the threshold: %r" % (anchored(EPOCH_THRESHOLD),)),
                        (anchored(code_anchor("Pee", deepswe_external=["p_high"], swe_bench_verified=["p_high"], ale_bench_external=["p_low", "p_high"]))[0] == 60,
                         "an anchor of three files with two versions in one"),
                        (anchored(code_anchor("Mix", deepswe_external=["nowhere", "x3"], ale_bench_external=["x3"]))[0] == 50, "a version the file lacks"),
-                       (anchor_scale(EPOCH_FLOOR) == "code" and anchor_scale({"entry": "a"}) == "index" and anchor_scale({"epoch": "A"}) == "index",
+                       (anchor_scale(EPOCH_THRESHOLD) == "code" and anchor_scale({"entry": "a"}) == "index" and anchor_scale({"epoch": "A"}) == "index",
                         "the scale of an anchor")))
-    judged("a floor on model versions that cannot be read has no value and says why: the archive not read, versions in too few files, or in none",
-           first_wrong((anchored(EPOCH_FLOOR, None) == (None, "Floor Model (Epoch, position de code) : archive d'Epoch AI non lue"), "unread: %r" % (anchored(EPOCH_FLOOR, None),)),
+    judged("a threshold on model versions that cannot be read has no value and says why: the archive not read, versions in too few files, or in none",
+           first_wrong((anchored(EPOCH_THRESHOLD, None) == (None, "Threshold Model (Epoch, position de code) : archive d'Epoch AI non lue"), "unread: %r" % (anchored(EPOCH_THRESHOLD, None),)),
                        (anchored(code_anchor("One", deepswe_external=["x3"], ale_bench_external=["nowhere"])) == (
                            None, "One (Epoch, position de code) : trouvé dans moins de 2 benchmarks de l'archive"), "one file only"),
                        (anchored(code_anchor("None", deepswe_external=["nowhere"], ale_bench_external=["nowhere"]))[0] is None, "no version found"),
                        (anchored(code_anchor("Lacks", webdev_arena_external=["x3"], cursorbench_external=["x3"]))[0] is None, "another arena, and a file the archive lacks"),
-                       (anchored(EPOCH_FLOOR, epoch_archive({"deepswe_external": EPOCH_SCORES["deepswe_external"]}))[0] is None,
+                       (anchored(EPOCH_THRESHOLD, epoch_archive({"deepswe_external": EPOCH_SCORES["deepswe_external"]}))[0] is None,
                         "a file the archive lacks was invented")))
 
     # The order a router's contract gives: the members that have a position first, measured or estimated, smallest first.
@@ -9377,43 +9377,43 @@ def run_epoch_cases():
     report = contracts_report(template, ranking, document, archive)
     code, code_order = contract_rows(report, "code")
     claude, claude_order = contract_rows(report, "code-agent")
-    judged("code is ordered by code position: the members that have one, measured or estimated, smallest first, then the last resort and the members past the floor in the order of the cascade",
+    judged("code is ordered by code position: the members that have one, measured or estimated, smallest first, then the last resort and the members past the threshold in the order of the cascade",
            first_wrong((code_order["proposed"] == ["v", "s", "t", "r", "p", "q", "u", "z"], "code: %r" % code_order["proposed"]),
-                       (code_order["contract"]["intelligence_floor"]["value"] == 50 and code_order["contract"]["intelligence_floor"]["scale"] == "code",
-                        "the floor: %r" % code_order["contract"]["intelligence_floor"]),
+                       (code_order["contract"]["intelligence_threshold"]["value"] == 50 and code_order["contract"]["intelligence_threshold"]["scale"] == "code",
+                        "the threshold: %r" % code_order["contract"]["intelligence_threshold"]),
                        ([code[name]["code_position"] for name in "vstrpq"] == [25, 35, 42, 50, 60, 72.5], "positions: %r" % [code[name]["code_position"] for name in "vstrpq"]),
                        (code["z"]["last_resort"] and code["z"]["code_estimated"], "z"),
                        (code_order["current"] == ["p", "q", "r", "s", "t", "u", "v", "z"], "the current order moved")))
-    judged("a member at the floor conforms, one past it is under the floor with its figures said, an estimated one is judged like a measured one and said estimated",
-           first_wrong((code["r"]["kind"] == "conforming" and code["r"]["verdict"] == "conforme", "r, at the floor: %r" % code["r"]["verdict"]),
-                       (code["p"]["verdict"] == "sous le plancher (60 % contre 50 %) : dernier recours" and code["q"]["kind"] == "below_floor",
+    judged("a member at the threshold conforms, one past it is under the threshold with its figures said, an estimated one is judged like a measured one and said estimated",
+           first_wrong((code["r"]["kind"] == "conforming" and code["r"]["verdict"] == "conforme", "r, at the threshold: %r" % code["r"]["verdict"]),
+                       (code["p"]["verdict"] == "sous le seuil (60 % contre 50 %) : dernier recours" and code["q"]["kind"] == "below_threshold",
                         "p: %r" % code["p"]["verdict"]),
-                       (code["u"]["kind"] == "below_floor" and code["u"]["verdict"] == "sous le plancher (58.8 % estimé contre 50 %) : dernier recours",
-                        "u, estimated and past the floor: %r" % code["u"]["verdict"]),
+                       (code["u"]["kind"] == "below_threshold" and code["u"]["verdict"] == "sous le seuil (58.8 % estimé contre 50 %) : dernier recours",
+                        "u, estimated and past the threshold: %r" % code["u"]["verdict"]),
                        (code["t"]["kind"] == "conforming" and code["t"]["verdict"] == "conforme (estimé)" and code["t"]["code_estimated"],
                         "t, estimated and inside: %r" % code["t"]["verdict"]),
                        (code["v"]["verdict"] == "conforme" and not code["v"]["code_estimated"], "v is measured"),
-                       (code["z"]["verdict"] == "conforme (dernier recours)", "z is exempt from the floor")))
+                       (code["z"]["verdict"] == "conforme (dernier recours)", "z is exempt from the threshold")))
     judged("an estimated member is placed between measured ones by its figure, and has no time of its own, where a measured one keeps the time of its record",
            first_wrong((code_order["proposed"].index("s") < code_order["proposed"].index("t") < code_order["proposed"].index("r"),
                         "t, estimated at 42, is not between s at 35 and r at 50"),
                        (code["t"]["first_answer"] is None and code["s"]["first_answer"] == 3, "t: %r s: %r" % (code["t"]["first_answer"], code["s"]["first_answer"]))))
-    judged("code-agent is ranked as code is, on the positions of its own members: the same positions, the same floor, the order of the members they share",
+    judged("code-agent is ranked as code is, on the positions of its own members: the same positions, the same threshold, the order of the members they share",
            first_wrong((claude_order["proposed"] == ["s", "t", "y", "p", "q"], "code-agent: %r" % claude_order["proposed"]),
                        (claude["y"]["code_estimated"] and abs(claude["y"]["code_position"] - 47.6) < 1e-9 and claude["y"]["verdict"] == "conforme (estimé)",
                         "y, in one file, is estimated from its index: %r" % claude["y"]["code_position"]),
                        ([name for name in claude_order["proposed"] if name in code_order["proposed"]]
                         == [name for name in code_order["proposed"] if name in claude_order["proposed"]], "the order of the common members differs"),
                        (all(claude[name]["code_position"] == code[name]["code_position"] for name in "pqst"), "a member's position differs"),
-                       (claude_order["contract"]["intelligence_floor"]["value"] == 50, "the floor")))
-    judged("each floor the contract compares is played side by side on the code scale, named by the anchor, and the proposed one is marked",
-           first_wrong(([effect["floor"] for effect in code_order["floors"]] == [50, 70, 25], "floors: %r" % [effect["floor"] for effect in code_order["floors"]]),
-                       ([effect["text"] for effect in code_order["floors"]] == ["Floor Model (Epoch, position de code)", "Pee Code (Epoch, position de code)",
+                       (claude_order["contract"]["intelligence_threshold"]["value"] == 50, "the threshold")))
+    judged("each threshold the contract compares is played side by side on the code scale, named by the anchor, and the proposed one is marked",
+           first_wrong(([effect["threshold"] for effect in code_order["thresholds"]] == [50, 70, 25], "thresholds: %r" % [effect["threshold"] for effect in code_order["thresholds"]]),
+                       ([effect["text"] for effect in code_order["thresholds"]] == ["Threshold Model (Epoch, position de code)", "Pee Code (Epoch, position de code)",
                                                                                  "Vee Code (Epoch, position de code)"], "texts"),
-                       (code_order["floors"][1]["main"] == ["v", "s", "t", "r", "p", "u"] and code_order["floors"][1]["last"] == ["q", "z"],
-                        "at 70, only q is past it, u being estimated at 58.8: %r" % code_order["floors"][1]),
-                       (code_order["floors"][2]["main"] == ["v"] and code_order["floors"][2]["last"] == ["p", "q", "r", "s", "t", "u", "z"],
-                        "at 25, only v is inside: %r" % code_order["floors"][2])))
+                       (code_order["thresholds"][1]["main"] == ["v", "s", "t", "r", "p", "u"] and code_order["thresholds"][1]["last"] == ["q", "z"],
+                        "at 70, only q is past it, u being estimated at 58.8: %r" % code_order["thresholds"][1]),
+                       (code_order["thresholds"][2]["main"] == ["v"] and code_order["thresholds"][2]["last"] == ["p", "q", "r", "s", "t", "u", "z"],
+                        "at 25, only v is inside: %r" % code_order["thresholds"][2])))
 
     def order_rows(*members):
         return [{"name": name, "position": number, "kind": "conforming", "last_resort": False,
@@ -9493,7 +9493,7 @@ def run_epoch_cases():
                        (shared_quota_names(["hydrogen"], {"shared_quota_with": ["flash"]}, fallbacks, drawing) == frozenset(),
                         "a router with no cascade shares nothing")))
     lite_document_shared = contract_document()
-    lite_document_shared["routers"]["flash-lite"]["intelligence_floor"] = {"none": True, "reason": "selftest"}
+    lite_document_shared["routers"]["flash-lite"]["intelligence_threshold"] = {"none": True, "reason": "selftest"}
     sharing = contracts_report(read_template(CONTRACT_TEMPLATE.replace("    - flash-lite: [kilo, india, bravo, lima, quebec]\n",
                                                                         "    - flash-lite: [kilo, india, bravo, lima, quebec, sierra]\n").replace(
         "groq/vendor/sierra-model", "groq/vendor/alpha-model"))[0], contract_ranking(), lite_document_shared)
@@ -9508,14 +9508,14 @@ def run_epoch_cases():
     stand_in = contracts_report(template, ranking, document)
     failed_read = contracts_report(template, ranking, document, {"status": "error", "date": "2026-01-02", "error": "HTTP 404"})
     stand_code, stand_order = contract_rows(stand_in, "code")
-    judged("without the archive, read or failed, code and code-agent keep the intelligence index as their order, with no quality on any row and a floor that is not found",
+    judged("without the archive, read or failed, code and code-agent keep the intelligence index as their order, with no quality on any row and a threshold that is not found",
            first_wrong((stand_order["proposed"] == ["q", "p", "r", "s", "t", "u", "v", "z"], "code: %r" % stand_order["proposed"]),
                        (contract_rows(stand_in, "code-agent")[1]["proposed"] == ["q", "p", "s", "y", "t"],
                         "code-agent: %r" % contract_rows(stand_in, "code-agent")[1]["proposed"]),
                        (all(row["quality"] is None and row["code_position"] is None for row in stand_code.values()) and stand_order["quality"] is None,
                         "a quality without the archive"),
-                       (stand_order["contract"]["intelligence_floor"]["value"] is None
-                        and not any(row["kind"] == "below_floor" for row in stand_code.values()), "a floor read without the archive"),
+                       (stand_order["contract"]["intelligence_threshold"]["value"] is None
+                        and not any(row["kind"] == "below_threshold" for row in stand_code.values()), "a threshold read without the archive"),
                        ([entry["proposed"] for entry in failed_read["routers"]] == [entry["proposed"] for entry in stand_in["routers"]], "a failed read moved an order"),
                        (stand_in["epoch"] == {"status": "unread"} and failed_read["epoch"] == {"status": "error", "date": "2026-01-02", "error": "HTTP 404"},
                         "states: %r %r" % (stand_in["epoch"], failed_read["epoch"])),
@@ -9545,26 +9545,26 @@ def run_epoch_cases():
                         and unindexed_code["t"]["verdict"] == "inclassable : pas de position de code", "t: %r" % unindexed_code["t"]["verdict"]),
                        ("t" not in unindexed_order["proposed"] and unindexed_order["proposed"] == ["v", "s", "r", "p", "q", "u", "z"], "code: %r" % unindexed_order["proposed"])))
 
-    # The margin of a floor: a member conforms while it is no more than the margin from the floor, on the worse side.
+    # The margin of a threshold: a member conforms while it is no more than the margin from the threshold, on the worse side.
     margin_code = epoch_document()
-    margin_code["routers"]["code"]["intelligence_floor"]["margin"] = 10
+    margin_code["routers"]["code"]["intelligence_threshold"]["margin"] = 10
     margin_report = contracts_report(template, ranking, margin_code, archive)
     margin_rows, margin_order = contract_rows(margin_report, "code")
-    judged("on the code scale a member is past the floor only when its position is over the floor plus the margin, and the margin is said with the floor",
-           first_wrong((margin_rows["p"]["kind"] == "conforming" and margin_rows["p"]["verdict"] == "conforme", "p, at 60 for a floor of 50 and a margin of 10: %r" % margin_rows["p"]["verdict"]),
-                       (margin_rows["q"]["kind"] == "below_floor" and margin_rows["q"]["verdict"] == "sous le plancher (72.5 % contre 50 %, marge 10) : dernier recours",
+    judged("on the code scale a member is past the threshold only when its position is over the threshold plus the margin, and the margin is said with the threshold",
+           first_wrong((margin_rows["p"]["kind"] == "conforming" and margin_rows["p"]["verdict"] == "conforme", "p, at 60 for a threshold of 50 and a margin of 10: %r" % margin_rows["p"]["verdict"]),
+                       (margin_rows["q"]["kind"] == "below_threshold" and margin_rows["q"]["verdict"] == "sous le seuil (72.5 % contre 50 %, marge 10) : dernier recours",
                         "q, at 72.5: %r" % margin_rows["q"]["verdict"]),
                        (margin_rows["u"]["kind"] == "conforming" and margin_rows["u"]["verdict"] == "conforme (estimé)",
                         "u, estimated at 58.8, inside the margin: %r" % margin_rows["u"]["verdict"]),
                        (margin_order["proposed"] == ["v", "s", "t", "r", "p", "u", "q", "z"], "code: %r" % margin_order["proposed"]),
-                       (floor_text(margin_order["contract"]["intelligence_floor"]) == "50 % (Floor Model (Epoch, position de code)), marge 10", "the floor is said without its margin")))
+                       (threshold_text(margin_order["contract"]["intelligence_threshold"]) == "50 % (Threshold Model (Epoch, position de code)), marge 10", "the threshold is said without its margin")))
     edge_code = epoch_document()
-    edge_code["routers"]["code"]["intelligence_floor"]["margin"] = 9.9
+    edge_code["routers"]["code"]["intelligence_threshold"]["margin"] = 9.9
     edge_rows, _ = contract_rows(contracts_report(template, ranking, edge_code, archive), "code")
-    judged("a member exactly the margin from the floor conforms, and one just over is past it",
+    judged("a member exactly the margin from the threshold conforms, and one just over is past it",
            first_wrong((margin_rows["p"]["kind"] == "conforming", "exactly at the margin is refused"),
-                       (edge_rows["p"]["kind"] == "below_floor", "a hair over the margin is accepted"),
-                       (contract_rows(contracts_report(template, ranking, epoch_document(), archive), "code")[0]["p"]["kind"] == "below_floor", "no margin")))
+                       (edge_rows["p"]["kind"] == "below_threshold", "a hair over the margin is accepted"),
+                       (contract_rows(contracts_report(template, ranking, epoch_document(), archive), "code")[0]["p"]["kind"] == "below_threshold", "no margin")))
 
     # The summary.
     section = "\n".join(contracts_section({"contracts": report}))
@@ -9579,9 +9579,9 @@ def run_epoch_cases():
                 "v and s: %s" % code_block[:3000]),
                ("| `t` | — | — | — | — | — | 42 % (estimé) | 3 |" in code_block, "t, estimated, in its place"),
                ("| `r` | 60 % | — | — | — | 40 % | 50 % | 4 |" in code_block, "r"),
-               ("| `p` | 80 % | 60 % | — | — | 60 % | 60 % | sous le plancher |" in code_block
-                and "| `q` | 60 % | 80 % | 75 % | — | 70 % | 72.5 % | sous le plancher |" in code_block, "p and q"),
-               ("| `u` | — | — | — | — | — | 58.8 % (estimé) | sous le plancher |" in code_block, "u, estimated and under the floor"),
+               ("| `p` | 80 % | 60 % | — | — | 60 % | 60 % | sous le seuil |" in code_block
+                and "| `q` | 60 % | 80 % | 75 % | — | 70 % | 72.5 % | sous le seuil |" in code_block, "p and q"),
+               ("| `u` | — | — | — | — | — | 58.8 % (estimé) | sous le seuil |" in code_block, "u, estimated and under the threshold"),
                ("| `z` | — | — | — | — | — | 14 % (estimé) | dernier recours |" in code_block, "z"),
                ("Sans position de code mesurée, placés sur une position estimée d'après leur indice d'intelligence : "
                 "`t` (aucun identifiant Epoch connu), `u` (aucun score dans l'archive pour ses identifiants), `z` (aucun identifiant Epoch connu)." in code_block,
@@ -9591,13 +9591,13 @@ def run_epoch_cases():
                 "y, in one file: %s" % claude_block[:2500]),
                ("Ordre des contrats : `v` > `s` > `t` > `r` > `p` > `q` > `u` > `z`." in code_block, "the order"),
                ("WebDev Arena et toute arène de design ou d'interface ne sont pas lues." in code_block, "the exclusion is not said"),
-               ("Plancher 50 % (Floor Model (Epoch, position de code)), un niveau de plus" in code_block
-                and "Dérivé de `code` : mêmes plancher (50 % (Floor Model (Epoch, position de code)))" in claude_block, "the floor is not said as a position"),
+               ("Seuil 50 % (Threshold Model (Epoch, position de code)), un niveau de plus" in code_block
+                and "Dérivé de `code` : mêmes seuil (50 % (Threshold Model (Epoch, position de code)))" in claude_block, "the threshold is not said as a position"),
                ("(source : Epoch AI selftest source, lue le 2026-01-02), la médiane des positions sur les benchmarks, la plus petite en tête, "
                 "le délai départageant deux membres à moins de 2 points de position d'écart ; un membre qui n'en a pas reçoit une position estimée d'après son indice d'intelligence"
                 in code_block, "the ranking is not said: %s" % code_block[:900]),
-               ("| 50 % (Floor Model (Epoch, position de code)) (proposé) |" in code_block and "| 70 % (Pee Code (Epoch, position de code)) |" in code_block
-                and "| 25 % (Vee Code (Epoch, position de code)) |" in code_block, "the floors side by side"),
+               ("| 50 % (Threshold Model (Epoch, position de code)) (proposé) |" in code_block and "| 70 % (Pee Code (Epoch, position de code)) |" in code_block
+                and "| 25 % (Vee Code (Epoch, position de code)) |" in code_block, "the thresholds side by side"),
                ("non lue" not in section, "an archive that was read is said not to be")))
     skipped = dict(archive, skipped={"swe_bench_verified": "absent from the archive"})
     skipped["files"] = {key: found for key, found in archive["files"].items() if key != "swe_bench_verified"}
@@ -9607,27 +9607,27 @@ def run_epoch_cases():
                        ("| `s` | — | — | — | 50 % | — | " in skipped_section and "| `s` | — | 20 % |" not in skipped_section, "s was placed on a file that was not read")))
     unread_section = "\n".join(contracts_section({"contracts": stand_in}))
     failed_section = "\n".join(contracts_section({"contracts": failed_read}))
-    judged("an archive that was not read leaves the stand-in, and the summary says that the source is not read: no quality block, no position, and a floor that is not found",
+    judged("an archive that was not read leaves the stand-in, and the summary says that the source is not read: no quality block, no position, and a threshold that is not found",
            first_wrong(("(source : Epoch AI selftest source, non lue) ; Artificial Analysis n'a pas d'indice de code, l'indice d'intelligence en tient lieu à titre provisoire"
                         in unread_section, "unread: %s" % unread_section[:500]),
                        ("(source : Epoch AI selftest source, non lue (HTTP 404)) ; Artificial Analysis n'a pas d'indice de code" in failed_section,
                         "failed: %s" % failed_section[:500]),
                        ("Position de code, d'après" not in unread_section and "Position de code, d'après" not in failed_section, "a quality block without the archive"),
-                       ("Plancher introuvable (Floor Model (Epoch, position de code) : archive d'Epoch AI non lue), aucun membre n'est jugé sous le plancher" in unread_section,
-                        "the floor that nothing read is not said"),
+                       ("Seuil introuvable (Threshold Model (Epoch, position de code) : archive d'Epoch AI non lue), aucun membre n'est jugé sous le seuil" in unread_section,
+                        "the threshold that nothing read is not said"),
                        ("Ordre des contrats : `q` > `p` > `r` > `s` > `t` > `u` > `v` > `z`." in unread_section, "the order moved without the archive"),
                        ("CC BY" not in unread_section and "CC BY" not in failed_section, "an attribution for a source that was not read")))
     judged("what the archive carries into the summary is cut to plain words",
            first_wrong((hostile_lines("\n".join(contracts_section({"contracts": contracts_report(template, ranking, document, dict(
                archive, skipped={"deepswe_external": "@bob <img src=x> ::error:: `x`"}))}))) is None, "markup from a reason reached the summary")))
     hostile_document = epoch_document()
-    hostile_document["routers"]["code"]["intelligence_floor"]["anchor"] = code_anchor(
+    hostile_document["routers"]["code"]["intelligence_threshold"]["anchor"] = code_anchor(
         "@bob <img src=x> ::error:: `x`", deepswe_external=["x3"], ale_bench_external=["x3"])
     hostile_section = "\n".join(contracts_section({"contracts": contracts_report(template, ranking, hostile_document, archive)}))
-    judged("the name of an anchor on the code scale is cut to plain words in the summary, and the floor is still read",
+    judged("the name of an anchor on the code scale is cut to plain words in the summary, and the threshold is still read",
            first_wrong((hostile_lines(hostile_section) is None, str(hostile_lines(hostile_section))),
                        ("@bob" not in hostile_section and "<img" not in hostile_section, "markup from a name reached the summary"),
-                       ("Plancher 50 % (" in hostile_section, "the floor was not read")))
+                       ("Seuil 50 % (" in hostile_section, "the threshold was not read")))
     no_fallback_section = "\n".join(contracts_section({"contracts": contracts_report(template, ranking, no_conversion, archive)}))
     judged("a file that declares no conversion says that a member with no measured position is not placed",
            first_wrong(("Le fichier ne déclare aucune conversion de l'indice en position : un membre sans position de code mesurée n'est pas placé." in no_fallback_section,
@@ -9642,13 +9642,13 @@ def run_epoch_cases():
         run_document = contract_document()
         run_document["models"]["alpha"]["epoch"] = {key: ["alpha_medium"] for key in ("deepswe_external", "swe_bench_verified", "cursorbench_external")}
         run_document["models"]["oscar"]["epoch"] = {key: ["oscar_high"] for key in ("deepswe_external", "swe_bench_verified", "cursorbench_external")}
-        run_document["routers"]["code"]["intelligence_floor"]["anchor"] = code_anchor(
-            "Floor Model", deepswe_external=["floor_model"], swe_bench_verified=["floor_model"])
+        run_document["routers"]["code"]["intelligence_threshold"]["anchor"] = code_anchor(
+            "Threshold Model", deepswe_external=["threshold_model"], swe_bench_verified=["threshold_model"])
         run, config, path, summary = contracts_runner(directory, run_document)
         run_archive = epoch_zip(epoch_members({
-            "deepswe_external": {"oscar_high": 0.8, "other": 0.6, "alpha_medium": 0.4, "floor_model": 0.3},
-            "swe_bench_verified": {"alpha_medium": 0.9, "other": 0.7, "oscar_high": 0.5, "floor_model": 0.1},
-            "cursorbench_external": {"alpha_medium": 0.9, "other": 0.5, "floor_model": 0.2, "oscar_high": 0.1}}))
+            "deepswe_external": {"oscar_high": 0.8, "other": 0.6, "alpha_medium": 0.4, "threshold_model": 0.3},
+            "swe_bench_verified": {"alpha_medium": 0.9, "other": 0.7, "oscar_high": 0.5, "threshold_model": 0.1},
+            "cursorbench_external": {"alpha_medium": 0.9, "other": 0.5, "threshold_model": 0.2, "oscar_high": 0.1}}))
         online = ["--online", "--config", config, "--summary", summary, "--contracts", path]
         status, out, body, asked = run(online, run_archive)
         status_none, out_none, body_none, asked_none = run(online)
@@ -9656,7 +9656,7 @@ def run_epoch_cases():
         none_section = body_none.split("## Contrats par routeur")[1].split("\n## ")[0]
         judged("the online run that has the contracts reads the archive once, and the summary orders code on it",
                first_wrong((asked == [EPOCH_URL], "asked: %r" % asked),
-                           ("Plancher 100 % (Floor Model (Epoch, position de code)), un niveau de plus" in section, "the floor of code: %s" % section[:300]),
+                           ("Seuil 100 % (Threshold Model (Epoch, position de code)), un niveau de plus" in section, "the threshold of code: %s" % section[:300]),
                            ("Ordre des contrats : `alpha` > `oscar` > `sierra`." in section, "the order of code: %s" % section[:200]),
                            ("(source : Epoch AI selftest source, lue le " in section and "Epoch AI, benchmark data, CC BY 4.0" in section, "the source"),
                            ("| `alpha` | 75 % | 25 % | 25 % | — | — | 25 % | 1 |" in section and "| `oscar` | 25 % | 75 % | 100 % | — | — | 75 % | 2 |" in section
@@ -9666,7 +9666,7 @@ def run_epoch_cases():
                first_wrong((asked_none == [EPOCH_URL], "asked: %r" % asked_none),
                            ("Ordre des contrats : `oscar` > `alpha` > `sierra`." in none_section, "the stand-in order: %s" % none_section[:200]),
                            ("non lue (HTTP 404)" in none_section and "Position de code, d'après" not in none_section, "the failure is not said"),
-                           ("Plancher introuvable (Floor Model (Epoch, position de code) : archive d'Epoch AI non lue)" in none_section, "the floor is not said unread"),
+                           ("Seuil introuvable (Threshold Model (Epoch, position de code) : archive d'Epoch AI non lue)" in none_section, "the threshold is not said unread"),
                            ("ERROR, not read: HTTP 404" in out_none, "the log: %s" % out_none),
                            (status_none == status and "Aucune dérive." in body_none and "Aucune dérive." in body, "the status or the drift moved"),
                            (body.split("## Contrats par routeur")[0] == body_none.split("## Contrats par routeur")[0], "the rest of the summary moved")))
@@ -9687,7 +9687,7 @@ def run_epoch_cases():
             raise AssertionError("the plain run reached the network: %s" % url)
 
         status_plain, out_plain, _, _ = run(["--config", config, "--contracts", path], opener=refusing)
-        judged("the plain run stays offline with a floor on the code scale and no archive: it reads the contracts, never the archive, and passes",
+        judged("the plain run stays offline with a threshold on the code scale and no archive: it reads the contracts, never the archive, and passes",
                first_wrong((status_plain == 0 and "holds a contract for each router" in out_plain, "the plain run: %s" % out_plain)))
     judged("the repository's contracts name only benchmark files the reader reads",
            first_wrong((offline_contract_problems(CONFIG.read_text(encoding="utf-8"), CONTRACTS) == [], "a problem of the real file")))
@@ -9696,7 +9696,7 @@ def run_epoch_cases():
 
 def run_eci_cases():
     """The capabilities index of Epoch AI: read from the same archive, converted to the scale of the
-    intelligence index, and used for the floors that name a model of it and for the members the ranking
+    intelligence index, and used for the thresholds that name a model of it and for the members the ranking
     has no figure for. Made-up archives and members only."""
     failures = 0
 
@@ -9770,18 +9770,18 @@ def run_eci_cases():
                        (eci_scale(epoch_archive(), {"fallback_index": {"points": [[140, 4]]}}) is None, "one point gave a scale"),
                        (eci_scale(epoch_archive(), {"fallback_index": {"points": [[140, "4"], [150, 5]]}}) is None, "a bad point gave a scale")))
 
-    # Anchors and floors on the capabilities index, on the cascades of CONTRACT_TEMPLATE.
+    # Anchors and thresholds on the capabilities index, on the cascades of CONTRACT_TEMPLATE.
     template = read_template(CONTRACT_TEMPLATE)[0]
     ranking = contract_ranking()
     archive = epoch_archive({}, EPOCH_ECI)
 
     def eci_document():
         document = contract_document()
-        document["routers"]["pro"]["intelligence_floor"] = {
-            "anchor": {"epoch": "Floor Model"}, "reason": "selftest",
-            "candidates": [{"epoch": "Floor Model"}, {"entry": "alpha", "level": "high"}, {"epoch": "Pee Model"}]}
+        document["routers"]["pro"]["intelligence_threshold"] = {
+            "anchor": {"epoch": "Threshold Model"}, "reason": "selftest",
+            "candidates": [{"epoch": "Threshold Model"}, {"entry": "alpha", "level": "high"}, {"epoch": "Pee Model"}]}
         document["models"]["echo"]["eci"] = "Que Model"
-        document["models"]["charlie"]["eci"] = "Floor Model"
+        document["models"]["charlie"]["eci"] = "Threshold Model"
         document["models"]["delta"]["eci"] = "Pee Model"
         document["models"]["alpha"]["eci"] = "High Model"
         document["models"]["juliet"]["eci"] = "Low Model"
@@ -9790,19 +9790,19 @@ def run_eci_cases():
     document = eci_document()
     report = contracts_report(template, ranking, document, archive)
     pro, pro_order = contract_rows(report, "pro")
-    floor = pro_order["contract"]["intelligence_floor"]
+    threshold = pro_order["contract"]["intelligence_threshold"]
     judged("an anchor that names a model of the capabilities index has its index converted, and said estimated; the candidates are read the same way",
-           first_wrong((floor["value"] == 20 and floor["text"] == "Floor Model (Epoch, estimé)", "floor: %r %r" % (floor["value"], floor["text"])),
-                       (floor["candidates"] == [20, 40, 12] and floor["candidate_texts"] == ["Floor Model (Epoch, estimé)", "Alpha (High)", "Pee Model (Epoch, estimé)"],
-                        "candidates: %r %r" % (floor["candidates"], floor["candidate_texts"])),
-                       ([effect["floor"] for effect in pro_order["floors"]] == [20, 40, 12], "floors side by side: %r" % pro_order["floors"])))
+           first_wrong((threshold["value"] == 20 and threshold["text"] == "Threshold Model (Epoch, estimé)", "threshold: %r %r" % (threshold["value"], threshold["text"])),
+                       (threshold["candidates"] == [20, 40, 12] and threshold["candidate_texts"] == ["Threshold Model (Epoch, estimé)", "Alpha (High)", "Pee Model (Epoch, estimé)"],
+                        "candidates: %r %r" % (threshold["candidates"], threshold["candidate_texts"])),
+                       ([effect["threshold"] for effect in pro_order["thresholds"]] == [20, 40, 12], "thresholds side by side: %r" % pro_order["thresholds"])))
 
     def anchored(anchor, given=scale):
-        return anchor_floor(anchor, document["models"], {}, {}, given)
+        return anchor_threshold(anchor, document["models"], {}, {}, given)
 
     judged("an anchor on the capabilities index that cannot be read has no value and says why: the archive not read, the index empty, or the model not in it",
            first_wrong((anchored({"epoch": "Pee Model"}) == (12, "Pee Model (Epoch, estimé)"), "found: %r" % (anchored({"epoch": "Pee Model"}),)),
-                       (anchored({"epoch": "Low Model"}) == (0, "Low Model (Epoch, estimé)"), "a figure converted to 0 is a floor of 0"),
+                       (anchored({"epoch": "Low Model"}) == (0, "Low Model (Epoch, estimé)"), "a figure converted to 0 is a threshold of 0"),
                        (anchored({"epoch": "Nobody"}) == (None, "Nobody (Epoch, estimé) : absent de l'indice de capacités"), "%r" % (anchored({"epoch": "Nobody"}),)),
                        (anchored({"epoch": "Pee Model"}, None) == (None, "Pee Model (Epoch, estimé) : indice de capacités non lu"),
                         "%r" % (anchored({"epoch": "Pee Model"}, None),))))
@@ -9810,14 +9810,14 @@ def run_eci_cases():
     unread_pro, unread_order = contract_rows(unread, "pro")
     unread_section = "\n".join(contracts_section({"contracts": unread}))
     judged("with the archive not read, an anchor on the capabilities index has no value, nothing is judged against it and the summary says introuvable and why, as for an entry that cannot be read",
-           first_wrong((unread_order["contract"]["intelligence_floor"]["value"] is None, "a floor with a value"),
-                       (unread_order["contract"]["intelligence_floor"]["candidates"] == [40], "the candidates that can be read are not compared: %r" % unread_order["contract"]["intelligence_floor"]["candidates"]),
-                       (not any(row["kind"] == "below_floor" for row in unread_pro.values()), "a member was put under a floor that is not there"),
+           first_wrong((unread_order["contract"]["intelligence_threshold"]["value"] is None, "a threshold with a value"),
+                       (unread_order["contract"]["intelligence_threshold"]["candidates"] == [40], "the candidates that can be read are not compared: %r" % unread_order["contract"]["intelligence_threshold"]["candidates"]),
+                       (not any(row["kind"] == "below_threshold" for row in unread_pro.values()), "a member was put under a threshold that is not there"),
                        (unread_pro["echo"]["kind"] == "unrankable" and unread_pro["echo"]["verdict"] == "inclassable : pas d'indice"
                         and unread_pro["delta"]["kind"] == "unverified" and unread_pro["charlie"]["kind"] == "unverified",
                         "a member was placed on an estimate nobody read"),
-                       ("Plancher introuvable (Floor Model (Epoch, estimé) : indice de capacités non lu), aucun membre n'est jugé sous le plancher" in unread_section,
-                        "the floor is not said: %s" % unread_section[:900]),
+                       ("Seuil introuvable (Threshold Model (Epoch, estimé) : indice de capacités non lu), aucun membre n'est jugé sous le seuil" in unread_section,
+                        "the threshold is not said: %s" % unread_section[:900]),
                        ("n'est pas lu, l'archive étant non lue" in unread_section, "the index is not said unread"),
                        (unread_order["proposed"] == ["alpha", "india", "juliet", "foxtrot"], "pro: %r" % unread_order["proposed"])))
 
@@ -9825,36 +9825,36 @@ def run_eci_cases():
     judged("a member with no index at the level it is called at is placed on the estimate its capabilities index gives, a member the ranking has an index for never is, and the tail keeps its order",
            first_wrong((pro["echo"]["intelligence"] == 35 and pro["echo"]["estimated"] and pro["echo"]["kind"] == "conforming", "echo: %r" % pro["echo"]["verdict"]),
                        (pro["charlie"]["intelligence"] == 20 and pro["charlie"]["estimated"] and pro["charlie"]["kind"] == "conforming",
-                        "charlie, unverified, at the floor exactly: %r" % pro["charlie"]["verdict"]),
-                       (pro["delta"]["intelligence"] == 12 and pro["delta"]["kind"] == "below_floor", "delta, unverified, under the floor: %r" % pro["delta"]["verdict"]),
+                        "charlie, unverified, at the threshold exactly: %r" % pro["charlie"]["verdict"]),
+                       (pro["delta"]["intelligence"] == 12 and pro["delta"]["kind"] == "below_threshold", "delta, unverified, under the threshold: %r" % pro["delta"]["verdict"]),
                        (pro["alpha"]["intelligence"] == 30 and not pro["alpha"]["estimated"] and pro["alpha"]["verdict"] == "conforme",
                         "alpha has an index at its level and was given its estimate: %r" % pro["alpha"]["verdict"]),
-                       (pro["india"]["intelligence"] == 8 and not pro["india"]["estimated"] and pro["india"]["kind"] == "below_floor", "india"),
+                       (pro["india"]["intelligence"] == 8 and not pro["india"]["estimated"] and pro["india"]["kind"] == "below_threshold", "india"),
                        (pro["juliet"]["last_resort"] and pro["juliet"]["verdict"] == "conforme (dernier recours)", "a member of the last resort keeps its words"),
                        (pro_order["proposed"] == ["echo", "alpha", "charlie", "delta", "india", "juliet", "foxtrot"], "pro: %r" % pro_order["proposed"])))
-    judged("the verdict of a member placed on an estimate says so, and so does a member under the floor on one",
+    judged("the verdict of a member placed on an estimate says so, and so does a member under the threshold on one",
            first_wrong((pro["echo"]["verdict"] == "conforme (estimé)", "echo: %r" % pro["echo"]["verdict"]),
-                       (pro["delta"]["verdict"] == "sous le plancher (12.0 estimé contre 20) : dernier recours", "delta: %r" % pro["delta"]["verdict"]),
-                       (pro["india"]["verdict"] == "sous le plancher (8.0 contre 20) : dernier recours", "india, whose figure is the ranking's: %r" % pro["india"]["verdict"])))
+                       (pro["delta"]["verdict"] == "sous le seuil (12.0 estimé contre 20) : dernier recours", "delta: %r" % pro["delta"]["verdict"]),
+                       (pro["india"]["verdict"] == "sous le seuil (8.0 contre 20) : dernier recours", "india, whose figure is the ranking's: %r" % pro["india"]["verdict"])))
     lost = contracts_report(template, ranking, document, dict(archive, eci={}, skipped={EPOCH_ECI_KEY: "absent from the archive"}))
-    judged("an archive read without its capabilities index gives no estimate and no floor on it, and says why in the summary",
-           first_wrong((contract_rows(lost, "pro")[1]["contract"]["intelligence_floor"]["value"] is None, "a floor from nothing"),
+    judged("an archive read without its capabilities index gives no estimate and no threshold on it, and says why in the summary",
+           first_wrong((contract_rows(lost, "pro")[1]["contract"]["intelligence_threshold"]["value"] is None, "a threshold from nothing"),
                        (contract_rows(lost, "pro")[0]["echo"]["estimated"] is False and contract_rows(lost, "pro")[0]["echo"]["intelligence"] is None, "an estimate from nothing"),
                        ("n'est pas lu (absent from the archive)" in "\n".join(contracts_section({"contracts": lost})), "the missing member is not said"),
                        (lost["eci_stale"] == [], "a name was called stale before the index was read")))
     section = "\n".join(contracts_section({"contracts": report}))
     pro_block = section.split("### `pro`")[1].split("### `flash`")[0]
-    judged("the summary says the capabilities index was read from the same archive, with the attribution and the day, shows each estimate as estimated and each floor with its anchor named, the candidates side by side",
+    judged("the summary says the capabilities index was read from the same archive, with the attribution and the day, shows each estimate as estimated and each threshold with its anchor named, the candidates side by side",
            first_wrong(("Indice de capacités d'Epoch AI (ECI), lu le 2026-01-02 dans la même archive : Epoch AI, benchmark data, CC BY 4.0 (<https://epoch.ai/benchmarks>)." in section
                         and "tout chiffre ainsi obtenu est une **estimation**, marquée « estimé »" in section, "the capabilities index is not said: %s" % section[:1700]),
-                       ("Plancher 20 (Floor Model (Epoch, estimé)), un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par l'indice d'intelligence"
-                        in pro_block, "the floor is not said: %s" % pro_block[:500]),
+                       ("Seuil 20 (Threshold Model (Epoch, estimé)), un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par l'indice d'intelligence"
+                        in pro_block, "the threshold is not said: %s" % pro_block[:500]),
                        ("| `echo` | Echo | sans niveau | 35.0 (estimé) |" in pro_block and "conforme (estimé) |" in pro_block, "the estimate is not in the table: %s" % pro_block),
                        ("| `delta` | Delta (High) | medium | 12.0 (estimé) |" in pro_block
-                        and "sous le plancher (12.0 estimé contre 20) : dernier recours |" in pro_block, "delta"),
+                        and "sous le seuil (12.0 estimé contre 20) : dernier recours |" in pro_block, "delta"),
                        ("| `alpha` | Alpha (Medium) | medium | 30.0 | 12.0 |" in pro_block, "an index of the ranking was flagged"),
-                       ("| 20 (Floor Model (Epoch, estimé)) (proposé) |" in pro_block and "| 40 (Alpha (High)) |" in pro_block
-                        and "| 12 (Pee Model (Epoch, estimé)) |" in pro_block, "the floors side by side: %s" % pro_block[-900:]),
+                       ("| 20 (Threshold Model (Epoch, estimé)) (proposé) |" in pro_block and "| 40 (Alpha (High)) |" in pro_block
+                        and "| 12 (Pee Model (Epoch, estimé)) |" in pro_block, "the thresholds side by side: %s" % pro_block[-900:]),
                        ("Ordre des contrats : `echo` > `alpha` > `charlie` > `delta` > `india` > `juliet` > `foxtrot`." in pro_block, "the order"),
                        ("n'est pas lu" not in section.split("### `pro`")[0], "the index is said unread though it was read")))
 
@@ -9862,113 +9862,113 @@ def run_eci_cases():
     thin = contracts_report(template, ranking, document, epoch_archive({}, {"Que Model": 165.0}))
     thin_section = "\n".join(contracts_section({"contracts": thin}))
     judged("a name the capabilities index no longer holds is listed as stale, in a mapping or in an anchor, once it was read, and is no failure",
-           first_wrong((sorted(thin["eci_stale"]) == sorted([("charlie", "Floor Model"), ("delta", "Pee Model"), ("alpha", "High Model"),
-                                                              ("juliet", "Low Model"), ("", "Floor Model"), ("", "Pee Model")]),
+           first_wrong((sorted(thin["eci_stale"]) == sorted([("charlie", "Threshold Model"), ("delta", "Pee Model"), ("alpha", "High Model"),
+                                                              ("juliet", "Low Model"), ("", "Threshold Model"), ("", "Pee Model")]),
                         "stale: %r" % thin["eci_stale"]),
                        ("Noms absents de l'indice de capacités d'Epoch AI (le nom est à corriger dans le fichier des contrats) :\n\n- `" in thin_section
-                        and "- `charlie` : `Floor Model`\n" in thin_section
-                        and "- ancre d'un plancher : `Floor Model`\n" in thin_section, "the summary does not list them: %s" % thin_section[-1500:]),
+                        and "- `charlie` : `Threshold Model`\n" in thin_section
+                        and "- ancre d'un seuil : `Threshold Model`\n" in thin_section, "the summary does not list them: %s" % thin_section[-1500:]),
                        (report["eci_stale"] == [] and unread["eci_stale"] == [], "a name was stale in an index that holds it, or before it was read"),
                        (contract_rows(thin, "pro")[0]["charlie"]["estimated"] is False, "a stale name gave an estimate")))
 
-    # No floor.
+    # No threshold.
     template_lite = read_template(CONTRACT_TEMPLATE.replace("    - flash-lite: [kilo, india, bravo, lima, quebec]\n",
                                                             "    - flash-lite: [kilo, india, bravo, lima, quebec, echo, sierra]\n"))[0]
     lite_document = contract_document()
-    lite_document["routers"]["flash-lite"]["intelligence_floor"] = {"none": True, "reason": "selftest"}
+    lite_document["routers"]["flash-lite"]["intelligence_threshold"] = {"none": True, "reason": "selftest"}
     lite_document["models"]["echo"]["eci"] = "Que Model"
-    with_floor = contracts_report(template_lite, ranking, contract_document(), archive)
-    no_floor = contracts_report(template_lite, ranking, lite_document, archive)
-    held, held_order = contract_rows(with_floor, "flash-lite")
-    free, free_order = contract_rows(no_floor, "flash-lite")
-    free_section = "\n".join(contracts_section({"contracts": no_floor}))
-    judged("a router with no floor has every member that is not otherwise excluded conform, a member with no index included, and nothing goes under the floor",
-           first_wrong((held["echo"]["kind"] == "unrankable" and held["sierra"]["kind"] == "below_floor", "with a floor: %r %r" % (held["echo"]["kind"], held["sierra"]["kind"])),
-                       (held_order["proposed"] == ["bravo", "kilo", "lima", "india", "sierra"], "with a floor: %r" % held_order["proposed"]),
+    with_threshold = contracts_report(template_lite, ranking, contract_document(), archive)
+    no_threshold = contracts_report(template_lite, ranking, lite_document, archive)
+    held, held_order = contract_rows(with_threshold, "flash-lite")
+    free, free_order = contract_rows(no_threshold, "flash-lite")
+    free_section = "\n".join(contracts_section({"contracts": no_threshold}))
+    judged("a router with no threshold has every member that is not otherwise excluded conform, a member with no index included, and nothing goes under the threshold",
+           first_wrong((held["echo"]["kind"] == "unrankable" and held["sierra"]["kind"] == "below_threshold", "with a threshold: %r %r" % (held["echo"]["kind"], held["sierra"]["kind"])),
+                       (held_order["proposed"] == ["bravo", "kilo", "lima", "india", "sierra"], "with a threshold: %r" % held_order["proposed"]),
                        (free["echo"]["kind"] == "conforming" and free["echo"]["verdict"] == "conforme ; quota partagé : en dernier"
                         and not free["echo"]["estimated"], "echo, with no index, in a router that needs none, and in pro: %r" % free["echo"]["verdict"]),
-                       (free["sierra"]["kind"] == "conforming", "sierra, under the old floor: %r" % free["sierra"]["verdict"]),
-                       (not any(row["kind"] == "below_floor" for row in free.values()), "a member went under a floor that does not exist"),
+                       (free["sierra"]["kind"] == "conforming", "sierra, under the old threshold: %r" % free["sierra"]["verdict"]),
+                       (not any(row["kind"] == "below_threshold" for row in free.values()), "a member went under a threshold that does not exist"),
                        (free["quebec"]["kind"] == "unrankable" and free["quebec"]["verdict"] == "inclassable : pas de délai", "a member with no time was placed"),
                        (free_order["proposed"] == ["bravo", "kilo", "sierra", "lima", "india", "echo"],
                         "worth for the time first (6, 4.5, -70, -75), then india (5) and echo (no index), both pro's entries and so last: %r" % free_order["proposed"]),
-                       (free_order["contract"]["intelligence_floor"]["value"] is None and free_order["contract"]["intelligence_floor"]["candidates"] == []
-                        and free_order["floors"] == [], "the floor has a value or candidates: %r" % free_order["floors"])))
-    judged("the summary says that a router has no floor, in its sentence and not as a floor that could not be found",
-           first_wrong(("Aucun plancher, un niveau de plus tant qu'il rapporte au moins 1.5 points d'indice par seconde de plus, classé par l'indice d'intelligence moins 1.5 points par seconde de délai moyen avant le premier jeton de la réponse, le plus grand en tête ; un membre qui a un délai et pas d'indice vient après ceux qui ont les deux, le plus rapide d'abord ; un membre qui est le même modèle chez le même fournisseur qu'un membre de `pro`, donc sur le même quota, passe après tous les autres, dans le même ordre." in free_section,
+                       (free_order["contract"]["intelligence_threshold"]["value"] is None and free_order["contract"]["intelligence_threshold"]["candidates"] == []
+                        and free_order["thresholds"] == [], "the threshold has a value or candidates: %r" % free_order["thresholds"])))
+    judged("the summary says that a router has no threshold, in its sentence and not as a threshold that could not be found",
+           first_wrong(("Aucun seuil, un niveau de plus tant qu'il rapporte au moins 1.5 points d'indice par seconde de plus, classé par l'indice d'intelligence moins 1.5 points par seconde de délai moyen avant le premier jeton de la réponse, le plus grand en tête ; un membre qui a un délai et pas d'indice vient après ceux qui ont les deux, le plus rapide d'abord ; un membre qui est le même modèle chez le même fournisseur qu'un membre de `pro`, donc sur le même quota, passe après tous les autres, dans le même ordre." in free_section,
                         "the sentence: %s" % free_section[:3000]),
-                       ("introuvable" not in free_section.split("### `flash-lite`")[1].split("### `code`")[0], "no floor was said not found"),
-                       ("Effet de chaque plancher" not in free_section.split("### `flash-lite`")[1].split("### `code`")[0], "a table of floors for no floor")))
-    lite_floored = contract_document()
-    lite_floored["models"]["echo"]["eci"] = "Que Model"
-    floored, _ = contract_rows(contracts_report(template_lite, ranking, lite_floored, archive), "flash-lite")
-    judged("a router ordered by time takes no estimate from the capabilities index, with a floor or without: its time comes from the ranking",
-           first_wrong((floored["echo"]["estimated"] is False and floored["echo"]["intelligence"] is None and floored["echo"]["kind"] == "unrankable",
-                        "echo was estimated in flash-lite: %r" % floored["echo"]["verdict"]),
-                       (free["echo"]["estimated"] is False and free["echo"]["intelligence"] is None, "echo was estimated with no floor")))
+                       ("introuvable" not in free_section.split("### `flash-lite`")[1].split("### `code`")[0], "no threshold was said not found"),
+                       ("Effet de chaque seuil" not in free_section.split("### `flash-lite`")[1].split("### `code`")[0], "a table of thresholds for no threshold")))
+    lite_mapped = contract_document()
+    lite_mapped["models"]["echo"]["eci"] = "Que Model"
+    mapped_rows, _ = contract_rows(contracts_report(template_lite, ranking, lite_mapped, archive), "flash-lite")
+    judged("a router ordered by time takes no estimate from the capabilities index, with a threshold or without: its time comes from the ranking",
+           first_wrong((mapped_rows["echo"]["estimated"] is False and mapped_rows["echo"]["intelligence"] is None and mapped_rows["echo"]["kind"] == "unrankable",
+                        "echo was estimated in flash-lite: %r" % mapped_rows["echo"]["verdict"]),
+                       (free["echo"]["estimated"] is False and free["echo"]["intelligence"] is None, "echo was estimated with no threshold")))
 
     # code-agent follows code, estimates included: members with no code position are placed on the one their index gives.
-    floor_archive = epoch_archive({"deepswe_external": {"alpha_medium": 0.5, "f1": 0.9, "f2": 0.8, "f3": 0.1},
+    threshold_archive = epoch_archive({"deepswe_external": {"alpha_medium": 0.5, "f1": 0.9, "f2": 0.8, "f3": 0.1},
                                    "swe_bench_verified": {"alpha_medium": 0.5, "g1": 0.9, "g2": 0.1, "g3": 0.05}}, EPOCH_ECI)
-    estimates = contracts_report(template, ranking, document, floor_archive)
+    estimates = contracts_report(template, ranking, document, threshold_archive)
     code, code_order = contract_rows(estimates, "code")
     claude, claude_order = contract_rows(estimates, "code-agent")
-    judged("code-agent is ordered as code is on the estimates too: the same floor, the same figures, the same order for the members they share",
+    judged("code-agent is ordered as code is on the estimates too: the same threshold, the same figures, the same order for the members they share",
            first_wrong((code_order["proposed"] == ["oscar", "alpha", "delta", "sierra"], "code: %r" % code_order["proposed"]),
                        (claude_order["proposed"] == ["echo", "alpha", "quebec", "delta"], "code-agent: %r" % claude_order["proposed"]),
                        (claude["echo"]["code_estimated"] and claude["echo"]["code_position"] == 20 and claude["echo"]["verdict"] == "conforme (estimé)",
                         "echo, whose index is itself estimated from the capabilities index: %r" % claude["echo"]["verdict"]),
-                       (claude["delta"]["verdict"] == "sous le plancher (66 % estimé contre 62.5 %) : dernier recours"
+                       (claude["delta"]["verdict"] == "sous le seuil (66 % estimé contre 62.5 %) : dernier recours"
                         and code["delta"]["verdict"] == claude["delta"]["verdict"], "delta: %r" % claude["delta"]["verdict"]),
                        (code["alpha"]["code_estimated"] and code["alpha"]["code_position"] == 30 and code["alpha"]["quality"]["why"] == "few_files",
                         "alpha, in one file, is estimated from its index: %r" % code["alpha"]["code_position"]),
                        (claude["november"]["kind"] == "no_tools", "a member with no tools was placed on an estimate"),
                        (code["november"]["kind"] == "stale" and "november" not in code_order["proposed"], "a member with neither a position nor an index was placed"),
-                       (code_order["contract"]["intelligence_floor"]["value"] == claude_order["contract"]["intelligence_floor"]["value"] == 62.5, "the floor"),
+                       (code_order["contract"]["intelligence_threshold"]["value"] == claude_order["contract"]["intelligence_threshold"]["value"] == 62.5, "the threshold"),
                        ([name for name in claude_order["proposed"] if name in code_order["proposed"]]
                         == [name for name in code_order["proposed"] if name in claude_order["proposed"]], "the order of the shared members differs")))
-    judged("an archive that holds no benchmark file has no floor on the code scale to give and measures nobody, and the members are all placed on estimates",
-           first_wrong((contract_rows(contracts_report(template, ranking, document, archive), "code")[1]["contract"]["intelligence_floor"]["value"] is None,
-                        "a floor from nothing"),
+    judged("an archive that holds no benchmark file has no threshold on the code scale to give and measures nobody, and the members are all placed on estimates",
+           first_wrong((contract_rows(contracts_report(template, ranking, document, archive), "code")[1]["contract"]["intelligence_threshold"]["value"] is None,
+                        "a threshold from nothing"),
                        (all(row["code_estimated"] for name, row in contract_rows(contracts_report(template, ranking, document, archive), "code")[0].items()
                             if row["code_position"] is not None), "a position measured from nothing")))
 
-    # The margin of a floor on the index: a member conforms while its figure is no more than the margin under the floor.
+    # The margin of a threshold on the index: a member conforms while its figure is no more than the margin under the threshold.
     def margined(margin):
         margin_document = eci_document()
-        margin_document["routers"]["pro"]["intelligence_floor"]["margin"] = margin
+        margin_document["routers"]["pro"]["intelligence_threshold"]["margin"] = margin
         return contracts_report(template, ranking, margin_document, archive)
 
     bounded, bounded_order = contract_rows(margined(8), "pro")
     short, _ = contract_rows(margined(7.9), "pro")
     wide, _ = contract_rows(margined(12), "pro")
-    judged("a member whose figure is exactly the margin under the floor conforms, one a hair under it is below, and the verdict says the margin beside the floor",
-           first_wrong((bounded["delta"]["kind"] == "conforming" and bounded["delta"]["verdict"] == "conforme (estimé)", "delta, estimated at 12 for a floor of 20 and a margin of 8: %r" % bounded["delta"]["verdict"]),
-                       (short["delta"]["kind"] == "below_floor" and short["delta"]["verdict"] == "sous le plancher (12.0 estimé contre 20, marge 7.9) : dernier recours",
+    judged("a member whose figure is exactly the margin under the threshold conforms, one a hair under it is below, and the verdict says the margin beside the threshold",
+           first_wrong((bounded["delta"]["kind"] == "conforming" and bounded["delta"]["verdict"] == "conforme (estimé)", "delta, estimated at 12 for a threshold of 20 and a margin of 8: %r" % bounded["delta"]["verdict"]),
+                       (short["delta"]["kind"] == "below_threshold" and short["delta"]["verdict"] == "sous le seuil (12.0 estimé contre 20, marge 7.9) : dernier recours",
                         "delta with a margin of 7.9: %r" % short["delta"]["verdict"]),
-                       (bounded["india"]["kind"] == "below_floor" and bounded["india"]["verdict"] == "sous le plancher (8.0 contre 20, marge 8) : dernier recours",
+                       (bounded["india"]["kind"] == "below_threshold" and bounded["india"]["verdict"] == "sous le seuil (8.0 contre 20, marge 8) : dernier recours",
                         "india, at 8: %r" % bounded["india"]["verdict"]),
                        (wide["india"]["kind"] == "conforming" and wide["india"]["verdict"] == "conforme", "india, exactly 12 under with a margin of 12: %r" % wide["india"]["verdict"]),
-                       (pro["india"]["verdict"] == "sous le plancher (8.0 contre 20) : dernier recours", "a floor with no margin says one")))
-    judged("a margin moves who is in front and who goes to the last resort tier, the floors side by side keep their anchors, each judged with the margin of the floor",
-           first_wrong((pro_order["floors"][0]["main"] == ["echo", "alpha", "charlie"] and pro_order["floors"][0]["last"] == ["delta", "india", "juliet", "foxtrot"],
-                        "with no margin: %r" % pro_order["floors"][0]),
-                       (bounded_order["floors"][0]["main"] == ["echo", "alpha", "charlie", "delta"] and bounded_order["floors"][0]["last"] == ["india", "juliet", "foxtrot"],
-                        "delta, 8 under the floor, is in front with a margin of 8: %r" % bounded_order["floors"][0]),
-                       ([effect["main"] for effect in bounded_order["floors"]] == [["echo", "alpha", "charlie", "delta"], ["echo"], ["echo", "alpha", "charlie", "delta", "india"]],
-                        "every floor is judged with the margin: %r" % bounded_order["floors"]),
-                       ([effect["text"] for effect in bounded_order["floors"]] == ["Floor Model (Epoch, estimé)", "Alpha (High)", "Pee Model (Epoch, estimé)"],
+                       (pro["india"]["verdict"] == "sous le seuil (8.0 contre 20) : dernier recours", "a threshold with no margin says one")))
+    judged("a margin moves who is in front and who goes to the last resort tier, the thresholds side by side keep their anchors, each judged with the margin of the threshold",
+           first_wrong((pro_order["thresholds"][0]["main"] == ["echo", "alpha", "charlie"] and pro_order["thresholds"][0]["last"] == ["delta", "india", "juliet", "foxtrot"],
+                        "with no margin: %r" % pro_order["thresholds"][0]),
+                       (bounded_order["thresholds"][0]["main"] == ["echo", "alpha", "charlie", "delta"] and bounded_order["thresholds"][0]["last"] == ["india", "juliet", "foxtrot"],
+                        "delta, 8 under the threshold, is in front with a margin of 8: %r" % bounded_order["thresholds"][0]),
+                       ([effect["main"] for effect in bounded_order["thresholds"]] == [["echo", "alpha", "charlie", "delta"], ["echo"], ["echo", "alpha", "charlie", "delta", "india"]],
+                        "every threshold is judged with the margin: %r" % bounded_order["thresholds"]),
+                       ([effect["text"] for effect in bounded_order["thresholds"]] == ["Threshold Model (Epoch, estimé)", "Alpha (High)", "Pee Model (Epoch, estimé)"],
                         "the anchors are not named"),
                        (bounded_order["proposed"] == ["echo", "alpha", "charlie", "delta", "india", "juliet", "foxtrot"], "pro with a margin of 8: %r" % bounded_order["proposed"])))
     margin_section = "\n".join(contracts_section({"contracts": margined(8)}))
     margin_block = margin_section.split("### `pro`")[1].split("### `flash`")[0]
-    judged("the summary says the margin wherever it says the floor: beside the floor of the router, in the verdicts and above the floors side by side, and nothing of it for a floor that has none",
-           first_wrong(("Plancher 20 (Floor Model (Epoch, estimé)), marge 8, un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus" in margin_block,
-                        "the floor: %s" % margin_block[:400]),
-                       ("sous le plancher (8.0 contre 20, marge 8) : dernier recours |" in margin_block, "the verdict"),
-                       ("Effet de chaque plancher, avec la marge de 8 :" in margin_block and "Effet de chaque plancher :" not in margin_block, "the table of floors"),
-                       ("marge" not in section.split("### `pro`")[1].split("### `flash`")[0], "a margin was said for a floor that has none"),
-                       ("Un membre sous le plancher passe au dernier recours, et la marge d'un plancher, quand il en a une, est tolérée" in margin_section,
+    judged("the summary says the margin wherever it says the threshold: beside the threshold of the router, in the verdicts and above the thresholds side by side, and nothing of it for a threshold that has none",
+           first_wrong(("Seuil 20 (Threshold Model (Epoch, estimé)), marge 8, un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus" in margin_block,
+                        "the threshold: %s" % margin_block[:400]),
+                       ("sous le seuil (8.0 contre 20, marge 8) : dernier recours |" in margin_block, "the verdict"),
+                       ("Effet de chaque seuil, avec la marge de 8 :" in margin_block and "Effet de chaque seuil :" not in margin_block, "the table of thresholds"),
+                       ("marge" not in section.split("### `pro`")[1].split("### `flash`")[0], "a margin was said for a threshold that has none"),
+                       ("Un membre sous le seuil passe au dernier recours, et la marge d'un seuil, quand il en a une, est tolérée" in margin_section,
                         "the margin is not explained")))
 
     # Structure.
@@ -9995,79 +9995,79 @@ def run_eci_cases():
             del target[path[-1]]
         return change
 
-    floor_path = ("routers", "pro", "intelligence_floor")
-    code_floor = ("routers", "code", "intelligence_floor")
+    threshold_path = ("routers", "pro", "intelligence_threshold")
+    code_threshold = ("routers", "code", "intelligence_threshold")
     structural = (
-        ("an anchor on the capabilities index", set_in(floor_path + ("anchor",), {"epoch": "Pee Model"}), None),
-        ("a router with no floor", set_in(floor_path, {"none": True, "reason": "x"}), None),
-        ("a router with no floor and an anchor", set_in(floor_path, {"none": True, "reason": "x", "anchor": {"epoch": "Pee Model"}}), 'says "none" and so names no "anchor" and no "candidates"'),
-        ("a router with no floor and candidates", set_in(floor_path, {"none": True, "reason": "x", "candidates": []}), 'says "none" and so names no "anchor" and no "candidates"'),
-        ("a router with no floor and no reason", set_in(floor_path, {"none": True}), '"intelligence_floor", has no "reason"'),
-        ("a no-floor that is false", set_in(floor_path, {"none": False, "reason": "x"}), 'has a "none" that is not true'),
-        ("a no-floor that is a word", set_in(floor_path, {"none": "yes", "reason": "x"}), 'has a "none" that is not true'),
-        ("an anchor naming an entry and a model", set_in(floor_path + ("anchor",), {"entry": "alpha", "epoch": "Pee Model"}), 'names more than one of "entry", "epoch" and "code_epoch": exactly one'),
-        ("an anchor with a blank model", set_in(floor_path + ("anchor",), {"epoch": " "}), 'has an "epoch" that is no model name'),
-        ("an anchor with a model that is no text", set_in(floor_path + ("anchor",), {"epoch": 5}), 'has an "epoch" that is no model name'),
-        ("an anchor on a model with a level", set_in(floor_path + ("anchor",), {"epoch": "Pee Model", "level": "low"}), 'names an "epoch" model, which has no "level"'),
-        ("an anchor naming nothing", set_in(floor_path + ("anchor",), {"level": "low"}), 'must be a mapping that names an "entry", an "epoch" model or a "code_epoch"'),
-        ("a candidate naming a model that is no text", set_in(floor_path + ("candidates",), [{"epoch": ["x"]}]), 'candidate 1 has an "epoch" that is no model name'),
+        ("an anchor on the capabilities index", set_in(threshold_path + ("anchor",), {"epoch": "Pee Model"}), None),
+        ("a router with no threshold", set_in(threshold_path, {"none": True, "reason": "x"}), None),
+        ("a router with no threshold and an anchor", set_in(threshold_path, {"none": True, "reason": "x", "anchor": {"epoch": "Pee Model"}}), 'says "none" and so names no "anchor" and no "candidates"'),
+        ("a router with no threshold and candidates", set_in(threshold_path, {"none": True, "reason": "x", "candidates": []}), 'says "none" and so names no "anchor" and no "candidates"'),
+        ("a router with no threshold and no reason", set_in(threshold_path, {"none": True}), '"intelligence_threshold", has no "reason"'),
+        ("a no-threshold that is false", set_in(threshold_path, {"none": False, "reason": "x"}), 'has a "none" that is not true'),
+        ("a no-threshold that is a word", set_in(threshold_path, {"none": "yes", "reason": "x"}), 'has a "none" that is not true'),
+        ("an anchor naming an entry and a model", set_in(threshold_path + ("anchor",), {"entry": "alpha", "epoch": "Pee Model"}), 'names more than one of "entry", "epoch" and "code_epoch": exactly one'),
+        ("an anchor with a blank model", set_in(threshold_path + ("anchor",), {"epoch": " "}), 'has an "epoch" that is no model name'),
+        ("an anchor with a model that is no text", set_in(threshold_path + ("anchor",), {"epoch": 5}), 'has an "epoch" that is no model name'),
+        ("an anchor on a model with a level", set_in(threshold_path + ("anchor",), {"epoch": "Pee Model", "level": "low"}), 'names an "epoch" model, which has no "level"'),
+        ("an anchor naming nothing", set_in(threshold_path + ("anchor",), {"level": "low"}), 'must be a mapping that names an "entry", an "epoch" model or a "code_epoch"'),
+        ("a candidate naming a model that is no text", set_in(threshold_path + ("candidates",), [{"epoch": ["x"]}]), 'candidate 1 has an "epoch" that is no model name'),
         ("a mapping with an eci that is blank", set_in(("models", "echo", "eci"), " "), 'has an "eci" that is no model name of the capabilities index'),
         ("a mapping with an eci that is no text", set_in(("models", "echo", "eci"), 150), 'has an "eci" that is no model name of the capabilities index'),
         ("the capabilities index used with no calibration", drop("fallback_index"), 'declares no "fallback_index" calibration'),
         ("a calibration of one point", set_in(("fallback_index", "points"), [[140, 4]]), 'must list its calibration "points" as pairs of numbers, two at least'),
-        ("a margin on an index floor", set_in(floor_path + ("margin",), 2), None),
-        ("a margin of zero", set_in(floor_path + ("margin",), 0), None),
-        ("a margin that is a fraction", set_in(floor_path + ("margin",), 0.5), None),
-        ("a margin that is a word", set_in(floor_path + ("margin",), "2"), 'has a "margin" that is not a number from 0 up'),
-        ("a margin that is a boolean", set_in(floor_path + ("margin",), True), 'has a "margin" that is not a number from 0 up'),
-        ("a margin below zero", set_in(floor_path + ("margin",), -1), 'has a "margin" that is not a number from 0 up'),
-        ("a margin that is nothing", set_in(floor_path + ("margin",), None), 'has a "margin" that is not a number from 0 up'),
-        ("a margin on a router with no floor", set_in(floor_path, {"none": True, "reason": "x", "margin": 1}), 'says "none" and so has no "margin"'),
-        ("a floor on the code scale", set_in(code_floor + ("anchor",), code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"])), None),
-        ("a floor on the code scale with five files", set_in(code_floor + ("anchor",), code_anchor("A", **{key: ["a"] for key in EPOCH_KEYS})), None),
-        ("a code floor with a margin", set_in(code_floor + ("margin",), 5), None),
-        ("code candidates that are anchors on the code scale", set_in(code_floor + ("candidates",), [code_anchor("A", deepswe_external=["a"], swe_bench_verified=["b", "c"])]), None),
-        ("a code anchor with no name", set_in(code_floor + ("anchor",), {"code_epoch": {"deepswe_external": ["a"], "swe_bench_verified": ["a"]}}),
+        ("a margin on an index threshold", set_in(threshold_path + ("margin",), 2), None),
+        ("a margin of zero", set_in(threshold_path + ("margin",), 0), None),
+        ("a margin that is a fraction", set_in(threshold_path + ("margin",), 0.5), None),
+        ("a margin that is a word", set_in(threshold_path + ("margin",), "2"), 'has a "margin" that is not a number from 0 up'),
+        ("a margin that is a boolean", set_in(threshold_path + ("margin",), True), 'has a "margin" that is not a number from 0 up'),
+        ("a margin below zero", set_in(threshold_path + ("margin",), -1), 'has a "margin" that is not a number from 0 up'),
+        ("a margin that is nothing", set_in(threshold_path + ("margin",), None), 'has a "margin" that is not a number from 0 up'),
+        ("a margin on a router with no threshold", set_in(threshold_path, {"none": True, "reason": "x", "margin": 1}), 'says "none" and so has no "margin"'),
+        ("a threshold on the code scale", set_in(code_threshold + ("anchor",), code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"])), None),
+        ("a threshold on the code scale with five files", set_in(code_threshold + ("anchor",), code_anchor("A", **{key: ["a"] for key in EPOCH_KEYS})), None),
+        ("a code threshold with a margin", set_in(code_threshold + ("margin",), 5), None),
+        ("code candidates that are anchors on the code scale", set_in(code_threshold + ("candidates",), [code_anchor("A", deepswe_external=["a"], swe_bench_verified=["b", "c"])]), None),
+        ("a code anchor with no name", set_in(code_threshold + ("anchor",), {"code_epoch": {"deepswe_external": ["a"], "swe_bench_verified": ["a"]}}),
          'names a "code_epoch" with no "name" to show'),
-        ("a code anchor with a name of blanks", set_in(code_floor + ("anchor",), code_anchor(" ", deepswe_external=["a"], swe_bench_verified=["a"])),
+        ("a code anchor with a name of blanks", set_in(code_threshold + ("anchor",), code_anchor(" ", deepswe_external=["a"], swe_bench_verified=["a"])),
          'names a "code_epoch" with no "name" to show'),
-        ("a code anchor with a name that is no text", set_in(code_floor + ("anchor",), code_anchor(5, deepswe_external=["a"], swe_bench_verified=["a"])),
+        ("a code anchor with a name that is no text", set_in(code_threshold + ("anchor",), code_anchor(5, deepswe_external=["a"], swe_bench_verified=["a"])),
          'names a "code_epoch" with no "name" to show'),
-        ("a code anchor on one file", set_in(code_floor + ("anchor",), code_anchor("A", deepswe_external=["a"])),
+        ("a code anchor on one file", set_in(code_threshold + ("anchor",), code_anchor("A", deepswe_external=["a"])),
          'has a "code_epoch" that is not 2 benchmark files at least and their model versions'),
-        ("a code anchor on no file", set_in(code_floor + ("anchor",), code_anchor("A")),
+        ("a code anchor on no file", set_in(code_threshold + ("anchor",), code_anchor("A")),
          'has a "code_epoch" that is not 2 benchmark files at least and their model versions'),
-        ("a code anchor that is a list", set_in(code_floor + ("anchor",), {"name": "A", "code_epoch": ["a", "b"]}),
+        ("a code anchor that is a list", set_in(code_threshold + ("anchor",), {"name": "A", "code_epoch": ["a", "b"]}),
          'has a "code_epoch" that is not 2 benchmark files at least and their model versions'),
-        ("a code anchor with versions that are no list", set_in(code_floor + ("anchor",), code_anchor("A", deepswe_external="a", swe_bench_verified=["a"])),
+        ("a code anchor with versions that are no list", set_in(code_threshold + ("anchor",), code_anchor("A", deepswe_external="a", swe_bench_verified=["a"])),
          'has a "code_epoch" that is not 2 benchmark files at least and their model versions'),
-        ("a code anchor with an empty list of versions", set_in(code_floor + ("anchor",), code_anchor("A", deepswe_external=[], swe_bench_verified=["a"])),
+        ("a code anchor with an empty list of versions", set_in(code_threshold + ("anchor",), code_anchor("A", deepswe_external=[], swe_bench_verified=["a"])),
          'has a "code_epoch" that is not 2 benchmark files at least and their model versions'),
-        ("a code anchor with a version of blanks", set_in(code_floor + ("anchor",), code_anchor("A", deepswe_external=[" "], swe_bench_verified=["a"])),
+        ("a code anchor with a version of blanks", set_in(code_threshold + ("anchor",), code_anchor("A", deepswe_external=[" "], swe_bench_verified=["a"])),
          'has a "code_epoch" that is not 2 benchmark files at least and their model versions'),
-        ("a code anchor with a version that is no text", set_in(code_floor + ("anchor",), code_anchor("A", deepswe_external=["a", 3], swe_bench_verified=["a"])),
+        ("a code anchor with a version that is no text", set_in(code_threshold + ("anchor",), code_anchor("A", deepswe_external=["a", 3], swe_bench_verified=["a"])),
          'has a "code_epoch" that is not 2 benchmark files at least and their model versions'),
-        ("a code anchor on an arena of web interfaces", set_in(code_floor + ("anchor",), code_anchor("A", deepswe_external=["a"], webdev_arena_external=["a"])),
+        ("a code anchor on an arena of web interfaces", set_in(code_threshold + ("anchor",), code_anchor("A", deepswe_external=["a"], webdev_arena_external=["a"])),
          'has a "code_epoch" on a benchmark file that is not read: only deepswe_external, swe_bench_verified'),
-        ("a code anchor with a level", set_in(code_floor + ("anchor",), dict(code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"]), level="low")),
+        ("a code anchor with a level", set_in(code_threshold + ("anchor",), dict(code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"]), level="low")),
          'names a "code_epoch", which has no "level"'),
-        ("a code anchor that names an entry too", set_in(code_floor + ("anchor",), dict(code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"]), entry="alpha")),
+        ("a code anchor that names an entry too", set_in(code_threshold + ("anchor",), dict(code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"]), entry="alpha")),
          'names more than one of "entry", "epoch" and "code_epoch": exactly one'),
-        ("a code anchor that names a model of the index too", set_in(code_floor + ("anchor",), dict(code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"]), epoch="Pee Model")),
+        ("a code anchor that names a model of the index too", set_in(code_threshold + ("anchor",), dict(code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"]), epoch="Pee Model")),
          'names more than one of "entry", "epoch" and "code_epoch": exactly one'),
-        ("a bad code anchor among the candidates", set_in(code_floor + ("candidates",), [code_anchor("A", deepswe_external=["a"])]),
+        ("a bad code anchor among the candidates", set_in(code_threshold + ("candidates",), [code_anchor("A", deepswe_external=["a"])]),
          'candidate 1 has a "code_epoch" that is not 2 benchmark files at least'),
-        ("a router ranked on code with an anchor on the index", set_in(code_floor + ("anchor",), {"entry": "alpha"}),
+        ("a router ranked on code with an anchor on the index", set_in(code_threshold + ("anchor",), {"entry": "alpha"}),
          'must be on one scale, the code scale ("code_epoch" anchors) for a router ranked on "code_quality"'),
-        ("a router ranked on code with a candidate on the index", set_in(code_floor + ("candidates",), [{"entry": "alpha"}]),
+        ("a router ranked on code with a candidate on the index", set_in(code_threshold + ("candidates",), [{"entry": "alpha"}]),
          'must be on one scale'),
-        ("a router ranked on code with a floor on the capabilities index", set_in(code_floor + ("anchor",), {"epoch": "Pee Model"}),
+        ("a router ranked on code with a threshold on the capabilities index", set_in(code_threshold + ("anchor",), {"epoch": "Pee Model"}),
          'must be on one scale'),
-        ("a router that is not ranked on code with an anchor on the code scale", set_in(floor_path + ("anchor",), code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"])),
+        ("a router that is not ranked on code with an anchor on the code scale", set_in(threshold_path + ("anchor",), code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"])),
          'must be on one scale, the code scale ("code_epoch" anchors) for a router ranked on "code_quality" and the intelligence index for any other'),
-        ("a router that is not ranked on code with a candidate on the code scale", set_in(floor_path + ("candidates",), [code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"])]),
+        ("a router that is not ranked on code with a candidate on the code scale", set_in(threshold_path + ("candidates",), [code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"])]),
          'must be on one scale'),
-        ("a floor of the code scale that mixes with another", set_in(code_floor + ("candidates",), [code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"]), {"epoch": "Pee Model"}]),
+        ("a threshold of the code scale that mixes with another", set_in(code_threshold + ("candidates",), [code_anchor("A", deepswe_external=["a"], swe_bench_verified=["a"]), {"epoch": "Pee Model"}]),
          'must be on one scale'),
         ("a conversion of the code position", set_in(("code_fallback", "points"), [[0, 90], [10, 90], [30, 20]]), None),
         ("a conversion declared by no file", drop("code_fallback"), None),
@@ -10117,7 +10117,7 @@ def run_eci_cases():
                            ("read, 0 of the 5 benchmark file(s) and 5 model(s) of the capabilities index" in out, "the log: %s" % out),
                            ("Indice de capacités d'Epoch AI (ECI), lu le" in section, "the capabilities index is not said read")))
         judged("a run that cannot read the archive judges nothing on the capabilities index and says so, and nothing else of the run moves",
-               first_wrong(("Plancher introuvable (Floor Model (Epoch, estimé) : indice de capacités non lu)" in down, "the floor: %s" % down[:600]),
+               first_wrong(("Seuil introuvable (Threshold Model (Epoch, estimé) : indice de capacités non lu)" in down, "the threshold: %s" % down[:600]),
                            (status == status_down and "Aucune dérive." in body and "Aucune dérive." in body_down, "the status moved"),
                            ("conforme (estimé)" not in down, "an estimate without the index")))
         refusing_calls = []
@@ -10127,7 +10127,7 @@ def run_eci_cases():
             raise AssertionError("the plain run reached the network: %s" % url)
 
         status_plain, out_plain, _, _ = run(["--config", config, "--contracts", path], opener=refusing)
-        judged("the plain run stays offline with floors and mappings on the capabilities index: it reads the shape of the contracts and nothing else",
+        judged("the plain run stays offline with thresholds and mappings on the capabilities index: it reads the shape of the contracts and nothing else",
                first_wrong((status_plain == 0 and "holds a contract for each router" in out_plain, "the plain run: %s" % out_plain),
                            (refusing_calls == [], "the network was reached")))
     return failures
