@@ -2913,14 +2913,15 @@ _LIBRECHAT_ON = {
     "services": {"litellm": {"depends_on": ["postgres"]}, "librechat": {"depends_on": ["librechat_mongodb"]},
                  "librechat_mongodb": {}, "postgres": {}},
     "configs": {"LiteLLM_config": {"file": "/srv/config.yaml"}, "LibreChat_config-fedcba98": {"file": "/srv/l.yaml"}},
-    "volumes": {"PostgreSQL_data": None, "LibreChat_uploads": None, "MongoDB_LibreChat_data": None},
+    "volumes": {"PostgreSQL_data": None, "LibreChat_uploads": None, "LibreChat_images": None,
+                "MongoDB_LibreChat_data": None},
 }
 _LIBRECHAT_OFF = {
     "services": {"litellm": {"depends_on": ["postgres"]}, "postgres": {}},
     "configs": {"LiteLLM_config": {"file": "/srv/config.yaml"}},
     "volumes": {"PostgreSQL_data": None},
 }
-_LIBRECHAT_NAMES = {"LibreChat_config", "LibreChat_uploads", "MongoDB_LibreChat_data"}
+_LIBRECHAT_NAMES = {"LibreChat_config", "LibreChat_uploads", "LibreChat_images", "MongoDB_LibreChat_data"}
 
 
 def _librechat_off(change):
@@ -7053,6 +7054,7 @@ def main():
         if state in documents:
             check_features_off(documents[state], state, feature_names, failures)
     librechat_names = {"LibreChat_config", defaults["Artificial_Intelligence_LibreChat_uploads_Docker_volume_name"],
+                       defaults["Artificial_Intelligence_LibreChat_images_Docker_volume_name"],
                        defaults["Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name"]}
     for on_state, off_state in (("published network unset", LIBRECHAT_OFF_STATE),
                                 (FEATURES_STATE, FEATURES_LIBRECHAT_OFF_STATE)):

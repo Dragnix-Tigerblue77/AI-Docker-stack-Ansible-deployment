@@ -728,6 +728,9 @@ Artificial_Intelligence_Claude_code_home_Docker_volume_name: "Claude_code_home"
 Artificial_Intelligence_LibreChat_enabled: true
 
 Artificial_Intelligence_LibreChat_uploads_Docker_volume_name: "LibreChat_uploads"
+# The images LibreChat writes itself -- pasted into a message, generated, an avatar -- go to another directory than
+# the uploads, and without a volume of their own they go with the container.
+Artificial_Intelligence_LibreChat_images_Docker_volume_name: "LibreChat_images"
 Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name: "MongoDB_LibreChat_data"
 
 # Unlimited by default (for example "1g" and "512m").

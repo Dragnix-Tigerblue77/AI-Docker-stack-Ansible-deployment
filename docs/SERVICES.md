@@ -114,7 +114,7 @@ Le moteur vectoriel. Image fixée au majeur (`v1`), car les vecteurs ne vivent q
 
 ### `librechat`
 
-L'interface de discussion, rendue par défaut et retirée avec sa base par `Artificial_Intelligence_LibreChat_enabled: false`. Sa configuration `files/librechat/librechat.yaml` est une configuration Docker montée sur `/app/librechat.yaml`, et son `baseURL` est `http://litellm:4000/v1`. Il joint sa base par `MONGO_URI` (`mongodb://librechat_mongodb:27017/LibreChat`) et dépend de `librechat_mongodb`. Les envois de fichiers sont dans un volume nommé monté sur `/app/uploads`. Publie `Artificial_Intelligence_LibreChat_port_to_expose` vers le `3080` du conteneur : en syntaxe courte, ou en `mode: host` quand `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai. Quand SearXNG est déployé, il rejoint aussi le réseau de la recherche web et reçoit `SEARXNG_INSTANCE_URL`. Sonde de santé en Node sur `/health`.
+L'interface de discussion, rendue par défaut et retirée avec sa base par `Artificial_Intelligence_LibreChat_enabled: false`. Sa configuration `files/librechat/librechat.yaml` est une configuration Docker montée sur `/app/librechat.yaml`, et son `baseURL` est `http://litellm:4000/v1`. Il joint sa base par `MONGO_URI` (`mongodb://librechat_mongodb:27017/LibreChat`) et dépend de `librechat_mongodb`. Les envois de fichiers sont dans un volume nommé monté sur `/app/uploads`, et les images qu'il écrit lui-même (collées, générées, avatars) dans un autre, monté sur `/app/client/public/images`. Publie `Artificial_Intelligence_LibreChat_port_to_expose` vers le `3080` du conteneur : en syntaxe courte, ou en `mode: host` quand `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai. Quand SearXNG est déployé, il rejoint aussi le réseau de la recherche web et reçoit `SEARXNG_INSTANCE_URL`. Sonde de santé en Node sur `/health`.
 
 ### `librechat_mongodb`
 
@@ -169,6 +169,7 @@ Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `
 | Volume | `Artificial_Intelligence_OmniRoute_data_Docker_volume_name` | `omniroute` |
 | Volume | `Artificial_Intelligence_Qdrant_data_Docker_volume_name` | `qdrant` |
 | Volume | `Artificial_Intelligence_LibreChat_uploads_Docker_volume_name` | `librechat`, s'il est rendu |
+| Volume | `Artificial_Intelligence_LibreChat_images_Docker_volume_name` | `librechat`, s'il est rendu |
 | Volume | `Artificial_Intelligence_MongoDB_LibreChat_data_Docker_volume_name` | `librechat_mongodb`, s'il est rendu |
 | Volume | `Artificial_Intelligence_Claude_code_home_Docker_volume_name` | `claude_code` |
 | Volume | `Artificial_Intelligence_Claude_code_workspace_Docker_volume_name` | `claude_code`, sauf si l'appelant donne un dossier de travail |
