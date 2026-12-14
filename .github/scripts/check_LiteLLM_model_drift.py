@@ -814,6 +814,10 @@ REFERENCE_CREATORS, routed or not, one section per site, carried like the entrie
 record is a name of plain characters (REFERENCE_NAME), a creator of that table, a level, figures within REFERENCE_BOUNDS
 and a release day, and nothing else: a name a site wrote otherwise is left out, never cut or escaped.
 
+Its section "creators" keeps, for the ladder page, who made the model of each entry, as the record the entry is linked to
+says it: the creator of its Artificial Analysis record, else the organisation of its row of LMArena. A source that was not
+read keeps what the file held for an entry it gives nothing of, and a name is plain characters (REFERENCE_NAME) or left out.
+
 PROPOSING WHAT IS NEW
 --------------------
 "--proposals DIR" proposes the NEW models, whatever their kind, in two pull requests of their own, which the
@@ -5235,14 +5239,26 @@ class DayAnswers:
         return "Artificial Analysis: %d page(s) read again from earlier today, %d asked." % (self.served, self.asked)
 
 
-def arena_rating(arena, display):
-    """The rating of the one model of the leaderboard that is named "display" (squashed, level included), or None: no
-    model of that name, or two that spell alike, is no figure."""
+def arena_model(arena, display):
+    """The one model of the leaderboard that is named "display" (squashed, level included), or None: no model of that
+    name, or two that spell alike, is no model."""
     if not isinstance(arena, dict) or arena.get("status") != "read" or not isinstance(display, str):
         return None
     key = squash(display)
     found = [model for model in arena["models"] if squash(model["name"]) == key]
-    return found[0]["rating"] if len(found) == 1 else None
+    return found[0] if len(found) == 1 else None
+
+
+def arena_rating(arena, display):
+    """The rating of arena_model, or None."""
+    model = arena_model(arena, display)
+    return model["rating"] if model else None
+
+
+def creator_text(value):
+    """A source's name of a creator as the file writes it, or None when it is not plain characters."""
+    text = " ".join(value.split()) if isinstance(value, str) else ""
+    return text if REFERENCE_NAME.fullmatch(text) else None
 
 
 def arena_image_rating(arena, display, kind="image"):
@@ -6749,6 +6765,10 @@ SCORE_TOP = tuple(read for read, _ in SCORE_SOURCES) + ("entries",)
 # template does not route and so having no entry of their own. A router that derives from another has none.
 SCORE_FLOORS = "floors"
 SCORE_FLOOR_BOUNDS = (0, 200)
+# The other optional key: who made the model of each entry, as the record it is linked to names its creator, which the
+# ladder page shows. The sources that give one, in the order one is taken.
+SCORE_CREATORS = "creators"
+CREATOR_SOURCES = ("artificial_analysis_read", "lmarena_read")
 
 
 def score_figure(value, key):
@@ -6780,9 +6800,9 @@ def scores_problems(document, names):
     """Why "document" is not a file of figures for the entries "names", as a list: a list of nothing means the shape
     is the one the generator reads. Every figure is a number, every key one of the four, every entry one of the
     template's, every date a real day or none, and a figure of a source that was never read is refused."""
-    if not isinstance(document, dict) or set(document) - {SCORE_FLOORS} != set(SCORE_TOP):
-        return ["the file is not an object with exactly the keys %s, and %s besides if it holds floors"
-                % (", ".join(SCORE_TOP), SCORE_FLOORS)]
+    if not isinstance(document, dict) or set(document) - {SCORE_FLOORS, SCORE_CREATORS} != set(SCORE_TOP):
+        return ["the file is not an object with exactly the keys %s, and %s or %s besides if it holds them"
+                % (", ".join(SCORE_TOP), SCORE_FLOORS, SCORE_CREATORS)]
     problems = floors_problems(document.get(SCORE_FLOORS)) if SCORE_FLOORS in document else []
     dates = {}
     for read, _ in SCORE_SOURCES:
@@ -6814,7 +6834,19 @@ def scores_problems(document, names):
                     problems.append("%s: %s is not written to two decimals at most" % (name, key))
                 elif dates[next(read for read, keys in SCORE_SOURCES if key in keys)] is None:
                     problems.append("%s: %s comes from a source the file says was never read" % (name, key))
-    return problems
+    return problems + creators_problems(document.get(SCORE_CREATORS, {}), names, dates)
+
+
+def creators_problems(creators, names, dates):
+    """Why "creators" is not the creators of entries of the template, each a name of plain characters from a source the
+    file says was read, as a list."""
+    if not isinstance(creators, dict):
+        return ["%s is not an object" % SCORE_CREATORS]
+    if creators and all(dates.get(read) is None for read in CREATOR_SOURCES):
+        return ["%s comes from sources the file says were never read" % SCORE_CREATORS]
+    return ["%s: %s is %s" % (SCORE_CREATORS, safe_text(name, 60), "no entry of the template" if name not in names
+                              else "not a name of plain characters")
+            for name, value in creators.items() if name not in names or creator_text(value) != value]
 
 
 def render_scores(document):
@@ -6826,6 +6858,8 @@ def render_scores(document):
         ordered[SCORE_FLOORS] = {router: document[SCORE_FLOORS][router] for router in sorted(document[SCORE_FLOORS])}
     ordered["entries"] = {name: {key: document["entries"][name][key] for key in SCORE_KEYS
                                  if key in document["entries"][name]} for name in sorted(document["entries"])}
+    if SCORE_CREATORS in document:
+        ordered[SCORE_CREATORS] = {name: document[SCORE_CREATORS][name] for name in sorted(document[SCORE_CREATORS])}
     text = json.dumps(ordered, indent=1) + "\n"
     if SCORE_REFERENCE in document:
         text = text[:-len("\n}\n")] + ",\n" + reference_text(ordered_reference(document[SCORE_REFERENCE])) + "\n}\n"
@@ -6896,12 +6930,15 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
     mappings = contracts.get("models") if isinstance(contracts, dict) and isinstance(contracts.get("models"), dict) else {}
     fresh = {name: {} for name in names}
     read = {}
+    # The creators each source read this run gives, by entry; None for a source not read.
+    given = {source: None for source in CREATOR_SOURCES}
     for source, keys in SCORE_SOURCES:
         before = previous.get(source) if isinstance(previous, dict) else None
         read[source] = before if isinstance(before, str) else None
         try:
             if source == "artificial_analysis_read" and (ranking or {}).get("status") == "read":
                 by_slug, families = ranking_families(ranking["models"])
+                given[source] = {}
                 for name in names:
                     mapping = mappings.get(name)
                     found = describe_entry(mapping, by_slug, families) if isinstance(mapping, dict) else None
@@ -6911,14 +6948,19 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
                                            ("aa_first_answer_seconds", record["first_answer"])):
                             if score_figure(value, key) is not None:
                                 fresh[name][key] = score_figure(value, key)
+                        if creator_text(record.get("creator")):
+                            given[source][name] = creator_text(record["creator"])
                 read[source] = today
                 continue
             if source == "lmarena_read" and (arena or {}).get("status") == "read":
+                given[source] = {}
                 for name in names:
                     mapping = mappings.get(name)
-                    rating = arena_rating(arena, mapping.get("lmarena")) if isinstance(mapping, dict) else None
-                    if score_figure(rating, "lmarena_rating") is not None:
-                        fresh[name]["lmarena_rating"] = score_figure(rating, "lmarena_rating")
+                    model = arena_model(arena, mapping.get("lmarena")) if isinstance(mapping, dict) else None
+                    if score_figure((model or {}).get("rating"), "lmarena_rating") is not None:
+                        fresh[name]["lmarena_rating"] = score_figure(model["rating"], "lmarena_rating")
+                    if creator_text((model or {}).get("organization")):
+                        given[source][name] = creator_text(model["organization"])
                 # An image entry has no row of "models": its rating is the one of the text-to-image leaderboard that its link names.
                 table = contracts.get("speech") if isinstance(contracts, dict) and isinstance(contracts.get("speech"), dict) else {}
                 for name in names:
@@ -6956,6 +6998,8 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
         except Exception:
             fresh = {name: {key: value for key, value in figures.items() if key not in keys}
                      for name, figures in fresh.items()}
+            if source in given:
+                given[source] = None
         if read[source] is None:
             continue
         for name in names:
@@ -6968,10 +7012,29 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
     if floors:
         document[SCORE_FLOORS] = floors
     document["entries"] = {name: figures for name, figures in fresh.items() if figures}
+    creators = score_creators(names, given, previous)
+    if creators:
+        document[SCORE_CREATORS] = creators
     reference = score_reference(ranking, epoch, previous)
     if reference:
         document[SCORE_REFERENCE] = reference
     return document
+
+
+def score_creators(names, given, previous):
+    """{entry: its creator}, from the first source of CREATOR_SOURCES that this run read and that gives one, and for an
+    entry none of them gives, what the file held when one of those sources was not read this run, so that a day with a
+    source down does not lose the names it gave."""
+    held = previous.get(SCORE_CREATORS) if isinstance(previous, dict) and isinstance(previous.get(SCORE_CREATORS), dict) else {}
+    carried = any(given[source] is None for source in CREATOR_SOURCES)
+    found = {}
+    for name in names:
+        taken = next((given[source][name] for source in CREATOR_SOURCES if name in (given[source] or {})), None)
+        if taken is None and carried and creator_text(held.get(name)) == held.get(name):
+            taken = held.get(name)
+        if taken is not None:
+            found[name] = taken
+    return found
 
 
 def score_floors(contracts, ranking, epoch, previous):

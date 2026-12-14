@@ -99,7 +99,11 @@ one line a point, so that every commit that regenerates the catalogue regenerate
 entry stands where the figure that orders its cascade puts it, else on its measured index, else on its capabilities index
 converted by the calibration of the contracts ("fallback_index"), said estimated; a reference model on its measured index,
 else on the converted capabilities index of the same model, and a capabilities index below the calibration places nothing.
-A record the gateway already serves, through the slug or the model a mapping names, is drawn once, as the entry. "--check"
+A record the gateway already serves, through the slug or the model a mapping names, is drawn once, as the entry. An entry
+also carries who made its model ("entry_creators": the creator its records name, else the vendor its model id names, else
+its provider), its context window, and, on the free side, the tokens a day its free counter gives it, by the rules of the
+capacity section ("entry_quota"); the cascade of each router is one line, the head first, which the page reads the ranks
+from, so that an entry put into a cascade changes that line and no point's. "--check"
 holds the data file to what the sources give and the page to building its elements and setting text, never writing HTML or
 code from a string ("ladder_page_problems"), since a figures file a drift pull request merges unread is what the page shows.
 A proposal's catalogue asks for "--ladder-output" too.
@@ -1424,6 +1428,39 @@ def context_windows(entries):
     return windows
 
 
+def counter_limits(entry, model):
+    """The limits of the counter "model" spends: a counter of a model takes the model's own where the file names it, else
+    the provider's; any other counter is the provider's. None where the file gives a model of a provider no figure."""
+    if entry["scope"] == "model":
+        return entry.get("models", {}).get(model, entry.get("limits"))
+    return entry["limits"]
+
+
+def counter_daily(name, model, limits, entry, windows):
+    """daily_figures of one counter, where of a token rate that the model's own requests per day keep from being reached
+    only those requests times the model's context window are guaranteed. "model" is None for a counter that is not a
+    model's, which no window bounds."""
+    found = daily_figures(limits, entry)
+    if "tokens" in found and "requests" in found and (name, model) in windows:
+        bound = found["requests"][0] * windows[(name, model)]
+        if found["tokens"][0] > bound and found["tokens"][3]:
+            found["tokens"] = (found["tokens"][0], "guaranteed", CAP_WHY, bound if found["requests"][3] else 0)
+    return found
+
+
+def neuron_tokens(entry, models):
+    """(tokens, guaranteed tokens, why, (neurons, model, price, priced models)) the daily neurons of a provider are worth at
+    the input price of the dearest of "models" that has one, or None where it has no such limit or no such price."""
+    prices = {model: price for model, price in entry.get("neuron_prices", {}).items() if model in models}
+    neurons = [limit for limit in entry.get("limits") or [] if limit["unit"] == "neurons" and limit["period"] == "day"]
+    if not (neurons and prices):
+        return None
+    dearest = max(prices, key=lambda model: (prices[model], model))
+    tokens = neurons[0]["amount"] * 1000000 // prices[dearest]
+    certainty, why = limit_certainty(neurons[0], entry)
+    return tokens, tokens if certainty == "guaranteed" else 0, why, (neurons[0]["amount"], dearest, prices[dearest], len(prices))
+
+
 def capacity(data, entries):
     """The free capacity of each provider that has an entry, and the totals, each as a maximum and the part of it that is
     guaranteed. A counter of an account or an address is counted once and one of a model for each model the template
@@ -1437,10 +1474,7 @@ def capacity(data, entries):
     for name, entry in data["providers"].items():
         if name not in routed:
             continue
-        if entry["scope"] == "model":
-            figures = [(model, entry.get("models", {}).get(model, entry.get("limits"))) for model in routed[name]]
-        else:
-            figures = [(None, entry["limits"])]
+        figures = [(model, counter_limits(entry, model)) for model in (routed[name] if entry["scope"] == "model" else [None])]
         total = {"requests": None, "tokens": None}
         sure = {"requests": 0, "tokens": 0}
         whys = {"requests": [], "tokens": []}
@@ -1449,11 +1483,7 @@ def capacity(data, entries):
             if limits is None:
                 unfigured.append(model)
                 continue
-            found = daily_figures(limits, entry)
-            if "tokens" in found and "requests" in found and (name, model) in windows:
-                bound = found["requests"][0] * windows[(name, model)]
-                if found["tokens"][0] > bound and found["tokens"][3]:
-                    found["tokens"] = (found["tokens"][0], "guaranteed", CAP_WHY, bound if found["requests"][3] else 0)
+            found = counter_daily(name, model, limits, entry, windows)
             for unit, (amount, certainty, why, guaranteed) in found.items():
                 total[unit] = (total[unit] or 0) + amount
                 sure[unit] += guaranteed
@@ -1469,16 +1499,12 @@ def capacity(data, entries):
                     if limit_words(limit) not in apart:
                         apart.append(limit_words(limit))
         conversion = None
-        prices = {model: price for model, price in entry.get("neuron_prices", {}).items() if model in routed[name]}
-        neurons = [limit for limit in entry.get("limits") or [] if limit["unit"] == "neurons" and limit["period"] == "day"]
-        if neurons and prices:
-            dearest = max(prices, key=lambda model: (prices[model], model))
-            tokens = neurons[0]["amount"] * 1000000 // prices[dearest]
-            certainty, why = limit_certainty(neurons[0], entry)
-            total["tokens"] = (total["tokens"] or 0) + tokens
-            sure["tokens"] += tokens if certainty == "guaranteed" else 0
-            whys["tokens"].append(why)
-            conversion = (neurons[0]["amount"], dearest, prices[dearest], len(prices))
+        neurons = neuron_tokens(entry, routed[name])
+        if neurons:
+            total["tokens"] = (total["tokens"] or 0) + neurons[0]
+            sure["tokens"] += neurons[1]
+            whys["tokens"].append(neurons[2])
+            conversion = neurons[3]
         if not (whys["requests"] or whys["tokens"]) and "why" in entry:
             whys["requests"].append(entry["why"])
         rows.append({"name": name, "scope": entry["scope"], "models": len(figures), "unfigured": unfigured,
@@ -1864,16 +1890,114 @@ def entry_is_paid(entry):
 
 def ladder_point(**fields):
     """A point of the page with every field it reads, None where nothing gives one."""
-    point = dict.fromkeys(("name", "model", "level", "served", "side", "index", "how", "provider", "group", "routers",
-                           "first_answer", "speed", "price_input", "price_output", "release", "eci"))
+    point = dict.fromkeys(("name", "model", "level", "served", "side", "index", "how", "provider", "creator", "group",
+                           "routers", "first_answer", "speed", "price_input", "price_output", "release", "eci", "window",
+                           "quota"))
     point.update(fields)
     point["routers"] = point["routers"] or []
     return point
 
 
-def ladder(template_text, contracts, scores):
+# What a model id may name in front of the model as its maker: plain characters, so that the page can show it as it is.
+VENDOR = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}")
+
+
+def vendor_of(entry):
+    """The organisation the model id of an entry names in front of the model ("openai" of "groq/openai/gpt-oss-120b"), or
+    None. The first part is LiteLLM's prefix; a part that starts with "@" is a route of the provider's own, and so is the
+    part OmniRoute writes first ("auto/best-free", "ddgw/gpt-5.4-mini"); "~" marks an alias of OpenRouter's."""
+    parameters = entry.get("litellm_params") if isinstance(entry.get("litellm_params"), dict) else {}
+    model = parameters.get("model")
+    parts = [part.lstrip("~") for part in model.split("/")[1:] if not part.startswith("@")] if isinstance(model, str) else []
+    if provider_of(entry) == "OmniRoute":
+        parts = parts[1:]
+    return parts[-2] if len(parts) >= 2 and VENDOR.fullmatch(parts[-2]) else None
+
+
+def vendor_creators(pairs, known):
+    """{vendor: the creator it stands for}, read from the data and never written by hand: the creator the sources give
+    most of the entries whose id names that vendor, else the known name, or the shorter vendor's, that its own starts once
+    both are squashed ("meta-llama" is Meta), else the vendor as the id writes it, capitalised. "pairs" are (vendor,
+    creator or None), and "known" the names of creators and of providers."""
+    taught = collections.defaultdict(collections.Counter)
+    for vendor, creator in pairs:
+        if vendor and creator:
+            taught[vendor][creator] += 1
+    found = {}
+    for vendor in sorted({vendor for vendor, _ in pairs if vendor}, key=lambda vendor: (len(drift.squash(vendor)), vendor)):
+        if taught[vendor]:
+            found[vendor] = min(taught[vendor], key=lambda creator: (-taught[vendor][creator], creator))
+            continue
+        key = drift.squash(vendor)
+        matches = [name for name in set(known) | set(found.values())
+                   if len(drift.squash(name)) >= 3 and key.startswith(drift.squash(name))]
+        found[vendor] = (min(matches, key=lambda name: (-len(drift.squash(name)), name)) if matches
+                         else vendor[:1].upper() + vendor[1:])
+    return found
+
+
+def entry_creators(entries, creators, provider_names):
+    """{entry: (its creator, the route that gave it)}: "source" where a record the entry is linked to names its creator
+    ("creators", by entry), else "id" where its model id names a vendor (vendor_creators), else "provider", its provider."""
+    vendors = {name: vendor_of(entry) for name, entry in entries.items()}
+    names = vendor_creators([(vendors[name], creators.get(name)) for name in entries],
+                            set(creators.values()) | {provider_label(name) for name in PROVIDER_COLOURS})
+    found = {}
+    for name in entries:
+        if creators.get(name):
+            found[name] = (creators[name], "source")
+        elif vendors[name]:
+            found[name] = (names[vendors[name]], "id")
+        else:
+            found[name] = (provider_names[name], "provider")
+    return found
+
+
+def quota_words(limits):
+    """The limits of a counter in words, as the capacity section says them."""
+    words = []
+    for limit in limits or []:
+        if limit["unit"] == "unknown":
+            words.append("limite inconnue")
+        elif limit["unit"] == "none":
+            words.append("aucune limite annoncée")
+        else:
+            words.append(limit_words(limit))
+    return ", ".join(words) or "aucun chiffre pour ce modèle"
+
+
+def entry_quota(quotas, entry, routed, windows):
+    """What the free counter an entry spends gives it in a day, by the rules of the capacity section, or None where the
+    quotas file has no row for its provider: {"tokens", "sure": its guaranteed part, "ceiling", "shared", "limits",
+    "read"}. A counter of an account or an address is shared by every model the template routes to that provider, and
+    the whole of it is the entry's when the others are idle. A counter stated only in requests gives no tokens, so
+    "tokens" is then a ceiling, its requests a day times the entry's context window, with no guaranteed part; a counter
+    with neither gives none."""
+    name, model = provider_of(entry), model_name(entry)
+    quota = (quotas or {}).get("providers", {}).get(name)
+    if not isinstance(quota, dict):
+        return None
+    limits = counter_limits(quota, model)
+    found = counter_daily(name, model if quota["scope"] == "model" else None, limits, quota, windows) if limits else {}
+    info = entry.get("model_info") if isinstance(entry.get("model_info"), dict) else {}
+    window = info.get("max_input_tokens") if compose.positive_int(info.get("max_input_tokens")) else None
+    neurons = neuron_tokens(quota, routed.get(name, []))
+    tokens, sure, ceiling = None, None, False
+    if "tokens" in found:
+        tokens, sure = found["tokens"][0], found["tokens"][3]
+    elif neurons:
+        tokens, sure = neurons[0], neurons[1]
+    elif "requests" in found and window:
+        tokens, sure, ceiling = found["requests"][0] * window, 0, True
+    return {"tokens": tokens, "sure": sure, "ceiling": ceiling,
+            "shared": len(routed.get(name, [])) if quota["scope"] != "model" else 1, "limits": quota_words(limits),
+            "read": quota["read"]}
+
+
+def ladder(template_text, contracts, scores, quotas=None):
     """The document of "docs/ladder.json": the days the sources were read, the calibration, the thresholds of the
-    routers on the index, and one point per chat entry and per reference model the gateway does not route."""
+    routers on the index, the cascade of each router an entry is in, and one point per chat entry and per reference
+    model the gateway does not route."""
     document = rendered_document(template_text)
     entries = [entry for entry in (document.get("model_list") or []) if isinstance(entry, dict)]
     contracts = contracts if isinstance(contracts, dict) else {}
@@ -1888,10 +2012,20 @@ def ladder(template_text, contracts, scores):
     lists = orders(document)
     found = []
     served_slugs, served_models = set(), set()
-    for entry in entries:
-        name = entry.get("model_name")
-        if not isinstance(name, str) or mode_of(entry) is not None or name == "Auto":
-            continue
+    chat = {entry["model_name"]: entry for entry in entries
+            if isinstance(entry.get("model_name"), str) and mode_of(entry) is None and entry["model_name"] != "Auto"}
+    epoch_by_key = {match_key(record["name"]): record for record in epoch.values() if isinstance(record, dict)}
+    held = scores.get(drift.SCORE_CREATORS) if isinstance(scores.get(drift.SCORE_CREATORS), dict) else {}
+    linked = {}
+    for name in chat:
+        mapping = mappings.get(name) if isinstance(mappings.get(name), dict) else {}
+        record = analysis.get(mapping["slug"].lower()) if isinstance(mapping.get("slug"), str) else None
+        twin = epoch_by_key.get(match_key(mapping["eci"])) if isinstance(mapping.get("eci"), str) else None
+        linked[name] = held.get(name) or (record or {}).get("creator") or (twin or {}).get("creator")
+    makers = entry_creators(chat, {name: creator for name, creator in linked.items() if isinstance(creator, str)},
+                            {name: provider_label(provider_of(entry)) for name, entry in chat.items()})
+    routed, windows = routed_models(entries), context_windows(entries)
+    for name, entry in chat.items():
         mapping = mappings.get(name) if isinstance(mappings.get(name), dict) else {}
         own = figures.get(name) if isinstance(figures.get(name), dict) else {}
         index, how, first = placed.get(name) or (ladder_estimate(own, points, arena.get(name)) + (None,))
@@ -1903,16 +2037,18 @@ def ladder(template_text, contracts, scores):
         if isinstance(mapping.get("eci"), str):
             served_models.add(match_key(mapping["eci"]))
         level = mapping.get("level") if mapping.get("level") in drift.LEVEL_ORDER else None
+        info = entry.get("model_info") if isinstance(entry.get("model_info"), dict) else {}
+        side = "paid" if entry_is_paid(entry) else "free"
         found.append(ladder_point(
             name=name, model=record.get("name") or mapping.get("eci"), level=level, served=True,
-            side="paid" if entry_is_paid(entry) else "free", index=index, how=how,
-            provider=provider_label(provider_of(entry)),
+            side=side, index=index, how=how, provider=provider_label(provider_of(entry)), creator=makers[name][0],
+            window=info.get("max_input_tokens") if compose.positive_int(info.get("max_input_tokens")) else None,
+            quota=entry_quota(quotas, entry, routed, windows) if side == "free" else None,
             group=next((group for group in groups_of(entry) if group in ("Private-Data", "Public-Data-Only")), None),
             routers=[public for public in drift.ROUTER_OF_PUBLIC_NAME if name in (lists.get(public) or [])],
             first_answer=own.get("aa_first_answer_seconds", first), speed=record.get("aa_tokens_per_second"),
             price_input=record.get("aa_price_input"), price_output=record.get("aa_price_output"),
             release=record.get("release"), eci=own.get("epoch_eci")))
-    epoch_by_key = {match_key(record["name"]): record for record in epoch.values() if isinstance(record, dict)}
     families = set()
     for slug_name in sorted(analysis):
         record = analysis[slug_name]
@@ -1928,7 +2064,7 @@ def ladder(template_text, contracts, scores):
         found.append(ladder_point(
             name=record["name"] + (" (%s)" % record["level"] if record.get("level") else ""), model=record["name"],
             level=record.get("level"), served=False, side="paid", index=index, how=how if index is not None else None,
-            provider=record["creator"], first_answer=record.get("aa_first_answer_seconds"),
+            creator=record["creator"], first_answer=record.get("aa_first_answer_seconds"),
             speed=record.get("aa_tokens_per_second"), price_input=record.get("aa_price_input"),
             price_output=record.get("aa_price_output"), release=record.get("release") or model.get("release"),
             eci=model.get("epoch_eci")))
@@ -1938,7 +2074,7 @@ def ladder(template_text, contracts, scores):
             continue
         index = estimated_index(record.get("epoch_eci"), points)
         found.append(ladder_point(name=record["name"], model=record["name"], served=False, side="paid", index=index,
-                                  how="estimated" if index is not None else None, provider=record["creator"],
+                                  how="estimated" if index is not None else None, creator=record["creator"],
                                   release=record.get("release"), eci=record.get("epoch_eci")))
     found.sort(key=lambda point: (point["index"] is None, -(point["index"] or 0), point["side"], point["name"]))
     contract_routers = contracts.get("routers") if isinstance(contracts.get("routers"), dict) else {}
@@ -1948,18 +2084,26 @@ def ladder(template_text, contracts, scores):
         block = contract.get("intelligence_floor") if isinstance(contract.get("intelligence_floor"), dict) else {}
         if drift.figure(value) is not None and "anchor" in block and drift.anchor_scale(block["anchor"]) == "index":
             thresholds.append({"router": drift.ROUTER_PUBLIC_NAMES.get(router, router), "index": value})
+    in_use = {router for point in found for router in point["routers"]}
     return {"sources": {"artificial_analysis": scores.get("artificial_analysis_read"), "epoch": scores.get("epoch_read"),
                         "lmarena": scores.get("lmarena_read")},
-            "calibration": points, "thresholds": thresholds, "points": found}
+            "calibration": points, "thresholds": thresholds,
+            "cascades": {router: {member: rank for rank, member in enumerate(lists[router], 1)}
+                         for router in drift.ROUTER_OF_PUBLIC_NAME if router in in_use},
+            "points": found}
 
 
 def ladder_text(data):
-    """The data file as it is written: one line per key, and one line per point, so that a figure that moves is a line
-    that changes."""
+    """The data file as it is written: one line per key, per point and per member of a cascade with its rank, so that a
+    figure that moves is a line that changes and an entry put into a cascade changes no point. Names are never set side by
+    side on a line, which a secret scanner reads as a provider's name followed by its key."""
     def line(value):
         return json.dumps(value, ensure_ascii=False, sort_keys=True)
     rows = [line(point) for point in data["points"]]
+    cascades = ['  %s: {\n%s\n  }' % (line(router), ",\n".join("   %s: %d" % (line(member), rank) for member, rank in members.items()))
+                for router, members in data["cascades"].items()]
     return ("{\n" + "".join(' "%s": %s,\n' % (key, line(data[key])) for key in ("sources", "calibration", "thresholds"))
+            + ' "cascades": {\n' + ",\n".join(cascades) + ("\n" if cascades else "") + " },\n"
             + ' "points": [\n' + ",\n".join("  " + row for row in rows) + ("\n" if rows else "") + " ]\n}\n")
 
 
@@ -1976,13 +2120,13 @@ def ladder_page_problems(text):
     return problems
 
 
-def ladder_check(template_text, contracts, scores, committed, page):
+def ladder_check(template_text, contracts, scores, committed, page, quotas=None):
     """(status, message) of the committed data file (None when absent) and page against what the sources produce."""
     wrong = ladder_page_problems(page)
     if wrong:
         return 1, "\n".join(wrong)
     try:
-        wanted = ladder_text(ladder(template_text, contracts, scores))
+        wanted = ladder_text(ladder(template_text, contracts, scores, quotas))
     except (drift.RenderError, yaml.YAMLError) as error:
         return 2, "The template cannot be read: %s" % error
     if committed == wanted:
@@ -2488,7 +2632,9 @@ def ladder_cases():
     """(purpose, a function that returns what is wrong, or None) of the data of the ladder and of the guard of its page,
     on the template, contracts and figures of the order generator's own verification, given a calibration, figures from
     the capabilities index and reference records."""
-    template = cascade_order.SELFTEST_TEMPLATE
+    # Model ids that name a vendor, one of them taught by the creator the figures file holds for another entry.
+    template = (cascade_order.SELFTEST_TEMPLATE.replace("openrouter/gamma", "openrouter/acme-ai/gamma")
+                .replace("openrouter/epsilon", "openrouter/qwen/epsilon").replace("openrouter/zeta", "openrouter/qwen/zeta"))
     contracts = cascade_order.selftest_contracts()
     contracts["fallback_index"] = {"points": [[140, 4], [147, 12], [152, 21], [159, 31], [167, 50]]}
     contracts["models"]["alpha"]["eci"] = "Alpha One"
@@ -2496,6 +2642,7 @@ def ladder_cases():
     scores = copy.deepcopy(cascade_order.SELFTEST_SCORES)
     scores.update(artificial_analysis_read="2026-12-01", epoch_read="2026-12-02", floors={"pro": 10, "code": 80.0})
     scores["entries"].update(epsilon={"epoch_eci": 150.0}, zeta={"epoch_eci": 100.0})
+    scores["creators"] = {"epsilon": "Alibaba"}
     scores["reference"] = {
         "artificial_analysis": {
             "alpha": {"name": "Alpha", "creator": "Google", "aa_index": 40.0, "aa_price_input": 0.5, "aa_price_output": 2.0},
@@ -2520,7 +2667,8 @@ def ladder_cases():
     return [
         ("the ladder is the same bytes from the same sources, JSON with one line per point",
          lambda: None if (ladder_text(ladder(template, contracts, scores)) == text and json.loads(text) == data
-                          and len(text.splitlines()) == len(data["points"]) + 7 and text.endswith("]\n}\n"))
+                          and len(text.splitlines()) == len(data["points"]) + sum(len(members) + 2 for members in data["cascades"].values()) + 9
+                          and text.endswith("]\n}\n"))
          else "not one way"),
         ("every entry of conversation is a point and the reference models the gateway does not serve beside them, once each",
          lambda: None if sorted(point) == sorted(["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "omni", "one", "two",
@@ -2537,8 +2685,9 @@ def ladder_cases():
          else "%r" % point["alpha"]),
         ("a record of Artificial Analysis takes the capabilities index of its twin in Epoch AI, which is not drawn on its own",
          lambda: None if ((point["Omega (max)"]["index"], point["Omega (max)"]["how"], point["Omega (max)"]["eci"],
-                           point["Omega (max)"]["level"], point["Omega (max)"]["side"], point["Omega (max)"]["provider"])
-                          == (45.0, "measured", 165.0, "max", "paid", "OpenAI") and "Omega" not in point)
+                           point["Omega (max)"]["level"], point["Omega (max)"]["side"], point["Omega (max)"]["creator"],
+                           point["Omega (max)"]["provider"]) == (45.0, "measured", 165.0, "max", "paid", "OpenAI", None)
+                          and "Omega" not in point)
          else "%r" % point.get("Omega (max)")),
         ("a model only Epoch AI measures is estimated, and one below the calibration is left off the ruler",
          lambda: None if ((point["Sigma"]["index"], point["Sigma"]["how"], point["Sigma"]["release"]) == (21.0, "estimated", "2025-05-05")
@@ -2565,8 +2714,87 @@ def ladder_cases():
                           and "is not what the template" in status(text.replace("Sigma", "Sigma2"))[1]
                           and status(text, page + "x.innerHTML = y;")[0] == 1)
          else "%r" % (status(text),)),
+        ("an entry's creator is the one its records name, else the vendor its model id names, taught by the records or "
+         "matched to a known name, else its provider",
+         lambda: None if ({name: point[name]["creator"] for name in ("alpha", "epsilon", "zeta", "gamma", "beta")}
+                          == {"alpha": "Google", "epsilon": "Alibaba", "zeta": "Alibaba", "gamma": "Acme-ai", "beta": GATEWAY}
+                          and vendor_creators([("meta-llama", None), ("meta", None), ("qwen", "Alibaba"), ("qwen", None),
+                                               ("mistralai", None)], {"Mistral"})
+                          == {"meta": "Meta", "meta-llama": "Meta", "qwen": "Alibaba", "mistralai": "Mistral"})
+         else "%r" % {name: point[name]["creator"] for name in ("alpha", "epsilon", "zeta", "gamma", "beta")}),
+        ("a vendor is the part of the id in front of the model, past the prefix, a provider's own route and an alias mark",
+         lambda: None if ([vendor_of(fake_entry("Groq", model)) for model in ("openai/gpt-oss-120b", "@cf/meta/llama-3", "gemma")]
+                          == ["openai", "meta", None]
+                          and [vendor_of({"litellm_params": {"model": "openai/" + model, "api_base": "http://omniroute:20128/v1"}})
+                               for model in ("ddgw/gpt-5", "cfp/aisingapore/m", "auto/best-free")] == [None, "aisingapore", None]
+                          and vendor_of(fake_entry("OpenRouter", "~z-ai/glm-latest:free")) == "z-ai")
+         else "the vendors are wrong"),
+        ("each member of a cascade an entry is in is a line with its rank, the head first, so that an entry that moves in it "
+         "changes those lines and no point",
+         lambda: None if ({router: list(members.items()) for router, members in data["cascades"].items()}
+                          == {"Auto-Pro": [(name, rank) for rank, name in enumerate(
+                              ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "omni"], 1)],
+                              "Auto-STT": [("one", 1), ("two", 2)]}
+                          and '   "beta": 2,' in text.splitlines()
+                          and {line for line in difflib.unified_diff(text.splitlines(), ladder_text(ladder(
+                              template.replace("        - beta\n        - gamma", "        - gamma\n        - beta"),
+                              contracts, scores)).splitlines(), n=0, lineterm="")
+                               if line[:1] in "+-" and line[:3] not in ("+++", "---")}
+                          == {'-   "beta": 2,', '-   "gamma": 3,', '+   "gamma": 2,', '+   "beta": 3,'})
+         else "%r" % data["cascades"]),
+    ] + ladder_quota_cases() + [
         ("the catalogue links to the page of the ladder",
          lambda: None if LADDER_URL in build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS) else "no link"),
+    ]
+
+
+def ladder_quota_cases():
+    """(purpose, a function that returns what is wrong, or None) of the free tokens a day of an entry, which the capacity
+    section's own rules give."""
+    def entry(provider, model, window=None):
+        found = fake_entry(provider, model)
+        if window:
+            found["model_info"] = {"max_input_tokens": window}
+        return found
+
+    quotas = fake_quotas(
+        Gemini={"scope": "model", "models": {"g": [{"unit": "requests", "amount": 20, "period": "day"},
+                                                   {"unit": "tokens", "amount": 250000, "period": "minute"}]}},
+        OpenRouter={"scope": "account", "limits": [{"unit": "requests", "amount": 50, "period": "day"},
+                                                   {"unit": "requests", "amount": 20, "period": "minute"}]},
+        Cloudflare={"scope": "account", "limits": [{"unit": "neurons", "amount": 10000, "period": "day"}],
+                    "neuron_prices": {"c1": 100, "c2": 200}},
+        Vercel_AI_Gateway={"scope": "account", "limits": [{"unit": "unknown"}]})
+    entries = [entry("Gemini", "g", 1000000), entry("Gemini", "h", 1000), entry("OpenRouter", "o1", 1000),
+               entry("OpenRouter", "o2"), entry("Cloudflare", "c1"), entry("Cloudflare", "c2"), entry("Vercel_AI_Gateway", "v"),
+               entry("Groq", "q", 1000)]
+    routed, windows = routed_models(entries), context_windows(entries)
+
+    def quota(at):
+        return entry_quota(quotas, entries[at], routed, windows)
+
+    def wanted(at, **fields):
+        found = quota(at)
+        return None if found and all(found[key] == value for key, value in fields.items()) else "%r" % found
+
+    return [
+        ("a model's own counter gives its tokens, of which only its requests a day times its window are guaranteed",
+         lambda: wanted(0, tokens=250000 * 1440, sure=20 * 1000000, ceiling=False, shared=1, read="2026-11-20",
+                        limits="20 requêtes par jour, 250\u202f000 jetons par minute")),
+        ("a model the file gives no figure is said so and draws nothing",
+         lambda: wanted(1, tokens=None, sure=None, limits="aucun chiffre pour ce modèle")),
+        ("a counter in requests alone is a ceiling of its requests a day times the entry's window, with nothing guaranteed, "
+         "shared by every model routed to that account, and nothing without a window",
+         lambda: wanted(2, tokens=50 * 1000, sure=0, ceiling=True, shared=2) or wanted(3, tokens=None, ceiling=False)),
+        ("neurons are tokens at the input price of the dearest routed model, the whole pool on each of its entries",
+         lambda: wanted(4, tokens=10000 * 1000000 // 200, sure=10000 * 1000000 // 200, ceiling=False, shared=2)
+         or wanted(5, tokens=10000 * 1000000 // 200)),
+        ("an unknown limit draws nothing and says so, and a provider the file has no row for has no quota",
+         lambda: wanted(6, tokens=None, limits="limite inconnue") or (None if quota(7) is None else "%r" % quota(7))),
+        ("the capacity section adds the same counters up",
+         lambda: None if {row["name"]: row["tokens"] for row in capacity(quotas, entries)["rows"]}
+         == {"Gemini": 250000 * 1440, "OpenRouter": None, "Cloudflare": 10000 * 1000000 // 200, "Vercel_AI_Gateway": None}
+         else "%r" % capacity(quotas, entries)["rows"]),
     ]
 
 
@@ -2866,7 +3094,7 @@ def main(argv=None):
         except (OSError, UnicodeDecodeError) as error:
             print("%s or %s is unreadable (%s)." % (LADDER_NAME, LADDER_PAGE_NAME, error.__class__.__name__))
             return 2
-        status, message = ladder_check(template_text, contracts, scores, ladder_committed, page)
+        status, message = ladder_check(template_text, contracts, scores, ladder_committed, page, quotas)
         if status:
             print(message)
             return status
@@ -2876,7 +3104,7 @@ def main(argv=None):
     try:
         history = updated_history(history, metrics(template_text, contracts, scores, quotas), parsed["day"])
         text = build(template_text, contracts, scores, quotas, history)
-        drawn = ladder(template_text, contracts, scores)
+        drawn = ladder(template_text, contracts, scores, quotas)
         data = ladder_text(drawn)
     except (drift.RenderError, yaml.YAMLError) as error:
         print("The template cannot be read: %s" % error)

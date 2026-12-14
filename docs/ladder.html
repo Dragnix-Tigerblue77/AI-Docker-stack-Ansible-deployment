@@ -8,11 +8,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Échelle des modèles</title>
+<link rel="icon" href="data:,">
 <!-- Written by hand and served by GitHub Pages from docs/. Everything it shows comes from ladder.json, which
      generate_catalog.py writes: no text of that file is ever parsed as HTML, every one is set with textContent. -->
 <style>
 /* One tall ruler in the middle, the free entries and their labels on its left, the paid ones and the models the
-   gateway does not route on its right. */
+   gateway does not route on its right. The free tokens a day of each free entry are bars from the ruler to the left,
+   light and drawn first, so that the labels stay on top of them. */
 :root {
   --bg: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #7c7b75; --grid: #e6e5e1; --band: #f1f0ed;
   --free: #2a78d6; --paid: #eb6834; --threshold: #6a6963;
@@ -42,8 +44,9 @@ a { color: var(--free); }
 .tools { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-bottom: 12px; }
 .filters label { display: grid; gap: 3px; font-size: 12px; color: var(--ink-2); min-width: 0; }
-.filters select { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--grid);
+.filters select, .filters input { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--grid);
   border-radius: 8px; padding: 5px 8px; max-width: 100%; }
+.filters input { width: 16em; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-2); margin: 0; padding: 0; list-style: none; }
 .legend li { display: flex; align-items: center; gap: 7px; }
 .legend svg { flex: none; }
@@ -51,7 +54,7 @@ a { color: var(--free); }
 .seg button { font: inherit; font-size: 13px; padding: 6px 12px; background: transparent; color: var(--ink-2); border: 0; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--grid); }
 .seg button[aria-pressed="true"] { background: var(--band); color: var(--ink); font-weight: 600; }
-.seg button:focus-visible, .filters select:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.seg button:focus-visible, .filters select:focus-visible, .filters input:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .chart { position: relative; overflow-x: auto; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
 #ladder { display: block; min-width: 780px; width: 100%; height: auto; }
 #ladder text { font-family: var(--font-body); }
@@ -70,19 +73,22 @@ ul.notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--
 details summary { cursor: pointer; font-weight: 500; }
 .small { font-size: 12.5px; color: var(--ink-3); }
 .error { color: var(--paid); }
+.tools + .tools { margin-top: 10px; }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>Échelle des modèles</h1>
-    <p class="lead">Chaque entrée de conversation de la passerelle, les gratuites à gauche et les payantes à droite, à côté des modèles payants de Google, d'OpenAI et d'Anthropic qu'elle ne sert pas, sur la règle de l'indice d'intelligence d'Artificial Analysis au milieu. Plus un point est haut, plus le modèle est capable.</p>
+    <p class="lead">Chaque entrée de conversation de la passerelle, les gratuites à gauche et les payantes à droite, à côté des modèles payants de Google, d'OpenAI et d'Anthropic qu'elle ne sert pas, sur la règle de l'indice d'intelligence d'Artificial Analysis au milieu. Plus un point est haut, plus le modèle est capable. Les barres à gauche de la règle sont les jetons gratuits par jour de chaque entrée gratuite.</p>
   </header>
 
   <section aria-label="Échelle">
     <div class="filters">
+      <label>Chercher un modèle<input type="search" id="f-search" maxlength="80" autocomplete="off" placeholder="Nom, entrée, fournisseur…"></label>
       <label>Routeur<select id="f-router"><option value="">Tous</option></select></label>
-      <label>Fournisseur ou créateur<select id="f-provider"><option value="">Tous</option></select></label>
+      <label>Fournisseur<select id="f-provider"><option value="">Tous</option></select></label>
+      <label>Créateur<select id="f-creator"><option value="">Tous</option></select></label>
       <label>Groupe de données<select id="f-group"><option value="">Tous</option><option value="Private-Data">Private-Data</option><option value="Public-Data-Only">Public-Data-Only</option></select></label>
       <label>Passerelle<select id="f-served"><option value="">Servis ou non</option><option value="yes">Servis par la passerelle</option><option value="no">Non servis</option></select></label>
     </div>
@@ -91,25 +97,24 @@ details summary { cursor: pointer; font-weight: 500; }
         <button type="button" id="b-all" aria-pressed="true">Tous les modèles</button>
         <button type="button" id="b-recent" aria-pressed="false">Récents (Epoch ≥ 150)</button>
       </div>
+      <div class="seg" role="group" aria-label="Échelle des jetons gratuits">
+        <button type="button" id="b-log" aria-pressed="true">Jetons : échelle log</button>
+        <button type="button" id="b-lin" aria-pressed="false">Linéaire</button>
+      </div>
+    </div>
+    <div class="tools">
       <ul class="legend">
         <li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--ink-2)"/></svg>Indice mesuré par Artificial Analysis</li>
         <li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="var(--bg)" stroke="var(--ink-2)" stroke-width="2"/></svg>Indice estimé (Epoch AI ou LMArena)</li>
         <li><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="var(--threshold)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Seuil d'un routeur</li>
+        <li><svg width="30" height="14" aria-hidden="true"><rect x="1" y="4" width="14" height="6" fill="var(--free)" fill-opacity="0.45"/><rect x="15" y="4" width="14" height="6" fill="var(--free)" fill-opacity="0.18"/></svg>Jetons gratuits par jour : garantis, puis jusqu'au maximum</li>
+        <li><svg width="30" height="14" aria-hidden="true"><rect x="1" y="4" width="28" height="6" fill="url(#legend-hatch)" stroke="var(--free)" stroke-opacity="0.4" stroke-width="0.6"/><defs><pattern id="legend-hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="var(--free)" stroke-width="1.6" stroke-opacity="0.6"/></pattern></defs></svg>Hachuré : plafond estimé ou compteur partagé</li>
         <li><span><b style="font-weight:600;color:var(--ink)">Gras</b> : servi par la passerelle</span></li>
       </ul>
     </div>
-    <div class="chart" id="chart" style="margin-top:14px"><svg id="ladder" role="img" aria-label="Échelle des modèles sur l'indice d'intelligence. Le tableau complet est plus bas."></svg></div>
+    <div class="chart" id="chart" style="margin-top:14px"><svg id="ladder" role="img" aria-label="Échelle des modèles sur l'indice d'intelligence, avec les jetons gratuits par jour des entrées gratuites. Le tableau complet est plus bas."></svg></div>
     <p class="small" id="status" style="margin-top:10px">Chargement des données…</p>
-    <p class="small" style="margin-top:4px">Survolez un point pour voir ses chiffres. Le délai est le temps moyen avant le premier jeton de la réponse, réflexion comprise.</p>
-  </section>
-
-  <section aria-labelledby="h-eq">
-    <h2 id="h-eq">Le modèle payant le plus proche de chaque entrée gratuite</h2>
-    <p style="margin-bottom:14px">Pour chaque entrée gratuite affichée dont l'indice est mesuré, le point de droite le plus proche en capacité, avec le délai de chacun.</p>
-    <div class="tablewrap"><table id="eqtable">
-      <thead><tr><th>Entrée gratuite</th><th class="n">Indice</th><th class="n">Délai</th><th>Payant le plus proche</th><th class="n">Indice</th><th class="n">Délai</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
+    <p class="small" style="margin-top:4px">Survolez un point pour voir ses chiffres. Le délai est le temps moyen avant le premier jeton de la réponse, réflexion comprise. Avec un routeur choisi, le numéro à côté d'une entrée est son rang dans la cascade de ce routeur.</p>
   </section>
 
   <section aria-labelledby="h-src">
@@ -121,7 +126,7 @@ details summary { cursor: pointer; font-weight: 500; }
     <details>
       <summary>Tout en tableau</summary>
       <div class="tablewrap" style="margin-top:12px"><table id="alltable">
-        <thead><tr><th>Modèle</th><th>Effort</th><th>Entrée</th><th>Fournisseur</th><th>Groupe</th><th>Routeurs</th><th class="n">Indice</th><th>Source</th><th class="n">Epoch</th><th class="n">Délai</th><th class="n">Jetons/s</th><th class="n">Prix entrée</th><th class="n">Prix sortie</th><th>Sortie</th></tr></thead>
+        <thead><tr><th>Modèle</th><th>Effort</th><th>Entrée</th><th>Fournisseur</th><th>Créateur</th><th>Groupe</th><th>Routeurs</th><th class="n">Indice</th><th>Source</th><th class="n">Epoch</th><th class="n">Délai</th><th class="n">Fenêtre</th><th class="n">Jetons gratuits/jour</th><th class="n">Jetons/s</th><th class="n">Prix entrée</th><th class="n">Prix sortie</th><th>Sortie</th></tr></thead>
         <tbody></tbody>
       </table></div>
     </details>
@@ -135,17 +140,32 @@ const NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("ladder");
 const tip = document.getElementById("tip");
 const statusLine = document.getElementById("status");
+const search = document.getElementById("f-search");
 const filters = { router: document.getElementById("f-router"), provider: document.getElementById("f-provider"),
-                  group: document.getElementById("f-group"), served: document.getElementById("f-served") };
+                  creator: document.getElementById("f-creator"), group: document.getElementById("f-group"),
+                  served: document.getElementById("f-served") };
+// The address keeps the filters under these names, and a value that is no option of its list is ignored.
+const PARAMS = { routeur: filters.router, fournisseur: filters.provider, createur: filters.creator,
+                 groupe: filters.group, passerelle: filters.served };
 let DATA = null;
 let onlyRecent = false;
+let tokenScale = "log";
+const ranks = new Map();
 
 const fr = (n, d = 1) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const secs = s => s == null ? "—" : (s < 10 ? fr(s, 1) : fr(Math.round(s), 0)) + " s";
 const money = n => n == null ? "—" : fr(n, n < 1 ? 3 : 2) + " $";
+const whole = n => n == null ? "—" : fr(n, 0);
 const effort = level => level ? level.charAt(0).toUpperCase() + level.slice(1) : "";
 const RANK = { "non-reasoning": 0, minimal: 1, low: 2, medium: 3, reasoning: 4, high: 5, xhigh: 6, max: 7 };
 const rank = level => RANK[level] ?? 4;
+function tokens(n) {
+  if (n == null) return "—";
+  for (const [size, unit] of [[1e9, " Md"], [1e6, " M"], [1e3, " k"]])
+    if (n >= size) return fr(n / size, n / size < 10 ? 2 : n / size < 100 ? 1 : 0).replace(/,0+$/, "") + unit;
+  return fr(n, 0);
+}
+const day = text => text ? text.split("-").reverse().join("/") : "—";
 
 // Every element is built here, and a text of the data is only ever written with textContent.
 function el(name, attrs = {}, text) {
@@ -189,15 +209,18 @@ function spread(targets, gap) {
 function labelOf(point) {
   return (point.model || point.name) + (point.level ? " · " + effort(point.level) : "");
 }
+const haystack = point => [labelOf(point), point.name, point.provider, point.creator].filter(Boolean).join(" ").toLowerCase();
+const query = () => search.value.trim().toLowerCase();
 
-// A router and a data group are what an entry of the gateway has: they choose among the served points and leave the
-// models the gateway does not serve beside them, which is what they are compared with.
+// A router, a provider and a data group are what an entry of the gateway has: they choose among the served points and
+// leave the models the gateway does not serve beside them, which is what they are compared with.
 function visible(point) {
-  const router = filters.router.value, provider = filters.provider.value, group = filters.group.value, served = filters.served.value;
+  const router = filters.router.value, provider = filters.provider.value, group = filters.group.value;
   if (point.served && router && !point.routers.includes(router)) return false;
+  if (point.served && provider && point.provider !== provider) return false;
   if (point.served && group && point.group !== group) return false;
-  if (provider && point.provider !== provider) return false;
-  if (served && point.served !== (served === "yes")) return false;
+  if (filters.creator.value && point.creator !== filters.creator.value) return false;
+  if (filters.served.value && point.served !== (filters.served.value === "yes")) return false;
   if (onlyRecent) {
     const recent = point.eci != null ? point.eci >= 150 : point.index != null && point.index >= eciToIndex(150);
     if (!recent) return false;
@@ -214,6 +237,7 @@ function grouped(points) {
     if (!groups.has(key)) groups.set(key, { side: point.side, label: labelOf(point), index: point.index, points: [] });
     groups.get(key).points.push(point);
   }
+  const wanted = query();
   for (const group of groups.values()) {
     group.served = group.points.some(point => point.served);
     group.measured = group.points.some(point => point.how === "measured");
@@ -221,25 +245,40 @@ function grouped(points) {
     group.first_answer = times.length ? Math.min(...times) : null;
     group.level = group.points[0].level;
     group.eci = group.points.map(point => point.eci).find(value => value != null) ?? null;
+    group.match = !wanted || group.points.some(point => haystack(point).includes(wanted));
   }
   return [...groups.values()];
 }
 
+function quotaLines(point) {
+  const quota = point.quota;
+  if (!quota) return [point.side === "free" ? "Quota gratuit inconnu" : null].filter(Boolean);
+  const lines = ["Quota gratuit : " + quota.limits + " (page lue le " + day(quota.read) + ")"];
+  if (quota.tokens == null) lines.push("Pas de chiffre de jetons par jour : pas de barre");
+  else if (quota.ceiling) lines.push("Plafond de " + tokens(quota.tokens) + " jetons par jour (requêtes par jour × fenêtre de contexte), rien de garanti");
+  else lines.push("Jusqu'à " + tokens(quota.tokens) + " jetons par jour, dont " + tokens(quota.sure) + " garantis");
+  if (quota.shared > 1) lines.push("Compteur partagé par " + quota.shared + " modèles : la barre est le tout");
+  return lines;
+}
 function tipLines(group) {
-  const lines = [];
-  const head = html("b", group.label);
-  lines.push(head);
+  const lines = [html("b", group.label)];
   const first = group.points[0];
   lines.push(html("span", "Indice " + fr(group.index) + (group.measured ? " (Artificial Analysis)" : " (estimé)") +
     (group.eci != null ? " · Epoch " + fr(group.eci) : ""), "dim"));
   lines.push(html("span", secs(group.first_answer) + " avant la réponse" + (first.speed != null ? " · " + fr(first.speed, 0) + " jetons/s" : ""), "dim"));
   if (first.price_input != null && first.price_output != null)
     lines.push(html("span", money(first.price_input) + " en entrée, " + money(first.price_output) + " en sortie par million de jetons", "dim"));
-  if (first.release) lines.push(html("span", "Sorti le " + first.release, "dim"));
-  for (const point of group.points.filter(point => point.served))
+  if (first.release) lines.push(html("span", "Sorti le " + day(first.release), "dim"));
+  if (first.creator) lines.push(html("span", "Créateur : " + first.creator, "dim"));
+  const router = filters.router.value;
+  for (const point of group.points.filter(point => point.served)) {
+    const place = router && ranks.get(router)?.get(point.name);
     lines.push(html("span", point.name + " · " + point.provider + (point.group ? " · " + point.group : "") +
-      (point.routers.length ? " · " + point.routers.join(", ") : ""), "dim"));
-  if (!group.served) lines.push(html("span", "Non servi par la passerelle · " + first.provider, "dim"));
+      (point.routers.length ? " · " + point.routers.join(", ") : "") + (place ? " · rang " + place + " dans " + router : ""), "dim"));
+    if (point.window) lines.push(html("span", "Fenêtre de contexte : " + whole(point.window) + " jetons", "dim"));
+    for (const line of quotaLines(point)) lines.push(html("span", line, "dim"));
+  }
+  if (!group.served) lines.push(html("span", "Non servi par la passerelle", "dim"));
   return lines;
 }
 function showTip(event, group) {
@@ -253,20 +292,56 @@ function showTip(event, group) {
   tip.style.top = Math.max(8, y) + "px";
 }
 
+// The scale of the free tokens a day, from the ruler to the left edge: the same for every filter, so that a bar keeps
+// its length when the others go.
+function tokenAxis(length) {
+  const values = DATA.points.flatMap(point => point.quota && point.quota.tokens ? [point.quota.tokens] : []);
+  if (!values.length) return null;
+  if (tokenScale === "log") {
+    const low = Math.floor(Math.log10(Math.min(...values))), high = Math.ceil(Math.log10(Math.max(...values)));
+    const ticks = [];
+    for (let power = low; power <= high; power++) ticks.push(10 ** power);
+    return { ticks, at: value => value <= 0 ? 0 : Math.max(0, (Math.log10(value) - low) / (high - low || 1)) * length };
+  }
+  const max = Math.max(...values), step = 10 ** Math.floor(Math.log10(max)), top = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let value = 0; value <= top + step / 2; value += step) ticks.push(value);
+  return { ticks, at: value => value / top * length };
+}
+
+function patterns() {
+  const defs = el("defs");
+  [["hatch-strong", 0.7], ["hatch-light", 0.35]].forEach(([id, strength]) => {
+    const pattern = el("pattern", { id, patternUnits: "userSpaceOnUse", width: 4, height: 4, patternTransform: "rotate(45)" });
+    pattern.appendChild(el("line", { x1: 0, y1: 0, x2: 0, y2: 4, stroke: "var(--free)", "stroke-width": 1.6, "stroke-opacity": strength }));
+    defs.appendChild(pattern);
+  });
+  return defs;
+}
+
+// The rank of each member in each cascade, as the template writes it, the head first.
+function readRanks() {
+  for (const [router, members] of Object.entries(DATA.cascades || {}))
+    ranks.set(router, new Map(Object.entries(members).filter(([, place]) => Number.isInteger(place))));
+}
+
 function draw() {
   tip.hidden = true;
   svg.replaceChildren();
   const shown = DATA.points.filter(visible);
   const placed = shown.filter(point => point.index != null);
   const groups = grouped(placed);
+  const wanted = query(), matching = groups.filter(group => group.match).length;
   statusLine.textContent = placed.length + " point" + (placed.length > 1 ? "s" : "") + " sur la règle" +
-    (shown.length > placed.length ? ", " + (shown.length - placed.length) + " sans indice, dans le tableau seulement" : "") + ".";
+    (shown.length > placed.length ? ", " + (shown.length - placed.length) + " sans indice, dans le tableau seulement" : "") +
+    (wanted ? " ; " + matching + " correspond" + (matching > 1 ? "ent" : "") + " à « " + search.value.trim() + " »" : "") + ".";
   const router = filters.router.value;
   const thresholds = DATA.thresholds.filter(item => !router || item.router === router);
   const ys = groups.map(group => group.index).concat(thresholds.map(item => item.index));
-  if (!ys.length) { svg.setAttribute("viewBox", "0 0 960 40"); return; }
+  if (!ys.length) { svg.setAttribute("viewBox", "0 0 960 40"); fillAllTable(shown); return; }
   const lo = Math.max(0, Math.floor((Math.min(...ys) - 1.5) / 5) * 5), hi = Math.ceil((Math.max(...ys) + 1) / 5) * 5;
-  const k = 24, gap = 15, W = 960, cx = 480, half = 38;
+  // Twice the pixels a point of the index the first drawing had, so that the labels of a crowded stretch stay apart.
+  const k = 48, gap = 15, W = 960, cx = 480, half = 38, top = 76, barLength = cx - 20;
   const sides = [["free", -1], ["paid", 1]].map(([side, dir]) => {
     const list = groups.filter(group => group.side === side)
       .sort((a, b) => b.index - a.index || rank(b.level) - rank(a.level) || a.label.localeCompare(b.label));
@@ -274,12 +349,42 @@ function draw() {
   });
   // Labels of a dense cluster are spread beyond it, so the drawing makes room above and below.
   const minSpot = Math.min(0, ...sides.flatMap(s => s.spots)), maxSpot = Math.max((hi - lo) * k, ...sides.flatMap(s => s.spots));
-  const pad = Math.max(24, 20 - minSpot), H = pad + maxSpot + 24;
+  const pad = Math.max(top, top - 4 - minSpot), H = pad + maxSpot + 24;
   const Y = value => pad + (hi - value) * k;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.appendChild(patterns());
   svg.appendChild(el("text", { x: cx - half - 40, y: 14, "text-anchor": "end", "font-size": 12, "font-weight": 600, fill: "var(--free)" }, "Gratuits"));
   svg.appendChild(el("text", { x: cx + half + 40, y: 14, "font-size": 12, "font-weight": 600, fill: "var(--paid)" }, "Payants ou non servis"));
   svg.appendChild(el("rect", { x: cx - half, y: Y(hi) - 10, width: half * 2, height: Y(lo) - Y(hi) + 20, rx: 10, fill: "var(--band)" }));
+  const axis = tokenAxis(barLength);
+  if (axis) {
+    const ay = 52;
+    svg.appendChild(el("text", { x: cx - barLength, y: 30, "font-size": 11, fill: "var(--ink-2)" },
+      "Jetons gratuits par jour (" + (tokenScale === "log" ? "échelle logarithmique" : "échelle linéaire") + ")"));
+    svg.appendChild(el("line", { x1: cx - barLength, x2: cx, y1: ay, y2: ay, stroke: "var(--ink-3)", "stroke-width": 1 }));
+    let lastX = Infinity;
+    axis.ticks.forEach(value => {
+      const x = cx - axis.at(value);
+      svg.appendChild(el("line", { x1: x, x2: x, y1: ay - 3, y2: ay + 3, stroke: "var(--ink-3)", "stroke-width": 1 }));
+      if (lastX - x >= 34) { svg.appendChild(el("text", { x, y: ay - 7, "text-anchor": "middle", "font-size": 10, fill: "var(--ink-3)" }, tokens(value))); lastX = x; }
+    });
+    // The bars first, at the height of their point, so that everything else is drawn over them.
+    const bars = el("g");
+    for (const group of groups.filter(group => group.side === "free")) {
+      const withTokens = group.points.filter(point => point.quota && point.quota.tokens);
+      withTokens.forEach((point, i) => {
+        const quota = point.quota, hatched = quota.ceiling || quota.shared > 1;
+        const y = Y(group.index) - 2.5 + (i - (withTokens.length - 1) / 2) * 6, full = axis.at(quota.tokens), sure = axis.at(quota.sure || 0);
+        const g = el("g", { opacity: group.match ? 1 : 0.2 });
+        if (full > sure) g.appendChild(el("rect", { x: cx - full, y, width: full - sure, height: 5,
+          fill: hatched ? "url(#hatch-light)" : "var(--free)", "fill-opacity": hatched ? 1 : 0.16 }));
+        if (sure > 0) g.appendChild(el("rect", { x: cx - sure, y, width: sure, height: 5,
+          fill: hatched ? "url(#hatch-strong)" : "var(--free)", "fill-opacity": hatched ? 1 : 0.4 }));
+        bars.appendChild(g);
+      });
+    }
+    svg.appendChild(bars);
+  }
   for (let value = lo; value <= hi; value += 5) {
     svg.appendChild(el("line", { x1: 0, x2: W, y1: Y(value), y2: Y(value), stroke: "var(--grid)", "stroke-width": 1 }));
     svg.appendChild(el("text", { x: cx, y: Y(value) + 4, "text-anchor": "middle", "font-size": 12, fill: "var(--ink-2)", "font-weight": 500 }, String(value)));
@@ -296,17 +401,24 @@ function draw() {
     svg.appendChild(el("text", { x: W - 4, y: Y(item.index) - 5, "text-anchor": "end", "font-size": 11, "font-style": "italic", fill: "var(--ink-2)",
       stroke: "var(--bg)", "stroke-width": 4, "paint-order": "stroke" }, "seuil " + item.router));
   });
+  const cascade = router ? ranks.get(router) : null;
   sides.forEach(({ side, dir, list, spots }) => {
     const mx = cx + dir * (half - 4), lx = cx + dir * (half + 34);
     list.forEach((group, i) => {
       const recent = group.eci != null ? group.eci >= 150 : group.index >= eciToIndex(150);
-      const g = el("g", { opacity: recent ? 1 : 0.6 });
+      const g = el("g", { opacity: !group.match ? 0.15 : recent || wanted ? 1 : 0.6 });
       const ty = Y(group.index), ly = pad + spots[i];
       g.appendChild(el("polyline", { points: `${mx},${ty} ${lx - dir * 10},${ly} ${lx - dir * 2},${ly}`, fill: "none", stroke: `var(--${side})`, "stroke-width": 1, opacity: 0.55 }));
-      const text = el("text", { x: lx, y: ly + 4, "text-anchor": dir < 0 ? "end" : "start", "font-size": 12, fill: "var(--ink)", "font-weight": group.served ? 600 : 400 });
+      const text = el("text", { x: lx, y: ly + 4, "text-anchor": dir < 0 ? "end" : "start", "font-size": 12, fill: "var(--ink)",
+        "font-weight": group.served || (wanted && group.match) ? 600 : 400, stroke: "var(--bg)", "stroke-width": 3, "paint-order": "stroke" });
+      const places = cascade ? group.points.map(point => cascade.get(point.name)).filter(Boolean).sort((a, b) => a - b) : [];
+      const place = places.length ? el("tspan", { fill: "var(--threshold)", "font-weight": 700 }, (dir < 0 ? "  " : "") + "#" + places.join(", #") + (dir < 0 ? "" : "  ")) : null;
+      if (place && dir > 0) text.appendChild(place);
       text.appendChild(document.createTextNode(group.label + (group.points.length > 1 ? " ×" + group.points.length : "")));
       if (group.first_answer != null) text.appendChild(el("tspan", { fill: "var(--ink-2)", "font-weight": 400 }, "  " + secs(group.first_answer)));
+      if (place && dir < 0) text.appendChild(place);
       g.appendChild(text);
+      if (wanted && group.match) g.appendChild(el("circle", { cx: mx, cy: ty, r: 8.5, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5 }));
       if (group.measured) g.appendChild(el("circle", { cx: mx, cy: ty, r: 5, fill: `var(--${side})`, stroke: "var(--bg)", "stroke-width": 2 }));
       else g.appendChild(el("circle", { cx: mx, cy: ty, r: 4.5, fill: "var(--bg)", stroke: `var(--${side})`, "stroke-width": 2 }));
       const hit = el("rect", { x: dir < 0 ? lx - 300 : lx - 2, y: ly - 8, width: 302, height: 16, fill: "transparent" });
@@ -319,7 +431,6 @@ function draw() {
       svg.appendChild(g);
     });
   });
-  fillEquivalences(groups);
   fillAllTable(shown);
 }
 
@@ -329,33 +440,25 @@ function row(cells) {
   return tr;
 }
 
-function fillEquivalences(groups) {
-  const paid = groups.filter(group => group.side === "paid");
-  const free = groups.filter(group => group.side === "free" && group.measured).sort((a, b) => b.index - a.index);
-  const body = document.querySelector("#eqtable tbody");
-  body.replaceChildren(...free.map(group => {
-    const near = paid.reduce((best, other) => best == null || Math.abs(other.index - group.index) < Math.abs(best.index - group.index) ? other : best, null);
-    return row([[group.label, group.served ? "served" : ""], [fr(group.index), "n"], [secs(group.first_answer), "n"],
-                [near ? near.label : "—", near && near.served ? "served" : ""], [near ? fr(near.index) : "—", "n"],
-                [near ? secs(near.first_answer) : "—", "n"]]);
-  }));
-}
-
 function fillAllTable(points) {
   const body = document.querySelector("#alltable tbody");
+  const wanted = query();
   const sorted = [...points].sort((a, b) => (b.index ?? -1) - (a.index ?? -1) || a.name.localeCompare(b.name));
   body.replaceChildren(...sorted.map(point => {
+    const quota = point.quota;
     const tr = row([
       [point.model || point.name, point.served ? "served" : ""], [effort(point.level) || "—", ""],
-      [point.served ? point.name : "non servi", ""], [point.provider || "—", ""], [point.group || "—", ""],
+      [point.served ? point.name : "non servi", ""], [point.provider || "—", ""], [point.creator || "—", ""], [point.group || "—", ""],
       [point.routers.join(", ") || "—", ""], [point.index != null ? fr(point.index) : "—", "n"],
       [point.how === "measured" ? "mesuré" : point.how === "estimated" ? "estimé" : "—", ""],
-      [point.eci != null ? fr(point.eci) : "—", "n"], [secs(point.first_answer), "n"],
+      [point.eci != null ? fr(point.eci) : "—", "n"], [secs(point.first_answer), "n"], [whole(point.window), "n"],
+      [quota && quota.tokens ? (quota.ceiling ? "≤ " : "") + tokens(quota.tokens) : "—", "n"],
       [point.speed != null ? fr(point.speed, 0) : "—", "n"], [money(point.price_input), "n"], [money(point.price_output), "n"],
-      [point.release || "—", ""]]);
+      [day(point.release), ""]]);
     const swatch = html("span", null, "sw");
     swatch.style.background = "var(--" + (point.side === "free" ? "free" : "paid") + ")";
     tr.firstChild.prepend(swatch);
+    if (wanted && !haystack(point).includes(wanted)) tr.style.opacity = "0.35";
     return tr;
   }));
 }
@@ -369,12 +472,14 @@ function fillSources() {
   const days = DATA.sources;
   const items = [
     ["La règle est l'indice d'intelligence d'", link("Artificial Analysis", "https://artificialanalysis.ai/"),
-     " (API gratuite, lue le " + (days.artificial_analysis || "—") + ") : chaque niveau d'effort d'un modèle y a son propre point."],
+     " (API gratuite, lue le " + day(days.artificial_analysis) + ") : chaque niveau d'effort d'un modèle y a son propre point."],
     ["Un modèle qu'Artificial Analysis ne mesure pas est placé par l'indice de capacités d'", link("Epoch AI", "https://epoch.ai/data"),
-     " (jeu de données benchmark_data, licence CC BY 4.0, lu le " + (days.epoch || "—") + "), converti par la courbe des contrats de routeurs, dont les points sont les graduations « Epoch » de la règle. Un indice sous le bas de cette courbe ne place rien : le modèle reste dans le tableau."],
+     " (jeu de données benchmark_data, licence CC BY 4.0, lu le " + day(days.epoch) + "), converti par la courbe des contrats de routeurs, dont les points sont les graduations « Epoch » de la règle. Un indice sous le bas de cette courbe ne place rien : le modèle reste dans le tableau."],
     ["À défaut, une entrée est placée par sa note du classement texte de ", link("LMArena", "https://lmarena.ai/"),
-     " (licence CC BY 4.0, lu le " + (days.lmarena || "—") + "), convertie sur les entrées qui ont les deux chiffres."],
-    ["Les seuils sont ceux des routeurs, dans docs/catalog_scores.json, et la place de chaque entrée est celle qui ordonne les cascades dans docs/ROUTING.md."],
+     " (licence CC BY 4.0, lu le " + day(days.lmarena) + "), convertie sur les entrées qui ont les deux chiffres."],
+    ["Les seuils sont ceux des routeurs, dans docs/catalog_scores.json, et la place de chaque entrée est celle qui ordonne les cascades dans docs/ROUTING.md. Le rang d'une entrée dans un routeur est sa place dans la cascade que le modèle de configuration écrit, la tête en premier."],
+    ["Les jetons gratuits par jour viennent de .github/LiteLLM_free_quotas.yaml, comptés comme la section « Capacité gratuite » de docs/CATALOG.md : une limite par minute vaut 1 440 minutes, par heure 24 heures, la plus petite tient, et les « neurons » de Cloudflare valent des jetons au prix du modèle routé le plus cher. Un quota énoncé seulement en requêtes donne un plafond hachuré, requêtes par jour × fenêtre de contexte de l'entrée, sans part garantie. Un compteur de compte ou d'adresse IP, partagé par plusieurs modèles, est dessiné entier sur chacune de ses entrées, hachuré. Un quota inconnu, mensuel ou sans limite annoncée ne dessine pas de barre."],
+    ["Le fournisseur est celui qui sert l'entrée. Le créateur est celui que nomme l'enregistrement d'Artificial Analysis ou de LMArena auquel l'entrée est liée ; à défaut, l'organisation que nomme l'identifiant du modèle (openai/gpt-oss-120b : OpenAI) ; à défaut, le fournisseur."],
   ];
   document.getElementById("sources").replaceChildren(...items.map(parts => {
     const item = document.createElement("li");
@@ -392,10 +497,36 @@ function options(select, values) {
   }
 }
 
-function setMode(recent) {
-  onlyRecent = recent;
-  document.getElementById("b-all").setAttribute("aria-pressed", String(!recent));
-  document.getElementById("b-recent").setAttribute("aria-pressed", String(recent));
+function saveState() {
+  const params = new URLSearchParams();
+  for (const [key, select] of Object.entries(PARAMS)) if (select.value) params.set(key, select.value);
+  if (onlyRecent) params.set("vue", "recents");
+  if (tokenScale === "linear") params.set("jetons", "lineaire");
+  if (search.value.trim()) params.set("q", search.value.trim());
+  const address = params.toString();
+  history.replaceState(null, "", address ? "?" + address : location.pathname);
+}
+// Only a value one of the lists offers is taken from the address, and a search only when it finds a model.
+function restoreState() {
+  const params = new URLSearchParams(location.search);
+  for (const [key, select] of Object.entries(PARAMS)) {
+    const value = params.get(key);
+    if (value && [...select.options].some(option => option.value === value)) select.value = value;
+  }
+  onlyRecent = params.get("vue") === "recents";
+  tokenScale = params.get("jetons") === "lineaire" ? "linear" : "log";
+  const wanted = (params.get("q") || "").trim();
+  if (wanted && wanted.length <= 80 && DATA.points.some(point => haystack(point).includes(wanted.toLowerCase()))) search.value = wanted;
+}
+function pressed() {
+  document.getElementById("b-all").setAttribute("aria-pressed", String(!onlyRecent));
+  document.getElementById("b-recent").setAttribute("aria-pressed", String(onlyRecent));
+  document.getElementById("b-log").setAttribute("aria-pressed", String(tokenScale === "log"));
+  document.getElementById("b-lin").setAttribute("aria-pressed", String(tokenScale === "linear"));
+}
+function update() {
+  pressed();
+  saveState();
   draw();
 }
 
@@ -404,13 +535,21 @@ fetch("ladder.json").then(answer => {
   return answer.json();
 }).then(data => {
   DATA = data;
-  const routers = [...new Set(data.points.flatMap(point => point.routers))].sort();
-  options(filters.router, routers);
-  options(filters.provider, [...new Set(data.points.map(point => point.provider).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
-  Object.values(filters).forEach(select => select.addEventListener("change", draw));
-  document.getElementById("b-all").addEventListener("click", () => setMode(false));
-  document.getElementById("b-recent").addEventListener("click", () => setMode(true));
+  readRanks();
+  const sorted = values => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  options(filters.router, [...new Set(data.points.flatMap(point => point.routers))].sort());
+  options(filters.provider, sorted(data.points.map(point => point.provider)));
+  options(filters.creator, sorted(data.points.map(point => point.creator)));
+  restoreState();
+  saveState();
+  Object.values(filters).forEach(select => select.addEventListener("change", update));
+  search.addEventListener("input", update);
+  document.getElementById("b-all").addEventListener("click", () => { onlyRecent = false; update(); });
+  document.getElementById("b-recent").addEventListener("click", () => { onlyRecent = true; update(); });
+  document.getElementById("b-log").addEventListener("click", () => { tokenScale = "log"; update(); });
+  document.getElementById("b-lin").addEventListener("click", () => { tokenScale = "linear"; update(); });
   fillSources();
+  pressed();
   draw();
   // On a narrow screen the drawing scrolls inside its frame: it opens on the ruler, not on the left edge.
   const chart = document.getElementById("chart");
