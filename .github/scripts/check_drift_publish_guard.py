@@ -114,7 +114,11 @@ earlier scheduled attempt of the same day that left an outcome left "unreadable"
 left none, a run started by hand, a run of another day, a run listed after it, an artifact of another
 outcome and a run with two; the third attempt alone is the last, with the times of the earlier ones in
 order; a cron it does not number fails. Its SCHEDULES are held to the crons of "on.schedule", in their
-order. The issue step's, between "BEGIN/END issue", is played on made-up issues: opened at the last
+order. The gate's step that finds the answers Artificial Analysis gave earlier the same day, between "BEGIN/END day
+answers", is played on made-up days too: the latest earlier run of the day on the same branch with that artifact,
+whatever started it, passing over a run of another day or branch, one listed after the current run, an artifact
+expired or of another name, and no run at all; the name it looks for, the one the "read" job downloads and uploads,
+the file the script is given and the permission the download needs are held to one another. The issue step's, between "BEGIN/END issue", is played on made-up issues: opened at the last
 attempt only, with the providers, the class of each failure and the earlier times; nothing written at an
 earlier attempt or by a run started by hand; the issue the workflow kept while it reported every drift
 taken over rather than doubled; closed, with a comment, by any run that reads every catalogue, a day of
@@ -4341,6 +4345,7 @@ def run_additions_selftest():
 # ---------------------------------------------------------------------------------------------------
 
 GATE_STEP = "Find what the earlier attempts of the day ended with"
+DAY_ANSWERS_STEP = "Find the answers Artificial Analysis gave earlier today"
 ISSUE_STEP = "Open, update or close the issue of the unreadable catalogues"
 LEGACY_TITLE = "Dérive de la liste de modèles LiteLLM"
 MARKER = "<!-- LiteLLM-model-drift -->"
@@ -4377,7 +4382,8 @@ async function play(scenario) {
         },
         listWorkflowRunArtifacts: async (args) => {
           record('actions.listWorkflowRunArtifacts', args);
-          return { data: { artifacts: (scenario.artifacts[String(args.run_id)] ?? []).map((name) => ({ name })) } };
+          return { data: { artifacts: (scenario.artifacts[String(args.run_id)] ?? [])
+            .map((each) => (typeof each === 'string' ? { name: each } : each)) } };
         },
         listJobsForWorkflowRun: async (args) => {
           record('actions.listJobsForWorkflowRun', args);
@@ -4474,10 +4480,81 @@ def cut_off_problem(document):
     return None
 
 
-def workflow_run(identifier, time, event="schedule"):
+def workflow_run(identifier, time, event="schedule", branch="main"):
     """A run of the workflow as the API lists it: GitHub's times carry no fraction, but a start may."""
-    return {"id": identifier, "workflow_id": 77, "event": event, "created_at": time,
+    return {"id": identifier, "workflow_id": 77, "event": event, "created_at": time, "head_branch": branch,
             "run_started_at": time.replace("Z", ".123Z")}
+
+
+def day_answers_scenarios():
+    """[(name, scenario, check)] for the step that finds the answers of Artificial Analysis kept earlier the same day,
+    on a day whose current run is the one of id 4, started at ten."""
+    out = []
+    env = {key: str(value) for key, value in named_step("gate", DAY_ANSWERS_STEP)[1]["env"].items()}
+    name = env["DAY_ANSWERS_ARTIFACT"]
+    current = workflow_run(4, DAY + "T10:00:00Z", event="workflow_dispatch")
+
+    def scenario(label, runs, artifacts, wanted):
+        def check(result):
+            if result["failures"] or result["crashed"]:
+                return "it failed: %s" % (result["failures"][:1] or result["crashed"])
+            if result["outputs"].get("run") != wanted:
+                return "it answered the run %r, not %r" % (result["outputs"].get("run"), wanted)
+            return None
+        out.append((label, {"context": {"eventName": "workflow_dispatch", "runId": 4}, "runs": [current] + list(runs),
+                            "artifacts": artifacts, "issues": [], "env": env}, check))
+
+    scenario("no earlier run of the day: the source is asked", [], {}, "")
+    scenario("the earlier run that kept the answers is found", [workflow_run(1, DAY + "T03:17:31Z")], {"1": [name]}, "1")
+    scenario("of two earlier runs that kept them, the latest is found",
+             [workflow_run(1, DAY + "T03:17:31Z"), workflow_run(2, DAY + "T05:17:12Z", event="workflow_dispatch")],
+             {"1": [name], "2": [name]}, "2")
+    scenario("a later run that kept none is passed over for an earlier one that did",
+             [workflow_run(1, DAY + "T03:17:31Z"), workflow_run(2, DAY + "T05:17:12Z")],
+             {"1": [name], "2": ["LiteLLM-model-drift-outcome-read"]}, "1")
+    scenario("a run of the day before is no answer", [workflow_run(1, "2026-11-24T23:59:59Z")], {"1": [name]}, "")
+    scenario("a run listed after the current one is no answer", [workflow_run(5, DAY + "T11:00:00Z")], {"5": [name]}, "")
+    scenario("a run of another branch is no answer", [workflow_run(1, DAY + "T03:17:31Z", branch="other")],
+             {"1": [name]}, "")
+    scenario("an expired artifact is no answer", [workflow_run(1, DAY + "T03:17:31Z")],
+             {"1": [{"name": name, "expired": True}]}, "")
+    scenario("an artifact of another name is no answer", [workflow_run(1, DAY + "T03:17:31Z")],
+             {"1": [name + "-other"]}, "")
+    return out
+
+
+def day_answers_problem(document):
+    """Why the answers of Artificial Analysis would not go from one run to the next, or None: the name the gate looks
+    for, the one the "read" job downloads and the one it uploads are one name, the gate hands the run it found to the
+    download, the script is given the file that is downloaded and uploaded, and the job may read another run's
+    artifacts."""
+    gate = document["jobs"]["gate"]
+    read = document["jobs"]["read"]
+    finder = next((step for step in gate["steps"] if step.get("name") == DAY_ANSWERS_STEP), None)
+    if finder is None:
+        return "the gate has no step %r" % DAY_ANSWERS_STEP
+    name = finder.get("env", {}).get("DAY_ANSWERS_ARTIFACT")
+    if gate.get("outputs", {}).get("day_answers_run") != "${{ steps.%s.outputs.run }}" % finder.get("id"):
+        return "the gate does not hand over the run its step found"
+    downloads = [step for step in read["steps"] if "download-artifact" in str(step.get("uses"))
+                 and (step.get("with") or {}).get("name") == name]
+    uploads = [step for step in read["steps"] if "upload-artifact" in str(step.get("uses"))
+               and (step.get("with") or {}).get("name") == name]
+    if len(downloads) != 1 or len(uploads) != 1:
+        return "the read job does not download and upload the artifact %r the gate looks for, once each" % name
+    download, upload = downloads[0]["with"], uploads[0]["with"]
+    if download.get("run-id") != "${{ needs.gate.outputs.day_answers_run }}":
+        return "the read job does not download the artifact of the run the gate found"
+    if (read.get("permissions") or {}).get("actions") != "read":
+        return "the read job may not read the artifacts of another run"
+    answers = str(download.get("path")) + "/answers.json"
+    if upload.get("path") != answers:
+        return "the read job uploads %r, not the file it downloads (%r)" % (upload.get("path"), answers)
+    drift = next((step for step in read["steps"] if step.get("id") == "drift"), {})
+    given = '--artificial-analysis-answers "%s"' % answers.replace("${{ runner.temp }}", "$RUNNER_TEMP")
+    if given not in str(drift.get("run")):
+        return "the drift script is not given the file the read job downloads and uploads (%s)" % given
+    return None
 
 
 def gate_scenarios():
@@ -4747,22 +4824,28 @@ def play_actions(script, cases):
     return results
 
 
-def attempts_wrong(gate=None, issue=None):
-    """[(name, why)] of every scenario of the gate and of the issue step that went wrong, for the
-    scripts as they are or as given, and the number of scenarios."""
+def attempts_wrong(gate=None, issue=None, day=None):
+    """[(name, why)] of every scenario of the gate, of its step that finds the day's answers and of the issue step
+    that went wrong, for the scripts as they are or as given, and the number of scenarios."""
     if gate is None:
         gate = named_step("gate", GATE_STEP)[1]["with"]["script"]
     if issue is None:
         issue = named_step("publish", ISSUE_STEP)[1]["with"]["script"]
-    gates, issues = gate_scenarios(), issue_scenarios()
-    wrong = judge_step(gates, play_actions(gate, gates)) + judge_step(issues, play_actions(issue, issues))
+    if day is None:
+        day = named_step("gate", DAY_ANSWERS_STEP)[1]["with"]["script"]
+    gates, issues, days = gate_scenarios(), issue_scenarios(), day_answers_scenarios()
+    wrong = (judge_step(gates, play_actions(gate, gates)) + judge_step(issues, play_actions(issue, issues))
+             + judge_step(days, play_actions(day, days)))
+    problem = day_answers_problem(named_step("gate", DAY_ANSWERS_STEP)[0])
+    if problem:
+        wrong.append(("the answers of Artificial Analysis go from one run to the next", problem))
     problem = table_problem(issue, "issue", drift_module())
     if problem:
         wrong.append(("the providers of the issue are the ones the script reads", problem))
     problem = schedule_problem(named_step("gate", GATE_STEP)[0])
     if problem:
         wrong.append(("the gate numbers the attempts as on.schedule lists them", problem))
-    return wrong, len(gates) + len(issues)
+    return wrong, len(gates) + len(issues) + len(days)
 
 
 # Breaks of the gate and of the issue step, one at a time: (which step, what stops being done, text,
@@ -4790,6 +4873,15 @@ ATTEMPT_MUTATIONS = [
     ("gate", "call the third attempt alone the last", "attempt === schedules.length, earlier", "true, earlier"),
     ("gate", "give the earlier times in order", ".replace(/\\.[0-9]+Z$/, 'Z')).reverse();", ".replace(/\\.[0-9]+Z$/, 'Z'));"),
     ("gate", "give the earlier times without a fraction", ".replace(/\\.[0-9]+Z$/, 'Z')", ""),
+    ("day", "leave out another day", "run.created_at.slice(0, 10) === day &&", ""),
+    ("day", "leave out a run after this one", "&& run.created_at < current.created_at)", ")"),
+    ("day", "leave out another branch", "run.head_branch === current.head_branch &&", ""),
+    ("day", "take the latest run first", "(a.created_at < b.created_at ? 1 : -1)", "(a.created_at < b.created_at ? -1 : 1)"),
+    ("day", "stop at the latest run that kept the answers", "core.setOutput('run', String(run.id));\n    return;",
+     "core.setOutput('run', String(run.id));"),
+    ("day", "answer the run it found", "core.setOutput('run', String(run.id));", "core.setOutput('run', '');"),
+    ("day", "leave out an expired artifact", " && !artifact.expired", ""),
+    ("day", "leave out an artifact of another name", "artifact.name === name && ", ""),
     ("issue", "open the issue at the last attempt only", "if (process.env.LAST_ATTEMPT !== 'true') {", "if (false) {"),
     ("issue", "write only the issues of the workflow's own token", "issue.user?.login === 'github-actions[bot]' &&", ""),
     ("issue", "take over an issue under its titles only", "titles.includes(issue.title) &&", ""),
@@ -4834,6 +4926,31 @@ CUT_OFF_MUTATIONS = [
 ]
 
 
+def _read_step(document, uses):
+    return next(step for step in document["jobs"]["read"]["steps"]
+                if uses in str(step.get("uses")) and "artificial-analysis" in str((step.get("with") or {}).get("name")))
+
+
+# Breaks of the wiring that carries the answers of Artificial Analysis from one run to the next: (what stops being
+# done, how the workflow document is broken).
+DAY_ANSWERS_MUTATIONS = [
+    ("upload the artifact under the name the gate looks for",
+     lambda document: _read_step(document, "upload-artifact")["with"].update(name="another-name")),
+    ("download the artifact of the run the gate found",
+     lambda document: _read_step(document, "download-artifact")["with"].update({"run-id": "${{ github.run_id }}"})),
+    ("let the read job read another run's artifacts",
+     lambda document: document["jobs"]["read"]["permissions"].pop("actions")),
+    ("upload the file it downloads",
+     lambda document: _read_step(document, "upload-artifact")["with"].update(path="${{ runner.temp }}/other.json")),
+    ("give the script the file it downloads",
+     lambda document: next(step for step in document["jobs"]["read"]["steps"] if step.get("id") == "drift").update(
+         run=next(step for step in document["jobs"]["read"]["steps"] if step.get("id") == "drift")["run"].replace(
+             "artificial_analysis/answers.json", "elsewhere.json"))),
+    ("hand over the run the gate's step found",
+     lambda document: document["jobs"]["gate"]["outputs"].update(day_answers_run="")),
+]
+
+
 def run_attempts_selftest():
     wrong, _ = attempts_wrong()
     if wrong:
@@ -4842,7 +4959,8 @@ def run_attempts_selftest():
             print("  %s: %s" % (name, why))
         return 1
     scripts = {"gate": named_step("gate", GATE_STEP)[1]["with"]["script"],
-               "issue": named_step("publish", ISSUE_STEP)[1]["with"]["script"]}
+               "issue": named_step("publish", ISSUE_STEP)[1]["with"]["script"],
+               "day": named_step("gate", DAY_ANSWERS_STEP)[1]["with"]["script"]}
     failures = 0
     for which, label, old, new in ATTEMPT_MUTATIONS:
         if scripts[which].count(old) != 1:
@@ -4851,7 +4969,7 @@ def run_attempts_selftest():
             continue
         broken = dict(scripts, **{which: scripts[which].replace(old, new, 1)})
         try:
-            noticed = bool(attempts_wrong(broken["gate"], broken["issue"])[0])
+            noticed = bool(attempts_wrong(broken["gate"], broken["issue"], broken["day"])[0])
         except SystemExit as error:
             failures += 1
             print("selftest: breaking the %s step that should %s left a script that does not run: %s"
@@ -4871,6 +4989,14 @@ def run_attempts_selftest():
         print("selftest: FAILED -- crons reordered without the gate's SCHEDULES go unnoticed")
     else:
         print("selftest: ok -- crons reordered without the gate's SCHEDULES are noticed")
+    for label, change in DAY_ANSWERS_MUTATIONS:
+        broken = yaml.safe_load(yaml.safe_dump(document))
+        change(broken)
+        if day_answers_problem(broken) is None:
+            failures += 1
+            print("selftest: FAILED -- a workflow that does not %s goes unnoticed" % label)
+        else:
+            print("selftest: ok -- a workflow that does not %s is noticed" % label)
     for label, job, step, key, old, new in CUT_OFF_MUTATIONS:
         broken = yaml.safe_load(yaml.safe_dump(document))
         target = broken["jobs"][job] if step is None else next(
@@ -4891,7 +5017,8 @@ def run_attempts_selftest():
     if failures:
         return 1
     print("check_drift_publish_guard selftest: the gate and the issue step as expected, %d broken guard(s) "
-          "of theirs noticed, and a schedule out of step with the gate." % len(ATTEMPT_MUTATIONS))
+          "of theirs noticed, a schedule out of step with the gate and %d broken wirings of the day's answers."
+          % (len(ATTEMPT_MUTATIONS), len(DAY_ANSWERS_MUTATIONS)))
     return 0
 
 
@@ -5633,8 +5760,8 @@ def main(argv):
         for name, why in wrong:
             print("  %s: %s" % (name, why))
         return 1
-    print("Attempts: %d scenario(s) of the gate and of the issue step as expected, and the gate numbers the "
-          "attempts as on.schedule lists them." % played)
+    print("Attempts: %d scenario(s) of the gate, of its step that finds the day's answers and of the issue step as "
+          "expected, and the gate numbers the attempts as on.schedule lists them." % played)
     wrong, played = decisions_wrong()
     problem = decisions_wiring_problem()
     if wrong or problem:

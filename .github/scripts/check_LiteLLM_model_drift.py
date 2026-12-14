@@ -768,6 +768,12 @@ use of that API ask, and the figures are shown as published.
   Artificial Analysis defines for it, computed here, and none when either price is missing. Its
   reference marks the coding index deprecated: when it goes, the figure is none and the table shows a
   dash.
+* Those requests are counted per key and per day, and a day holds three attempts and every run the
+  rebuilding of a pull request starts: given --artificial-analysis-answers, a run reads again the pages
+  an earlier run of the same day (UTC) kept in that file, checked like an answer, and asks only what it
+  lacks; it then keeps the pages of every source of Artificial Analysis it read whole, the ranking and
+  the speech endpoints, and nothing of one it could not read, which the next run asks again. The
+  workflow carries the file from run to run as an artifact of its own "read" job, which its gate finds.
 * The matching is a guess and is shown as one. A NEW model is matched to an entry of the ranking
   only when the last segment of its id, or the provider's name for it, equals that entry's slug or
   name once squashed to lower-case letters and digits, of four characters at least ("o3" says too
@@ -5057,6 +5063,114 @@ def read_speech(opener, environment, today):
     except FetchError as error:
         return {"status": "error", "date": today, **{kind: [] for kind in SPEECH_KINDS}, "error": shown_error(error, environment)}
     return state
+
+
+# The answers Artificial Analysis gave earlier the same day, read again rather than asked anew. Its free key allows
+# a hundred requests a day, a run asks it a page of each of its sources, and a day holds the three attempts and every
+# run the rebuilding starts: a few runs used to spend the day's requests. The file comes from an earlier run of this
+# workflow's own "read" job, and is data like an answer: what it holds is checked, then read by the same readers.
+DAY_ANSWERS_MAX = 16 * 1024 * 1024
+
+
+def day_answer_source(url):
+    """"ranking" or the speech kind whose pages "url" asks for, or None for any other address."""
+    for source, base in [("ranking", RANKING_URL)] + list(SPEECH_URLS.items()):
+        match = re.fullmatch(re.escape(base) + r"\?page=([1-9][0-9]*)", url)
+        if match and int(match.group(1)) <= MAX_PAGES:
+            return source
+    return None
+
+
+class DayAnswers:
+    """The answers of Artificial Analysis kept in "path" for the day "today" (UTC). "opener()" wraps an opener so
+    that an address of that source is answered from the file when it holds it, and asked otherwise; "save()" writes
+    back the answers of every source this run read whole, or removes the file when there is none, so that what it
+    passes on is never a part of a source."""
+
+    def __init__(self, path, today):
+        self.path = Path(path)
+        self.today = today
+        self.kept = {}
+        self.used = {}
+        self.served = 0
+        self.asked = 0
+        self.ignored = self.load()
+
+    def load(self):
+        """Why the file is not read, or None when it is, or when there is none."""
+        try:
+            if not self.path.is_file():
+                return None
+            if self.path.stat().st_size > DAY_ANSWERS_MAX:
+                return "larger than %d bytes" % DAY_ANSWERS_MAX
+            document = json.loads(self.path.read_bytes().decode("utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError, RecursionError) as error:
+            return "unreadable (%s)" % error.__class__.__name__
+        if not isinstance(document, dict) or set(document) != {"date", "answers"} \
+                or not isinstance(document["answers"], dict):
+            return "not a mapping of a date and answers"
+        if document["date"] != self.today:
+            return "of another day"
+        answers = document["answers"]
+        if len(answers) > (1 + len(SPEECH_URLS)) * MAX_PAGES:
+            return "too many answers"
+        for url, body in answers.items():
+            if day_answer_source(url) is None:
+                return "an address that is not one of the source's pages"
+            if not isinstance(body, str):
+                return "an answer that is not text"
+        self.kept = {url: body.encode("utf-8") for url, body in answers.items()}
+        return None
+
+    def opener(self, opener):
+        def answered(url, headers, *limit):
+            if day_answer_source(url) is None:
+                return opener(url, headers, *limit)
+            if url in self.kept:
+                self.served += 1
+                body = self.kept[url]
+            else:
+                self.asked += 1
+                body = opener(url, headers, *limit)
+            self.used[url] = body
+            return body
+        return answered
+
+    def save(self, result):
+        """Keep, for the day's next runs, the pages of each source this run read whole, the ones it did not ask as
+        they were kept, and nothing of a source it failed to read."""
+        states = {"ranking": (result.get("rankings") or {}).get("status")}
+        for kind in SPEECH_URLS:
+            states[kind] = (result.get("speech") or {}).get("status")
+        answers = {}
+        for source, state in states.items():
+            if state == "read":
+                pages = {url: body for url, body in self.used.items() if day_answer_source(url) == source}
+            elif state is None:
+                pages = {url: body for url, body in self.kept.items() if day_answer_source(url) == source}
+            else:
+                continue
+            try:
+                answers.update({url: body.decode("utf-8") for url, body in pages.items()})
+            except (AttributeError, UnicodeDecodeError):
+                continue
+        try:
+            if not answers:
+                self.path.unlink(missing_ok=True)
+                return
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            written = self.path.with_name(self.path.name + ".part")
+            written.write_text(json.dumps({"date": self.today, "answers": answers}, ensure_ascii=False), encoding="utf-8")
+            os.replace(written, self.path)
+        except OSError as error:
+            print("Artificial Analysis: the answers of the day could not be kept (%s)." % error.__class__.__name__)
+
+    def report(self):
+        """One line for the log: what the file gave, or why it gave nothing."""
+        if self.ignored:
+            return ("Artificial Analysis: the answers kept earlier today are not used, the file being %s; %d page(s) "
+                    "asked." % (self.ignored, self.asked))
+        return "Artificial Analysis: %d page(s) read again from earlier today, %d asked." % (self.served, self.asked)
 
 
 def arena_rating(arena, display):
@@ -12782,6 +12896,11 @@ def main(argv=None, opener=urllib_opener, environment=None):
                              "in place when --apply deleted something, and written for each pull request of "
                              "additions beside its template, as \"<kind>_scores.json\", and for the sheet "
                              "corrections as \"sheets_scores.json\"")
+    parser.add_argument("--artificial-analysis-answers", metavar="PATH",
+                        help="with --online, the file of the answers Artificial Analysis gave earlier the same day "
+                             "(UTC): the pages it holds are read again rather than asked, and it is rewritten with "
+                             "the pages of every source of Artificial Analysis this run read whole, or removed when "
+                             "there is none, for the day's next runs")
     parser.add_argument("--sheets", metavar="DIR",
                         help="with --online, write to DIR what the workflow keeps the pull request of the "
                              "sheet corrections with: sheets.json, and when a sheet can be rewritten its body, "
@@ -12810,9 +12929,10 @@ def main(argv=None, opener=urllib_opener, environment=None):
         import check_LiteLLM_model_drift_selftest
         return check_LiteLLM_model_drift_selftest.run_selftest()
     if (arguments.summary or arguments.coverage or arguments.undeleted or arguments.proposals
-            or arguments.unreadable or arguments.scores or arguments.sheets) and not arguments.online:
-        parser.error("--summary, --coverage, --undeleted, --proposals, --sheets, --unreadable and --scores "
-                     "need --online")
+            or arguments.unreadable or arguments.scores or arguments.sheets
+            or arguments.artificial_analysis_answers) and not arguments.online:
+        parser.error("--summary, --coverage, --undeleted, --proposals, --sheets, --unreadable, --scores and "
+                     "--artificial-analysis-answers need --online")
     if arguments.apply and not arguments.online:
         parser.error("--apply needs --online")
     if (arguments.pr_body or arguments.commit_message) and not arguments.apply:
@@ -12887,6 +13007,9 @@ def main(argv=None, opener=urllib_opener, environment=None):
         return 0
 
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    answers = DayAnswers(arguments.artificial_analysis_answers, today) if arguments.artificial_analysis_answers else None
+    if answers is not None:
+        opener = answers.opener(opener)
     result = run_online(text, environment, opener, today)
     global ROUTE_LOOKUP
     ROUTE_LOOKUP = LiteLLMLookup.read(arguments.litellm_routes) if arguments.litellm_routes else None
@@ -12900,6 +13023,9 @@ def main(argv=None, opener=urllib_opener, environment=None):
         result["epoch"] = read_epoch(opener, today)
         result["arena"] = read_arena(opener, today)
         result["speech"] = read_speech(opener, environment, today)
+    if answers is not None:
+        answers.save(result)
+        print(answers.report())
     result["contracts"] = router_contracts(text, result, contracts_file)
     scores = scores_writer(arguments, contracts_file, result, today)
     ordering = order_writer(arguments, contracts_file)

@@ -249,7 +249,11 @@ name: LiteLLM model drift
 # issue, no effect on a deletion.
 #
 # One more, which is no provider's: MODEL_DRIFT_ARTIFICIAL_ANALYSIS_API_KEY, the free key of the
-# Artificial Analysis API (https://artificialanalysis.ai/, 1,000 requests a day, one made per run).
+# Artificial Analysis API (https://artificialanalysis.ai/, a hundred requests a day, one per page of
+# each of its sources). The first run of the day that reads a source whole keeps its answers as an
+# artifact of its "read" job, which the gate of the day's later runs finds and their "read" job reads
+# again rather than asking: three attempts and every run the rebuilding starts used to spend the day's
+# requests. A source that could not be read is not kept, so the next run asks it again.
 # With it the pull requests of additions carry the intelligence, coding and speed figures of each NEW
 # model and a place suggested per router, and a model it matches for certain can be ready;
 # without it the report says "not covered" like for any key, no model is ready, and a failed read
@@ -454,6 +458,8 @@ jobs:
       # What a person decided of the models to verify, by reacting to the comments of that pull request: {"decisions", "notes"}
       # as JSON (see the step). The job that writes and the script hold it as data and check its shape.
       decisions: ${{ steps.decisions.outputs.decisions }}
+      # The run of the day whose "read" job kept the answers of Artificial Analysis, or nothing.
+      day_answers_run: ${{ steps.day_answers.outputs.run }}
     steps:
       # The scripts this job's steps run, from the commit this workflow's own definition was read from, and nothing else:
       # never a pull request's code, and no credential left on the disk ("check_workflow_step_files.py").
@@ -485,6 +491,22 @@ jobs:
         with:
           script: |
             const run = require('./.github/scripts/steps/drift_attempts.js');
+            return await run({ github, context, core, getOctokit });
+
+      # Artificial Analysis's free key allows a hundred requests a day, and a day holds the three attempts and every run
+      # the rebuilding starts: the "read" job of the first run that reads that source whole keeps its answers, and the
+      # later runs of the day read them again. A failure here only costs that: the "read" job then asks the source.
+      - name: Find the answers Artificial Analysis gave earlier today
+        id: day_answers
+        continue-on-error: true
+        uses: actions/github-script@v9
+        timeout-minutes: 5
+        env:
+          # The "read" job uploads the artifact under this name.
+          DAY_ANSWERS_ARTIFACT: LiteLLM-model-drift-artificial-analysis
+        with:
+          script: |
+            const run = require('./.github/scripts/steps/drift_day_answers.js');
             return await run({ github, context, core, getOctokit });
 
       # The decisions of a person on the models of the pull request to verify, which this workflow writes itself, so that
@@ -577,8 +599,10 @@ jobs:
     # Whatever "routes" ended with: the run goes on without its answers when it failed.
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.gate.outputs.run == 'true' }}
     runs-on: ubuntu-latest
-    # The keys, and no write. Checking out needs to read.
+    # The keys, and no write. Checking out needs to read, and downloading the artifact of an earlier run to read the
+    # runs: on a public repository, what anybody signed in can read already.
     permissions:
+      actions: read
       contents: read
     env:
       # The script links the pull requests by them (pulls_link, branch_link). Fixed here and in the
@@ -638,6 +662,20 @@ jobs:
           name: LiteLLM-dispatch-routes
           path: ${{ runner.temp }}/routes
 
+      # The answers Artificial Analysis gave the run the gate found, which only this job of a run of this workflow on
+      # main uploads. The script checks the file before reading any of it, and reads none of it when it is of another
+      # day; no artifact, or one that does not download, costs the requests and not the run.
+      - name: Receive the answers Artificial Analysis gave earlier today
+        if: ${{ needs.gate.outputs.day_answers_run != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        timeout-minutes: 5
+        with:
+          name: LiteLLM-model-drift-artificial-analysis
+          path: ${{ runner.temp }}/artificial_analysis
+          run-id: ${{ needs.gate.outputs.day_answers_run }}
+          github-token: ${{ github.token }}
+
       # 0 no drift, 1 drift, 2 a provider could not be read: the next job handles all three, so
       # none of them fails this step. Anything else is a crash, and this step fails on it: the
       # script gives a crash a status of its own (70) because an uncaught exception would exit 1,
@@ -653,7 +691,9 @@ jobs:
       # "--summary" the whole report, which goes to the run's summary, and "--unreadable" the
       # catalogues it could not read, or no file when the model list itself could not be read. All
       # of it goes to one directory, which is what the next job receives. "--litellm-routes" is the file of
-      # the "routes" job, given only when it was received.
+      # the "routes" job, given only when it was received. "--artificial-analysis-answers" is the file of the
+      # answers Artificial Analysis gave earlier today, when the step above received one: the script reads
+      # again what it holds and rewrites it with what this run read whole, for the day's next runs.
       # No cap: every request the script makes gives up after thirty seconds, so the step ends however long
       # the reading takes. A cap here once cancelled the job before it uploaded the outcome the retries read.
       - name: Compare the model list with every provider's catalogue, and delete what they retired
@@ -692,6 +732,7 @@ jobs:
             --coverage "$out/coverage.txt" \
             --undeleted "$out/undeleted.txt" \
             --scores docs/catalog_scores.json \
+            --artificial-analysis-answers "$RUNNER_TEMP/artificial_analysis/answers.json" \
             --proposals "$out/proposals" \
             --sheets "$out/sheets" || status=$?
           echo "The drift check ran for $((SECONDS - started)) s and exited $status."
@@ -743,6 +784,18 @@ jobs:
 
       # The one thing a retry cannot cure and the issue is not for: the template is on main, where
       # the offline check of every pull request reads it, and this red run is what says it broke.
+      # Whatever the step above ended with: a page of Artificial Analysis it read whole is a request the day's next
+      # runs do not make again. The script writes the file only with the answers of a source it read whole.
+      - name: Keep the answers Artificial Analysis gave, for the day's next runs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        timeout-minutes: 5
+        with:
+          name: LiteLLM-model-drift-artificial-analysis
+          path: ${{ runner.temp }}/artificial_analysis/answers.json
+          if-no-files-found: ignore
+          retention-days: 1
+
       - name: Stop when the model list itself could not be read
         if: ${{ steps.drift.outputs.unreadable == 'unknown' }}
         run: |
