@@ -890,6 +890,7 @@ qu'ils doivent être. Un fichier absent ou invalide laisse la route à vérifier
 | Décision (`decision`) | `litellm.decisions` |
 | Extraction (`extraction`) | `litellm.extraction` |
 | Session en direct (`realtime`) | `litellm._arealtime` |
+| Vidéo (`video`) | `litellm.video_generation` |
 
 Trois réponses, et une seule fait avancer un modèle :
 
@@ -900,14 +901,17 @@ Trois réponses, et une seule fait avancer un modèle :
 | **Inconnue** | LiteLLM passe par son client générique compatible OpenAI, dont l'échec ne dit rien du fournisseur, ou la recherche n'a pas pu tourner | la route reste **à vérifier**, comme avant, sauf quand l'exécution sait où ce client l'envoie (ci-dessous) |
 
 Le client générique n'est ni un oui ni un non : un fournisseur qui expose le point d'accès est appelé par lui, et
-un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération et la
-vidéo n'ont pas de recherche (tous les fournisseurs y passent par le client générique) : leur route reste à vérifier.
+un qui ne l'expose pas aussi, donc conclure « refusé » écarterait des modèles qui s'appellent. La modération n'a pas de
+recherche (tous les fournisseurs y passent par le client générique) : sa route reste à vérifier.
 
-La décision, l'extraction et la session en direct ne se lisent pas en appelant une fonction, car LiteLLM n'y route pas
-par le préfixe du modèle. La décision se lit dans sa table : `ProviderConfigManager.get_provider_decisions_config` rend une
+La décision, l'extraction, la vidéo et la session en direct ne se lisent pas en appelant une fonction, car LiteLLM n'y
+route pas par le préfixe du modèle. La décision se lit dans sa table : `ProviderConfigManager.get_provider_decisions_config` rend une
 configuration pour les fournisseurs qui la servent et rien pour les autres (refusé), le préfixe d'un fournisseur que LiteLLM
 ne connaît pas étant refusé aussi. L'extraction se lit de même dans `get_provider_extraction_config`, que `litellm.extraction`
-interroge avant tout appel. La session en direct se lit dans deux endroits, la table `get_provider_realtime_config` puis les branches
+interroge avant tout appel, et la vidéo dans `get_provider_video_config`, que `litellm.video_generation` interroge de
+même. Pour la vidéo, le préfixe `openai`, celui de tous les fournisseurs appelés par une adresse compatible OpenAI, répond
+« inconnue » : la configuration vidéo d'OpenAI enverrait la requête au `/videos` de cette adresse, que seule la page du
+fournisseur dit servir. La session en direct se lit dans deux endroits, la table `get_provider_realtime_config` puis les branches
 explicites de `litellm/realtime_api/main.py` (`_arealtime`), dont la sonde lit le source par son arbre syntaxique sans
 l'exécuter : un fournisseur que ni l'un ni l'autre ne nomme est refusé, et tout source qui n'a plus la forme attendue répond
 « inconnue », jamais « refusé ». Rien n'est écrit en dur dans le script : si LiteLLM ajoute une route, la lecture suivante la
