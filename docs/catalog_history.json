@@ -1405,7 +1405,7 @@
      "members": 18
     },
     "Auto-Decision": {
-     "members": 32
+     "members": 33
     },
     "Auto-Extraction": {
      "members": 2
@@ -1459,7 +1459,7 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 610,
+   "models": 611,
    "providers": 22,
    "routers": 15,
    "scores": 193,
