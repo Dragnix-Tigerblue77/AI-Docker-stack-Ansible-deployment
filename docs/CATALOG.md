@@ -791,6 +791,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `pplx-decider-flash-latest-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
 | `pplx-decider-latest-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — |
 | `clef-2-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — |
+| `drex-max-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — |
 
 <details>
 <summary>Évolution</summary>
@@ -800,8 +801,8 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 xychart-beta
     title "Membres de Auto-Decision"
     x-axis "du 23/11/2026 au 14/12/2026, un point par jour" 1 --> 22
-    y-axis "membres" 0 --> 35
-    line [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 14, 29, 31, 31, 31, 32, 32, 32]
+    y-axis "membres" 0 --> 40
+    line [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 14, 29, 31, 31, 31, 32, 32, 33]
 ```
 
 </details>
@@ -1320,7 +1321,7 @@ xychart-beta
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (610 entrées)</summary>
+<summary>Le tableau des modèles (611 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1714,6 +1715,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `pplx-decider-v1-3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `evaluation` | `Decisions`, `Public-Data-Only` | `Auto-Decision` | — | — | — | — | — | — |
 | `scaledown-classify-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `evaluation` | `Decisions`, `Public-Data-Only` | `Auto-Decision` | — | — | — | — | — | — |
 | `subq-snap-1-2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `evaluation` | `Decisions`, `Public-Data-Only` | `Auto-Decision` | — | — | — | — | — | — |
+| `drex-max-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `evaluation` | `Decisions`, `Public-Data-Only` | `Auto-Decision` | — | — | — | — | — | — |
 | `qwen3-embedding-0-6b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `qwen3-embedding-4b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
 | `qwen3-embedding-8b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `embedding` | `Embeddings`, `Public-Data-Only` | — | — | — | — | — | — | — |
@@ -1946,7 +1948,7 @@ xychart-beta
     title "Entrées de la liste des modèles"
     x-axis "du 13/09/2026 au 14/12/2026, un point par jour" 1 --> 93
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 610]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611]
 ```
 
 </details>

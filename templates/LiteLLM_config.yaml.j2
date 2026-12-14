@@ -7526,6 +7526,24 @@ model_list:
       model: vercel_ai_gateway/scaledown/toolcall
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Not routed to: proposed by the drift run on 2026-12-14, LiteLLM cannot call it: litellm.video_generation refuses the vercel_ai_gateway prefix (read 2026-12-14).
+  # - model_name: kling-4-0-vercel
+  #   model_info:
+  #     mode: video_generation
+  #     access_groups: ["Videos", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/klingai/kling-4.0
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-14, LiteLLM cannot call it: litellm.video_generation refuses the vercel_ai_gateway prefix (read 2026-12-14).
+  # - model_name: kling-4-0-flash-vercel
+  #   model_info:
+  #     mode: video_generation
+  #     access_groups: ["Videos", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/klingai/kling-4.0-flash
+  #     litellm_credential_name: "vercel-ai-gateway"
+
   # Verified by tigerblue77 on 2026-12-12: vercel/meta/llama-guard-4-12b.
   - model_name: llama-guard-4-12b-vercel
     model_info:
@@ -8231,6 +8249,15 @@ model_list:
       access_groups: ["Decisions", "Public-Data-Only"]
     litellm_params:
       model: vercel_ai_gateway/subquadratic/subq-snap-1.2
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-14: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: drex-max-v2-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/nace-ai/drex-max-v2
       litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
@@ -11598,6 +11625,9 @@ router_settings:
 {% endif %}
 {% if has.Cloudflare %}
         - clef-2-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - drex-max-v2-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
