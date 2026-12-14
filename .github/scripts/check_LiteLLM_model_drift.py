@@ -1263,13 +1263,13 @@ UNCALLABLE_PAIRS = {
 # workflow of its own, which holds no key, and its answers reach this script as a file it takes for data: this script
 # never runs LiteLLM and never starts an interpreter that has it. The probe's docstring says how a verdict is made and
 # why a provider LiteLLM serves through its generic client is neither a yes nor a no. A usage that is not here
-# (moderation, whose every provider the generic client serves; video; a live session) has no lookup, and the route of a
-# model of it stays to be verified.
+# (moderation, whose every provider the generic client serves) has no lookup, and the route of a model of it stays to be
+# verified.
 LITELLM_DISPATCH = {"rerank": "litellm.rerank", "embeddings": "litellm.embedding",
                     "transcription": "litellm.transcription", "speech": "litellm.speech",
                     "image": "litellm.image_generation", "ocr": "litellm.ocr",
                     "decision": "litellm.decisions", "extraction": "litellm.extraction",
-                    "realtime": "litellm._arealtime"}
+                    "realtime": "litellm._arealtime", "video": "litellm.video_generation"}
 # The pairs whose answer is known, which the probe always asks: a provider LiteLLM routes and one it refuses for a call
 # type driven by calling it, and one of each for every other way a verdict is read (the probe's docstring says which).
 # A file that does not give them as they are is not taken, whatever else it says.
@@ -1277,7 +1277,8 @@ LITELLM_CANARIES = {("rerank", "cohere"): "supported", ("rerank", "openrouter"):
                     ("decision", "openrouter"): "supported", ("decision", "groq"): "unsupported",
                     ("extraction", "cloudflare"): "supported", ("extraction", "groq"): "unsupported",
                     ("realtime", "gemini"): "supported", ("realtime", "openai"): "supported",
-                    ("realtime", "groq"): "unsupported"}
+                    ("realtime", "groq"): "unsupported",
+                    ("video", "gemini"): "supported", ("video", "groq"): "unsupported"}
 # What the file of answers may be: a small text, a version of the shape of LiteLLM's releases, and one verdict of three
 # for each pair asked and no other.
 LITELLM_ROUTES_LIMIT = 65536
@@ -1369,7 +1370,7 @@ def litellm_report_line(state):
         return ("Routes de LiteLLM : **non lues** à cette exécution (%s), donc la route de chaque nouveau modèle qui n'est "
                 "pas du chat reste à vérifier." % state["error"])
     return ("Routes de LiteLLM : lues dans le code de LiteLLM %s, sans IA, pour %s ; les autres types de modèle "
-            "(modération, vidéo) n'ont pas de recherche et restent à vérifier."
+            "(modération) n'ont pas de recherche et restent à vérifier."
             % (state["version"], ", ".join("`%s` (`%s`)" % pair for pair in LITELLM_DISPATCH.items())))
 
 

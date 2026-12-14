@@ -24,11 +24,14 @@ unknown, and a person reads the provider's page. A call that returns, with no ex
 a handler would have hit the shut socket: image generation falls through to an empty response for a provider it has no
 branch for, and that is "unsupported", where it used to read as unknown.
 
-Three call types are not driven that way, because their dispatch is a table and no function a caller can call with an
+Four call types are not driven that way, because their dispatch is a table and no function a caller can call with an
 empty hand. A typed decision is routed by the configuration LiteLLM's table holds for the provider
 (ProviderConfigManager.get_provider_decisions_config, which litellm.decisions asks and refuses a provider it gives none
 for): a configuration is "supported" and none is "unsupported". A typed extraction is routed the same way, by
-get_provider_extraction_config, which litellm.extraction asks. A realtime session is routed by LiteLLM's proxy-only
+get_provider_extraction_config, which litellm.extraction asks, and a video generation by get_provider_video_config, which
+litellm.video_generation asks; the "openai" prefix is the exception, "unknown" for a video, since the drift script gives it
+to every provider it reaches through an OpenAI-compatible base, and OpenAI's video configuration posts to that base's own
+/videos, which only the provider can say it serves: the generic client again. A realtime session is routed by LiteLLM's proxy-only
 function, which needs a websocket, so it is read from where it decides: the configuration the table holds for the provider
 (get_provider_realtime_config), then the providers that function names in its own branches, read from its source in the
 installed package, and "Unsupported model" for any other. A source that no longer has that shape is "unknown", never a
@@ -72,16 +75,18 @@ CALLS = {
 }
 
 # The call types whose route is read from LiteLLM's table and source and not by calling it (see the docstring).
-READ_TYPES = ("decision", "extraction", "realtime")
+READ_TYPES = ("decision", "extraction", "realtime", "video")
 
 # Pairs whose answer is known: Cohere has a rerank configuration and OpenRouter has none; OpenRouter has a decisions
 # configuration and Groq has none; Cloudflare has an extraction configuration and Groq has none; Gemini has a realtime
-# configuration, OpenAI is named by the branches of the realtime function, and Groq is in neither.
+# configuration, OpenAI is named by the branches of the realtime function, and Groq is in neither; Gemini has a video
+# configuration and Groq has none.
 CANARY_ANSWERS = {("rerank", "cohere"): "supported", ("rerank", "openrouter"): "unsupported",
                   ("decision", "openrouter"): "supported", ("decision", "groq"): "unsupported",
                   ("extraction", "cloudflare"): "supported", ("extraction", "groq"): "unsupported",
                   ("realtime", "gemini"): "supported", ("realtime", "openai"): "supported",
-                  ("realtime", "groq"): "unsupported"}
+                  ("realtime", "groq"): "unsupported",
+                  ("video", "gemini"): "supported", ("video", "groq"): "unsupported"}
 
 
 def classify(message):
@@ -153,6 +158,18 @@ def extraction_verdict(prefix):
     if provider is None:
         return "unsupported"
     return "unsupported" if ProviderConfigManager.get_provider_extraction_config(model="probe-model", provider=provider) is None else "supported"
+
+
+def video_verdict(prefix):
+    """"supported" when LiteLLM's table holds a video generation configuration for the provider, "unsupported" when it holds
+    none, and "unknown" for the prefix of the providers reached through an OpenAI-compatible base (see the docstring)."""
+    from litellm.utils import ProviderConfigManager
+    if prefix == "openai":
+        return "unknown"
+    provider = provider_named(prefix)
+    if provider is None:
+        return "unsupported"
+    return "unsupported" if ProviderConfigManager.get_provider_video_config(model="probe-model", provider=provider) is None else "supported"
 
 
 def explicit_realtime_providers(source, constants):
@@ -256,14 +273,14 @@ def selftest():
 
 def stand_in_selftest():
     """[(name, held)] for the verdicts read from tables, asked of a LiteLLM that is made up: its table of providers, the
-    configurations of its decisions, extractions and sessions, its constants and the source of the function that opens a
+    configurations of its decisions, extractions, videos and sessions, its constants and the source of the function that opens a
     session."""
     import enum
     import importlib.machinery
     import tempfile
     import types
 
-    def install(decisions, sessions, source, fails=(), extractions=()):
+    def install(decisions, sessions, source, fails=(), extractions=(), videos=()):
         providers = enum.Enum("LlmProviders", {"OPENROUTER": "openrouter", "GROQ": "groq", "GEMINI": "gemini", "GAMMA": "gamma"})
 
         class Manager:
@@ -274,6 +291,10 @@ def stand_in_selftest():
             @staticmethod
             def get_provider_extraction_config(model, provider):
                 return object() if provider.value in extractions else None
+
+            @staticmethod
+            def get_provider_video_config(model, provider):
+                return object() if provider.value in videos else None
 
             @staticmethod
             def get_provider_realtime_config(model, provider, drop_params, litellm_params):
@@ -311,7 +332,7 @@ def stand_in_selftest():
               "    elif _custom_llm_provider == 'gemini':\n        pass\n    elif _custom_llm_provider == 'unlisted':\n        pass\n"
               "    else:\n        raise ValueError(f'Unsupported model: {model}')\n")
     held = []
-    saved = install({"openrouter"}, {"groq"}, shaped, fails=("gamma",), extractions={"gemini"})
+    saved = install({"openrouter"}, {"groq"}, shaped, fails=("gamma",), extractions={"gemini"}, videos={"gemini"})
     try:
         for name, verdict, expected in (
                 ("a provider whose table holds a decisions configuration is supported", decision_verdict("openrouter"), "supported"),
@@ -320,6 +341,10 @@ def stand_in_selftest():
                 ("a provider whose table holds an extraction configuration is supported", extraction_verdict("gemini"), "supported"),
                 ("a provider of the table with no extraction configuration is unsupported", extraction_verdict("openrouter"), "unsupported"),
                 ("a prefix that is no provider of the table has no extraction route", extraction_verdict("nowhere"), "unsupported"),
+                ("a provider whose table holds a video configuration is supported", video_verdict("gemini"), "supported"),
+                ("a provider of the table with no video configuration is unsupported", video_verdict("groq"), "unsupported"),
+                ("a prefix that is no provider of the table has no video route", video_verdict("nowhere"), "unsupported"),
+                ("the prefix of an OpenAI-compatible base says nothing of its video route", video_verdict("openai"), "unknown"),
                 ("a provider whose table holds a session configuration is supported", realtime_verdict("groq"), "supported"),
                 ("a provider a branch of the function names is supported", realtime_verdict("gemini"), "supported"),
                 ("a provider a constant of a branch names is supported", realtime_verdict("azure"), "supported"),
@@ -357,6 +382,8 @@ def main():
                 answers[(usage, prefix)] = extraction_verdict(prefix)
             elif usage == "realtime":
                 answers[(usage, prefix)] = realtime_verdict(prefix)
+            elif usage == "video":
+                answers[(usage, prefix)] = video_verdict(prefix)
             else:
                 answers[(usage, prefix)] = classify(call(litellm, usage, prefix))
         except Exception:  # noqa: BLE001 -- a table that cannot be asked gives no answer, and a canary then fails

@@ -13187,6 +13187,19 @@ def run_litellm_route_cases():
                         == "litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-01-01)", "the reason of the refusal"),
                        (drift.litellm_uncallable("vercel", "decision", entries, routes, "2026-01-01") is None,
                         "a decision route LiteLLM has is said refused")))
+    videos = stand_in({("video", "gemini"): "supported", ("video", "vercel_ai_gateway"): "unsupported",
+                       ("video", "openrouter"): "unknown"})
+    judged("the video generation is a kind LiteLLM's dispatch is asked about: a route it has is not missing, a refused one is "
+           "written uncallable with its function and prefix, and one it does not say stays to be verified",
+           first_wrong(("video" in drift.LITELLM_DISPATCH, "video has no lookup"),
+                       (not route_missing("gemini", "video", videos), "a video route LiteLLM has is missing"),
+                       (route_missing("vercel", "video", videos), "a provider LiteLLM has no video route for is not missing it"),
+                       (route_missing("openrouter", "video", videos), "a verdict that is unknown said supported"),
+                       (drift.litellm_uncallable("vercel", "video", entries, videos, "2026-01-01")
+                        == "litellm.video_generation refuses the vercel_ai_gateway prefix (read 2026-01-01)",
+                        "the reason of the refusal"),
+                       (drift.litellm_uncallable("gemini", "video", entries, videos, "2026-01-01") is None,
+                        "a video route LiteLLM has is said refused")))
     served = [entry for entry in entries if entry["fields"].get("mode") in drift.USAGE_MODES.values()]
     entry = served[0] if served else None
     provider_served = (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] if entry else None
@@ -13241,7 +13254,8 @@ def run_litellm_route_cases():
     answers = {"rerank cohere": "supported", "rerank openrouter": "unsupported", "image openrouter": "supported",
                "speech groq": "unknown", "decision openrouter": "supported", "decision groq": "unsupported",
                "extraction cloudflare": "supported", "extraction groq": "unsupported",
-               "realtime gemini": "supported", "realtime openai": "supported", "realtime groq": "unsupported"}
+               "realtime gemini": "supported", "realtime openai": "supported", "realtime groq": "unsupported",
+               "video gemini": "supported", "video groq": "unsupported"}
     good_said = {"version": "9.9.9", "canaries": True, "answers": answers}
     good = json.dumps(good_said)
     read = drift.LiteLLMLookup.parse(good)
@@ -13295,6 +13309,9 @@ def run_litellm_route_cases():
             ("a realtime canary is missing", without("realtime gemini"), "cas témoins"),
             ("a realtime canary of an explicit branch is missing", without("realtime openai"), "cas témoins"),
             ("the realtime canary of a provider with no route is missing", without("realtime groq"), "cas témoins"),
+            ("a video canary is missing", without("video gemini"), "cas témoins"),
+            ("the video canary of a provider with no route says supported", with_(answers=dict(answers, **{"video groq": "supported"})),
+             "cas témoins"),
             ("a decision canary says the wrong thing", with_(answers=dict(answers, **{"decision openrouter": "unsupported"})), "cas témoins"),
             ("the decision canary of a provider with no route says supported", with_(answers=dict(answers, **{"decision groq": "supported"})),
              "cas témoins"),
