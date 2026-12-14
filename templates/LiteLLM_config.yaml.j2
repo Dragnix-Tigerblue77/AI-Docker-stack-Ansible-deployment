@@ -7526,6 +7526,24 @@ model_list:
       model: vercel_ai_gateway/scaledown/toolcall
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-12-14: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: kling-4-0-vercel
+    model_info:
+      mode: video_generation
+      access_groups: ["Videos", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/klingai/kling-4.0
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-14: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: kling-4-0-flash-vercel
+    model_info:
+      mode: video_generation
+      access_groups: ["Videos", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/klingai/kling-4.0-flash
+      litellm_credential_name: "vercel-ai-gateway"
+
   # Verified by tigerblue77 on 2026-12-12: vercel/meta/llama-guard-4-12b.
   - model_name: llama-guard-4-12b-vercel
     model_info:
