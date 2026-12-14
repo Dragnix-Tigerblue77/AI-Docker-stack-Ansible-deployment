@@ -1963,7 +1963,7 @@ Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enreg
 Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data, CC BY 4.0 et LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0.
 
 <details>
-<summary>Le tableau des scores (191 entrées)</summary>
+<summary>Le tableau des scores (193 entrées)</summary>
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) | Nom LMArena | Score LMArena | Taux d'erreur AA (%) | Elo AA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1991,6 +1991,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `gemma-4-26b-free` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,77 | — | `Gemma 4 26B A4B` | 1434,18 | — | — |
 | `lfm-3-1-7b-free` | `lfm3-1-7b` | 6 | 9,22 | — | — | — | — | — | — | — |
 | `muse-ember-1-1-free` | — | — | — | `Muse Ember 1.1` | 160,3 | — | — | — | — | — |
+| `glm-5-3-free` | — | — | — | `GLM-5.3` | 157 | — | — | — | — | — |
 | `gpt-oss-120b-cloudflare` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,24 | 84,17 | `gpt-oss-120b` | 1365,42 | — | — |
 | `gpt-oss-20b-cloudflare` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 135,06 | 89,68 | `gpt-oss-20b` | 1287,57 | — | — |
 | `gemma-4-26b-cloudflare` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,77 | — | `Gemma 4 26B A4B` | 1434,18 | — | — |
@@ -2004,6 +2005,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `nemotron-lightning-kilo` | `nemotron-3-5-lightning` | 6 | 11,38 | — | — | — | — | — | — | — |
 | `nemotron-super-vl-kilo` | `nemotron-3-5-super-vl` | 14 | 10,93 | — | — | — | — | — | — | — |
 | `muse-ember-1-1-kilo` | — | — | — | `Muse Ember 1.1` | 160,3 | — | — | — | — | — |
+| `glm-5-3-kilo` | — | — | — | `GLM-5.3` | 157 | — | — | — | — | — |
 | `deepseek-v4-1-flash-ovh` | `deepseek-v4-1-flash-1017-high` | — | — | `DeepSeek V4.1 Flash 1017` | 158,85 | — | — | — | — | — |
 | `qwen3-5-397b-ovh` | — | — | — | `Qwen3.5 397B-A17B` | 147,93 | — | `Qwen3.5-397B-A17B` | 1437,6 | — | — |
 | `gpt-oss-120b-ovh` | `gpt-oss-120b` | — | — | `gpt-oss-120b` | 140,24 | 84,17 | `gpt-oss-120b` | 1365,42 | — | — |
@@ -2170,7 +2172,7 @@ xychart-beta
     title "Entrées du tableau des scores"
     x-axis "du 24/11/2026 au 14/12/2026, un point par jour" 1 --> 21
     y-axis "entrées" 40 --> 220
-    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 193, 191, 191]
+    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 193, 191, 193]
 ```
 
 </details>

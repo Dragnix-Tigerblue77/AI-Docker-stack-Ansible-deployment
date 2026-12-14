@@ -2500,3 +2500,11 @@ models:
     no_record: "Linked by the daily relinking on 2026-12-12: no Artificial Analysis record is matched yet"
     eci: "Qwen4-35B-A3B"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  glm-5-3-free:
+    no_record: "Linked by the daily relinking on 2026-12-14: no Artificial Analysis record is matched yet"
+    eci: "GLM-5.3"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  glm-5-3-kilo:
+    no_record: "Linked by the daily relinking on 2026-12-14: no Artificial Analysis record is matched yet"
+    eci: "GLM-5.3"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}

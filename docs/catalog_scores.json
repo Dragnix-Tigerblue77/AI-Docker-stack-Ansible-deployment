@@ -235,6 +235,12 @@
    "epoch_code_position": 68.36,
    "lmarena_rating": 1471.74
   },
+  "glm-5-3-free": {
+   "epoch_eci": 157.0
+  },
+  "glm-5-3-kilo": {
+   "epoch_eci": 157.0
+  },
   "gpt-4-1-fast-vercel": {
    "aa_first_answer_seconds": 1.95,
    "epoch_eci": 136.18
