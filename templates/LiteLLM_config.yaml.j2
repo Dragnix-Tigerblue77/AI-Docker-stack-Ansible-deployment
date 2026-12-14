@@ -1650,6 +1650,28 @@ model_list:
       model: openrouter/~recursive/flint-latest:free
       litellm_credential_name: "openrouter"
 
+  # Proposed by the drift run on 2026-12-14: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: glm-5-3-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: false
+    litellm_params:
+      model: openrouter/z-ai/glm-5.3:free
+      litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-14: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: glm-latest-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: false
+    litellm_params:
+      model: openrouter/~z-ai/glm-latest:free
+      litellm_credential_name: "openrouter"
+
   # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: lingdt-decision-fast-1-0-free
     model_info:
@@ -2699,6 +2721,36 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/scaledown/toolcall:free
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-14: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: solar-mini-4-5-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 524288
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/upstage/solar-mini-4-5-free
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-14: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: glm-5-3-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: false
+    litellm_params:
+      model: openai/z-ai/glm-5.3:free
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -11286,6 +11338,12 @@ router_settings:
         - qwen3-0-6b-inpherio
         - smollm2-360m-inpherio
 {% endif %}
+{% if has.OpenRouter %}
+        - glm-5-3-free
+        - glm-latest-free
+{% endif %}
+        - solar-mini-4-5-kilo
+        - glm-5-3-kilo
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}

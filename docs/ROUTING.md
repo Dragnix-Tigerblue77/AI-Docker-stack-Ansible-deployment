@@ -399,7 +399,11 @@ Demandes simples et courtes : le score moins 3 points par seconde d'attente, pui
 | 99 | `qwen3-5-0-8b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 100 | `qwen3-0-6b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 101 | `smollm2-360m-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, un compteur pour tout le compte, 10 appels par heure par modèle (page des modèles gratuits, lue le 2026-12-12) | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 102 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 102 | `glm-5-3-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 103 | `glm-latest-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 104 | `solar-mini-4-5-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 105 | `glm-5-3-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 106 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
