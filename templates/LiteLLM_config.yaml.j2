@@ -8708,6 +8708,17 @@ model_list:
       api_base: "https://ai-gateway.vercel.sh/v1"
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-12-14: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: kling-image-4-0-vercel
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Public-Data-Only"]
+    litellm_params:
+      model: openai/klingai/kling-image-4.0
+      max_retries: 0
+      api_base: "https://ai-gateway.vercel.sh/v1"
+      litellm_credential_name: "vercel-ai-gateway"
+
   # Image editing, added 2026-12-03: a source image and a text instruction in, the edited image out, with no mask, which is all
   # the clients that edit send. Vercel documents "/v1/images/edits" for image-only models and names the ones that accept an image
   # ("vercel.com/docs/ai-gateway/modalities/image-generation/openai", read that day). LiteLLM's "openai/" provider posts an edit
@@ -11832,6 +11843,9 @@ router_settings:
         - omniroute-aihorde-lawlas-s-yiff-mix
         - omniroute-aihorde-pony-diffusion-xl
         - omniroute-aihorde-yiffy
+{% if has.Vercel_AI_Gateway %}
+        - kling-image-4-0-vercel
+{% endif %}
 {% endfilter %}
 {% endif %}
 
