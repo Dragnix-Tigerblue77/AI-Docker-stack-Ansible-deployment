@@ -802,8 +802,13 @@ dépréciés que l'API garde trois mois après leur date ; une date de dépréci
 gratuité d'un modèle Cloudflare ne se lit nulle part : la page des tarifs la dit en prose, par la note qui nomme les
 modèles qui exigent un moyen de facturation payant, et le contrôle n'en invente pas la lecture. Un nouveau modèle est
 donc seulement proposé à vérifier, jamais prêt. Un secret de plus, `MODEL_DRIFT_ARTIFICIAL_ANALYSIS_API_KEY`, n'est
-celui d'aucun fournisseur : c'est la clé gratuite d'Artificial Analysis (1 000 requêtes par jour, une par run), qui
-alimente le classement ci-dessus, et il est tenu par `read` comme les autres, jamais par `publish`.
+celui d'aucun fournisseur : c'est la clé gratuite d'Artificial Analysis (cent requêtes par jour, une par page de
+chacune de ses sources), qui alimente le classement ci-dessus, et il est tenu par `read` comme les autres, jamais par
+`publish`. Une journée compte trois tentatives et chaque run que relance la reconstruction d'une pull request, ce qui
+épuisait ces cent requêtes : le premier run du jour (UTC) qui lit une source en entier garde ses réponses dans un
+artefact de son job `read`, la porte des runs suivants du même jour le trouve, et leur job `read` relit ces réponses,
+vérifiées comme une réponse, au lieu de redemander. Une source qui n'a pas pu être lue n'est pas gardée : le run
+suivant la redemande.
 
 </details>
 

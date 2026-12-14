@@ -13398,6 +13398,161 @@ def run_litellm_route_cases():
 
 
 
+def run_day_answers_cases():
+    """The answers Artificial Analysis gave earlier the same day: read again rather than asked when the file holds the
+    day's, checked before any of it is read, kept for a source read whole and never for one that failed, carried on
+    for a source the run did not ask, and the file removed when nothing is left to keep."""
+    failures = 0
+    today = "2026-01-01"
+    speech_page = {"data": [{"name": "Hear One", "slug": "hear-one", "aa_wer_index": 0.03,
+                             "elo": 1100}], "pagination": {"has_more": False}}
+    ranked = ranking_model("gem-top-model", "Gem Top Model", 70, 60, 100, 2.0)
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    def source_opener(calls, failing=()):
+        """Answers every page of Artificial Analysis's sources, and raises the HTTP 429 of an exhausted key for the
+        sources named in "failing"; any other address is answered too, and recorded apart."""
+        def opener(url, headers, *limit):
+            calls.append(url)
+            source = drift.day_answer_source(url)
+            if source in failing:
+                raise http_error(429)
+            if source == "ranking":
+                return json.dumps(ranking_page(ranked)).encode()
+            if source is not None:
+                return json.dumps(speech_page).encode()
+            return b"{}"
+        return opener
+
+    def read_both(answers, calls, failing=(), speech=True):
+        opener = answers.opener(source_opener(calls, failing))
+        result = {"rankings": drift.read_rankings(opener, RANKING_KEYS, today)}
+        if speech:
+            result["speech"] = read_speech(opener, RANKING_KEYS, today)
+        return result
+
+    def kept(path):
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+
+    source_count = 1 + len(drift.SPEECH_URLS)
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "answers", "answers.json")
+        calls = []
+        answers = drift.DayAnswers(path, today)
+        first = read_both(answers, calls)
+        answers.save(first)
+        judged("with no file, every page is asked and every source read whole is kept for the day", first_wrong(
+            (answers.ignored is None and len(calls) == source_count and answers.asked == source_count,
+             "asked %r" % calls),
+            (first["rankings"]["status"] == "read" and first["speech"]["status"] == "read", "got %r" % first),
+            (os.path.isfile(path) and kept(path)["date"] == today and len(kept(path)["answers"]) == source_count,
+             "kept %r" % (kept(path) if os.path.isfile(path) else None))))
+        snapshot = kept(path)
+        again = []
+        second_answers = drift.DayAnswers(path, today)
+        second = read_both(second_answers, again)
+        second_answers.save(second)
+        judged("a later run of the day asks nothing it was answered, and reads the same figures", first_wrong(
+            (again == [] and second_answers.served == source_count, "asked %r" % again),
+            (second["rankings"]["models"] == first["rankings"]["models"]
+             and second["speech"]["stt"] == first["speech"]["stt"], "read %r" % second),
+            (kept(path) == snapshot, "kept %r" % kept(path)),
+            ("read again from earlier today" in second_answers.report(), "reported %r" % second_answers.report())))
+        other = []
+        passed = drift.DayAnswers(path, today).opener(source_opener(other))
+        passed("https://example.invalid/models", {})
+        judged("an address of another source is always asked, and never kept",
+               None if other == ["https://example.invalid/models"] else "asked %r" % other)
+        tomorrow = drift.DayAnswers(path, "2026-01-02")
+        tomorrow_calls = []
+        read_both(tomorrow, tomorrow_calls)
+        judged("the answers of another day are not read", first_wrong(
+            (tomorrow.ignored == "of another day", "ignored %r" % tomorrow.ignored),
+            (len(tomorrow_calls) == source_count, "asked %r" % tomorrow_calls)))
+
+        speech_failed = []
+        partial = drift.DayAnswers(os.path.join(directory, "partial.json"), today)
+        partial_result = read_both(partial, speech_failed, failing=tuple(drift.SPEECH_URLS))
+        partial.save(partial_result)
+        partial_kept = kept(os.path.join(directory, "partial.json"))["answers"]
+        judged("a source that could not be read is not kept, and the next run asks it again", first_wrong(
+            (partial_result["speech"]["status"] == "error", "read %r" % partial_result["speech"]),
+            (list(partial_kept) == ["%s?page=1" % drift.RANKING_URL], "kept %r" % list(partial_kept))))
+        retried = []
+        retry = drift.DayAnswers(os.path.join(directory, "partial.json"), today)
+        retry_result = read_both(retry, retried)
+        retry.save(retry_result)
+        judged("the next run reads again what was kept and asks only the source that failed", first_wrong(
+            (all(drift.day_answer_source(url) not in (None, "ranking") for url in retried) and len(retried) == len(drift.SPEECH_URLS),
+             "asked %r" % retried),
+            (len(kept(os.path.join(directory, "partial.json"))["answers"]) == source_count, "the union was not kept")))
+
+        carried_calls = []
+        carried = drift.DayAnswers(path, today)
+        carried_result = read_both(carried, carried_calls, speech=False)
+        carried.save(carried_result)
+        judged("a source the run did not ask is carried on as it was kept",
+               None if len(kept(path)["answers"]) == source_count and carried_calls == [] else "kept %r" % kept(path))
+
+        exhausted_calls = []
+        exhausted = drift.DayAnswers(os.path.join(directory, "exhausted.json"), today)
+        exhausted.save(read_both(exhausted, exhausted_calls, failing=("ranking",) + tuple(drift.SPEECH_URLS)))
+        judged("a run that read no source whole keeps no file",
+               None if not os.path.exists(os.path.join(directory, "exhausted.json")) else "a file was written")
+
+        hostile = os.path.join(directory, "hostile.json")
+        page = "%s?page=1" % drift.RANKING_URL
+        cases = [
+            ("text that is not JSON", b"{", "unreadable (JSONDecodeError)"),
+            ("bytes that are not UTF-8", b"\xff\xfe", "unreadable (UnicodeDecodeError)"),
+            ("a list", json.dumps([today]).encode(), "not a mapping of a date and answers"),
+            ("a key besides the date and the answers", json.dumps({"date": today, "answers": {}, "more": 1}).encode(), "not a mapping of a date and answers"),
+            ("answers that are a list", json.dumps({"date": today, "answers": []}).encode(), "not a mapping of a date and answers"),
+            ("an address of another host", json.dumps({"date": today, "answers": {"https://example.invalid/?page=1": "{}"}}).encode(),
+             "an address that is not one of the source's pages"),
+            ("a page past the last one read", json.dumps({"date": today, "answers": {
+                "%s?page=%d" % (drift.RANKING_URL, drift.MAX_PAGES + 1): "{}"}}).encode(),
+             "an address that is not one of the source's pages"),
+            ("a page of another spelling", json.dumps({"date": today, "answers": {page + "&x=1": "{}"}}).encode(),
+             "an address that is not one of the source's pages"),
+            ("an answer that is no text", json.dumps({"date": today, "answers": {page: {"data": []}}}).encode(),
+             "an answer that is not text"),
+            ("too many answers", json.dumps({"date": today, "answers": {
+                "%s?page=%d" % (url, number): "{}" for url in [drift.RANKING_URL] + list(drift.SPEECH_URLS.values())
+                for number in range(1, drift.MAX_PAGES + 1)} | {"extra": "{}"}}).encode(), "too many answers"),
+            ("more bytes than the limit", b" " * (drift.DAY_ANSWERS_MAX + 1), "larger than %d bytes" % drift.DAY_ANSWERS_MAX),
+        ]
+        for label, content, why in cases:
+            Path(hostile).write_bytes(content)
+            hostile_calls = []
+            answers = drift.DayAnswers(hostile, today)
+            result = read_both(answers, hostile_calls)
+            judged("a file holding %s is not read, and every page is asked" % label, first_wrong(
+                (answers.ignored == why, "ignored %r" % answers.ignored),
+                (answers.kept == {} and len(hostile_calls) == source_count, "asked %r" % hostile_calls),
+                ("not used" in answers.report(), "reported %r" % answers.report()),
+                (result["rankings"]["status"] == "read", "read %r" % result["rankings"])))
+        Path(hostile).write_bytes(json.dumps({"date": today, "answers": {page: "not JSON"}}).encode())
+        broken = drift.DayAnswers(hostile, today)
+        broken_calls = []
+        broken_result = read_both(broken, broken_calls)
+        broken.save(broken_result)
+        judged("a kept page that does not read fails its source like an answer, and is not kept again", first_wrong(
+            (broken_result["rankings"]["status"] == "error", "read %r" % broken_result["rankings"]),
+            (page not in kept(hostile)["answers"], "kept %r" % kept(hostile))))
+    return failures
+
+
 def run_ovhcloud_page_cases():
     """What OVHcloud's catalogue page says of a model, read once for the whole catalogue: its kind from its category and
     its price in the unit it is billed in, a price of 0 never taken for a free model, a page that cannot be read leaving
@@ -13955,6 +14110,7 @@ GROUPS_OF_THE_PARTS = (
         run_litellm_route_cases,
         run_provider_route_cases,
         run_ovhcloud_page_cases,
+        run_day_answers_cases,
     ),
     (
         run_contract_cases,
