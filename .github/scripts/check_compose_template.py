@@ -3636,8 +3636,6 @@ LITELLM_CALLED_BY_NAME = {
                                          "reply",
     "nemotron-safety-guard-8b-v3-nvidia": "a safety filter whose card describes a verdict on a text rather than a "
                                           "reply",
-    "nemotron-3-5-content-safety-nvidia": "a safety filter whose card describes a verdict on a text rather than a "
-                                          "reply",
     "whisper-large-v3-ovh": "a speech-to-text model on a keyless provider, untried: the speech router exists only when "
                             "a keyed provider can answer, which a keyless member would change",
     "whisper-large-v3-turbo-ovh": "the turbo version of the one above, for the same reason",
@@ -3741,7 +3739,6 @@ LITELLM_CALLED_BY_NAME = {
     "qwen-sea-lion-v4-5-27b-it-sea-lion": "a chat model tuned for the languages of Southeast Asia, which the general cascades do not hold",
     "gemma-sea-lion-v4-27b-it-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "nemotron-sea-lion-v4-8-120b-a12b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
-    "qwen-sea-lion-v4-32b-it-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-27b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
 }
