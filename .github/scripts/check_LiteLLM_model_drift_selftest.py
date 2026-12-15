@@ -7404,6 +7404,46 @@ def run_reference_cases():
            None if drift.SCORE_REFERENCE not in catalog_scores(SELFTEST_TEMPLATE, SCORES_CONTRACTS, None, None, None, "2026-11-25")
            else "a section was written")
 
+    linked = {"models": {"flash": {"slug": "flash-high", "level": "high", "lmarena": "Flash Arena"},
+                         "large": {"slug": "large", "level": "unknown", "lmarena": "Large Arena"},
+                         "free-one": {"slug": "nowhere", "level": "unknown", "lmarena": "Free Arena"}}}
+    creators_ranking = {"status": "read", "models": read_ranking_models(ranking_page(
+        ranking_model("flash-high", "Flash (High)", 50.0, creator="Acme Labs"),
+        ranking_model("large", "Large", 20.0, creator="Bad <b>name</b>")))}
+
+    def arena_of(*rows):
+        return {"status": "read", "date": "2026-11-24", "models": read_arena_rows({"rows": [
+            {"row": {"model_name": name, "organization": organization, "rating": 1300.0}} for name, organization in rows],
+            "num_rows_total": len(rows)})[0]}
+
+    arena = arena_of(("Flash Arena", "Arena Corp"), ("Large Arena", "Large Org"), ("Free Arena", "Free Org"))
+    named = catalog_scores(SELFTEST_TEMPLATE, linked, creators_ranking, None, None, "2026-11-24", arena)
+    judged("an entry's creator is its Artificial Analysis record's, else its LMArena row's, a name with markup is never one, "
+           "and the file writes one line an entry and accepts it",
+           None if (named.get(drift.SCORE_CREATORS) == {"flash": "Acme Labs", "large": "Large Org", "free-one": "Free Org"}
+                    and '  "flash": "Acme Labs",' in render_scores(named).splitlines()
+                    and scores_file_problems(render_scores(named), names) == (named, []))
+           else "%r" % named.get(drift.SCORE_CREATORS))
+    kept_creators = catalog_scores(SELFTEST_TEMPLATE, linked, {"status": "error"}, None, named, "2026-11-25",
+                                   arena_of(("Flash Arena", "Arena Corp")))
+    dropped = catalog_scores(SELFTEST_TEMPLATE, linked, creators_ranking, None, named, "2026-11-25", arena_of(("Flash Arena", "x")))
+    judged("a source that was not read keeps the creators the file held, and when both are read a creator neither gives goes",
+           None if (kept_creators.get(drift.SCORE_CREATORS) == {"flash": "Arena Corp", "large": "Large Org", "free-one": "Free Org"}
+                    and dropped.get(drift.SCORE_CREATORS) == {"flash": "Acme Labs"}
+                    and drift.SCORE_CREATORS not in catalog_scores(SELFTEST_TEMPLATE, linked, None, None, None, "2026-11-25"))
+           else "%r %r" % (kept_creators.get(drift.SCORE_CREATORS), dropped.get(drift.SCORE_CREATORS)))
+    for purpose, change, needle in (
+            ("a creator with markup", lambda wrong: wrong[drift.SCORE_CREATORS].update(flash="<i>x</i>"), "not a name of plain"),
+            ("a creator of no entry", lambda wrong: wrong[drift.SCORE_CREATORS].update(gone="Acme"), "no entry of the template"),
+            ("creators that are no object", lambda wrong: wrong.update({drift.SCORE_CREATORS: ["Acme"]}), "is not an object"),
+            ("creators of sources never read", lambda wrong: wrong.update(artificial_analysis_read=None, lmarena_read=None,
+                                                                         entries={}), "were never read")):
+        wrong = copy.deepcopy(named)
+        change(wrong)
+        problems = drift.figures_problems(wrong, names)
+        judged("the shape check refuses %s" % purpose,
+               None if any(needle in problem for problem in problems) else "%r" % problems)
+
     def refused(change, needle):
         wrong = copy.deepcopy(document)
         change(wrong)
