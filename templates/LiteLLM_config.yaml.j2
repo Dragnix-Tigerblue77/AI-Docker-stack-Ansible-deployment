@@ -2694,21 +2694,6 @@ model_list:
       extra_headers:
         Authorization: ""
 
-  # Proposed by the drift run on 2026-12-06: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
-  - model_name: beam-contributor-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 131072
-      supports_vision: false
-    litellm_params:
-      model: openai/reflection/beam-contributor
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
   # Proposed by the drift run on 2026-12-08: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
   - model_name: muse-ember-1-1-kilo
     model_info:
@@ -3362,20 +3347,6 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
-  # A 262,144-token context in the capability data of its card page, whose text says up to 1M: the smaller is
-  # taken. Index 26.1 at the high effort its card gives as the vendor's default, which the endpoint was not
-  # confirmed to use; 71 s to the first answer token.
-  - model_name: mistral-large-4-nvidia
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only", "Code-Agent"]
-      max_input_tokens: 1048576
-      supports_vision: true
-    litellm_params:
-      model: nvidia_nim/mistralai/mistral-large-4-1t-a52b
-      max_retries: 0
-      allowed_openai_params: ["max_retries"]
-      litellm_credential_name: "nvidia-nim"
-
   # Nemotron 3 Ultra through NVIDIA's own pool, the same model as OpenRouter's free one. 1,048,576-token context.
   - model_name: nemotron-ultra-nvidia
     model_info:
@@ -3573,16 +3544,6 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/nvidia/llama-3.1-nemotron-safety-guard-8b-v3
-      max_retries: 0
-      allowed_openai_params: ["max_retries"]
-      litellm_credential_name: "nvidia-nim"
-
-  # A safety filter, whose card describes a verdict on a text rather than a reply.
-  - model_name: nemotron-3-5-content-safety-nvidia
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-    litellm_params:
-      model: nvidia_nim/nvidia/nemotron-3.5-content-safety
       max_retries: 0
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
@@ -5254,16 +5215,6 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: openai/aisingapore/Nemotron-SEA-LION-v4.8-120B-A12B
-      max_retries: 0
-      api_base: "https://api.sea-lion.ai/v1"
-      litellm_credential_name: "sea-lion"
-
-  # Verified by tigerblue77 on 2026-12-13: sealion/aisingapore/Qwen-SEA-LION-v4-32B-IT.
-  - model_name: qwen-sea-lion-v4-32b-it-sea-lion
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-    litellm_params:
-      model: openai/aisingapore/Qwen-SEA-LION-v4-32B-IT
       max_retries: 0
       api_base: "https://api.sea-lion.ai/v1"
       litellm_credential_name: "sea-lion"
@@ -8244,15 +8195,6 @@ model_list:
       model: vercel_ai_gateway/scaledown/scaledown-classify-1
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
-  - model_name: subq-snap-1-2-vercel
-    model_info:
-      mode: evaluation
-      access_groups: ["Decisions", "Public-Data-Only"]
-    litellm_params:
-      model: vercel_ai_gateway/subquadratic/subq-snap-1.2
-      litellm_credential_name: "vercel-ai-gateway"
-
   # Proposed by the drift run on 2026-12-14: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
   - model_name: drex-max-v2-vercel
     model_info:
@@ -10959,9 +10901,6 @@ router_settings:
 {% if has.AxForge %}
         - mimo-v2-6-flash-axforge
 {% endif %}
-{% if has.NVIDIA %}
-        - mistral-large-4-nvidia
-{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - muse-spark-open-vercel
         - gpt-5-2-vercel
@@ -11053,9 +10992,6 @@ router_settings:
 {% if has.AxForge %}
         - mimo-v2-6-flash-axforge
 {% endif %}
-{% if has.NVIDIA %}
-        - mistral-large-4-nvidia
-{% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
 {% endif %}
@@ -11090,13 +11026,11 @@ router_settings:
 {% endif %}
 {% endif %}
         - nemotron-super-vl-kilo
-{% if has.Vercel_AI_Gateway %}
-        - glm-4-7-flash-vercel
-{% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - inkling-vercel
+        - glm-4-7-flash-vercel
         - glm-4-5v-vercel
         - qwen3-5-plus-vercel
         - qwen3-6-27b-vercel
@@ -11126,10 +11060,12 @@ router_settings:
         - qwen3-6-35b-ovh
 {% if has.Vercel_AI_Gateway %}
         - glm-4-7-vercel
-        - mistral-medium-3-5-vercel
 {% endif %}
 {% if has.Requesty %}
         - gemma-4-31b-requesty
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - mistral-medium-3-5-vercel
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-120b-groq
@@ -11229,6 +11165,9 @@ router_settings:
 {% if has.BazaarLink %}
         - nemotron-lightning-bazaarlink
 {% endif %}
+{% if has.NVIDIA %}
+        - inkling-2-small-nvidia
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-mini-vercel
 {% endif %}
@@ -11237,7 +11176,6 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - inkling-2-mini-nvidia
-        - inkling-2-small-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
@@ -11274,10 +11212,10 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
         - gpt-4-1-fast-vercel
         - gpt-4-1-vercel
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
         - nova-pro-vercel
@@ -11357,7 +11295,6 @@ router_settings:
         - phi-4-axforge
         - qwen4-35b-a3b-axforge
 {% endif %}
-        - beam-contributor-kilo
 {% if has.Vercel_AI_Gateway %}
         - qwen4-35b-a3b-vercel
         - ergo-1-0-vercel
@@ -11424,17 +11361,18 @@ router_settings:
         - deepseek-v4-1-flash-ovh
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
-        - mistral-large-4-nvidia
 {% endif %}
         - qwen3-8-27b-ovh
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
+{% endif %}
+        - qwen3-5-397b-ovh
+{% if has.Cloudflare %}
         - glm-4-7-flash-cloudflare
 {% endif %}
 {% if has.Zai %}
         - glm-4-7-flash-zai
 {% endif %}
-        - qwen3-5-397b-ovh
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
 {% endif %}
@@ -11493,7 +11431,6 @@ router_settings:
 {% if has.NVIDIA %}
         - step-5-preview-nvidia
         - minimax-m3-1-flash-nvidia
-        - mistral-large-4-nvidia
 {% endif %}
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
@@ -11619,7 +11556,6 @@ router_settings:
         - pplx-decider-v1-2-vercel
         - pplx-decider-v1-3-vercel
         - scaledown-classify-1-vercel
-        - subq-snap-1-2-vercel
 {% endif %}
 {% if has.OpenRouter %}
         - pplx-decider-flash-latest-free

@@ -1104,16 +1104,6 @@ models:
     tools: {support: "yes", source: "the model card of Kimi K3.1 Pro on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
     epoch:
       ale_bench_external: [kimi-k3.1-pro_max]
-  mistral-large-4-nvidia:
-    lmarena: "Mistral Large 4"
-    slug: mistral-large-4
-    level: high
-    level_source: "the model card of Mistral Large 4 on the NVIDIA API Catalog, read 2026-11-22, gives high as the vendor's default reasoning effort and says the options of the hosted endpoint depend on its serving configuration: the default of the endpoint itself is not confirmed"
-    eci: "Mistral Large 4"
-    tools: {support: "yes", source: "the model card of Mistral Large 4 on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
-    epoch:
-      ale_bench_external: [mistral-large-4-0_unknown]
-    epoch_note: "the effort of that run is not stated, and nothing says it is the build the endpoint serves"
   nemotron-ultra-nvidia:
     slug: nvidia-nemotron-3-ultra-550b-a55b
     level: unknown
@@ -1640,10 +1630,6 @@ models:
     epoch: unknown
   nemotron-safety-guard-8b-v3-nvidia:
     no_record: "No Artificial Analysis record was matched to Llama 3.1 Nemotron Safety Guard 8B v3 on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "no", source: "a guard model that answers a verdict on a text"}
-    epoch: unknown
-  nemotron-3-5-content-safety-nvidia:
-    no_record: "No Artificial Analysis record was matched to Nemotron 3.5 Content Safety on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "no", source: "a guard model that answers a verdict on a text"}
     epoch: unknown
   gemini-flash-latest:
