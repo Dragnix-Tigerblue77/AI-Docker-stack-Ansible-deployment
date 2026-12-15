@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+# EXPECTED: 1 CONTAINS: fall back on "Auto-Flash"
+---
+# A router whose cascade names another router, whose head is another account's model: a failed head falls back on
+# that router's head, and so on that account's quota.
+model_list:
+  - model_name: gen-chat
+    litellm_params:
+      model: provider/identifier
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gen-chat-team-a
+    litellm_params:
+      model: provider/identifier
+      api_key: os.environ/GEMINI_API_KEY_TEAM_A
+
+router_settings:
+  fallbacks:
+    - Auto-Pro:
+        - Auto-Flash
+    - Auto-Flash: []
+  model_group_alias:
+    "Auto-Pro": "gen-chat"
+    "Auto-Flash": "gen-chat-team-a"

@@ -413,7 +413,8 @@ def check_document(path, document):
     # Rule 4 -- the fallbacks. A cascade keyed on an alias is the cascade of the model the alias calls: a router's
     # alias calls its head, and the cascade under the router's name, which the template renders without that head
     # so that LiteLLM does not call it twice, is where a failed head falls back. The head is judged against it
-    # as any other source would be.
+    # as any other source would be. A target that is an alias, a router the cascade falls back on, is the model
+    # that alias calls, whose own cascade is judged the same way, so that the chain stays in one account link by link.
     alias_targets = {}
     for section_name in SETTINGS_SECTIONS:
         section = document.get(section_name) if isinstance(document, dict) else None
@@ -437,7 +438,7 @@ def check_document(path, document):
             if source_account is None:
                 continue
             for target in targets:
-                target_account = account_of_model.get(target)
+                target_account = account_of_model.get(alias_targets.get(target, target))
                 if target_account is not None and target_account != source_account:
                     problems.append(
                         "%s: \"%s.%s\" makes \"%s\" (account %s) fall back on \"%s\" (account %s).\n"

@@ -168,8 +168,9 @@ strict (`<block>no</block>` pour laisser passer). Sans `CLAUDE_CODE_AUTO_MODE_MO
 `ANTHROPIC_DEFAULT_SONNET_MODEL`, donc l'alias, dont la cascade peut rester muette plusieurs minutes. Or Claude Code
 coupe chaque requête du classificateur au bout de 60 secondes, sans nouvel essai, et refuse alors l'action ; une erreur
 du routeur (un 429) est retentée sur le même nom, jamais sur l'alias, puis l'action est refusée de même. Le bloc du
-service pose donc `CLAUDE_CODE_AUTO_MODE_MODEL` sur cette variable, `Auto-Flash-Lite` par défaut, classé sur le délai,
-et le rôle ajoute ce nom à la liste blanche de la clé quelle que soit `Artificial_Intelligence_Claude_code_additional_models`.
+service pose donc `CLAUDE_CODE_AUTO_MODE_MODEL` sur cette variable, `Auto-Flash-Lite` par défaut, dont un membre au
+délai mesuré donne son premier mot en 15 s au plus, et le rôle ajoute ce nom à la liste blanche de la clé quelle que
+soit `Artificial_Intelligence_Claude_code_additional_models`.
 La clé n'atteint que la tête de ce routeur, ses autres membres n'étant pas du groupe `Code-Agent` : une fois le
 quota gratuit de cette tête épuisé, les actions à juger sont refusées jusqu'à ce qu'il revienne, jamais lancées sans
 avis. Ce n'est pas un modèle Claude, le seul genre qu'Anthropic prend en charge pour ce rôle, et il juge moins finement.

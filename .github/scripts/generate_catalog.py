@@ -285,7 +285,6 @@ MODE_USAGES = {
 # How the contracts name what a router is ranked on, and what it requires of a member.
 CRITERIA = {
     "intelligence": "indice d'intelligence",
-    "intelligence_for_time": "indice d'intelligence, moins le temps jusqu'au premier jeton de la réponse",
     "code_quality": "position dans les benchmarks de code",
 }
 REQUIREMENTS = {"tools": "les appels d'outils"}
@@ -543,11 +542,16 @@ def router_facts(short, contract_routers, public_names):
     requires = contract.get("requires")
     if isinstance(requires, list) and requires:
         facts.append(("Exige des membres", ", ".join(REQUIREMENTS.get(item, str(item)) for item in requires)))
-    shared = ranking.get("shared_quota_with")
-    if isinstance(shared, list) and shared:
-        facts.append(("Quota partagé avec", code_list(public_names.get(item, item) for item in shared)
-                      + " : un membre qui est le même modèle chez le même fournisseur que l'un de leurs membres "
-                      "passe en dernier"))
+    limit = contract.get("time_limit") if isinstance(contract.get("time_limit"), dict) else {}
+    if drift.figure(limit.get("seconds")) is not None:
+        facts.append(("Limite de délai", "%s s avant le premier mot de la réponse : un modèle plus lent a sa place plus haut"
+                      % ("%g" % limit["seconds"]).replace(".", ",")))
+    ladder = drift.time_ladder(contract_routers)
+    if short in ladder[1:]:
+        below = ladder[ladder.index(short) - 1]
+        facts.append(("Se replie ensuite sur", "`%s`, dont il essaie toute la cascade après ses propres membres et avant ses "
+                      "derniers recours : un modèle n'est écrit que dans un routeur de l'échelle, le plus haut où il entre"
+                      % public_names.get(below, below)))
     last_resort = contract.get("last_resort") if isinstance(contract.get("last_resort"), dict) else {}
     if isinstance(last_resort.get("members"), list) and last_resort["members"]:
         facts.append(("Derniers recours", code_list(last_resort["members"])))
@@ -562,8 +566,8 @@ FIGURE_COLUMNS = {"intelligence": ("Indice",), "code_position": ("Indice", "Posi
 
 
 # The figures besides the index and the code position that order a router ranked on one of them: the time to the first
-# word, which decides between members its margin does not tell apart, and, for a router that values time, the worth it
-# orders by. Shown so that a move between two members that show the same index has its reason in the row.
+# word, which decides between members its margin does not tell apart. Shown so that a move between two members that show
+# the same index has its reason in the row.
 TIMED_FIGURES = ("intelligence", "code_position")
 
 
@@ -571,13 +575,7 @@ def figure_columns(router, ranked_by, contract_routers):
     """The columns of a router's table that show what orders it, in the words "docs/ROUTING.md" writes them in."""
     figure = (ranked_by.get(router) or {}).get("figure")
     columns = FIGURE_COLUMNS.get(figure, ())
-    if figure not in TIMED_FIGURES:
-        return columns
-    try:
-        criterion = drift.effective_contract(contract_routers, router)["ranking"]["criterion"]
-    except (KeyError, TypeError):
-        criterion = None
-    return columns + ((cascade_order.WORTH_COLUMN,) if criterion == "intelligence_for_time" else ()) + ("Délai",)
+    return columns + (("Délai",) if figure in TIMED_FIGURES else ())
 
 
 def router_figures(template_text, contracts, scores):
@@ -629,8 +627,8 @@ def routers_section(document, entries, contracts, purpose_of, figures=None, hist
         "`docs/ROUTING.md`, calculée de la même façon : « estimé » dit un chiffre converti à l'échelle de la première source "
         "depuis la suivante, Epoch AI ou LMArena (%s), et un tiret un membre qu'aucune source ne mesure. Un routeur classé sur "
         "l'indice ou la position de code montre aussi le délai avant le premier mot, au centième, qui départage deux membres que "
-        "sa marge ne sépare pas, et un routeur qui classe sur ce que vaut un membre pour son temps (son indice moins les points "
-        "par seconde de délai que fixe son contrat) montre cette valeur, au centième elle aussi.\n\n"
+        "sa marge ne sépare pas. Un routeur qui se replie sur un autre en montre le nom à l'endroit où il l'essaie, et la "
+        "cascade de l'autre sous son propre titre.\n\n"
         % drift.LMARENA_ATTRIBUTION
         + table(("Routeur", "Rôle", "Tête"), summary)
         + evolution(history, [count_chart(history, "routers", "Routeurs", "routeurs")])
@@ -648,7 +646,9 @@ def routers_section(document, entries, contracts, purpose_of, figures=None, hist
         for member in lists[public]:
             found = by_name.get(member) or {}
             remark = ("tête, appelée par l'alias" if member == heads.get(public)
-                      else "dernier recours" if member in last else NO_VALUE)
+                      else "dernier recours" if member in last
+                      else "repli sur toute la cascade de ce routeur, sous son titre" if member in drift.ROUTER_OF_PUBLIC_NAME
+                      else NO_VALUE)
             shown = dict(figures.get(short, {}).get(member) or ())
             rows.append(("`%s`" % member, provider_cell(provider_of(found)) if found else NO_VALUE,
                          level_of(found, contract_models.get(member)) if found else NO_VALUE)
@@ -930,7 +930,7 @@ def metrics(template_text, contracts, scores, quotas):
     routers = [(short, public) for short, public in drift.ROUTER_PUBLIC_NAMES.items() if public in lists]
     cascades_point = {}
     for short, public in routers:
-        point = {"members": len(lists[public])}
+        point = {"members": len([member for member in lists[public] if member not in drift.ROUTER_OF_PUBLIC_NAME])}
         figure = (ranked_by.get(short) or {}).get("figure")
         values = [value for value in (member_figure((explain.get(short) or {}).get(member), figure)
                                       for member in lists[public]) if value is not None]
@@ -2040,8 +2040,9 @@ router_settings:
     "Auto-TTS": "whisper"
 """
 SELFTEST_CONTRACTS = {
-    "routers": {"pro": {"ranking": {"criterion": "intelligence", "shared_quota_with": ["flash"]},
-                        "last_resort": {"members": ["bravo"]}, "requires": ["tools"]}},
+    "routers": {"pro": {"ranking": {"criterion": "intelligence"}, "time_limit": {"none": True},
+                        "last_resort": {"members": ["bravo"]}, "requires": ["tools"]},
+                "flash-lite": {"ranking": {"criterion": "intelligence"}, "time_limit": {"seconds": 15, "next": "pro"}}},
     "models": {"bravo": {"level": "medium", "slug": "bravo-medium"},
                "alpha": {"slug": "alpha", "level": "high", "eci": "Alpha 1"}},
 }
@@ -2309,7 +2310,7 @@ def selftest_cases():
         ("a router has its head, its purpose (the first sentence of its comment), its ranking and its last resort",
          lambda: expect(good, "| `Auto-Pro` | Pure reasoning, multi-step logic | `alpha` |",
                         "- Classement : indice d'intelligence", "- Derniers recours : `bravo`",
-                        "- Exige des membres : les appels d'outils", "- Quota partagé avec : `Auto-Flash`")),
+                        "- Exige des membres : les appels d'outils", "- Se replie ensuite sur : `Auto-Flash-Lite`, dont il")),
         ("a comment over two lines gives its first sentence whole",
          lambda: None if purposes(SELFTEST_TEMPLATE).get("tts") == "A purpose that runs over two lines"
          else "got %r" % purposes(SELFTEST_TEMPLATE).get("tts")),
@@ -2326,11 +2327,10 @@ def selftest_cases():
                         "| `bravo` | %s | défaut : medium | — | — | dernier recours |" % provider_name("Kilo"))),
         ("a code router shows its index, its code position and the time that breaks a tie",
          lambda: expect(ranked_table("code_position", {}), "| Niveau | Indice | Position de code | Délai | Remarque |")),
-        ("a router that values time shows the worth it orders by and the time, at the hundredth",
-         lambda: expect(ranked_table("intelligence", {"alpha": [("Indice", "6,0"), (cascade_order.WORTH_COLUMN, "-27,12"),
-                                                                ("Délai", "11,04 s")]}, "intelligence_for_time"),
-                        "| Entrée | Fournisseur | Niveau | Indice | Valeur | Délai | Remarque |",
-                        "| `alpha` | %s | `high` | 6,0 | -27,12 | 11,04 s | tête, appelée par l'alias |" % provider_name("Gemini"))),
+        ("a router with a time limit shows the time, at the hundredth",
+         lambda: expect(ranked_table("intelligence", {"alpha": [("Indice", "6,0"), ("Délai", "11,04 s")]}),
+                        "| Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |",
+                        "| `alpha` | %s | `high` | 6,0 | 11,04 s | tête, appelée par l'alias |" % provider_name("Gemini"))),
         ("a router ranked on a figure of the media endpoints shows no time",
          lambda: None if figure_columns("stt", {"stt": {"figure": "aa_wer_index"}}, {}) == (cascade_order.WER_COLUMN,)
          else "a time column for a speech router"),

@@ -390,7 +390,8 @@ donc LibreChat les propose toujours. À connaître :
 - Le **niveau de réflexion** qu'une entrée fixe (`reasoning_effort`) suit la façon dont son fournisseur compte la
   gratuité : le plus haut que le modèle accepte là où l'on compte des requêtes (réfléchir ne coûte que du temps),
   aucun là où l'on compte des jetons ni chez un fournisseur payant, le modèle gardant alors l'équilibre choisi par son
-  concepteur, le défaut du fournisseur ; une entrée de `Auto-Flash-Lite`, classé sur le délai, n'est jamais montée.
+  concepteur, le défaut du fournisseur. La veille rapporte à côté le niveau que donne au modèle son seul routeur parmi
+  `Auto-Pro`, `Auto-Flash` et `Auto-Flash-Lite` (voir [Routage](ROUTING.md)), et en changer reste une décision.
   Un niveau n'est fixé que là où l'on sait quelles valeurs le modèle accepte, et `check_compose_template.py` le tient
   à ces valeurs, modèle par modèle ; une entrée plus lente que l'attente du routeur a la sienne. Un client qui envoie
   son niveau l'emporte. [`docs/ROUTING.md`](ROUTING.md) dit le niveau de chaque entrée.

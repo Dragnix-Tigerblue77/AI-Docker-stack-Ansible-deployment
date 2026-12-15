@@ -110,8 +110,9 @@ def cascade_blocks(lines):
     """{router: (first, last, [(name, conditions)])} of the cascades of the template, "first" and "last" being the
     indexes of the lines between the router's own line and its "endfilter" (the span that is rewritten). A member
     is under the conditions of the "if" lines it is written in, each the provider whose key it reads, outermost first
-    (a tuple, empty for a member no key is needed for). Raises OrderError for a block this does not read: a condition
-    that is not one key, or a line that is none of the three."""
+    (a tuple, empty for a member no key is needed for). A line that names a router is the reference to the router it
+    falls back on (see references), which this script writes and which is no member. Raises OrderError for a block this
+    does not read: a condition that is not one key, a reference under a condition, or a line that is none of these."""
     found = {}
     index = 0
     while index < len(lines):
@@ -132,7 +133,13 @@ def cascade_blocks(lines):
                     raise OrderError('the cascade of "%s" closes a condition it did not open (line %d)' % (router, index + 1))
                 stack.pop()
             elif MEMBER_LINE.fullmatch(line):
-                members.append((MEMBER_LINE.fullmatch(line).group("name"), tuple(stack)))
+                name = MEMBER_LINE.fullmatch(line).group("name")
+                if name in drift.ROUTER_OF_PUBLIC_NAME:
+                    if stack:
+                        raise OrderError('the cascade of "%s" refers to "%s" under a condition (line %d): a router falls back on '
+                                         "the router under it whatever the keys" % (router, name, index + 1))
+                else:
+                    members.append((name, tuple(stack)))
             else:
                 raise OrderError('the cascade of "%s" has a line that is no member and no condition (line %d): %r'
                                  % (router, index + 1, line))
@@ -157,16 +164,38 @@ def cascade_lines(members):
     return lines + ["{% endif %}"] * len(opened)
 
 
-def write_cascades(text, orders):
-    """"text" with the cascade of each router of "orders" ({router: [names]}, head first) written in that order."""
+def write_cascades(text, orders, entering=None, referred=None):
+    """"text" with the cascade of each router of "orders" ({router: [names]}, head first) written in that order. A
+    name is written under the conditions "entering" ({router: {name: conditions}}) gives it in that router, which the homes
+    of the ladder alone write (see ladder_homes), and otherwise under those it has; a name a cascade does not hold and
+    "entering" does not give is refused. "referred" ({router: (place, public name)})
+    is the reference each router of the ladder writes to the router it falls back on, at that place of its order, with
+    no condition. Without "referred", each cascade keeps the reference it has, after as many members as before."""
     lines = text.split("\n")
     blocks = cascade_blocks(lines)
+    entering = entering or {}
+    keep = referred is None
+    referred = referred or {}
     for router in sorted(orders, key=lambda name: -blocks[name][0]):
         first, last, members = blocks[router]
         under = dict(members)
-        if set(orders[router]) != set(under) or len(orders[router]) != len(members):
-            raise OrderError('the order of "%s" is not a permutation of its members' % router)
-        lines[first:last] = cascade_lines([(name, under[name]) for name in orders[router]])
+        under.update(entering.get(router) or {})
+        if len(set(orders[router])) != len(orders[router]) or any(name not in under for name in orders[router]):
+            raise OrderError('the order of "%s" names a member twice, or one that is neither in its cascade nor entering it' % router)
+        written = [(name, under[name]) for name in orders[router]]
+        if router in referred:
+            written.insert(referred[router][0], (referred[router][1], ()))
+        elif keep:
+            held, before = [], 0
+            for line in lines[first:last]:
+                match = MEMBER_LINE.fullmatch(line)
+                if match and match.group("name") in drift.ROUTER_OF_PUBLIC_NAME:
+                    held.append((before, match.group("name")))
+                elif match:
+                    before += 1
+            for place, name in reversed(held):
+                written.insert(min(place, len(written)), (name, ()))
+        lines[first:last] = cascade_lines(written)
     return "\n".join(lines)
 
 
@@ -222,6 +251,107 @@ def resolved(contract, router, thresholds):
     return dict(contract, intelligence_threshold=dict(
         block, value=value, text="the figures file", scale=drift.anchor_scale(block["anchor"]),
         candidates=[], candidate_texts=[]))
+
+
+# ------------------------------------------------------------------------------------------------
+# The members of the routers the time limits link
+# ------------------------------------------------------------------------------------------------
+
+def ladder_of(contracts, lists, blocks):
+    """The routers of the time ladder that have a cascade, from the shortest limit up ("flash-lite", "flash", "pro"), or
+    [] where fewer than two have one: each of them falls back on the router under it (see references)."""
+    ladder = [router for router in drift.time_ladder(contracts.get("routers") or {})
+              if router in blocks and (drift.CONTRACT_FALLBACKS, router) in lists]
+    return ladder if len(ladder) >= 2 else []
+
+
+def references(contracts, lists, blocks):
+    """{router: the public name of the router it falls back on}: each router of the ladder but the lowest names the
+    router under it in its cascade, which LiteLLM then walks in its turn, so that a member written once is reached from
+    every router above its own."""
+    ladder = ladder_of(contracts, lists, blocks)
+    return {upper: drift.ROUTER_PUBLIC_NAMES[lower] for lower, upper in zip(ladder, ladder[1:])}
+
+
+def ladder_homes(contracts, entries, scores, lists, blocks, active):
+    """({router: [names]}, {router: {name: conditions}}, {router: {"entered": [...], "left": [...]}}, [(name, kept name)]) of the
+    routers of the time ladder ("flash-lite", "flash", "pro"), judged on the figures file. A member has ONE home among
+    them (see drift.ladder_home): the highest router whose threshold and limit it meets, since the routers above it reach
+    it through the router each falls back on.
+
+    * The members of a router's last resort, and the members a placement of that router holds, stay where a person put
+      them; an entry held in two routers of the ladder is refused, since it would have two homes.
+    * One MODEL has one home, at one level: of the entries that are the same model of the same provider (the same model
+      id and base address, see drift.quota_identity), only the one that belongs highest is kept, the best index then
+      the first in the template deciding between those of one router, and a held one being the one kept. The others
+      leave the three routers and are returned last, with the entry kept in their place: one that no other router and
+      no client names is then a model nobody calls, which the checks say, and whether it goes or is called by name is a
+      person's decision.
+
+    The members that stay keep their order, and those that enter follow, in the order of the ladder from the top, so
+    that the ranking places them. Every member is written under the fewest conditions it has in the cascades of the
+    ladder, the first of them from the top on a tie, so that a member is never under a key it does not read where
+    another cascade has it under fewer; a second run gives the same members."""
+    routers = contracts.get("routers") or {}
+    ladder = ladder_of(contracts, lists, blocks)
+    current = {router: list(lists[(drift.CONTRACT_FALLBACKS, router)]) for router in ladder}
+    if not ladder:
+        return current, {}, {}, []
+    union = []
+    for router in reversed(ladder):
+        union += [name for name in current[router] if name not in union]
+    mappings, by_slug, families = synthetic_ranking(contracts.get("models") or {}, entries)
+    scale = drift.eci_scale({"status": "read", "eci": capabilities(contracts.get("models") or {}, entries)}, contracts)
+    arena, _ = drift.arena_estimates(entries, union)
+    contracts_of = {router: resolved(drift.effective_contract(routers, router), router, scores.get("thresholds") or {})
+                    for router in ladder}
+    top = ladder[-1]
+    rows = {row["name"]: row for row in drift.router_rows(union, contracts_of[top], mappings, by_slug, families, scale=scale,
+                                                          points=drift.code_points(contracts), arena=arena)}
+    held = {}
+    for router in ladder:
+        for name in list(contracts_of[router]["last_resort"]["members"]) + [item["entry"] for item in placements_of(contracts, router)]:
+            if name in held and held[name] != router:
+                raise OrderError('"%s" is held in "%s" and in "%s" (a last resort or a placement), and a member of the ladder has '
+                                 "one home" % (name, drift.ROUTER_PUBLIC_NAMES[held[name]], drift.ROUTER_PUBLIC_NAMES[router]))
+            held[name] = router
+    home = {name: held.get(name) or drift.ladder_home(rows[name]["intelligence"], rows[name]["delay"], contracts_of)
+            for name in union}
+    groups = {}
+    for name in union:
+        identity = drift.quota_identity(active[name]) if name in active else None
+        if identity is not None:
+            groups.setdefault(identity, []).append(name)
+    left_out = []
+    for names in groups.values():
+        if len(names) < 2:
+            continue
+        pinned = [name for name in names if name in held]
+        if len(pinned) > 1:
+            raise OrderError("%s are one model of one provider, and each is held in a router of the ladder (a last resort or "
+                             "a placement): a model has one home" % ", ".join('"%s"' % name for name in pinned))
+        if pinned:
+            kept = pinned[0]
+        else:
+            highest = max(ladder.index(home[name]) for name in names)
+            candidates = [name for name in names if ladder.index(home[name]) == highest]
+            kept = max(candidates, key=lambda name: (rows[name]["intelligence"] is not None, rows[name]["intelligence"] or 0,
+                                                     -union.index(name)))
+        left_out += [(name, kept) for name in names if name != kept]
+    gone = {name for name, _ in left_out}
+    new = {}
+    for router in ladder:
+        new[router] = [name for name in current[router] if home[name] == router and name not in gone]
+        new[router] += [name for name in union if name not in current[router] and home[name] == router and name not in gone]
+    conditions = {}
+    for router in reversed(ladder):
+        for name, under in blocks[router][2]:
+            if name not in conditions or len(under) < len(conditions[name]):
+                conditions[name] = under
+    entering = {router: {name: conditions[name] for name in new[router]} for router in ladder}
+    moved = {router: {"entered": [name for name in new[router] if name not in current[router]],
+                      "left": [name for name in current[router] if name not in new[router]]} for router in ladder}
+    return new, entering, moved, left_out
 
 
 # ------------------------------------------------------------------------------------------------
@@ -288,8 +418,8 @@ def fr(value):
 
 
 def fr_hundredth(value):
-    """A time or a worth as the document writes it: two decimals, a comma. One decimal hides the hundredths that order two
-    members of a router that values time, so a move would show no reason."""
+    """A time as the document writes it: two decimals, a comma. One decimal hides the hundredths that break a tie between
+    two members, so a move would show no reason."""
     return ("%.2f" % value).replace(".", ",")
 
 
@@ -299,9 +429,10 @@ def fr_media(value):
     return "{:g}".format(value).replace(".", ",")
 
 
-def explain_row(row, tag, threshold, code, eci=None, rating=None):
+def explain_row(row, tag, threshold, code, eci=None, rating=None, limited=False):
     """What placed a member the ranking placed, in the document's words: its figure and where it comes from, or that no
-    figure places it, or that it is a last resort route. "tag" is how the order took the row: main, below, loose or tail."""
+    figure places it, or that it is a last resort route. "tag" is how the order took the row: main, below, loose or tail.
+    "limited" says the router has a time limit, behind which a member with no measured time stands."""
     if tag == "tail":
         return "route virtuelle : dernier recours"
     if tag == "loose":
@@ -318,12 +449,12 @@ def explain_row(row, tag, threshold, code, eci=None, rating=None):
         figure = "aucun indice"
     if row["first_answer"] is not None:
         figure += ", %s s avant le premier mot" % fr_hundredth(row["first_answer"])
-    if row.get("worth") is not None:
-        figure += ", valeur %s" % fr_hundredth(row["worth"])
+    elif row.get("delay") is not None:
+        figure += ", %s s avant le premier mot" % fr_hundredth(row["delay"])
+    if limited and row.get("delay") is None:
+        figure += " ; délai non mesuré : après ceux qui en ont un"
     if tag == "below":
         figure = "sous le seuil de %s : après ceux qui le respectent ; %s" % (fr(threshold), figure) if threshold is not None else figure
-    if row["shared_quota"]:
-        figure += " ; quota partagé avec un autre routeur : après les membres à quota propre"
     return figure
 
 
@@ -341,24 +472,29 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
     if ranking["criterion"] == "code_quality":
         quality = {name: {"positions": {}, "position": entries.get(name, {}).get("epoch_code_position"), "why": None}
                    for name in members}
-    shared = drift.shared_quota_names(members, ranking, lists, active)
     arena, _ = drift.arena_estimates(entries, members)
     all_rows = drift.router_rows(members, contract, mappings, by_slug, families, quality=quality, scale=scale,
-                                 points=points, shared=shared, arena=arena)
+                                 points=points, arena=arena)
     placed = {item["entry"] for item in placements_of(contracts, router)}
     rows = [row for row in all_rows if row["name"] not in placed]
     last_resort = contract["last_resort"]["members"]
     main = [row for row in rows if row["kind"] == "conforming" and not row["last_resort"]]
     below = [dict(row, kind="conforming") for row in rows if row["kind"] == "below_threshold"]
-    loose = [row["name"] for row in rows if row["kind"] not in ("conforming", "below_threshold") and not row["last_resort"]]
+    loose = [row["name"] for row in rows if row["kind"] not in ("conforming", "below_threshold", "over_limit") and not row["last_resort"]]
+    # Over the limit: only a member "ladder_homes" does not judge, one a person put there, which then stays where it is.
+    over = [row["name"] for row in rows if row["kind"] == "over_limit"]
     tail = [name for name in last_resort if name in {row["name"] for row in rows if row["last_resort"]}]
-    order = drift.contract_order(main, ranking) + drift.contract_order(below, ranking) + loose + tail
+    limit = contract.get("time_limit")
+    order = drift.contract_order(main, ranking, limit) + drift.contract_order(below, ranking, limit) + loose + over + tail
     threshold = contract["intelligence_threshold"].get("value")
     tags = {row["name"]: "main" for row in main} | {row["name"]: "below" for row in below} \
         | {name: "loose" for name in loose} | {name: "tail" for name in tail}
     code = quality is not None
+    limited = (limit or {}).get("seconds") is not None
     info = {row["name"]: {"row": row, "why": explain_row(row, tags[row["name"]], threshold, code, entries.get(row["name"], {}).get("epoch_eci"),
-                                                                   None if row["name"] not in arena else entries[row["name"]].get("lmarena_rating")) if row["name"] in tags else None}
+                                                         None if row["name"] not in arena else entries[row["name"]].get("lmarena_rating"),
+                                                         limited) if row["name"] in tags
+                          else row["verdict"] if row["name"] in over else None}
             for row in all_rows}
     return order, info
 
@@ -366,9 +502,6 @@ def ranked_order(router, members, contracts, entries, scores, lists, active):
 SPEECH_FIGURES = ("aa_wer_index", "aa_elo", "aa_image_elo")
 # The column that shows a figure of the media endpoints, by the figure.
 WER_COLUMN, ELO_COLUMN = "Taux d'erreur", "Elo"
-# The column of the worth a router that values time orders by (the index less its rate times the time), which only the
-# catalogue shows: "docs/ROUTING.md" writes it in the reason, since the drift run writes that document's rows by column.
-WORTH_COLUMN = "Valeur"
 
 
 def speech_order(router, members, spec, entries, placements):
@@ -409,17 +542,31 @@ def speech_order(router, members, spec, entries, placements):
     return ordered + loose, info
 
 
-def cascade_orders(text, contracts, scores, explain=None):
+def cascade_orders(text, contracts, scores, explain=None, moved=None):
     """{router: [names]} for every cascade of the template, head first, in the order the rules give, or raises
     OrderError. "text" is the template, "contracts" the parsed contracts file and "scores" the parsed figures file. A dict
     given as "explain" is filled with {router: {name: {"row": the ranking's row or None, "why": what placed it}}}, and, for a
-    router ranked on a figure of the media endpoints, the "column", "value" and "estimated" of that figure."""
+    router ranked on a figure of the media endpoints, the "column", "value" and "estimated" of that figure. The routers of
+    the time ladder hold the members whose home they are (see ladder_homes): a dict given as "moved" is filled with
+    {router: {"entered": [...], "left": [...]}} of those, with "entering": {name: conditions}, with "left_out": [(name, the
+    entry of the same model kept)], and with "referred": {router: (place, public name)}, the reference each router of the
+    ladder writes to the router it falls back on, before its last resort."""
     template, problems = drift.read_template(text)
     if template is None:
         raise OrderError("the template cannot be read: %s" % "; ".join(problems))
     lists = drift.router_orders(template["document"])
     active = {entry["name"]: entry for entry in template["active"] if isinstance(entry["name"], str)}
     entries = figures_of(scores)
+    blocks = cascade_blocks(text.split("\n"))
+    ladder, entering, changes, left_out = ladder_homes(contracts, entries, scores, lists, blocks, active)
+    lists = dict(lists)
+    lists.update({(drift.CONTRACT_FALLBACKS, router): names for router, names in ladder.items()})
+    falls_back_on = references(contracts, lists, blocks)
+    if moved is not None:
+        moved.update(changes)
+        moved["entering"] = entering
+        moved["left_out"] = left_out
+        moved["referred"] = {}
     ranked_by = contracts.get("ranked_by") if isinstance(contracts.get("ranked_by"), dict) else {}
     orders = {}
     for router in drift.ROUTER_PUBLIC_NAMES:
@@ -447,6 +594,13 @@ def cascade_orders(text, contracts, scores, explain=None):
         if sorted(order) != sorted(members):
             raise OrderError('the order of "%s" is not a permutation of its members' % router)
         orders[router] = order
+        if router in falls_back_on and moved is not None:
+            # The reference goes after every member of the router's own and before its last resort, so that every model of
+            # the ladder is tried before any virtual route; "last" placements stay behind it.
+            closing = set(drift.effective_contract(contracts["routers"], router)["last_resort"]["members"]) | {
+                item["entry"] for item in placements if item.get("last")}
+            moved["referred"][router] = (next((index for index, name in enumerate(order) if name in closing), len(order)),
+                                         falls_back_on[router])
         if explain is not None:
             hand = {item["entry"]: item for item in placements}
             explain[router] = {name: dict(info.get(name) or {"row": None},
@@ -460,13 +614,14 @@ def cascade_orders(text, contracts, scores, explain=None):
 # The files
 # ------------------------------------------------------------------------------------------------
 
-def ordered_template(text, contracts, scores, explain=None):
+def ordered_template(text, contracts, scores, explain=None, moved=None):
     """"text" with its cascades in the order of the rules and its "head" table written from them: (the text, the orders).
     A row of the table that is not what writing it from the cascades gives is left as it is, as the drift run leaves it,
     and "--check" says so."""
-    orders = cascade_orders(text, contracts, scores, explain)
+    moved = {} if moved is None else moved
+    orders = cascade_orders(text, contracts, scores, explain, moved)
     trusted = drift.trusted_heads(text)
-    new_text = write_cascades(text, orders)
+    new_text = write_cascades(text, orders, moved.get("entering"), moved.get("referred"))
     new_text, _ = drift.rewrite_heads(new_text, trusted)
     return new_text, orders
 
@@ -492,7 +647,7 @@ def table_rows(lines, router_public):
 
 def generated_cells(facts):
     """[(column, text)] of the cells of a table row that the figures and the placements write: the intelligence index, the
-    code position, the time to the first word, the worth a router that values time orders by, the figure of a router of the media endpoints and the reason. A member with no row of the ranking (a router with no
+    code position, the time to the first word, the figure of a router of the media endpoints and the reason. A member with no row of the ranking (a router with no
     contract) has no figure to write and keeps those cells."""
     row, why = facts["row"], facts["why"]
     cells = []
@@ -501,8 +656,8 @@ def generated_cells(facts):
         place = row.get("code_position")
         cells += [("Indice", index),
                   ("Position de code", "—" if place is None else "%d %%%s" % (round(place), " (estimé)" if row["code_estimated"] else "")),
-                  ("Délai", "—" if row["first_answer"] is None else fr_hundredth(row["first_answer"]) + " s"),
-                  (WORTH_COLUMN, "—" if row.get("worth") is None else fr_hundredth(row["worth"]))]
+                  ("Délai", "—" if (row["first_answer"] if row["first_answer"] is not None else row.get("delay")) is None
+                   else fr_hundredth(row["first_answer"] if row["first_answer"] is not None else row["delay"]) + " s")]
     if facts.get("column"):
         value = facts.get("value")
         cells.append((facts["column"], "—" if value is None else fr_media(value) + (" %" if facts["column"] == WER_COLUMN else "")
@@ -512,25 +667,65 @@ def generated_cells(facts):
     return cells
 
 
-def ordered_routing(text, orders, heads=None, explain=None):
+def entering_rows(lines, orders, moved):
+    """{router: {name: line}} of the rows to write for the members that enter a table ("moved", see cascade_orders): the
+    member's row in another table, the first one up the ladder that has it, with its cells put in the columns of the table
+    it enters by their headings, and a dash where that table has none. The cells a person writes (provider, billing,
+    level) are those of the entry, whichever router it is in; the rank and the cells the rules write are written again."""
+    found = {}
+    for router in orders:
+        span = table_rows(lines, drift.ROUTER_PUBLIC_NAMES[router])
+        if span is None:
+            continue
+        header = [cell.strip() for cell in lines[span[0] - 2].strip().strip("|").split("|")]
+        for line in lines[span[0]:span[1]]:
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            match = re.fullmatch(r"`([^`]+)`", cells[1]) if len(cells) > 1 else None
+            if match and len(cells) == len(header):
+                found.setdefault(match.group(1), []).append((router, dict(zip(header, cells))))
+    wanted = {}
+    routers = [name for name in moved if name in orders]
+    for router, change in moved.items():
+        if router not in routers or not change["entered"]:
+            continue
+        span = table_rows(lines, drift.ROUTER_PUBLIC_NAMES[router])
+        if span is None:
+            continue
+        header = [cell.strip() for cell in lines[span[0] - 2].strip().strip("|").split("|")]
+        ladder = list(reversed(routers))
+        for name in change["entered"]:
+            sources = sorted((item for item in found.get(name, []) if item[0] != router),
+                             key=lambda item: ladder.index(item[0]) if item[0] in ladder else len(ladder))
+            if sources:
+                cells = sources[0][1]
+                wanted.setdefault(router, {})[name] = "| " + " | ".join(cells.get(column, "—") for column in header) + " |"
+    return wanted
+
+
+def ordered_routing(text, orders, heads=None, explain=None, moved=None):
     """"text" (docs/ROUTING.md) with the rows of each router's table in the order of "orders", ranks rewritten, the head's
-    "tête" on the first row and no other, and the rows of entries the template no longer has left at the end. A table whose
-    rows are not exactly the members is left to "check_routing_document.py", which says so."""
+    "tête" on the first row and no other, and the rows of entries the template no longer has left at the end. A member
+    that entered a table of the ladder gets the row it has in another table (see entering_rows), and the row of a member
+    that left one goes. A table whose rows are not exactly the members is left to "check_routing_document.py", which says
+    so."""
     lines = text.split("\n")
+    moved = moved or {}
+    fresh = entering_rows(lines, orders, moved)
     for router in drift.ROUTER_PUBLIC_NAMES:
         if router not in orders:
             continue
         span = table_rows(lines, drift.ROUTER_PUBLIC_NAMES[router])
         if span is None:
             continue
-        rows = {}
+        rows = dict(fresh.get(router, {}))
         extra = []
+        left = set((moved.get(router) or {}).get("left", ()))
         for line in lines[span[0]:span[1]]:
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
             match = re.fullmatch(r"`([^`]+)`", cells[1]) if len(cells) > 1 else None
             if match and match.group(1) in orders[router] and match.group(1) not in rows:
                 rows[match.group(1)] = line
-            else:
+            elif not (match and match.group(1) in left):
                 extra.append(line)
         if set(rows) != set(orders[router]):
             continue
@@ -549,11 +744,12 @@ def ordered_routing(text, orders, heads=None, explain=None):
     return "\n".join(lines)
 
 
-def outputs(template_text, contracts, scores, routing_text):
-    """(the template, the routing document) as the rules write them."""
+def outputs(template_text, contracts, scores, routing_text, moved=None):
+    """(the template, the routing document) as the rules write them. "moved" is filled as cascade_orders says."""
     explain = {}
-    new_template, orders = ordered_template(template_text, contracts, scores, explain)
-    return new_template, ordered_routing(routing_text, orders, explain=explain)
+    moved = {} if moved is None else moved
+    new_template, orders = ordered_template(template_text, contracts, scores, explain, moved)
+    return new_template, ordered_routing(routing_text, orders, explain=explain, moved=moved)
 
 
 def load(template_path, contracts_path, scores_path):
@@ -568,7 +764,8 @@ def load(template_path, contracts_path, scores_path):
 
 
 def moves(old, new):
-    """[(router, name, old place, new place)] of the members whose place differs, for the cascades of two texts."""
+    """[(router, name, old place, new place)] of the members whose place differs, for the cascades of two texts, 0 being
+    the place of a member a cascade does not hold."""
     before = cascade_blocks(old.split("\n"))
     after = cascade_blocks(new.split("\n"))
     found = []
@@ -578,8 +775,9 @@ def moves(old, new):
         old_order = [name for name, _ in before[router][2]]
         new_order = [name for name, _ in after[router][2]]
         for name in new_order:
-            if old_order.index(name) != new_order.index(name):
-                found.append((router, name, old_order.index(name) + 1, new_order.index(name) + 1))
+            if name not in old_order or old_order.index(name) != new_order.index(name):
+                found.append((router, name, old_order.index(name) + 1 if name in old_order else 0, new_order.index(name) + 1))
+        found += [(router, name, old_order.index(name) + 1, 0) for name in old_order if name not in new_order]
     return found
 
 
@@ -609,12 +807,19 @@ def main(argv=None):
     try:
         text, contracts, scores = load(TEMPLATE, CONTRACTS, SCORES)
         routing = ROUTING.read_text(encoding="utf-8")
-        new_text, new_routing = outputs(text, contracts, scores, routing)
+        moved = {}
+        new_text, new_routing = outputs(text, contracts, scores, routing, moved)
     except OrderError as error:
         print("generate_cascade_order: %s" % error)
         return 2
     for line in notices(contracts, text):
         print("generate_cascade_order: %s" % line)
+    for name, kept in moved.get("left_out", ()):
+        # A person's decision, never the script's: the entry stays in the model list, and the drift check says so if nothing
+        # calls it any more.
+        print('generate_cascade_order: NOTICE: "%s" is the same model of the same provider as "%s", which holds that model\'s one '
+              "home among %s, so it is in none of them: delete it, or call it by name" % (
+                  name, kept, ", ".join(drift.ROUTER_PUBLIC_NAMES[router] for router in drift.time_ladder(contracts["routers"]))))
     if report:
         for router, name, before, after in moves(text, new_text):
             print("%s\t%s\t%d\t%d" % (drift.ROUTER_PUBLIC_NAMES[router], name, before, after))
@@ -708,7 +913,6 @@ router_settings:
 SELFTEST_CONTRACTS = {
     "routers": {"pro": {
         "intelligence_threshold": {"anchor": {"entry": "alpha"}, "margin": 0, "reason": "x"},
-        "level_gain": {"min_points_per_second": 0.2, "reason": "x"},
         "ranking": {"criterion": "intelligence", "tie_margin_points": 2, "reason": "x"},
         "last_resort": {"members": ["omni"], "reason": "x"}}},
     "ranked_by": {
@@ -729,10 +933,89 @@ SELFTEST_SCORES = {"thresholds": {"pro": 10}, "entries": {
 SELFTEST_PRO = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "omni"]
 
 
-# A member of a router that values time, as the ranking writes its row: two members a tenth of a second apart differ in
-# the hundredths, which is what the document has to show.
-TIMED_ROW = {"intelligence": 6.0, "estimated": False, "code_position": None, "code_estimated": False,
-             "first_answer": 11.04, "worth": 6.0 - 3 * 11.04, "shared_quota": False}
+# A member as the ranking writes its row: two members a tenth of a second apart differ in the hundredths, which is what
+# the document has to show.
+TIMED_ROW = {"intelligence": 6.0, "estimated": False, "code_position": None, "code_estimated": False, "first_answer": 11.04}
+
+
+# The three routers of the time ladder, each written with members of the others, references to none, and conditions that
+# differ from one cascade to the next. By the rules: p1 and twin-high pass the threshold of pro, and veryslow is over the
+# limit of flash with too low an index for any threshold, so pro is their home; f1 and nest pass the threshold of flash
+# within its limit, and slow is over the limit of flash-lite with too low an index, so flash is theirs; l1 and un (no
+# figure, so within every limit and under no threshold) answer within the limit of flash-lite. twin-low is the same model
+# of the same provider as twin-high, whose home is higher, so it leaves the three routers.
+LADDER_HEADS = ("pro", "flash", "flash-lite")
+LADDER_TEMPLATE = """\
+{% set has = {
+  'Gemini': Artificial_Intelligence_LiteLLM_Gemini_API_key is string and Artificial_Intelligence_LiteLLM_Gemini_API_key | length > 0,
+  'Groq': Artificial_Intelligence_LiteLLM_Groq_API_key is string and Artificial_Intelligence_LiteLLM_Groq_API_key | length > 0
+} %}
+{% set head = {
+  'pro': 'p1',
+  'flash': 'f1',
+  'flash-lite': 'l1'
+} %}
+model_list:
+""" + "".join("""  - model_name: %s
+    litellm_params: {model: %s, api_key: k}
+""" % (name, model) for name, model in (
+    ("p1", "gemini/p1"), ("f1", "openrouter/f1"), ("l1", "openrouter/l1"), ("slow", "openrouter/slow"),
+    ("veryslow", "openrouter/veryslow"), ("un", "openrouter/un"), ("nest", "groq/nest"), ("twin-low", "groq/twin"),
+    ("twin-high", "groq/twin"), ("omni", "openai/omni"), ("omni2", "openai/omni2"))) + """\
+router_settings:
+  fallbacks:
+""" + "".join("""{%% if head['%(id)s'] %%}
+{%% filter replace('    - %(public)s:\\n        - ' ~ head['%(id)s'] ~ '\\n', '    - %(public)s: []\\n') | replace(': []\\n        - ', ':\\n        - ') %%}
+    - %(public)s:
+%(members)s{%% endfilter %%}
+{%% endif %%}
+""" % dict(id=router, public=drift.ROUTER_PUBLIC_NAMES[router], members=members) for router, members in (
+    ("pro", "        - p1\n{% if has.Gemini %}\n{% if has.Groq %}\n        - nest\n{% endif %}\n{% endif %}\n        - f1\n        - omni\n"),
+    ("flash", "        - f1\n        - l1\n        - omni2\n"),
+    ("flash-lite", "        - l1\n        - slow\n        - veryslow\n        - un\n"
+                   "{% if has.Groq %}\n        - twin-low\n        - twin-high\n        - nest\n{% endif %}\n"))) + """\
+  model_group_alias:
+""" + "".join("""{%% if head['%s'] %%}
+    "%s": "{{ head['%s'] }}"
+{%% endif %%}
+""" % (router, drift.ROUTER_PUBLIC_NAMES[router], router) for router in LADDER_HEADS)
+
+LADDER_CONTRACTS = {
+    "routers": {
+        "pro": {"intelligence_threshold": {"anchor": {"entry": "p1"}, "margin": 0, "reason": "x"},
+                "time_limit": {"none": True, "reason": "x"},
+                "ranking": {"criterion": "intelligence", "tie_margin_points": 2, "reason": "x"},
+                "last_resort": {"members": ["omni"], "reason": "x"}},
+        "flash": {"intelligence_threshold": {"anchor": {"entry": "f1"}, "margin": 0, "reason": "x"},
+                  "time_limit": {"seconds": 30, "next": "pro", "reason": "x"},
+                  "ranking": {"criterion": "intelligence", "tie_margin_points": 2, "reason": "x"},
+                  "last_resort": {"members": ["omni2"], "reason": "x"}},
+        "flash-lite": {"intelligence_threshold": {"none": True, "reason": "x"},
+                       "time_limit": {"seconds": 15, "next": "flash", "reason": "x"},
+                       "ranking": {"criterion": "intelligence", "tie_margin_points": 2, "reason": "x"},
+                       "last_resort": {"members": [], "reason": "x"}}},
+    "ranked_by": {router: {"figure": "intelligence", "sources": ["artificial_analysis"], "reason": "x"} for router in LADDER_HEADS},
+    "models": {name: {"slug": name, "level": "unknown", "level_source": "x", "tools": {"support": "yes", "source": "x"},
+                      "epoch": "unknown"} for name in ("p1", "f1", "l1", "slow", "veryslow", "un", "nest", "twin-low", "twin-high")}
+    | {name: {"no_record": "x", "tools": {"support": "yes", "source": "x"}} for name in ("omni", "omni2")},
+}
+LADDER_SCORES = {"thresholds": {"pro": 30, "flash": 10}, "entries": {
+    "p1": {"aa_index": 40.0, "aa_first_answer_seconds": 10.0},
+    "twin-high": {"aa_index": 35.0, "aa_first_answer_seconds": 25.0},
+    "veryslow": {"aa_index": 5.0, "aa_first_answer_seconds": 40.0},
+    "f1": {"aa_index": 15.0, "aa_first_answer_seconds": 20.0},
+    "nest": {"aa_index": 12.0, "aa_first_answer_seconds": 18.0},
+    "twin-low": {"aa_index": 12.0, "aa_first_answer_seconds": 4.0},
+    "slow": {"aa_index": 5.0, "aa_first_answer_seconds": 20.0},
+    "l1": {"aa_index": 5.0, "aa_first_answer_seconds": 3.0},
+}}
+LADDER_ORDERS = {"pro": ["p1", "twin-high", "veryslow", "omni"], "flash": ["f1", "nest", "slow", "omni2"], "flash-lite": ["l1", "un"]}
+
+
+def ladder_cascades(text):
+    """{router: [the lines of its cascade]} of a template written from LADDER_TEMPLATE."""
+    lines = text.split("\n")
+    return {router: lines[first:last] for router, (first, last, _) in cascade_blocks(lines).items()}
 
 
 def selftest_contracts(**placements):
@@ -803,7 +1086,43 @@ def selftest_cases():
         cascade_orders(SELFTEST_TEMPLATE, selftest_contracts(), pairs, arena_explained)
     finally:
         drift.ARENA_MIN_PAIRS = saved
+    ladder_moved = {}
+    ladder_written, ladder_orders = ordered_template(LADDER_TEMPLATE, LADDER_CONTRACTS, LADDER_SCORES, moved=ladder_moved)
+    ladder_lines = ladder_cascades(ladder_written)
+    held_twice = copy.deepcopy(LADDER_CONTRACTS)
+    held_twice["placements"] = {"pro": [{"entry": "un", "last": True, "reason": "x", "source": "x"}],
+                                "flash-lite": [{"entry": "un", "rank": 1, "reason": "x", "source": "x"}]}
+    held_low = copy.deepcopy(LADDER_CONTRACTS)
+    held_low["placements"] = {"flash-lite": [{"entry": "twin-low", "last": True, "reason": "x", "source": "x"}]}
     return [
+        ("each member of the ladder is written in its one home: the highest router whose threshold and limit it meets, "
+         "or the first up whose limit its time is within", ladder_orders == LADDER_ORDERS),
+        ("a router of the ladder names the router under it after its own members and before its last resort, with no condition",
+         ladder_lines["pro"][-3:] == ["        - veryslow", "        - Auto-Flash", "        - omni"]
+         and ladder_lines["flash"][-3:] == ["        - slow", "        - Auto-Flash-Lite", "        - omni2"]
+         and not any("Auto-" in line for line in ladder_lines["flash-lite"])),
+        ("a member that moves to another router of the ladder keeps the fewest conditions it had in any of them",
+         "{% if has.Groq %}\n        - nest\n{% endif %}" in "\n".join(ladder_lines["flash"])
+         and "has.Gemini" not in "\n".join(ladder_lines["flash"])),
+        ("the same model of the same provider has one home: the entry that belongs highest is kept, the other is named",
+         ladder_moved["left_out"] == [("twin-low", "twin-high")]
+         and not any("twin-low" in line for lines in ladder_lines.values() for line in lines)),
+        ("a template written with its references is read back the same: the references are no members, and writing again "
+         "changes nothing", ordered_template(ladder_written, LADDER_CONTRACTS, LADDER_SCORES)[0] == ladder_written),
+        ("a member a person holds in a router of the ladder stays there, and the other entry of its model leaves",
+         (lambda moved: cascade_orders(LADDER_TEMPLATE, held_low, LADDER_SCORES, moved=moved)["flash-lite"][-1] == "twin-low"
+          and moved["left_out"] == [("twin-high", "twin-low")])({})),
+        ("a cascade written in another order with no plan of references keeps its reference after as many members as before, "
+         "and with a plan that names none for it, loses it",
+         (lambda turned, dropped: turned["pro"][-3:] == ["        - p1", "        - Auto-Flash", "        - omni"]
+          and not any("Auto-" in line for line in dropped["pro"]))(
+             ladder_cascades(write_cascades(ladder_written, {"pro": ["twin-high", "veryslow", "p1", "omni"]})),
+             ladder_cascades(write_cascades(ladder_written, {"pro": ["twin-high", "veryslow", "p1", "omni"]}, referred={})))),
+        ("an entry held in two routers of the ladder is a refusal", selftest_refusal(
+            lambda: cascade_orders(LADDER_TEMPLATE, held_twice, LADDER_SCORES), "is held in")),
+        ("a reference to a router under a condition is a refusal", selftest_refusal(lambda: cascade_blocks(
+            ladder_written.replace("        - Auto-Flash\n", "{% if has.Groq %}\n        - Auto-Flash\n{% endif %}\n").split("\n")),
+            "under a condition")),
         ("a speech member's figure is written with the decimals it has, a placed member's included",
          speech_cells["two"].get(WER_COLUMN) == "2,65 %" and speech_cells["one"].get(WER_COLUMN) == "5 %"),
         ("a speech router is ranked on its figure, the lowest word error rate first", speech_of(
@@ -820,12 +1139,12 @@ def selftest_cases():
         ("the reason of a member placed by a rating says whose it is", "LMArena" in (arena_explained["pro"]["zeta"]["why"] or "")
          and "estimé" in arena_explained["pro"]["zeta"]["why"]),
         ("a member's reason is its figure and where it comes from", wording["alpha"] == "indice AA 40,0, 10,00 s avant le premier mot"),
-        ("a router that values time writes the time and the worth it orders by at the hundredth, in the reason and in cells",
-         explain_row(TIMED_ROW, "main", None, False) == "indice AA 6,0, 11,04 s avant le premier mot, valeur -27,12"
-         and dict(generated_cells({"row": TIMED_ROW, "why": "w"})).get("Délai") == "11,04 s"
-         and dict(generated_cells({"row": TIMED_ROW, "why": "w"})).get(WORTH_COLUMN) == "-27,12"),
-        ("a member of a router that does not value time has no worth to show",
-         dict(generated_cells(explain["pro"]["alpha"])).get(WORTH_COLUMN) == "—"),
+        ("the time is written at the hundredth, in the reason and in cells",
+         explain_row(TIMED_ROW, "main", None, False) == "indice AA 6,0, 11,04 s avant le premier mot"
+         and dict(generated_cells({"row": TIMED_ROW, "why": "w"})).get("Délai") == "11,04 s"),
+        ("a member with no measured time in a router with a limit says it stands behind those that have one",
+         explain_row(dict(TIMED_ROW, first_answer=None), "main", None, False, limited=True)
+         == "indice AA 6,0 ; délai non mesuré : après ceux qui en ont un"),
         ("a member under the threshold says so", wording["delta"].startswith("sous le seuil de 10,0 : après ceux qui le respectent")),
         ("a member no figure places says it is unmeasured and at the tail of the free ones",
          wording["epsilon"] == "non mesuré : en queue des gratuits"),

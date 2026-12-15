@@ -67,8 +67,8 @@ from check_LiteLLM_model_drift import (
     RANKING_URL, REASON, REFUSALS, REVIEW_HEADING, SETTINGS_SECTIONS, TIMEOUT, UNCARRIED_HEADING,
     WORD, absent_names, addition_name, addition_problem, alias_drift, anchor_threshold, anchor_scale,
     apply_removals, apply_to_result, ask_for, attribute, build_additions, carried_sections,
-    catalogue_command, catalogue_url, changed_heads, chosen_level, code_figure, code_points,
-    code_span, comment_content, confirm_absences, contract_order, contracts_problems, time_worth, shared_quota_names,
+    catalogue_command, catalogue_url, changed_heads, code_figure, code_points, ladder_enters, ladder_home, level_rule, time_ladder,
+    code_span, comment_content, confirm_absences, contract_order, contracts_problems,
     contracts_report, contracts_section, derivation_differences, derivation_lines, describe_entry,
     eci_scale, eci_to_index, epoch_member_name, epoch_position, error_class, exit_status,
     fallback_lists, fetch_json, threshold_text, given_text, guarded, index_to_position, is_bare,
@@ -7294,7 +7294,7 @@ router_settings:
     kept = catalog_scores(SELFTEST_TEMPLATE, {"models": {}}, None, None, figures, "2026-12-03", {"status": "error"}, {"status": "no key"})
     judged("a source that was not read keeps what the file held of it, with its day",
            None if kept["lmarena_read"] == "2026-12-02" and kept["entries"] == figures["entries"] else "%r" % kept)
-    estimate_rows = router_rows(["a", "b"], {"level_gain": {"min_points_per_second": 0}, "intelligence_threshold": {"none": True, "value": None},
+    estimate_rows = router_rows(["a", "b"], {"intelligence_threshold": {"none": True, "value": None},
                                              "ranking": {"criterion": "intelligence"}, "last_resort": {"members": []}},
                                 {}, {}, {}, arena={"a": 22.0})
     judged("a member no source measures is placed on the index its rating gives, flagged estimated, and on none when the rating has no line",
@@ -8394,14 +8394,14 @@ def code_anchor(name, **versions):
     return {"name": name, "code_epoch": versions}
 
 
-def contract_router(anchor, rate, criterion="intelligence", last_resort=(), candidates=None, margin=None):
-    ranking = {"criterion": criterion, "reason": "selftest"}
-    if criterion != "intelligence_for_time":
-        ranking["tie_margin_points"] = 2
+def contract_router(anchor, limit=None, criterion="intelligence", last_resort=(), candidates=None, margin=None):
+    """A router's contract; "limit" is (seconds, next router) of a time limit, or None for a router with none."""
+    ranking = {"criterion": criterion, "tie_margin_points": 2, "reason": "selftest"}
     if criterion == "code_quality":
         ranking.update(source="Epoch AI selftest source", source_status="read", stand_in="intelligence")
     contract = {"intelligence_threshold": {"anchor": anchor, "reason": "selftest"},
-                "level_gain": {"min_points_per_second": rate, "reason": "selftest"},
+                "time_limit": {"none": True, "reason": "selftest"} if limit is None
+                else {"seconds": limit[0], "next": limit[1], "reason": "selftest"},
                 "ranking": ranking, "last_resort": {"members": list(last_resort), "reason": "selftest"}}
     if candidates:
         contract["intelligence_threshold"]["candidates"] = list(candidates)
@@ -8419,27 +8419,27 @@ def contract_document():
     """The contracts the cases read: a fresh one at every call, since a case edits it."""
     return {
         "status": "provisional", "index_version": 5,
+        "levels": {"tokens": {"providers": ["groq"], "reason": "selftest"}},
         "fallback_index": {"source": "Epoch selftest", "status": "not read yet", "method": "selftest",
                            "uncertainty": "selftest", "points": [[140, 4], [150, 20], [160, 20], [170, 50]]},
         "code_fallback": {"source": "Epoch selftest code", "status": "not read yet", "method": "selftest",
                           "uncertainty": "selftest", "points": [[0, 90], [20, 50], [40, 10]]},
         "routers": {
-            "pro": contract_router({"entry": "alpha", "level": "low"}, 0.2, last_resort=("juliet", "foxtrot"),
+            "pro": contract_router({"entry": "alpha", "level": "low"}, last_resort=("juliet", "foxtrot"),
                                    candidates=({"entry": "sierra"}, {"entry": "alpha", "level": "low"},
                                                {"entry": "alpha", "level": "high"})),
-            "flash": contract_router({"entry": "mike"}, 0.5,
+            "flash": contract_router({"entry": "mike"}, (30, "pro"),
                                      candidates=({"entry": "mike"}, {"entry": "charlie", "level": "non-reasoning"})),
-            "flash-lite": dict(contract_router({"entry": "india"}, 1.5, criterion="intelligence_for_time"),
-                               ranking={"criterion": "intelligence_for_time", "shared_quota_with": ["pro"], "reason": "selftest"}),
+            "flash-lite": contract_router({"entry": "india"}, (15, "flash")),
             "code": contract_router(code_anchor("Alpha code", deepswe_external=["alpha_medium"],
-                                                swe_bench_verified=["alpha_medium"]), 0.2, criterion="code_quality"),
+                                                swe_bench_verified=["alpha_medium"]), criterion="code_quality"),
             "code-agent": {"derives_from": "code", "requires": ["tools"], "reason": "selftest"},
             "fiction": {"intelligence_threshold": {"none": True, "reason": "selftest"},
-                        "level_gain": {"min_points_per_second": 0, "reason": "selftest"},
+                        "time_limit": {"none": True, "reason": "selftest"},
                         "ranking": {"criterion": "intelligence", "tie_margin_points": 0, "reason": "selftest"},
                         "last_resort": {"members": [], "reason": "selftest"}},
             "paid": {"intelligence_threshold": {"none": True, "reason": "selftest"},
-                     "level_gain": {"min_points_per_second": 0, "reason": "selftest"},
+                     "time_limit": {"none": True, "reason": "selftest"},
                      "ranking": {"criterion": "intelligence", "tie_margin_points": 2, "reason": "selftest"},
                      "last_resort": {"members": [], "reason": "selftest"}},
         },
@@ -8563,42 +8563,61 @@ def run_contract_cases():
     judged("the version of the index the ranking was read at is kept",
            first_wrong((result["rankings"]["index_version"] == 5.0, "got %r" % result["rankings"].get("index_version"))))
 
-    # The level a router keeps: climb while the next level buys at least the router's gain.
-    family = ranking_families(read_ranking_models(ranking_page(*contract_records())))[1]["alpha"]
+    # The one home of a member among the routers of the ladder, and the level of a model there.
     hydra = ranking_families(read_ranking_models(ranking_page(
         timed_model("hy-xhigh", "Hy (Xhigh)", 53, 40), timed_model("hy-low", "Hy (Low)", 26, 8),
         timed_model("hy-high", "Hy (High)", 50, 20), timed_model("hy-medium", "Hy (Medium)", 41, 12),
         timed_model("sun-low", "Sun (Low)", 22.5, 5), timed_model("sun-medium", "Sun (Medium)", 30, 9),
         timed_model("sun-high", "Sun (High)", 30.8, 15),
         timed_model("zed-low", "Zed (Low)", None, 1), timed_model("zed-medium", "Zed (Medium)", 10, 2),
-        timed_model("zed-high", "Zed (High)", 30, 3), timed_model("nil-low", "Nil (Low)", None, 1),
-        timed_model("wil-low", "Wil (Low)", 10, None), timed_model("wil-medium", "Wil (Medium)", 30, 5),
-        timed_model("fast-low", "Fast (Low)", 10, 5), timed_model("fast-medium", "Fast (Medium)", 20, 5),
-        timed_model("fast-high", "Fast (High)", 25, 4),
-        timed_model("flat-low", "Flat (Low)", 20, 5), timed_model("flat-medium", "Flat (Medium)", 20, 9))))[1]
+        timed_model("nil-low", "Nil (Low)", None, None),
+        timed_model("flat-low", "Flat (Low)", 9, 5), timed_model("flat-medium", "Flat (Medium)", 20, 9),
+        timed_model("flat-high", "Flat (High)", 22, 40))))[1]
+    ladder = {"flash-lite": {"intelligence_threshold": {"none": True, "value": None}, "time_limit": {"seconds": 15, "next": "flash"}},
+              "flash": {"intelligence_threshold": {"value": 10, "margin": 2}, "time_limit": {"seconds": 30, "next": "pro"}},
+              "pro": {"intelligence_threshold": {"value": 25, "margin": 2}, "time_limit": {"none": True}}}
 
-    def kept(name, rate):
-        record = chosen_level(hydra[name], rate)
-        return record and record["level"]
+    def ruled(name, counter="requests", router="pro"):
+        return level_rule({"state": "resolved", "family": hydra[name]}, counter, router, ladder)
 
-    judged("the level kept climbs while each extra second buys at least the rate asked, the first step that buys less being the last, whatever the order the records come in",
+    judged("a member enters a router of the ladder when its index is no further under the threshold than the margin and its time is within the limit, a time not measured being within any",
            first_wrong(
-               # Hy: Low to Medium 3.75 points a second, Medium to High 1.125, High to Xhigh 0.15.
-               (kept("hy", 0.1) == "xhigh", "a rate of 0.1 does not climb Hy to the top: %r" % kept("hy", 0.1)),
-               (kept("hy", 0.2) == "high", "a rate of 0.2 does not stop Hy at High: %r" % kept("hy", 0.2)),
-               (kept("hy", 2) == "medium", "a rate of 2 does not stop Hy at Medium: %r" % kept("hy", 2)),
-               (kept("hy", 4) == "low", "a rate of 4 does not keep Hy at Low: %r" % kept("hy", 4)),
-               (kept("hy", 3.75) == "medium", "a step that buys exactly the rate asked is not taken"),
-               (kept("hy", 0) == "xhigh", "a rate of 0 does not climb to the top"),
-               (kept("sun", 0.2) == "medium" and kept("sun", 2) == "low", "Sun: %r, %r" % (kept("sun", 0.2), kept("sun", 2))),
-               (kept("zed", 5) == "high" and kept("zed", 25) == "medium", "a level with no index was climbed from or through: %r" % kept("zed", 5)),
-               (kept("nil", 0) is None, "a family with no index keeps a level"),
-               (kept("wil", 0) == "low", "a step whose time is unknown was taken: %r" % kept("wil", 0)),
-               (kept("fast", 1000) == "high", "a step that is no slower, or faster, and buys points was refused: %r" % kept("fast", 1000)),
-               (kept("flat", 0) == "low", "a step that buys no points was taken: %r" % kept("flat", 0)),
-               (chosen_level(family, 0.28)["level"] == "xhigh" and chosen_level(family, 0.3)["level"] == "high"
-                and chosen_level(family, 0.8)["level"] == "medium" and chosen_level(family, 1.5)["level"] == "low", "alpha"),
-               (chosen_level([], 1) is None, "an empty family keeps a level")))
+               (ladder_enters(23, 100, ladder["pro"]) and not ladder_enters(22.9, 1, ladder["pro"]), "the margin of pro"),
+               (ladder_enters(8, 30, ladder["flash"]) and not ladder_enters(8, 30.1, ladder["flash"]), "the limit of flash"),
+               (ladder_enters(None, 3, ladder["flash-lite"]) and ladder_enters(None, None, ladder["flash-lite"]),
+                "a router with no threshold refused a member with no index"),
+               (not ladder_enters(None, 3, ladder["flash"]), "no index met a threshold"),
+               (not ladder_enters(40, 3, {"intelligence_threshold": {"value": None}, "time_limit": {"none": True}}),
+                "a threshold that could not be read was met")))
+    judged("a member's one home is the highest router of the ladder whose rules it meets, or the first up whose limit its time is within",
+           first_wrong(
+               (ladder_home(40, 60, ladder) == "pro", "a slow member over the threshold of pro"),
+               (ladder_home(22.9, 20, ladder) == "flash", "a member just under the margin of pro"),
+               (ladder_home(5, 3, ladder) == "flash-lite", "a fast member under every threshold"),
+               (ladder_home(5, 20, ladder) == "flash", "a member over the limit of flash-lite, under the threshold of flash"),
+               (ladder_home(15, 31, ladder) == "pro", "a member over the limit of flash, under the threshold of pro"),
+               (ladder_home(None, None, ladder) == "flash-lite", "a member no figure measures"),
+               (ladder_home(30, None, ladder) == "pro", "a member whose time is not measured")))
+    judged("a model's level is the highest of its levels whose home is the highest home any of them has",
+           first_wrong(
+               (ruled("hy").startswith("xhigh (indice 53") and ruled("hy").endswith("dans `Auto-Pro`"), "Hy: %r" % ruled("hy")),
+               (ruled("sun").startswith("high (indice 30.8") and ruled("sun").endswith("dans `Auto-Pro`"),
+                "Sun, whose lowest level belongs in flash: %r" % ruled("sun")),
+               (ruled("zed").startswith("medium (indice 10") and ruled("zed").endswith("dans `Auto-Flash`"),
+                "Zed, whose level with no index belongs in flash-lite: %r" % ruled("zed")),
+               (ruled("flat").startswith("high (indice 22") and ruled("flat").endswith("dans `Auto-Pro`"),
+                "Flat, whose highest level is over the limit of flash and so belongs in pro: %r" % ruled("flat")),
+               (ruled("hy", counter="tokens") == ruled("hy"), "a provider that counts tokens was given another level"),
+               (ruled("hy", counter="none") == "non transmis au fournisseur", "a level LiteLLM does not send"),
+               (ruled("hy", counter=None).startswith("aucune règle"), "a provider no list names"),
+               (ruled("hy", router="code") == "—", "a router out of the ladder"),
+               (level_rule({"state": "stale"}, "requests", "pro", ladder) == "—", "a member with no record")))
+    judged("the ladder runs from the shortest limit up the next of each, and is none where the limits make no single one",
+           first_wrong(
+               (time_ladder(contract_document()["routers"]) == ["flash-lite", "flash", "pro"], "the ladder of the contracts"),
+               (time_ladder({"pro": {"time_limit": {"none": True}}}) == [], "no limit"),
+               (time_ladder({"a": {"time_limit": {"seconds": 1, "next": "c"}}, "b": {"time_limit": {"seconds": 2, "next": "c"}},
+                             "c": {"time_limit": {"none": True}}}) == [], "two ladders")))
 
     def tie_rows(*figures):
         return [{"position": number, "name": name, "intelligence": quality, "first_answer": seconds,
@@ -8622,16 +8641,20 @@ def run_contract_cases():
     code, code_order = contract_rows(report, "code")
     claude, claude_order = contract_rows(report, "code-agent")
 
-    judged("a member that reaches the threshold conforms whatever its time, with its figures, the level it is called at and the level the router would keep",
+    judged("a member that reaches the threshold of a router with no time limit conforms whatever its time, one over the limit of a router that has one goes up the ladder, and each member of the ladder is given the level of its model's one home",
            first_wrong(
                (pro["alpha"]["kind"] == "conforming" and pro["alpha"]["verdict"] == "conforme", "alpha: %r" % pro["alpha"]["verdict"]),
                (pro["alpha"]["record"]["slug"] == "alpha-medium" and pro["alpha"]["record"]["intelligence"] == 30.0
                 and pro["alpha"]["record"]["first_answer"] == 12.0, "alpha's record is not the medium one"),
-               (pro["alpha"]["kept"]["slug"] == "alpha" and code["alpha"]["kept"]["slug"] == "alpha", "alpha is not kept at xhigh, 0.2 points a second"),
-               (flash["lima"]["kind"] == "conforming" and flash["lima"]["verdict"] == "conforme", "a slow member was refused: %r" % flash["lima"]["verdict"]),
                (code["oscar"]["kind"] == "conforming" and code["oscar"]["verdict"] == "conforme", "oscar, at 99 s: %r" % code["oscar"]["verdict"]),
-               (flash["lima"]["kept"]["slug"] == "lima-high", "lima's level was not kept at high, 45 points for 82 s"),
-               (flash["bravo"]["kept"]["slug"] == "bravo", "a family of one has no level to keep")))
+               (flash["lima"]["kind"] == "over_limit" and flash["lima"]["verdict"] == "au-delà de la limite (90.0 s contre 30 s) : passe à `Auto-Pro`",
+                "lima, at 90 s, in flash: %r" % flash["lima"]["verdict"]),
+               (lite["lima"]["verdict"] == "au-delà de la limite (90.0 s contre 15 s) : passe à `Auto-Flash`", "lima in flash-lite: %r" % lite["lima"]["verdict"]),
+               (pro["alpha"]["level_rule"] == "xhigh (indice 50.0, 60.0 s), dans `Auto-Pro`", "alpha: %r" % pro["alpha"]["level_rule"]),
+               (flash["lima"]["level_rule"] == "high (indice 60.0, 90.0 s), dans `Auto-Pro`", "lima: %r" % flash["lima"]["level_rule"]),
+               (pro["india"]["level_rule"] == "niveau unique (indice 8.0, 2.0 s), dans `Auto-Flash-Lite`",
+                "india, under the threshold of pro: %r" % pro["india"]["level_rule"]),
+               (code["alpha"]["level_rule"] == "—", "a router out of the ladder was given a level: %r" % code["alpha"]["level_rule"])))
     judged("a member exactly at the threshold conforms, one under it goes to the last resort tier and is not refused",
            first_wrong(
                (flash["mike"]["kind"] == "conforming", "mike, at the threshold of 10, is refused: %r" % flash["mike"]["verdict"]),
@@ -8641,15 +8664,15 @@ def run_contract_cases():
                 "romeo: %r" % flash["romeo"]["verdict"]),
                (code["sierra"]["kind"] == "conforming" and code["sierra"]["verdict"] == "conforme",
                 "sierra, slow and weak, was judged against a threshold of the code scale that nothing read: %r" % code["sierra"]["verdict"])))
-    judged("a model with no index cannot be ranked; one with no time cannot be placed only where the router is ordered by time",
+    judged("a model with no index cannot be ranked; one with no time is within every limit, behind the members whose time is measured",
            first_wrong(
                (pro["echo"]["kind"] == "unrankable" and pro["echo"]["verdict"] == "inclassable : pas d'indice",
                 "echo: %r" % pro["echo"]["verdict"]),
-               (lite["quebec"]["kind"] == "unrankable" and lite["quebec"]["verdict"] == "inclassable : pas de délai",
+               (lite["quebec"]["kind"] == "conforming" and lite["quebec"]["verdict"] == "conforme",
                 "quebec in flash-lite: %r" % lite["quebec"]["verdict"]),
+               (lite_order["proposed"][-1] == "quebec", "quebec, with no time, is not behind the others: %r" % lite_order["proposed"]),
                (claude["quebec"]["kind"] == "conforming" and claude["quebec"]["verdict"] == "conforme ; appels d'outils inconnus",
-                "quebec in code-agent, whose order does not need its time: %r" % claude["quebec"]["verdict"]),
-               (claude["quebec"]["kept"]["slug"] == "quebec", "the level of a record with no time was lost")))
+                "quebec in code-agent: %r" % claude["quebec"]["verdict"])))
     judged("the last resort is exempt from the threshold",
            first_wrong(
                (pro["juliet"]["last_resort"] and pro["juliet"]["kind"] == "conforming"
@@ -8718,12 +8741,13 @@ def run_contract_cases():
                (report["no_record"] == ["foxtrot"], "no record: %r" % report["no_record"]),
                (report["stale"] == [("golf", "golf-gone"), ("november", "twin")], "stale: %r" % report["stale"]),
                ([name for name, _ in report["uncovered"]] == ["delta"], "uncovered: %r" % report["uncovered"])))
-    judged("the order the contract gives puts the conforming first, by quality with the time deciding within the margin or by worth for the time for flash-lite, then the last resort tier, and leaves the rest out",
+    judged("the order the contract gives puts the conforming first, by quality with the time deciding within the margin, then the last resort tier, and leaves out the rest and a member over the limit",
            first_wrong(
                (pro_order["proposed"] == ["alpha", "india", "juliet", "foxtrot"], "pro: %r" % pro_order["proposed"]),
-               (flash_order["proposed"] == ["lima", "papa", "bravo", "kilo", "mike", "romeo"], "flash: %r" % flash_order["proposed"]),
-               (lite_order["proposed"] == ["bravo", "kilo", "lima", "india"],
-                "flash-lite goes by worth for its time (6, 4.5, -75) and ends with india, which shares pro's quota: %r" % lite_order["proposed"]),
+               (flash_order["proposed"] == ["papa", "bravo", "kilo", "mike", "romeo"],
+                "flash: kilo, bravo and papa less than 2 points apart go by time, lima over the limit is left out: %r" % flash_order["proposed"]),
+               (lite_order["proposed"] == ["bravo", "kilo", "india", "quebec"],
+                "flash-lite: bravo and kilo by time, india, quebec with no time last, lima over the limit left out: %r" % lite_order["proposed"]),
                (code_order["proposed"] == ["oscar", "alpha", "sierra"], "code: %r" % code_order["proposed"]),
                (claude_order["proposed"] == ["alpha", "quebec"], "code-agent: %r" % claude_order["proposed"]),
                (flash_order["current"] == ["bravo", "kilo", "lima", "hotel", "golf", "mike", "papa", "romeo"], "the current order moved"),
@@ -8739,10 +8763,10 @@ def run_contract_cases():
                 "pro: %r" % played(pro_order)),
                ([effect["text"] for effect in pro_order["thresholds"]] == ["Sierra", "Alpha (Low)", "Alpha (High)"],
                 "the anchors are not named: %r" % [effect["text"] for effect in pro_order["thresholds"]]),
-               (played(flash_order) == [{"threshold": 10, "main": ["lima", "papa", "bravo", "kilo", "mike"], "last": ["romeo"]},
-                                        {"threshold": 15, "main": ["lima"], "last": ["bravo", "kilo", "mike", "papa", "romeo"]}],
+               (played(flash_order) == [{"threshold": 10, "main": ["papa", "bravo", "kilo", "mike"], "last": ["romeo"]},
+                                        {"threshold": 15, "main": [], "last": ["bravo", "kilo", "mike", "papa", "romeo"]}],
                 "flash: %r" % played(flash_order)),
-               (played(lite_order) == [{"threshold": 8, "main": ["bravo", "kilo", "lima", "india"], "last": []}],
+               (played(lite_order) == [{"threshold": 8, "main": ["bravo", "kilo", "india", "quebec"], "last": []}],
                 "a contract with no candidates is played at its own threshold: %r" % played(lite_order))))
     anchor_slugs, anchor_families = ranking_families(contract_ranking()["models"])
 
@@ -8775,7 +8799,7 @@ def run_contract_cases():
 
     judged("a router that derives from another is held to its contract, requires tools of its members, and is checked against its cascade",
            first_wrong(
-               (claude_order["base"] == "code" and claude_order["contract"]["level_gain"]["min_points_per_second"] == 0.2
+               (claude_order["base"] == "code" and claude_order["contract"]["time_limit"].get("none") is True
                 and claude_order["contract"]["ranking"]["criterion"] == "code_quality", "the contract was not inherited"),
                (code_order["base"] is None and code_order["differences"] is None, "a router with a contract of its own was derived"),
                (claude["november"]["kind"] == "no_tools" and claude["november"]["verdict"] == "sans appels d'outils",
@@ -8831,17 +8855,26 @@ def run_contract_cases():
         return change
 
     structural = (
-        ("a router that does not exist", set_in(("routers", "ghost"), contract_router({"entry": "alpha"}, 5)), "the contract of \"ghost\" is that of no router"),
+        ("a router that does not exist", set_in(("routers", "ghost"), contract_router({"entry": "alpha"})), "the contract of \"ghost\" is that of no router"),
         ("a router with no contract", drop("routers", "flash-lite"), 'the router "flash-lite" has no contract'),
         ("a last resort naming something that is no name", set_in(("routers", "pro", "last_resort", "members"), [3]), 'must list its "members" by name'),
         ("a mapping of a name that is no entry, with fields that are wrong", set_in(("models", "zulu"), {"slug": "a b"}), 'the mapping of "zulu" has no "slug" spelt like one'),
         ("a last resort that is no list", set_in(("routers", "pro", "last_resort", "members"), "alpha"), 'must list its "members"'),
-        ("a gain that is a string", set_in(("routers", "pro", "level_gain", "min_points_per_second"), "4"), 'has a "min_points_per_second" that is not a number from 0 up'),
-        ("a gain that is a boolean", set_in(("routers", "pro", "level_gain", "min_points_per_second"), True), 'has a "min_points_per_second" that is not a number from 0 up'),
-        ("a gain below zero", set_in(("routers", "pro", "level_gain", "min_points_per_second"), -1), 'has a "min_points_per_second" that is not a number from 0 up'),
-        ("a gain that is none", set_in(("routers", "pro", "level_gain", "min_points_per_second"), None), 'has a "min_points_per_second" that is not a number from 0 up'),
-        ("a level gain that is missing", drop("routers", "pro", "level_gain"), 'router "pro", "level_gain", is missing or is not a mapping'),
-        ("a level gain with no reason", drop("routers", "pro", "level_gain", "reason"), '"level_gain", has no "reason"'),
+        ("a time limit that is missing", drop("routers", "pro", "time_limit"), 'router "pro", "time_limit", is missing or is not a mapping'),
+        ("a time limit with no reason", drop("routers", "pro", "time_limit", "reason"), '"time_limit", has no "reason"'),
+        ("a time limit that is none and a number", set_in(("routers", "pro", "time_limit", "seconds"), 5), 'says "none: true" and nothing else'),
+        ("a time limit whose none is not true", set_in(("routers", "pro", "time_limit", "none"), False), 'says "none: true" and nothing else'),
+        ("a time limit of no seconds", set_in(("routers", "flash", "time_limit", "seconds"), 0), 'says "none: true" and nothing else'),
+        ("a time limit that is a string", set_in(("routers", "flash", "time_limit", "seconds"), "30"), 'says "none: true" and nothing else'),
+        ("a time limit with no next router", drop("routers", "flash", "time_limit", "next"), 'says "none: true" and nothing else'),
+        ("a time limit whose next router does not exist", set_in(("routers", "flash", "time_limit", "next"), "ghost"),
+         'names a "next" router that is no router with a contract of its own'),
+        ("a time limit whose next router derives from another", set_in(("routers", "flash", "time_limit", "next"), "code-agent"),
+         'names a "next" router that is no router with a contract of its own'),
+        ("a time limit whose next router has a shorter one", set_in(("routers", "flash", "time_limit", "next"), "flash-lite"),
+         'names a "next" router whose limit is shorter than its own'),
+        ("a ladder that loops", set_in(("routers", "pro", "time_limit"), {"seconds": 60, "next": "flash-lite", "reason": "x"}),
+         "or a ladder that does not end on a router with no time limit"),
         ("a tie margin that is missing", drop("routers", "pro", "ranking", "tie_margin_points"), 'must have a "tie_margin_points" that is a number from 0 up'),
         ("a tie margin that is a string", set_in(("routers", "pro", "ranking", "tie_margin_points"), "2"), 'must have a "tie_margin_points"'),
         ("a tie margin below zero", set_in(("routers", "pro", "ranking", "tie_margin_points"), -1), 'must have a "tie_margin_points"'),
@@ -8876,18 +8909,15 @@ def run_contract_cases():
         ("a reason that is no text", set_in(("routers", "pro", "ranking", "reason"), 5), '"ranking", has no "reason"'),
         ("a last resort with no reason", drop("routers", "pro", "last_resort", "reason"), '"last_resort", has no "reason"'),
         ("a block that is missing", drop("routers", "pro", "intelligence_threshold"), "is missing or is not a mapping"),
-        ("a criterion that is none of the three", set_in(("routers", "pro", "ranking", "criterion"), "speed"),
-         '"criterion" among: intelligence, intelligence_for_time, code_quality'),
-        ("a shared quota on a router that does not value time", set_in(("routers", "pro", "ranking", "shared_quota_with"), ["flash"]),
-         'is not ranked on "intelligence_for_time"'),
-        ("a shared quota with the router itself", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), ["flash-lite"]),
-         'has a "shared_quota_with" that is not a list of other routers'),
-        ("a shared quota with a router that does not exist", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), ["ghost"]),
-         'has a "shared_quota_with" that is not a list of other routers'),
-        ("a shared quota with a router that derives from another", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), ["code-agent"]),
-         'has a "shared_quota_with" that is not a list of other routers'),
-        ("a shared quota that is no list", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), "pro"),
-         'has a "shared_quota_with" that is not a list of other routers'),
+        ("a criterion that is none of the two", set_in(("routers", "pro", "ranking", "criterion"), "speed"),
+         '"criterion" among: intelligence, code_quality'),
+        ("the criterion a time limit replaced", set_in(("routers", "flash-lite", "ranking", "criterion"), "intelligence_for_time"),
+         '"criterion" among: intelligence, code_quality'),
+        ("a quota shared with a router of the ladder, which one home replaced", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), ["pro"]),
+         'has a "shared_quota_with", a rule that is gone'),
+        ("levels that are no mapping", set_in(("levels",), ["groq"]), '"levels" must be a mapping whose keys are among'),
+        ("levels of a counter nobody knows", set_in(("levels", "credits"), {"providers": ["groq"], "reason": "x"}),
+         '"levels" must be a mapping whose keys are among'),
         ("code quality with no source", drop("routers", "code", "ranking", "source"), 'must say its "source", its "source_status"'),
         ("code quality with a source of blanks", set_in(("routers", "code", "ranking", "source"), " "), 'must say its "source", its "source_status"'),
         ("code quality with no source status", drop("routers", "code", "ranking", "source_status"), 'must say its "source", its "source_status"'),
@@ -8952,9 +8982,11 @@ def run_contract_cases():
            first_wrong((mutated(set_in(("models", "zulu"), contract_mapping("zulu", "n/a"))) == [], "a mapping of a deleted entry was refused"),
                        (mutated(set_in(("routers", "pro", "last_resort", "members"), ["juliet", "zulu"])) == [],
                         "a last resort naming a deleted entry was refused")))
-    judged("structure: an anchor on a level, a rate of zero, a note, an epoch said unknown and a derived router are no problem",
+    judged("structure: an anchor on a level, a router of the ladder with no threshold, no levels, a note, an epoch said unknown and a derived router are no problem",
            first_wrong((mutated(set_in(("routers", "pro", "intelligence_threshold", "anchor"), {"entry": "alpha", "level": "high"})) == [], "an anchor on a level was refused"),
-                       (mutated(set_in(("routers", "pro", "level_gain", "min_points_per_second"), 0)) == [], "a rate of 0 was refused"),
+                       (mutated(set_in(("routers", "flash-lite", "intelligence_threshold"), {"none": True, "reason": "x"})) == [],
+                        "a router of the ladder with no threshold was refused"),
+                       (mutated(drop("levels")) == [], "a file with no levels was refused"),
                        (mutated(set_in(("routers", "pro", "ranking", "tie_margin_points"), 0)) == [], "a tie margin of 0 was refused"),
                        (mutated(drop("fallback_index")) == [], "a file with no fallback was refused"),
                        (mutated(set_in(("fallback_index", "points"), [[140, 4], [150, 4]])) == [], "calibration points that stay level were refused"),
@@ -9010,33 +9042,34 @@ def run_contract_cases():
                first_wrong(
                    (status == 0 and "Aucune dérive." in body, "the section changed the status or the drift: %d" % status),
                    ("### `pro`" in section and "### `flash-lite`" in section and "### `code-agent`" in section, "a router has no table"),
-                   ("Seuil 20 (Alpha (Low)), un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par l'indice d'intelligence, "
+                   ("Seuil 20 (Alpha (Low)), aucune limite de délai, classé par l'indice d'intelligence, "
                     "le délai départageant deux membres à moins de 2 points d'écart." in section, "pro's contract is not said"),
-                   ("Seuil 8 (India), un niveau de plus tant qu'il rapporte au moins 1.5 points d'indice par seconde de plus, classé par l'indice d'intelligence moins 1.5 points par seconde de délai moyen avant le premier jeton de la réponse, le plus grand en tête ; un membre qui a un délai et pas d'indice vient après ceux qui ont les deux, le plus rapide d'abord ; un membre qui est le même modèle chez le même fournisseur qu'un membre de `pro`, donc sur le même quota, passe après tous les autres, dans le même ordre." in section,
-                    "flash-lite's criterion is not said"),
+                   ("Seuil 8 (India), limite de 15 s avant le premier jeton de la réponse (un membre plus lent a sa place plus haut, à partir "
+                    "de `Auto-Flash` ; un membre sans délai mesuré reste, après ceux qui en ont un), classé par l'indice d'intelligence, le délai "
+                    "départageant deux membres à moins de 2 points d'écart." in section, "flash-lite's limit is not said"),
                    ("Seuil introuvable (Alpha code (Epoch, position de code) : archive d'Epoch AI non lue), aucun membre n'est jugé sous le seuil, "
-                    "un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par la position de code "
+                    "aucune limite de délai, classé par la position de code "
                     "(source : Epoch AI selftest source, non lue (HTTP 404)) ; Artificial Analysis n'a pas d'indice de code, l'indice "
                     "d'intelligence en tient lieu à titre provisoire, le délai départageant deux membres à moins de 2 points d'écart." in section,
                     "code's ranking is not said as a stand-in, nor its threshold as one nothing read"),
                    ("Dérivé de `code` : mêmes seuil (introuvable (Alpha code (Epoch, position de code) : archive d'Epoch AI non lue), "
-                    "aucun membre n'est jugé sous le seuil), taux d'échange (0.2 points par seconde) et classement, et les modèles sans "
+                    "aucun membre n'est jugé sous le seuil), limite de délai et classement, et les modèles sans "
                     "appels d'outils en sont exclus." in section, "the derived router is not said"),
-                   ("| `alpha` | Alpha (Medium) | medium | 30.0 | 12.0 | 100.0 | xhigh (indice 50.0, 60.0 s) | conforme |" in section,
+                   ("| `alpha` | Alpha (Medium) | medium | 30.0 | 12.0 | 100.0 | xhigh (indice 50.0, 60.0 s), dans `Auto-Pro` | conforme |" in section,
                     "alpha's row is wrong: %s" % section[:1500]),
-                   ("| `india` | India | sans niveau | 8.0 | 2.0 | 100.0 | niveau unique (indice 8.0, 2.0 s) | "
+                   ("| `india` | India | sans niveau | 8.0 | 2.0 | 100.0 | niveau unique (indice 8.0, 2.0 s), dans `Auto-Flash-Lite` | "
                     "sous le seuil (8.0 contre 20) : dernier recours |" in section, "india's row is wrong"),
-                   ("| `juliet` (dernier recours) | Juliet | inconnu | — | 50.0 | 100.0 | aucun niveau n'a d'indice | "
+                   ("| `juliet` (dernier recours) | Juliet | inconnu | — | 50.0 | 100.0 | niveau unique (sans indice, 50.0 s), dans `Auto-Pro` | "
                     "conforme (dernier recours) |" in section, "juliet's row is wrong"),
                    ("| `foxtrot` (dernier recours) | — | — | — | — | — | — | sans enregistrement |" in section, "an entry with no record has no row"),
                    ("| `november` | — | — | — | — | — | — | sans appels d'outils |" in section, "a member without tools has no row"),
-                   ("| `quebec` | Quebec | sans niveau | 30.0 | — | 100.0 | niveau unique (indice 30.0) | "
+                   ("| `quebec` | Quebec | sans niveau | 30.0 | — | 100.0 | — | "
                     "conforme ; appels d'outils inconnus |" in section, "quebec's row in code-agent is wrong"),
-                   ("| `quebec` | Quebec | sans niveau | 30.0 | — | 100.0 | niveau unique (indice 30.0) | "
-                    "inclassable : pas de délai |" in section, "quebec's row in flash-lite is wrong"),
+                   ("| `quebec` | Quebec | sans niveau | 30.0 | — | 100.0 | niveau unique (indice 30.0), dans `Auto-Pro` | "
+                    "conforme |" in section, "quebec's row in flash-lite is wrong"),
                    ("| `bravo` | Bravo" in section and "sans niveau" in section, "a level that does not apply is not said"),
                    ("Ordre actuel : `bravo` > `kilo` > `lima` > `hotel` > `golf` > `mike` > `papa` > `romeo`." in section, "the current order is missing"),
-                   ("Ordre des contrats : `lima` > `papa` > `bravo` > `kilo` > `mike` > `romeo`." in section, "the contracts' order is missing"),
+                   ("Ordre des contrats : `papa` > `bravo` > `kilo` > `mike` > `romeo`." in section, "the contracts' order is missing"),
                    ("Ordre des contrats : `alpha` > `india` > `juliet` > `foxtrot`." in section, "pro's order is missing"),
                    ("| 5 (Sierra) | `alpha`, `india` | `juliet`, `foxtrot` |" in section
                     and "| 20 (Alpha (Low)) (proposé) | `alpha` | `india`, `juliet`, `foxtrot` |" in section
@@ -9054,8 +9087,8 @@ def run_contract_cases():
                    ("- `delta` appelé à `medium`, classé à : low, high" in section, "the uncovered level is not listed"),
                    ("**C'est un rapport**" in section and "**provisoires**" in section, "the report is not said to be one, or provisional, in bold"),
                    ("provisoires" in section and "comprimée" in section and "n'est retiré d'aucune cascade" in section
-                    and "Aucun délai ne rend un membre inéligible" in section,
-                    "the provisional status, the compressed scale, the advisory status or the absence of a time bound is not said"),
+                    and "ont une limite de délai moyen" in section and "Un modèle n'a qu'un routeur parmi" in section,
+                    "the provisional status, the compressed scale, the advisory status, the time limits or the one home is not said"),
                    ("restent où ils sont, signalés inclassables, tant que l'indice de repli (Epoch selftest) n'est pas lu." in section,
                     "the fallback is not said"),
                    ("<https://artificialanalysis.ai/>" in section, "the source is not named"),
@@ -9083,11 +9116,11 @@ def run_contract_cases():
                            ("## Contrats par routeur" not in body_other, "the repository's contracts were read against another template"),
                            (status_none == status and status_other == status, "the status moved")))
         broken_document = contract_document()
-        del broken_document["routers"]["pro"]["level_gain"]["reason"]
+        del broken_document["routers"]["pro"]["time_limit"]["reason"]
         Path(path).write_text(yaml.safe_dump(broken_document), encoding="utf-8")
         status_bad, _, body_bad = run(online)
         judged("a contracts file with a structural problem says so in the summary, computes nothing, and changes neither the status nor the rest",
-               first_wrong(("n'a pas la forme attendue" in body_bad and '"level_gain", has no "reason"' in body_bad, "the problem is not said"),
+               first_wrong(("n'a pas la forme attendue" in body_bad and '"time_limit", has no "reason"' in body_bad, "the problem is not said"),
                            ("### `pro`" not in body_bad, "a table was written from a file that is wrong"),
                            (status_bad == status and "Aucune dérive." in body_bad, "the status or the drift moved")))
         Path(path).write_text(yaml.safe_dump(contract_document()), encoding="utf-8")
@@ -9150,7 +9183,7 @@ def run_contract_cases():
                first_wrong((status_plain == 0 and "Router contracts: contracts.yaml holds a contract for each router" in out_plain,
                             "a good file was refused: %s" % out_plain),
                            (status_wrong == 1 and "Router contracts: 1 problem(s) in contracts.yaml." in out_wrong
-                            and '"level_gain", has no "reason"' in out_wrong, "a wrong file passed: %s" % out_wrong),
+                            and '"time_limit", has no "reason"' in out_wrong, "a wrong file passed: %s" % out_wrong),
                            (status_alone == 0 and "Router contracts" not in out_alone, "contracts were read for another template: %s" % out_alone)))
     judged("the repository's own contracts file passes against the repository's template",
            first_wrong((offline_contract_problems(CONFIG.read_text(encoding="utf-8"), CONTRACTS) == [],
@@ -9270,7 +9303,7 @@ def epoch_document():
     position of EPOCH_THRESHOLD (and two other anchors to compare), z exempt from it, the made-up model versions
     of EPOCH_IDS, and a conversion that gives 70 at an index of 10 and 14 from an index of 20 up."""
     document = {"routers": {"code": contract_router(
-                    EPOCH_THRESHOLD, 0.2, criterion="code_quality", last_resort=("z",),
+                    EPOCH_THRESHOLD, criterion="code_quality", last_resort=("z",),
                     candidates=(EPOCH_THRESHOLD, code_anchor("Pee Code", deepswe_external=["p_high"], swe_bench_verified=["p_high"]),
                                 code_anchor("Vee Code", deepswe_external=["v_high"], ale_bench_external=["v_high"]))),
                             "code-agent": {"derives_from": "code", "requires": ["tools"], "reason": "selftest"}},
@@ -9579,64 +9612,25 @@ def run_epoch_cases():
                        (contract_order([{key: value for key, value in row.items() if key != "quality"}
                                         for row in order_rows(("a", 1, 1, False), ("b", 9, 1, False))], contract_ranking_block) == ["a", "b"],
                         "rows with no quality at all, whose index is equal")))
-    # A router that values time: what a member is worth for its time, and the members that share a quota last.
-    def worth_rows(*members):
-        """(name, intelligence, seconds, shared quota, last resort) -> rows as router_rows makes them."""
-        return [{"name": name, "position": number, "kind": "conforming", "last_resort": resort, "shared_quota": shared,
-                 "intelligence": index, "first_answer": seconds, "record": {"intelligence": index, "first_answer": seconds},
-                 "worth": time_worth(index, seconds, 3)}
-                for number, (name, index, seconds, shared, resort) in enumerate(members)]
+    # A router with a time limit: the members whose time is measured first, each group by quality, the time breaking a tie.
+    def limited_rows(*members):
+        """(name, intelligence, delay, kind, last resort) -> rows as router_rows makes them."""
+        return [{"name": name, "position": number, "kind": kind, "last_resort": resort, "intelligence": index,
+                 "first_answer": seconds, "delay": seconds, "record": {"intelligence": index, "first_answer": seconds}}
+                for number, (name, index, seconds, kind, resort) in enumerate(members)]
 
-    timed_ranking = {"criterion": "intelligence_for_time"}
-    judged("a member is worth its index less the rate times its time, and one with no index or no time has no worth",
-           first_wrong((time_worth(26.9, 7.62, 3) == 26.9 - 3 * 7.62, "the worth of Gemini 4 Hydrogen at Low"),
-                       (time_worth(None, 5, 3) is None and time_worth(5, None, 3) is None, "a missing figure was given a worth"),
-                       (time_worth(0, 2, 3) == -6, "an index of zero is a figure")))
-    judged("a router that values time puts the greatest worth first, then the members with a time and no index by shortest time, the current order settling a tie",
-           first_wrong((contract_order(worth_rows(("a", 6, 9, False, False), ("b", 20, 4, False, False), ("c", 10, 1, False, False),
-                                                 ("d", 10, 1, False, False)), timed_ranking) == ["b", "c", "d", "a"],
-                        "worth first (8, 7, 7, -21), c and d tied on 7 in the current order"),
-                       (contract_order(worth_rows(("a", None, 3, False, False), ("b", None, 1, False, False), ("c", 4, 2, False, False),
-                                                 ("d", None, 1, False, False)), timed_ranking) == ["c", "b", "d", "a"],
-                        "no index: after those that have both, shortest time first, a tie in the current order"),
-                       (contract_order(worth_rows(("a", 5, 9, False, False), ("b", None, 1, False, False)), timed_ranking) == ["a", "b"],
-                        "a worth below zero still comes before a member with no index")))
-    judged("the members that share a quota come after every member that has one of its own, in the same order, and the last resort closes the cascade",
-           first_wrong((contract_order(worth_rows(("hydrogen", 27, 7, True, False), ("lite", 6, 3, False, False), ("flash", 22, 5, True, False),
-                                                 ("bare", None, 1, False, False)), timed_ranking) == ["lite", "bare", "flash", "hydrogen"],
-                        "the best worth of the router is last, behind a member with no index that has its own quota"),
-                       (contract_order(worth_rows(("shared", 27, 7, True, False), ("paid", None, 1, False, True), ("lite", 6, 3, False, False)),
-                                       timed_ranking) == ["lite", "shared", "paid"], "the last resort closes the cascade, after the shared members"),
-                       (contract_order(worth_rows(("sa", None, 1, True, False), ("sb", 5, 9, True, False)), timed_ranking) == ["sb", "sa"],
-                        "among the shared members, the same order")))
-    drawing = {name: {"name": name, "model": model, "api_base": base}
-               for name, model, base in (("hydrogen", "gemini/h", None), ("hydrogen-low", "gemini/h", None), ("lite", "gemini/l", None),
-                                         ("twin", "openai/h", "https://one"), ("twin-two", "openai/h", "https://two"),
-                                         ("nameless", None, None), ("pro-twin", "openai/h", "https://one"))}
-    fallbacks = {("router_settings.fallbacks", "pro"): ["hydrogen", "pro-twin", "nameless", "missing"]}
-    judged("a member shares a quota when it is the same model of the same provider as a member of a router the ranking names, whatever its name, and not otherwise",
-           first_wrong((shared_quota_names(["hydrogen-low", "lite", "twin", "hydrogen"], {"shared_quota_with": ["pro"]}, fallbacks, drawing)
-                        == {"hydrogen-low", "hydrogen", "twin"}, "same model and base: shared, another model: not"),
-                       (shared_quota_names(["twin-two"], {"shared_quota_with": ["pro"]}, fallbacks, drawing) == frozenset(),
-                        "the same model id at another address is another quota"),
-                       (shared_quota_names(["hydrogen-low"], {}, fallbacks, drawing) == frozenset(), "a ranking that names no router shares nothing"),
-                       (shared_quota_names(["nameless", "ghost"], {"shared_quota_with": ["pro"]}, fallbacks, drawing) == frozenset(),
-                        "an entry with no model, or no entry, shares nothing"),
-                       (shared_quota_names(["hydrogen"], {"shared_quota_with": ["flash"]}, fallbacks, drawing) == frozenset(),
-                        "a router with no cascade shares nothing")))
-    lite_document_shared = contract_document()
-    lite_document_shared["routers"]["flash-lite"]["intelligence_threshold"] = {"none": True, "reason": "selftest"}
-    sharing = contracts_report(read_template(CONTRACT_TEMPLATE.replace("    - flash-lite: [kilo, india, bravo, lima, quebec]\n",
-                                                                        "    - flash-lite: [kilo, india, bravo, lima, quebec, sierra]\n").replace(
-        "groq/vendor/sierra-model", "groq/vendor/alpha-model"))[0], contract_ranking(), lite_document_shared)
-    shared_rows, shared_order = contract_rows(sharing, "flash-lite")
-    judged("the report finds the members that share a quota by itself in the template: india is pro's own entry and sierra is pro's alpha under another name, and both are said so and end the cascade",
-           first_wrong((shared_rows["india"]["shared_quota"] and shared_rows["sierra"]["shared_quota"]
-                        and not any(shared_rows[name]["shared_quota"] for name in ("kilo", "bravo", "lima", "quebec")),
-                        "shared: %r" % [name for name, row in shared_rows.items() if row["shared_quota"]]),
-                       (shared_order["proposed"] == ["bravo", "kilo", "lima", "india", "sierra"],
-                        "the shared members come last, in the order of their worth: %r" % shared_order["proposed"]),
-                       (shared_rows["india"]["verdict"] == "conforme ; quota partagé : en dernier", "said in the verdict: %r" % shared_rows["india"]["verdict"])))
+    ranked = {"criterion": "intelligence", "tie_margin_points": 2}
+    limit = {"seconds": 15, "next": "flash"}
+    judged("a router with a time limit puts the members whose time is measured before those whose time is not, each group by quality with the time deciding within the margin, and leaves out a member over the limit",
+           first_wrong((contract_order(limited_rows(("a", 6, 9, "conforming", False), ("b", 20, None, "conforming", False),
+                                                    ("c", 10, 1, "conforming", False), ("d", 11, 3, "conforming", False)), ranked, limit)
+                        == ["c", "d", "a", "b"], "c and d within the margin by time, a, then b with no time"),
+                       (contract_order(limited_rows(("a", 6, 9, "conforming", False), ("b", 20, None, "conforming", False)), ranked)
+                        == ["b", "a"], "a router with no limit orders by quality alone"),
+                       (contract_order(limited_rows(("a", 6, 9, "conforming", False), ("slow", 30, 20, "over_limit", False),
+                                                    ("low", 1, 2, "below_threshold", False), ("z", None, None, "conforming", True)),
+                                       ranked, limit) == ["a", "low", "z"],
+                        "a member over the limit was placed, or the tier below the threshold and the last resort moved")))
     stand_in = contracts_report(template, ranking, document)
     failed_read = contracts_report(template, ranking, document, {"status": "error", "date": "2026-01-02", "error": "HTTP 404"})
     stand_code, stand_order = contract_rows(stand_in, "code")
@@ -9723,7 +9717,7 @@ def run_epoch_cases():
                 "y, in one file: %s" % claude_block[:2500]),
                ("Ordre des contrats : `v` > `s` > `t` > `r` > `p` > `q` > `u` > `z`." in code_block, "the order"),
                ("WebDev Arena et toute arène de design ou d'interface ne sont pas lues." in code_block, "the exclusion is not said"),
-               ("Seuil 50 % (Threshold Model (Epoch, position de code)), un niveau de plus" in code_block
+               ("Seuil 50 % (Threshold Model (Epoch, position de code)), aucune limite de délai" in code_block
                 and "Dérivé de `code` : mêmes seuil (50 % (Threshold Model (Epoch, position de code)))" in claude_block, "the threshold is not said as a position"),
                ("(source : Epoch AI selftest source, lue le 2026-01-02), la médiane des positions sur les benchmarks, la plus petite en tête, "
                 "le délai départageant deux membres à moins de 2 points de position d'écart ; un membre qui n'en a pas reçoit une position estimée d'après son indice d'intelligence"
@@ -9788,7 +9782,7 @@ def run_epoch_cases():
         none_section = body_none.split("## Contrats par routeur")[1].split("\n## ")[0]
         judged("the online run that has the contracts reads the archive once, and the summary orders code on it",
                first_wrong((asked == [EPOCH_URL], "asked: %r" % asked),
-                           ("Seuil 100 % (Threshold Model (Epoch, position de code)), un niveau de plus" in section, "the threshold of code: %s" % section[:300]),
+                           ("Seuil 100 % (Threshold Model (Epoch, position de code)), aucune limite de délai" in section, "the threshold of code: %s" % section[:300]),
                            ("Ordre des contrats : `alpha` > `oscar` > `sierra`." in section, "the order of code: %s" % section[:200]),
                            ("(source : Epoch AI selftest source, lue le " in section and "Epoch AI, benchmark data, CC BY 4.0" in section, "the source"),
                            ("| `alpha` | 75 % | 25 % | 25 % | — | — | 25 % | 1 |" in section and "| `oscar` | 25 % | 75 % | 100 % | — | — | 75 % | 2 |" in section
@@ -9979,7 +9973,7 @@ def run_eci_cases():
     judged("the summary says the capabilities index was read from the same archive, with the attribution and the day, shows each estimate as estimated and each threshold with its anchor named, the candidates side by side",
            first_wrong(("Indice de capacités d'Epoch AI (ECI), lu le 2026-01-02 dans la même archive : Epoch AI, benchmark data, CC BY 4.0 (<https://epoch.ai/benchmarks>)." in section
                         and "tout chiffre ainsi obtenu est une **estimation**, marquée « estimé »" in section, "the capabilities index is not said: %s" % section[:1700]),
-                       ("Seuil 20 (Threshold Model (Epoch, estimé)), un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus, classé par l'indice d'intelligence"
+                       ("Seuil 20 (Threshold Model (Epoch, estimé)), aucune limite de délai, classé par l'indice d'intelligence"
                         in pro_block, "the threshold is not said: %s" % pro_block[:500]),
                        ("| `echo` | Echo | sans niveau | 35.0 (estimé) |" in pro_block and "conforme (estimé) |" in pro_block, "the estimate is not in the table: %s" % pro_block),
                        ("| `delta` | Delta (High) | medium | 12.0 (estimé) |" in pro_block
@@ -10014,30 +10008,33 @@ def run_eci_cases():
     held, held_order = contract_rows(with_threshold, "flash-lite")
     free, free_order = contract_rows(no_threshold, "flash-lite")
     free_section = "\n".join(contracts_section({"contracts": no_threshold}))
-    judged("a router with no threshold has every member that is not otherwise excluded conform, a member with no index included, and nothing goes under the threshold",
-           first_wrong((held["echo"]["kind"] == "unrankable" and held["sierra"]["kind"] == "below_threshold", "with a threshold: %r %r" % (held["echo"]["kind"], held["sierra"]["kind"])),
-                       (held_order["proposed"] == ["bravo", "kilo", "lima", "india", "sierra"], "with a threshold: %r" % held_order["proposed"]),
-                       (free["echo"]["kind"] == "conforming" and free["echo"]["verdict"] == "conforme ; quota partagé : en dernier"
-                        and not free["echo"]["estimated"], "echo, with no index, in a router that needs none, and in pro: %r" % free["echo"]["verdict"]),
-                       (free["sierra"]["kind"] == "conforming", "sierra, under the old threshold: %r" % free["sierra"]["verdict"]),
+    judged("a router with no threshold has every member that is not otherwise excluded conform, a member with no index included on its estimate, and nothing goes under the threshold; the time limit is judged first either way",
+           first_wrong((held["echo"]["kind"] == "unrankable" and held["sierra"]["kind"] == "over_limit" and held["lima"]["kind"] == "over_limit",
+                        "with a threshold: %r %r %r" % (held["echo"]["kind"], held["sierra"]["kind"], held["lima"]["kind"])),
+                       (held_order["proposed"] == ["bravo", "kilo", "india", "quebec"],
+                        "with a threshold, bravo and kilo within the margin by time, quebec with no time last: %r" % held_order["proposed"]),
+                       (free["echo"]["kind"] == "conforming" and free["echo"]["verdict"] == "conforme (estimé)" and free["echo"]["estimated"],
+                        "echo, placed on the estimate of its capabilities index: %r" % free["echo"]["verdict"]),
+                       (free["sierra"]["kind"] == "over_limit", "sierra, over the limit, stayed: %r" % free["sierra"]["verdict"]),
                        (not any(row["kind"] == "below_threshold" for row in free.values()), "a member went under a threshold that does not exist"),
-                       (free["quebec"]["kind"] == "unrankable" and free["quebec"]["verdict"] == "inclassable : pas de délai", "a member with no time was placed"),
-                       (free_order["proposed"] == ["bravo", "kilo", "sierra", "lima", "india", "echo"],
-                        "worth for the time first (6, 4.5, -70, -75), then india (5) and echo (no index), both pro's entries and so last: %r" % free_order["proposed"]),
+                       (free["quebec"]["kind"] == "conforming" and free["quebec"]["verdict"] == "conforme", "a member with no time was not kept: %r" % free["quebec"]["verdict"]),
+                       (free_order["proposed"] == ["echo", "bravo", "kilo", "india", "quebec"],
+                        "the index first, then the member with no time: %r" % free_order["proposed"]),
                        (free_order["contract"]["intelligence_threshold"]["value"] is None and free_order["contract"]["intelligence_threshold"]["candidates"] == []
                         and free_order["thresholds"] == [], "the threshold has a value or candidates: %r" % free_order["thresholds"])))
     judged("the summary says that a router has no threshold, in its sentence and not as a threshold that could not be found",
-           first_wrong(("Aucun seuil, un niveau de plus tant qu'il rapporte au moins 1.5 points d'indice par seconde de plus, classé par l'indice d'intelligence moins 1.5 points par seconde de délai moyen avant le premier jeton de la réponse, le plus grand en tête ; un membre qui a un délai et pas d'indice vient après ceux qui ont les deux, le plus rapide d'abord ; un membre qui est le même modèle chez le même fournisseur qu'un membre de `pro`, donc sur le même quota, passe après tous les autres, dans le même ordre." in free_section,
+           first_wrong(("Aucun seuil, limite de 15 s avant le premier jeton de la réponse (un membre plus lent a sa place plus haut, à partir de `Auto-Flash` ; un membre sans délai mesuré reste, après ceux qui en ont un), classé par l'indice d'intelligence, le délai départageant deux membres à moins de 2 points d'écart." in free_section,
                         "the sentence: %s" % free_section[:3000]),
                        ("introuvable" not in free_section.split("### `flash-lite`")[1].split("### `code`")[0], "no threshold was said not found"),
                        ("Effet de chaque seuil" not in free_section.split("### `flash-lite`")[1].split("### `code`")[0], "a table of thresholds for no threshold")))
     lite_mapped = contract_document()
     lite_mapped["models"]["echo"]["eci"] = "Que Model"
     mapped_rows, _ = contract_rows(contracts_report(template_lite, ranking, lite_mapped, archive), "flash-lite")
-    judged("a router ordered by time takes no estimate from the capabilities index, with a threshold or without: its time comes from the ranking",
-           first_wrong((mapped_rows["echo"]["estimated"] is False and mapped_rows["echo"]["intelligence"] is None and mapped_rows["echo"]["kind"] == "unrankable",
-                        "echo was estimated in flash-lite: %r" % mapped_rows["echo"]["verdict"]),
-                       (free["echo"]["estimated"] is False and free["echo"]["intelligence"] is None, "echo was estimated with no threshold")))
+    judged("a router of the ladder takes the estimate of the capabilities index as the others do, with a threshold or without, and its time limit applies to the time of the ranking",
+           first_wrong((mapped_rows["echo"]["estimated"] is True and mapped_rows["echo"]["intelligence"] == 35 and mapped_rows["echo"]["kind"] == "conforming",
+                        "echo was not estimated in flash-lite: %r" % mapped_rows["echo"]["verdict"]),
+                       (free["echo"]["estimated"] is True and free["echo"]["intelligence"] == 35 and free["echo"]["delay"] == 3.0,
+                        "echo with no threshold: %r %r" % (free["echo"]["intelligence"], free["echo"].get("delay")))))
 
     # code-agent follows code, estimates included: members with no code position are placed on the one their index gives.
     threshold_archive = epoch_archive({"deepswe_external": {"alpha_medium": 0.5, "f1": 0.9, "f2": 0.8, "f3": 0.1},
@@ -10095,12 +10092,12 @@ def run_eci_cases():
     margin_section = "\n".join(contracts_section({"contracts": margined(8)}))
     margin_block = margin_section.split("### `pro`")[1].split("### `flash`")[0]
     judged("the summary says the margin wherever it says the threshold: beside the threshold of the router, in the verdicts and above the thresholds side by side, and nothing of it for a threshold that has none",
-           first_wrong(("Seuil 20 (Threshold Model (Epoch, estimé)), marge 8, un niveau de plus tant qu'il rapporte au moins 0.2 points d'indice par seconde de plus" in margin_block,
+           first_wrong(("Seuil 20 (Threshold Model (Epoch, estimé)), marge 8, aucune limite de délai, classé par l'indice d'intelligence" in margin_block,
                         "the threshold: %s" % margin_block[:400]),
                        ("sous le seuil (8.0 contre 20, marge 8) : dernier recours |" in margin_block, "the verdict"),
                        ("Effet de chaque seuil, avec la marge de 8 :" in margin_block and "Effet de chaque seuil :" not in margin_block, "the table of thresholds"),
                        ("marge" not in section.split("### `pro`")[1].split("### `flash`")[0], "a margin was said for a threshold that has none"),
-                       ("Un membre sous le seuil passe au dernier recours, et la marge d'un seuil, quand il en a une, est tolérée" in margin_section,
+                       ("La marge d'un seuil, quand il en a une, est tolérée : un membre qui en reste à moins de cette marge n'est pas dessous" in margin_section,
                         "the margin is not explained")))
 
     # Structure.

@@ -46,66 +46,47 @@
 # proves. The thresholds are read from the figures file ("thresholds"), since their anchors are models the template does not
 # route.
 #
-# VALIDATED by the maintainer on 2026-11-22: the thresholds, the margin, the exchange rates, the code scale
-# and the curve that estimates it, and the rules of the ranking below. Two of those rules were changed
-# by the maintainer the same day, after a first validation: the ranking of "flash-lite" (it was the
-# shortest time to the first answer token alone, and is now the intelligence index less the exchange
-# rate times that time) and the rule that a member sharing its quota with a member of "pro" or
-# "flash" comes last in "flash-lite". Every number still derives from the figures cited in its own
-# reason line, and none is final: a source revises its figures, so each is read again at every run.
-# What stays declared and imposes nothing is the quota and the availability of the providers ("inputs"
-# below).
+# VALIDATED by the maintainer on 2026-11-22: the thresholds, the margin, the code scale and the curve that estimates
+# it, and the rules of the ranking below. On 2026-12-14 the maintainer replaced the levels each router kept by what
+# a second bought ("level_gain"), the ranking of "flash-lite" by what a member was worth for its time, and the rule
+# that put last in "flash-lite" a member sharing its quota with a member of "pro" or "flash", with the time limits and
+# the one home below. Every number still derives from the figures cited in its own reason line, and none is final: a
+# source revises its figures, so each is read again at every run. What stays declared and imposes nothing is the
+# quota and the availability of the providers ("inputs" below).
 #
-# NO TIME BUDGET. The goal is to use as many free models as possible, so a slow model is never
-# disqualified for being slow. A member is eligible for a router if it reaches the router's
-# threshold (and, for "code-agent", takes tool calls), and for nothing else. Time is an
-# ordering key: "pro", "flash" and "code" put the best quality first, and the time decides only between
-# two members whose quality differs by less than the router's "tie_margin_points"; "flash-lite" values
-# time, and orders its members by what they are worth for the time they take (below). The report keeps
-# showing each member's time.
+# TIME LIMITS. The goal is to use as many free models as possible, so a slow model is never removed for being slow:
+# a router's "time_limit" only says where it belongs. "flash-lite" answers its first word within 15 seconds and
+# "flash" within 30, the mean time to the first answer token Artificial Analysis publishes at the level an entry is
+# called at; "pro" and every other router have none. Within a router the time is an ordering key only: the best
+# quality comes first, and the time decides between two members whose quality differs by less than the router's
+# "tie_margin_points". A member whose time is not measured is within every limit, since nothing shows it is not, and
+# comes after the members whose time is measured. The report keeps showing each member's time.
 #
-# The ranking of "flash-lite", which serves simple, short asks, keeps the time to the FIRST answer token
-# as its measure, but between two models that answer about as fast the smarter one goes first. A member
-# is worth its intelligence index less the router's exchange rate (its "min_points_per_second", 3, the
-# one that also decides between the levels of one model) times its mean time to the first answer token,
-# and the members that have both figures come by decreasing worth, the current order settling a tie.
-# After them come the members that have a time and no index, the shortest time first; the figures are
-# the published ones at the level the entry is called at, and never an estimate. A member with no time
-# is not placed: it stays where it is in the cascade, flagged, behind those. Last come the members that
-# draw on a quota another router needs: a member that is the same model of the same provider (same model
-# id and same base address in the template) as a member of "pro" or "flash" has the quota of that
-# member, which a free tier counts per model, so it ends the cascade, after every member that has a
-# quota of its own, in the same order as above, and the last resort tier closes the cascade as it does
-# every router. The report finds the members that share a quota by itself in the template; no list of
-# them is kept here, and the routers whose members it must not eat are named in the "shared_quota_with"
-# of the ranking.
+# ONE HOME. "flash-lite", "flash" and "pro" are a LADDER, from the shortest limit up the "next" of each: each router
+# of it falls back on the router under it, which it names in its cascade after its own members and before its last
+# resort, so that "pro" tries its members, then those of "flash", then those of "flash-lite", and every model before
+# any virtual route. A member is therefore written in ONE of them, its home: the highest whose threshold (with its
+# margin) and limit it meets, where every router above reaches it. One that meets the rules of none, an index too low
+# for the routers that have a threshold and a time over the limit of the one that has none, belongs in the first
+# router up the ladder whose limit its time is within, under that router's threshold. A model has one home too: of
+# the entries that are the same model of the same provider (the same model id and base address in the template), at
+# whatever level, only the one that belongs highest is in the ladder, the best index then the first in the template
+# deciding between two of one router; the others leave it, and the generator names them for a person to delete or to
+# call by name. The members of a router's last resort and its placements are not judged: they stay where a person put
+# them, and an entry held so in two routers of the ladder is refused. Decided by the maintainer on 2026-12-14.
 #
-# The unit of routing is "model + reasoning level". Artificial Analysis publishes one record per
-# level, told apart by the suffix of the name ("(Low)", "(High)", "(Non-reasoning)"...), and speed in
-# tokens per second is almost flat across levels while the time to the first answer token grows with
-# them. The level a router keeps for a model is found by walking up its levels from the lowest and
-# climbing to the next only while each extra second of the time to the first answer token buys at
-# least the router's "min_points_per_second" points of index. A router that values time asks more
-# points per second. The time of one request depends on the request, but what is compared is a model
-# against itself, level against level, on the same requests: the rate measures the levels against
-# each other and is no prediction for a given request. A step that is no slower and buys points is
-# taken, a step that buys no points is not, and neither is one whose time is unknown. On Gemini 4
-# Hydrogen (Low 26.9 in 7.6 s, Medium 41.2 in 13.0 s, High 50.8 in 21.5 s, Xhigh 53.9 in 47.4 s) the
-# steps buy 2.6, 1.1 and 0.12 points a second: 0.2 and 1 stop at High, 3 at Low. On Gemini
-# 3.8 Flash (Low 22.5 in 5.1 s, Medium 30.1 in 14.5 s, High 30.8 in 28.1 s) they buy 0.81 and 0.05:
-# 0.2 stops at Medium, 1 and 3 at Low (Artificial Analysis free API, read 2026-11-21).
-#
-# The level an entry is CALLED at is no longer the one "level_gain" keeps, which stays a report of what
-# each router would keep. Since 2026-11-24 the maintainer sets it by how the provider counts its free tier:
-# the highest level the model takes where requests are counted (Gemini, OpenRouter, Kilo, Requesty), since
-# thinking more then costs time only; none where tokens are counted (Groq, Aion Labs, Cloudflare), since
-# thinking empties the quota and the model keeps the balance its maker chose, and none on a paid provider
-# (Mistral, DeepSeek direct, Anthropic). Gemini 4 Hydrogen and Gemini 3.8 Flash are kept out of "flash-lite": their
-# 20 requests a day are what the heads of "pro" and "flash" need (the maintainer's choice of 2026-12-13), and the
-# entries at Low that served it are gone. A level is set only where the values the model takes are known, and
-# "check_compose_template.py" holds each to them: LiteLLM forwards none to NVIDIA, Cloudflare and Z AI,
-# and no page gives them for OVHcloud's or Cent AI's models, so those keep the provider's default. A
-# static level is only a DEFAULT: an effort a client sends replaces it, and Claude Code always sends one.
+# The unit of routing is "model + reasoning level". Artificial Analysis publishes one record per level, told apart by
+# the suffix of the name ("(Low)", "(High)", "(Non-reasoning)"...), and speed in tokens per second is almost flat
+# across levels while the time to the first answer token grows with them. The level a model should be called at
+# follows from its one home: the highest router of the ladder one of its levels belongs in, at the highest level that
+# belongs there. That holds whether its provider counts requests, where a level more costs only time, or tokens, where
+# it costs quota too, since a model is no longer in two of these routers at two levels; "levels" below says what each
+# provider counts, and where LiteLLM sends the provider no level the model keeps its default. The drift run REPORTS
+# that level against the one the template calls ("Niveau selon le quota"); changing a level, or the entry that
+# carries it, stays a person's, since it changes what a provider is sent. A level is set only where the values the
+# model takes are known, and "check_compose_template.py" holds each to them: LiteLLM forwards none to NVIDIA,
+# Cloudflare and Z AI, and no page gives them for OVHcloud's or Cent AI's models, so those keep the provider's
+# default. A static level is only a DEFAULT: an effort a client sends replaces it, and Claude Code always sends one.
 # "docs/ROUTING.md" records where each model stands.
 #
 # How the figures are read. The time is the mean time to the first ANSWER token ("performance_v3"
@@ -130,8 +111,8 @@
 # of "pro" and "flash" are on the capabilities index because it measures nearly every model that
 # Artificial Analysis has no index for and measures the older Gemini models the thresholds are drawn from:
 # "pro" is at least as good as Gemini 3 Pro, and "flash" at least as good as Gemini 2.5 Flash (the
-# measurement of June 2025). "flash-lite" has NO threshold: it is ordered by what a member is worth for
-# its time (above), and every member that answers conforms.
+# measurement of June 2025). "flash-lite" has NO threshold: every member that answers within its limit
+# conforms.
 #
 # A threshold on the index may carry a "margin", in points of the index and 0 where it is omitted: a
 # member conforms while its figure is no more than the margin under the threshold, and is under it only
@@ -180,8 +161,8 @@
 # A member the ranking has no index for at the level it is called at is placed on an estimate where the
 # capabilities index covers it: its entry's "eci" names the model, and the index, converted by the
 # calibration below, stands in for the Artificial Analysis one, flagged "estimé" in its verdict. The
-# index of the ranking always wins where it exists; the level kept, the exchange rate and the time are
-# still the ranking's, and a router that values time uses no estimate. A member with no index and no
+# index of the ranking always wins where it exists; the time is still the ranking's, and an estimate has
+# none, so it is within every limit. A member with no index and no
 # capabilities index is "unrankable", not removed: it stays where it is in its cascade, flagged. 607
 # of 764 records have no index on 2026-11-21 (the Gemini 3.6 Flash, Gemini 3.5 Flash and Gemini 2.5
 # Pro among them): without the capabilities index a model with no index cannot be ranked, whatever it
@@ -256,6 +237,26 @@ inputs:
     synap: "one model, Qwen3 Coder 30B, with 100,000 tokens and 50 requests a day (10 a minute) for the first 7 days of an account, then 50,000 tokens and 10 requests a day, answers of up to 4,096 tokens, one allowance per Google account or mailbox and per network address, and a daily ceiling shared by every free account, resetting at 00:00 UTC, per synap402.com/free.html and the free-tier address it reads (read 2026-12-12); no card, a free key asking for another model gets a 402, and the front page calls the tier \"not unlimited\""
   observed_error_rate: "not measured yet: a future input from the gateway"
 
+# LEVELS: what each provider's free quota counts, which says whether the reasoning level of an entry of "pro", "flash"
+# and "flash-lite" is chosen at all (the maintainer's rule of 2026-12-14). A provider is named as the drift script names
+# it (the provider of an entry is read from its "model:" and "api_base"). Where the quota counts REQUESTS, every level of
+# a model spends the same request; where it counts TOKENS, thinking more spends more of it. Either way a model has one
+# home among the three routers at one level (see ONE HOME above): the highest level that belongs in the highest router
+# one of its levels belongs in. Where LiteLLM sends the provider no level, NONE, the entry keeps the provider's default.
+# The drift run reports, for each member, the level this rule gives against the one the template calls; changing a
+# level, or adding an entry for one, stays a person's, since it changes what a provider is sent. A provider no list
+# names gets no level from the rule, and the report says so.
+levels:
+  requests:
+    providers: [gemini, openrouter, kilo, requesty, bazaarlink, meganova, inpherio, synap]
+    reason: "Their free quota is a number of requests (a day, an hour or a minute, per model, per account or per address; see inputs): a request at a higher level costs nothing more, only time."
+  tokens:
+    providers: [vercel, axforge, groq]
+    reason: "Their free quota is spent by the token (Vercel's monthly credit, AxForge's tokens every 30 days, Groq's tokens a minute and a day; see inputs): the thinking of a higher level is paid for out of it."
+  none:
+    providers: [nvidia, cloudflare, zai, ovhcloud, centai]
+    reason: "LiteLLM forwards no reasoning level to NVIDIA or Z AI, and to Cloudflare only where an entry names it in allowed_openai_params, which none does since Cloudflare counts neurons; no page gives the values OVHcloud's and Cent AI's models take (read 2026-12-13): their entries keep the provider's default."
+
 routers:
   pro:
     intelligence_threshold:
@@ -266,9 +267,9 @@ routers:
         - {epoch: "Gemini 3 Pro"}
         - {epoch: "Gemini 3.1 Pro"}
       reason: "At least as good as Gemini 3 Pro on Epoch AI's capabilities index, which covers nearly every model that Artificial Analysis has no index for (read 2026-11-21), so a reasoning router is not anchored on the one Gemini Flash that has an index at its lowest level. Gemini 2.5 Flash and Gemini 3.1 Pro are shown to compare. The margin of 2 points of the index, the one the router takes for two members not to be told apart, is there because the capabilities index measures one figure per model, with a confidence interval of about two points of its own scale (the interval Epoch AI publishes for each model, read 2026-11-21), so a model within the margin of the threshold is not told apart from it."
-    level_gain:
-      min_points_per_second: 0.2
-      reason: "pro asks little of an extra second, since nothing here is bounded by time: 0.2 points a second stops Gemini 4 Hydrogen at High (the step to Xhigh buys 3.1 points in 25.9 s, 0.12 a second) and keeps Gemini 3.8 Flash at Medium (High buys 0.7 in 13.6 s, 0.05), on the figures of 2026-11-21."
+    time_limit:
+      none: true
+      reason: "The router for long reasoning: what it is asked is worth the wait, so no delay keeps a member out of it, and it is the home of a member slower than the limit of flash. Decided by the maintainer on 2026-12-14."
     ranking:
       criterion: intelligence
       tie_margin_points: 2
@@ -288,9 +289,10 @@ routers:
         - {entry: gemini-3-1-flash-lite}
         - {epoch: "Gemini 3 Pro"}
       reason: "At least as good as Gemini 2.5 Flash, as Epoch AI's capabilities index measured it in June 2025: a Flash of the generation before the current ones is the least a daily driver is asked to be, and the index measures the models that Artificial Analysis has no figure for. Gemini 2.5 Flash-Lite, the two Gemini Flash-Lite that the template serves and Gemini 3 Pro, the threshold of pro, are shown to compare. The margin of 2 points is the one of pro, for the same reason: the capabilities index gives one figure per model, with an interval of about two points of its own scale, so a model within the margin of the threshold is not told apart from it."
-    level_gain:
-      min_points_per_second: 1
-      reason: "A daily driver asks more of each extra second than pro does: 1 point a second takes Gemini 4 Hydrogen to High, Google's default for the model that replaces the Flash line (High buys 9.6 points over Medium in 8.4 s, 1.1 a second; Xhigh buys 0.12), which gives flash the same head as pro, and keeps Gemini 3.8 Flash at Low (Medium buys 7.6 in 9.4 s, 0.81), on the figures of 2026-11-21."
+    time_limit:
+      seconds: 30
+      next: pro
+      reason: "The daily driver answers within half a minute: a member whose mean time to the first answer token, as Artificial Analysis publishes it at the level the member is called at, is over 30 seconds leaves it for pro. Decided by the maintainer on 2026-12-14."
     ranking:
       criterion: intelligence
       tie_margin_points: 2
@@ -305,18 +307,19 @@ routers:
   flash-lite:
     intelligence_threshold:
       none: true
-      reason: "The router exists for speed and takes every model that answers: a threshold would only remove the models that answer fast and think little, which are what it is for, so what a member is worth for its time orders it and nothing goes under a threshold."
-    level_gain:
-      min_points_per_second: 3
-      reason: "The router that values time most asks the most of each extra second: 3 points a second keeps Gemini 4 Hydrogen at Low (Medium buys 14.3 points in 5.4 s, 2.6 a second) and Gemini 3.8 Flash at Low (Medium buys 0.81), on the figures of 2026-11-21. The same 3 points a second is the rate at which two models are compared in the ranking below."
+      reason: "The router exists for speed and takes every model that answers within its limit: a threshold would only remove the models that answer fast and think little, which are what it is for, so nothing goes under a threshold."
+    time_limit:
+      seconds: 15
+      next: flash
+      reason: "Simple, short asks are answered within 15 seconds: a member whose mean time to the first answer token, as Artificial Analysis publishes it at the level the member is called at, is over 15 seconds belongs in flash, or in pro when it is over the limit of flash too. Decided by the maintainer on 2026-12-14."
     ranking:
-      criterion: intelligence_for_time
-      shared_quota_with: [pro, flash]
-      reason: "The router serves simple, short asks, so the time to the first answer token stays its measure; but when two models answer about as fast the smarter one goes first, so a member is worth its intelligence index less 3 points for each second of its mean time to the first answer token (3 being the rate validated above for the levels of one model, used here between models). The members with a time and no index come after those with both, shortest time first, and the members with no time stay where they are, flagged. A member that is the same model of the same provider as a member of pro or flash comes last, after every member with a quota of its own: Gemini's free quota is counted per model, 20 requests a day for Gemini 4 Hydrogen and Gemini 3.8 Flash against 500 for Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite (see inputs, read 2026-11-22), so a Gemini 3.8 Flash at Low at the head of this router, worth more than any of its own members, would spend in a few requests the quota the heads of pro and flash need. Changed by the maintainer on 2026-11-22: it ranked by the shortest time alone, and put each Gemini model's own entry ahead of the Flash-Lite models whatever its level."
+      criterion: intelligence
+      tie_margin_points: 2
+      reason: "Ranked as pro and flash are, the best index first, the shorter time deciding between two members less than 2 points apart. Changed by the maintainer on 2026-12-14: it ranked members by their index less 3 points for each second of their time to the first answer token, which the time limit replaces, and put last a member that is the same model of the same provider as a member of pro or flash, which the one home of a model makes impossible."
     last_resort:
       members:
         - omniroute-free-fast
-      reason: "The keyless local entry, OmniRoute's latency-first route, closes the cascade after the members that share a quota, as the local entry closes pro and flash."
+      reason: "The keyless local entry, OmniRoute's latency-first route, closes the cascade, as the local entry closes pro and flash."
   code:
     intelligence_threshold:
       anchor:
@@ -339,9 +342,9 @@ routers:
             deepswe_external: [gemini-3.6-flash_high]
             ale_bench_external: [gemini-3.6-flash_high]
       reason: "At the code position of Gemini 2.5 Flash, the model the threshold of flash is drawn from too: coding is not reserved to the most capable models, which a threshold at the level of pro would do, and a threshold on the intelligence index would judge a coding router by a measure that is not coding. The versions are those of the model's own entry, in the two files that hold a score for it. Gemini 3 Pro, the threshold of pro, and Gemini 3.6 Flash are shown to compare."
-    level_gain:
-      min_points_per_second: 0.2
-      reason: "Like pro, since code is not bounded by time either: 0.2 points a second stops Gemini 4 Hydrogen at High and keeps Gemini 3.8 Flash at Medium, on the figures of 2026-11-21."
+    time_limit:
+      none: true
+      reason: "Code is not bounded by time, as pro is not: the time only decides between two members less than the margin apart."
     ranking:
       criterion: code_quality
       source: "Epoch AI benchmark data (CC BY 4.0), median position over DeepSWE, SWE-bench Verified, CursorBench, Terminal-Bench and ALE-Bench, at least two benchmarks, WebDev Arena excluded"
@@ -363,9 +366,9 @@ routers:
     intelligence_threshold:
       none: true
       reason: "The router exists for what its models are tuned for, role-play and fiction, which no index measures, and no member has a figure to be held to a threshold with: nothing goes under one."
-    level_gain:
-      min_points_per_second: 0
-      reason: "No member has a level the template sets or an index at a level to climb by: the provider's default level is the only one called, so there is no rate to ask."
+    time_limit:
+      none: true
+      reason: "No member has a published time, and the router is ordered by hand by its placements."
     ranking:
       criterion: intelligence
       tie_margin_points: 0
@@ -377,9 +380,9 @@ routers:
     intelligence_threshold:
       none: true
       reason: "The router exists to spend a credit on the models of the one provider it holds, every one of which that credit pays for and which no other router holds: a threshold would only send the cheapest of them to the last resort, so nothing goes under one."
-    level_gain:
-      min_points_per_second: 0
-      reason: "No member has a level the template sets: each is called at the effort its provider sets as its default, thinking being billed, so there is no rate to ask."
+    time_limit:
+      none: true
+      reason: "Every member is paid from the same credit and is there for what it is worth, not for its speed."
     ranking:
       criterion: intelligence
       tie_margin_points: 2
@@ -441,7 +444,7 @@ ranked_by:
   flash-lite:
     figure: intelligence
     sources: [artificial_analysis, epoch_eci, lmarena]
-    reason: "The router is ordered by what a member is worth for the time it takes, which needs the index at the level called and a time; an estimate has no time, so the other sources only keep a member off the unmeasured tail where a time is known."
+    reason: "Same figure as pro and flash: the router differs by its limit, not by what ranks it."
   code:
     figure: code_position
     sources: [epoch_code, estimated_from_index]
@@ -532,11 +535,6 @@ speech:
 
 placements:
   pro:
-    - entry: gemini-3-7-flash
-      after: gemini-3-8-flash
-      reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."
-      source: "The note of its mapping below, and the comment of the template that placed it, 2026-11-24"
-  flash:
     - entry: gemini-3-7-flash
       after: gemini-3-8-flash
       reason: "Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index."

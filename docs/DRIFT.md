@@ -428,7 +428,9 @@ qui lit la base dans l'environnement), sous un commentaire qui dit d'où elle vi
 commentée, avec une raison provisoire, chez un fournisseur qui n'a aucune entrée active. Une entrée
 active d'un usage qui a un routeur est mise en **queue** de la cascade de ce routeur, sous la condition
 de la clé de son fournisseur, puisqu'une telle entrée est toujours dans une cascade : `Auto-Flash-Lite`,
-le routeur sans seuil, pour le texte (`Auto-Fiction` pour Aion Labs, `Auto-Paid` pour Anthropic), `Auto-TTS`, `Auto-STT`,
+le routeur sans seuil, pour le texte, d'où les règles qui écrivent les cascades la déplacent, dans la même pull request,
+dans celui de `Auto-Pro`, `Auto-Flash` et `Auto-Flash-Lite` que ses chiffres lui donnent (`Auto-Fiction` pour Aion Labs,
+`Auto-Paid` pour Anthropic), `Auto-TTS`, `Auto-STT`,
 `Auto-Decision`, `Auto-Extraction` ou `Auto-Rerank` pour la voix, la transcription, les décisions, l'extraction et le reclassement. Une entrée
 de texte porte la fiche que le catalogue de son fournisseur donne (`model_info.max_input_tokens`,
 `max_output_tokens`, `supports_vision`, et seulement ce qu'il en donne). Pour que chaque contrôle de la pull request
@@ -570,8 +572,8 @@ une lecture qui échoue est signalée et ne change ni le statut du run, ni ce qu
 suivent la forme que documente l'API (aucune clé n'était disponible pour en enregistrer une vraie).
 
 **Où chaque modèle est placé, à quel niveau de réflexion et pourquoi** : [`docs/ROUTING.md`](ROUTING.md), écrit à la main sauf l'ordre de ses tableaux, que `generate_cascade_order.py` calcule. Il dit les
-règles en mots simples (le niveau de réflexion de chaque entrée, le classement de `Auto-Flash-Lite` par indice moins délai pondéré, la
-règle du quota partagé, les limites gratuites de Google), puis, par routeur, l'ordre de la cascade avec le niveau fixé de
+règles en mots simples (le niveau de réflexion de chaque entrée, les limites de délai de `Auto-Flash` et de `Auto-Flash-Lite`,
+le routeur unique de chaque modèle parmi les trois et le repli de chacun sur celui du dessous, les limites gratuites de Google), puis, par routeur, l'ordre de la cascade avec le niveau fixé de
 chaque entrée, et les points ouverts. Seuls l'ordre des membres et les niveaux fixés y sont tenus au gabarit, par
 `check_routing_document.py`, qui échoue sinon ; les tableaux ne sont pas recopiés ici. Pour une vue d'ensemble de tout ce que sert la passerelle (groupes d'accès, routeurs et leurs membres, fournisseurs avec la couleur de leur logo, modèles avec leurs quotas `rpm`, `tpm` et `rpd`, et leurs scores d'Artificial Analysis et d'Epoch AI), voir `docs/CATALOG.md`, généré à partir du gabarit, des contrats et de `docs/catalog_scores.json`. Les limites gratuites de chaque fournisseur ne sont pas recopiées : le catalogue renvoie au tableau ci-dessous. Les scores sont lus en ligne, ce que la CI ne peut pas faire : le job de lecture du workflow de dérive les réécrit dans `docs/catalog_scores.json` (des nombres, pour des entrées du gabarit, avec le jour de lecture de chaque source, qu'il garde du fichier précédent quand une source n'a pas pu être lue) à chaque pull request qu'il ouvre. Le catalogue n'est jamais en retard : toute modification du gabarit embarque le catalogue régénéré dans le même commit, celles du workflow de dérive comprises (son job `read` le génère à partir du gabarit qu'il édite ou qu'il propose, son job `publish` commite le gabarit, le catalogue et les scores ensemble), et `generate_catalog.py --check`, contrôle requis, prouve que les scores ont la forme attendue et que le catalogue est bien ce que produisent le gabarit, les contrats et les scores. C'est ce contrôle qui permet à la porte d'auto-fusion de laisser la pull request de suppression réécrire ces deux fichiers sans en lire les lignes. Sous chaque tableau du catalogue, des courbes montrent comment ses mesures ont bougé depuis le premier jour de l'historique ; elles se lisent dans `docs/catalog_history.json`, un point par jour où une mesure a changé, que la même commande écrit (le point du jour réécrit, ou un jour ajouté) et que le dépôt garde pour toujours, puisque aucune source ne peut redire un jour passé. Il a été rempli une fois à partir du passé du dépôt, le dernier commit de chaque jour sur `main`, et commence là.
 
@@ -588,20 +590,20 @@ soit un modèle de l'indice de capacités d'Epoch AI. Sur l'échelle de code (pl
 qui est celle de `Auto-Code` et de `Auto-Code-Agent`, l'ancre nomme les versions de modèle des benchmarks d'Epoch AI qui
 représentent un modèle (`code_epoch`). Un seuil sur l'indice peut porter une `margin`, en points d'indice (0 si elle
 est omise) : un membre est conforme tant que son chiffre n'est pas plus de la marge sous le seuil, et le rapport dit
-la marge partout où il dit le seuil. Le fichier dit aussi le gain d'indice qu'un niveau de raisonnement de plus doit
-apporter pour valoir qu'on y monte (`min_points_per_second`, rapporté seulement : le niveau fixé suit la règle des niveaux fixés de
-[`ROUTING.md`](ROUTING.md)), la façon d'ordonner les membres, les membres exemptés du
+la marge partout où il dit le seuil. Le fichier dit aussi la limite de délai de `Auto-Flash` (30 s) et de
+`Auto-Flash-Lite` (15 s) (`time_limit`, avec le routeur du dessus où va un membre plus lent), la façon d'ordonner les
+membres, les membres exemptés du
 seuil à dessein (le « dernier recours »), et, pour chaque entrée du modèle de configuration, l'enregistrement
 d'Artificial Analysis qui la décrit au niveau de raisonnement où elle est appelée, avec la page du fournisseur qui donne
-ce niveau, ou « unknown ». **Il n'y a aucun budget de temps** : le but est d'utiliser au maximum les modèles gratuits,
-un modèle lent n'est donc jamais écarté parce qu'il est lent. L'éligibilité tient au seuil (et aux appels d'outils
-pour `Auto-Code-Agent`) ; le délai moyen avant le premier jeton de la réponse ne sert qu'à ordonner : `Auto-Flash-Lite` classe ses
-membres par leur indice moins `min_points_per_second` fois ce délai (les membres sans indice après ceux qui ont les deux,
-le plus rapide d'abord, et ceux qui partagent leur quota avec un membre de `Auto-Pro` ou de `Auto-Flash` après tous les autres), les
-autres routeurs la meilleure qualité, et le délai départage deux membres dont la qualité diffère de moins de la marge du
-routeur (`tie_margin_points`). L'unité de routage est « modèle + niveau » : on monte les niveaux
-d'un modèle depuis le plus bas, et on passe au suivant tant qu'il apporte au moins `min_points_per_second` points
-d'indice par seconde de plus (un routeur qui tient au temps en demande plus). `Auto-Code-Agent` dérive de `Auto-Code` (même
+ce niveau, ou « unknown ». **Le délai n'écarte aucun modèle** : le but est d'utiliser au maximum les modèles gratuits,
+et une limite de délai dit seulement où un modèle a sa place. `Auto-Flash-Lite`, `Auto-Flash` et `Auto-Pro` forment une
+échelle : chacun nomme dans sa cascade celui du dessous, après ses membres et avant son dernier recours, et un modèle
+(même identifiant et même adresse chez un fournisseur) n'est écrit que dans un des trois, le plus haut dont il respecte
+le seuil et la limite, à un seul niveau ; celui qui n'en respecte aucun va dans le premier en montant dont il respecte la
+limite. Dans un routeur, la meilleure qualité vient d'abord, le délai départage deux membres dont la qualité diffère de
+moins de la marge du routeur (`tie_margin_points`), et un membre sans délai mesuré passe après ceux qui en ont un.
+L'unité de routage est « modèle + niveau » : le niveau rapporté d'un modèle est le plus haut de ceux qui ont leur place
+dans son routeur. `Auto-Code-Agent` dérive de `Auto-Code` (même
 classement, sa cascade est celle de `Auto-Code` sans les membres qui ne prennent pas d'outils). `Auto-Code` se classe sur la
 **position de code**, lue par l'exécution en ligne dans les données d'Epoch AI (`benchmark_data.zip`,
 <https://epoch.ai/benchmarks>, CC BY 4.0, citées dans le résumé avec le jour de la lecture), sans WebDev Arena : la
@@ -628,11 +630,11 @@ partout. Les seuils de `Auto-Pro` et de `Auto-Flash` y sont ancrés : `Auto-Pro`
 `Auto-Flash` que Gemini 2.5 Flash, avec une marge de 2 points, parce que l'indice ne donne qu'un chiffre par modèle, avec un
 intervalle d'environ deux points, si bien qu'un modèle à moins de cette marge du seuil ne s'en distingue pas. `Auto-Code`
 et `Auto-Code-Agent` ont pour seuil la position de code de Gemini 2.5 Flash, sans marge, et `Auto-Flash-Lite` n'a aucun
-seuil (tout membre qui répond est admis, et l'indice moins le délai pondéré ordonne). Un membre pour lequel
+seuil (tout membre qui répond en 15 s est admis, la meilleure qualité d'abord). Un membre pour lequel
 le classement n'a pas d'indice au niveau où il est appelé est placé sur l'estimation du modèle que nomme son entrée
-(`eci`) ; l'indice du classement l'emporte partout où il existe, et un routeur qui tient au temps n'utilise aucune
-estimation. Si l'archive ou l'indice n'est pas lu, une ancre sur l'indice est introuvable, ne juge personne, et le résumé
-le dit ; un nom que l'indice ne contient plus est listé comme périmé, sans jamais être un échec. Le mainteneur a
+(`eci`) ; l'indice du classement l'emporte partout où il existe. Si l'archive ou l'indice n'est pas lu, une ancre
+sur l'indice est introuvable, ne juge personne, et le résumé le dit ; un nom que l'indice ne contient plus est listé
+comme périmé, sans jamais être un échec. Le mainteneur a
 **validé** le fichier le 2026-11-22 (son champ `status`) ; le quota et la disponibilité des fournisseurs y restent
 déclarés sans rien imposer. Le résumé de chaque run porte une section « Contrats par routeur » : par routeur, un tableau
 des membres (chiffres, niveau appelé, niveau retenu, verdict), l'ordre que le contrat donnerait comparé à l'ordre

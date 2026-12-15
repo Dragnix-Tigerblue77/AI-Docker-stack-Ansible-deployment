@@ -1066,8 +1066,14 @@ def order_scenarios():
         out.append((name, {"base": base, "new": new, "deletions": deletions, "kind": kind, "rebuilt": rebuilt, "additions": additions,
                            "fresh": fresh}, expected))
 
-    def with_members(changed):
-        return "\n".join(lines[:first] + generator.cascade_lines(changed) + lines[last:])
+    # The line that names the router a cascade falls back on is no member of the generator's blocks: written after them.
+    references = [line for line in lines[first:last] if line.strip()[2:] in generator.drift.ROUTER_OF_PUBLIC_NAME]
+    assert references, "the cascade of Auto-Flash names no router it falls back on"
+
+    def with_members(changed, block=router):
+        start, stop, _ = blocks[block]
+        named = [line for line in lines[start:stop] if line.strip()[2:] in generator.drift.ROUTER_OF_PUBLIC_NAME]
+        return "\n".join(lines[:start] + generator.cascade_lines(changed) + named + lines[stop:])
 
     turned = list(reversed(members))
     case("a cascade written in another order", with_members(turned), None, rebuilt=real)
@@ -1114,7 +1120,8 @@ def order_scenarios():
     case("a carriage return", real.replace("\n", "\r\n", 1), "carriage return")
     text = real
     row = next(line for line in lines if line.startswith("  'pro':"))
-    case("a head row written again with the same models", text.replace(row, row.replace("'inkling-2-small-vercel'", "'deepseek-v4-1-flash-ovh'"), 1),
+    assert "'muse-ember-1-1-free'" in row and "'kimi-k3-1-pro-nvidia'" in row, "the row of Auto-Pro no longer names the two entries this case swaps"
+    case("a head row written again with the same models", text.replace(row, row.replace("'muse-ember-1-1-free'", "'kimi-k3-1-pro-nvidia'"), 1),
          None, rebuilt=real)
     case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
     case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': 'gemini-4-hydrogen' if has.Zzz else 'beam-kilo',", 1),
