@@ -321,7 +321,9 @@ in prose or in another object of the page is never one; the page's models are me
 is retired only when neither lists it; a free one the file does not know is NEW, with the usage its "type" gives; a
 member the page does not flag free, flagged false or not listed (the batch variants are not on it), is a NOTICE
 that it is no longer free, and never RETIRED, as Kilo's is: it stays in the catalogue and answers 403, which is a
-person's call. The page needs no key. It is not documented, so a page that holds no such array, no such object or a
+person's call. A model the page types "video" is the exception to its flag: Vercel's video generation requires a
+minimum balance of purchased credits, which ends the monthly free credit, so such a model is written as paid
+(VERCEL_VIDEO_PAID), and paid wins over "LiteLLM cannot call it". The page needs no key. It is not documented, so a page that holds no such array, no such object or a
 model twice is that provider's error, which goes through the retries and the issue like an unreadable catalogue,
 and what the API alone says stands meanwhile. Its names are "vercel".
 
@@ -2964,6 +2966,10 @@ def read_vercel(pages):
 # too. No JSON of Vercel's states the flag (the catalogue's API has none), and the page's format is not documented.
 VERCEL_FREE_PAGE = "https://vercel.com/ai-gateway/models?freeTier=true"
 VERCEL_PAGE_LIMIT = 16_000_000
+# Why a Vercel video model is paid whatever the page flags: video generation requires a minimum balance of purchased AI Gateway
+# credits, and buying credits ends the monthly free credit, so the free tier cannot be used for it.
+VERCEL_VIDEO_PAID = ("Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its monthly "
+                     "free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15)")
 VERCEL_CHUNK = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
 # What a model of the page is for, by its "type", where that is not a chat model; the id decides for a chat model.
 VERCEL_TYPE_USAGES = {"embedding": "embeddings", "image": "image", "video": "video", "speech": "speech",
@@ -3040,10 +3046,17 @@ def add_vercel_free_page(opener, url, catalogue):
     except UnicodeDecodeError:
         raise FetchError("the models page is not text") from None
     free = set()
+    priced = set()
     listed_by_api = set(catalogue["members"])
     for identifier, (is_free, kind, name) in sorted(records.items()):
         catalogue["members"].add(identifier)
-        if is_free:
+        if is_free and kind == "video":
+            # The flag is true for a video model, yet video generation needs a purchased balance, which ends the monthly
+            # credit the free tier is: offered as a priced model, never a free one (VERCEL_VIDEO_PAID).
+            if identifier in listed_by_api:
+                priced.add(identifier)
+                offer(catalogue, identifier, name, vercel_usage(identifier, kind))
+        elif is_free:
             free.add(identifier)
             if identifier in listed_by_api:
                 usage = vercel_usage(identifier, kind, catalogue["cards"].get(identifier, (None, None)))
@@ -3053,6 +3066,7 @@ def add_vercel_free_page(opener, url, catalogue):
                 if usage == "image" and catalogue["sheets"].get(identifier, {}).get("supports_vision") is True:
                     usage = "image_edit"
                 offer(catalogue, identifier, name, usage)
+    catalogue["priced_listed"] = priced
     for identifier in sorted(catalogue["members"] - free):
         catalogue["notices"].setdefault(identifier, {"what": "paid"})
 
@@ -4231,7 +4245,8 @@ def diff(provider, catalogue, active, commented, ignored):
             continue
         findings.append({"kind": "new", "id": identifier, "label": label,
                          "usage": catalogue.get("usages", {}).get(identifier, CHAT),
-                         "free": provider in FREE_READABLE or identifier in catalogue.get("free_listed", ()),
+                         "free": (provider in FREE_READABLE and identifier not in catalogue.get("priced_listed", ()))
+                                 or identifier in catalogue.get("free_listed", ()),
                          "priced": identifier in catalogue.get("priced_listed", ()),
                          **({"run_only": True} if identifier in catalogue.get("run_only", ()) else {}),
                          **({"limits": catalogue["limits"][identifier]}
@@ -10937,7 +10952,10 @@ PRICE_PAGES = {**{name: FREE_CATALOGUES[name] for name in FREE_LISTED},
 
 def priced_reason(provider, finding, date):
     """Why a NEW model of "provider" is written as paid on its own account, or None: the page of a provider of PRICE_PAGES
-    states a price for it, in the page's own table, which is read the day of the run."""
+    states a price for it, in the page's own table, which is read the day of the run. A Vercel AI Gateway video model is
+    priced whatever its page flags (VERCEL_VIDEO_PAID)."""
+    if provider == "vercel" and finding.get("usage") == "video" and finding.get("priced"):
+        return VERCEL_VIDEO_PAID
     if provider not in PRICE_PAGES or not finding.get("priced") or finding.get("free"):
         return None
     return "%s prices it on its pricing page (%s, %s)" % (PROVIDER_LABELS[provider], PRICE_PAGES[provider], date)
@@ -12006,11 +12024,11 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 # entry, commented out and paid, which a person has nothing to decide on.
                 # A kind LiteLLM's dispatch refuses under the provider's prefix is written the same way, commented out and
                 # not routed, and for the same reason nothing is left to a person: it would answer an error to every call.
+                # Paid wins over uncallable: a model that costs money stays paid the day LiteLLM learns to call it.
+                finding["paid"] = paid_reason(report["name"], anchor) or priced_reason(report["name"], finding, result["date"])
                 finding["uncallable"] = (absent or litellm_uncallable(report["name"], finding["usage"], entries, lookup,
-                                                                              result["date"])) if refusal else None
+                                                                              result["date"])) if refusal and not finding["paid"] else None
                 finding["set_aside"] = bool(finding["uncallable"])
-                finding["paid"] = None if finding["uncallable"] else (
-                    paid_reason(report["name"], anchor) or priced_reason(report["name"], finding, result["date"]))
                 finding["missing"] = [] if finding["paid"] or finding["uncallable"] else missing_facts(
                     result, report["name"], finding, entries, lookup)
                 if (not finding["missing"] and not finding["paid"] and not finding["uncallable"]

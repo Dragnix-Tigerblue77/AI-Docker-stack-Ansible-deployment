@@ -11191,6 +11191,23 @@ def run_vercel_page_cases():
                ("- `vercel_ai_gateway/vendor/vc-new-free` :" in free_section, free_section),
                ("`availableToFreeTier`" in free_section, free_section),
                (exit_status(result) == 1, "the status")))
+    # A video model flagged free is paid all the same: video generation needs purchased credits, which end the free credit.
+    clips = [("vendor/vc-clip", True, "video"), ("vendor/vc-still", True, "image")]
+    listed = {"object": "list", "data": coverage_answers()["vercel"]["data"] + [
+        vercel_model("vendor/vc-clip", "video"), vercel_model("vendor/vc-still", "image")]}
+    clip_result = run(vercel_page([one] + others + clips), vercel=listed)[0]
+    clip_found = {finding["id"]: finding for finding in report_of(clip_result)["findings"] if finding["kind"] == "new"}
+    judged("a Vercel video model the page flags free is priced and not free, with the documentation cited, and an image model stays free",
+           first_wrong(
+               (sorted(clip_found) == ["vendor/vc-clip", "vendor/vc-still"], "findings %r" % found(clip_result)),
+               (clip_found["vendor/vc-clip"]["usage"] == "video" and clip_found["vendor/vc-clip"]["priced"]
+                and not clip_found["vendor/vc-clip"]["free"], "the video model is %r" % clip_found["vendor/vc-clip"]),
+               (clip_found["vendor/vc-still"]["free"] and not clip_found["vendor/vc-still"]["priced"], "the image model is %r" % clip_found["vendor/vc-still"]),
+               (drift.priced_reason("vercel", clip_found["vendor/vc-clip"], "2026-01-01") == drift.VERCEL_VIDEO_PAID
+                and "vercel.com/docs/ai-gateway/modalities/video-generation" in drift.VERCEL_VIDEO_PAID
+                and "$10" in drift.VERCEL_VIDEO_PAID, "the reason is %r" % drift.priced_reason(
+                    "vercel", clip_found["vendor/vc-clip"], "2026-01-01")),
+               (drift.priced_reason("vercel", clip_found["vendor/vc-still"], "2026-01-01") is None, "the image model is priced")))
     finding = new["vendor/vc-new-free"]
     judged("a free Vercel AI Gateway model has its free tier read, so that only its ranking can be missing for it",
            first_wrong(
