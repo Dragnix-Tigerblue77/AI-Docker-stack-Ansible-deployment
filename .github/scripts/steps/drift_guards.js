@@ -212,7 +212,11 @@ const companionProblem = (path, baseText, newText, gone, kept) => {
 // adds or drops; a line in a cascade that is no member and no condition; a cascade not written the way the generator
 // writes it. "routingOrderProblem" does the same for the tables of "docs/ROUTING.md": each router's rows are the
 // base's rows, whole but for the cells the rules write (the rank, the index, the code position, the time and the
-// reason), in any order. Where "additions" is asked of "orderProblem", and a set of slots of "routingOrderProblem", an
+// reason), in any order. The three routers of the time ladder ("ORDER_LADDER") are read as one where the base gives each
+// of their members one home, no entry standing in two of their cascades or two of their tables: the rules write a member
+// in the one of them its figures place it in, so a member, or its row, may move from one of them to another, under the
+// same conditions and whole as before, held once among the three; a line that names a router (the cascade a router falls
+// back on) stays in its own cascade. Where "additions" is asked of "orderProblem", and a set of slots of "routingOrderProblem", an
 // addition's new slots are taken out of the order and written at the tail of their cascade, one to a condition, and
 // its new rows at the end of their table with the cells the rules write blanked: what the additions guard reads is then
 // the base with the new entries written in, as the builder writes it, and whether they are new active entries is that
@@ -220,6 +224,20 @@ const companionProblem = (path, baseText, newText, gone, kept) => {
 // LiteLLM_model_drift.yml, of what it was handed: both load this one text, which "check_drift_publish_guard.py"
 // plays on its cases. Keep the markers.
 const ORDER_ROUTER = /^ {4}- (Auto-[A-Za-z-]+):$/;
+const ORDER_LADDER = new Set(['Auto-Pro', 'Auto-Flash', 'Auto-Flash-Lite']);
+// The members of the ladder's cascades as one pool, each name with its conditions, when no entry stands in two of them
+// (a line that names a router apart), or null when one does, the ladder being then read cascade by cascade.
+const orderPool = (regions) => {
+  const routers = new Set(regions.map((region) => region.router));
+  const pool = new Map();
+  for (const region of regions.filter((each) => ORDER_LADDER.has(each.router))) {
+    for (const member of region.members.filter((each) => !routers.has(each.name))) {
+      if (pool.has(member.name)) return null;
+      pool.set(member.name, member.conditions.join(','));
+    }
+  }
+  return pool;
+};
 const ORDER_END = /^\{%-?\s*endfilter\s*-?%\}$/;
 const ORDER_IF = /^\{%-?\s*if\s+has\.(\w+)\s*-?%\}$/;
 const ORDER_ENDIF = /^\{%-?\s*endif\s*-?%\}$/;
@@ -294,6 +312,18 @@ const orderProblem = (baseText, newText, deletions, additions = false) => {
   const hasBlock = ORDER_HAS_BLOCK.exec(baseText);
   const providers = new Set(hasBlock ? [...hasBlock[1].matchAll(/^[ \t]*'(\w+)'[ \t]*:/gm)].map((m) => m[1]) : []);
   const names = new Set([...newText.matchAll(/^[ \t]*-[ \t]+model_name:[ \t]*(\S+)[ \t]*$/gm)].map((m) => m[1]));
+  // The ladder read as one pool, when the base gives each member one home: what the head holds in it, and whether it lost one.
+  const routerNames = new Set(was.map((region) => region.router));
+  const pool = orderPool(was);
+  const pooled = (router, name) => pool !== null && ORDER_LADDER.has(router) && !routerNames.has(name);
+  const poolHeld = new Set();
+  for (const region of now) {
+    for (const member of region.members) if (pooled(region.router, member.name) && pool.has(member.name)) poolHeld.add(member.name);
+  }
+  if (pool !== null && !deletions && [...pool.keys()].some((name) => !poolHeld.has(name))) {
+    return { problem: 'the ladder loses a member of its cascades' };
+  }
+  const poolSeen = new Set();
   const rebuilt = [];
   // Where "additions" is asked: the first new slot of each cascade under each condition, as "router\u0000condition":
   // name, and the rows of the head table that were written again, held to them once every cascade is read (the table
@@ -315,7 +345,18 @@ const orderProblem = (baseText, newText, deletions, additions = false) => {
       for (const member of head.members) {
         if (seen.has(member.name)) return { problem: `the cascade of ${head.router} holds "${member.name}" twice` };
         seen.add(member.name);
-        if (additions && !under.has(member.name) && ORDER_SLOT.test(member.name) && member.name.length <= 80 && member.conditions.length <= 1) {
+        if (pooled(head.router, member.name)) {
+          if (poolSeen.has(member.name)) return { problem: `the cascades of the ladder hold "${member.name}" twice` };
+          poolSeen.add(member.name);
+          if (pool.has(member.name)) {
+            if (pool.get(member.name) !== member.conditions.join(',')) {
+              return { problem: `the cascade of ${head.router} holds "${member.name}", which the base does not hold under those conditions` };
+            }
+            continue;
+          }
+        }
+        if (additions && !under.has(member.name) && !(pooled(head.router, member.name) && pool.has(member.name))
+            && ORDER_SLOT.test(member.name) && member.name.length <= 80 && member.conditions.length <= 1) {
           fresh.push(member);
           const where = `${head.router}\u0000${member.conditions.join(',')}`;
           if (!firstFresh.has(where)) firstFresh.set(where, member.name);
@@ -325,7 +366,8 @@ const orderProblem = (baseText, newText, deletions, additions = false) => {
           return { problem: `the cascade of ${head.router} holds "${member.name}", which the base does not hold under those conditions` };
         }
       }
-      if (!deletions && head.members.length - fresh.length !== base.members.length) return { problem: `the cascade of ${head.router} loses a member` };
+      const own = (members) => members.filter((member) => !pooled(head.router, member.name)).length;
+      if (!deletions && own(head.members) - own(fresh) !== own(base.members)) return { problem: `the cascade of ${head.router} loses a member` };
       const written = after.slice(head.first, head.last);
       const canonical = orderLines(head.members);
       if (written.length !== canonical.length || written.some((line, n) => line !== canonical[n])) {
@@ -333,7 +375,7 @@ const orderProblem = (baseText, newText, deletions, additions = false) => {
       }
       for (const line of before.slice(base.first, base.last)) {
         const member = ORDER_MEMBER.exec(line);
-        if (!member || seen.has(member[1])) rebuilt.push(line);
+        if (!member || (pooled(head.router, member[1]) ? poolHeld.has(member[1]) : seen.has(member[1]))) rebuilt.push(line);
       }
       for (const member of fresh) rebuilt.push(...orderLines([member]));
       index = head.last - 1;
@@ -425,6 +467,23 @@ const routingOrderProblem = (baseText, newText, deletions, fresh = null) => {
   if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {
     return { problem: 'the tables of the routers are not the base\'s, or are not in its order' };
   }
+  // The ladder's tables read as one pool, when the base gives each of its rows one table: a row may move from one of them
+  // to another, held once among the three.
+  const rowsOf = (lines, each) => lines.slice(each.first, each.last).map((line) => ORDER_ROW.exec(line)).filter(Boolean);
+  let pool = new Map();
+  for (const each of was.filter((one) => ORDER_LADDER.has(one.router))) {
+    for (const row of rowsOf(before, each)) {
+      if (pool === null || pool.has(row[3])) { pool = null; break; }
+      pool.set(row[3], { line: row[0], header: each.header });
+    }
+  }
+  const pooled = (router) => pool !== null && ORDER_LADDER.has(router);
+  const poolHeld = new Set();
+  for (const each of now.filter((one) => pooled(one.router))) for (const row of rowsOf(after, each)) poolHeld.add(row[3]);
+  if (pool !== null && !deletions && [...pool.keys()].some((name) => !poolHeld.has(name))) {
+    return { problem: 'the ladder loses a row of its tables' };
+  }
+  const poolSeen = new Set();
   const rebuilt = [];
   let table = 0;
   for (let index = 0; index < after.length; index += 1) {
@@ -444,6 +503,17 @@ const routingOrderProblem = (baseText, newText, deletions, fresh = null) => {
         if (!ORDER_RANK.test(`${row[1]}`)) return { problem: `the rank of "${row[3]}" in the table of ${head.router} is no rank: ${row[1].slice(0, 40)}` };
         if (seen.has(row[3])) return { problem: `the table of ${head.router} holds "${row[3]}" twice` };
         seen.add(row[3]);
+        if (pooled(head.router)) {
+          if (poolSeen.has(row[3])) return { problem: `the tables of the ladder hold "${row[3]}" twice` };
+          poolSeen.add(row[3]);
+          const kept = pool.get(row[3]);
+          if (kept !== undefined) {
+            if (head.header !== kept.header || orderFixed(kept.line, kept.header) !== orderFixed(line, head.header)) {
+              return { problem: `the row of "${row[3]}" in the table of ${head.router} is not the base's but for its rank and the cells the figures write` };
+            }
+            continue;
+          }
+        }
         const original = rest.get(row[3]);
         // Where "fresh" is given (the slots an addition writes), a row of one of them that the base has no row for is
         // new: written again with the cells the rules write blanked as the builder leaves them, at the end of the table.
@@ -463,10 +533,10 @@ const routingOrderProblem = (baseText, newText, deletions, fresh = null) => {
           return { problem: `the row of "${row[3]}" in the table of ${head.router} is not the base's but for its rank and the cells the figures write` };
         }
       }
-      if (!deletions && seen.size - added.length !== rest.size) return { problem: `the table of ${head.router} loses a row` };
+      if (!pooled(head.router) && !deletions && seen.size - added.length !== rest.size) return { problem: `the table of ${head.router} loses a row` };
       for (const line of before.slice(base.first, base.last)) {
         const row = ORDER_ROW.exec(line);
-        if (!row || seen.has(row[3])) rebuilt.push(line);
+        if (!row || (pooled(head.router) ? poolHeld.has(row[3]) : seen.has(row[3]))) rebuilt.push(line);
       }
       rebuilt.push(...added);
       index = head.last - 1;
@@ -684,7 +754,7 @@ module.exports = {
   SHEET_LINE, sheetValueFits, sheetIndent, sheetParent, sheetProblem,
   COMPANION_MAPPING, COMPANION_ITEM, COMPANION_ROUTER, COMPANION_DECLARATION, companionNames, companionIndent,
   companionMentions, companionUnits, companionProblem,
-  ORDER_ROUTER, ORDER_END, ORDER_IF, ORDER_ENDIF, ORDER_MEMBER, ORDER_HEAD_BLOCK, ORDER_HAS_BLOCK, ORDER_HEAD_ROW,
+  ORDER_ROUTER, ORDER_LADDER, orderPool, ORDER_END, ORDER_IF, ORDER_ENDIF, ORDER_MEMBER, ORDER_HEAD_BLOCK, ORDER_HAS_BLOCK, ORDER_HEAD_ROW,
   orderCascades, orderLines, ORDER_SLOT, orderProblem, ORDER_TABLE, ORDER_ROW, ORDER_RANK, ORDER_GENERATED,
   orderFixed, orderTables, routingOrderProblem,
   LINK_NAME, LINK_KEY, LINK_NOT, LINK_SLUG, LINK_LEVEL, linkSource, LINK_ROW, LINK_NO_RECORD, LINK_TOOLS,
