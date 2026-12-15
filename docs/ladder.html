@@ -391,7 +391,9 @@ function draw() {
   if (!ys.length) { svg.setAttribute("viewBox", "0 0 960 40"); fillAllTable(shown); return; }
   const lo = Math.max(0, Math.floor((Math.min(...ys) - 1.5) / 5) * 5), hi = Math.ceil((Math.max(...ys) + 1) / 5) * 5;
   // Twice the pixels a point of the index the first drawing had, so that the labels of a crowded stretch stay apart.
-  const k = 48, gap = 15, W = 960, cx = 480, half = 38, top = 76, barLength = cx - 20;
+  const k = 48, gap = 15, W = 960, cx = 480, half = 38, top = 76;
+  // The bars grow leftwards from the edge of the ruler's band, not from its middle, so that none hides under it.
+  const origin = cx - half, barLength = origin - 20;
   const sides = [["free", -1], ["paid", 1]].map(([side, dir]) => {
     const list = groups.filter(group => group.side === side)
       .sort((a, b) => b.index - a.index || rank(b.level) - rank(a.level) || a.label.localeCompare(b.label));
@@ -409,12 +411,12 @@ function draw() {
   const axis = tokenAxis(barLength);
   if (axis) {
     const ay = 52;
-    svg.appendChild(el("text", { x: cx - barLength, y: 30, "font-size": 11, fill: "var(--ink-2)" },
+    svg.appendChild(el("text", { x: origin - barLength, y: 30, "font-size": 11, fill: "var(--ink-2)" },
       "Jetons gratuits par jour (" + (tokenScale === "log" ? "échelle logarithmique" : "échelle linéaire") + ")"));
-    svg.appendChild(el("line", { x1: cx - barLength, x2: cx, y1: ay, y2: ay, stroke: "var(--ink-3)", "stroke-width": 1 }));
+    svg.appendChild(el("line", { x1: origin - barLength, x2: origin, y1: ay, y2: ay, stroke: "var(--ink-3)", "stroke-width": 1 }));
     let lastX = Infinity;
     axis.ticks.forEach(value => {
-      const x = cx - axis.at(value);
+      const x = origin - axis.at(value);
       svg.appendChild(el("line", { x1: x, x2: x, y1: ay - 3, y2: ay + 3, stroke: "var(--ink-3)", "stroke-width": 1 }));
       if (lastX - x >= 34) { svg.appendChild(el("text", { x, y: ay - 7, "text-anchor": "middle", "font-size": 10, fill: "var(--ink-3)" }, tokens(value))); lastX = x; }
     });
@@ -426,9 +428,9 @@ function draw() {
         const quota = point.quota, hatched = quota.ceiling || quota.shared > 1;
         const y = Y(group.index) - 2.5 + (i - (withTokens.length - 1) / 2) * 6, full = axis.at(quota.tokens), sure = axis.at(quota.sure || 0);
         const g = el("g", { opacity: group.match ? 1 : 0.2 });
-        if (full > sure) g.appendChild(el("rect", { x: cx - full, y, width: full - sure, height: 5,
+        if (full > sure) g.appendChild(el("rect", { x: origin - full, y, width: full - sure, height: 5,
           fill: hatched ? "url(#hatch-light)" : "var(--free)", "fill-opacity": hatched ? 1 : 0.16 }));
-        if (sure > 0) g.appendChild(el("rect", { x: cx - sure, y, width: sure, height: 5,
+        if (sure > 0) g.appendChild(el("rect", { x: origin - sure, y, width: sure, height: 5,
           fill: hatched ? "url(#hatch-strong)" : "var(--free)", "fill-opacity": hatched ? 1 : 0.4 }));
         bars.appendChild(g);
       });
