@@ -968,15 +968,22 @@ def check_open_webui_publication(document, state, published, failures, beside=Fa
         failures.append(f"{where}: publishes no port of the host and has no published network: nothing reaches it")
 
 
-def check_searxng_publication(document, state, beside, failures):
-    """Hold SearXNG to a port of the host exactly when the caller asks for one beside its reverse proxy (`beside`, given
-    only where its name is): its own clients reach it under its service name, and need none."""
+def check_searxng_publication(document, state, named, beside, failures):
+    """Hold SearXNG to its ways in, as Open WebUI is held to its: a port of the host when it has no name (`named`), the
+    caller's reverse proxy when it has one, and both when the caller asks for a port beside its reverse proxy (`beside`).
+
+    Its own clients reach it under its service name and need neither; a person needs one of them, and a port nobody
+    asked for beside the reverse proxy would open what the proxy was meant to stand in front of.
+    """
     block = mapping(mapping(document, "services"), SEARXNG_SERVICE)
     where = f"[{state}] {SEARXNG_SERVICE!r}"
     ports = block.get("ports") or []
-    if beside and not any(str(port).endswith(":8080") for port in ports):
+    on_port = any(str(port).endswith(":8080") for port in ports)
+    if not named and not on_port:
+        failures.append(f"{where}: publishes no port of the host and has no name: no person reaches it")
+    if named and beside and not on_port:
         failures.append(f"{where}: publishes no port of the host beside the reverse proxy, which the caller asked for")
-    if ports and not beside:
+    if named and ports and not beside:
         failures.append(f"{where}: publishes {ports!r} on the host, which nobody asked for")
 
 
@@ -3243,13 +3250,17 @@ OPEN_WEBUI_PUBLICATION_CASES = [
     ("no reverse proxy and no port", _published(networks=("internal",)), None, False, "nothing reaches it"),
 ]
 
-# (what it is, the document, whether a port beside the reverse proxy is asked for, a fragment every run must report --
-# None when it must pass)
+# (what it is, the document, whether it has a name, whether a port beside the reverse proxy is asked for, a fragment
+# every run must report -- None when it must pass)
 SEARXNG_PUBLICATION_CASES = [
-    ("reached under its service name only", _published(service="searxng"), False, None),
-    ("a port beside the reverse proxy, asked for", _published(["8888:8080"], service="searxng"), True, None),
-    ("a port nobody asked for", _published(["8888:8080"], service="searxng"), False, "which nobody asked for"),
-    ("a port asked for and missing", _published(service="searxng"), True, "which the caller asked for"),
+    ("behind the caller's reverse proxy", _published(service="searxng"), True, False, None),
+    ("on a port of the host, with no name", _published(["8888:8080"], ("internal",), service="searxng"), False, False,
+     None),
+    ("a port beside the reverse proxy, asked for", _published(["8888:8080"], service="searxng"), True, True, None),
+    ("a port nobody asked for", _published(["8888:8080"], service="searxng"), True, False, "which nobody asked for"),
+    ("a port asked for and missing", _published(service="searxng"), True, True, "which the caller asked for"),
+    ("no name and no port", _published(networks=("internal",), service="searxng"), False, False,
+     "no person reaches it"),
 ]
 
 
@@ -6799,9 +6810,9 @@ def selftest():
         check_open_webui_publication(document, "selftest", published, failures, beside)
         problems.extend(_verdict(name, failures, expected))
 
-    for name, document, beside, expected in SEARXNG_PUBLICATION_CASES:
+    for name, document, named, beside, expected in SEARXNG_PUBLICATION_CASES:
         failures = []
-        check_searxng_publication(document, "selftest", beside, failures)
+        check_searxng_publication(document, "selftest", named, beside, failures)
         problems.extend(_verdict(name, failures, expected))
 
     for name, expression, expected in OPEN_WEBUI_KEY_EXPRESSION_CASES:
@@ -7033,7 +7044,7 @@ def main():
             failures,
         )
         check_open_webui_publication(documents[state], state, published if with_options else None, failures, beside)
-        check_searxng_publication(documents[state], state, with_options and beside, failures)
+        check_searxng_publication(documents[state], state, with_options, with_options and beside, failures)
         check_reaches(documents[state], state, (
             (OPEN_WEBUI_SERVICE, "litellm"), (OPEN_WEBUI_SERVICE, OPEN_WEBUI_POSTGRES_SERVICE),
             (OPEN_WEBUI_SERVICE, "qdrant"),
