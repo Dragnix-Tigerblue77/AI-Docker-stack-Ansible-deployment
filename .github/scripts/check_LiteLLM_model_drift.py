@@ -323,9 +323,10 @@ member the page does not flag free, flagged false or not listed (the batch varia
 that it is no longer free, and never RETIRED, as Kilo's is: it stays in the catalogue and answers 403, which is a
 person's call. A model the page types "video" is the exception to its flag: Vercel's video generation requires a
 minimum balance of purchased credits, which ends the monthly free credit, so such a model is written as paid
-(VERCEL_VIDEO_PAID), and paid wins over "LiteLLM cannot call it". The page needs no key. It is not documented, so a page that holds no such array, no such object or a
-model twice is that provider's error, which goes through the retries and the issue like an unreadable catalogue,
-and what the API alone says stands meanwhile. Its names are "vercel".
+(VERCEL_VIDEO_PAID), and paid wins over "LiteLLM cannot call it". The page needs no key. It is not documented, so
+a page that holds no such array, no such object or a model twice is that provider's error, which goes through the
+retries and the issue like an unreadable catalogue, and what the API alone says stands meanwhile. Its names are
+"vercel".
 
 Anthropic lists, to the key of an organisation, the models that organisation may call, "active" or "deprecated",
 and leaves a "retired" one out unless it is asked for: a model it no longer lists is RETIRED. Each model has its
@@ -2966,10 +2967,10 @@ def read_vercel(pages):
 # too. No JSON of Vercel's states the flag (the catalogue's API has none), and the page's format is not documented.
 VERCEL_FREE_PAGE = "https://vercel.com/ai-gateway/models?freeTier=true"
 VERCEL_PAGE_LIMIT = 16_000_000
-# Why a Vercel video model is paid whatever the page flags: video generation requires a minimum balance of purchased AI Gateway
-# credits, and buying credits ends the monthly free credit, so the free tier cannot be used for it.
-VERCEL_VIDEO_PAID = ("Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its monthly "
-                     "free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15)")
+# Why a Vercel video model is paid whatever the page flags: video generation requires a minimum balance of purchased
+# AI Gateway credits, and buying credits ends the monthly free credit, so the free tier cannot be used for it.
+VERCEL_VIDEO_PAID = ("Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its "
+                     "monthly free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15)")
 VERCEL_CHUNK = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
 # What a model of the page is for, by its "type", where that is not a chat model; the id decides for a chat model.
 VERCEL_TYPE_USAGES = {"embedding": "embeddings", "image": "image", "video": "video", "speech": "speech",
@@ -12025,9 +12026,10 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 # A kind LiteLLM's dispatch refuses under the provider's prefix is written the same way, commented out and
                 # not routed, and for the same reason nothing is left to a person: it would answer an error to every call.
                 # Paid wins over uncallable: a model that costs money stays paid the day LiteLLM learns to call it.
-                finding["paid"] = paid_reason(report["name"], anchor) or priced_reason(report["name"], finding, result["date"])
-                finding["uncallable"] = (absent or litellm_uncallable(report["name"], finding["usage"], entries, lookup,
-                                                                              result["date"])) if refusal and not finding["paid"] else None
+                finding["paid"] = (paid_reason(report["name"], anchor)
+                                   or priced_reason(report["name"], finding, result["date"]))
+                finding["uncallable"] = None if finding["paid"] or not refusal else (
+                    absent or litellm_uncallable(report["name"], finding["usage"], entries, lookup, result["date"]))
                 finding["set_aside"] = bool(finding["uncallable"])
                 finding["missing"] = [] if finding["paid"] or finding["uncallable"] else missing_facts(
                     result, report["name"], finding, entries, lookup)
