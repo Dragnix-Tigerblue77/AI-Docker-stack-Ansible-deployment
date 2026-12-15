@@ -36,13 +36,13 @@ Chaque service de base de données (PostgreSQL, MongoDB, Redis, Valkey, Qdrant) 
 | `litellm` | `ghcr.io/berriai/litellm` | La passerelle LLM : tout appel de modèle du parc passe par elle | `postgres`, `redis` | `4000` du conteneur | aucun | oui |
 | `omniroute` | `diegosouzapw/omniroute:latest-web` | Le repli gratuit et sans clé de la passerelle | aucun | `20128` du conteneur | oui | oui |
 | `ovhcloud_relay` | `nginx/nginx-unprivileged` | Le relais qui retire l'en-tête `Authorization` avant OVHcloud AI Endpoints | aucun | aucun | un `tmpfs` | oui |
-| `qdrant` | `qdrant/qdrant:v1` | Le moteur vectoriel | aucun | aucun | oui | oui |
+| `qdrant` | `qdrant/qdrant:v1` | Le moteur vectoriel | aucun | `6333` du conteneur, pour son tableau de bord | oui | oui |
 | `librechat` | `ghcr.io/danny-avila/librechat` | L'interface de discussion | `librechat_mongodb` | `3080` du conteneur | oui | oui |
 | `librechat_mongodb` | `mongo:9` | La base de LibreChat | aucun | aucun | oui | oui |
 | `claude_code` | `ghcr.io/dragnix-tigerblue77/claude-code-docker-container` | L'agent Claude Code (facultatif) | `litellm` | aucun | deux, ou un seul si le dossier de travail est un montage de l'appelant | aucune |
 | `open_webui` | `ghcr.io/open-webui/open-webui` | Une seconde interface de discussion, avec documents et recherche web (facultatif, éteint par défaut) | `open_webui_postgres`, `litellm`, `qdrant`, et `docling`, `searxng` quand ils sont déployés | `8080` du conteneur sans réseau publié ; sinon par le proxy inverse de l'appelant | oui | oui |
 | `open_webui_postgres` | `postgres:18` | La base d'Open WebUI : comptes, conversations, fichiers, réglages (déployé avec lui) | aucun | aucun | oui | oui |
-| `searxng` | `searxng/searxng` | La recherche web d'Open WebUI et de LibreChat (facultatif, éteint par défaut) | `searxng_valkey` | aucun : par le proxy inverse si l'appelant lui donne un nom | oui | oui |
+| `searxng` | `searxng/searxng` | La recherche web d'Open WebUI et de LibreChat (facultatif, éteint par défaut) | `searxng_valkey` | `8080` du conteneur sans nom ; avec un, par le proxy inverse de l'appelant | oui | oui |
 | `searxng_valkey` | `valkey/valkey` | Les compteurs du limiteur de SearXNG | aucun | aucun | aucun | oui |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | L'extraction des documents d'Open WebUI (facultatif, éteint par défaut) | aucun | aucun | aucun | oui |
 | `open_webui_folder_sync` | `ghcr.io/open-webui/oikb` | Tient chaque dossier de l'hôte donné à jour dans une base de connaissances d'Open WebUI (facultatif, éteint par défaut) | `open_webui` | aucun | aucun : les dossiers, en lecture seule | oui |
@@ -110,7 +110,7 @@ Un nginx qui ne tient ni secret ni état : OVHcloud AI Endpoints n'accepte les m
 
 ### `qdrant`
 
-Le moteur vectoriel. Image fixée au majeur (`v1`), car les vecteurs ne vivent que dans son volume. Le gabarit ne déploie que le serveur : il ne crée aucune collection ; Open WebUI, quand il est déployé, crée les siennes, préfixées `open-webui`. Aucun port publié, puisqu'il n'est destiné qu'aux autres conteneurs du stack. Sa sonde de santé est une commande `bash`, faute de `curl` et d'interpréteur (voir plus bas).
+Le moteur vectoriel. Image fixée au majeur (`v1`), car les vecteurs ne vivent que dans son volume. Le gabarit ne déploie que le serveur : il ne crée aucune collection ; Open WebUI, quand il est déployé, crée les siennes, préfixées `open-webui`. Il publie `Artificial_Intelligence_Qdrant_port_to_expose` vers le `6333` du conteneur pour son tableau de bord (`/dashboard`), qui répond sur le port de son API REST : l'un et l'autre demandent la clé d'API, `Artificial_Intelligence_Qdrant_API_key`, que le tableau de bord demande une fois dans son propre formulaire. Quand l'appelant ne la donne pas, elle est dans le fichier `Qdrant_API_key` du dossier des secrets générés (`Artificial_Intelligence_generated_secrets_directory`). Sa sonde de santé est une commande `bash`, faute de `curl` et d'interpréteur (voir plus bas).
 
 ### `librechat`
 
@@ -153,9 +153,10 @@ et `check_compose_template.py` tient chacun à ses membres.
 | `omniroute` | `20128` | celui de la variable | `Artificial_Intelligence_OmniRoute_port_to_expose` |
 | `librechat` | `3080` | celui de la variable, en `mode: host` si `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai | `Artificial_Intelligence_LibreChat_port_to_expose`, `Artificial_Intelligence_LibreChat_publish_in_host_mode` |
 | `open_webui` | `8080` | celui de la variable, **sans réseau publié** ; avec un, le proxy inverse de l'appelant le joint par ce réseau, et le port n'est publié aussi que si l'appelant le demande | `Artificial_Intelligence_Open_WebUI_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
-| `searxng` | `8080` | celui de la variable, **seulement** si l'appelant le demande à côté du proxy inverse et lui donne un nom | `Artificial_Intelligence_SearXNG_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
+| `qdrant` | `6333` | celui de la variable, pour son tableau de bord | `Artificial_Intelligence_Qdrant_port_to_expose` |
+| `searxng` | `8080` | celui de la variable **sans nom** ; avec un, le proxy inverse de l'appelant le joint par le réseau publié, et le port n'est publié aussi que si l'appelant le demande | `Artificial_Intelligence_SearXNG_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
 
-Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, `open_webui_postgres` que par le sien, sous le nom de leur service, et `searxng`, sans le port ci-dessus, ne passe que par le proxy inverse de l'appelant, quand il lui donne un nom.
+Chaque interface web et chaque tableau de bord du stack est ainsi joignable depuis le réseau local : sur un port de l'hôte, ou par le proxy inverse de l'appelant quand il le sert. Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, `open_webui_postgres` que par le sien, sous le nom de leur service, et `docling` que par le réseau qu'il partage avec Open WebUI : son interface de démonstration reste éteinte, puisqu'elle n'a pas de clé et envoie un document à un service tiers par son bouton « Open in viewer ».
 
 ## Les volumes et les configurations
 

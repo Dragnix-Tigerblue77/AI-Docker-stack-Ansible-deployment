@@ -811,6 +811,15 @@ no mechanism can make it, and it is then written where the CI reads and respects
 the router contracts, a row of a table of `check_compose_template.py` -- never in a file the next run
 rewrites, where it would be undone without a word. The maintainer set it on 2026-11-30.
 
+**Every web interface and every dashboard of the stack is reachable from the LAN.** A service that serves one --
+a chat interface, an administration page, a dashboard such as Qdrant's -- publishes a port of the host, whose
+default is the one its own documentation gives, unless the caller's reverse proxy serves it; a port beside the proxy
+as well is the caller's choice (`Artificial_Intelligence_host_ports_beside_reverse_proxy`). An interface nobody can
+open is no help the day it would have shown what went wrong. What is no web interface, a database or an internal
+API, publishes nothing, and a demonstration interface a service ships switched off stays off (Docling's, which has no
+key and sends a document to a third party): the rule is about reaching what the stack serves, not about switching
+more on. The maintainer set it on 2026-12-15.
+
 **A time cap goes only where something can wait for ever.** A download, an install, a service or a
 container to answer can hang, and the step that waits on it gets a cap; a computation is bounded by its
 own logic, and a cap over a whole job or check only cancels work that is merely long, so a job that only

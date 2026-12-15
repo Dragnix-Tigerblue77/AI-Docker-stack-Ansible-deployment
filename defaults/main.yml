@@ -70,8 +70,8 @@ Artificial_Intelligence_published_Docker_network_name: false
 # OPTIONAL: publish Open WebUI and SearXNG on a port of the host as well when the caller's reverse proxy reaches them,
 # so that a person still gets in while the proxy, the name it serves or its certificate is down. "false", the
 # default, keeps the reverse proxy the only way in. Open WebUI takes "Artificial_Intelligence_Open_WebUI_port_to_expose"
-# and SearXNG "Artificial_Intelligence_SearXNG_port_to_expose", SearXNG only once its name is given, since nobody
-# outside the stack reaches it otherwise.
+# and SearXNG "Artificial_Intelligence_SearXNG_port_to_expose". Each is on its port anyway when no reverse proxy
+# reaches it, so that no web interface of the stack is out of reach from the LAN.
 Artificial_Intelligence_host_ports_beside_reverse_proxy: false
 Artificial_Intelligence_published_Docker_network_definition: false
 
@@ -89,6 +89,8 @@ Artificial_Intelligence_LiteLLM_clients_Docker_network_definition: false
 Artificial_Intelligence_LiteLLM_port_to_expose: 4000
 Artificial_Intelligence_OmniRoute_port_to_expose: 20128
 Artificial_Intelligence_LibreChat_port_to_expose: 3080
+# Qdrant's, for its dashboard ("/dashboard"), which answers on the port of its REST API, with the same API key.
+Artificial_Intelligence_Qdrant_port_to_expose: 6333
 
 # NOT a setting: where the role's "uri" tasks reach LiteLLM's admin API, on the node that runs them.
 # Derived from the port above so that one place names it.
@@ -1082,9 +1084,9 @@ Artificial_Intelligence_SearXNG_FQDN: false
 # The labels of its reverse proxy, as Open WebUI's; written only when the name above is given.
 Artificial_Intelligence_SearXNG_reverse_proxy_labels: {}
 
-# The port of the host it is published on beside its reverse proxy, when
-# "Artificial_Intelligence_host_ports_beside_reverse_proxy" asks for it and the name above is given. 8888 is the port
-# SearXNG's own documentation publishes it on.
+# The port of the host it is published on: when the name above is not given, so that a person searches with it from
+# the LAN, and beside its reverse proxy when "Artificial_Intelligence_host_ports_beside_reverse_proxy" asks for it.
+# 8888 is the port SearXNG's own documentation publishes it on.
 Artificial_Intelligence_SearXNG_port_to_expose: 8888
 
 # Its cache directory, which the image declares a volume.

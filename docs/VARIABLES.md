@@ -50,10 +50,11 @@ dont les conventions sont écrites à l'endroit où on les oublie.
 | `Artificial_Intelligence_server_time_zone` | `Etc/UTC` | Le `TZ` injecté dans chaque conteneur. Un appelant qui a déjà le sien le passe ici. |
 | `Artificial_Intelligence_internal_Docker_network_name` | `Artificial_Intelligence_internal` | Le réseau que les services du stack utilisent entre eux. Déclaré par le stack, donc créé et détruit avec lui. |
 | `Artificial_Intelligence_published_Docker_network_name` | `false` | Le réseau publié de l'appelant, celui où écoute son reverse proxy. |
-| `Artificial_Intelligence_host_ports_beside_reverse_proxy` | `false` | **Facultatif.** `true` publie aussi Open WebUI et SearXNG sur un port de l'hôte quand le proxy inverse de l'appelant les joint, pour qu'on y entre encore quand le proxy, son nom ou son certificat tombe. SearXNG seulement si son nom est donné. `false` : le proxy inverse reste la seule entrée. |
+| `Artificial_Intelligence_host_ports_beside_reverse_proxy` | `false` | **Facultatif.** `true` publie aussi Open WebUI et SearXNG sur un port de l'hôte quand le proxy inverse de l'appelant les joint, pour qu'on y entre encore quand le proxy, son nom ou son certificat tombe. `false` : le proxy inverse reste la seule entrée. Sans proxy inverse (sans réseau publié pour Open WebUI, sans nom pour SearXNG), chacun est de toute façon sur son port. |
 | `Artificial_Intelligence_published_Docker_network_definition` | `false` | La déclaration de ce même réseau, telle qu'elle doit apparaître dans le bloc `networks:`. |
 | `Artificial_Intelligence_LiteLLM_clients_Docker_network_name` · `Artificial_Intelligence_LiteLLM_clients_Docker_network_definition` | `false` | **Facultatifs, ensemble.** Un réseau de l'appelant que rejoint la passerelle, et elle seule du stack : les services d'autres stacks qui l'appellent la joignent par son nom de service plutôt que par le port publié sur l'hôte. L'appelant le crée, le stack s'y accroche (`external: true`). Il ne peut pas être le réseau publié. |
 | `Artificial_Intelligence_LiteLLM_port_to_expose` · `Artificial_Intelligence_OmniRoute_port_to_expose` · `Artificial_Intelligence_LibreChat_port_to_expose` | `4000` / `20128` / `3080` | Le port d'hôte sur lequel chaque service web est publié ; le port du conteneur ne change pas. Celui de LiteLLM est aussi le port que les tâches `uri` du rôle appellent. |
+| `Artificial_Intelligence_Qdrant_port_to_expose` | `6333` | Le port d'hôte du tableau de bord de Qdrant (`/dashboard`), qui est aussi celui de son API REST : l'un et l'autre demandent `Artificial_Intelligence_Qdrant_API_key`. |
 | `Artificial_Intelligence_LibreChat_publish_in_host_mode` | `false` | `true` publie le port de LibreChat en `mode: host` (syntaxe longue) au lieu de la syntaxe courte : sous Swarm, le routing mesh masque l'adresse du client, qu'un appelant qui la décide ou la journalise doit conserver. |
 
 </details>
@@ -172,7 +173,7 @@ Et celles de Qdrant :
 |---|---|---|
 | `Artificial_Intelligence_Qdrant_data_Docker_volume_name` | `Qdrant_data` | Volume nommé pour `/qdrant/storage`. |
 | `Artificial_Intelligence_Qdrant_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`1g`) limite le service à cette taille, `false` n'en pose aucune. Le corpus visé est petit : une limite peut être généreuse. |
-| `Artificial_Intelligence_Qdrant_API_key` | aucun | **Obligatoire, généré s'il n'est pas donné.** Défense en profondeur, même sans port publié. |
+| `Artificial_Intelligence_Qdrant_API_key` | aucun | **Obligatoire, généré s'il n'est pas donné.** Garde l'API REST et le tableau de bord, que le port de `Artificial_Intelligence_Qdrant_port_to_expose` publie sur l'hôte. |
 
 </details>
 
@@ -279,7 +280,7 @@ Et celles d'Open WebUI, de SearXNG et de Docling -- **éteints par défaut** tou
 | `Artificial_Intelligence_SearXNG_secret_key` | aucun | **Obligatoire si activé, généré s'il n'est pas donné.** `SEARXNG_SECRET`. |
 | `Artificial_Intelligence_SearXNG_FQDN` | `false` | **Facultatif.** Le nom que le proxy inverse sert en HTTPS, pour qu'une personne cherche avec lui ; il demande le réseau publié. `false` : SearXNG n'est joint que par Open WebUI et LibreChat. |
 | `Artificial_Intelligence_SearXNG_reverse_proxy_labels` | `{}` | Comme celles d'Open WebUI, écrites seulement quand le nom ci-dessus est donné. |
-| `Artificial_Intelligence_SearXNG_port_to_expose` | `8888` | Le port de l'hôte où SearXNG est publié à côté du proxy inverse, quand `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande et que le nom ci-dessus est donné. `8888` est celui de la documentation de SearXNG. |
+| `Artificial_Intelligence_SearXNG_port_to_expose` | `8888` | Le port de l'hôte où SearXNG est publié quand le nom ci-dessus n'est pas donné, pour qu'on cherche avec lui depuis le réseau local, et à côté du proxy inverse quand `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande. `8888` est celui de la documentation de SearXNG. |
 | `Artificial_Intelligence_SearXNG_cache_Docker_volume_name` | `SearXNG_cache` | Le volume nommé de `/var/cache/searxng`, que l'image déclare. |
 | `Artificial_Intelligence_SearXNG_memory_limit` · `Artificial_Intelligence_SearXNG_Valkey_memory_limit` | `false` | Aucune limite par défaut. |
 | `Artificial_Intelligence_SearXNG_settings_file_name` · `Artificial_Intelligence_SearXNG_limiter_file_name` | `SearXNG_settings.yml` · `SearXNG_limiter.toml` | Les deux fichiers copiés de `files/searxng/` sur le nœud et montés comme configurations Docker nommées d'après leur contenu ; leurs chemins, sommes de contrôle et noms Docker en dérivent. |
