@@ -240,9 +240,11 @@ credential_list:
 # "Extraction" for Clairic's extraction. A virtual key limited to a group in "/ui" reaches
 # the entries of that type, and the routers with them, since a router is an alias of its head and LiteLLM lets a
 # key call an alias when the entry it resolves to is allowed. "check_compose_template.py" holds each entry to it.
-# One exception, on purpose: the text models of Aion Labs and the role-play ones of MegaNova, tuned for role-play and fiction
-# and unmoderated, are in a group of their own, "Fiction", and not in "LLM", so that no key holding "LLM" reaches them,
-# "Auto-Fiction" being the one router that holds them. A key reaches them only when "Fiction" or "Auto-Fiction" is named in its models.
+# One exception, on purpose: the text models of Aion Labs and the role-play ones of MegaNova, tuned for role-play and
+# fiction and unmoderated, are in a group of their own, "Fiction", and not in "LLM", so that no key holding only "LLM"
+# reaches them, "Auto-Fiction" being the one router that holds them. A key reaches them when it names "Fiction" together
+# with "Auto-Fiction", as LibreChat's and Open WebUI's do by default; the Claude Code agent's does not, role-play models
+# holding no strict tool calls.
 # A text entry's "model_info" also carries its sheet as its provider serves it, which is often smaller than what the
 # model's maker announces: "max_input_tokens", the context window, which the router's pre-call checks hold a request
 # to, skipping without a call a member it does not fit; "max_output_tokens", the longest answer, which a length an
@@ -4830,8 +4832,8 @@ model_list:
   # MegaNova). Its privacy policy says nothing of training, so every entry below is "Public-Data-Only". The operator is a
   # Delaware company.
   #
-  # Its role-play models are in the group "Fiction", which no key holding "LLM" reaches, and in "Auto-Fiction" alone: the
-  # catalogue tags them "best_role_play" and nothing says they are moderated.
+  # Its role-play models are in the group "Fiction", which no key holding only "LLM" reaches, and in "Auto-Fiction"
+  # alone: the catalogue tags them "best_role_play" and nothing says they are moderated.
   # ============================================================================
 
   # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 300
