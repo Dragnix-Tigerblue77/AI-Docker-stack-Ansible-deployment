@@ -1585,9 +1585,10 @@ def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBR
     WebUI's key gets them from the role when its image model is set, and may list them all the same."""
     routers = {LITELLM_ROUTER_PUBLIC_NAMES[router] for router in LITELLM_ROUTERS}
     groups = set(LITELLM_ACCESS_GROUPS.values()) | {"LLM", LITELLM_AGENT_GROUP} | set(LITELLM_DATA_GROUP_NAMES)
-    # The models kept apart in a group of their own are a group and a router of the template, so that a key may be
-    # given them by name, and are never in the default: an account that inherited them would reach what they were
-    # kept apart for. A router kept apart whose models are in "LLM" is a text router the default holds like the others.
+    # The models kept apart in a group of their own are a group and a router of the template. They are kept apart from
+    # the other cascades and from "LLM", not from the clients: every client is wired to every kind of model the gateway
+    # serves that it can use, so the default holds the router and its group. A router kept apart whose models are in
+    # "LLM" is a text router the default holds like the others.
     kept_apart = set(LITELLM_KEPT_APART_GROUP_NAMES) | {
         LITELLM_ROUTER_PUBLIC_NAMES[router] for router, (_, group) in LITELLM_KEPT_APART_ROUTERS.items() if group}
     text_apart = {LITELLM_ROUTER_PUBLIC_NAMES[router]
@@ -1597,20 +1598,15 @@ def check_librechat_gateway_key_models_default(defaults, failures, variable=LIBR
     images = {LITELLM_ROUTER_PUBLIC_NAMES["image"], LITELLM_ACCESS_GROUPS["image_generation"]}
     check_key_allow_list_default(
         defaults, variable, routers | groups | kept_apart | text_apart | images,
-        {"LLM"} | (routers - {LITELLM_ROUTER_PUBLIC_NAMES["code-agent"]}) | text_apart | (images if images_required else set()),
+        {"LLM"} | (routers - {LITELLM_ROUTER_PUBLIC_NAMES["code-agent"]}) | text_apart | kept_apart
+        | (images if images_required else set()),
         failures, "",
         unknown_effect="is neither an access group nor a router of LiteLLM_config.yaml.j2: the key would list a name "
                        "that nothing serves",
-        missing_effect="a LibreChat account could not pick it, and LiteLLM would only say that its key does not allow it",
+        missing_effect="a client could not pick it, and LiteLLM would only say that its key does not allow it; a router "
+                       "is named with the group of its members, since LiteLLM checks the key before each fallback and a "
+                       "key that held the router alone would have every member past its head skipped",
     )
-    value = defaults.get(variable)
-    if isinstance(value, list) and any(name in kept_apart for name in value):
-        failures.append(
-            f"{variable} lists "
-            f"{', '.join(repr(name) for name in value if name in kept_apart)}, which the models kept apart are "
-            "reached through: every account would inherit them, which is what keeping them apart prevents; a key is "
-            "given them by naming them in its own list"
-        )
 
 
 LIBRECHAT_VOICE_KEY_MODELS_VARIABLE = "Artificial_Intelligence_LibreChat_voice_key_models"
@@ -2735,7 +2731,8 @@ AGENT_AUTO_MODE_MODEL_DEFAULT_CASES = [
 ]
 
 # (name, the parsed defaults, expected substring or None), for the models a LibreChat account's gateway key may call.
-_LIBRECHAT_KEY_DEFAULT = ["LLM", "Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Paid", "Auto-Image", "Images"]
+_LIBRECHAT_KEY_DEFAULT = ["LLM", "Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Paid", "Auto-Image", "Images",
+                          "Auto-Fiction", "Fiction"]
 LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES = [
     ("the group of text models and the five routers", {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT}, None),
     ("the router of the models paid from a credit forgotten",
@@ -2751,7 +2748,8 @@ LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES = [
      {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: [name for name in _LIBRECHAT_KEY_DEFAULT if name != "LLM"]},
      "leaves out 'LLM'"),
     ("a router forgotten",
-     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: ["LLM", "Auto-Pro", "Auto-Flash", "Auto-Code"]}, "leaves out 'Auto-Flash-Lite'"),
+     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: [n for n in _LIBRECHAT_KEY_DEFAULT if n != "Auto-Flash-Lite"]},
+     "leaves out 'Auto-Flash-Lite'"),
     ("a router written by its short id, which no client types",
      {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["flash"]},
      "lists 'flash', which is neither an access group nor a router"),
@@ -2759,11 +2757,15 @@ LIBRECHAT_GATEWAY_KEY_MODELS_DEFAULT_CASES = [
      {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["llm"]},
      "lists 'llm', which is neither an access group nor a router"),
     ("a name twice", {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["LLM"]}, "lists a name twice"),
-    ("the group of the models kept apart in the default",
-     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["Fiction"]}, "every account would inherit them"),
-    ("the router of the models kept apart in the default",
-     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["Auto-Fiction"]},
-     "every account would inherit them"),
+    ("the group of the role-play models forgotten, the router held alone",
+     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: [name for name in _LIBRECHAT_KEY_DEFAULT if name != "Fiction"]},
+     "leaves out 'Fiction'"),
+    ("the router of the role-play models forgotten, its group held alone",
+     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: [name for name in _LIBRECHAT_KEY_DEFAULT if name != "Auto-Fiction"]},
+     "leaves out 'Auto-Fiction'"),
+    ("the role-play models forgotten altogether",
+     {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: [n for n in _LIBRECHAT_KEY_DEFAULT if n not in ("Auto-Fiction", "Fiction")]},
+     "leaves out 'Auto-Fiction', 'Fiction'"),
     ("a bare string, which Ansible would read as characters", {LIBRECHAT_GATEWAY_KEY_MODELS_VARIABLE: "LLM"},
      "must default to a list of strings, the key's allow-list, not str"),
     ("no default at all", {}, "it has no default"),
@@ -2777,8 +2779,12 @@ OPEN_WEBUI_GATEWAY_KEY_MODELS_DEFAULT_CASES = [
     ("the group of text models forgotten",
      {OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE: [name for name in _LIBRECHAT_KEY_DEFAULT if name != "LLM"]},
      "Artificial_Intelligence_Open_WebUI_gateway_key_models leaves out 'LLM'"),
-    ("the models kept apart in the default",
-     {OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE: _LIBRECHAT_KEY_DEFAULT + ["Fiction"]}, "every account would inherit them"),
+    ("the group of the role-play models forgotten, the router held alone",
+     {OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE: [name for name in _LIBRECHAT_KEY_DEFAULT if name != "Fiction"]},
+     "Artificial_Intelligence_Open_WebUI_gateway_key_models leaves out 'Fiction'"),
+    ("the role-play models forgotten altogether",
+     {OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE: [n for n in _LIBRECHAT_KEY_DEFAULT if n not in ("Auto-Fiction", "Fiction")]},
+     "leaves out 'Auto-Fiction', 'Fiction'"),
 ]
 
 

@@ -420,14 +420,13 @@ Artificial_Intelligence_LiteLLM_NVIDIA_API_key: ""
 # nothing about several. The container reads the key as "CENT_AI_API_KEY".
 Artificial_Intelligence_LiteLLM_Cent_AI_API_key: ""
 # Aion Labs serves models tuned for role-play and fiction, "mature and darker themes" and unmoderated included,
-# through an OpenAI-compatible endpoint. They are kept apart on purpose: the entries are in an access group of
-# their own, "Fiction", and in one router of their own, "Auto-Fiction", so that no key holding "LLM" and no
-# other router reaches them. The free tier is the account's own allowance (15 requests and 20,000 tokens a
-# minute, 20,000 tokens a day, all models together), activated by verifying a payment card that is never
-# charged, and the terms (of 2026-10-17, read 2026-11-23) call it "a courtesy that we may change or
-# withdraw at any time". ONE account, and the terms forbid sharing the key itself, which a gateway of one's own
-# does not do. Aion Labs says it stores no content and trains on none. The container reads the key as
-# "AION_LABS_API_KEY".
+# through an OpenAI-compatible endpoint. They are kept apart on purpose: the entries are in an access group of their
+# own, "Fiction", and in one router of their own, "Auto-Fiction", so that no key holding only "LLM" and no other
+# router reaches them; the clients' keys hold both by default. The free tier is the account's own allowance (15
+# requests and 20,000 tokens a minute, 20,000 tokens a day, all models together), activated by verifying a payment
+# card that is never charged, and the terms (of 2026-10-17, read 2026-11-23) call it "a courtesy that we may change or
+# withdraw at any time". ONE account, and the terms forbid sharing the key itself, which a gateway of one's own does
+# not do. Aion Labs says it stores no content and trains on none. The container reads the key as "AION_LABS_API_KEY".
 Artificial_Intelligence_LiteLLM_Aion_Labs_API_key: ""
 # Vercel AI Gateway, which serves a subset of its models, text models included, out of a monthly included credit
 # that its FAQ (read 2026-11-24) calls "not an expiring trial": the current pages give no amount (an older
@@ -813,18 +812,19 @@ Artificial_Intelligence_LibreChat_config_Docker_name: "LibreChat_config{{ ('-' ~
 Artificial_Intelligence_LibreChat_users: []
 
 # What the gateway key of a LibreChat account may call, and so what LibreChat lists under it: LiteLLM answers
-# "/v1/models" with the key's own list, an access group expanded into its members. "LLM" is the access group of
-# the text models, which leaves out transcription, speech and vectors a chat has no use for, and a router is in
-# no group (it is an alias of the head of its cascade), so the ones a chat should offer are named. "Auto-Code-Agent"
-# is left out: its cascade is held to strict tool calls and belongs to the agent. "Auto", which picks one of the
-# routers above for each request, is an entry of the "LLM" group and so is listed with it, without being named.
-# "Fiction" and "Auto-Fiction", the access group and the router of the role-play models, are left out, so that no
-# account inherits them: add either to the key of an account that is to try them. "Auto-Paid", the router of the
+# "/v1/models" with the key's own list, an access group expanded into its members. "LLM" is the access group of the text
+# models, which leaves out transcription, speech and vectors a chat has no use for, and a router is in no group (it is
+# an alias of the head of its cascade), so the ones a chat should offer are named. "Auto-Code-Agent" is left out: its
+# cascade is held to strict tool calls and belongs to the agent. "Auto", which picks one of the routers above for each
+# request, is an entry of the "LLM" group and so is listed with it, without being named. "Auto-Paid", the router of the
 # models paid from a credit, is named, its models being in "LLM" already. "Auto-Image", the router of image generation,
 # and "Images", the access group of its members, are named for the image tool of LibreChat, which calls the router with
 # the account's own key: a key that held the router alone would have every fallback past its head skipped, since LiteLLM
-# checks the key before each. The cost is that LibreChat's list of models also shows the image models. The role applies
-# the list at every run, to the key an account already has as to a new one, so a change here reaches a deployed key by itself.
+# checks the key before each. The cost is that LibreChat's list of models also shows the image models. "Auto-Fiction",
+# the router of the role-play models, and "Fiction", the group of its members, are named for the same reason, and
+# because a client is wired to every kind of model the gateway serves that it can use; those models are in no other
+# group and no other router, so no key holding only "LLM" reaches them. The role applies the list at every run, to the
+# key an account already has as to a new one, so a change here reaches a deployed key by itself.
 # "check_compose_template.py" holds the names to the template's groups and routers.
 Artificial_Intelligence_LibreChat_gateway_key_models:
   - "LLM"
@@ -835,6 +835,8 @@ Artificial_Intelligence_LibreChat_gateway_key_models:
   - "Auto-Paid"
   - "Auto-Image"
   - "Images"
+  - "Auto-Fiction"
+  - "Fiction"
 
 # What the one key of LibreChat's speech may call: the routers of transcription and of speech, and the access groups of
 # their members. LibreChat reads this key from its server configuration, with no way for an account to bring its own, so
@@ -926,10 +928,13 @@ Artificial_Intelligence_Open_WebUI_data_Docker_volume_name: "Open_WebUI_data"
 # Unlimited by default (for example "2g").
 Artificial_Intelligence_Open_WebUI_memory_limit: false
 
-# What its gateway key may call for a conversation, the same list as a LibreChat account's and for the same
-# reasons (see "Artificial_Intelligence_LibreChat_gateway_key_models" above): the "LLM" group and the routers a
-# chat offers. The two models below are added to the key whatever this says. The role brings the key to this list
-# at every run. "check_compose_template.py" holds the names to the template's groups and routers.
+# What its gateway key may call for a conversation, the same list as a LibreChat account's and for the same reasons (see
+# "Artificial_Intelligence_LibreChat_gateway_key_models" above): the "LLM" group and the routers a chat offers. The two
+# models below are added to the key whatever this says. The role brings the key to this list at every run.
+# "check_compose_template.py" holds the names to the template's groups and routers. The role-play router is named with
+# its group, as in LibreChat's list. It is not in "Artificial_Intelligence_Open_WebUI_private_data_routers": the
+# connection of that list offers only routers whose head is in "Private-Data", and the head of "Auto-Fiction" is a
+# "Public-Data-Only" entry when only MegaNova's key is given.
 Artificial_Intelligence_Open_WebUI_gateway_key_models:
   - "LLM"
   - "Auto-Pro"
@@ -937,6 +942,8 @@ Artificial_Intelligence_Open_WebUI_gateway_key_models:
   - "Auto-Flash-Lite"
   - "Auto-Code"
   - "Auto-Paid"
+  - "Auto-Fiction"
+  - "Fiction"
 
 # The embedding model of its documents, an entry of "LiteLLM_config.yaml.j2" called by its own name, since the
 # vectors of two models cannot be compared: a fallback would change the space of a collection already filled.

@@ -146,7 +146,7 @@ remet à sa liste et à son alias à chaque passage (`tasks/gateway_virtual_key.
 
 | Ce que la clé porte | Pourquoi |
 | --- | --- |
-| `Artificial_Intelligence_Open_WebUI_gateway_key_models`, par défaut la liste d'un compte LibreChat : `LLM`, `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Paid` | Open WebUI est une interface de discussion comme LibreChat, et la même liste lui donne le même menu : les modèles de texte, et les routeurs qu'un chat propose. `Auto-Code-Agent` reste à l'agent, `Fiction` et `Auto-Fiction` à qui les demande. |
+| `Artificial_Intelligence_Open_WebUI_gateway_key_models`, par défaut la liste d'un compte LibreChat : `LLM`, `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Paid`, `Auto-Fiction`, `Fiction` | Open WebUI est une interface de discussion comme LibreChat, et la même liste lui donne le même menu : les modèles de texte, et les routeurs qu'un chat propose. `Auto-Code-Agent` reste à l'agent. `Auto-Fiction`, le routeur des modèles de jeu de rôle, est nommé avec son groupe `Fiction` : LiteLLM vérifie la clé avant chaque repli, et le routeur seul ne laisserait que sa tête. Il n'est pas dans la liste de la connexion privée, qui n'offre que des routeurs dont la tête est dans `Private-Data`. |
 | Le modèle d'embedding, par son nom | Aucun groupe de la liste ne le contient, et un groupe entier (`Embeddings`) donnerait des modèles qu'Open WebUI n'appelle pas. |
 | Le modèle de reranking, par son nom, quand il y en a un | Même raison. |
 | Le modèle de transcription, par son nom, quand il y en a un | Même raison. |
