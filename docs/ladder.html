@@ -58,10 +58,17 @@ a { color: var(--free); }
 .chart { position: relative; overflow-x: auto; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
 #ladder { display: block; min-width: 780px; width: 100%; height: auto; }
 #ladder text { font-family: var(--font-body); }
-.tip { position: fixed; z-index: 20; pointer-events: none; max-width: 320px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45;
+.tip { position: fixed; z-index: 20; pointer-events: none; width: max-content; max-width: min(360px, calc(100vw - 16px));
+  padding: 10px 12px; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums;
   background: var(--bg); color: var(--ink); border: 1px solid var(--ink-3); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
-.tip b { font-weight: 600; }
-.tip .dim { color: var(--ink-2); display: block; }
+.tip-title { font-weight: 600; font-size: 13.5px; margin: 0 0 6px; overflow-wrap: anywhere; }
+/* One label width for every grid of the tooltip, so that the values of the model and of each entry line up. */
+.tip dl { display: grid; grid-template-columns: 8.6em minmax(0, 1fr); gap: 2px 10px; margin: 0; }
+.tip dt { color: var(--ink-2); overflow-wrap: anywhere; }
+.tip dd { margin: 0; overflow-wrap: anywhere; }
+.tip-entry { border-top: 1px solid var(--grid); margin-top: 8px; padding-top: 7px; }
+.tip-sub { font-weight: 600; font-size: 12px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.tip-note { color: var(--ink-2); margin: 6px 0 0; }
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
@@ -114,7 +121,7 @@ details summary { cursor: pointer; font-weight: 500; }
     </div>
     <div class="chart" id="chart" style="margin-top:14px"><svg id="ladder" role="img" aria-label="Échelle des modèles sur l'indice d'intelligence, avec les jetons gratuits par jour des entrées gratuites. Le tableau complet est plus bas."></svg></div>
     <p class="small" id="status" style="margin-top:10px">Chargement des données…</p>
-    <p class="small" style="margin-top:4px">Survolez un point pour voir ses chiffres. Le délai est le temps moyen avant le premier jeton de la réponse, réflexion comprise. Avec un routeur choisi, le numéro à côté d'une entrée est son rang dans la cascade de ce routeur.</p>
+    <p class="small" style="margin-top:4px">Survolez un point pour voir ses chiffres. Le délai est le temps moyen avant le premier jeton de la réponse, réflexion comprise. Avec un routeur choisi, le numéro à côté d'une entrée est son rang dans la cascade de ce routeur. Auto-Pro se replie sur les membres d'Auto-Flash et Auto-Flash sur ceux d'Auto-Flash-Lite : une entrée n'est donc nommée que sous le plus bas des trois où elle se trouve, et le filtre Routeur montre toute la cascade, replis compris.</p>
   </section>
 
   <section aria-labelledby="h-src">
@@ -206,6 +213,14 @@ function spread(targets, gap) {
   return out.map((v, i) => v + i * gap);
 }
 
+// Auto-Pro falls back on Auto-Flash's members and Auto-Flash on Auto-Flash-Lite's, so a point is shown under the lowest
+// of the three it is in; the data keeps every router, for the filter and the ranks.
+const NESTED_ROUTERS = ["Auto-Flash-Lite", "Auto-Flash", "Auto-Pro"];
+function homeRouters(point) {
+  const lowest = NESTED_ROUTERS.find(router => point.routers.includes(router));
+  return point.routers.filter(router => !NESTED_ROUTERS.includes(router) || router === lowest);
+}
+
 function labelOf(point) {
   return (point.model || point.name) + (point.level ? " · " + effort(point.level) : "");
 }
@@ -250,39 +265,74 @@ function grouped(points) {
   return [...groups.values()];
 }
 
-function quotaLines(point) {
-  const quota = point.quota;
-  if (!quota) return [point.side === "free" ? "Quota gratuit inconnu" : null].filter(Boolean);
-  const lines = ["Quota gratuit : " + quota.limits + " (page lue le " + day(quota.read) + ")"];
-  if (quota.tokens == null) lines.push("Pas de chiffre de jetons par jour : pas de barre");
-  else if (quota.ceiling) lines.push("Plafond de " + tokens(quota.tokens) + " jetons par jour (requêtes par jour × fenêtre de contexte), rien de garanti");
-  else lines.push("Jusqu'à " + tokens(quota.tokens) + " jetons par jour, dont " + tokens(quota.sure) + " garantis");
-  if (quota.shared > 1) lines.push("Compteur partagé par " + quota.shared + " modèles : la barre est le tout");
-  return lines;
-}
-function tipLines(group) {
-  const lines = [html("b", group.label)];
-  const first = group.points[0];
-  lines.push(html("span", "Indice " + fr(group.index) + (group.measured ? " (Artificial Analysis)" : " (estimé)") +
-    (group.eci != null ? " · Epoch " + fr(group.eci) : ""), "dim"));
-  lines.push(html("span", secs(group.first_answer) + " avant la réponse" + (first.speed != null ? " · " + fr(first.speed, 0) + " jetons/s" : ""), "dim"));
-  if (first.price_input != null && first.price_output != null)
-    lines.push(html("span", money(first.price_input) + " en entrée, " + money(first.price_output) + " en sortie par million de jetons", "dim"));
-  if (first.release) lines.push(html("span", "Sorti le " + day(first.release), "dim"));
-  if (first.creator) lines.push(html("span", "Créateur : " + first.creator, "dim"));
-  const router = filters.router.value;
-  for (const point of group.points.filter(point => point.served)) {
-    const place = router && ranks.get(router)?.get(point.name);
-    lines.push(html("span", point.name + " · " + point.provider + (point.group ? " · " + point.group : "") +
-      (point.routers.length ? " · " + point.routers.join(", ") : "") + (place ? " · rang " + place + " dans " + router : ""), "dim"));
-    if (point.window) lines.push(html("span", "Fenêtre de contexte : " + whole(point.window) + " jetons", "dim"));
-    for (const line of quotaLines(point)) lines.push(html("span", line, "dim"));
+const DATA_GROUPS = { "Private-Data": "données privées", "Public-Data-Only": "données publiques seulement" };
+
+// A grid of labels and values, a row whose value is unknown left out.
+function grid(rows) {
+  const list = document.createElement("dl");
+  for (const [label, value] of rows) {
+    if (value == null || value === "") continue;
+    list.append(html("dt", label), html("dd", value));
   }
-  if (!group.served) lines.push(html("span", "Non servi par la passerelle", "dim"));
-  return lines;
+  return list;
+}
+const firstOf = (points, key) => points.map(point => point[key]).find(value => value != null) ?? null;
+// An entry whose creator is only its provider says less than one whose id or source names the maker.
+const creatorOf = points => points.find(point => point.creator && point.creator !== point.provider)?.creator ?? firstOf(points, "creator");
+
+function modelRows(group) {
+  const points = group.points;
+  const speed = firstOf(points, "speed"), input = firstOf(points, "price_input"), output = firstOf(points, "price_output");
+  const answer = [group.first_answer != null ? secs(group.first_answer) + " avant le premier jeton" : null,
+                  speed != null ? fr(speed, 0) + " jetons/s" : null].filter(Boolean).join(" · ");
+  const price = [input != null ? money(input) + " en entrée" : null, output != null ? money(output) + " en sortie" : null]
+    .filter(Boolean).join(" · ");
+  const release = firstOf(points, "release");
+  return [
+    ["Indice", fr(group.index) + (group.measured ? " (Artificial Analysis)" : " (estimé)") +
+      (group.eci != null ? " · Epoch " + fr(group.eci) : "")],
+    ["Réponse", answer],
+    ["Prix catalogue", price ? price + ", par million de jetons" : null],
+    ["Sorti le", release ? day(release) : null],
+    ["Créateur", creatorOf(points)],
+  ];
+}
+
+function dailyTokens(quota) {
+  if (!quota || quota.tokens == null) return null;
+  let text;
+  if (quota.ceiling) text = "plafond de " + tokens(quota.tokens) + ", rien de garanti";
+  else if (!quota.sure) text = "jusqu'à " + tokens(quota.tokens) + ", rien de garanti";
+  else if (quota.sure >= quota.tokens) text = tokens(quota.tokens) + ", tous garantis";
+  else text = "jusqu'à " + tokens(quota.tokens) + ", dont " + tokens(quota.sure) + " garantis";
+  return text + (quota.shared > 1 ? " · partagé par " + quota.shared + " modèles" : "");
+}
+
+function entryRows(point) {
+  const router = filters.router.value, place = router && ranks.get(router)?.get(point.name);
+  const home = homeRouters(point).join(", ");
+  const quota = point.quota;
+  return [
+    ["Servi par", point.provider ? point.provider + (DATA_GROUPS[point.group] ? ", " + DATA_GROUPS[point.group] : "") : null],
+    ["Routeur", [home, place ? "rang " + place + " dans " + router : ""].filter(Boolean).join(" · ")],
+    ["Contexte", point.window ? whole(point.window) + " jetons" : null],
+    ["Quota gratuit", quota ? quota.limits + " (page lue le " + day(quota.read) + ")" : point.side === "free" ? "inconnu" : null],
+    ["Jetons par jour", dailyTokens(quota)],
+  ];
+}
+
+function tipContent(group) {
+  const parts = [html("div", group.label, "tip-title"), grid(modelRows(group))];
+  for (const point of group.points.filter(point => point.served)) {
+    const entry = html("div", null, "tip-entry");
+    entry.append(html("div", point.name, "tip-sub"), grid(entryRows(point)));
+    parts.push(entry);
+  }
+  if (!group.served) parts.push(html("p", "Non servi par la passerelle", "tip-note"));
+  return parts;
 }
 function showTip(event, group) {
-  tip.replaceChildren(...tipLines(group));
+  tip.replaceChildren(...tipContent(group));
   tip.hidden = false;
   const box = tip.getBoundingClientRect(), pad = 14;
   let x = event.clientX + pad, y = event.clientY + pad;
@@ -449,7 +499,7 @@ function fillAllTable(points) {
     const tr = row([
       [point.model || point.name, point.served ? "served" : ""], [effort(point.level) || "—", ""],
       [point.served ? point.name : "non servi", ""], [point.provider || "—", ""], [point.creator || "—", ""], [point.group || "—", ""],
-      [point.routers.join(", ") || "—", ""], [point.index != null ? fr(point.index) : "—", "n"],
+      [homeRouters(point).join(", ") || "—", ""], [point.index != null ? fr(point.index) : "—", "n"],
       [point.how === "measured" ? "mesuré" : point.how === "estimated" ? "estimé" : "—", ""],
       [point.eci != null ? fr(point.eci) : "—", "n"], [secs(point.first_answer), "n"], [whole(point.window), "n"],
       [quota && quota.tokens ? (quota.ceiling ? "≤ " : "") + tokens(quota.tokens) : "—", "n"],
