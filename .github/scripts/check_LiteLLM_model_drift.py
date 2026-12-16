@@ -635,12 +635,13 @@ entry is deleted only when asking the provider says the model does not exist, as
   whole (deletion_companions): a row of any table of "docs/ROUTING.md" that names deleted entries and no other; in
   the router contracts, its mapping under "models:" or "speech:" and its item in a list of "routers:" or
   "placements:" (a last resort, a candidate, a placement, with the lines under it), with the key of a router of
-  "placements:" left with no item; and its declaration in LITELLM_CALLED_BY_NAME of "check_compose_template.py".
-  Each file is read back as itself less those keys, items and declarations, or keeps all its lines; an item that
-  would leave its list empty stays. The job of the workflow that writes pushes the three files only as main's less
-  such lines, and the gate merges them only so (the "companion guard" both carry). A line that names a deleted entry
-  and is none of its own -- the placement of an entry that stays written "after:" it, a row that also names an entry
-  that stays, a comment -- is prose, and is listed under "À relire" with the comments of the template.
+  "placements:" left with no item; and its declaration in LITELLM_CALLED_BY_NAME and its row of
+  LITELLM_WINDOW_UNPUBLISHED of "check_compose_template.py". Each file is read back as itself less those keys, items and
+  declarations, or keeps all its lines; an item that would leave its list empty stays. The job of the workflow that
+  writes pushes the three files only as main's less such lines, and the gate merges them only so (the "companion guard"
+  both carry). A line that names a deleted entry and is none of its own -- the placement of an entry that stays written
+  "after:" it, a row that also names an entry that stays, a comment -- is prose, and is listed under "À relire" with the
+  comments of the template.
 
 What it leaves where it is, because only a person can tell, is every comment: none is rewritten, and
 a comment can say what is no longer so. Verification reads the structure of the file, not its
@@ -8930,11 +8931,11 @@ def apply_to_result(text, result):
 # and no other; in the router contracts, the mapping of a deleted entry under "models:" or "speech:" with every line
 # under it, and an item of a list of "routers:" or "placements:" whose own entry is a deleted one ("- name",
 # "- {entry: name, ...}", "- entry: name" with the lines under it), with the key of a router of "placements:" whose
-# every item goes; and in check_compose_template.py, the declaration of a deleted entry in LITELLM_CALLED_BY_NAME. A
-# line that names a deleted entry and is none of those -- the placement of an entry that stays, written "after:" the
-# deleted one, a row that names an entry that stays too -- is prose: it stays, and is listed for a person to read. The
-# job of the workflow that writes, and the gate that merges, hold the three files to that (the "companion guard" both
-# carry).
+# every item goes; and in check_compose_template.py, the declaration of a deleted entry in LITELLM_CALLED_BY_NAME and
+# its row of LITELLM_WINDOW_UNPUBLISHED. A line that names a deleted entry and is none of those -- the placement of an
+# entry that stays, written "after:" the deleted one, a row that names an entry that stays too -- is prose: it stays,
+# and is listed for a person to read. The job of the workflow that writes, and the gate that merges, hold the three
+# files to that (the "companion guard" both carry).
 COMPANION_PATHS = {"routing": "docs/ROUTING.md", "contracts": ".github/LiteLLM_router_contracts.yaml",
                    "compose": ".github/scripts/check_compose_template.py"}
 ENTRY_HEADER = re.compile(r"^[ \t]*(?:#[ \t]*)?-[ \t]+model_name:[ \t]*(\S+)[ \t]*$", re.M)
@@ -9151,21 +9152,27 @@ def pruned(document, paths):
     return [pruned(value, under.get(index)) for index, value in enumerate(document) if index not in here]
 
 
-def called_by_name_table(compose_text):
-    """(first, last) line indices of LITELLM_CALLED_BY_NAME in check_compose_template.py, from the line that opens it to
-    the first bare "}" after it, or None."""
+def compose_tables():
+    """The opening lines of the two tables of check_compose_template.py a deletion takes the rows of a deleted entry out
+    of: the entries called by name, and the windows their provider publishes none of."""
+    return (NAMED_TABLE_OPEN, WINDOW_TABLE_OPEN)
+
+
+def called_by_name_table(compose_text, opening=None):
+    """(first, last) line indices of the table of check_compose_template.py that "opening" opens (LITELLM_CALLED_BY_NAME
+    by default), from the line that opens it to the first bare "}" after it, or None."""
     lines = compose_text.split("\n")
-    start = next((number for number, line in enumerate(lines) if line == NAMED_TABLE_OPEN), None)
+    start = next((number for number, line in enumerate(lines) if line == (opening or NAMED_TABLE_OPEN)), None)
     close = None if start is None else next(
         (number for number in range(start + 1, len(lines)) if lines[number] == WINDOW_TABLE_CLOSE), None)
     return None if close is None else (start, close)
 
 
 @functools.lru_cache(maxsize=16)
-def called_by_name_units(compose_text):
-    """[unit] of the declarations of LITELLM_CALLED_BY_NAME, each {"first", "last", "subject"}: its line, four spaces
+def called_by_name_units(compose_text, opening=None):
+    """[unit] of the rows of the table "opening" opens, each {"first", "last", "subject"}: its line, four spaces
     and the quoted name, and the lines under it indented further."""
-    table = called_by_name_table(compose_text)
+    table = called_by_name_table(compose_text, opening)
     if table is None:
         return ()
     lines, units, number = compose_text.split("\n"), [], table[0] + 1
@@ -9180,9 +9187,9 @@ def called_by_name_units(compose_text):
     return tuple(units)
 
 
-def called_by_name_pairs(compose_text):
-    """[(name or None, the item as Python reads it)] of LITELLM_CALLED_BY_NAME, or None where it cannot be read."""
-    table = called_by_name_table(compose_text)
+def called_by_name_pairs(compose_text, opening=None):
+    """[(name or None, the item as Python reads it)] of the table "opening" opens, or None where it cannot be read."""
+    table = called_by_name_table(compose_text, opening)
     if table is None:
         return None
     try:
@@ -9220,16 +9227,20 @@ def companion_taken(kind, body, names, gone):
             return set(), set()
         units = {unit["first"]: unit for unit in contract_units(body)}
         return taken, {unit["subject"] for first, unit in units.items() if first in taken}
-    units = [unit for unit in called_by_name_units(body) if unit["subject"] in gone]
-    for unit in units:
-        taken.update(range(unit["first"], unit["last"] + 1))
-    if not taken:
-        return set(), set()
-    pairs = called_by_name_pairs(body)
-    new_pairs = called_by_name_pairs("\n".join(line for number, line in enumerate(lines) if number not in taken))
-    subjects = {unit["subject"] for unit in units}
-    if pairs is None or new_pairs != [pair for pair in pairs if pair[0] not in subjects]:
-        return set(), set()
+    # Each table stands or falls alone: one that cannot be read back loses no row.
+    for opening in compose_tables():
+        units = [unit for unit in called_by_name_units(body, opening) if unit["subject"] in gone]
+        rows = {number for unit in units for number in range(unit["first"], unit["last"] + 1)}
+        if not rows:
+            continue
+        pairs = called_by_name_pairs(body, opening)
+        new_pairs = called_by_name_pairs("\n".join(line for number, line in enumerate(lines) if number not in rows),
+                                         opening)
+        subject = {unit["subject"] for unit in units}
+        if pairs is None or new_pairs != [pair for pair in pairs if pair[0] not in subject]:
+            continue
+        taken |= rows
+        subjects |= subject
     return taken, subjects
 
 
@@ -9237,7 +9248,8 @@ def deletion_companions(text, new_text, routing_text, contracts_text, compose_te
     """{"routing", "contracts", "compose", "mentions", "removed"} of a deletion: each of the three files of
     COMPANION_PATHS without the lines of the entries "new_text" no longer has (None where the file is not given), the
     names of the entries each lost lines for, and the lines that name such an entry still, read back from the files as
-    the deletion leaves them (of check_compose_template.py, those of LITELLM_CALLED_BY_NAME), each
+    the deletion leaves them (of check_compose_template.py, those of LITELLM_CALLED_BY_NAME and of
+    LITELLM_WINDOW_UNPUBLISHED), each
     {"file", "line", "first", "subject"}: what a person reads."""
     names = frozenset(entry_header_names(text))
     gone = frozenset(names - entry_header_names(new_text))
@@ -9252,8 +9264,8 @@ def deletion_companions(text, new_text, routing_text, contracts_text, compose_te
         out["removed"][kind] = sorted(subjects & gone)
         read = range(len(lines))
         if kind == "compose":
-            table = called_by_name_table(body)
-            read = range(table[0], table[1] + 1) if table else range(0)
+            tables = [called_by_name_table(body, opening) for opening in compose_tables()]
+            read = {number for table in tables if table for number in range(table[0], table[1] + 1)}
         before = sorted(taken)
         named_lines = line_mentions(body, names)
         for number in sorted(number for number, named in named_lines.items() if named & gone):
@@ -10622,7 +10634,7 @@ def render_pr_body(result, link=None):
                                                           result["date"])
         companions = [what for what, names_of in (("ses lignes de tableau dans `docs/ROUTING.md`", "routing"),
                                                    ("ses lignes dans les contrats des routeurs", "contracts"),
-                                                   ("sa déclaration dans `LITELLM_CALLED_BY_NAME`", "compose"))
+                                                   ("ses lignes dans `LITELLM_CALLED_BY_NAME` et `LITELLM_WINDOW_UNPUBLISHED`", "compose"))
                       if any(entry["name"] in (result.get("removals", {}).get("companion_names", {}).get(names_of) or ())
                              for entry in removal["entries"])]
         if companions:
@@ -13413,13 +13425,13 @@ def main(argv=None, opener=urllib_opener, environment=None):
                   "read.\n    A comment describes only the entry right below it, and a section heading names no entry "
                   "and counts\n    nothing (CLAUDE.md), so that the drift run's deletion takes the comment with its "
                   "entry and its\n    pull request merges alone. A line of the routing document, the router contracts "
-                  "or LITELLM_CALLED_BY_NAME\n    goes with an entry only when it is its own: a row that names it and no "
+                  "or the tables of the compose check\n    goes with an entry only when it is its own: a row that names it and no "
                   "other, its mapping,\n    its item or its declaration.\n" % len(problems))
             for problem in problems:
                 print(problem + "\n")
             return 1
         print("Deletions: no model deleted alone leaves a comment%s for a person to read%s."
-              % ((" or a line of the routing document, the contracts or LITELLM_CALLED_BY_NAME",
+              % ((" or a line of the routing document, the contracts or the compose check's tables",
                   ", but for the placement of another entry written \"after:\" it")
                  if companions[0] is not None else ("", "")))
         return 0

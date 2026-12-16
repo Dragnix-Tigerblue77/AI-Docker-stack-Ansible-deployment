@@ -3470,6 +3470,9 @@ LITELLM_CALLED_BY_NAME = {
     "gamma-groq": "a model kept "
                   "for whoever names it",
 }
+LITELLM_WINDOW_UNPUBLISHED = {
+    "beta-groq": "its provider states no window",
+}
 """
 # (what the case proves, (file, old, new) changes made to the three, a piece of each problem lone_deletion_problems must
 # give, in its order). A line that names a deleted entry and is none of its own is left for a person, bar the "after:"
@@ -3507,9 +3510,15 @@ LONE_COMPANION_CASES = (
      [".github/LiteLLM_router_contracts.yaml, line 14 once the deletion has taken the lines of its entries: deleting "
       "gamma-groq (groq/vendor/gamma), the line there names gamma-groq: - entry: gamma-groq"]),
     ("a declaration of LITELLM_CALLED_BY_NAME that names another entry is left to read",
-     (("compose", "}\n", '    "alpha-groq": "the same as gamma-groq",\n}\n'),),
+     (("compose", '                  "for whoever names it",\n}\n',
+       '                  "for whoever names it",\n    "alpha-groq": "the same as gamma-groq",\n}\n'),),
      [".github/scripts/check_compose_template.py, line 3 once the deletion has taken the lines of its entries: deleting "
       "gamma-groq (groq/vendor/gamma), the line there names gamma-groq"]),
+    ("a row of LITELLM_WINDOW_UNPUBLISHED that names another entry is left to read",
+     (("compose", '    "beta-groq": "its provider states no window",\n',
+       '    "beta-groq": "its provider states no window",\n    "alpha-groq": "the same as beta-groq",\n'),),
+     [".github/scripts/check_compose_template.py, line 7 once the deletion has taken the lines of its entries: deleting "
+      "beta-groq (groq/vendor/beta), the line there names beta-groq: \"alpha-groq\": \"the same as beta-groq\","]),
 )
 
 
@@ -12921,6 +12930,26 @@ placements:
     broken = declared.replace('    "free-one": "a model "\n                "kept by name",\n', '    "free-one": (\n    "a model"),\n')
     judged("a compose check that does not read back as itself less the declaration loses none",
            first_wrong((drift.deletion_companions(before, after, None, None, broken)["compose"] == broken, "lines were taken")))
+    # The row of an entry in LITELLM_WINDOW_UNPUBLISHED goes the same way, whole, from a table of its own.
+    windows = ('LITELLM_CALLED_BY_NAME = {\n    "gem-one": "kept by name",\n}\nLITELLM_WINDOW_UNPUBLISHED = {\n'
+               '    "free-one": "its provider "\n                "states no window",\n    "gem-one": "same as free-one",\n}\n')
+    dropped = drift.deletion_companions(before, after, None, None, windows)
+    judged("a deletion takes the row of the entry it takes in LITELLM_WINDOW_UNPUBLISHED, and lists the one that names it",
+           first_wrong((dropped["compose"] == windows.replace('    "free-one": "its provider "\n                "states no window",\n', ""),
+                        dropped["compose"]),
+                       (dropped["removed"]["compose"] == ["free-one"], dropped["removed"]),
+                       ([(item["file"], item["line"]) for item in dropped["mentions"]]
+                        == [(".github/scripts/check_compose_template.py", 5)], dropped["mentions"])))
+    unreadable = windows.replace('    "free-one": "its provider "\n                "states no window",\n',
+                                 '    "free-one": (\n    "no window"),\n')
+    judged("a window table that does not read back as itself less the row loses none, and the other table still loses its own",
+           first_wrong((drift.deletion_companions(before, after, None, None, unreadable)["compose"] == unreadable,
+                        "lines were taken")))
+    both = ('LITELLM_CALLED_BY_NAME = {\n    "free-one": "kept by name",\n}\nLITELLM_WINDOW_UNPUBLISHED = {\n'
+            '    "free-one": (\n    "no window"),\n}\n')
+    judged("the table that cannot be read back keeps its row while the other one gives up its own",
+           first_wrong((drift.deletion_companions(before, after, None, None, both)["compose"]
+                        == both.replace('    "free-one": "kept by name",\n', ""), "the tables were not judged apart")))
     result = {"date": "2026-01-01", "providers": [], "removals": {"mentions": taken["mentions"]}}
     body = drift.render_pr_body(dict(result, removals=dict(result["removals"], outcomes=[], changed=True, heads=[])))
     judged("the deletion's body lists those lines under the heading that keeps it for a person",

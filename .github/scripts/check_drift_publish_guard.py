@@ -80,19 +80,19 @@ lines that speak only of an entry they delete, and the step pushes those files o
 "BEGIN/END companion guard" markers finds each the repository's own with whole lines taken out and nothing added,
 changed or moved, each line taken naming an entry the template lost: a table row that names no other entry, the
 whole mapping of such an entry under "models:" or "speech:", its whole item of a list, its placement, a router of
-"placements:" left with no item, its whole declaration of LITELLM_CALLED_BY_NAME. The gate loads the same block, so
-this check plays it once on the drift script's own deletion of entries of the real files -- an entry of each kind of
-line, two at once -- and on what they must refuse: a row of an entry that stays, a line of prose, the placement of
-another entry anchored on the deleted one, a line added or a row changed, a file that loses nothing, a mapping or an
-item cut short or taken without its head, a list or "placements:" emptied, a router's contract, a line of the
-header, a declaration outside LITELLM_CALLED_BY_NAME, a carriage return and a file that is none of the three. The
-additions write, beside their template, a row of the table of each text router a slot is given in and, for a member
-whose catalogue states no window, a row of LITELLM_WINDOW_UNPUBLISHED; a specialised model, written in the pull
-request to verify, or in the ready one once a person kept it, gets no slot but a row of the section of the entries
-called by name and one of LITELLM_CALLED_BY_NAME, in the words of the script's SPECIALISED_KINDS and
-SPECIALISED_USAGES and of its reasons, to verify or kept, which this compares with the builder's. The builder's
-"additionCompanions" is held to the script's addition_companions() on every scenario, and the step's commit to
-holding the five files.
+"placements:" left with no item, its whole declaration of LITELLM_CALLED_BY_NAME and its whole row of
+LITELLM_WINDOW_UNPUBLISHED. The gate loads the same block, so this check plays it once on the drift script's own
+deletion of entries of the real files -- an entry of each kind of line, two at once -- and on what they must refuse: a
+row of an entry that stays, a line of prose, the placement of another entry anchored on the deleted one, a line added or
+a row changed, a file that loses nothing, a mapping or an item cut short or taken without its head, a list or
+"placements:" emptied, a router's contract, a line of the header, a declaration outside those two tables, a carriage
+return and a file that is none of the three. The additions write, beside their template, a row of the table of each text
+router a slot is given in and, for a member whose catalogue states no window, a row of LITELLM_WINDOW_UNPUBLISHED; a
+specialised model, written in the pull request to verify, or in the ready one once a person kept it, gets no slot but a
+row of the section of the entries called by name and one of LITELLM_CALLED_BY_NAME, in the words of the script's
+SPECIALISED_KINDS and SPECIALISED_USAGES and of its reasons, to verify or kept, which this compares with the builder's.
+The builder's "additionCompanions" is held to the script's addition_companions() on every scenario, and the step's
+commit to holding the five files.
 
 The order of the cascades is written by "generate_cascade_order.py", and the pull requests of the drift run carry it: the
 function between the "BEGIN/END order guard" markers, held equal in this workflow and in the gate, reads the template and the
@@ -722,6 +722,7 @@ def companion_scenarios():
             ("one entry", ("gemma-4-26b-gemini",), (ROUTING_PATH, CONTRACTS_PATH)),
             ("two entries", ("gemma-4-26b-gemini", "nemotron-lightning-free"), (ROUTING_PATH, CONTRACTS_PATH)),
             ("an entry called by name", ("olala-translate-ovh",), (ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH)),
+            ("an entry with a row of the windows", ("inkling-2-mini-axforge",), (COMPOSE_PATH,)),
             ("an entry placed by hand", ("gemini-3-7-flash",), (ROUTING_PATH, CONTRACTS_PATH)),
             ("an entry of the speech section", ("gemini-3-5-transcribe",), (CONTRACTS_PATH,)),
             ("an entry that is a candidate of a floor", ("gemini-3-5-flash-lite",), (ROUTING_PATH, CONTRACTS_PATH)),
@@ -849,6 +850,23 @@ def companion_scenarios():
     case("a declaration cut short", real, called, COMPOSE_PATH, compose, taking(compose, declaration), "are not taken whole")
     case("the comment above LITELLM_CALLED_BY_NAME taken out", real, called, COMPOSE_PATH, compose,
          taking(compose, declaration, declaration + 1, line_of(compose, "LITELLM_CALLED_BY_NAME = {") - 1), own)
+    # The row of an entry in LITELLM_WINDOW_UNPUBLISHED, whole, and only an entry the template lost.
+    windowed = without("inkling-2-mini-axforge")
+    row_at = line_of(compose, '    "inkling-2-mini-axforge": "the catalogue of AxForge, read by the drift run that proposed it, '
+                              'states no window: to be read on the provider\'s page",')
+    kept_row_at = line_of(compose, '    "gemma-4-26b-a4b-axforge": "the catalogue of AxForge, read by the drift run that proposed it, '
+                                   'states no window: to be read on the provider\'s page",')
+    case("the window row of an entry that stays taken out", real, windowed, COMPOSE_PATH, compose,
+         taking(compose, row_at, kept_row_at), "which the template keeps")
+    case("a window row changed rather than taken out", real, windowed, COMPOSE_PATH, compose,
+         taking(compose, row_at).replace("    \"phi-4-axforge\": ", "    \"phi-4-axforge\":  ", 1), "holds a line its base does not hold")
+    case("a window row of an entry the template did not lose", real, real, COMPOSE_PATH, compose, taking(compose, row_at),
+         "which the template keeps")
+    windows = 'A = {\n    "a": 1,\n}\nLITELLM_WINDOW_UNPUBLISHED = {\n    "a": "x"\n          "y",\n    "b": "z",\n}\n'
+    case("the window row of the entry deleted, over two lines, in miniature", pair, single, COMPOSE_PATH, windows,
+         taking(windows, 4, 5), None)
+    case("a window row cut short", pair, single, COMPOSE_PATH, windows, taking(windows, 4), "are not taken whole")
+    case("a line of a table before LITELLM_WINDOW_UNPUBLISHED", pair, single, COMPOSE_PATH, windows, taking(windows, 1), own)
     tables = 'A = {\n    "a": 1,\n}\nLITELLM_CALLED_BY_NAME = {\n    "a": "x",\n    "b": "y",\n}\nB = {\n    "a": 2,\n}\n'
     case("the declaration of the entry deleted, in miniature", pair, single, COMPOSE_PATH, tables, taking(tables, 4), None)
     case("a line of a table before LITELLM_CALLED_BY_NAME", pair, single, COMPOSE_PATH, tables, taking(tables, 1), own)
@@ -921,10 +939,12 @@ COMPANION_GUARD_MUTATIONS = [
     ("refuse placements left with no router", "[...read.routers].every((index) => removed.has(index))", "false"),
     ("read a mapping only under the models and the speech section", "['models', 'speech'].includes(section)", "true"),
     ("read an item only under the routers and the placements", "['routers', 'placements'].includes(section)", "true"),
-    ("read a declaration only from the line that opens LITELLM_CALLED_BY_NAME",
-     "const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');", "const open = 0;"),
-    ("read a declaration only up to the brace that closes LITELLM_CALLED_BY_NAME", "lines.indexOf('}', open + 1)",
+    ("read a declaration only from the line that opens its table", "const open = lines.indexOf(opening);",
+     "const open = 0;"),
+    ("read a declaration only up to the brace that closes its table", "lines.indexOf('}', open + 1)",
      "lines.length"),
+    ("read the rows of LITELLM_WINDOW_UNPUBLISHED", "['LITELLM_CALLED_BY_NAME = {', 'LITELLM_WINDOW_UNPUBLISHED = {']",
+     "['LITELLM_CALLED_BY_NAME = {']"),
     ("hold the lines under a mapping to it", "lines[last + 1].startsWith('    ')) last += 1;",
      "lines[last + 1].startsWith('      ')) last += 1;"),
     ("hold the lines under an item to it", "companionIndent(lines[last + 1]) > dash) last += 1;", "false) last += 1;"),

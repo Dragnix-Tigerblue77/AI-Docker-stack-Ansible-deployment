@@ -196,14 +196,14 @@ qui ne nomme que des entrées supprimées (celle de chaque routeur dont elle ét
 entrées appelées par leur nom) ; dans `.github/LiteLLM_router_contracts.yaml`, sa correspondance sous `models:` ou
 `speech:` avec les lignes en dessous, son élément d'une liste de `routers:` (un dernier recours, un candidat, en bloc
 ou en ligne `{entry: ...}`) et son placement avec ses lignes, ainsi que la clé d'un routeur de `placements:` dont elle
-était le seul élément ; dans `check_compose_template.py`, sa déclaration de `LITELLM_CALLED_BY_NAME`, sur une ligne ou
-plus. Chaque fichier est relu comme lui-même moins ces lignes, ou garde toutes les siennes ; un élément qui viderait sa
-liste reste. Un nom se lit comme partout ailleurs dans la veille : seul, pas dans un identifiant plus long, pas dans
-l'adresse d'une page, et, pour un nom qui est un mot ordinaire (`Auto`), entre guillemets ou entre accents graves
-seulement. Le job qui pousse ne pousse ces trois fichiers que s'ils sont ceux de `main` avec des lignes entières en
-moins, chacune nommant une entrée que le modèle perd, rien d'ajouté, de changé ou de déplacé, et la fusion automatique
-ne les accepte qu'ainsi (le « companion guard » que portent les deux workflows, que `check_drift_publish_guard.py`
-tient identiques et que `check_auto_merge_gate.py` joue, une condition à la fois).
+était le seul élément ; dans `check_compose_template.py`, sa déclaration de `LITELLM_CALLED_BY_NAME` et sa ligne de
+`LITELLM_WINDOW_UNPUBLISHED`, sur une ligne ou plus. Chaque fichier est relu comme lui-même moins ces lignes, ou garde
+toutes les siennes ; un élément qui viderait sa liste reste. Un nom se lit comme partout ailleurs dans la veille : seul,
+pas dans un identifiant plus long, pas dans l'adresse d'une page, et, pour un nom qui est un mot ordinaire (`Auto`),
+entre guillemets ou entre accents graves seulement. Le job qui pousse ne pousse ces trois fichiers que s'ils sont ceux
+de `main` avec des lignes entières en moins, chacune nommant une entrée que le modèle perd, rien d'ajouté, de changé ou
+de déplacé, et la fusion automatique ne les accepte qu'ainsi (le « companion guard » que portent les deux workflows, que
+`check_drift_publish_guard.py` tient identiques et que `check_auto_merge_gate.py` joue, une condition à la fois).
 
 Aucun commentaire n'est réécrit, et la relecture du résultat porte sur la structure du fichier, pas
 sur sa prose. Un commentaire qui ne peut décrire que l'entrée supprimée part avec elle : le bloc collé juste au-dessus
