@@ -46,16 +46,28 @@
   loop_control:
     label: "{{ item }}"
 
-# A secondary egress node is checked here as much as the full stack is, before either changes anything. The address is
-# written into the relay's nginx configuration, and so is held to what a host name or an address can hold.
+# A secondary egress node is checked here as much as the full stack is, before either changes anything. Each address
+# and port is written into the relay's nginx configuration, and so is held to what a host name, an address or a port
+# can hold; the conditions run in order, so that each reads only what the ones before it let through.
 - name: "Check the secondary egress parameters"
   ansible.builtin.assert:
     that:
       - Artificial_Intelligence_secondary_egress_node is boolean
+      - Artificial_Intelligence_secondary_egresses is sequence
+      - Artificial_Intelligence_secondary_egresses is not string
+      - Artificial_Intelligence_secondary_egresses is not mapping
+      - Artificial_Intelligence_secondary_egresses | length <= 10
+      - Artificial_Intelligence_secondary_egresses | reject('mapping') | list | length == 0
       - >-
-        Artificial_Intelligence_secondary_egress_address is sameas false
-        or (Artificial_Intelligence_secondary_egress_address is string
-        and Artificial_Intelligence_secondary_egress_address is match('^([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?|[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*)$'))
+        Artificial_Intelligence_secondary_egresses | map('dict2items') | flatten | map(attribute='key')
+        | difference(['address', 'relay_port', 'OmniRoute_port']) | length == 0
+      - Artificial_Intelligence_secondary_egresses | map(attribute='address', default=false) | reject('string') | list | length == 0
+      - >-
+        Artificial_Intelligence_secondary_egresses | map(attribute='address')
+        | reject('match', '^([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?|[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*)$') | list | length == 0
+      - Artificial_Intelligence_secondary_egress_given_ports | reject('integer') | list | length == 0
+      - Artificial_Intelligence_secondary_egress_given_ports | select('le', 0) | list | length == 0
+      - Artificial_Intelligence_secondary_egress_given_ports | select('ge', 65536) | list | length == 0
       - Artificial_Intelligence_secondary_egress_relay_port is integer
       - Artificial_Intelligence_secondary_egress_relay_port > 0
       - Artificial_Intelligence_secondary_egress_relay_port < 65536
@@ -64,14 +76,20 @@
       - Artificial_Intelligence_secondary_egress_OmniRoute_port < 65536
       - Artificial_Intelligence_secondary_egress_node_Docker_stack_name is string
       - Artificial_Intelligence_secondary_egress_node_Docker_stack_name | length > 0
-      - not (Artificial_Intelligence_secondary_egress_node and Artificial_Intelligence_secondary_egress_address is string)
+      - not (Artificial_Intelligence_secondary_egress_node and Artificial_Intelligence_secondary_egresses | length > 0)
     quiet: true
     fail_msg: >-
-      "Artificial_Intelligence_secondary_egress_address" is false, or the host name or IP address at which the gateway's
-      host reaches the secondary egress node, with no scheme, port or path. The two ports are integers between 1 and
-      65535, "Artificial_Intelligence_secondary_egress_node" is a boolean, and the node's stack name a non-empty string.
-      A secondary egress node has no secondary egress of its own: set the address on the full stack only. See the
-      "Seconde adresse de sortie" section of docs/VARIABLES.md.
+      "Artificial_Intelligence_secondary_egresses" is a list of at most ten mappings, each with an "address", the host
+      name or IP address at which the gateway's host reaches a secondary egress node, with no scheme, port or path, and
+      optionally a "relay_port" and an "OmniRoute_port", and no other key. Every port is an integer between 1 and 65535,
+      "Artificial_Intelligence_secondary_egress_node" is a boolean, and the node's stack name a non-empty string. A
+      secondary egress node has no secondary egress of its own: give the list on the full stack only. See the
+      "Adresses de sortie secondaires" section of docs/VARIABLES.md.
+  vars:
+    # Every port an entry of the list names, once the keys are known to be these three.
+    Artificial_Intelligence_secondary_egress_given_ports: >-
+      {{ Artificial_Intelligence_secondary_egresses | map('dict2items') | flatten
+      | rejectattr('key', 'eq', 'address') | map(attribute='value') | list }}
 
 - name: "Check the OmniRoute dashboard password is provided"
   ansible.builtin.assert:

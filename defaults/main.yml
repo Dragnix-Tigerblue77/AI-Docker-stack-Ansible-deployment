@@ -607,26 +607,33 @@ Artificial_Intelligence_egress_relay_config_checksum: false
 Artificial_Intelligence_egress_relay_config_Docker_name: "egress_relay_config{{ ('-' ~ Artificial_Intelligence_egress_relay_config_checksum[:8]) if Artificial_Intelligence_egress_relay_config_checksum is string else '' }}"
 
 # Unlimited by default. The relay passes bytes through and holds no state, so a limit, if set, can be
-# small (for example "128m"); with a secondary egress, its "/tmp" holds the bodies of the requests in
+# small (for example "128m"); with secondary egresses, its "/tmp" holds the bodies of the requests in
 # flight, which count against it.
 Artificial_Intelligence_egress_relay_memory_limit: false
 
 # --------------------------------------------------------------------------------------------------
-# The secondary egress -- a second public address for the sources whose free limit is counted per address
+# The secondary egresses -- further public addresses for the sources whose free limit is counted per address
 # --------------------------------------------------------------------------------------------------
 
 # OVHcloud AI Endpoints, Kilo Gateway and the keyless providers of OmniRoute count their free limit per
-# public address. A second machine with another public address, which the gateway's host reaches over a
-# private network, runs a secondary egress node (below); this is the address (an IP or a name) at which
-# the gateway's host reaches it. Given, the relay sends a request one of those sources refused for quota
-# (HTTP 429) again, the same, through that node, and passes its answer on. "false": no second attempt,
-# and the relay passes every answer on as it comes.
-Artificial_Intelligence_secondary_egress_address: false
+# public address. Each further machine with a public address of its own, which the gateway's host reaches
+# over a private network, can run a secondary egress node (below) and adds that address's quota. This lists
+# them, in the order they are tried: a request one of those sources refused for quota (HTTP 429) from the
+# gateway's own address is sent again, the same, through the first; refused for quota there too, through
+# the second; and so on. The answer of the last one tried, whatever it is, is the one the gateway gets.
+# Each entry is a mapping:
+#   address:        the host name or IP address at which the gateway's host reaches the node, with no
+#                   scheme, port or path (mandatory);
+#   relay_port:     the host port its relay is published on (optional, default the relay port below);
+#   OmniRoute_port: the host port its OmniRoute is published on (optional, default the OmniRoute port below).
+# "[]": no second attempt, and the relay passes every answer on as it comes. Each attempt is an internal
+# redirect, of which nginx follows ten per request and answers 500 past them: ten entries at most.
+Artificial_Intelligence_secondary_egresses: []
 
-# The host ports the secondary egress node publishes its relay and its OmniRoute on: read by the node, which
-# publishes them, and by the full stack's relay, which calls them, so the two plays give the same values. The
-# defaults are each service's own port. The node's services ask for no key, so the caller opens the two ports to
-# the gateway's host alone.
+# The host ports a secondary egress node publishes its relay and its OmniRoute on, read by the node, which
+# publishes them; on the full stack, the ports an entry of the list above that names none is called on, so
+# the two plays give the same values. The defaults are each service's own port. The node's services ask for
+# no key, so the caller opens the two ports to the gateway's host alone.
 Artificial_Intelligence_secondary_egress_relay_port: 8080
 Artificial_Intelligence_secondary_egress_OmniRoute_port: 20128
 

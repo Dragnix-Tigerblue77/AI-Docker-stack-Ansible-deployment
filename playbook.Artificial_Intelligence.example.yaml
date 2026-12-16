@@ -241,14 +241,16 @@
         # Artificial_Intelligence_SearXNG_secret_key: "{{ vault_Artificial_Intelligence_SearXNG_secret_key }}"
         # Artificial_Intelligence_Docling_enabled: true
 
-        # OPTIONAL: a second public address for the keyless sources whose free limit is counted per address
-        # (OVHcloud AI Endpoints, Kilo Gateway, OmniRoute's). The address, IP or name, at which this host reaches a
-        # secondary egress node over a private network, deployed by the play below; give the same two ports here as
-        # there when they are not the defaults. See RELAIS_DE_SORTIE.md.
+        # OPTIONAL: more public addresses for the keyless sources whose free limit is counted per address
+        # (OVHcloud AI Endpoints, Kilo Gateway, OmniRoute's), tried one after the other once this host's own is
+        # refused for quota. Each entry is a secondary egress node deployed by the play below: the address, IP or
+        # name, at which this host reaches it over a private network, and, when the node publishes other ports than
+        # the defaults, the same "relay_port" and "OmniRoute_port" as there. See RELAIS_DE_SORTIE.md.
         #
-        # Artificial_Intelligence_secondary_egress_address: "{{ secondary_egress_address }}"
+        # Artificial_Intelligence_secondary_egresses:
+        #   - address: "{{ secondary_egress_address }}"
 
-# OPTIONAL, with the address above: the secondary egress node, on a second machine with another public address.
+# OPTIONAL, with the list above: a secondary egress node, on each other machine with a public address of its own.
 # It deploys only OmniRoute and the relay, publishing ports 20128 and 8080 by default, which ask for no key: open
 # them to the stack's host alone (a "DOCKER-USER" rule, which a host firewall such as ufw does not see, or the
 # provider's own firewall).

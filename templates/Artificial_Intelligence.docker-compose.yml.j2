@@ -279,7 +279,7 @@
 
 {# The egress relay, and the same relay on a secondary egress node. "published_port" is the host port it is published
    on, false for the stack's own, which only the gateway reaches; "buffered" whether its configuration reads request
-   bodies whole, which only the stack's own does, and only with a secondary egress. #}
+   bodies whole, which only the stack's own does, and only with secondary egresses. #}
 {% macro egress_relay_service(published_port, buffered) %}
   egress_relay:
     # The image NGINX itself publishes to run as a non-root user (UID 101, port 8080, its PID file and
@@ -297,7 +297,7 @@
 
     # The root filesystem is never written: nginx's PID file and temporary paths are under "/tmp".
     # A tmpfs is the long "volumes" form, which Swarm honours; the "tmpfs:" key it ignores. Small while
-    # request bodies are not buffered; with a secondary egress they are, so that a request refused for
+    # request bodies are not buffered; with secondary egresses they are, so that a request refused for
     # quota can be sent again, and it then holds four bodies at the configuration's 64 MB maximum at
     # once. A tmpfs takes memory only for what is written in it.
     read_only: true
@@ -633,12 +633,13 @@ services:
   # per public address: OVHcloud AI Endpoints, whose free models answer only a request with NO
   # Authorization header, which LiteLLM sends whatever it is given, so nginx drops it; Kilo Gateway; and
   # OmniRoute above. Every entry of those three in "LiteLLM_config.yaml.j2" names its api_base here.
-  # With "Artificial_Intelligence_secondary_egress_address" set, a request one of them refuses for quota
-  # is sent again through the secondary egress node, from its own address. It holds no secret and keeps
-  # no state. Why each setting of its configuration is what it is, what it keeps, drops and refuses,
-  # and how to test it: "RELAIS_DE_SORTIE.md". The block is the "egress_relay_service" macro at the top.
+  # With "Artificial_Intelligence_secondary_egresses" given, a request one of them refuses for quota is
+  # sent again through each secondary egress node in turn, from its own address. It holds no secret
+  # and keeps no state. Why each setting of its configuration is what it is, what it keeps, drops and
+  # refuses, and how to test it: "RELAIS_DE_SORTIE.md". The block is the "egress_relay_service" macro
+  # at the top.
   # ------------------------------------------------------------------------------------------------
-{{ egress_relay_service(false, Artificial_Intelligence_secondary_egress_address is string) }}
+{{ egress_relay_service(false, Artificial_Intelligence_secondary_egresses | length > 0) }}
   # ------------------------------------------------------------------------------------------------
   # Qdrant -- the Artificial Intelligence stack's vector engine (#3). Deploy-only scope: the collections themselves need a
   # vector dimension, and that dimension comes from the embedding model #21 has not chosen yet --

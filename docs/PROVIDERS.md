@@ -294,15 +294,15 @@ Pages officielles lues :
 
 </details>
 
-### Une seconde adresse de sortie
+### Des adresses de sortie secondaires
 
-Kilo Gateway (200 requêtes par heure et par adresse IP), OVHcloud AI Endpoints (2 requêtes par minute, par adresse IP et par modèle) et les fournisseurs sans clé d'OmniRoute, `cfp` (l'AI Playground de Cloudflare) et `ddgw` (Duck.ai), dont les limites ne sont pas publiées, comptent leur limite gratuite par adresse publique. Le rôle sait déployer, sur une seconde machine avec une autre adresse publique jointe par un réseau privé, un nœud de sortie secondaire, par lequel le relais du stack renvoie une requête qu'une de ces sources a refusée pour quota : de quoi doubler à peu près ce qu'elles servent sans clé (Kilo : 200 requêtes par heure de plus ; OVHcloud : 2 requêtes par minute de plus par modèle). [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md#la-seconde-adresse-de-sortie) dit comment, et ce qui n'est pas rattrapé. C'est facultatif et éteint par défaut, et ce que chaque source en écrit est à peser par l'appelant :
+Kilo Gateway (200 requêtes par heure et par adresse IP), OVHcloud AI Endpoints (2 requêtes par minute, par adresse IP et par modèle) et les fournisseurs sans clé d'OmniRoute, `cfp` (l'AI Playground de Cloudflare) et `ddgw` (Duck.ai), dont les limites ne sont pas publiées, comptent leur limite gratuite par adresse publique. Le rôle sait déployer, sur d'autres machines, chacune avec sa propre adresse publique jointe par un réseau privé, des nœuds de sortie secondaires, par lesquels le relais du stack renvoie, l'un après l'autre, une requête qu'une de ces sources a refusée pour quota : chaque nœud ajoute à peu près ce qu'elles servent sans clé à une adresse (Kilo : 200 requêtes par heure de plus ; OVHcloud : 2 requêtes par minute de plus par modèle). [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md#les-adresses-de-sortie-secondaires) dit comment, et ce qui n'est pas rattrapé. C'est facultatif et éteint par défaut, et ce que chaque source en écrit est à peser par l'appelant :
 
 | Source | Ce que ses conditions en disent |
 | --- | --- |
-| ![Kilo Gateway][badge-Kilo] | Les conditions de Kilo du 2026-11-02, §5(C)(viii), interdisent de « interfere with or circumvent any feature of the Services, including any security or access control mechanism » (lues le 2026-12-15). Une seconde adresse pour doubler une limite comptée par adresse peut tomber sous cette clause. |
+| ![Kilo Gateway][badge-Kilo] | Les conditions de Kilo du 2026-11-02, §5(C)(viii), interdisent de « interfere with or circumvent any feature of the Services, including any security or access control mechanism » (lues le 2026-12-15). D'autres adresses pour multiplier une limite comptée par adresse peuvent tomber sous cette clause. |
 | ![OVHcloud AI Endpoints][badge-OVHcloud] | La page des capacités du service ne pose aucune règle à ce sujet ; les conditions de l'accès anonyme n'ont pas été lues (voir plus haut). |
-| ![OmniRoute][badge-OmniRoute] `ddgw` (Duck.ai) | Les conditions de Duck.ai interdisent déjà l'interrogation automatisée : la seconde adresse n'ajoute rien à ce risque, que le mainteneur a pris pour son usage (voir [`docs/GATEWAY.md`](GATEWAY.md#omniroute----le-repli-gratuit-et-sans-clé)). |
+| ![OmniRoute][badge-OmniRoute] `ddgw` (Duck.ai) | Les conditions de Duck.ai interdisent déjà l'interrogation automatisée : les sorties secondaires n'ajoutent rien à ce risque, que le mainteneur a pris pour son usage (voir [`docs/GATEWAY.md`](GATEWAY.md#omniroute----le-repli-gratuit-et-sans-clé)). |
 | ![OmniRoute][badge-OmniRoute] `cfp` (Cloudflare) | Les conditions du Playground n'ont pas été relues pour cela. |
 
 ### Requesty, une seconde source des modèles `:free` d'OpenRouter, et ses modèles gratuits en propre

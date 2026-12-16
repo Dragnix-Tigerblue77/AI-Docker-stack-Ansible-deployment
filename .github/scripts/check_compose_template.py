@@ -5040,29 +5040,36 @@ EGRESS_RELAY_MIN_VERIFY_DEPTH = 2
 # that ends it. OmniRoute has none on a secondary egress node, whose OmniRoute is published on a port of its own.
 EGRESS_RELAY_LOCATIONS = {"OVHcloud": "/ovhcloud/v1/", "Kilo": "/kilo/api/v1/", "OmniRoute": "/omniroute/v1/"}
 EGRESS_RELAY_HEADER_DROPPED = frozenset({"OVHcloud"})
-# The secondary egress the checks render the relay with: a bare name, not an address, which this repository writes
-# nowhere, and ports other than the defaults, so that a port left at its default is told apart from one carried.
+# The secondary egresses the checks render the relay with: bare names, not addresses, which this repository writes
+# nowhere, the first with ports other than the defaults and the second with none, so that a port carried is told
+# apart from one left at its default, and two of them, so that the chain from one to the next is rendered.
 SECONDARY_EGRESS = {
-    "Artificial_Intelligence_secondary_egress_address": "secondary-egress",
-    "Artificial_Intelligence_secondary_egress_relay_port": 18080,
-    "Artificial_Intelligence_secondary_egress_OmniRoute_port": 30128,
+    "Artificial_Intelligence_secondary_egresses": [
+        {"address": "secondary-egress-1", "relay_port": 18080, "OmniRoute_port": 30128},
+        {"address": "secondary-egress-2"},
+    ],
 }
-SECONDARY_EGRESS_STATE = "secondary egress set"
+SECONDARY_EGRESS_STATE = "secondary egresses set"
 SECONDARY_EGRESS_NODE = {"Artificial_Intelligence_secondary_egress_node": True}
 SECONDARY_EGRESS_NODE_STATE = "secondary egress node"
-# Where the relay sends a request a source refused for quota, with the secondary egress above: the node's relay,
-# with the prefix kept, for the sources it relays too, and the node's OmniRoute, without it.
+# Where the relay sends a request a source refused for quota, attempt after attempt, with the secondary egresses
+# above: each node's relay, with the prefix kept, for the sources it relays too, and each node's OmniRoute, without
+# it; the second node on the default ports.
 SECONDARY_EGRESS_TARGETS = {
-    "OVHcloud": "http://secondary-egress:18080$request_uri",
-    "Kilo": "http://secondary-egress:18080$request_uri",
-    "OmniRoute": "http://secondary-egress:30128$source_uri",
+    "OVHcloud": ["http://secondary-egress-1:18080$request_uri", "http://secondary-egress-2:8080$request_uri"],
+    "Kilo": ["http://secondary-egress-1:18080$request_uri", "http://secondary-egress-2:8080$request_uri"],
+    "OmniRoute": ["http://secondary-egress-1:30128$source_uri", "http://secondary-egress-2:20128$source_uri"],
 }
 
 
 def egress_relay_states():
-    """(state, what the caller passes, where each source's refusals go next or None, whether it is a node)."""
+    """(state, what the caller passes, where each source's refusals go, attempt after attempt, or None, whether it is a
+    node)."""
     return (
         ("no secondary egress", {}, None, False),
+        ("one secondary egress",
+         {"Artificial_Intelligence_secondary_egresses": SECONDARY_EGRESS["Artificial_Intelligence_secondary_egresses"][:1]},
+         {source: hops[:1] for source, hops in SECONDARY_EGRESS_TARGETS.items()}, False),
         (SECONDARY_EGRESS_STATE, SECONDARY_EGRESS, SECONDARY_EGRESS_TARGETS, False),
         (SECONDARY_EGRESS_NODE_STATE, SECONDARY_EGRESS_NODE, None, True),
     )
@@ -5099,9 +5106,13 @@ def check_egress_relay_configuration(text, router_settings, failures, where=None
     and wait for an answer at least as long as the router's own timeouts: a relay that gives up first turns a slow
     model into an error the router would not have raised.
 
-    `secondary` maps each source to where a request it refused for quota goes next: then the body must be read whole
-    before it goes on, or it cannot be sent twice, and every source must send a 429 to a named location that passes
-    it there, dropping the header again where the first attempt drops it. Without it, nothing may be intercepted.
+    `secondary` maps each source to the list of where a request it refused for quota goes, one attempt after the
+    other: then the body must be read whole before it goes on, or it cannot be sent again, and the source's location
+    must send a 429 to the named location "@<source>_egress_1", which passes the request to the first, and each named
+    location but the last a 429 to the next, with the same statuses, dropping the header again wherever the first
+    attempt drops it. The last passes back whatever it is answered. Two attempts or more need
+    "recursive_error_pages on;", without which nginx follows only the first "error_page" and answers its own page in
+    place of the next attempt. Without `secondary`, nothing may be intercepted.
     """
     where = where or f"[{EGRESS_RELAY_SERVICE} configuration]"
     code = "\n".join(line.split("#", 1)[0] for line in (text or "").splitlines())
@@ -5124,7 +5135,8 @@ def check_egress_relay_configuration(text, router_settings, failures, where=None
     for source in EGRESS_RELAY_HEADER_DROPPED & set(expected):
         bodies = [locations.get(expected[source], "")]
         if secondary:
-            bodies.append(locations.get(f"@{source.lower()}_secondary", ""))
+            bodies.extend(locations.get(f"@{source.lower()}_egress_{number}", "")
+                          for number in range(1, len(secondary[source]) + 1))
         if not all(any(value == '""' for value in directive(r"proxy_set_header\s+Authorization", body))
                    for body in bodies):
             failures.append(
@@ -5173,24 +5185,56 @@ def check_egress_relay_configuration(text, router_settings, failures, where=None
                 f"{where} has a secondary egress and does not set 'proxy_request_buffering on;' alone: a body passed on "
                 "as it arrives is spent on the first attempt, and the request refused for quota cannot be sent again"
             )
+        if any(len(hops) > 1 for hops in secondary.values()) and "on" not in directive("recursive_error_pages"):
+            failures.append(
+                f"{where} chains secondary egresses and does not set 'recursive_error_pages on;': nginx follows only "
+                "the first error_page of a request, so a refusal for quota at the first secondary egress is answered "
+                "with nginx's own page and never reaches the next"
+            )
         for source, path in expected.items():
             body = locations.get(path)
             if body is None:
                 continue
-            named = f"@{source.lower()}_secondary"
-            pages = [value.split() for value in directive("error_page", body)]
-            if "on" not in directive("proxy_intercept_errors", body) or \
-                    not any(page[-2:] == ["=", named] and "429" in page[:-2] for page in pages):
+            hops = secondary[source]
+            chain = [(path, body)] + [(f"@{source.lower()}_egress_{number}",
+                                       locations.get(f"@{source.lower()}_egress_{number}"))
+                                      for number in range(1, len(hops) + 1)]
+            statuses = set()
+            for index, (name, within) in enumerate(chain):
+                if within is None:
+                    failures.append(
+                        f"{where} has no location {name!r}: attempt {index} of a request {source} refused for quota, "
+                        f"through {hops[index - 1]}, is never made"
+                    )
+                    continue
+                if index and directive("proxy_pass", within) != [hops[index - 1]]:
+                    failures.append(
+                        f"{where} passes attempt {index} of a request {source} refused for quota to "
+                        f"{directive('proxy_pass', within) or 'nowhere'} in {name!r}, expected {[hops[index - 1]]}: "
+                        "that secondary egress's own address and port, with the path its relay or its OmniRoute serves"
+                    )
+                pages = [value.split() for value in directive("error_page", within)]
+                if index == len(hops):
+                    if pages or directive("proxy_intercept_errors", within):
+                        failures.append(
+                            f"{where} intercepts an answer in {name!r}, the last attempt of {source}: its answer, "
+                            "whatever it is, is the one the gateway reads to move on"
+                        )
+                    continue
+                following = f"@{source.lower()}_egress_{index + 1}"
+                sending = [page for page in pages if page[-2:] == ["=", following] and "429" in page[:-2]]
+                if "on" not in directive("proxy_intercept_errors", within) or not sending:
+                    failures.append(
+                        f"{where} does not send a 429 of {source} from {name!r} to {following} "
+                        f"('proxy_intercept_errors on;' and 'error_page 429 = {following};'): a request refused for "
+                        "quota is passed back, not sent again from the next secondary egress"
+                    )
+                statuses.update(frozenset(page[:-2]) for page in sending)
+            if len(statuses) > 1:
                 failures.append(
-                    f"{where} does not send a 429 of {source} to {named} ('proxy_intercept_errors on;' and "
-                    f"'error_page 429 = {named};' in {path!r}): a request refused for quota is passed back, not sent "
-                    "again from the secondary egress"
-                )
-            if directive("proxy_pass", locations.get(named, "")) != [secondary[source]]:
-                failures.append(
-                    f"{where} passes a request {source} refused for quota to "
-                    f"{directive('proxy_pass', locations.get(named, '')) or 'nowhere'}, expected {[secondary[source]]}: "
-                    "the secondary egress's own address and port, with the path its relay or its OmniRoute serves"
+                    f"{where} sends a request of {source} on for other statuses at different attempts "
+                    f"({sorted(sorted(codes) for codes in statuses)}): an attempt answered as the source's own refusal "
+                    "for quota is sent on at one step and passed back at another"
                 )
     else:
         if "on" in buffering:
@@ -6583,6 +6627,9 @@ def egress_relay_configuration_cases():
     defaults = load_defaults([])
     plain = render_egress_relay(defaults)
     failover = render_egress_relay({**defaults, **SECONDARY_EGRESS})
+    single = render_egress_relay({**defaults, "Artificial_Intelligence_secondary_egresses":
+                                  SECONDARY_EGRESS["Artificial_Intelligence_secondary_egresses"][:1]})
+    single_targets = {source: hops[:1] for source, hops in SECONDARY_EGRESS_TARGETS.items()}
     node = render_egress_relay({**defaults, **SECONDARY_EGRESS_NODE})
 
     def without(pattern, replacement="", text=None, count=1):
@@ -6595,13 +6642,18 @@ def egress_relay_configuration_cases():
     targets = SECONDARY_EGRESS_TARGETS
     return [
         ("the relay as the template writes it, no secondary egress", plain, _ROUTER_SETTINGS, None, False, None),
-        ("the relay as the template writes it, a secondary egress", failover, _ROUTER_SETTINGS, targets, False, None),
+        ("the relay as the template writes it, two secondary egresses", failover, _ROUTER_SETTINGS, targets, False, None),
+        ("the relay as the template writes it, one secondary egress", single, _ROUTER_SETTINGS, single_targets, False,
+         None),
         ("the relay as the template writes it, on a node", node, _ROUTER_SETTINGS, None, True, None),
         ("no configuration at all", "", _ROUTER_SETTINGS, None, False, "has no location '/ovhcloud/v1/'"),
         ("the header no longer dropped", without(r"proxy_set_header Authorization \"\";", text=plain),
          _ROUTER_SETTINGS, None, False, "does not set 'proxy_set_header Authorization"),
         ("the header dropped on the first attempt alone",
-         without(r"(location @ovhcloud_secondary \{[^}]*?)proxy_set_header Authorization \"\";", r"\1"),
+         without(r"(location @ovhcloud_egress_1 \{[^}]*?)proxy_set_header Authorization \"\";", r"\1"),
+         _ROUTER_SETTINGS, targets, False, "does not set 'proxy_set_header Authorization"),
+        ("the header dropped on every attempt but the last",
+         without(r"(location @ovhcloud_egress_2 \{[^}]*?)proxy_set_header Authorization \"\";", r"\1"),
          _ROUTER_SETTINGS, targets, False, "does not set 'proxy_set_header Authorization"),
         ("the header set to a token", without(r"proxy_set_header Authorization \"\";",
                                               'proxy_set_header Authorization "Bearer x";', text=plain),
@@ -6643,24 +6695,57 @@ def egress_relay_configuration_cases():
          failover, {"timeout": 600, "stream_timeout": 90}, targets, False, "give up on a slow model before the router does"),
         ("a router that states no timeout", failover, {}, targets, False, None),
         # The failover itself.
-        ("a secondary egress with bodies passed on as they arrive",
+        ("secondary egresses with bodies passed on as they arrive",
          without(r"proxy_request_buffering on;", "proxy_request_buffering off;"), _ROUTER_SETTINGS, targets, False,
          "does not set 'proxy_request_buffering on;'"),
         ("a source whose refusals are passed back",
-         without(r"error_page 429 = @kilo_secondary;"), _ROUTER_SETTINGS, targets, False,
-         "does not send a 429 of Kilo to @kilo_secondary"),
+         without(r"error_page 429 = @kilo_egress_1;"), _ROUTER_SETTINGS, targets, False,
+         "does not send a 429 of Kilo from '/kilo/api/v1/' to @kilo_egress_1"),
+        ("a first secondary egress whose refusals are passed back",
+         without(r"error_page 429 = @kilo_egress_2;"), _ROUTER_SETTINGS, targets, False,
+         "does not send a 429 of Kilo from '@kilo_egress_1' to @kilo_egress_2"),
+        ("a first secondary egress whose answers are not intercepted",
+         without(r"(location @omniroute_egress_1 \{[^}]*?)proxy_intercept_errors on;", r"\1"), _ROUTER_SETTINGS,
+         targets, False, "does not send a 429 of OmniRoute from '@omniroute_egress_1'"),
+        ("an attempt that skips the next secondary egress",
+         without(r"error_page 429 = @kilo_egress_2;", "error_page 429 = @kilo_egress_3;"), _ROUTER_SETTINGS, targets,
+         False, "does not send a 429 of Kilo from '@kilo_egress_1' to @kilo_egress_2"),
+        ("the last attempt missing",
+         without(r"location @ovhcloud_egress_2 \{[^}]*\}"), _ROUTER_SETTINGS, targets, False,
+         "has no location '@ovhcloud_egress_2'"),
+        ("the last attempt intercepting its answer",
+         without(r"(location @kilo_egress_2 \{[^}]*?)\n  \}", r"\1\n    proxy_intercept_errors on;\n"
+                 r"    error_page 429 = @kilo_egress_1;\n  }"), _ROUTER_SETTINGS, targets, False,
+         "intercepts an answer in '@kilo_egress_2', the last attempt of Kilo"),
+        ("a 502 of OmniRoute sent on at the first attempt alone",
+         without(r"error_page 429 502 = @omniroute_egress_2;", "error_page 429 = @omniroute_egress_2;"),
+         _ROUTER_SETTINGS, targets, False, "sends a request of OmniRoute on for other statuses at different attempts"),
+        ("two secondary egresses without recursive error pages",
+         without(r"recursive_error_pages on;"), _ROUTER_SETTINGS, targets, False,
+         "does not set 'recursive_error_pages on;'"),
+        ("recursive error pages in a comment alone",
+         without(r"recursive_error_pages on;", "# recursive_error_pages on;"), _ROUTER_SETTINGS, targets, False,
+         "does not set 'recursive_error_pages on;'"),
+        ("one secondary egress read as two", single, _ROUTER_SETTINGS, targets, False,
+         "has no location '@ovhcloud_egress_2'"),
+        ("the attempts in the wrong order",
+         without(r"(?s)secondary-egress-1:18080(.*?)secondary-egress-2:8080", r"secondary-egress-2:8080\1secondary-egress-1:18080",
+                 count=1), _ROUTER_SETTINGS, targets, False, "passes attempt 1 of a request OVHcloud refused for quota"),
         ("a source whose answers are not intercepted",
          without(r"(location /omniroute/v1/ \{[^}]*?)proxy_intercept_errors on;", r"\1"), _ROUTER_SETTINGS, targets,
          False, "does not send a 429 of OmniRoute"),
         ("a refusal sent to the wrong port",
-         without(r"secondary-egress:30128", "secondary-egress:18080"), _ROUTER_SETTINGS, targets, False,
-         "passes a request OmniRoute refused for quota to"),
+         without(r"secondary-egress-1:30128", "secondary-egress-1:18080"), _ROUTER_SETTINGS, targets, False,
+         "passes attempt 1 of a request OmniRoute refused for quota to"),
+        ("a second secondary egress called on another port than its default",
+         without(r"secondary-egress-2:20128", "secondary-egress-2:30128"), _ROUTER_SETTINGS, targets, False,
+         "passes attempt 2 of a request OmniRoute refused for quota to"),
         ("a refusal sent to the node's relay without its prefix",
-         without(r"(location @ovhcloud_secondary \{\s*proxy_pass [^;]*)\$request_uri", r"\1$source_uri"),
-         _ROUTER_SETTINGS, targets, False, "passes a request OVHcloud refused for quota to"),
-        ("the configuration without a secondary egress, read as one with it", plain, _ROUTER_SETTINGS, targets, False,
+         without(r"(location @ovhcloud_egress_1 \{\s*proxy_pass [^;]*)\$request_uri", r"\1$source_uri"),
+         _ROUTER_SETTINGS, targets, False, "passes attempt 1 of a request OVHcloud refused for quota to"),
+        ("the configuration without a secondary egress, read as one with two", plain, _ROUTER_SETTINGS, targets, False,
          "does not set 'proxy_request_buffering on;'"),
-        ("the configuration with a secondary egress, read as one without it", failover, _ROUTER_SETTINGS, None, False,
+        ("the configuration with two secondary egresses, read as one without any", failover, _ROUTER_SETTINGS, None, False,
          "reads request bodies whole with no secondary egress"),
         ("a node that fails over", without(r"location / \{", "location /x/ { proxy_intercept_errors on; error_page 429 = @x; }\n  location / {",
                                            text=node),
