@@ -6439,6 +6439,44 @@ def run_specialised_usage_cases():
                        (drift.routing_problem(real, real_built, routing, routing, drift.addition_named(real_items)) is not None,
                         "a document without the rows reads back")))
 
+    # A text entry of a "Private-Data" provider goes to the tail of "Auto-Flash-Lite" and of its private twin, under the same
+    # condition and with a row in both tables; one of another data group goes to the router alone, and a slot of it written
+    # into the twin is refused.
+    twin_items = [{"provider": "gemini", "id": "gemini-twin-16", "name": "gemini-twin-16"},
+                  {"provider": "openrouter", "id": "vendor/twin-16:free", "name": "twin-16-free"}]
+    twin_built, twin_problem = build_additions(real, "2026-01-01", "to_verify", twin_items)
+    twin_made, twin_why = drift.addition_companions(routing, compose, real, twin_items, "to_verify")
+
+    def cascade_of(text, public):
+        """The member lines of the cascade headed "public" in "text", its conditions included."""
+        lines = (text or "").split("\n")
+        start = lines.index("    - %s:" % public) + 1
+        return lines[start:lines.index("{% endfilter %}", start)]
+
+    def table_of(text, public):
+        """The names of the rows of the table under the heading of "public" in "text"."""
+        lines = (text or "").split("\n")
+        start = lines.index("### `%s`" % public) + 1
+        end = next((index for index in range(start, len(lines)) if lines[index].startswith("#")), len(lines))
+        return [line.split("`")[1] for line in lines[start:end] if line.startswith("| ") and line.count("`") >= 2]
+
+    twin_tail = cascade_of(twin_built, "Auto-Flash-Lite-private")[-3:]
+    smuggled = (twin_built or "").replace("    - Auto-Flash-Lite-private:\n", "    - Auto-Flash-Lite-private:\n        - twin-16-free\n", 1)
+    judged("on the repository's files, a \"Private-Data\" text entry gets a slot and a row in Auto-Flash-Lite and in its private "
+           "twin, an entry of another data group in the router alone, and a public slot in the twin does not read back",
+           first_wrong((twin_problem is None and twin_why is None, twin_problem or twin_why),
+                       (addition_problem(real, twin_built, twin_items) is None, addition_problem(real, twin_built, twin_items)),
+                       (twin_tail == ["{% if has.Gemini %}", "        - gemini-twin-16", "{% endif %}"], twin_tail),
+                       ("        - twin-16-free" not in cascade_of(twin_built, "Auto-Flash-Lite-private"), "the public entry is in the twin"),
+                       ("        - twin-16-free" in cascade_of(twin_built, "Auto-Flash-Lite"), "the public entry is not in its router"),
+                       (table_of((twin_made or {}).get("routing"), "Auto-Flash-Lite-private")[-1:] == ["gemini-twin-16"],
+                        "the row of the twin's table"),
+                       (table_of((twin_made or {}).get("routing"), "Auto-Flash-Lite")[-2:] == ["gemini-twin-16", "twin-16-free"],
+                        "the rows of the router's table"),
+                       (drift.routing_problem(real, twin_built, routing, twin_made["routing"]) is None if twin_made else False,
+                        drift.routing_problem(real, twin_built, routing, twin_made["routing"]) if twin_made else "no rows"),
+                       (addition_problem(real, smuggled, twin_items) is not None, "a public slot in the twin reads back")))
+
     # Kept by a person, the same models go to the ready pull request, and their declarations say a person confirmed them
     # on the day; only a decision the gate job read makes a specialised model ready.
     kept_items = [dict(each, verified={"by": "tigerblue77", "on": "2026-02-02"}) for each in real_items]

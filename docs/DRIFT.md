@@ -430,7 +430,10 @@ commentée, avec une raison provisoire, chez un fournisseur qui n'a aucune entr�
 active d'un usage qui a un routeur est mise en **queue** de la cascade de ce routeur, sous la condition
 de la clé de son fournisseur, puisqu'une telle entrée est toujours dans une cascade : `Auto-Flash-Lite`,
 le routeur sans plancher, pour le texte (`Auto-Fiction` pour Aion Labs, `Auto-Paid` pour Anthropic), `Auto-TTS`, `Auto-STT`,
-`Auto-Decision`, `Auto-Extraction` ou `Auto-Rerank` pour la voix, la transcription, les décisions, l'extraction et le reclassement. Une entrée
+`Auto-Decision`, `Auto-Extraction` ou `Auto-Rerank` pour la voix, la transcription, les décisions, l'extraction et le reclassement.
+Une entrée d'un fournisseur `Private-Data` mise dans `Auto-Flash-Lite` l'est aussi, sous la même condition, en queue de
+son jumeau privé `Auto-Flash-Lite-private`, avec sa ligne dans le tableau de celui-ci : le jumeau tient les membres
+`Private-Data` de son routeur, et le contrôle de la fusion n'accepte ce second emplacement que pour eux. Une entrée
 de texte porte la fiche que le catalogue de son fournisseur donne (`model_info.max_input_tokens`,
 `max_output_tokens`, `supports_vision`, et seulement ce qu'il en donne). Pour que chaque contrôle de la pull request
 passe, le commit écrit aussi, à côté du modèle de configuration, la ligne de chaque membre de `Auto-Flash-Lite`,

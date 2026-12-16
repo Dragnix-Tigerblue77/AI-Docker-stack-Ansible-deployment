@@ -232,9 +232,11 @@ const ADDITION_RERANK_ROUTES = { vercel: 'https://ai-gateway.vercel.sh' };
 // a cascade, or the template fails its checks. A text entry goes to "Auto-Flash-Lite", Aion Labs' and
 // Anthropic's to the router of their own, a typed one to the router of its mode; embeddings and the kinds the gateway
 // has no router for get none. "providers" are those a router routes to, and "slotIf" the condition a
-// provider's members are written under in a cascade (null for a provider that needs no key).
+// provider's members are written under in a cascade (null for a provider that needs no key). "twin" is the private twin
+// of a router, which holds its "Private-Data" members alone: an entry of that group is given a slot there too.
 const ADDITION_ROUTERS = {
-  'flash-lite': { name: 'Auto-Flash-Lite' },
+  'flash-lite': { name: 'Auto-Flash-Lite', twin: 'flash-lite-private' },
+  'flash-lite-private': { name: 'Auto-Flash-Lite-private' },
   stt: { name: 'Auto-STT', providers: ['groq', 'gemini', 'meganova'] },
   tts: { name: 'Auto-TTS', providers: ['gemini'] },
   decision: { name: 'Auto-Decision', providers: ['cloudflare'], members: ['gemini', 'openrouter', 'vercel'] },
@@ -326,7 +328,7 @@ const cascadeTail = (lines, router) => {
 };
 // The routers whose table docs/ROUTING.md keeps among those a slot goes to, and what a row says of an entry
 // the run knows no more of: check_routing_document.py reads the entry and the level, and a person the rest.
-const ADDITION_TABLE_ROUTERS = ['flash-lite', 'fiction', 'paid'];
+const ADDITION_TABLE_ROUTERS = ['flash-lite', 'flash-lite-private', 'fiction', 'paid'];
 const ADDITION_NOT_KNOWN = 'à compléter';
 const ADDITION_LEVEL = 'non fixé : à compléter';
 const ADDITION_REASON = 'proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par une personne';
@@ -609,6 +611,14 @@ const additionsTemplate = (baseText, date, kind, items) => {
         if (ADDITION_SLOT_CONDITIONS[provider] !== null && cascadeTail(lines, router) !== null) terms.set(router, (terms.get(router) ?? []).concat([[ADDITION_SLOT_CONDITIONS[provider].slice('has.'.length), name]]));
         const windowless = ADDITION_TABLE_ROUTERS.includes(router) && !(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'));
         slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured'), verified: Object.hasOwn(item, 'verified') });
+        // The private twin of the router, where the template has one, holds the entry too when it is in "Private-Data",
+        // under the same condition: its row is the one of the router's table, and its window is declared once.
+        const twin = ADDITION_ROUTERS[router].twin;
+        if (twin !== undefined && spec.data === 'Private-Data' && cascadeTail(lines, twin) !== null) {
+          slots.set(twin, (slots.get(twin) ?? []).concat(slotLines(provider, router, name)));
+          if (ADDITION_SLOT_CONDITIONS[provider] !== null) terms.set(twin, (terms.get(twin) ?? []).concat([[ADDITION_SLOT_CONDITIONS[provider].slice('has.'.length), name]]));
+          slotted.push({ provider, router: twin, name, windowless: false, unmeasured: Object.hasOwn(item, 'unmeasured'), verified: Object.hasOwn(item, 'verified') });
+        }
       }
     }
   }

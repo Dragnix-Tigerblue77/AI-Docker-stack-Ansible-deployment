@@ -11204,6 +11204,16 @@ def slot_condition(provider, router):
     return condition
 
 
+def twin_slot(provider, router, lines):
+    """The private twin a slot of this provider in "router" is written in as well, or None: the twin holds its router's
+    "Private-Data" members alone, so an entry of that group is given a slot there too, under the same condition, where the
+    template has the twin's cascade."""
+    twin = PRIVATE_TWINS.get(router)
+    if twin is None or DATA_GROUPS.get(provider, DEFAULT_DATA_GROUP) != PRIVATE_DATA_GROUP or cascade_tail(lines, twin) is None:
+        return None
+    return twin
+
+
 def slot_lines(provider, router, name):
     """The lines that put "name" at the tail of a cascade: under its provider's key, unless slot_condition says bare."""
     condition = slot_condition(provider, router)
@@ -11469,6 +11479,11 @@ def build_additions(text, date, kind, items):
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
             if SLOT_CONDITIONS[provider] and cascade_tail(lines, router) is not None:
                 terms.setdefault(router, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
+            twin = twin_slot(provider, router, lines)
+            if twin:
+                slots.setdefault(twin, []).extend(slot_lines(provider, router, name))
+                if SLOT_CONDITIONS[provider]:
+                    terms.setdefault(twin, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
     text, problem = head_extension(text, terms)
     if problem:
         return None, problem
@@ -11500,7 +11515,7 @@ def build_additions(text, date, kind, items):
 ROUTING = ROOT / "docs" / "ROUTING.md"
 COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 # The routers a slot goes to whose table docs/ROUTING.md keeps: the text ones.
-ROUTING_TABLE_ROUTERS = ("flash-lite", "fiction", "paid")
+ROUTING_TABLE_ROUTERS = ("flash-lite", "flash-lite-private", "fiction", "paid")
 ROUTING_NOT_KNOWN = "à compléter"
 ROUTING_LEVEL = "non fixé : à compléter"
 ROUTING_REASON = ("proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par "
@@ -11552,6 +11567,10 @@ def addition_slots(text, items):
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
         slotted.append((item["provider"], router, item["name"], windowless, item.get("unmeasured", False),
                         "verified" in item))
+        # Its slot in the router's private twin has a row of the twin's table too, and no window of its own to declare.
+        twin = twin_slot(item["provider"], router, lines)
+        if twin:
+            slotted.append((item["provider"], twin, item["name"], False, item.get("unmeasured", False), "verified" in item))
     return slotted
 
 
@@ -11816,6 +11835,13 @@ def addition_problem(text, new_text, items):
                 return "the cascade of %s is not one the file reads" % ROUTER_NAMES[router]
             expected[key].append(item["name"])
             slotted.append((item["provider"], router, item["name"]))
+            twin = twin_slot(item["provider"], router, lines_before)
+            if twin:
+                key = next((key for key in expected if key[1] == twin and key[0].endswith(".fallbacks")), None)
+                if key is None:
+                    return "the cascade of %s is not one the file reads" % ROUTER_NAMES[twin]
+                expected[key].append(item["name"])
+                slotted.append((item["provider"], twin, item["name"]))
     if fallback_lists(after["document"]) != expected:
         return "a cascade is not what it was plus the slots of the entries written"
     problem = slot_keysets_problem(text, new_text, slotted, {item["name"] for item in items})
