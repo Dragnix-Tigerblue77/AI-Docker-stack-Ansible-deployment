@@ -1619,17 +1619,6 @@ model_list:
       model: openrouter/recursive/flint-v1.1:free
       litellm_credential_name: "openrouter"
 
-  # Proposed by the drift run on 2026-12-08: listed free by "openrouter.ai/api/v1/models" that day.
-  - model_name: muse-ember-1-1-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 524288
-      supports_vision: true
-    litellm_params:
-      model: openrouter/meta/muse-ember-1.1:free
-      litellm_credential_name: "openrouter"
-
   # Verified by tigerblue77 on 2026-12-09: openrouter/scaledown/toolcall:free.
   - model_name: toolcall-free
     model_info:
@@ -2688,21 +2677,6 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/recursive/flint-v1.1:free
-      max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Proposed by the drift run on 2026-12-08: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
-  - model_name: muse-ember-1-1-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1048576
-      max_output_tokens: 524288
-      supports_vision: true
-    litellm_params:
-      model: openai/meta/muse-ember-1.1:free
       max_retries: 0
       api_base: "https://ai-gateway.kilo.ai/api/v1"
       api_key: "kilo-no-key-needed"
@@ -11291,10 +11265,6 @@ router_settings:
         - flint-v1-1-vercel
         - beam-contributor-vercel
 {% endif %}
-{% if has.OpenRouter %}
-        - muse-ember-1-1-free
-{% endif %}
-        - muse-ember-1-1-kilo
 {% if has.OpenRouter %}
         - flint-latest-free
 {% endif %}
