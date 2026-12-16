@@ -4252,16 +4252,6 @@ model_list:
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
 
-  # Verified by tigerblue77 on 2026-12-05: axforge/deepseek-v4.1-flash.
-  - model_name: deepseek-v4-1-flash-axforge
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-    litellm_params:
-      model: openai/deepseek-v4.1-flash
-      max_retries: 0
-      api_base: "https://api.axforge.ai/v1"
-      litellm_credential_name: "axforge"
-
   # Verified by tigerblue77 on 2026-12-06: axforge/gemma-4-26b-a4b.
   - model_name: gemma-4-26b-a4b-axforge
     model_info:
@@ -11291,7 +11281,6 @@ router_settings:
 {% endif %}
         - flint-v1-1-kilo
 {% if has.AxForge %}
-        - deepseek-v4-1-flash-axforge
         - gemma-4-26b-a4b-axforge
         - phi-4-axforge
         - qwen4-35b-a3b-axforge

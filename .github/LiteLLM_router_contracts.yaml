@@ -2431,11 +2431,6 @@ models:
     level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     lmarena: "Inkling 2 Mini"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
-  deepseek-v4-1-flash-axforge:
-    not_lmarena_deepseekv41flash20260910max: "DeepSeek-V4.1-Flash-20260910 (Max)"
-    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
-    eci: "DeepSeek V4.1 Flash"
-    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   gemma-4-26b-a4b-axforge:
     lmarena: "Gemma 4 26B A4B"
     no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
