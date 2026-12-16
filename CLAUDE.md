@@ -685,12 +685,18 @@ was filled once from the repository's own past, the last commit of each day on `
 `Auto-Paid`, `Auto-Rerank`, `Auto-Image`, `Auto-Image-Edit`.** It is the key of its cascade and of its alias in
 `templates/LiteLLM_config.yaml.j2`, in the agent's defaults, in `docs/ROUTING.md`'s headings and in LibreChat's list,
 and no second name stands beside it: two names for one router are two cascades to keep level, and a client choosing
-between them chooses by luck. The one exception is `<router>-private`, an alias that only the key of Open WebUI's
-second connection holds: it names the router's cascade as that key reaches it, its `Private-Data` members, and is
-refused under any other key, which would reach every member under a name that says otherwise. The short ids (`pro`,
-`flash`...) stay the vocabulary of the `head` table, of the contracts and of the checks, which translate at the one
-place each reads a cascade's key; `check_compose_template.py` refuses a router published under a short id or under a
-retired `auto*` name. A new router is added to the public-name table of each of those scripts in the same change.
+between them chooses by luck. The one exception is `<router>-private`, the private twin of `Auto-Pro`, `Auto-Flash`,
+`Auto-Flash-Lite` and `Auto-Code`: a router of its own, not a second name, whose cascade is its router's `Private-Data`
+members, in its router's order and under the same keys, so that its head is private by construction. It exists for a
+key that may reach private data alone, Open WebUI's second connection, which holds `Private-Data` and the twins and no
+public router, since LiteLLM checks a key before each fallback but lets any key that holds a router reach its head.
+Nobody keeps a twin level by hand: `generate_cascade_order.py` writes its cascade, its row of the `head` table, its
+alias and its table of `docs/ROUTING.md` from its router's on every run, `PRIVATE_TWINS` of the drift script says
+which routers have one, and the checks refuse a twin that holds a public member or leaves its router's order. The
+short ids (`pro`, `flash`...) stay the vocabulary of the `head` table, of the contracts and of the checks, which
+translate at the one place each reads a cascade's key; `check_compose_template.py` refuses a router published under
+a short id or under a retired `auto*` name. A new router is added to the public-name table of each of those scripts
+in the same change.
 
 **A kind of model with free, callable entries gets a router, and the CI says when one is missing.** The gateway
 serves every kind, not only chat, so a `model_info.mode` that holds at least two free, callable entries and no router
@@ -725,10 +731,11 @@ only where its own terms, for the tier the gateway uses, leave prompts and outpu
 what abuse monitoring flags, keep nothing past processing or a short stated abuse period, name a known company as
 operator, and process in the EU or Switzerland or under GDPR-equivalent terms; the second for every other provider,
 and by default for one whose terms could not be read. A LiteLLM group is an allow-list, so a key for sensitive work
-is given `Private-Data` by name; `Public-Data-Only` is a label no key is given. A router may be given with it, since
-LiteLLM checks the key before each fallback, but never on the strength of that check alone: LiteLLM lets any key that
-holds a router reach its head, whatever group the head is in, so the role refuses to deploy a router of such a key
-whose head, under the provider keys given, is not `Private-Data` (Open WebUI's second connection). The verdicts, each
+is given `Private-Data` by name; `Public-Data-Only` is a label no key is given. Such a key is never given a public
+router: LiteLLM checks the key before each fallback, but lets any key that holds a router reach its head, whatever
+group the head is in. It is given the routers' private twins instead (above), whose members are all `Private-Data`,
+and the role still refuses to deploy a twin of such a key that, under the provider keys given, is not served or has no
+`Private-Data` head (Open WebUI's second connection). The verdicts, each
 with its reason and the page read, are `LITELLM_DATA_GROUPS` in `check_compose_template.py`, which holds every
 rendered entry to its provider's row; the drift script's table and the workflow's table of additions carry the same
 verdicts, and a new provider gets its row in the commit that adds its entries. A verdict is reread when the
@@ -1256,9 +1263,10 @@ the role.
    and its type group is the one its mode gives), an active one under the free-tier comment and a
    commented-out one, after an active or a commented-out entry, under the comment of a paid model or of one
    LiteLLM cannot call; its slots at the tail of a cascade, alone or under a condition the
-   template already uses, naming one of the new active entries once; and the rows of the routing document and of
-   the compose check's table of unpublished windows, each naming such a slot and saying only what the builder
-   says; and, for a new active chat entry with no slot under the note of a person's decision, a specialised model
+   template already uses, naming one of the new active entries once, bar the one second slot of a `Private-Data`
+   entry in the private twin of its router, under the same condition, which such an entry must have and no other
+   may; and the rows of the routing document and of the compose check's table of unpublished windows, each naming
+   such a slot and saying only what the builder says; and, for a new active chat entry with no slot under the note of a person's decision, a specialised model
    kept by a reaction, one row at the end of the routing document's section of the entries called by name and one
    at the end of `LITELLM_CALLED_BY_NAME`, in the builder's words for the day of that note, for no other entry and
    once each; a role-play model of a provider that keeps only some of its models apart (MegaNova) is the one exception to
