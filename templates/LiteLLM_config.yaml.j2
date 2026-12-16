@@ -58,7 +58,7 @@
   'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'glm-5-3-flash-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
+  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-5-3-flash-axforge' if has.AxForge else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
   'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
@@ -10995,7 +10995,6 @@ router_settings:
         - qwen3-6-plus-vercel
         - inkling-vercel
         - glm-4-7-flash-vercel
-        - glm-4-5v-vercel
         - qwen3-5-plus-vercel
         - qwen3-6-27b-vercel
         - gpt-5-4-nano-vercel
@@ -11009,6 +11008,7 @@ router_settings:
         - qwen3-8-27b-groq
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - glm-4-5v-vercel
         - o4-mini-vercel
 {% endif %}
 {% if has.Gemini %}
@@ -11326,17 +11326,17 @@ router_settings:
         - qwen3-8-27b-cloudflare
 {% endif %}
         - qwen3-5-397b-ovh
-{% if has.Cloudflare %}
-        - glm-4-7-flash-cloudflare
-{% endif %}
-{% if has.Zai %}
-        - glm-4-7-flash-zai
-{% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
 {% endif %}
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
+{% endif %}
+{% if has.Cloudflare %}
+        - glm-4-7-flash-cloudflare
+{% endif %}
+{% if has.Zai %}
+        - glm-4-7-flash-zai
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
@@ -11393,16 +11393,18 @@ router_settings:
 {% endif %}
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
-        - glm-4-7-flash-cloudflare
-{% endif %}
-{% if has.Zai %}
-        - glm-4-7-flash-zai
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
 {% endif %}
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
+{% endif %}
+{% if has.Cloudflare %}
+        - glm-4-7-flash-cloudflare
+{% endif %}
+{% if has.Zai %}
+        - glm-4-7-flash-zai
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
