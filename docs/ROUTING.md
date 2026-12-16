@@ -400,7 +400,8 @@ Demandes simples et courtes : le score moins 3 points par seconde d'attente, pui
 | 102 | `glm-latest-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 103 | `solar-mini-4-5-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 104 | `glm-5-3-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 105 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 105 | `qwen4-35b-a3b-nvidia` | ![NVIDIA][badge-NVIDIA] | à compléter | non fixé : à compléter | — | — | non mesuré : en queue des gratuits |
+| 106 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -831,6 +832,10 @@ Aucune cascade, aucun alias : on les appelle par leur nom. Aucun chiffre ne les 
 | 132 | `nemotron-sea-lion-v4-8-120b-a12b-sea-lion` | ![SEA-LION][badge-SEA_LION] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | un modèle réglé pour un domaine ou une langue, d'après sa fiche ou son identifiant, confirmé par une personne le 2026-12-13 : un modèle spécialisé, appelé par son nom et hors des cascades générales |
 | 134 | `qwen-sea-lion-v5-27b-sea-lion` | ![SEA-LION][badge-SEA_LION] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | un modèle réglé pour un domaine ou une langue, d'après sa fiche ou son identifiant, confirmé par une personne le 2026-12-13 : un modèle spécialisé, appelé par son nom et hors des cascades générales |
 | 135 | `qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion` | ![SEA-LION][badge-SEA_LION] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | un modèle réglé pour un domaine ou une langue, d'après sa fiche ou son identifiant, confirmé par une personne le 2026-12-13 : un modèle spécialisé, appelé par son nom et hors des cascades générales |
+| 136 | `toolcall-fast-free` | ![OpenRouter][badge-OpenRouter] (:free) | à compléter | non fixé : à compléter | — | — | un modèle qui ne renvoie que des appels d'outils, jamais de texte, d'après sa fiche ou son identifiant, proposé par la veille : un modèle spécialisé, appelé par son nom et hors des cascades générales ; à confirmer par une personne |
+| 137 | `toolcall-fast-kilo` | ![Kilo Gateway][badge-Kilo] | à compléter | non fixé : à compléter | — | — | un modèle qui ne renvoie que des appels d'outils, jamais de texte, d'après sa fiche ou son identifiant, proposé par la veille : un modèle spécialisé, appelé par son nom et hors des cascades générales ; à confirmer par une personne |
+| 138 | `arrow-2-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | à compléter | non fixé : à compléter | — | — | un générateur de SVG ou de descriptions d'images, d'après sa fiche ou son identifiant, proposé par la veille : un modèle spécialisé, appelé par son nom et hors des cascades générales ; à confirmer par une personne |
+| 139 | `arrow-2-5-telos-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | à compléter | non fixé : à compléter | — | — | un générateur de SVG ou de descriptions d'images, d'après sa fiche ou son identifiant, proposé par la veille : un modèle spécialisé, appelé par son nom et hors des cascades générales ; à confirmer par une personne |
 
 
 </details>

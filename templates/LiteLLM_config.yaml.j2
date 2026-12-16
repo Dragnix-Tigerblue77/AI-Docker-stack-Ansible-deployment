@@ -572,6 +572,15 @@ model_list:
       model: gemini/gemini-decision-1
       litellm_credential_name: "gemini"
 
+  # Proposed by the drift run on 2026-12-15: its free tier on Gemini is not verified yet.
+  - model_name: gemini-decision-2
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-decision-2
+      litellm_credential_name: "gemini"
+
   # Live API models: in no cascade and behind no alias, since a live session is a socket held open, not a request a
   # cascade could replay on another member. LiteLLM's documentation lists Google AI Studio for "/realtime" with "mode:
   # realtime" in "model_info", and its "gemini/" provider has a realtime configuration that opens the Live socket for
@@ -1674,6 +1683,17 @@ model_list:
       model: openrouter/~z-ai/glm-latest:free
       litellm_credential_name: "openrouter"
 
+  # Proposed by the drift run on 2026-12-15: listed free by "openrouter.ai/api/v1/models" that day; a model that returns tool calls only, never text by its card or its id, called by name and in no general cascade.
+  - model_name: toolcall-fast-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 100000
+      max_output_tokens: 90000
+      supports_vision: false
+    litellm_params:
+      model: openrouter/scaledown/toolcall-fast:free
+      litellm_credential_name: "openrouter"
+
   # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: lingdt-decision-fast-1-0-free
     model_info:
@@ -2754,6 +2774,21 @@ model_list:
       extra_headers:
         Authorization: ""
 
+  # Proposed by the drift run on 2026-12-15: listed free by "ai-gateway.kilo.ai/api/v1/models" that day; a model that returns tool calls only, never text by its card or its id, called by name and in no general cascade.
+  - model_name: toolcall-fast-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 100000
+      max_output_tokens: 90000
+      supports_vision: false
+    litellm_params:
+      model: openai/scaledown/toolcall-fast:free
+      max_retries: 0
+      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
   # ============================================================================
   # OVHcloud AI Endpoints -- anonymous, keyless, rate limited per model (see the note at the top of this file).
   #
@@ -3576,6 +3611,16 @@ model_list:
       access_groups: ["LLM", "Public-Data-Only"]
     litellm_params:
       model: nvidia_nim/thinkingmachines/inkling-2-mini
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
+      litellm_credential_name: "nvidia-nim"
+
+  # Proposed by the drift run on 2026-12-15: its free tier on NVIDIA is not verified yet.
+  - model_name: qwen4-35b-a3b-nvidia
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: nvidia_nim/qwen/qwen4-35b-a3b
       max_retries: 0
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
@@ -7479,6 +7524,28 @@ model_list:
       model: vercel_ai_gateway/scaledown/toolcall
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-12-15: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day; an SVG or image-description generator by its card or its id, called by name and in no general cascade.
+  - model_name: arrow-2-5-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      max_output_tokens: 65536
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/quiverai/arrow-2.5
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-15: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day; an SVG or image-description generator by its card or its id, called by name and in no general cascade.
+  - model_name: arrow-2-5-telos-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      max_output_tokens: 125000
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/quiverai/arrow-2.5-telos
+      litellm_credential_name: "vercel-ai-gateway"
+
   # Not routed to: proposed by the drift run on 2026-12-14, paid: Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its monthly free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15).
   # - model_name: kling-4-0-vercel
   #   model_info:
@@ -11333,6 +11400,9 @@ router_settings:
 {% endif %}
         - solar-mini-4-5-kilo
         - glm-5-3-kilo
+{% if has.NVIDIA %}
+        - qwen4-35b-a3b-nvidia
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -11566,6 +11636,9 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - drex-max-v2-vercel
+{% endif %}
+{% if has.Gemini %}
+        - gemini-decision-2
 {% endif %}
 {% endfilter %}
 {% endif %}
