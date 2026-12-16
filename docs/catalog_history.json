@@ -1543,6 +1543,85 @@
    "routers": 15,
    "scores": 192,
    "unfigured": 1
+  },
+  "2026-12-16": {
+   "capacity": {
+    "requests": 765660,
+    "sure_requests": 703000,
+    "sure_tokens": 3105609946,
+    "tokens": 4461723866
+   },
+   "cascades": {
+    "Auto-Code": {
+     "best": 12.79,
+     "median": 62.45,
+     "members": 25
+    },
+    "Auto-Code-Agent": {
+     "best": 12.79,
+     "median": 56.42,
+     "members": 17
+    },
+    "Auto-Decision": {
+     "members": 32
+    },
+    "Auto-Extraction": {
+     "members": 2
+    },
+    "Auto-Fiction": {
+     "members": 11
+    },
+    "Auto-Flash": {
+     "best": 54.0,
+     "median": 13.6,
+     "members": 99
+    },
+    "Auto-Flash-Lite": {
+     "best": 31.0,
+     "median": 6.0,
+     "members": 105
+    },
+    "Auto-Image": {
+     "best": 1206.0,
+     "median": 1009.0,
+     "members": 138
+    },
+    "Auto-Image-Edit": {
+     "best": 1074.0,
+     "median": 1074.0,
+     "members": 3
+    },
+    "Auto-Paid": {
+     "best": 62.0,
+     "median": 44.5,
+     "members": 4
+    },
+    "Auto-Pro": {
+     "best": 54.0,
+     "median": 27.0,
+     "members": 34
+    },
+    "Auto-Rerank": {
+     "members": 10
+    },
+    "Auto-STT": {
+     "best": 2.18,
+     "median": 2.39,
+     "members": 5
+    },
+    "Auto-TTS": {
+     "best": 1286.0,
+     "median": 1277.5,
+     "members": 4
+    }
+   },
+   "fallbacks": 0,
+   "groups": 32,
+   "models": 606,
+   "providers": 22,
+   "routers": 15,
+   "scores": 194,
+   "unfigured": 1
   }
  }
 }
