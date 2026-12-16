@@ -1903,8 +1903,28 @@ ROUTER_PUBLIC_NAMES = {
     "rerank": "Auto-Rerank",
     "image": "Auto-Image",
     "image_edit": "Auto-Image-Edit",
+    "pro-private": "Auto-Pro-private",
+    "flash-private": "Auto-Flash-private",
+    "flash-lite-private": "Auto-Flash-Lite-private",
+    "code-private": "Auto-Code-private",
 }
 ROUTER_OF_PUBLIC_NAME = {public: router for router, public in ROUTER_PUBLIC_NAMES.items()}
+# The routers that have a private twin, each with its twin's short id. A twin is a router of its own, held by the one
+# key that may reach nothing but "Private-Data" entries (Open WebUI's second connection): its cascade is its router's
+# "Private-Data" members, in its router's order and under the same key conditions, so that its head is private by
+# construction. LiteLLM checks a key's groups before each fallback but not the head of a router the key names, which is
+# why a key for private data holds these and never the router itself. "generate_cascade_order.py" writes a twin's
+# cascade, its row of the "head" table, its alias and its table of "docs/ROUTING.md" from its router's, and nothing
+# else ranks or places it: the contracts never name a twin. "check_compose_template.py" holds this table to the role's
+# list of the routers of that connection.
+PRIVATE_TWINS = {
+    "pro": "pro-private",
+    "flash": "flash-private",
+    "flash-lite": "flash-lite-private",
+    "code": "code-private",
+}
+TWIN_BASES = {twin: router for router, twin in PRIVATE_TWINS.items()}
+PRIVATE_DATA_GROUP = "Private-Data"
 
 
 def router_id(name):
@@ -6384,11 +6404,14 @@ def ranked_by_problems(ranked_by, routers, lists, problems):
         problems.append('"ranked_by" is not a mapping')
         return
     for router in ROUTER_PUBLIC_NAMES:
-        if (CONTRACT_FALLBACKS, router) in lists and router not in ranked_by:
+        if (CONTRACT_FALLBACKS, router) in lists and router not in ranked_by and router not in TWIN_BASES:
             problems.append('"ranked_by" says nothing of the router "%s", which has a cascade' % router)
     for router, block in ranked_by.items():
         where = '"ranked_by" of "%s"' % safe_text(router, 40)
-        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+        if router in TWIN_BASES:
+            problems.append('%s ranks a private twin, whose cascade is its router\'s "Private-Data" members in its router\'s '
+                            'order: rank "%s" instead' % (where, TWIN_BASES[router]))
+        elif router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
             problems.append("%s is that of no router: the template has no cascade of that name" % where)
         elif not isinstance(block, dict) or set(block) - {"figure", "sources", "reason"}:
             problems.append('%s is not a mapping of a "figure", its "sources" and a "reason"' % where)
@@ -6443,7 +6466,10 @@ def placement_problems(placements, routers, lists, problems):
         return
     for router, items in placements.items():
         where = 'the placements of "%s"' % safe_text(router, 40)
-        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+        if router in TWIN_BASES:
+            problems.append('%s place a member of a private twin, whose cascade is its router\'s "Private-Data" members in '
+                            'its router\'s order: place it in "%s" instead' % (where, TWIN_BASES[router]))
+        elif router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
             problems.append('%s are those of no router: the template has no cascade of that name' % where)
         elif not isinstance(items, list) or not items:
             problems.append("%s are not a list of placements" % where)
@@ -6805,8 +6831,8 @@ def floors_problems(floors):
     problems = []
     for router, value in floors.items():
         number = figure(value)
-        if router not in ROUTER_PUBLIC_NAMES:
-            problems.append("%s: %s is no router" % (SCORE_FLOORS, safe_text(router, 40)))
+        if router not in ROUTER_PUBLIC_NAMES or router in TWIN_BASES:
+            problems.append("%s: %s is no router with a floor" % (SCORE_FLOORS, safe_text(router, 40)))
         elif number is None or not SCORE_FLOOR_BOUNDS[0] <= number <= SCORE_FLOOR_BOUNDS[1]:
             problems.append("%s: the floor of %s is not a number within %s and %s" % ((SCORE_FLOORS, router) + SCORE_FLOOR_BOUNDS))
         elif round(number, 2) != value:
@@ -11180,6 +11206,16 @@ def slot_condition(provider, router):
     return condition
 
 
+def twin_slot(provider, router, lines):
+    """The private twin a slot of this provider in "router" is written in as well, or None: the twin holds its router's
+    "Private-Data" members alone, so an entry of that group is given a slot there too, under the same condition, where the
+    template has the twin's cascade."""
+    twin = PRIVATE_TWINS.get(router)
+    if twin is None or DATA_GROUPS.get(provider, DEFAULT_DATA_GROUP) != PRIVATE_DATA_GROUP or cascade_tail(lines, twin) is None:
+        return None
+    return twin
+
+
 def slot_lines(provider, router, name):
     """The lines that put "name" at the tail of a cascade: under its provider's key, unless slot_condition says bare."""
     condition = slot_condition(provider, router)
@@ -11445,6 +11481,11 @@ def build_additions(text, date, kind, items):
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
             if SLOT_CONDITIONS[provider] and cascade_tail(lines, router) is not None:
                 terms.setdefault(router, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
+            twin = twin_slot(provider, router, lines)
+            if twin:
+                slots.setdefault(twin, []).extend(slot_lines(provider, router, name))
+                if SLOT_CONDITIONS[provider]:
+                    terms.setdefault(twin, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
     text, problem = head_extension(text, terms)
     if problem:
         return None, problem
@@ -11476,7 +11517,7 @@ def build_additions(text, date, kind, items):
 ROUTING = ROOT / "docs" / "ROUTING.md"
 COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 # The routers a slot goes to whose table docs/ROUTING.md keeps: the text ones.
-ROUTING_TABLE_ROUTERS = ("flash-lite", "fiction", "paid")
+ROUTING_TABLE_ROUTERS = ("flash-lite", "flash-lite-private", "fiction", "paid")
 ROUTING_NOT_KNOWN = "à compléter"
 ROUTING_LEVEL = "non fixé : à compléter"
 ROUTING_REASON = ("proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par "
@@ -11528,6 +11569,10 @@ def addition_slots(text, items):
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
         slotted.append((item["provider"], router, item["name"], windowless, item.get("unmeasured", False),
                         "verified" in item))
+        # Its slot in the router's private twin has a row of the twin's table too, and no window of its own to declare.
+        twin = twin_slot(item["provider"], router, lines)
+        if twin:
+            slotted.append((item["provider"], twin, item["name"], False, item.get("unmeasured", False), "verified" in item))
     return slotted
 
 
@@ -11792,6 +11837,13 @@ def addition_problem(text, new_text, items):
                 return "the cascade of %s is not one the file reads" % ROUTER_NAMES[router]
             expected[key].append(item["name"])
             slotted.append((item["provider"], router, item["name"]))
+            twin = twin_slot(item["provider"], router, lines_before)
+            if twin:
+                key = next((key for key in expected if key[1] == twin and key[0].endswith(".fallbacks")), None)
+                if key is None:
+                    return "the cascade of %s is not one the file reads" % ROUTER_NAMES[twin]
+                expected[key].append(item["name"])
+                slotted.append((item["provider"], twin, item["name"]))
     if fallback_lists(after["document"]) != expected:
         return "a cascade is not what it was plus the slots of the entries written"
     problem = slot_keysets_problem(text, new_text, slotted, {item["name"] for item in items})

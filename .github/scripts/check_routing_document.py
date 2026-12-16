@@ -17,7 +17,7 @@ WHAT IT CHECKS
 --------------
 The template is rendered with every provider key given, the way "check_LiteLLM_model_drift.py" renders
 it, and each of its text routers ("Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code",
-"Auto-Code-Agent") is read as its order: the model its alias calls, its head, which the template renders
+"Auto-Code-Agent", and the private twins "Auto-Pro-private" and the like) is read as its order: the model its alias calls, its head, which the template renders
 out of its cascade so that LiteLLM does not call it twice when it fails, and then "router_settings.fallbacks".
 The document has, for each of them, a
 section headed "### `Auto-Pro`" (the router's published name) with a table whose columns include "Rang",
@@ -70,7 +70,9 @@ import check_compose_template  # noqa: E402  (the one place that declares the en
 ROOT = Path(__file__).resolve().parents[2]
 DOCUMENT = ROOT / "docs" / "ROUTING.md"
 TEMPLATE = drift.CONFIG
-ROUTERS = tuple(router for router, _ in drift.RANKING_ROUTERS)
+# The routers ranked, and the private twins of some of them: a twin's table is its router's rows for its members, which
+# "generate_cascade_order.py" writes, and is held to the twin's order like any other.
+ROUTERS = tuple(router for router, _ in drift.RANKING_ROUTERS) + tuple(drift.TWIN_BASES)
 NAMED_SECTION = "Entrées appelées par leur nom"
 NOT_SET = ("défaut du fournisseur", "non fixé")
 HEADING = re.compile(r"^#{1,6}\s+(?P<title>.*?)\s*$")
@@ -329,6 +331,13 @@ def selftest_document(pro=(("alpha", "`high`"), ("bravo", "défaut du fournisseu
     return "# Routage\n\nDu texte avant | et une barre.\n\n" + "\n".join(tables) + "\n" + (named or "")
 
 
+# "Auto-Pro" with a private twin, whose order is "alpha", then "bravo".
+TWIN_TEMPLATE = SELFTEST_TEMPLATE.replace("    - alpha-max: [alpha]\n", "    - alpha-max: [alpha]\n    - Auto-Pro-private: [bravo]\n").replace(
+    '    "Auto-Flash": "alpha-low"\n', '    "Auto-Flash": "alpha-low"\n    "Auto-Pro-private": "alpha"\n')
+TWIN_TABLE = SELFTEST_TABLE.format(router="Auto-Pro-private", rows="\n".join((
+    selftest_row(1, "alpha", "`high`"), selftest_row(2, "bravo", "défaut du fournisseur"))))
+
+
 # The head of "Auto-Pro" deleted: "bravo" heads it now, "alpha" stays behind it.
 HEAD_DELETED = SELFTEST_TEMPLATE.replace('"Auto-Pro": "alpha"', '"Auto-Pro": "bravo"').replace(
     "- Auto-Pro: [bravo]", "- Auto-Pro: [alpha]")
@@ -398,6 +407,13 @@ def selftest_cases():
                                                                            "| Rang | Entrée | Fournisseur | Raison |", 1), 'has no column "Niveau"'),
         ("a router table written twice", SELFTEST_TEMPLATE, good + "\n" + SELFTEST_TABLE.format(
             router="Auto-Pro", rows=selftest_row(1, "alpha", "`high`")), 'two tables for "pro"'),
+        ("a private twin whose table follows its order", TWIN_TEMPLATE, good + "\n" + TWIN_TABLE, None),
+        ("a private twin with no table", TWIN_TEMPLATE, good, 'no table for the router "pro-private"'),
+        ("a private twin whose table is in another order", TWIN_TEMPLATE, good + "\n" + TWIN_TABLE.replace(
+            "| 1 (tête) | `alpha` |", "| 0 | `alpha` |").replace("| 2 | `bravo` |", "| 1 (tête) | `bravo` |").replace(
+            "| 0 | `alpha` | Acme | `high` | une raison |\n| 1 (tête) | `bravo` | Acme | défaut du fournisseur | une raison |",
+            "| 1 (tête) | `bravo` | Acme | défaut du fournisseur | une raison |\n| 2 | `alpha` | Acme | `high` | une raison |"),
+         "another order"),
         ("a template that does not render", "model_list: [", good, "not valid YAML"),
     ]
 
