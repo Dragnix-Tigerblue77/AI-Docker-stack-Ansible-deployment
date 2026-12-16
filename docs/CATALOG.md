@@ -520,8 +520,6 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `ergo-1-0-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — | — | — |
 | `flint-v1-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — | — | — |
 | `beam-contributor-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — | — | — |
-| `muse-ember-1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — | — | — | — |
-| `muse-ember-1-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | — | — | — |
 | `flint-latest-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — | — | — | — |
 | `deepseek-flash-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | — | — | — | — |
 | `deepseek-v4-flash-0731-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | — | — | — | — |
@@ -550,7 +548,7 @@ xychart-beta
     title "Membres de Auto-Flash-Lite"
     x-axis "du 13/09/2026 au 16/12/2026, un point par jour" 1 --> 95
     y-axis "membres" 0 --> 120
-    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 102, 106, 105, 104]
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 102, 106, 105, 102]
 ```
 
 ```mermaid
@@ -1316,7 +1314,7 @@ xychart-beta
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (605 entrées)</summary>
+<summary>Le tableau des modèles (603 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1369,7 +1367,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `openrouter-auto-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | — | — | — | — | — |
 | `lfm-3-1-7b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 8 192 | — | — | — |
 | `flint-v1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 235 929 | — | — | — |
-| `muse-ember-1-1-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 524 288 | — | — | — |
 | `toolcall-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | — | — | 1 000 000 | 900 000 | — | — | — |
 | `flint-latest-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 235 929 | — | — | — |
 | `glm-5-3-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 943 718 | — | — | — |
@@ -1420,7 +1417,6 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `kilo-auto-free` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 256 000 | 32 768 | — | — | — |
 | `kilo-openrouter-free` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | 200 000 | — | — | — | — |
 | `flint-v1-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 262 144 | 235 929 | — | — | — |
-| `muse-ember-1-1-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 524 288 | — | — | — |
 | `toolcall-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | — | — | 1 000 000 | 900 000 | — | — | — |
 | `solar-mini-4-5-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 524 288 | 131 072 | — | — | — |
 | `glm-5-3-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash-Lite` | — | 1 048 576 | 943 718 | — | — | — |
@@ -1937,7 +1933,7 @@ xychart-beta
     title "Entrées de la liste des modèles"
     x-axis "du 13/09/2026 au 16/12/2026, un point par jour" 1 --> 95
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611, 606, 605]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611, 606, 603]
 ```
 
 </details>
@@ -1956,7 +1952,7 @@ Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enreg
 Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data, CC BY 4.0 et LMArena, jeu de données lmarena-ai/leaderboard-dataset, CC BY 4.0.
 
 <details>
-<summary>Le tableau des scores (193 entrées)</summary>
+<summary>Le tableau des scores (191 entrées)</summary>
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) | Nom LMArena | Score LMArena | Taux d'erreur AA (%) | Elo AA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1983,7 +1979,6 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `gemma-4-31b-free` | `gemma-4-31b` | — | — | `Gemma 4 31B IT` | 145,48 | — | `Gemma 4 31B` | 1442,9 | — | — |
 | `gemma-4-26b-free` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,78 | — | `Gemma 4 26B A4B` | 1434,18 | — | — |
 | `lfm-3-1-7b-free` | `lfm3-1-7b` | 6 | 10,38 | — | — | — | — | — | — | — |
-| `muse-ember-1-1-free` | — | — | — | `Muse Ember 1.1` | 160,16 | — | — | — | — | — |
 | `glm-5-3-free` | — | — | — | `GLM-5.3` | 156,94 | — | — | — | — | — |
 | `gpt-oss-120b-cloudflare` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,27 | 84,17 | `gpt-oss-120b` | 1365,42 | — | — |
 | `gpt-oss-20b-cloudflare` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 135,11 | 89,68 | `gpt-oss-20b` | 1287,57 | — | — |
@@ -1997,7 +1992,6 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `nemotron-reasoning-kilo` | `nemotron-3-nano-omni-30b-a3b` | — | — | — | — | — | — | — | — | — |
 | `nemotron-lightning-kilo` | `nemotron-3-5-lightning` | 6 | 11,59 | — | — | — | — | — | — | — |
 | `nemotron-super-vl-kilo` | `nemotron-3-5-super-vl` | 14 | 11,72 | — | — | — | — | — | — | — |
-| `muse-ember-1-1-kilo` | — | — | — | `Muse Ember 1.1` | 160,16 | — | — | — | — | — |
 | `solar-mini-4-5-kilo` | `solar-mini-4-5` | 24 | 21,67 | — | — | — | — | — | — | — |
 | `glm-5-3-kilo` | — | — | — | `GLM-5.3` | 156,94 | — | — | — | — | — |
 | `deepseek-v4-1-flash-ovh` | `deepseek-v4-1-flash-1017-high` | — | — | `DeepSeek V4.1 Flash 1017` | 158,81 | — | — | — | — | — |
@@ -2165,7 +2159,7 @@ xychart-beta
     title "Entrées du tableau des scores"
     x-axis "du 24/11/2026 au 16/12/2026, un point par jour" 1 --> 23
     y-axis "entrées" 40 --> 220
-    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 193, 191, 193, 192, 193]
+    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 193, 191, 193, 192, 191]
 ```
 
 </details>
