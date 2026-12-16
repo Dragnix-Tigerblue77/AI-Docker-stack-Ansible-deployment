@@ -44,7 +44,7 @@ Les cascades ci-dessous sont celles du gabarit rendu avec la clé de tous les fo
 
 **Un modèle spécialisé reste hors des cascades générales.** `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code` et `Auto-Code-Agent` servent n'importe quelle demande, et un modèle fait pour une seule tâche ou un seul domaine y répondrait mal, ou pas comme un modèle de conversation. Est spécialisé, d'après la fiche de son fournisseur et non d'après son nom : un modèle d'agent vocal, un modèle de traduction, un classifieur de sécurité ou de garde, un modèle qui applique des modifications de code, un extracteur, un générateur de SVG ou de descriptions d'images, un modèle de résumé, un modèle réglé pour un domaine ou une langue, un modèle de recherche ou de synthèse de sources, un modèle d'OCR servi en chat. Il est appelé par son nom (section « [Entrées appelées par leur nom](#entrées-appelées-par-leur-nom) »), ou placé dans le routeur de son type quand il en existe un qui l'appelle par la route qui lui convient. Être spécialisé le sort des cascades, jamais de la liste : un modèle gratuit qui répond est pris, appelé par son nom, même quand aucun client de la pile ne l'appelle aujourd'hui. Un modèle de code n'est pas spécialisé à ce titre : il répond à toute demande. Décision du mainteneur du 2026-11-29.
 
-**Les groupes de données : `Private-Data` et `Public-Data-Only`.** Chaque entrée porte, après son groupe de type, un de ces deux groupes, d'après ce que les conditions de son fournisseur disent de ce qu'on lui envoie (la table et les phrases sont dans le [README, « Les groupes de données »](GATEWAY.md#les-groupes-de-données--private-data-et-public-data-only)). Une clé pour des données privées reçoit `Private-Data` par son nom et aucun routeur : un routeur est dans aucun groupe, et les cascades ci-dessous mélangent les deux groupes, si bien qu'un repli pourrait quitter les entrées `Private-Data` (non vérifié sur une passerelle réelle).
+**Les groupes de données : `Private-Data` et `Public-Data-Only`.** Chaque entrée porte, après son groupe de type, un de ces deux groupes, d'après ce que les conditions de son fournisseur disent de ce qu'on lui envoie (la table et les phrases sont dans le [README, « Les groupes de données »](GATEWAY.md#les-groupes-de-données--private-data-et-public-data-only)). Une clé pour des données privées reçoit `Private-Data` par son nom et aucun routeur public : un routeur est dans aucun groupe, les cascades ci-dessous mélangent les deux groupes, et LiteLLM laisse une clé qui tient un routeur en atteindre la tête quel que soit son groupe. Elle reçoit à la place les jumeaux privés, `Auto-Pro-private`, `Auto-Flash-private`, `Auto-Flash-Lite-private` et `Auto-Code-private` : chacun tient les membres `Private-Data` de son routeur, dans son ordre et sous les mêmes clés, si bien que sa tête est privée par construction. `generate_cascade_order.py` écrit leur cascade et leur tableau ci-dessous, juste après celui de leur routeur, et rien ne les classe ni ne les place à la main.
 
 **Les niveaux fixés : ils suivent la façon dont le fournisseur compte la gratuité.** Décision du mainteneur du 2026-11-24 :
 
@@ -176,6 +176,27 @@ Raisonnement long, le temps n'est pas borné.
 
 </details>
 
+### `Auto-Pro-private`
+
+Les membres `Private-Data` de `Auto-Pro`, dans son ordre et sous les mêmes clés : le routeur que tient la clé qui ne doit atteindre que des données privées, celle de la seconde connexion d'Open WebUI. Sa tête est privée par construction, ce que n'aurait pas une clé qui nommerait `Auto-Pro` lui-même : LiteLLM vérifie la clé avant chaque secours, mais pas la tête du routeur qu'elle nomme. `generate_cascade_order.py` écrit ce tableau à partir de celui de `Auto-Pro`, comme il écrit la cascade : il ne se modifie pas à la main.
+
+<details open>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison</summary>
+
+| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 54,0 | 41,86 s | indice AA 54,0, 41,86 s avant le premier mot |
+| 2 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 21,56 s | indice AA 31,0, 21,56 s avant le premier mot |
+| 3 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,7 (estimé) | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
+| 4 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 30,7 (estimé) | — | indice estimé 30,7 d'après l'ECI Epoch 158,8 |
+| 5 | `qwen3-8-flash-next-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 69,23 s | indice AA 28,0, 69,23 s avant le premier mot |
+| 6 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 107,34 s | indice AA 28,0, 107,34 s avant le premier mot |
+| 7 | `mimo-v2-6-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 27,0 | 35,08 s | indice AA 27,0, 35,08 s avant le premier mot |
+| 8 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 13,6 (estimé) | — | sous le plancher de 22,3 : après ceux qui le respectent ; indice estimé 13,6 d'après l'ECI Epoch 147,9 |
+| 9 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | — | sous le plancher de 22,3 : après ceux qui le respectent ; indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+
+</details>
+
 ### `Auto-Flash`
 
 L'assistant de tous les jours : le meilleur score, au prix d'une attente plus longue.
@@ -284,6 +305,39 @@ L'assistant de tous les jours : le meilleur score, au prix d'une attente plus lo
 | 97 | `kilo-auto-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
 | 98 | `kilo-openrouter-free` | ![Kilo Gateway][badge-Kilo] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | route virtuelle : dernier recours |
 | 99 | `omniroute-free-auto` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+
+</details>
+
+### `Auto-Flash-private`
+
+Les membres `Private-Data` de `Auto-Flash`, dans son ordre et sous les mêmes clés : le routeur que tient la clé qui ne doit atteindre que des données privées, celle de la seconde connexion d'Open WebUI. Sa tête est privée par construction, ce que n'aurait pas une clé qui nommerait `Auto-Flash` lui-même : LiteLLM vérifie la clé avant chaque secours, mais pas la tête du routeur qu'elle nomme. `generate_cascade_order.py` écrit ce tableau à partir de celui de `Auto-Flash`, comme il écrit la cascade : il ne se modifie pas à la main.
+
+<details open>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison</summary>
+
+| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 54,0 | 41,86 s | indice AA 54,0, 41,86 s avant le premier mot |
+| 2 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 21,56 s | indice AA 31,0, 21,56 s avant le premier mot |
+| 3 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,7 (estimé) | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
+| 4 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 30,7 (estimé) | — | indice estimé 30,7 d'après l'ECI Epoch 158,8 |
+| 5 | `qwen3-8-flash-next-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 69,23 s | indice AA 28,0, 69,23 s avant le premier mot |
+| 6 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 107,34 s | indice AA 28,0, 107,34 s avant le premier mot |
+| 7 | `mimo-v2-6-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 27,0 | 35,08 s | indice AA 27,0, 35,08 s avant le premier mot |
+| 8 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,4 (estimé) | — | indice estimé 25,4 d'après l'ECI Epoch 155,1 |
+| 9 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 | 122,32 s | indice AA 20,0, 122,32 s avant le premier mot |
+| 10 | `gemini-3-flash-preview` | Google AI Studio | à la requête, quota par modèle | `high` | 21,4 (estimé) | — | indice estimé 21,4 d'après l'ECI Epoch 152,3 |
+| 11 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 19,8 (estimé) | — | indice estimé 19,8 d'après l'ECI Epoch 151,3 |
+| 12 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 13,6 (estimé) | — | indice estimé 13,6 d'après l'ECI Epoch 147,9 |
+| 13 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 10,0 | 4,77 s | indice AA 10,0, 4,77 s avant le premier mot |
+| 14 | `gemma-4-31b-gemini` | Google AI Studio | à la requête, quota par modèle | non fixé : LiteLLM envoie à Gemma un budget que Google ne documente pas | 10,3 (estimé) | — | indice estimé 10,3 d'après l'ECI Epoch 145,5 |
+| 15 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 8,8 (estimé) | — | indice estimé 8,8 d'après l'ECI Epoch 144,2 |
+| 16 | `gpt-oss-120b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+| 17 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | — | indice estimé 4,3 d'après l'ECI Epoch 140,3 |
+| 18 | `llama-3-3-70b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 19 | `qwen3-6-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : non vérifié chez ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 20 | `nemotron3-omni-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
+| 21 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 
 </details>
 
@@ -401,6 +455,41 @@ Demandes simples et courtes : le score moins 3 points par seconde d'attente, pui
 
 </details>
 
+### `Auto-Flash-Lite-private`
+
+Les membres `Private-Data` de `Auto-Flash-Lite`, dans son ordre et sous les mêmes clés : le routeur que tient la clé qui ne doit atteindre que des données privées, celle de la seconde connexion d'Open WebUI. Sa tête est privée par construction, ce que n'aurait pas une clé qui nommerait `Auto-Flash-Lite` lui-même : LiteLLM vérifie la clé avant chaque secours, mais pas la tête du routeur qu'elle nomme. `generate_cascade_order.py` écrit ce tableau à partir de celui de `Auto-Flash-Lite`, comme il écrit la cascade : il ne se modifie pas à la main.
+
+<details open>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Délai · Raison</summary>
+
+| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (tête) | `gemini-3-5-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 12,0 | 4,38 s | indice AA 12,0, 4,38 s avant le premier mot, valeur -1,14 |
+| 2 | `gemini-3-1-flash-lite` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 6,0 | 3,62 s | indice AA 6,0, 3,62 s avant le premier mot, valeur -4,86 |
+| 3 | `nemotron-3-5-lightning-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | 6,0 | 11,59 s | indice AA 6,0, 11,59 s avant le premier mot, valeur -28,77 |
+| 4 | `inkling-2-mini-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | 20,0 | 39,97 s | indice AA 20,0, 39,97 s avant le premier mot, valeur -99,91 |
+| 5 | `llama-4-scout-17b-16e-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | 1,20 s | aucun indice, 1,20 s avant le premier mot |
+| 6 | `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | 1,61 s | aucun indice, 1,61 s avant le premier mot |
+| 7 | `gpt-oss-20b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 8 | `gemma-4-26b-gemini` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 9 | `gemma-4-26b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 10 | `qwen2-5-coder-32b-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 11 | `mistral-small-3-1-24b-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 12 | `llama-3-2-11b-vision-instruct-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 13 | `mistral-7b-instruct-v0-2-lora-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 14 | `granite-4-0-h-micro-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | non mesuré : en queue des gratuits |
+| 15 | `gpt-oss-20b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 16 | `gemma-4-26b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 17 | `nemotron3-nano-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 18 | `qwen3-5-9b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 19 | `olala-mini-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : `Auto-Flash-Lite` ne monte pas de niveau | — | — | non mesuré : en queue des gratuits |
+| 20 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | — | — | non mesuré : en queue des gratuits |
+| 21 | `gemma-4-26b-a4b-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 22 | `phi-4-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 23 | `qwen4-35b-a3b-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+
+</details>
+
 ### `Auto-Code`
 
 Classé par position de code (Epoch AI, plus petite = meilleure).
@@ -435,6 +524,32 @@ Classé par position de code (Epoch AI, plus petite = meilleure).
 | 23 | `laguna-xs-2-1-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | — | non mesuré : en queue des gratuits |
 | 24 | `qwen3-coder-30b-synap` | ![Synap][badge-Synap] | un seul modèle gratuit, 100 000 jetons par jour puis 50 000, compteur du compte et de l'adresse | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
 | 25 | `omniroute-free-code` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | — | route virtuelle : dernier recours |
+
+</details>
+
+### `Auto-Code-private`
+
+Les membres `Private-Data` de `Auto-Code`, dans son ordre et sous les mêmes clés : le routeur que tient la clé qui ne doit atteindre que des données privées, celle de la seconde connexion d'Open WebUI. Sa tête est privée par construction, ce que n'aurait pas une clé qui nommerait `Auto-Code` lui-même : LiteLLM vérifie la clé avant chaque secours, mais pas la tête du routeur qu'elle nomme. `generate_cascade_order.py` écrit ce tableau à partir de celui de `Auto-Code`, comme il écrit la cascade : il ne se modifie pas à la main.
+
+<details open>
+<summary>Tableau : Rang · Entrée · Fournisseur · Facturation · Niveau · Indice · Position de code · Délai · Raison</summary>
+
+| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Position de code | Délai | Raison |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (tête) | `gemini-4-hydrogen` | Google AI Studio | à la requête, quota par modèle | `xhigh` | 54,0 | 13 % | 41,86 s | position de code Epoch 13 %, 41,86 s avant le premier mot |
+| 2 | `gemini-3-8-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 31,0 | 18 % | 21,56 s | position de code Epoch 18 %, 21,56 s avant le premier mot |
+| 3 | `gemini-3-7-flash` | Google AI Studio | à la requête, quota par modèle | défaut du fournisseur | 29,7 (estimé) | 46 % | — | placé à la main : Its endpoint routes to gemini-3.8-flash (ai.google.dev/gemini-api/docs/deprecations, read 2026-11-24), so it is a twin of that model, placed directly behind it, and whether it has a counter of its own is not established: if the counter is shared the place costs one refusal, if it is its own the place gives 20 requests a day more. Not placed by its figures, which are an estimate from the capabilities index |
+| 4 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 30,7 (estimé) | 30 % (estimé) | — | position de code estimée 30 % d'après l'indice 30,7 |
+| 5 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 19,8 (estimé) | 48 % (estimé) | — | position de code estimée 48 % d'après l'indice 19,8 |
+| 6 | `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 20,0 | 47 % (estimé) | — | position de code estimée 47 % d'après l'indice 20,0 |
+| 7 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 13,6 (estimé) | 62 % (estimé) | — | position de code estimée 62 % d'après l'indice 13,6 |
+| 8 | `glm-5-3-flash-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 28,0 | 68 % | 107,34 s | position de code Epoch 68 %, 107,34 s avant le premier mot |
+| 9 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI][badge-Cloudflare] | au neurone | non fixé : LiteLLM ne le transmet pas à ce fournisseur | 11,6 (estimé) | 67 % (estimé) | — | position de code estimée 67 % d'après l'indice 11,6 |
+| 10 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,4 (estimé) | 72 % | 13,04 s | position de code Epoch 72 %, 13,04 s avant le premier mot |
+| 11 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 10,0 | 71 % (estimé) | — | position de code estimée 71 % d'après l'indice 10,0 |
+| 12 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 8,8 (estimé) | 74 % (estimé) | — | position de code estimée 74 % d'après l'indice 8,8 |
+| 13 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | 84 % | — | sous le plancher de 83,0 : après ceux qui le respectent ; position de code Epoch 84 % |
+| 14 | `laguna-xs-2-1-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | — | non mesuré : en queue des gratuits |
 
 </details>
 

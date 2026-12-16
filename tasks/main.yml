@@ -933,9 +933,11 @@
   when: Artificial_Intelligence_Docker_stack_deployment_role_name is sameas false
 
 # LiteLLM checks a key before each fallback of a router, but lets any key that holds the router reach its head,
-# whatever group the head is in. So a router of Open WebUI's Private-Data connection is refused unless its head, under
-# the provider keys given, is a "Private-Data" entry: read from the configuration as this run renders it, before it is
-# written. The configuration holds no secret, which its providers' keys reach through the environment.
+# whatever group the head is in. So Open WebUI's Private-Data connection holds the private twin "<router>-private" of
+# each router of its list, whose cascade is the router's "Private-Data" members alone, and each twin is checked served
+# under the provider keys given, with a "Private-Data" entry at its head: read from the configuration as this run
+# renders it, before it is written. The configuration holds no secret, which its providers' keys reach through the
+# environment.
 - name: "Read the routing of the gateway's configuration as this run renders it"
   ansible.builtin.set_fact:
     Artificial_Intelligence_LiteLLM_rendered_routing: "{{ lookup('ansible.builtin.template', 'LiteLLM_config.yaml.j2') | from_yaml }}"
@@ -943,26 +945,31 @@
     - Artificial_Intelligence_Open_WebUI_enabled
     - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled
 
-- name: "Check each router of Open WebUI's Private-Data connection has a Private-Data head"
+- name: "Check each router of Open WebUI's Private-Data connection has a private twin with a Private-Data head"
   ansible.builtin.assert:
     that:
-      - item in Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias | default({})
+      - item in Artificial_Intelligence_LiteLLM_private_twin_routers
+      - item ~ '-private' in Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias | default({})
       - >-
         Artificial_Intelligence_LiteLLM_rendered_routing.model_list
-        | selectattr('model_name', 'equalto', Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item])
+        | selectattr('model_name', 'equalto', Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item ~ '-private'])
         | list | length > 0
       - >-
         Artificial_Intelligence_LiteLLM_rendered_routing.model_list
-        | selectattr('model_name', 'equalto', Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item])
+        | selectattr('model_name', 'equalto', Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item ~ '-private'])
         | map(attribute='model_info') | map(attribute='access_groups') | reject('contains', 'Private-Data') | list | length == 0
     quiet: true
     fail_msg: >-
       "{{ item }}", in "Artificial_Intelligence_Open_WebUI_private_data_routers",
-      {% if item in Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias | default({}) %}has
-      "{{ Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item] }}" at its head under
-      the provider keys given, which is not a "Private-Data" entry, and LiteLLM would send that connection's requests
-      there. Take it out of the list, or give a key that puts a "Private-Data" entry at its head.{% else %}is not a router
-      the gateway serves under the provider keys given.{% endif %}
+      {% if item not in Artificial_Intelligence_LiteLLM_private_twin_routers %}has no private twin: the gateway's
+      configuration writes one, "<router>-private", for {{ Artificial_Intelligence_LiteLLM_private_twin_routers | join(', ') }}
+      alone. Take it out of the list.{% elif item ~ '-private' not in Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias | default({}) %}has
+      a private twin, "{{ item }}-private", with no "Private-Data" member under the provider keys given, so the gateway
+      does not serve it. Take it out of the list, or give the key of a provider whose entries are in "Private-Data".{% else %}has
+      a private twin, "{{ item }}-private", whose head under the provider keys given,
+      "{{ Artificial_Intelligence_LiteLLM_rendered_routing.router_settings.model_group_alias[item ~ '-private'] }}", is not
+      a "Private-Data" entry: the twin is written from the router's "Private-Data" members alone, so the configuration
+      was edited by hand. Run "generate_cascade_order.py" on it.{% endif %}
   loop: "{{ Artificial_Intelligence_Open_WebUI_private_data_routers }}"
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
@@ -1334,19 +1341,18 @@
     - Artificial_Intelligence_Open_WebUI_enabled
     - not ansible_check_mode
 
-# The key of Open WebUI's second connection, the same way: the "Private-Data" group and the routers of its list, of
-# whose members LiteLLM then lets this key reach those in the group alone, and an alias "<router>-private" of each,
-# which no other key knows.
+# The key of Open WebUI's second connection, the same way: the "Private-Data" group and the private twin
+# "<router>-private" of each router of its list, and nothing else. A twin holds the router's "Private-Data" members
+# alone, so no router of this key has a head of another group, and the key holds no router itself, whose head LiteLLM
+# would call whatever its group.
 - name: "Register Open WebUI's Private-Data LiteLLM virtual key"
   ansible.builtin.include_tasks: gateway_virtual_key.yml
   vars:
     Artificial_Intelligence_gateway_key: "{{ Artificial_Intelligence_Open_WebUI_private_data_virtual_key }}"
     Artificial_Intelligence_gateway_key_alias: "{{ Artificial_Intelligence_LiteLLM_key_alias_prefix }}Open WebUI Private-Data"
     Artificial_Intelligence_gateway_key_models: >-
-      {{ (['Private-Data'] + Artificial_Intelligence_Open_WebUI_private_data_routers) | unique | list }}
-    Artificial_Intelligence_gateway_key_aliases: >-
-      {{ dict(Artificial_Intelligence_Open_WebUI_private_data_routers | map('regex_replace', '$', '-private')
-      | zip(Artificial_Intelligence_Open_WebUI_private_data_routers)) }}
+      {{ (['Private-Data'] + Artificial_Intelligence_Open_WebUI_private_data_routers | map('regex_replace', '$', '-private'))
+      | unique | list }}
   when:
     - Artificial_Intelligence_Open_WebUI_enabled
     - Artificial_Intelligence_Open_WebUI_private_data_connection_enabled

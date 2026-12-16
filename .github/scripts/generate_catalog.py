@@ -533,8 +533,17 @@ def groups_section(entries, history=None):
     return text + evolution(history, [count_chart(history, "groups", "Lignes des deux tableaux des groupes", "groupes")])
 
 
+def ranked_as(short):
+    """The router whose figure ranks "short": its own, or for a private twin its router's, whose order it keeps."""
+    return drift.TWIN_BASES.get(short, short)
+
+
 def router_facts(short, contract_routers, public_names):
-    """The bullets of one router that its contract gives, as (label, text) pairs."""
+    """The bullets of one router that its contract gives, as (label, text) pairs; for a private twin, the router it is
+    the twin of, which no contract states."""
+    if short in drift.TWIN_BASES:
+        return [("Jumeau privé de", "`%s`, dont il tient les membres `Private-Data` dans son ordre, pour la clé qui ne doit "
+                 "atteindre que des données privées" % public_names.get(drift.TWIN_BASES[short], drift.TWIN_BASES[short]))], set()
     contract = contract_routers.get(short) if isinstance(contract_routers.get(short), dict) else {}
     facts = []
     ranking = contract.get("ranking") if isinstance(contract.get("ranking"), dict) else {}
@@ -647,18 +656,18 @@ def routers_section(document, entries, contracts, purpose_of, figures=None, hist
                            % (entry["model_name"], table(("Complexité de la requête", "Routeur choisi"), rows)))
     for short, public in routers:
         facts, last = router_facts(short, contract_routers, public_names)
-        columns = figure_columns(short, ranked_by, contract_routers)
+        columns = figure_columns(ranked_as(short), ranked_by, contract_routers)
         rows = []
         for member in lists[public]:
             found = by_name.get(member) or {}
             remark = ("tête, appelée par l'alias" if member == heads.get(public)
                       else "dernier recours" if member in last else NO_VALUE)
-            shown = dict(figures.get(short, {}).get(member) or ())
+            shown = dict(figures.get(ranked_as(short), {}).get(member) or ())
             rows.append(("`%s`" % member, provider_cell(provider_of(found)) if found else NO_VALUE,
                          level_of(found, contract_models.get(member)) if found else NO_VALUE)
                         + tuple(shown.get(column, NO_VALUE) for column in columns) + (remark,))
         bullets = "".join("- %s : %s\n" % fact for fact in facts)
-        figure = (ranked_by.get(short) or {}).get("figure")
+        figure = (ranked_by.get(ranked_as(short)) or {}).get("figure")
         subsections.append("### `%s`\n\n%s\n%s%s" % (
             public, bullets, table(("Entrée", "Fournisseur", "Niveau") + columns + ("Remarque",), rows),
             evolution(history, [count_chart(history, ("cascades", public, "members"), "Membres de %s" % public, "membres"),
@@ -935,8 +944,8 @@ def metrics(template_text, contracts, scores, quotas):
     cascades_point = {}
     for short, public in routers:
         point = {"members": len(lists[public])}
-        figure = (ranked_by.get(short) or {}).get("figure")
-        values = [value for value in (member_figure((explain.get(short) or {}).get(member), figure)
+        figure = (ranked_by.get(ranked_as(short)) or {}).get("figure")
+        values = [value for value in (member_figure((explain.get(ranked_as(short)) or {}).get(member), figure)
                                       for member in lists[public]) if value is not None]
         if values:
             point["best"] = round(min(values) if figure in LOWER_IS_BETTER else max(values), 2)
@@ -2745,6 +2754,11 @@ def ladder_cases():
     ] + ladder_quota_cases() + [
         ("the catalogue links to the page of the ladder",
          lambda: None if LADDER_URL in build(SELFTEST_TEMPLATE, SELFTEST_CONTRACTS, SELFTEST_SCORES, SELFTEST_QUOTAS) else "no link"),
+        ("a private twin is shown with its router's figures, and says whose twin it is",
+         lambda: None if ranked_as("pro-private") == "pro" and ranked_as("pro") == "pro"
+         and router_facts("pro-private", {}, drift.ROUTER_PUBLIC_NAMES)[0][0][0] == "Jumeau privé de"
+         and "`Auto-Pro`" in router_facts("pro-private", {}, drift.ROUTER_PUBLIC_NAMES)[0][0][1]
+         else "%r" % (router_facts("pro-private", {}, drift.ROUTER_PUBLIC_NAMES),)),
     ]
 
 

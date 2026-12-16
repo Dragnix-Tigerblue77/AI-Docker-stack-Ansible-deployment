@@ -390,17 +390,20 @@ Ajouter un dossier, c'est ajouter un élément à la liste et redéployer : le s
 ### La seconde connexion, `Private-Data`
 
 Allumée, elle ajoute à Open WebUI une connexion à la même passerelle, sous une clé que le rôle génère et enregistre sous
-l'alias `<hôte> - Open WebUI Private-Data`, et qui tient le groupe `Private-Data` et les routeurs de
-`Artificial_Intelligence_Open_WebUI_private_data_routers`. Elle n'affiche qu'un modèle par routeur, `<routeur>-private` :
-`Auto-Pro-private` est la cascade d'`Auto-Pro` réduite à ses membres `Private-Data`, puisque LiteLLM vérifie la clé avant
-chaque repli. Ce nom est un alias que seule cette clé connaît : une autre clé qui l'appelle est refusée, au lieu de
-recevoir la cascade entière.
+l'alias `<hôte> - Open WebUI Private-Data`. Elle n'affiche qu'un modèle par routeur de
+`Artificial_Intelligence_Open_WebUI_private_data_routers`, `<routeur>-private`, et sa clé ne tient que le groupe
+`Private-Data` et ces noms. `<routeur>-private` est un **jumeau privé** du routeur, un routeur à part entière : sa
+cascade est celle du routeur réduite à ses membres `Private-Data`, dans son ordre et sous les mêmes clés, de sorte que
+sa tête est `Private-Data` par construction. `generate_cascade_order.py` l'écrit à partir de la cascade du routeur
+(voir [ROUTING.md](ROUTING.md)), et la clé ne tient aucun routeur public : LiteLLM vérifie la clé avant chaque repli,
+mais pas sur la tête d'un routeur qu'elle nomme, si bien qu'un routeur public lui aurait ouvert sa tête quel que soit
+son groupe.
 
 > [!IMPORTANT]
-> **LiteLLM ne vérifie pas la clé sur la tête d'un routeur** : une clé qui tient le routeur l'atteint, quel que soit son
-> groupe. Le rôle lit donc, dans la configuration qu'il s'apprête à écrire, la tête de chaque routeur de la liste avec
-> les clés de fournisseurs données, et **refuse de déployer** si l'une n'est pas une entrée `Private-Data`, en la
-> nommant. Retirer ce routeur de la liste, ou donner une clé qui met une entrée `Private-Data` en tête, lève le refus.
+> Seuls `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite` et `Auto-Code` ont un jumeau privé. Le rôle **refuse de déployer**
+> quand la liste nomme un autre routeur, en le disant, et aussi quand, avec les clés de fournisseurs données, un jumeau
+> n'est pas servi (aucun membre `Private-Data` ne l'est) ou que sa tête n'est pas une entrée `Private-Data`. Retirer ce
+> routeur de la liste, ou donner une clé d'un fournisseur `Private-Data` qui en a un membre, lève le refus.
 
 Avec la synchronisation, elle donne un modèle qui ne fait lire le dossier qu'à des fournisseurs `Private-Data` : dans
 **Espace de travail › Modèles**, un modèle dont le modèle de base est `Auto-Pro-private` et à qui la base est

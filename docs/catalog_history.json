@@ -1562,6 +1562,11 @@
      "median": 57.18,
      "members": 17
     },
+    "Auto-Code-private": {
+     "best": 12.79,
+     "median": 62.45,
+     "members": 14
+    },
     "Auto-Decision": {
      "members": 32
     },
@@ -1580,6 +1585,16 @@
      "best": 31.0,
      "median": 6.0,
      "members": 102
+    },
+    "Auto-Flash-Lite-private": {
+     "best": 20.0,
+     "median": 9.0,
+     "members": 23
+    },
+    "Auto-Flash-private": {
+     "best": 54.0,
+     "median": 21.39,
+     "members": 21
     },
     "Auto-Image": {
      "best": 1206.0,
@@ -1601,6 +1616,11 @@
      "median": 27.0,
      "members": 34
     },
+    "Auto-Pro-private": {
+     "best": 54.0,
+     "median": 28.0,
+     "members": 9
+    },
     "Auto-Rerank": {
      "members": 10
     },
@@ -1619,7 +1639,7 @@
    "groups": 32,
    "models": 603,
    "providers": 22,
-   "routers": 15,
+   "routers": 19,
    "scores": 191,
    "unfigured": 1
   }
