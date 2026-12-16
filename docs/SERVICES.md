@@ -35,7 +35,7 @@ Chaque service de base de données (PostgreSQL, MongoDB, Redis, Valkey, Qdrant) 
 | `redis` | `redis` | L'état de refroidissement que les processus de la passerelle partagent | aucun | aucun | oui | oui |
 | `litellm` | `ghcr.io/berriai/litellm` | La passerelle LLM : tout appel de modèle du parc passe par elle | `postgres`, `redis` | `4000` du conteneur | aucun | oui |
 | `omniroute` | `diegosouzapw/omniroute:latest-web` | Le repli gratuit et sans clé de la passerelle | aucun | `20128` du conteneur | oui | oui |
-| `egress_relay` | `nginx/nginx-unprivileged` | Le relais de sortie vers OVHcloud AI Endpoints (dont il retire l'en-tête `Authorization`), Kilo Gateway et OmniRoute, et vers les nœuds de sortie secondaires, l'un après l'autre, après un refus pour quota | aucun | aucun | un `tmpfs` | oui |
+| `egress_relay` | `nginx/nginx-unprivileged` | Le relais de sortie vers OVHcloud AI Endpoints (dont il retire l'en-tête `Authorization`), Kilo Gateway et OmniRoute, et vers les nœuds de sortie secondaires, chacun au plus une fois, après un refus pour quota | aucun | aucun | un `tmpfs` | oui |
 | `qdrant` | `qdrant/qdrant:v1` | Le moteur vectoriel | aucun | `6333` du conteneur, pour son tableau de bord | oui | oui |
 | `librechat` | `ghcr.io/danny-avila/librechat` | L'interface de discussion | `librechat_mongodb` | `3080` du conteneur | oui | oui |
 | `librechat_mongodb` | `mongo:9` | La base de LibreChat | aucun | aucun | oui | oui |
@@ -79,7 +79,7 @@ flowchart LR
     litellm -.-> egress_relay
     egress_relay -.-> omniroute
     egress_relay -.-> sansclé(["OVHcloud AI Endpoints, Kilo Gateway"])
-    egress_relay -.-> noeud(["Nœuds de sortie secondaires<br/>(facultatifs), l'un après l'autre"])
+    egress_relay -.-> noeud(["Nœuds de sortie secondaires<br/>(facultatifs), chacun au plus une fois"])
     litellm -.-> fournisseurs(["Fournisseurs de modèles"])
 
     lan(["Le réseau local"]) --> litellm
@@ -107,7 +107,7 @@ Le dernier recours gratuit et sans clé des cascades de la passerelle : aucune c
 
 ### `egress_relay`
 
-Un nginx qui ne tient ni secret ni état, par lequel passent les trois sources sans clé dont la limite gratuite est comptée par adresse publique, chacune sous un préfixe que nomme l'`api_base` de ses entrées : `http://egress_relay:8080/ovhcloud/v1` (il retire l'en-tête `Authorization`, qu'OVHcloud refuse), `http://egress_relay:8080/kilo/api/v1` et `http://egress_relay:8080/omniroute/v1`. Avec `Artificial_Intelligence_secondary_egresses`, il renvoie une requête refusée pour quota aux nœuds de sortie secondaires de la liste, l'un après l'autre, chacun sur une machine avec sa propre adresse publique, jusqu'au premier qui ne la refuse pas pour quota. Sa configuration, rendue depuis `templates/egress_relay.conf.j2`, est une configuration Docker montée sur `/etc/nginx/conf.d/default.conf`, son système de fichiers racine est en lecture seule et `/tmp` est un `tmpfs`. Aucun port publié, aucune étiquette de proxy inverse, aucun autre réseau. Sonde de santé : `curl` sur `/healthz`. Le détail est dans [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md).
+Un nginx qui ne tient ni secret ni état, par lequel passent les trois sources sans clé dont la limite gratuite est comptée par adresse publique, chacune sous un préfixe que nomme l'`api_base` de ses entrées : `http://egress_relay:8080/ovhcloud/v1` (il retire l'en-tête `Authorization`, qu'OVHcloud refuse), `http://egress_relay:8080/kilo/api/v1` et `http://egress_relay:8080/omniroute/v1`. Avec `Artificial_Intelligence_secondary_egresses`, il renvoie une requête refusée pour quota aux nœuds de sortie secondaires de la liste, chacun sur une machine avec sa propre adresse publique, par un groupe `upstream` qui les essaie chacun au plus une fois, dans un ordre qui tourne d'une requête à l'autre, en sautant un nœud injoignable, jusqu'au premier qui ne la refuse pas pour quota. Sa configuration, rendue depuis `templates/egress_relay.conf.j2`, est une configuration Docker montée sur `/etc/nginx/conf.d/default.conf`, son système de fichiers racine est en lecture seule et `/tmp` est un `tmpfs`. Aucun port publié, aucune étiquette de proxy inverse, aucun autre réseau. Sonde de santé : `curl` sur `/healthz`. Le détail est dans [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md).
 
 ### Le nœud de sortie secondaire
 

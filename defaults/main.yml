@@ -618,16 +618,17 @@ Artificial_Intelligence_egress_relay_memory_limit: false
 # OVHcloud AI Endpoints, Kilo Gateway and the keyless providers of OmniRoute count their free limit per
 # public address. Each further machine with a public address of its own, which the gateway's host reaches
 # over a private network, can run a secondary egress node (below) and adds that address's quota. This lists
-# them, in the order they are tried: a request one of those sources refused for quota (HTTP 429) from the
-# gateway's own address is sent again, the same, through the first; refused for quota there too, through
-# the second; and so on. The answer of the last one tried, whatever it is, is the one the gateway gets.
+# them: a request one of those sources refused for quota (HTTP 429) from the gateway's own address is sent
+# again, the same, through one of them; refused for quota there too, or that node unreachable, through
+# another; and so on, each at most once. Which one comes first turns from one request to the next. The
+# answer of the last one tried, whatever it is, is the one the gateway gets.
 # Each entry is a mapping:
 #   address:        the host name or IP address at which the gateway's host reaches the node, with no
 #                   scheme, port or path (mandatory);
 #   relay_port:     the host port its relay is published on (optional, default the relay port below);
 #   OmniRoute_port: the host port its OmniRoute is published on (optional, default the OmniRoute port below).
-# "[]": no second attempt, and the relay passes every answer on as it comes. Each attempt is an internal
-# redirect, of which nginx follows ten per request and answers 500 past them: ten entries at most.
+# "[]": no second attempt, and the relay passes every answer on as it comes. A host name is resolved by
+# Docker's DNS while the relay runs, IPv4 only; one that does not resolve is skipped, and the relay starts.
 Artificial_Intelligence_secondary_egresses: []
 
 # The host ports a secondary egress node publishes its relay and its OmniRoute on, read by the node, which

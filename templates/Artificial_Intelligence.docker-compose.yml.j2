@@ -634,7 +634,7 @@ services:
   # Authorization header, which LiteLLM sends whatever it is given, so nginx drops it; Kilo Gateway; and
   # OmniRoute above. Every entry of those three in "LiteLLM_config.yaml.j2" names its api_base here.
   # With "Artificial_Intelligence_secondary_egresses" given, a request one of them refuses for quota is
-  # sent again through each secondary egress node in turn, from its own address. It holds no secret
+  # sent again through the secondary egress nodes, each at most once, from their own addresses. It holds no secret
   # and keeps no state. Why each setting of its configuration is what it is, what it keeps, drops and
   # refuses, and how to test it: "RELAIS_DE_SORTIE.md". The block is the "egress_relay_service" macro
   # at the top.

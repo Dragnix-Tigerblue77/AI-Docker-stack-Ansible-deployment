@@ -5,13 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Le relais de sortie
 
-Ce document dit ce qu'est le relais `egress_relay`, pourquoi il existe, comment il fonctionne, ce qu'il fait de chaque requête, ce que font les adresses de sortie secondaires qu'on peut lui donner, pourquoi chaque réglage de son nginx est ce qu'il est, et comment le tester après un déploiement. Il est tenu à la main. Une partie de ses affirmations est tenue à la configuration par `.github/scripts/check_compose_template.py`, qui rend le gabarit `templates/egress_relay.conf.j2` dans ses formes (sans sortie secondaire, avec une, avec deux, et sur un nœud de sortie) et échoue sinon : le relais a un emplacement par source, retire l'en-tête `Authorization` vers OVHcloud, vérifie les certificats à une profondeur qui accepte les deux intermédiaires de la chaîne d'OVHcloud, attend au moins aussi longtemps que le routeur de LiteLLM, et, avec des sorties secondaires, lit chaque corps en entier et renvoie un refus `429` de chaque source vers la première, puis de chacune vers la suivante, la dernière rendant sa réponse telle quelle. Le reste est du texte qu'une personne relit.
+Ce document dit ce qu'est le relais `egress_relay`, pourquoi il existe, comment il fonctionne, ce qu'il fait de chaque requête, ce que font les adresses de sortie secondaires qu'on peut lui donner, pourquoi chaque réglage de son nginx est ce qu'il est, et comment le tester après un déploiement. Il est tenu à la main. Une partie de ses affirmations est tenue à la configuration par `.github/scripts/check_compose_template.py`, qui rend le gabarit `templates/egress_relay.conf.j2` dans ses formes (sans sortie secondaire, avec une, avec deux, et sur un nœud de sortie) et échoue sinon : le relais a un emplacement par source, retire l'en-tête `Authorization` vers OVHcloud, vérifie les certificats à une profondeur qui accepte les deux intermédiaires de la chaîne d'OVHcloud, attend au moins aussi longtemps que le routeur de LiteLLM, et, avec des sorties secondaires, lit chaque corps en entier, renvoie un refus `429` de chaque source par un seul `error_page` vers un emplacement nommé qui n'intercepte rien, et confie la requête à un groupe `upstream` qui liste chaque sortie une fois, dans l'ordre, sur son port, sans jamais l'écarter (`max_fails=0`), résolue pendant que nginx tourne (`resolve`), et qui passe à la suivante sur une erreur, un délai dépassé et chaque code que la source renvoie, un `POST` compris (`non_idempotent`). Le reste est du texte qu'une personne relit.
 
 Le relais s'appelait `ovhcloud_relay` et ne servait qu'OVHcloud ; il sert désormais les trois sources sans clé dont la limite gratuite est comptée par adresse publique.
 
 ## En une phrase
 
-Le relais est un nginx posé entre LiteLLM et trois sources sans clé, OVHcloud AI Endpoints, Kilo Gateway et l'OmniRoute du stack : il retire l'en-tête `Authorization` qu'OVHcloud refuse, et, si d'autres machines, chacune avec sa propre adresse publique, lui sont données, il renvoie par elles, l'une après l'autre, une requête qu'une de ces sources a refusée pour quota.
+Le relais est un nginx posé entre LiteLLM et trois sources sans clé, OVHcloud AI Endpoints, Kilo Gateway et l'OmniRoute du stack : il retire l'en-tête `Authorization` qu'OVHcloud refuse, et, si d'autres machines, chacune avec sa propre adresse publique, lui sont données, il renvoie par elles, chacune au plus une fois, une requête qu'une de ces sources a refusée pour quota.
 
 ## Pourquoi il existe
 
@@ -55,7 +55,7 @@ flowchart LR
     O["OVHcloud AI Endpoints"]
     K["Kilo Gateway"]
     M["omniroute"]
-    subgraph N["nœuds de sortie secondaires (facultatifs), essayés l'un après l'autre<br/>chacun sa propre adresse publique, joints par un réseau privé"]
+    subgraph N["nœuds de sortie secondaires (facultatifs), chacun essayé au plus une fois<br/>chacun sa propre adresse publique, joints par un réseau privé"]
         NR["egress_relay"]
         NM["omniroute"]
     end
@@ -64,7 +64,7 @@ flowchart LR
     R -->|"https, sans Authorization"| O
     R -->|"https"| K
     R -->|"http, réseau interne"| M
-    R -.->|"après un 429 : la même requête"| NR
+    R -.->|"après un 429 : la même requête, d'un nœud à l'autre"| NR
     R -.->|"après un 429 d'OmniRoute"| NM
     NR -->|"https"| O
     NR -->|"https"| K
@@ -103,30 +103,36 @@ Le préfixe est retiré, le reste du chemin et la chaîne de requête partent te
 
 ### Ce qu'elles font
 
-Avec `Artificial_Intelligence_secondary_egresses` donnée, une liste de nœuds de sortie secondaires, chacun sur une machine qui a sa propre adresse publique, le relais les essaie **l'un après l'autre, dans l'ordre de la liste** : la maison d'abord, puis la sortie 1, puis la sortie 2, et ainsi de suite. Chaque adresse ajoute son propre quota. L'emplacement de chaque source intercepte un `429` de sa source (`proxy_intercept_errors on; error_page 429 = @<source>_egress_1;`) et envoie **la même requête**, corps compris, au premier nœud ; l'emplacement nommé de chaque nœud, le dernier excepté, intercepte à son tour un `429` et envoie la requête au suivant (`error_page 429 = @<source>_egress_<n+1>;`).
+Avec `Artificial_Intelligence_secondary_egresses` donnée, une liste de nœuds de sortie secondaires, chacun sur une machine qui a sa propre adresse publique, une requête qu'une source refuse pour quota depuis la maison repart par ces nœuds, **chacun au plus une fois**, jusqu'à ce que l'un la serve. Chaque adresse ajoute son propre quota. L'emplacement de chaque source intercepte un `429` de sa source (`proxy_intercept_errors on; error_page 429 = @<source>_egress;`) et envoie **la même requête**, corps compris, à un emplacement nommé, qui la confie à un groupe `upstream` où figure chaque nœud. Le groupe passe d'un nœud au suivant de lui-même, sans nouveau renvoi interne (`proxy_next_upstream error timeout http_429 non_idempotent;`) : une requête ne fait qu'**un** renvoi interne quel que soit le nombre de nœuds, et la liste n'a pas de longueur maximale.
 
 ```mermaid
 flowchart LR
-    S["la source,<br/>depuis la maison"] -->|"429"| E1["sortie 1"]
-    E1 -->|"429"| E2["sortie 2"]
-    E2 -->|"429"| EN["…, la dernière"]
-    S & E1 & E2 -->|"toute autre réponse"| L["LiteLLM"]
-    EN -->|"sa réponse, quelle qu'elle soit"| L
+    S["la source,<br/>depuis la maison"] -->|"429"| G["le groupe des nœuds"]
+    G -->|"429, erreur ou délai dépassé :<br/>un autre nœud, pas encore essayé"| G
+    S -->|"toute autre réponse"| L["LiteLLM"]
+    G -->|"la réponse du nœud qui sert,<br/>ou celle du dernier essayé"| L
 ```
 
-Chaque essai part vers le nœud de l'entrée, à son `address`, sur le port que l'entrée nomme ou, à défaut, sur celui de la variable commune :
+> [!NOTE]
+> **L'ordre des nœuds tourne d'une requête à l'autre.** La maison est toujours essayée la première. Ensuite, un groupe `upstream` prend ses serveurs à tour de rôle (*round-robin*) : la première requête refusée part d'abord par la sortie 1, la suivante d'abord par la sortie 2, et ainsi de suite, chaque requête essayant chaque nœud au plus une fois. L'ordre de la liste est celui des serveurs du groupe, pas un ordre de priorité. Le quota de chaque adresse s'use ainsi à peu près également.
 
-| Source | Où part la requête refusée |
-|---|---|
-| OVHcloud | le relais du nœud, `http://<address>:<relay_port, ou Artificial_Intelligence_secondary_egress_relay_port>/ovhcloud/v1/...`, qui retire à son tour l'en-tête et appelle OVHcloud depuis sa propre adresse |
-| Kilo | le relais du nœud, `http://<address>:<port du relais>/kilo/api/v1/...` |
-| OmniRoute | l'OmniRoute du nœud, `http://<address>:<OmniRoute_port, ou Artificial_Intelligence_secondary_egress_OmniRoute_port>/v1/...` |
+Chaque nœud figure dans deux groupes, à son `address`, sur le port que l'entrée nomme ou, à défaut, sur celui de la variable commune :
 
-La réponse du dernier nœud essayé, quelle qu'elle soit, est celle que LiteLLM reçoit. Un `429` du dernier remonte tel quel, et la cascade passe au membre suivant, comme sans sortie secondaire. Seul un `429` fait passer à l'essai suivant, et pour OmniRoute un `502` aussi (voir [`cfp` en flux](#cfp-en-flux--un-502-domniroute-part-aussi-au-nœud)) : un `400`, un `401`, un autre `5xx` ou une coupure arrêtent la chaîne et sont rendus tels quels, puisqu'une autre adresse n'y changerait rien. Un nœud injoignable échoue en 5 s par un `502` du relais : pour OVHcloud et Kilo il arrête la chaîne, et la cascade passe au membre suivant ; pour OmniRoute, ce `502` fait passer au nœud suivant comme un refus. Le relais d'un nœud n'a pas de seconde chance à lui : c'est le relais du stack qui tient l'ordre et appelle chaque nœud.
+| Source | Groupe | Où part la requête refusée |
+|---|---|---|
+| OVHcloud | `egress_relays` | le relais du nœud, `http://<address>:<relay_port, ou Artificial_Intelligence_secondary_egress_relay_port>/ovhcloud/v1/...`, qui retire à son tour l'en-tête et appelle OVHcloud depuis sa propre adresse |
+| Kilo | `egress_relays` | le relais du nœud, `http://<address>:<port du relais>/kilo/api/v1/...` |
+| OmniRoute | `egress_omniroutes` | l'OmniRoute du nœud, `http://<address>:<OmniRoute_port, ou Artificial_Intelligence_secondary_egress_OmniRoute_port>/v1/...` |
 
-Un essai atteint par `error_page` qui renvoie à son tour par `error_page` demande `recursive_error_pages on;`, que le gabarit pose dès que la liste compte deux nœuds : sans lui, nginx ne suit que le premier renvoi d'une requête, et rend sa propre page `429` à la place du nœud suivant (vérifié, voir [Ce qui a été mesuré](#ce-qui-a-été-mesuré)). nginx suit au plus dix renvois internes par requête et répond `500` au-delà : la liste compte au plus dix nœuds, et le rôle en refuse une plus longue.
+OVHcloud et Kilo partagent le groupe des relais, puisqu'ils partent vers le même port avec le chemin reçu, préfixe compris, et que le relais du nœud choisit la source par ce préfixe : le tour de rôle est donc commun à ces deux sources.
 
-Rien d'autre ne change : ni le `model_list`, ni les cascades, ni le catalogue, ni les chiffres de `.github/LiteLLM_free_quotas.yaml`. Pour LiteLLM, une source qui avait refusé a simplement répondu. `check_compose_template.py` rend le stack avec et sans sorties secondaires et exige que seul le `tmpfs` du relais diffère ; il rend le relais avec deux nœuds, l'un sur des ports donnés et l'autre sur les défauts, et exige chaque essai, dans l'ordre, vers son nœud, et le dernier sans interception.
+La réponse du nœud qui sert, ou celle du dernier essayé quand tous refusent, est celle que LiteLLM reçoit. Un `429` du dernier remonte tel quel, et la cascade passe au membre suivant, comme sans sortie secondaire. Seul un `429` de la source fait partir la requête vers les nœuds, et pour OmniRoute un `502` aussi (voir [`cfp` en flux](#cfp-en-flux--un-502-domniroute-part-aussi-au-nœud)) ; d'un nœud à l'autre, ce sont les mêmes codes, plus une erreur de connexion ou un délai dépassé. Un `400`, un `401`, un autre `5xx` arrêtent les essais et sont rendus tels quels, puisqu'une autre adresse n'y changerait rien. **Un nœud injoignable est sauté**, pour les trois sources : un refus de connexion, ou 5 s sans connexion, fait passer au nœud suivant ; si c'était le dernier à essayer, le relais rend `502`. Le relais d'un nœud n'a pas de seconde chance à lui : c'est le relais du stack qui appelle chaque nœud.
+
+`max_fails=0` : un nœud qui vient de refuser une requête, ou d'être injoignable, est essayé de nouveau pour la suivante, puisque c'est le seul moyen de savoir qu'il est revenu. `proxy_next_upstream_tries 0` ne borne pas le nombre d'essais : un groupe n'essaie jamais deux fois le même serveur pour une requête, et s'arrête quand il les a tous essayés. `proxy_next_upstream_timeout` reste à son défaut, sans limite : chaque essai est déjà borné par ses propres délais, et LiteLLM, qui attend moins longtemps que le relais, abandonne de lui-même.
+
+Le nom d'un nœud est résolu **pendant que nginx tourne**, par le DNS intégré de Docker et en IPv4 seulement (`server <nom>:<port> max_fails=0 resolve;`, dans un groupe doté d'une `zone`, ce que demande `resolve`) : un nom qui ne se résout pas n'empêche pas le relais de démarrer, le nœud est seulement sauté jusqu'à ce qu'il se résolve, et un changement d'adresse est suivi sans redémarrer. Sans `resolve`, nginx résoudrait chaque nom une fois, au démarrage, et refuserait de démarrer sur un seul nom inconnu. Un nœud qui n'a qu'une adresse IPv6 se donne par cette adresse. Le DNS intégré de Docker transmet aux résolveurs de l'hôte, mais ne lit pas son `/etc/hosts`.
+
+Rien d'autre ne change : ni le `model_list`, ni les cascades, ni le catalogue, ni les chiffres de `.github/LiteLLM_free_quotas.yaml`. Pour LiteLLM, une source qui avait refusé a simplement répondu. `check_compose_template.py` rend le stack avec et sans sorties secondaires et exige que seul le `tmpfs` du relais diffère ; il rend le relais avec deux nœuds, l'un sur des ports donnés et l'autre sur les défauts, et exige chaque nœud, dans l'ordre et sur son port, dans le groupe de chaque source, un seul `error_page` vers l'emplacement nommé, et cet emplacement sans interception.
 
 ### Ce qu'elles coûtent
 
@@ -134,7 +140,7 @@ Rien d'autre ne change : ni le `model_list`, ni les cascades, ni le catalogue, n
 |---|---|
 | Le corps est lu en entier avant de partir | Sinon il serait consommé par le premier essai et ne pourrait pas être renvoyé. Il est lu une fois, et chaque essai renvoie le même. Jusqu'à 1 Mio il reste en mémoire ; au-delà il est écrit dans `/tmp`, le `tmpfs` du conteneur, que le gabarit passe alors de 16 Mio à 256 Mio (quatre corps de 64 Mo à la fois). Un `tmpfs` ne prend de mémoire que pour ce qui y est écrit. Le premier octet part vers la source une fois le corps reçu : quelques millisecondes sur le réseau interne. |
 | Chaque refus coûte un aller-retour de plus | La requête refusée est envoyée de nouveau à travers le réseau privé, puis vers la source depuis le nœud, une fois par nœud essayé. |
-| Le relais dépend d'autres machines | Une machine éteinte ne casse rien : son `502` rapide est un échec comme un autre, et la cascade continue (ou, pour OmniRoute, le nœud suivant). |
+| Le relais dépend d'autres machines | Une machine éteinte ne casse rien : elle échoue vite, par un refus de connexion ou après 5 s, et le relais passe au nœud suivant ; un nom qui ne se résout pas est sauté de même. |
 
 ### Le nœud de sortie secondaire
 
@@ -154,7 +160,7 @@ Le nœud ne génère qu'un secret, le mot de passe du tableau de bord d'OmniRout
 
 1. Sur chaque autre machine, appeler le rôle avec `Artificial_Intelligence_secondary_egress_node: true` (et, s'il le souhaite, d'autres ports que les défauts).
 2. Ouvrir ses deux ports à la machine du stack seule, comme dit plus haut.
-3. Sur le stack complet, donner `Artificial_Intelligence_secondary_egresses`, une entrée par nœud dans l'ordre où les essayer : son `address`, l'adresse IP ou le nom auquel la machine du stack le joint, sans schéma, port ni chemin, et, s'il ne publie pas les ports par défaut, son `relay_port` et son `OmniRoute_port`, les mêmes que ceux donnés au nœud. Puis redéployer : la configuration du relais change, son nom de configuration Docker aussi, et le conteneur est remplacé.
+3. Sur le stack complet, donner `Artificial_Intelligence_secondary_egresses`, une entrée par nœud : son `address`, l'adresse IP ou le nom auquel la machine du stack le joint, sans schéma, port ni chemin, et, s'il ne publie pas les ports par défaut, son `relay_port` et son `OmniRoute_port`, les mêmes que ceux donnés au nœud. Puis redéployer : la configuration du relais change, son nom de configuration Docker aussi, et le conteneur est remplacé.
 
 ```yaml
 Artificial_Intelligence_secondary_egresses:
@@ -168,8 +174,8 @@ Artificial_Intelligence_secondary_egresses:
 
 **Lu, pas exécuté** (code d'OmniRoute au commit `470d49b1c53dc8670a655522e9acef2e5e69854c`, lu le 2026-12-15). Quand le Playground de Cloudflare refuse pour quota, son exécuteur dans OmniRoute en fait :
 
-- **sans flux**, une réponse HTTP `429` dès que le texte de l'erreur parle de débit, de limite ou de quota : le relais la voit et renvoie la requête au nœud suivant ;
-- **en flux**, un unique morceau SSE d'erreur (`error.code: "HTTP_429"`), sans `choices`. La porte de disponibilité du flux d'OmniRoute (`open-sse/utils/streamReadiness.ts`) ne compte pas ce morceau comme une réponse prête ; le flux finit sans contenu, OmniRoute le classe en `STREAM_EARLY_EOF` et répond **HTTP `502`**, après un seul nouvel essai sur la même connexion, sans mettre la connexion en refroidissement. Le relais voit donc un `502`, et non un `429`. C'est pourquoi, pour OmniRoute seul, **un `502` est renvoyé au nœud suivant comme un `429`** : le but est d'épuiser chaque quota gratuit, et un refus de `cfp` en flux en est un. Le prix : une vraie panne d'OmniRoute (un fournisseur en erreur, un flux vide pour une autre raison) est elle aussi essayée de nouveau par chaque nœud, un aller-retour de plus par nœud avant que la cascade passe au membre suivant. Que ce `502` soit bien celui que reçoit le relais pour un refus en flux est **lu, pas exécuté**.
+- **sans flux**, une réponse HTTP `429` dès que le texte de l'erreur parle de débit, de limite ou de quota : le relais la voit et renvoie la requête aux nœuds ;
+- **en flux**, un unique morceau SSE d'erreur (`error.code: "HTTP_429"`), sans `choices`. La porte de disponibilité du flux d'OmniRoute (`open-sse/utils/streamReadiness.ts`) ne compte pas ce morceau comme une réponse prête ; le flux finit sans contenu, OmniRoute le classe en `STREAM_EARLY_EOF` et répond **HTTP `502`**, après un seul nouvel essai sur la même connexion, sans mettre la connexion en refroidissement. Le relais voit donc un `502`, et non un `429`. C'est pourquoi, pour OmniRoute seul, **un `502` est renvoyé aux nœuds comme un `429`** : le but est d'épuiser chaque quota gratuit, et un refus de `cfp` en flux en est un. Le prix : une vraie panne d'OmniRoute (un fournisseur en erreur, un flux vide pour une autre raison) est elle aussi essayée de nouveau par chaque nœud, un aller-retour de plus par nœud avant que la cascade passe au membre suivant. Que ce `502` soit bien celui que reçoit le relais pour un refus en flux est **lu, pas exécuté**.
 
 ## Les réglages de nginx, un par un
 
@@ -177,9 +183,9 @@ Le gabarit est `templates/egress_relay.conf.j2`, rendu par le rôle et monté su
 
 | Réglage | Pourquoi |
 |---|---|
-| `proxy_set_header Authorization ""` sur `/ovhcloud/v1/` et chaque `@ovhcloud_egress_<n>` | nginx ne transmet pas un en-tête dont la valeur est la chaîne vide : c'est ainsi qu'on en retire un, et c'est ce qu'OVHcloud demande. Posé aussi sur chaque essai, et le relais du nœud le retire encore. |
+| `proxy_set_header Authorization ""` sur `/ovhcloud/v1/` et `@ovhcloud_egress` | nginx ne transmet pas un en-tête dont la valeur est la chaîne vide : c'est ainsi qu'on en retire un, et c'est ce qu'OVHcloud demande. Posé aussi sur les essais par les nœuds, et le relais du nœud le retire encore. |
 | `map $request_uri $source_uri` | Le chemin reçu, préfixe ôté, tel qu'il est arrivé : rien n'est décodé ni recodé, une chaîne de requête `?a=b%2Fc` arrive `?a=b%2Fc`. |
-| `proxy_pass <source>$source_uri`, `resolver 127.0.0.11 valid=300s ipv6=off` | Chaque `proxy_pass` porte une variable : nginx résout alors le nom **à chaque requête**, avec ce délai de validité, et non une fois au démarrage. Le relais démarre même quand une source est injoignable (les tâches de CI qui déploient le stack n'ont pas toutes d'Internet), et suit un changement d'adresse sans redémarrer. `127.0.0.11` est le DNS intégré de Docker ; `ipv6=off` parce que le serveur n'écoute qu'en IPv4. |
+| `proxy_pass <source>$source_uri`, `resolver 127.0.0.11 valid=300s ipv6=off` | Chaque `proxy_pass` vers une source porte une variable : nginx résout alors le nom **à chaque requête**, avec ce délai de validité, et non une fois au démarrage ; les nœuds, eux, sont résolus par le `resolve` de leur groupe, avec le même résolveur. Le relais démarre même quand une source est injoignable (les tâches de CI qui déploient le stack n'ont pas toutes d'Internet), et suit un changement d'adresse sans redémarrer. `127.0.0.11` est le DNS intégré de Docker ; `ipv6=off` parce que le serveur n'écoute qu'en IPv4. |
 | `proxy_ssl_verify on`, `proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt` | Sans ces deux lignes nginx n'authentifie pas le serveur auquel il parle en TLS. Le fichier est le jeu d'autorités que l'image installe. |
 | `proxy_ssl_verify_depth 3` | Le nombre d'intermédiaires que nginx accepte. Son défaut, `1`, refuse la chaîne d'OVHcloud : lue le 2026-12-07, elle passe par deux intermédiaires de Let's Encrypt, `YR1` puis `Root YR` signé par `ISRG Root X1`, et chaque appel répondait `502` (`unable to get local issuer certificate`). `3` laisse la place d'une signature croisée de plus. La chaîne de Kilo n'a pas pu être lue d'ici ; une profondeur plus grande n'affaiblit rien, la chaîne doit toujours finir sur une autorité du jeu. |
 | `proxy_ssl_server_name on` | Le nom de la source est envoyé dans la poignée de main TLS (SNI), ce que nginx ne fait pas de lui-même, et c'est contre ce nom que le certificat est vérifié. |
@@ -187,13 +193,15 @@ Le gabarit est `templates/egress_relay.conf.j2`, rendu par le rôle et monté su
 | `proxy_buffering off` | Une réponse en flux est transmise morceau par morceau. Gardée, elle n'arriverait qu'à la fin, et le délai d'attente du routeur la couperait avant. |
 | `proxy_request_buffering off` (sans sortie secondaire) | Le corps part à mesure qu'il arrive et n'est jamais écrit dans le `/tmp` du conteneur, un `tmpfs` de 16 Mio. |
 | `proxy_request_buffering on`, `client_body_buffer_size 1m` (avec des sorties secondaires) | Le corps est lu en entier, pour pouvoir être renvoyé ; au-delà de 1 Mio il attend dans `/tmp`, alors de 256 Mio. |
-| `proxy_intercept_errors on`, `error_page 429 = @<source>_egress_1` (avec des sorties secondaires), puis `error_page 429 = @<source>_egress_<n+1>` dans chaque `@<source>_egress_<n>` sauf le dernier | Un `429` de la source, ou d'un nœud qui n'est pas le dernier, n'est pas rendu : la requête part vers l'emplacement nommé suivant, dont la réponse est rendue telle quelle (`=`). Les autres codes passent sans être touchés. |
-| `recursive_error_pages on` (avec deux sorties secondaires ou plus) | Sans lui, nginx ne suit qu'un `error_page` par requête : le refus du premier nœud serait rendu par une page de nginx, sans essayer le suivant. |
-| `proxy_connect_timeout 5s` dans chaque `@<source>_egress_<n>` | Le nœud est une machine du réseau privé de l'appelant : injoignable, il échoue vite. |
+| `proxy_intercept_errors on`, `error_page 429 = @<source>_egress` (avec des sorties secondaires ; `429 502` pour OmniRoute) | Un `429` de la source n'est pas rendu : la requête part vers l'emplacement nommé, dont la réponse est rendue telle quelle (`=`). Les autres codes passent sans être touchés. Un seul renvoi interne par requête, quel que soit le nombre de nœuds. |
+| `upstream egress_relays` et `upstream egress_omniroutes`, `zone <groupe> 1m`, `server <address>:<port> max_fails=0 resolve` | Un serveur par nœud, dans l'ordre de la liste, sur le port de son relais ou de son OmniRoute. `max_fails=0` : un nœud n'est jamais écarté pour ses refus passés. `resolve` : son nom est résolu pendant que nginx tourne, ce qui demande la `zone`, mémoire partagée par les processus de nginx, qui partagent ainsi aussi le tour de rôle. |
+| `proxy_pass http://egress_relays$request_uri` (OVHcloud, Kilo), `proxy_pass http://egress_omniroutes$source_uri` (OmniRoute), dans `@<source>_egress` | nginx cherche d'abord un groupe `upstream` du nom que porte un `proxy_pass` à variable : il le trouve, sans passer par le résolveur. Le relais d'un nœud reçoit le chemin préfixe compris, son OmniRoute sans. |
+| `proxy_next_upstream error timeout http_429 non_idempotent` (`http_502` en plus pour OmniRoute), `proxy_next_upstream_tries 0`, dans `@<source>_egress` | Le groupe passe au nœud suivant sur une erreur de connexion, un délai dépassé ou les mêmes codes que la source renvoie. `non_idempotent` : sans lui, nginx ne renvoie jamais un `POST` déjà parti, et chaque appel de modèle en est un. `0` : pas d'autre borne que le nombre de nœuds, chacun essayé au plus une fois. |
+| `proxy_connect_timeout 5s` dans chaque `@<source>_egress` | Le nœud est une machine du réseau privé de l'appelant : injoignable, il échoue vite, et le suivant est essayé. |
 | `client_max_body_size 64m` | Une requête qui porte plusieurs images les porte en base64 dans un seul corps JSON. La limite par défaut de nginx, 1 Mo, répondrait `413` à la première photographie. |
 | `proxy_read_timeout 300s` | **Au moins** le `timeout` du routeur de LiteLLM : un relais qui abandonne avant le routeur transforme un modèle lent en erreur que le routeur n'aurait pas levée. |
 | `proxy_connect_timeout 10s` | Une source injoignable échoue vite, et la cascade passe au membre suivant. |
-| `log_format egress` | Une ligne par requête : adresse, date, requête, code rendu, taille, code de chaque amont appelé (`upstream=429 : 200` pour une requête refusée puis servie par le premier nœud, `upstream=429 : 429 : 200` par le second) et durée. Ni en-tête ni corps. |
+| `log_format egress` | Une ligne par requête : adresse, date, requête, code rendu, taille, code de chaque amont appelé (`upstream=429 : 200` pour une requête refusée puis servie par le premier nœud essayé, `upstream=429 : 429, 200` par le deuxième ; ` : ` sépare la source de l'emplacement nommé, `, ` les nœuds d'un même groupe) et durée. Ni en-tête ni corps. |
 | `location = /healthz` avec `access_log off` | Ce que la vérification de santé du conteneur appelle. Le relais répond lui-même : une source en panne ou qui répond `429` ne rend pas le relais malsain, et une sonde toutes les trente secondes ne coûte rien du quota gratuit. |
 | `location = /<préfixe>` et `location /` en `404` | Le relais ne sert que les préfixes de ses sources. Sans la première, nginx redirigerait `/ovhcloud/v1` vers `/ovhcloud/v1/` (301). |
 | `listen 8080` | Le port que l'image sans privilèges écoute déjà, et que l'`api_base` des entrées nomme. IPv4 seulement, d'où `127.0.0.1` dans la vérification de santé. |
@@ -225,14 +233,14 @@ Chaque réponse d'OVHcloud, `200` comprises, porte `ratelimit-limit: 1` et `x-ra
 ## Ce qui est laissé de côté
 
 - **La clé payante d'OVHcloud.** Avec une clé le plafond passe à 400 requêtes par minute, mais une clé exige un moyen de paiement sur un projet Public Cloud et aucun plafond de dépense n'existe : le critère de la carte n'est pas rempli. Le registre des fournisseurs l'a déjà écartée, avec sa raison.
-- **Un nœud qui renvoie lui-même au suivant.** Le relais d'un nœud n'a pas de seconde chance à lui : le relais du stack tient l'ordre et appelle chaque nœud directement, ce qui évite un aller-retour de plus par nœud et laisse chaque nœud ignorer les autres.
+- **Un nœud qui renvoie lui-même au suivant.** Le relais d'un nœud n'a pas de seconde chance à lui : le relais du stack appelle chaque nœud directement, ce qui évite un aller-retour de plus par nœud et laisse chaque nœud ignorer les autres.
 - **Un `429` de LiteLLM lui-même** (le budget d'une clé virtuelle) : il ne passe pas par le relais.
 
 ## Ce qui a été mesuré
 
 **Vérifié, le 2026-11-24,** sur la configuration d'alors, statique et réservée à OVHcloud : `nginx -t`, puis, contre un serveur local qui répond ce qu'il a reçu, l'en-tête `Authorization` retiré, l'en-tête `Host` d'OVHcloud, aucun `X-Forwarded-For`, un corps de 40 Mo qui passe et un de 70 Mo refusé en `413`, un flux non retenu, et `/healthz` en `200`. Contre OVHcloud, un appel direct avec un jeton factice a répondu `200` (Mistral Small 3.2 : `OK`), et un appel en flux depuis LiteLLM a répondu `200`.
 
-**Vérifié, le 2026-12-16,** sur le gabarit actuel, rendu dans ses trois formes : `nginx -t` (nginx 1.24) passe sur chacune. Puis, lancé avec un nginx de la distribution, le résolveur de la machine à la place de `127.0.0.11`, des ports d'essai, et des serveurs locaux à la place des trois sources et du nœud :
+**Vérifié, le 2026-12-16,** sur le gabarit d'alors, à une seule sortie secondaire, rendu dans ses trois formes : `nginx -t` (nginx 1.24) passe sur chacune. Puis, lancé avec un nginx de la distribution, le résolveur de la machine à la place de `127.0.0.11`, des ports d'essai, et des serveurs locaux à la place des trois sources et du nœud :
 
 | Essai | Résultat |
 |---|---|
@@ -248,17 +256,17 @@ Chaque réponse d'OVHcloud, `200` comprises, porte `ratelimit-limit: 1` et `x-ra
 
 Ces essais n'appellent aucune vraie source et ne lancent pas le relais dans son conteneur ; la profondeur de la chaîne de certificats de Kilo n'a pas été lue.
 
-**Vérifié, le 2026-12-16,** sur le gabarit à plusieurs sorties secondaires, de la même façon : `nginx -t` (nginx 1.24) passe sans sortie secondaire, avec une, avec deux (un nom et une adresse IPv6) et sur un nœud. Puis, deux nœuds simulés :
+**Vérifié, le 2026-12-16,** sur le gabarit actuel, dans le conteneur de l'image `nginx/nginx-unprivileged` (nginx 1.31.11 ce jour-là) : `nginx -t` passe sans sortie secondaire, avec une, avec trois (un nom, une adresse IPv4 et une adresse IPv6) et sur un nœud. Puis le relais lancé dans ce conteneur sur le réseau de la machine, les trois sources remplacées par des serveurs locaux, le résolveur par une adresse où rien ne répond, et des serveurs locaux pour nœuds :
 
 | Essai | Résultat |
 |---|---|
-| Kilo répond `429`, le premier nœud `429`, le second `200` | `200` servi par le second ; chemin et chaîne de requête intacts ; journal `upstream=429 : 429 : 200` |
-| OVHcloud de même, avec un corps d'environ 4 Mo | arrive entier au second nœud, sans `Authorization` |
-| OmniRoute répond `502`, le premier nœud `429`, le second `503` | `503` rendu, celui du second |
-| Les deux nœuds répondent `429` | `429` du second, rendu tel quel ; journal `upstream=429 : 429 : 429` |
-| Sans `recursive_error_pages`, Kilo et le premier nœud répondent `429` | le second n'est pas appelé, nginx rend sa propre page `429` : d'où la directive |
-| Le premier nœud éteint | Kilo : `502` rendu, le second n'est pas essayé ; OmniRoute : le second sert, `upstream=429 : 502 : 200` |
-| Dix nœuds, puis onze, tous en `429` sauf le dernier | dix : le dernier sert ; onze : `500`, « rewrite or internal redirection cycle » |
+| Kilo répond `429`, le nœud A `429`, le nœud B `200`, quatre requêtes | `200` à chaque fois ; journal `upstream=429 : 429, 200` et `upstream=429 : 200` en alternance : le tour de rôle commence tantôt par A, tantôt par B |
+| OVHcloud de même, avec un corps de 4 Mio et une chaîne de requête `?x=%2F` | arrive entier à chaque nœud essayé, sans `Authorization`, chemin et chaîne de requête intacts |
+| Un nœud sur un port fermé, un nom qui ne se résout pas, puis un nœud qui sert ; Kilo et OVHcloud répondent `429` | le relais démarre ; `200` à chaque requête ; journal `upstream=429 : 502, 200` quand le port fermé passe en premier |
+| Quinze nœuds, tous en `429` sauf le dernier ; Kilo répond `429`, OmniRoute `502` | `200` à chaque requête ; jusqu'à quinze essais dans une même requête (`upstream=429 : 429, 429, …, 200`), sans plafond |
+| Tous les nœuds répondent `429` (pour OmniRoute, l'un `429` et l'autre `502`) | la réponse du dernier essayé, rendue telle quelle ; journal `upstream=429 : 429, 429` |
+
+Ces essais n'appellent aucune vraie source. Un nœud qui ne répond pas du tout (le délai de connexion de 5 s) n'a pas pu être simulé ici : l'adresse non routable essayée a été refusée sur-le-champ.
 
 ## Tester après un déploiement
 
@@ -310,21 +318,22 @@ Avec des sorties secondaires, depuis le conteneur du relais, qui lit dans sa pro
 
 ```bash
 docker exec -i "$(docker ps -q --filter name=egress_relay --filter status=running | head -n1)" sh -s <<'SH'
-for base in $(grep -o 'proxy_pass http://[^$]*' /etc/nginx/conf.d/default.conf | grep -v 'omniroute:20128' | sed 's/proxy_pass //' | sort -u); do
-  case "$base" in
-    *) code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/healthz"); echo "$base/healthz : $code"
-       code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/v1/models"); echo "$base/v1/models : $code" ;;
-  esac
+servers() { sed -n "/^upstream $1 {/,/^}/s/^ *server \([^ ]*\) .*/\1/p" /etc/nginx/conf.d/default.conf; }
+for server in $(servers egress_relays); do
+  echo "relay     $server/healthz   : $(curl -gs -o /dev/null -w '%{http_code}' --max-time 10 "http://$server/healthz")"
+done
+for server in $(servers egress_omniroutes); do
+  echo "OmniRoute $server/v1/models : $(curl -gs -o /dev/null -w '%{http_code}' --max-time 10 "http://$server/v1/models")"
 done
 SH
 ```
 
-Le relais du nœud répond `200` à `/healthz` et `404` à `/v1/models` ; l'OmniRoute du nœud répond `200` à `/v1/models` (son `/healthz` n'existe pas). Une erreur de connexion (`000`) dit que le port n'est pas ouvert à la machine du stack, ou que le nœud ne tourne pas.
+Le relais de chaque nœud répond `200` à `/healthz`, son OmniRoute `200` à `/v1/models`. Une erreur de connexion (`000`) dit que le port n'est pas ouvert à la machine du stack, ou que le nœud ne tourne pas.
 
 Pour voir ce que le relais a servi depuis dix minutes, et combien de requêtes les sorties secondaires ont rattrapées :
 
 ```bash
-docker logs --since 10m "$(docker ps -q --filter name=egress_relay --filter status=running | head -n1)" 2>&1 | grep -o '" [0-9][0-9][0-9] [0-9]* upstream=[^ ]*\( : [0-9-]*\)*' | sed 's/^" \([0-9]*\) [0-9]* /\1 /' | sort | uniq -c
+docker logs --since 10m "$(docker ps -q --filter name=egress_relay --filter status=running | head -n1)" 2>&1 | sed -n 's/.*" \([0-9]*\) [0-9]* upstream=\(.*\) [0-9.]*$/\1 upstream=\2/p' | sort | uniq -c
 ```
 
-`200 upstream=200` est une requête servie du premier coup, `200 upstream=429 : 200` une requête refusée pour quota puis servie par le premier nœud, `200 upstream=429 : 429 : 200` par le second, `429 upstream=429 : 429` une requête refusée partout avec un seul nœud. Un `403` ou un `400` d'OVHcloud serait un en-tête qui n'a pas été retiré.
+`200 upstream=200` est une requête servie du premier coup, `200 upstream=429 : 200` une requête refusée pour quota puis servie par le premier nœud essayé, `200 upstream=429 : 429, 200` par le deuxième, `200 upstream=429 : 502, 200` par le deuxième après un premier injoignable, `429 upstream=429 : 429` une requête refusée partout avec un seul nœud. Un `403` ou un `400` d'OVHcloud serait un en-tête qui n'a pas été retiré.

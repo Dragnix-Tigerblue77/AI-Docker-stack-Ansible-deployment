@@ -56,7 +56,6 @@
       - Artificial_Intelligence_secondary_egresses is sequence
       - Artificial_Intelligence_secondary_egresses is not string
       - Artificial_Intelligence_secondary_egresses is not mapping
-      - Artificial_Intelligence_secondary_egresses | length <= 10
       - Artificial_Intelligence_secondary_egresses | reject('mapping') | list | length == 0
       - >-
         Artificial_Intelligence_secondary_egresses | map('dict2items') | flatten | map(attribute='key')
@@ -79,7 +78,7 @@
       - not (Artificial_Intelligence_secondary_egress_node and Artificial_Intelligence_secondary_egresses | length > 0)
     quiet: true
     fail_msg: >-
-      "Artificial_Intelligence_secondary_egresses" is a list of at most ten mappings, each with an "address", the host
+      "Artificial_Intelligence_secondary_egresses" is a list of mappings, each with an "address", the host
       name or IP address at which the gateway's host reaches a secondary egress node, with no scheme, port or path, and
       optionally a "relay_port" and an "OmniRoute_port", and no other key. Every port is an integer between 1 and 65535,
       "Artificial_Intelligence_secondary_egress_node" is a boolean, and the node's stack name a non-empty string. A

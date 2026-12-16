@@ -4,9 +4,9 @@
   setting is what it is, what the relay keeps, drops and refuses, and how to test it: RELAIS_DE_SORTIE.md.
 
   Two shapes, from one file:
-  - the stack's own relay, which the model list reaches: OVHcloud, Kilo and OmniRoute, each under a prefix, and, for
-    each entry of "Artificial_Intelligence_secondary_egresses" in its order, one more attempt through that secondary
-    egress node of a request the previous attempt saw refused for quota;
+  - the stack's own relay, which the model list reaches: OVHcloud, Kilo and OmniRoute, each under a prefix, and, with
+    "Artificial_Intelligence_secondary_egresses" given, one more attempt through each secondary egress node of a
+    request the source refused for quota, until one serves it;
   - the secondary egress node's relay ("Artificial_Intelligence_secondary_egress_node"): OVHcloud and Kilo, under the
     same prefixes, so that the stack's relay sends it a request unchanged, and no failover of its own. The node's
     OmniRoute is published on a port of its own, so it has no location here.
@@ -15,14 +15,14 @@
 {% set egresses = [] if node else Artificial_Intelligence_secondary_egresses %}
 {% set failover = egresses | length > 0 %}
 {#
-  One location per source, written once, and one named location per secondary egress after it. "prefix" is what the
-  model list's base puts in front of the source's own path, "path" the only path of the source the relay passes on,
-  "upstream" where it goes, "port_key" the key of an entry of the list that names the port its attempt is sent to,
-  "default_port" the port when the entry names none, "egress_uri" the URI it is sent ("$request_uri" to a node's relay,
-  which picks the source by the same prefix, "$source_uri" to a node's OmniRoute), "drop_authorization" whether the
-  header is removed, and "codes" the statuses that send a request on to the next attempt.
+  One location per source, written once, and one named location after it that sends a request the source refused
+  again through the secondary egresses. "prefix" is what the model list's base puts in front of the source's own path,
+  "path" the only path of the source the relay passes on, "upstream" where it goes, "group" the upstream block of the
+  secondary egresses it is sent to, "egress_uri" the URI it is sent there ("$request_uri" to a node's relay, which picks
+  the source by the same prefix, "$source_uri" to a node's OmniRoute), "drop_authorization" whether the header is
+  removed, and "codes" the statuses that send a request on to a secondary egress.
 #}
-{% macro source(prefix, path, upstream, egresses, port_key, default_port, egress_uri, drop_authorization, comment, codes='429') %}
+{% macro source(prefix, path, upstream, group, egress_uri, drop_authorization, comment, codes='429') %}
   # {{ comment }}
   location /{{ prefix }}{{ path }}/ {
     proxy_pass {{ upstream }}$source_uri;
@@ -30,45 +30,56 @@
     proxy_set_header Authorization "";
 {% endif %}
     proxy_set_header Connection "";
-{% if egresses | length > 0 %}
+{% if failover %}
     # A refusal for quota is not passed back: the same request, its body included, is sent again through the
-    # first secondary egress.
+    # secondary egresses.
     proxy_intercept_errors on;
-    error_page {{ codes }} = @{{ prefix }}_egress_1;
+    error_page {{ codes }} = @{{ prefix }}_egress;
 {% endif %}
   }
-{% for egress in egresses %}
+{% if failover %}
 
-  location @{{ prefix }}_egress_{{ loop.index }} {
-    proxy_pass http://{{ ('[' ~ egress.address ~ ']') if ':' in egress.address else egress.address }}:{{ egress[port_key] | default(default_port) }}{{ egress_uri }};
+  # One internal redirect, whatever the number of secondary egresses: the upstream group tries them in turn, each at
+  # most once, and passes back the answer of the last one tried.
+  location @{{ prefix }}_egress {
+    proxy_pass http://{{ group }}{{ egress_uri }};
     proxy_set_header Connection "";
 {% if drop_authorization %}
     proxy_set_header Authorization "";
 {% endif %}
-    # A secondary egress is a machine of the caller's private network: an unreachable one fails fast.
+    # A secondary egress is a machine of the caller's private network: an unreachable one fails fast, and is skipped.
     proxy_connect_timeout 5s;
-{% if not loop.last %}
-    # Refused for quota here too: the same request goes on to the next secondary egress.
-    proxy_intercept_errors on;
-    error_page {{ codes }} = @{{ prefix }}_egress_{{ loop.index + 1 }};
-{% else %}
-    # The last secondary egress: its answer, whatever it is, is the one the gateway gets, and the gateway falls
-    # back as it would on the first refusal.
-{% endif %}
+    proxy_next_upstream error timeout http_429{{ ' http_502' if '502' in codes.split() else '' }} non_idempotent;
+    proxy_next_upstream_tries 0;
   }
-{% endfor %}
+{% endif %}
 
   # "/{{ prefix }}{{ path }}" alone would otherwise be redirected to "/{{ prefix }}{{ path }}/" by the location above.
   location = /{{ prefix }}{{ path }} {
     return 404;
   }
 {% endmacro %}
+{#
+  The upstream group of the secondary egresses for one kind of target: "port_key" is the key of an entry of the list
+  that names the port, "default_port" the port when the entry names none.
+#}
+{% macro group(name, port_key, default_port) %}
+upstream {{ name }} {
+  # Where the names below are resolved again while nginx runs, so that a name that does not resolve yet does not
+  # keep the relay from starting, and one whose address changes is followed.
+  zone {{ name }} 1m;
+{% for egress in egresses %}
+  server {{ ('[' ~ egress.address ~ ']') if ':' in egress.address else egress.address }}:{{ egress[port_key] | default(default_port) }} max_fails=0 resolve;
+{% endfor %}
+}
+{% endmacro %}
 # The egress relay: the one hop between the gateway and the keyless sources whose free limit is counted per public
 # address. It holds no secret and keeps no state.
 
-# Docker's embedded DNS, the same address in every container on a user-defined network. Every upstream below is
-# named in a "proxy_pass" that carries a variable, so it is resolved at each request with this TTL, and the relay
-# starts even when a source cannot be reached.
+# Docker's embedded DNS, the same address in every container on a user-defined network. Every source below is named
+# in a "proxy_pass" that carries a variable, and every secondary egress in a "server" marked "resolve", so each is
+# resolved while nginx runs, with this TTL, and the relay starts even when one cannot be reached. IPv4 only: a name
+# that has only an IPv6 address is not resolved, and such a secondary egress is given by its address.
 resolver 127.0.0.11 valid=300s ipv6=off;
 
 # The request's own URI, as it arrived, less the prefix that picks the source: what the source is sent, query
@@ -78,12 +89,21 @@ map $request_uri $source_uri {
   default "";
 }
 
-# One line per request, with the status of each upstream it went to: "429 : 429 : 200" is a request a source refused
-# for quota, the first secondary egress too, and the second served. No header and no body is written, as in nginx's
-# own format.
+# One line per request, with the status of each upstream it went to: "429 : 429, 200" is a request a source refused
+# for quota, a first secondary egress too, and a second served. No header and no body is written, as in nginx's own
+# format.
 log_format egress '$remote_addr [$time_local] "$request" $status $body_bytes_sent upstream=$upstream_status '
                   '$request_time';
 
+{% if failover %}
+# The secondary egresses, in the order they are listed, as two groups: their relays, which OVHcloud and Kilo are sent
+# to with their prefix kept, and their OmniRoutes. A group takes its servers in turn from one request to the next, so
+# the first secondary egress a request is sent to is not always the same one; within a request, each is tried at most
+# once. "max_fails=0": a secondary egress that refused one request for quota, or could not be reached, is still tried
+# for the next, since that is the only way to know it is back.
+{{ group('egress_relays', 'relay_port', Artificial_Intelligence_secondary_egress_relay_port) }}
+{{ group('egress_omniroutes', 'OmniRoute_port', Artificial_Intelligence_secondary_egress_OmniRoute_port) }}
+{% endif %}
 server {
   listen 8080;
   access_log /var/log/nginx/access.log egress;
@@ -97,11 +117,6 @@ server {
   # sizes for it.
   proxy_request_buffering on;
   client_body_buffer_size 1m;
-{% if egresses | length > 1 %}
-  # An attempt reached through "error_page" may itself send the request on through "error_page"; nginx follows only
-  # the first such redirect otherwise, and answers its own page in place of the next secondary egress's.
-  recursive_error_pages on;
-{% endif %}
 {% else %}
   # The body goes on as it arrives, not through a file in the container's small tmpfs.
   proxy_request_buffering off;
@@ -131,18 +146,18 @@ server {
   }
 
 {{ source('ovhcloud', '/v1', 'https://oai.endpoints.kepler.ai.cloud.ovh.net',
-          egresses, 'relay_port', Artificial_Intelligence_secondary_egress_relay_port, '$request_uri',
+          'egress_relays', '$request_uri',
           true,
           'OVHcloud AI Endpoints serves its free models only to a request with NO Authorization header: an empty one is
   # refused (400) and any bearer token answers 403. LiteLLM always sends one, and nginx drops a header whose value is
   # set to the empty string.') }}
 {{ source('kilo', '/api/v1', 'https://ai-gateway.kilo.ai',
-          egresses, 'relay_port', Artificial_Intelligence_secondary_egress_relay_port, '$request_uri',
+          'egress_relays', '$request_uri',
           false,
           'Kilo Gateway, anonymous: the entries send an empty Authorization header, which it serves, and it is passed on.') }}
 {% if not node %}
 {{ source('omniroute', '/v1', 'http://omniroute:20128',
-          egresses, 'OmniRoute_port', Artificial_Intelligence_secondary_egress_OmniRoute_port, '$source_uri',
+          'egress_omniroutes', '$source_uri',
           false,
           "The stack's own OmniRoute, whose keyless providers count their limits per address too. Its placeholder key is
   # passed on, and so is its path, under the OmniRoute of each secondary egress as under this one. A 502 is sent
