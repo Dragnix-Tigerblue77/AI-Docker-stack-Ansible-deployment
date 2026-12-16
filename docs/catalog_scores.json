@@ -1,8 +1,8 @@
 {
- "artificial_analysis_read": "2026-12-15",
- "epoch_read": "2026-12-15",
- "lmarena_read": "2026-12-15",
- "artificial_analysis_speech_read": "2026-12-15",
+ "artificial_analysis_read": "2026-12-16",
+ "epoch_read": "2026-12-16",
+ "lmarena_read": "2026-12-16",
+ "artificial_analysis_speech_read": "2026-12-16",
  "floors": {
   "code": 83.04,
   "flash": 4.9,
@@ -405,6 +405,9 @@
    "aa_first_answer_seconds": 178.62,
    "epoch_eci": 160.82
   },
+  "kling-image-4-0-vercel": {
+   "aa_image_elo": 1177.0
+  },
   "lfm-3-1-7b-free": {
    "aa_index": 6.0,
    "aa_first_answer_seconds": 10.38
@@ -734,6 +737,10 @@
    "lmarena_rating": 1246.87,
    "aa_image_elo": 1101.0
   },
+  "solar-mini-4-5-kilo": {
+   "aa_index": 24.0,
+   "aa_first_answer_seconds": 21.67
+  },
   "step-3-7-flash-vercel": {
    "aa_first_answer_seconds": 18.4
   },
@@ -869,6 +876,7 @@
   "qwen3-8-flash-next-axforge": "Alibaba",
   "qwen3-coder-next-vercel": "Alibaba",
   "qwen3-next-80b-a3b-instruct-vercel": "Alibaba",
+  "solar-mini-4-5-kilo": "Upstage",
   "sonar-vercel": "Perplexity",
   "step-3-7-flash-vercel": "StepFun",
   "step-5-preview-nvidia": "StepFun"

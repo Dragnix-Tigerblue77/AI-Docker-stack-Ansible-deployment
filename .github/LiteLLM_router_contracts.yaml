@@ -527,6 +527,7 @@ speech:
   gemini-3-8-flash-tts: {id: "gemini-3-8-flash-tts", kind: tts}
   gemini-transcribe-1-gemini: {id: "Gemini Transcribe 1", kind: stt}
   faster-whisper-large-v3-meganova: {id: "Whisper Large v3", kind: stt}
+  kling-image-4-0-vercel: {id: "kling-image-4-0", kind: image}
 
 placements:
   pro:
@@ -2493,4 +2494,9 @@ models:
   glm-5-3-kilo:
     no_record: "Linked by the daily relinking on 2026-12-14: no Artificial Analysis record is matched yet"
     eci: "GLM-5.3"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  solar-mini-4-5-kilo:
+    slug: "solar-mini-4-5"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
