@@ -5178,8 +5178,9 @@ def check_egress_relay_configuration(text, router_settings, failures, where=None
             if body is None:
                 continue
             named = f"@{source.lower()}_secondary"
+            pages = [value.split() for value in directive("error_page", body)]
             if "on" not in directive("proxy_intercept_errors", body) or \
-                    f"429 = {named}" not in [" ".join(value.split()) for value in directive("error_page", body)]:
+                    not any(page[-2:] == ["=", named] and "429" in page[:-2] for page in pages):
                 failures.append(
                     f"{where} does not send a 429 of {source} to {named} ('proxy_intercept_errors on;' and "
                     f"'error_page 429 = {named};' in {path!r}): a request refused for quota is passed back, not sent "

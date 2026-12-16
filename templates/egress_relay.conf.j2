@@ -19,9 +19,10 @@
 {#
   One location per source, written once. "prefix" is what the model list's base puts in front of the source's own
   path, "path" the only path of the source the relay passes on, "upstream" where it goes, "secondary" where a request
-  the source refused for quota goes next (false: nowhere), and "drop_authorization" whether the header is removed.
+  the source refused for quota goes next (false: nowhere), "drop_authorization" whether the header is removed, and
+  "codes" the statuses that send a request there.
 #}
-{% macro source(prefix, path, upstream, secondary, drop_authorization, comment) %}
+{% macro source(prefix, path, upstream, secondary, drop_authorization, comment, codes='429') %}
   # {{ comment }}
   location /{{ prefix }}{{ path }}/ {
     proxy_pass {{ upstream }}$source_uri;
@@ -33,7 +34,7 @@
     # A refusal for quota is not passed back: the same request, its body included, is sent again through the
     # secondary egress, whose answer, whatever it is, is the one the gateway gets.
     proxy_intercept_errors on;
-    error_page 429 = @{{ prefix }}_secondary;
+    error_page {{ codes }} = @{{ prefix }}_secondary;
 {% endif %}
   }
 {% if secondary %}
@@ -131,7 +132,9 @@ server {
           ('http://' ~ secondary ~ ':' ~ Artificial_Intelligence_secondary_egress_OmniRoute_port ~ '$source_uri') if failover else false,
           false,
           "The stack's own OmniRoute, whose keyless providers count their limits per address too. Its placeholder key is
-  # passed on, and so is its path, under the OmniRoute of the secondary egress as under this one.") }}
+  # passed on, and so is its path, under the OmniRoute of the secondary egress as under this one. A 502 is sent
+  # there too: OmniRoute answers one for a streamed refusal for quota, which reaches it inside a 200 stream.",
+          '429 502') }}
 {% endif %}
   location / {
     return 404;

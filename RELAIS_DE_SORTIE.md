@@ -111,7 +111,7 @@ Avec `Artificial_Intelligence_secondary_egress_address` donnée, chaque emplacem
 | Kilo | le relais du nœud, `http://<adresse>:<port du relais>/kilo/api/v1/...` |
 | OmniRoute | l'OmniRoute du nœud, `http://<adresse>:<Artificial_Intelligence_secondary_egress_OmniRoute_port>/v1/...` |
 
-La réponse du nœud, quelle qu'elle soit, est celle que LiteLLM reçoit. Un `429` du nœud aussi remonte tel quel, et la cascade passe au membre suivant, comme sans seconde adresse. Seul un `429` déclenche le second essai : un `400`, un `401`, un `5xx` ou une coupure sont rendus tels quels, puisqu'une autre adresse n'y changerait rien. Un nœud injoignable échoue en 5 s (`502`), et la cascade passe de même au membre suivant. Le relais du nœud n'a pas de seconde chance à lui : il n'y a pas de troisième adresse.
+La réponse du nœud, quelle qu'elle soit, est celle que LiteLLM reçoit. Un `429` du nœud aussi remonte tel quel, et la cascade passe au membre suivant, comme sans seconde adresse. Seul un `429` déclenche le second essai, et pour OmniRoute un `502` aussi (voir [`cfp` en flux](#cfp-en-flux--un-502-domniroute-part-aussi-au-nœud)) : un `400`, un `401`, un autre `5xx` ou une coupure sont rendus tels quels, puisqu'une autre adresse n'y changerait rien. Un nœud injoignable échoue en 5 s (`502`), et la cascade passe de même au membre suivant. Le relais du nœud n'a pas de seconde chance à lui : il n'y a pas de troisième adresse.
 
 Rien d'autre ne change : ni le `model_list`, ni les cascades, ni le catalogue, ni les chiffres de `.github/LiteLLM_free_quotas.yaml`. Pour LiteLLM, une source qui avait refusé a simplement répondu. `check_compose_template.py` rend le stack avec et sans seconde adresse et exige que seul le `tmpfs` du relais diffère.
 
@@ -143,14 +143,12 @@ Le nœud ne génère qu'un secret, le mot de passe du tableau de bord d'OmniRout
 2. Ouvrir ses deux ports à la machine du stack seule, comme dit plus haut.
 3. Sur le stack complet, donner `Artificial_Intelligence_secondary_egress_address` : l'adresse IP ou le nom auquel la machine du stack joint la seconde, sans schéma, port ni chemin, puis redéployer. La configuration du relais change, son nom de configuration Docker aussi, et le conteneur est remplacé.
 
-### Ce qui n'est pas rattrapé : `cfp` en flux
+### `cfp` en flux : un `502` d'OmniRoute part aussi au nœud
 
 **Lu, pas exécuté** (code d'OmniRoute au commit `470d49b1c53dc8670a655522e9acef2e5e69854c`, lu le 2026-12-15). Quand le Playground de Cloudflare refuse pour quota, son exécuteur dans OmniRoute en fait :
 
 - **sans flux**, une réponse HTTP `429` dès que le texte de l'erreur parle de débit, de limite ou de quota : le relais la voit et renvoie la requête au nœud ;
-- **en flux**, un unique morceau SSE d'erreur (`error.code: "HTTP_429"`), sans `choices`. La porte de disponibilité du flux d'OmniRoute (`open-sse/utils/streamReadiness.ts`) ne compte pas ce morceau comme une réponse prête ; le flux finit sans contenu, OmniRoute le classe en `STREAM_EARLY_EOF` et répond **HTTP `502`**, après un seul nouvel essai sur la même connexion, sans mettre la connexion en refroidissement. Le relais voit donc un `502`, et non un `429` : **la seconde adresse ne rattrape pas un refus de `cfp` en flux**. La cascade, elle, passe au membre suivant comme avant.
-
-Renvoyer aussi un `502` d'OmniRoute au nœud rattraperait ce cas, au prix de renvoyer aussi les vraies pannes ; ce n'est pas fait.
+- **en flux**, un unique morceau SSE d'erreur (`error.code: "HTTP_429"`), sans `choices`. La porte de disponibilité du flux d'OmniRoute (`open-sse/utils/streamReadiness.ts`) ne compte pas ce morceau comme une réponse prête ; le flux finit sans contenu, OmniRoute le classe en `STREAM_EARLY_EOF` et répond **HTTP `502`**, après un seul nouvel essai sur la même connexion, sans mettre la connexion en refroidissement. Le relais voit donc un `502`, et non un `429`. C'est pourquoi, pour OmniRoute seul, **un `502` est renvoyé au nœud comme un `429`** : le but est d'épuiser chaque quota gratuit, et un refus de `cfp` en flux en est un. Le prix : une vraie panne d'OmniRoute (un fournisseur en erreur, un flux vide pour une autre raison) est elle aussi essayée une seconde fois par le nœud, un aller-retour de plus avant que la cascade passe au membre suivant. Que ce `502` soit bien celui que reçoit le relais pour un refus en flux est **lu, pas exécuté**.
 
 ## Les réglages de nginx, un par un
 
@@ -206,7 +204,6 @@ Chaque réponse d'OVHcloud, `200` comprises, porte `ratelimit-limit: 1` et `x-ra
 
 - **La clé payante d'OVHcloud.** Avec une clé le plafond passe à 400 requêtes par minute, mais une clé exige un moyen de paiement sur un projet Public Cloud et aucun plafond de dépense n'existe : le critère de la carte n'est pas rempli. Le registre des fournisseurs l'a déjà écartée, avec sa raison.
 - **Une troisième adresse.** Le relais du nœud n'a pas de seconde chance : une chaîne de nœuds multiplierait les allers-retours pour une source déjà refusée deux fois.
-- **Un `502` d'OmniRoute renvoyé au nœud**, qui rattraperait `cfp` en flux : voir plus haut.
 - **Un `429` de LiteLLM lui-même** (le budget d'une clé virtuelle) : il ne passe pas par le relais.
 
 ## Ce qui a été mesuré
