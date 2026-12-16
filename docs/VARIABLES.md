@@ -77,7 +77,7 @@ Et celles de la passerelle et de sa base :
 | `Artificial_Intelligence_PostgreSQL_data_Docker_volume_name` | `PostgreSQL_data` | Volume **nommé** : survivre à une recréation de conteneur est un critère d'acceptation. Tous les noms de volume par défaut sont écrits **sans** le préfixe du stack : Compose et Swarm le préfixent eux-mêmes du nom du stack, le volume déployé est donc `<nom du stack>_PostgreSQL_data`, soit `Artificial_Intelligence_PostgreSQL_data` avec le nom de stack par défaut. Renommer un volume après coup est une migration de données. |
 | `Artificial_Intelligence_PostgreSQL_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`1g`) limite le service à cette taille, `false` n'en pose aucune. Voir « Pourquoi tout vit sous `deploy:` ». |
 | `Artificial_Intelligence_LiteLLM_config_file_name` · `..._destination_path` | `LiteLLM_config.yaml` | La configuration de routage, montée en lecture seule. Le `model_list` du compte de la passerelle la remplit. |
-| `Artificial_Intelligence_LiteLLM_config_checksum` · `Artificial_Intelligence_LibreChat_config_checksum` · `Artificial_Intelligence_OVHcloud_relay_config_checksum` | `false` | **Pas des réglages.** Le SHA-1 de chaque configuration montée, tel que le run vient de l'écrire : `tasks/main.yml` le passe lui-même au rôle de déploiement, et ce paramètre l'emporte sur tout sauf une *extra var*. Le nom de la config Docker qui porte chaque fichier en est dérivé (`..._config_Docker_name`). Voir « Une configuration modifiée recrée le conteneur qui la lit » plus bas. |
+| `Artificial_Intelligence_LiteLLM_config_checksum` · `Artificial_Intelligence_LibreChat_config_checksum` · `Artificial_Intelligence_egress_relay_config_checksum` | `false` | **Pas des réglages.** Le SHA-1 de chaque configuration montée, tel que le run vient de l'écrire : `tasks/main.yml` le passe lui-même au rôle de déploiement, et ce paramètre l'emporte sur tout sauf une *extra var*. Le nom de la config Docker qui porte chaque fichier en est dérivé (`..._config_Docker_name`). Voir « Une configuration modifiée recrée le conteneur qui la lit » plus bas. |
 | `Artificial_Intelligence_LiteLLM_UI_username` | `admin` | Le compte de connexion à `/ui`, dont le port est publié -- voir [La passerelle et sa base](GATEWAY.md#la-passerelle-et-sa-base). |
 | `Artificial_Intelligence_LiteLLM_UI_password` | aucun | **Obligatoire, généré s'il n'est pas donné.** Rendu depuis le vault de l'appelant, comme les secrets ci-dessus. |
 | `Artificial_Intelligence_LiteLLM_disable_env_credential_login` | `false` | Fait refuser à `/ui` la connexion par `UI_USERNAME`/`UI_PASSWORD` et par la clé maîtresse, que LiteLLM signale comme critique. **Le rôle refuse `true` tant que `Artificial_Intelligence_LiteLLM_admin_users` est vide** : sans administrateur en base, plus personne ne se connecte, et on revient en la remettant à `false`. Un booléen, jamais une chaîne (`tasks/main.yml` la refuse). Voir « La connexion par identifiants d'environnement ». |
@@ -152,15 +152,32 @@ Et celles d'OmniRoute :
 
 </details>
 
-Et celles du relais OVHcloud, le service nginx par lequel passent les entrées d'OVHcloud AI Endpoints (voir `RELAIS_OVHCLOUD.md`) :
+Et celles du relais de sortie, le service nginx par lequel passent les entrées d'OVHcloud AI Endpoints, de Kilo Gateway et d'OmniRoute (voir [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md)) :
 
 <details>
-<summary><strong>Le relais OVHcloud</strong> : 2 variables</summary>
+<summary><strong>Le relais de sortie</strong> : 2 variables</summary>
 
 | Variable | Défaut | Description |
 |---|---|---|
-| `Artificial_Intelligence_OVHcloud_relay_config_file_name` · `..._destination_path` | `OVHcloud_relay.conf` | La configuration nginx du relais, copiée telle quelle depuis `files/ovhcloud_relay/nginx.conf` et montée en lecture seule sur le `default.conf` de l'image. Rien n'y varie d'un déploiement à l'autre, d'où une copie et non un rendu ; ni le nom du service (`ovhcloud_relay`) ni son port (`8080`) ne sont des variables, les entrées du `model_list` les nomment. Son SHA-1 est `Artificial_Intelligence_OVHcloud_relay_config_checksum`, dans la ligne des sommes de contrôle plus haut. |
-| `Artificial_Intelligence_OVHcloud_relay_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`128m`) limite le service à cette taille, `false` n'en pose aucune. Le relais ne fait que faire passer des octets. |
+| `Artificial_Intelligence_egress_relay_config_file_name` · `..._destination_path` | `egress_relay.conf` | La configuration nginx du relais, rendue depuis `templates/egress_relay.conf.j2` et montée en lecture seule sur le `default.conf` de l'image. Seule la seconde adresse de sortie (plus bas) y varie d'un déploiement à l'autre ; ni le nom du service (`egress_relay`) ni son port (`8080`) ne sont des variables, les entrées du `model_list` les nomment. Son SHA-1 est `Artificial_Intelligence_egress_relay_config_checksum`, dans la ligne des sommes de contrôle plus haut. |
+| `Artificial_Intelligence_egress_relay_memory_limit` | `false` | Aucune limite par défaut ; une chaîne (`128m`) limite le service à cette taille, `false` n'en pose aucune. Le relais ne fait que faire passer des octets ; avec une seconde adresse, son `tmpfs` peut porter jusqu'à 256 Mio de corps de requête, comptés dans sa mémoire. |
+
+</details>
+
+### Seconde adresse de sortie
+
+OVHcloud AI Endpoints, Kilo Gateway et les fournisseurs sans clé d'OmniRoute comptent leur limite gratuite par adresse publique. Une seconde machine avec une autre adresse publique, que la machine du stack joint par un réseau privé, porte un **nœud de sortie secondaire** : ce même rôle, appelé avec `Artificial_Intelligence_secondary_egress_node: true`, qui n'y déploie qu'un OmniRoute et le relais. Le relais du stack lui renvoie alors, telle quelle, une requête qu'une de ces sources a refusée pour quota (`429`). [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md#la-seconde-adresse-de-sortie) dit ce qui est renvoyé, ce que cela coûte, ce qui n'est pas rattrapé et comment le tester.
+
+<details>
+<summary><strong>Seconde adresse de sortie</strong> : 5 variables</summary>
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `Artificial_Intelligence_secondary_egress_address` | `false` | Sur le stack complet : l'adresse IP ou le nom auquel sa machine joint le nœud, sans schéma, port ni chemin. Donnée, chaque refus pour quota d'OVHcloud, de Kilo ou d'OmniRoute est renvoyé au nœud, et le relais lit chaque corps de requête en entier avant de l'envoyer. `false` : aucun second essai, et le stack se rend comme sans elle. Refusée sur un nœud. |
+| `Artificial_Intelligence_secondary_egress_relay_port` | `8080` | Le port de l'hôte du nœud sur lequel son relais est publié, et que le relais du stack appelle : la même valeur des deux côtés. |
+| `Artificial_Intelligence_secondary_egress_OmniRoute_port` | `20128` | Le port de l'hôte du nœud sur lequel son OmniRoute est publié (API et tableau de bord), et que le relais du stack appelle : la même valeur des deux côtés. |
+| `Artificial_Intelligence_secondary_egress_node` | `false` | `true` : le rôle ne déploie sur cet hôte que le nœud, `omniroute` et `egress_relay`, chacun publié sur son port ci-dessus, par le même déployeur que le stack complet. Il ne génère que le mot de passe du tableau de bord d'OmniRoute (`Artificial_Intelligence_OmniRoute_dashboard_password`, s'il n'est pas donné), ne rend aucune configuration de LiteLLM et n'appelle aucune API. Ses deux ports ne demandent aucune clé : l'appelant les ouvre à la seule machine du stack, par exemple dans la chaîne `DOCKER-USER`, qu'un pare-feu d'hôte comme `ufw` ne voit pas. |
+| `Artificial_Intelligence_secondary_egress_node_Docker_stack_name` | `Artificial_Intelligence_secondary_egress` | Le nom de la pile du nœud, distinct de celui du stack complet, pour qu'aucun des deux déploiements ne prenne les services de l'autre pour les siens. |
 
 </details>
 
@@ -342,6 +359,7 @@ Un secret du stack que l'appelant ne donne pas est généré, une fois, par `ans
 
 * **Une valeur donnée l'emporte, d'où qu'elle vienne** (vault, inventaire, paramètre du rôle) : le rôle ne génère que ce qui n'est pas défini, et ne touche pas à une valeur que l'appelant a laissée vide, que les vérifications du rôle refusent comme avant.
 * **Les clés des fournisseurs n'en font pas partie** : seul l'appelant peut en obtenir une.
+* **Un nœud de sortie secondaire** (`Artificial_Intelligence_secondary_egress_node: true`) ne génère que le mot de passe du tableau de bord d'OmniRoute : c'est le seul secret de ce qu'il déploie.
 * **Conserver le dossier.** La clé de sel de LiteLLM chiffre ce que la passerelle enregistre, la clé de LibreChat ce que LibreChat enregistre, et ni l'une ni l'autre ne peut changer une fois que quelque chose est chiffré dessous. Les perdre perd l'accès à ces données, et une nouvelle exécution en générerait d'autres, par-dessus une base qui garde les anciennes.
 * **Un essai à blanc (`--check`) écrit ces fichiers**, puisque le rendu du fichier compose en a besoin pour être le même que celui d'un vrai déploiement.
 * **Chaque tâche qui tient une valeur est en `no_log`**, et le rôle n'en imprime aucune : il dit seulement où le dossier se trouve.
@@ -350,6 +368,8 @@ Un secret du stack que l'appelant ne donne pas est généré, une fois, par `ans
 ## Utiliser son propre déployeur
 
 Sans `Artificial_Intelligence_Docker_stack_deployment_role_name`, ce rôle déploie le stack lui-même, avec Docker Compose (`tasks/deploy_with_Docker_Compose.yml`) : il rend le fichier compose en `0600` et `diff: false`, lance `community.docker.docker_compose_v2` avec `pull: always`, `remove_orphans` et `wait: true` (borné par `Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds`), et ne rend la main que quand chaque service tourne, et est sain quand il a un healthcheck. Il lui faut Docker Compose version 2 sur le nœud géré, et `community.docker` 3.8 au moins.
+
+Sur un nœud de sortie secondaire, le même déployeur, intégré ou celui de l'appelant, reçoit le même appel, avec `Artificial_Intelligence_secondary_egress_node_Docker_stack_name` pour `Docker_stack_name` : le gabarit ne rend alors que `omniroute` et `egress_relay`.
 
 Le déployeur intégré **ne pose pas** `Docker_stack_first_deployment` ni `Docker_stack_deployment_state`, que rien dans ce rôle ne lit. Il ne fait **que** Compose : un Swarm passe son propre rôle, comme avant.
 

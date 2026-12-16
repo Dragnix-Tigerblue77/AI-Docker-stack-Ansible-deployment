@@ -1,0 +1,139 @@
+{#
+  The nginx configuration of the egress relay, rendered by "tasks/main.yml" and mounted on the "default.conf" of the
+  image. Jinja comments like this one stay out of the rendered file; the "#" comments below land in it. Why each
+  setting is what it is, what the relay keeps, drops and refuses, and how to test it: RELAIS_DE_SORTIE.md.
+
+  Two shapes, from one file:
+  - the stack's own relay, which the model list reaches: OVHcloud, Kilo and OmniRoute, each under a prefix, and, when
+    "Artificial_Intelligence_secondary_egress_address" is set, a second attempt through the secondary egress node of
+    a request one of them refused for quota;
+  - the secondary egress node's relay ("Artificial_Intelligence_secondary_egress_node"): OVHcloud and Kilo, under the
+    same prefixes, so that the stack's relay sends it a request unchanged, and no failover of its own. The node's
+    OmniRoute is published on a port of its own, so it has no location here.
+#}
+{% set node = Artificial_Intelligence_secondary_egress_node %}
+{% set failover = (not node) and Artificial_Intelligence_secondary_egress_address is string %}
+{% if failover %}
+{%   set secondary = ('[' ~ Artificial_Intelligence_secondary_egress_address ~ ']') if ':' in Artificial_Intelligence_secondary_egress_address else Artificial_Intelligence_secondary_egress_address %}
+{% endif %}
+{#
+  One location per source, written once. "prefix" is what the model list's base puts in front of the source's own
+  path, "path" the only path of the source the relay passes on, "upstream" where it goes, "secondary" where a request
+  the source refused for quota goes next (false: nowhere), and "drop_authorization" whether the header is removed.
+#}
+{% macro source(prefix, path, upstream, secondary, drop_authorization, comment) %}
+  # {{ comment }}
+  location /{{ prefix }}{{ path }}/ {
+    proxy_pass {{ upstream }}$source_uri;
+{% if drop_authorization %}
+    proxy_set_header Authorization "";
+{% endif %}
+    proxy_set_header Connection "";
+{% if secondary %}
+    # A refusal for quota is not passed back: the same request, its body included, is sent again through the
+    # secondary egress, whose answer, whatever it is, is the one the gateway gets.
+    proxy_intercept_errors on;
+    error_page 429 = @{{ prefix }}_secondary;
+{% endif %}
+  }
+{% if secondary %}
+
+  location @{{ prefix }}_secondary {
+    proxy_pass {{ secondary }};
+    proxy_set_header Connection "";
+{% if drop_authorization %}
+    proxy_set_header Authorization "";
+{% endif %}
+    # The secondary egress is a machine of the caller's private network: an unreachable one fails fast, and the
+    # gateway falls back as it would on the first refusal.
+    proxy_connect_timeout 5s;
+  }
+{% endif %}
+
+  # "/{{ prefix }}{{ path }}" alone would otherwise be redirected to "/{{ prefix }}{{ path }}/" by the location above.
+  location = /{{ prefix }}{{ path }} {
+    return 404;
+  }
+{% endmacro %}
+# The egress relay: the one hop between the gateway and the keyless sources whose free limit is counted per public
+# address. It holds no secret and keeps no state.
+
+# Docker's embedded DNS, the same address in every container on a user-defined network. Every upstream below is
+# named in a "proxy_pass" that carries a variable, so it is resolved at each request with this TTL, and the relay
+# starts even when a source cannot be reached.
+resolver 127.0.0.11 valid=300s ipv6=off;
+
+# The request's own URI, as it arrived, less the prefix that picks the source: what the source is sent, query
+# string included and nothing decoded.
+map $request_uri $source_uri {
+  "~^/[a-z]+(?<rest>/.*)$" $rest;
+  default "";
+}
+
+# One line per request, with the status of each upstream it went to: "429 : 200" is a request a source refused for
+# quota and the secondary egress served. No header and no body is written, as in nginx's own format.
+log_format egress '$remote_addr [$time_local] "$request" $status $body_bytes_sent upstream=$upstream_status '
+                  '$request_time';
+
+server {
+  listen 8080;
+  access_log /var/log/nginx/access.log egress;
+
+  # Large enough for a request carrying several base64-encoded images in one JSON body (a third larger than the
+  # images themselves); nginx's default of 1m answers 413 to the first photograph.
+  client_max_body_size 64m;
+{% if failover %}
+  # The body is read whole before it goes on, so that a request refused for quota can be sent again: one passed on
+  # as it arrives is spent on the first attempt. Beyond this size it waits in "/tmp", a tmpfs the compose file
+  # sizes for it.
+  proxy_request_buffering on;
+  client_body_buffer_size 1m;
+{% else %}
+  # The body goes on as it arrives, not through a file in the container's small tmpfs.
+  proxy_request_buffering off;
+{% endif %}
+
+  proxy_http_version 1.1;
+  # A streamed answer is passed chunk by chunk, not held back until it is complete.
+  proxy_buffering off;
+  # An unreachable source fails fast and the cascade moves on; a model that reasons is silent for a long time, so
+  # the read timeout stays above the router's "timeout" in LiteLLM_config.yaml.j2.
+  proxy_connect_timeout 10s;
+  proxy_read_timeout 300s;
+
+  # The certificate of a source reached over TLS is verified, against the name the request is sent to. The chains
+  # reach a trusted authority through up to two intermediates, a cross-signed root among them, where nginx accepts
+  # one by default; one more is room for the next cross-signing.
+  proxy_ssl_server_name on;
+  proxy_ssl_verify on;
+  proxy_ssl_verify_depth 3;
+  proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+  # What the container's healthcheck asks, and nothing of any source's.
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+
+{{ source('ovhcloud', '/v1', 'https://oai.endpoints.kepler.ai.cloud.ovh.net',
+          ('http://' ~ secondary ~ ':' ~ Artificial_Intelligence_secondary_egress_relay_port ~ '$request_uri') if failover else false,
+          true,
+          'OVHcloud AI Endpoints serves its free models only to a request with NO Authorization header: an empty one is
+  # refused (400) and any bearer token answers 403. LiteLLM always sends one, and nginx drops a header whose value is
+  # set to the empty string.') }}
+{{ source('kilo', '/api/v1', 'https://ai-gateway.kilo.ai',
+          ('http://' ~ secondary ~ ':' ~ Artificial_Intelligence_secondary_egress_relay_port ~ '$request_uri') if failover else false,
+          false,
+          'Kilo Gateway, anonymous: the entries send an empty Authorization header, which it serves, and it is passed on.') }}
+{% if not node %}
+{{ source('omniroute', '/v1', 'http://omniroute:20128',
+          ('http://' ~ secondary ~ ':' ~ Artificial_Intelligence_secondary_egress_OmniRoute_port ~ '$source_uri') if failover else false,
+          false,
+          "The stack's own OmniRoute, whose keyless providers count their limits per address too. Its placeholder key is
+  # passed on, and so is its path, under the OmniRoute of the secondary egress as under this one.") }}
+{% endif %}
+  location / {
+    return 404;
+  }
+}

@@ -18,7 +18,7 @@ model_list:
   - model_name: local
     litellm_params:
       model: openai/auto
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
 router_settings:

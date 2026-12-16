@@ -182,7 +182,7 @@ model_list:
   - model_name: kilo-one
     litellm_params:
       model: openai/vendor/kilo-one:free
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-selftest-marker"
       extra_headers:
         Authorization: ""
@@ -257,7 +257,7 @@ model_list:
   - model_name: local
     litellm_params:
       model: openai/auto/best-free
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "no-key-needed"
 
 router_settings:
@@ -405,7 +405,7 @@ model_list:
   - model_name: local
     litellm_params:
       model: openai/auto/best-free
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "no-key-needed"
 
 router_settings:
@@ -4630,7 +4630,7 @@ model_list:
   - model_name: gw-one
     litellm_params:
       model: openai/vendor/gw-one:free
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "gw-no-key"
       extra_headers:
         Authorization: ""
@@ -4783,7 +4783,7 @@ def run_proposal_cases():
                 'listed free by "ai-gateway.kilo.ai/api/v1/models" that day.\n  - model_name: gateway-fresh-kilo\n'
                 '    model_info:\n      access_groups: ["LLM", "Public-Data-Only"]\n'
                 '    litellm_params:\n      model: openai/vendor/gateway-fresh:free\n'
-                '      max_retries: 0\n      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "kilo-selftest-marker"\n'
+                '      max_retries: 0\n      api_base: "http://egress_relay:8080/kilo/api/v1"\n      api_key: "kilo-selftest-marker"\n'
                 '      extra_headers:\n        Authorization: ""\n' in ready["text"],
                 "the Kilo entry is not after kilo-one, with its marker and the header that blanks Authorization"),
                ("  - model_name: gateway-plain-kilo\n" in ready["text"]
@@ -5192,7 +5192,7 @@ def run_proposal_cases():
     kilo_items = [{"provider": "kilo", "id": "vendor/gw-two:free", "name": "gw-two-kilo"},
                   {"provider": "kilo", "id": "vendor/gw-three", "name": "gw-three-kilo"}]
     kilo_text, kilo_problem = build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", kilo_items)
-    kilo_entry = ('      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "gw-no-key"\n'
+    kilo_entry = ('      api_base: "http://egress_relay:8080/kilo/api/v1"\n      api_key: "gw-no-key"\n'
                   '      extra_headers:\n        Authorization: ""\n')
     judged("a keyless gateway's entries are written with the literal marker and the header that blanks Authorization",
            first_wrong(
@@ -10678,7 +10678,7 @@ COVERAGE_BLOCK = """\
   - model_name: ovh-one
     litellm_params:
       model: openai/OvhOne
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: req-one
@@ -10789,7 +10789,7 @@ def run_coverage_cases():
                (attribute("zai/glm-9", None) == ("zai", "glm-9"), "Z AI"),
                (attribute("vercel_ai_gateway/vendor/x-1", None) == ("vercel", "vendor/x-1"), "Vercel AI Gateway"),
                (attribute("vercel/vendor/x-1", None) is None, "a prefix that is nobody's was attributed (vercel)"),
-               (attribute("openai/X-1", "http://ovhcloud_relay:8080/v1") == ("ovhcloud", "X-1"), "OVHcloud, through its relay"),
+               (attribute("openai/X-1", "http://egress_relay:8080/ovhcloud/v1") == ("ovhcloud", "X-1"), "OVHcloud, through its relay"),
                (attribute("openai/X-1", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1") is None,
                 "OVHcloud's own address was attributed, which no entry may name"),
                (attribute("openai/a/b", "https://router.eu.requesty.ai/v1") == ("requesty", "a/b"), "Requesty, European"),
@@ -10797,7 +10797,7 @@ def run_coverage_cases():
                (attribute("openai/hy9:free", "https://api.cent-ai.dev/v1") == ("centai", "hy9:free"), "Cent AI"),
                (attribute("openai/@cf/baai/x-1", "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE")
                 == ("cloudflare", "@cf/baai/x-1"), "Cloudflare's embeddings, whose api_base is read from the environment"),
-               (attribute("openai/auto/best-free", "http://omniroute:20128/v1") is None, "OmniRoute was attributed"),
+               (attribute("openai/auto/best-free", "http://egress_relay:8080/omniroute/v1") is None, "OmniRoute was attributed"),
                (attribute("openai/x", None) is None and attribute("openai/x", "https://api.acme.invalid/v1") is None,
                 "an openai/ entry of a host nobody reads was attributed")))
     judged("each provider's entry is written back as the file writes it, and the names the report gives the five",
@@ -11011,7 +11011,7 @@ def run_coverage_cases():
                (sorted(item["id"] for item in part["items"]) == ["Ovh-New.2", "glm-9-new", "hy9-new", "vendor/nv-new.1"],
                 "items %r" % part["items"]),
                ('  - model_name: ovh-new-2-ovh\n    model_info:\n      access_groups: ["LLM", "Private-Data"]\n    litellm_params:\n'
-                '      model: openai/Ovh-New.2\n      max_retries: 0\n      api_base: "http://ovhcloud_relay:8080/v1"\n'
+                '      model: openai/Ovh-New.2\n      max_retries: 0\n      api_base: "http://egress_relay:8080/ovhcloud/v1"\n'
                 '      api_key: "ovh-no-key-needed"\n' in part["text"]
                 and 'api_key: "ovh-no-key-needed"\n      extra_headers' not in part["text"],
                 "the OVHcloud entry"),
@@ -11088,7 +11088,7 @@ def run_coverage_cases():
     # The providers whose entries are attributed by their address or an unusual prefix, on literal entries that copy
     # the shape of the real ones: which providers the real file holds at a given day is the drift run's to change.
     shapes = (("nvidia", "nvidia_nim/vendor/model", None), ("zai", "zai/model", None),
-              ("ovhcloud", "openai/model", "http://ovhcloud_relay:8080/v1"),
+              ("ovhcloud", "openai/model", "http://egress_relay:8080/ovhcloud/v1"),
               ("requesty", "openai/vendor/model", "https://router.eu.requesty.ai/v1"),
               ("centai", "openai/model", "https://api.cent-ai.dev/v1"))
     judged("the providers with an attribution of their own are attributed on the shape of their entries",

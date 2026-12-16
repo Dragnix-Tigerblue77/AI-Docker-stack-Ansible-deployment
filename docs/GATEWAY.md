@@ -50,7 +50,7 @@ lecture seule et sans secret propre.
 > fichier, écrit par renommage sous un nouvel inode. Mesuré avec LiteLLM 1.100.0 : même conteneur, même
 > `StartedAt`, anciens noms de modèles dans `/v1/models`. Chaque fichier est donc monté comme une **config
 > Docker**, dont le nom porte le contenu : `LiteLLM_config-<8 premiers caractères du SHA-1>`, et
-> `LibreChat_config-<…>` et `OVHcloud_relay_config-<…>`. `tasks/main.yml` passe le SHA-1 de chaque fichier au rôle de déploiement, en
+> `LibreChat_config-<…>` et `egress_relay_config-<…>`. `tasks/main.yml` passe le SHA-1 de chaque fichier au rôle de déploiement, en
 > paramètre d'`include_role`, et le template en tire le nom de la config, au niveau supérieur et dans le
 > service qui la monte. Une config Swarm est immuable : un fichier modifié est un nouveau nom, donc une mise
 > à jour ordinaire du service, et Compose recrée un conteneur dont la source de `configs` a changé. Un run
@@ -943,6 +943,8 @@ fournisseur anonyme `cfp` (Cloudflare Playground) en pilote un et échoue sans, 
 sans réponse. La variante `-web` ajoute Chromium et Playwright, et le tag flotte comme `latest`. Les appels d'outils
 des fournisseurs sans clé d'OmniRoute sont émulés depuis le prompt ou ignorés, ce qui est la raison pour laquelle
 `Auto-Code-Agent` n'a pas `omniroute-free-code`.
+
+**LiteLLM l'appelle par le relais de sortie**, `http://egress_relay:8080/omniroute/v1`, et non plus directement : ses fournisseurs sans clé comptent leurs limites par adresse publique, et avec `Artificial_Intelligence_secondary_egress_address` le relais renvoie une requête qu'OmniRoute a refusée en `429` à l'OmniRoute d'un nœud de sortie secondaire, sur une autre adresse. Son tableau de bord garde son port publié. Une limite, lue dans le code d'OmniRoute et non exécutée : un refus de `cfp` **en flux** arrive à OmniRoute comme un morceau d'erreur dans un flux `200`, qu'OmniRoute rend en `502` (flux vide) sans mettre la connexion en refroidissement ; le relais ne voit donc pas de `429`, et ce refus-là n'est pas renvoyé au nœud. [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md#ce-qui-nest-pas-rattrapé--cfp-en-flux) dit le détail.
 
 **Trois routes de vision, en commentaire pour l'instant** : `omniroute-free-vision` (`auto/best-vision`), `omniroute-vision` (`auto/vision`) et `omniroute-multimodal` (`auto/multimodal`), toutes trois déclarées `supports_vision: true`. D'après le code d'OmniRoute et sa documentation des combos automatiques, lus le 2026-11-24, `auto/best-vision` est la catégorie `vision`, un filtre qui ne garde, parmi les fournisseurs connectés, que les modèles capables de lire une image, et les deux autres sont les identifiants `auto/<catégorie>` du catalogue intégré, des modèles capables de lire une image aux poids équilibrés. Aucun routeur de la passerelle ne prend d'images, d'où l'absence de cascade.
 

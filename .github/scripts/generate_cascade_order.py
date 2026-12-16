@@ -664,7 +664,7 @@ model_list:
   - model_name: zeta
     litellm_params: {model: openrouter/zeta, api_key: k}
   - model_name: omni
-    litellm_params: {model: openai/omni, api_key: k, api_base: "http://omniroute:20128/v1"}
+    litellm_params: {model: openai/omni, api_key: k, api_base: "http://egress_relay:8080/omniroute/v1"}
   - model_name: one
     litellm_params: {model: groq/one, api_key: k}
   - model_name: two
