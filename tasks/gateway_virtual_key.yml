@@ -5,7 +5,7 @@
 # service that holds one: the Claude Code agent, Open WebUI and LibreChat's speech. The key is
 # "Artificial_Intelligence_gateway_key", its alias "Artificial_Intelligence_gateway_key_alias", its allow-list
 # "Artificial_Intelligence_gateway_key_models" and the model names only this key knows, each mapped to what it calls,
-# "Artificial_Intelligence_gateway_key_aliases" (none when it is not given).
+# "Artificial_Intelligence_gateway_key_aliases": none when it is not given, which takes away any the key held before.
 #
 # Idempotent by LOOKING FIRST rather than by trusting "/key/generate" on a repeat: "/key/info" answers 404 for a key
 # it has never seen and 200 for one it has, and it takes the key's SHA-256 (what LiteLLM stores) so that the secret

@@ -1901,8 +1901,28 @@ ROUTER_PUBLIC_NAMES = {
     "rerank": "Auto-Rerank",
     "image": "Auto-Image",
     "image_edit": "Auto-Image-Edit",
+    "pro-private": "Auto-Pro-private",
+    "flash-private": "Auto-Flash-private",
+    "flash-lite-private": "Auto-Flash-Lite-private",
+    "code-private": "Auto-Code-private",
 }
 ROUTER_OF_PUBLIC_NAME = {public: router for router, public in ROUTER_PUBLIC_NAMES.items()}
+# The routers that have a private twin, each with its twin's short id. A twin is a router of its own, held by the one
+# key that may reach nothing but "Private-Data" entries (Open WebUI's second connection): its cascade is its router's
+# "Private-Data" members, in its router's order and under the same key conditions, so that its head is private by
+# construction. LiteLLM checks a key's groups before each fallback but not the head of a router the key names, which is
+# why a key for private data holds these and never the router itself. "generate_cascade_order.py" writes a twin's
+# cascade, its row of the "head" table, its alias and its table of "docs/ROUTING.md" from its router's, and nothing
+# else ranks or places it: the contracts never name a twin. "check_compose_template.py" holds this table to the role's
+# list of the routers of that connection.
+PRIVATE_TWINS = {
+    "pro": "pro-private",
+    "flash": "flash-private",
+    "flash-lite": "flash-lite-private",
+    "code": "code-private",
+}
+TWIN_BASES = {twin: router for router, twin in PRIVATE_TWINS.items()}
+PRIVATE_DATA_GROUP = "Private-Data"
 
 
 def router_id(name):
@@ -6382,11 +6402,14 @@ def ranked_by_problems(ranked_by, routers, lists, problems):
         problems.append('"ranked_by" is not a mapping')
         return
     for router in ROUTER_PUBLIC_NAMES:
-        if (CONTRACT_FALLBACKS, router) in lists and router not in ranked_by:
+        if (CONTRACT_FALLBACKS, router) in lists and router not in ranked_by and router not in TWIN_BASES:
             problems.append('"ranked_by" says nothing of the router "%s", which has a cascade' % router)
     for router, block in ranked_by.items():
         where = '"ranked_by" of "%s"' % safe_text(router, 40)
-        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+        if router in TWIN_BASES:
+            problems.append('%s ranks a private twin, whose cascade is its router\'s "Private-Data" members in its router\'s '
+                            'order: rank "%s" instead' % (where, TWIN_BASES[router]))
+        elif router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
             problems.append("%s is that of no router: the template has no cascade of that name" % where)
         elif not isinstance(block, dict) or set(block) - {"figure", "sources", "reason"}:
             problems.append('%s is not a mapping of a "figure", its "sources" and a "reason"' % where)
@@ -6441,7 +6464,10 @@ def placement_problems(placements, routers, lists, problems):
         return
     for router, items in placements.items():
         where = 'the placements of "%s"' % safe_text(router, 40)
-        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+        if router in TWIN_BASES:
+            problems.append('%s place a member of a private twin, whose cascade is its router\'s "Private-Data" members in '
+                            'its router\'s order: place it in "%s" instead' % (where, TWIN_BASES[router]))
+        elif router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
             problems.append('%s are those of no router: the template has no cascade of that name' % where)
         elif not isinstance(items, list) or not items:
             problems.append("%s are not a list of placements" % where)
@@ -6803,8 +6829,8 @@ def floors_problems(floors):
     problems = []
     for router, value in floors.items():
         number = figure(value)
-        if router not in ROUTER_PUBLIC_NAMES:
-            problems.append("%s: %s is no router" % (SCORE_FLOORS, safe_text(router, 40)))
+        if router not in ROUTER_PUBLIC_NAMES or router in TWIN_BASES:
+            problems.append("%s: %s is no router with a floor" % (SCORE_FLOORS, safe_text(router, 40)))
         elif number is None or not SCORE_FLOOR_BOUNDS[0] <= number <= SCORE_FLOOR_BOUNDS[1]:
             problems.append("%s: the floor of %s is not a number within %s and %s" % ((SCORE_FLOORS, router) + SCORE_FLOOR_BOUNDS))
         elif round(number, 2) != value:

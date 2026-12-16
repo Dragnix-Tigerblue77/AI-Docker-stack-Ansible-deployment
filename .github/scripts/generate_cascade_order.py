@@ -66,6 +66,17 @@ what placed it (its figure and the source of the figure, "non mesuré : en queue
 recours", or the reason of the placement the contracts hold for it). Nothing in those cells is written by hand, so none
 goes stale when a figure moves. The other columns (provider, billing, level) stay a person's.
 
+PRIVATE TWINS
+-------------
+Each router of "PRIVATE_TWINS" in "check_LiteLLM_model_drift.py" has a twin, "<router>-private", the router that the one
+key that may reach private data alone holds instead of the router itself: LiteLLM checks a key's groups before each
+fallback, but not the head of a router the key names. Its cascade is the router's members whose entries are all in
+"Private-Data", in the router's order and each under the condition it has there, so that its head is private for any
+keys given. Nothing ranks or places a twin: this script writes its whole block (the comment above it included) after the
+last cascade, its row of the "head" table after its router's, its alias, and its section of "docs/ROUTING.md" after its
+router's, which holds its router's rows for its members. Each is written again whole on every run, so "--check" refuses
+any hand edit of them.
+
     python3 .github/scripts/generate_cascade_order.py            # writes the three files
     python3 .github/scripts/generate_cascade_order.py --check    # exits 1 when they are not what the rules give
     python3 .github/scripts/generate_cascade_order.py --selftest
@@ -424,7 +435,7 @@ def cascade_orders(text, contracts, scores, explain=None):
     orders = {}
     for router in drift.ROUTER_PUBLIC_NAMES:
         members = lists.get((drift.CONTRACT_FALLBACKS, router))
-        if members is None:
+        if members is None or router in drift.TWIN_BASES:
             continue
         # A placement of an entry the template has lost is a stale row, said and never refused: a deletion leaves it behind,
         # as it leaves the mapping of the entry, for a person to remove.
@@ -461,14 +472,142 @@ def cascade_orders(text, contracts, scores, explain=None):
 # ------------------------------------------------------------------------------------------------
 
 def ordered_template(text, contracts, scores, explain=None):
-    """"text" with its cascades in the order of the rules and its "head" table written from them: (the text, the orders).
-    A row of the table that is not what writing it from the cascades gives is left as it is, as the drift run leaves it,
-    and "--check" says so."""
+    """"text" with its cascades in the order of the rules, the private twins written from them, and its "head" table
+    written from the cascades: (the text, the orders, the twins' included). A row of the table that is not what writing it
+    from the cascades gives is left as it is, as the drift run leaves it, and "--check" says so; a twin's row is always
+    written, since nothing but this script writes it."""
     orders = cascade_orders(text, contracts, scores, explain)
     trusted = drift.trusted_heads(text)
     new_text = write_cascades(text, orders)
-    new_text, _ = drift.rewrite_heads(new_text, trusted)
-    return new_text, orders
+    new_text, twin_orders = write_twins(new_text)
+    new_text, _ = drift.rewrite_heads(new_text, list(trusted) + list(twin_orders))
+    return new_text, dict(orders, **twin_orders)
+
+
+# ------------------------------------------------------------------------------------------------
+# The private twins: a router's "Private-Data" members, in its order
+# ------------------------------------------------------------------------------------------------
+
+TWIN_ALIAS_SECTION = "  model_group_alias:"
+
+
+def twin_comment(router, number):
+    """The comment that opens the cascade of the twin of "router", numbered after the routers'."""
+    public = drift.ROUTER_PUBLIC_NAMES[router]
+    return [
+        '    # %d. %s -- the "Private-Data" members of "%s", in its order, under the same keys.'
+        % (number, drift.PRIVATE_TWINS[router].upper(), public),
+        "    # For a key that may reach private data alone: its head is private by construction, which a key naming",
+        '    # "%s" would not get, since LiteLLM checks a key before each fallback and not the head of the router it names.' % public,
+        '    # WRITTEN by "generate_cascade_order.py" from that cascade and the data group of each member, and refused by the CI',
+        "    # where it is anything else: never edit it by hand.",
+    ]
+
+
+def private_names(text):
+    """The names of the entries of the template, rendered with every key given, that are in "Private-Data" wherever they
+    are declared: a name declared twice is private only when each of its entries is."""
+    template, problems = drift.read_template(text)
+    if template is None:
+        raise OrderError("the template cannot be read: %s" % "; ".join(problems))
+    groups = {}
+    for item in template["document"].get("model_list") or []:
+        if not isinstance(item, dict) or not isinstance(item.get("model_name"), str):
+            continue
+        info = item.get("model_info") if isinstance(item.get("model_info"), dict) else {}
+        held = info.get("access_groups") if isinstance(info.get("access_groups"), list) else []
+        groups.setdefault(item["model_name"], []).append(drift.PRIVATE_DATA_GROUP in held)
+    return {name: all(flags) for name, flags in groups.items()}
+
+
+def twin_block_span(lines, blocks, twin):
+    """(first, end) of the lines of the twin's whole block, from the comment that opens it to the "endif" that closes it,
+    "end" exclusive; None when the twin has no cascade, or when the lines around it are not the ones this script writes."""
+    if twin not in blocks:
+        return None
+    router_line = blocks[twin][0] - 1
+    start = router_line - 2
+    if start < 0 or lines[start] != "{%% if head['%s'] %%}" % twin or not lines[start + 1].startswith("{% filter "):
+        return None
+    while start > 0 and lines[start - 1].startswith("    #"):
+        start -= 1
+    end = blocks[twin][1] + 1
+    if end >= len(lines) or not ENDIF_LINE.fullmatch(lines[end]):
+        return None
+    return start, end + 1
+
+
+def twin_lines(router, members, number):
+    """The lines of the whole block of the twin of "router", for "members" ([(name, conditions)], head first)."""
+    twin = drift.PRIVATE_TWINS[router]
+    public = drift.ROUTER_PUBLIC_NAMES[twin]
+    return twin_comment(router, number) + [
+        "{%% if head['%s'] %%}" % twin,
+        "{%% filter replace('    - %s:\\n        - ' ~ head['%s'] ~ '\\n', '    - %s: []\\n') | replace(': []\\n        - ', ':\\n        - ') %%}"
+        % (public, twin, public),
+        "    - %s:" % public,
+    ] + cascade_lines(members) + ["{% endfilter %}", "{% endif %}"]
+
+
+def write_twins(text):
+    """"text" with the whole block of each private twin written from its router's cascade, a row of the "head" table and
+    an alias for each where they are missing (the row is written by rewrite_heads after): (the text, {twin: [names]}, head
+    first). A twin is written for each router of drift.PRIVATE_TWINS that has a cascade, after the last cascade of the
+    template, and its block is replaced whole, so that nothing in it is kept from a hand. Raises OrderError when the lines
+    around a twin are not the ones this script writes."""
+    private = private_names(text)
+    orders = {}
+    numbered = sum(1 for router in drift.ROUTER_PUBLIC_NAMES if router not in drift.TWIN_BASES)
+    for number, (router, twin) in enumerate(drift.PRIVATE_TWINS.items(), numbered + 1):
+        lines = text.split("\n")
+        blocks = cascade_blocks(lines)
+        if router not in blocks:
+            continue
+        members = [(name, conditions) for name, conditions in blocks[router][2] if private.get(name)]
+        block = twin_lines(router, members, number)
+        span = twin_block_span(lines, blocks, twin)
+        if span is None and twin in blocks:
+            raise OrderError('the cascade of "%s" is not wrapped in the lines this script writes: delete its block and run it again'
+                             % drift.ROUTER_PUBLIC_NAMES[twin])
+        if span is None:
+            last = max(end for _, end, _ in blocks.values()) + 1
+            if last >= len(lines) or not ENDIF_LINE.fullmatch(lines[last]):
+                raise OrderError("the last cascade of the template is not closed by an \"endif\", after which a twin is written")
+            span = (last + 1, last + 1)
+            block = [""] + block
+        lines[span[0]:span[1]] = block
+        lines = ensure_twin_row(lines, router, twin)
+        lines = ensure_twin_alias(lines, twin)
+        text = "\n".join(lines)
+        orders[twin] = [name for name, _ in members]
+    return text, orders
+
+
+def ensure_twin_row(lines, router, twin):
+    """"lines" with a row of the "head" table for "twin", right after its router's, where it has none: a placeholder that
+    rewrite_heads writes again from the cascade."""
+    rows = drift.read_head("\n".join(lines))
+    if rows is None or router not in rows:
+        raise OrderError('the "head" table has no row of "%s", after which the row of its twin is written' % router)
+    if twin in rows:
+        return lines
+    row = rows[router]
+    return lines[:row["line"] + 1] + ["%s'%s': false," % (row["lead"], twin)] + lines[row["line"] + 1:]
+
+
+def ensure_twin_alias(lines, twin):
+    """"lines" with the alias of "twin" at the end of the aliases, where it has none."""
+    public = drift.ROUTER_PUBLIC_NAMES[twin]
+    alias = '    "%s": "{{ head[\'%s\'] }}"' % (public, twin)
+    if alias in lines:
+        return lines
+    start = next((index for index, line in enumerate(lines) if line == TWIN_ALIAS_SECTION), None)
+    if start is None:
+        raise OrderError("the template has no line %r, under which the alias of a twin is written" % TWIN_ALIAS_SECTION.strip())
+    end = start + 1
+    while end < len(lines) and lines[end].strip() and (lines[end].startswith("{%") or lines[end].startswith("    ")):
+        end += 1
+    return lines[:end] + ["{%% if head['%s'] %%}" % twin, alias, "{% endif %}"] + lines[end:]
 
 
 def table_rows(lines, router_public):
@@ -518,7 +657,7 @@ def ordered_routing(text, orders, heads=None, explain=None):
     rows are not exactly the members is left to "check_routing_document.py", which says so."""
     lines = text.split("\n")
     for router in drift.ROUTER_PUBLIC_NAMES:
-        if router not in orders:
+        if router not in orders or router in drift.TWIN_BASES:
             continue
         span = table_rows(lines, drift.ROUTER_PUBLIC_NAMES[router])
         if span is None:
@@ -549,11 +688,64 @@ def ordered_routing(text, orders, heads=None, explain=None):
     return "\n".join(lines)
 
 
+# What the section of a twin says above its table, in French as the document is: the router it is the twin of, three times.
+TWIN_SECTION_TEXT = (
+    "Les membres `Private-Data` de `%s`, dans son ordre et sous les mêmes clés : le routeur que tient la clé qui ne doit "
+    "atteindre que des données privées, celle de la seconde connexion d'Open WebUI. Sa tête est privée par construction, ce "
+    "que n'aurait pas une clé qui nommerait `%s` lui-même : LiteLLM vérifie la clé avant chaque secours, mais pas la tête du "
+    "routeur qu'elle nomme. `generate_cascade_order.py` écrit ce tableau à partir de celui de `%s`, comme il écrit la "
+    "cascade : il ne se modifie pas à la main.")
+
+
+def section_span(lines, heading):
+    """(first, end) of the lines of the section under "heading", up to the next heading, "end" exclusive, or None."""
+    start = next((index for index, line in enumerate(lines) if line.strip() == heading), None)
+    if start is None:
+        return None
+    end = next((index for index in range(start + 1, len(lines)) if lines[index].startswith("#")), len(lines))
+    return start, end
+
+
+def twin_sections(text, orders):
+    """"text" (docs/ROUTING.md) with the section of each private twin of "orders" written again, right after its router's:
+    its router's rows for the twin's members, in the twin's order, ranks rewritten and the head's "tête" on the first. A
+    twin whose router has no table, or no section, gets none, which "check_routing_document.py" says."""
+    lines = text.split("\n")
+    for twin in drift.TWIN_BASES:
+        span = section_span(lines, "### `%s`" % drift.ROUTER_PUBLIC_NAMES[twin])
+        if span is not None:
+            del lines[span[0]:span[1]]
+    for router, twin in drift.PRIVATE_TWINS.items():
+        public = drift.ROUTER_PUBLIC_NAMES[router]
+        span = table_rows(lines, public)
+        section = section_span(lines, "### `%s`" % public)
+        if twin not in orders or span is None or section is None:
+            continue
+        header = lines[span[0] - 2]
+        rows = {}
+        for line in lines[span[0]:span[1]]:
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            match = re.fullmatch(r"`([^`]+)`", cells[1]) if len(cells) > 1 else None
+            if match:
+                rows.setdefault(match.group(1), cells)
+        written = []
+        for name in orders[twin]:
+            if name in rows:
+                cells = list(rows[name])
+                cells[0] = "1 (tête)" if not written else str(len(written) + 1)
+                written.append("| " + " | ".join(cells) + " |")
+        columns = [cell.strip() for cell in header.strip().strip("|").split("|")]
+        lines[section[1]:section[1]] = [
+            "### `%s`" % drift.ROUTER_PUBLIC_NAMES[twin], "", TWIN_SECTION_TEXT % (public, public, public), "", "<details open>",
+            "<summary>Tableau : %s</summary>" % " · ".join(columns), "", header, lines[span[0] - 1]] + written + ["", "</details>", ""]
+    return "\n".join(lines)
+
+
 def outputs(template_text, contracts, scores, routing_text):
     """(the template, the routing document) as the rules write them."""
     explain = {}
     new_template, orders = ordered_template(template_text, contracts, scores, explain)
-    return new_template, ordered_routing(routing_text, orders, explain=explain)
+    return new_template, twin_sections(ordered_routing(routing_text, orders, explain=explain), orders)
 
 
 def load(template_path, contracts_path, scores_path):
@@ -803,7 +995,42 @@ def selftest_cases():
         cascade_orders(SELFTEST_TEMPLATE, selftest_contracts(), pairs, arena_explained)
     finally:
         drift.ARENA_MIN_PAIRS = saved
+    private = SELFTEST_TEMPLATE
+    for name, model in (("alpha", "gemini/alpha"), ("gamma", "openrouter/gamma"), ("delta", "groq/delta")):
+        private = private.replace("    litellm_params: {model: %s, api_key: k}\n" % model,
+                                  "    litellm_params: {model: %s, api_key: k}\n    model_info: {access_groups: [LLM, Private-Data]}\n" % model)
+    twinned, twin_orders = ordered_template(private, selftest_contracts(), SELFTEST_SCORES)
+    twin_block = twinned[twinned.index("\n    - Auto-Pro-private:\n") + 1:]
+    twin_block = twin_block[:twin_block.index("{% endfilter %}")]
+    tampered = twinned.replace("    - Auto-Pro-private:\n{% if has.Gemini %}\n", "    - Auto-Pro-private:\n        - beta\n{% if has.Gemini %}\n")
+    unwrapped = twinned.replace("{% if head['pro-private'] %}\n{% filter", "{% if head['pro-private'] and true %}\n{% filter")
+    twin_document = ("# Routage\n\n### `Auto-Pro`\n\n<details open>\n\n| Rang | Entrée | Raison |\n| --- | --- | --- |\n"
+                     + "\n".join("| %d | `%s` | r%s |" % (number, name, name) for number, name in enumerate(SELFTEST_PRO, 1))
+                     + "\n\n</details>\n\n### `Auto-STT`\n\nafter\n")
+    twin_routing = twin_sections(twin_document, twin_orders)
+    twin_rows = [line for line in twin_routing[twin_routing.index("### `Auto-Pro-private`"):].split("\n") if line.startswith("| ")]
     return [
+        ("a router's twin holds its Private-Data members alone, in its order, each under the condition it has there",
+         twin_orders.get("pro-private") == ["alpha", "gamma", "delta"]
+         and twin_block == "    - Auto-Pro-private:\n{% if has.Gemini %}\n        - alpha\n{% endif %}\n        - gamma\n"
+                           "{% if has.Groq %}\n        - delta\n{% endif %}\n"),
+        ("a twin's head row is written from its cascade, after its router's", "  'pro-private': 'alpha' if has.Gemini else 'gamma',"
+         in twinned.split("\n") and twinned.index("'pro-private'") > twinned.index("  'pro':")),
+        ("a twin's alias is written beside the routers'", "{% if head['pro-private'] %}\n    \"Auto-Pro-private\": \"{{ head['pro-private'] }}\"\n"
+         "{% endif %}\n" in twinned),
+        ("a twin of a router with no Private-Data member is written empty, and nothing serves it", "  'pro-private': false,"
+         in ordered_template(SELFTEST_TEMPLATE, selftest_contracts(), SELFTEST_SCORES)[0].split("\n")),
+        ("writing the twins again changes nothing", ordered_template(twinned, selftest_contracts(), SELFTEST_SCORES)[0] == twinned),
+        ("a member written into a twin by hand is written out again", ordered_template(tampered, selftest_contracts(), SELFTEST_SCORES)[0]
+         == twinned),
+        ("a twin whose lines are not the ones written is refused", selftest_refusal(lambda: ordered_template(
+            unwrapped, selftest_contracts(), SELFTEST_SCORES), "is not wrapped in the lines this script writes")),
+        ("a twin's table is its router's rows for its members, in its order, the head marked and ranks rewritten",
+         twin_rows[2:] == ["| 1 (tête) | `alpha` | ralpha |", "| 2 | `gamma` | rgamma |", "| 3 | `delta` | rdelta |"]
+         and twin_routing.index("### `Auto-Pro-private`") < twin_routing.index("### `Auto-STT`")),
+        ("a twin's table is written again whole, and writing it again changes nothing",
+         twin_sections(twin_routing.replace("| 2 | `gamma` | rgamma |", "| 2 | `gamma` | by hand |"), twin_orders) == twin_routing
+         and twin_sections(twin_routing, twin_orders) == twin_routing),
         ("a speech member's figure is written with the decimals it has, a placed member's included",
          speech_cells["two"].get(WER_COLUMN) == "2,65 %" and speech_cells["one"].get(WER_COLUMN) == "5 %"),
         ("a speech router is ranked on its figure, the lowest word error rate first", speech_of(

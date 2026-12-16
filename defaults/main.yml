@@ -935,8 +935,7 @@ Artificial_Intelligence_Open_WebUI_memory_limit: false
 # models below are added to the key whatever this says. The role brings the key to this list at every run.
 # "check_compose_template.py" holds the names to the template's groups and routers. The role-play router is named with
 # its group, as in LibreChat's list. It is not in "Artificial_Intelligence_Open_WebUI_private_data_routers": the
-# connection of that list offers only routers whose head is in "Private-Data", and the head of "Auto-Fiction" is a
-# "Public-Data-Only" entry when only MegaNova's key is given.
+# connection of that list offers only routers that have a private twin, and "Auto-Fiction" has none.
 Artificial_Intelligence_Open_WebUI_gateway_key_models:
   - "LLM"
   - "Auto-Pro"
@@ -1012,15 +1011,17 @@ Artificial_Intelligence_Open_WebUI_speech_voice: "alloy"
 Artificial_Intelligence_Open_WebUI_API_keys_enabled: false
 
 # A second connection of Open WebUI to the gateway, under a key of its own that holds the "Private-Data" group and
-# the routers below and nothing else. Since LiteLLM checks the key before each fallback, a cascade asked for through
-# it tries only the entries of providers that keep what they are sent private; its head, which LiteLLM lets any key
-# holding the router reach, is held to that group by the role, which refuses to deploy otherwise. Off by default. Open
-# WebUI keeps its connections as settings: on an instance that has already started, this reaches nothing until the
-# "openai.*" keys are deleted from its "config" table.
+# the private twins of the routers below and nothing else. A twin, "<router>-private", is a router of its own whose
+# cascade is the router's "Private-Data" members in the router's order, so its head is private whatever keys are
+# given: LiteLLM checks a key before each fallback but lets any key holding a router reach its head, which is why the
+# key holds the twin and never the router. The role refuses to deploy a twin that has no "Private-Data" member under
+# the provider keys given. Off by default. Open WebUI keeps its connections as settings: on an instance that has
+# already started, this reaches nothing until the "openai.*" keys are deleted from its "config" table.
 Artificial_Intelligence_Open_WebUI_private_data_connection_enabled: false
 
-# The routers that connection offers, each listed as "<router>-private": an alias of the router that only its key
-# knows, so the name cannot reach a cascade under another key, which would try every member.
+# The routers that connection offers, each as its private twin "<router>-private", the name the connection lists and
+# the only one its key holds. Only a router the template writes a twin for may be named: "Auto-Pro", "Auto-Flash",
+# "Auto-Flash-Lite" and "Auto-Code", all four by default, and the role refuses any other.
 Artificial_Intelligence_Open_WebUI_private_data_routers:
   - "Auto-Pro"
   - "Auto-Flash"

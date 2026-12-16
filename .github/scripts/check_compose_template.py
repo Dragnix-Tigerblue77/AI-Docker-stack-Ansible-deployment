@@ -171,8 +171,8 @@ from jinja2 import Environment, FileSystemLoader, meta
 # file, so that both render it for the same ones.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_LiteLLM_model_drift import (  # noqa: E402
-    HEAD_PLACEHOLDER, KEY_SET_STRENGTH_LIMIT, UNCALLABLE_PAIRS, KeySetRefusal, head_row_text, key_set_plan, provider_name,
-    read_head)
+    HEAD_PLACEHOLDER, KEY_SET_STRENGTH_LIMIT, PRIVATE_TWINS, UNCALLABLE_PAIRS, KeySetRefusal, head_row_text, key_set_plan,
+    provider_name, read_head)
 
 ROLE = Path(__file__).resolve().parents[2]
 
@@ -3585,7 +3585,19 @@ LITELLM_ROUTER_PUBLIC_NAMES = {
     "rerank": "Auto-Rerank",
     "image": "Auto-Image",
     "image_edit": "Auto-Image-Edit",
+    "pro-private": "Auto-Pro-private",
+    "flash-private": "Auto-Flash-private",
+    "flash-lite-private": "Auto-Flash-Lite-private",
+    "code-private": "Auto-Code-private",
 }
+# The routers that have a private twin, each with its twin: the twin's cascade is the router's "Private-Data" members, in
+# the router's order, which "generate_cascade_order.py" writes, so that the one key that may reach private data alone
+# holds the twin and never the router, whose head LiteLLM would call whatever its group. The table lives in the drift
+# check, which the generator reads; the role's list of the routers that have one, and the default of the routers of
+# Open WebUI's second connection, are held to it here.
+LITELLM_PRIVATE_TWINS = PRIVATE_TWINS
+LITELLM_PRIVATE_TWIN_ROUTERS_VARIABLE = "Artificial_Intelligence_LiteLLM_private_twin_routers"
+OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE = "Artificial_Intelligence_Open_WebUI_private_data_routers"
 # The names a router no longer goes by, each with the name that replaced it: the short ids, the "auto-*"
 # aliases that stood beside them, and the public and short names of a router since renamed. A router keeps one
 # name, since two names for one router are two cascades to keep level and a client choosing between them chooses
@@ -4690,7 +4702,8 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
                 "model fails, LiteLLM calls it a second time, as a member of the cascade, before it moves on, so the "
                 "template renders each cascade without its head"
             )
-        if alias not in LITELLM_ROUTERS and alias not in LITELLM_MEDIA_ROUTERS and alias not in LITELLM_KEPT_APART_ROUTERS:
+        if (alias not in LITELLM_ROUTERS and alias not in LITELLM_MEDIA_ROUTERS and alias not in LITELLM_KEPT_APART_ROUTERS
+                and alias not in LITELLM_PRIVATE_TWINS.values()):
             failures.append(
                 f"[{state}] the alias {alias!r} is no router: the only aliases of the file are its routers, each "
                 "under its public name, so that a second name for one is not a second cascade to keep level"
@@ -4757,7 +4770,8 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
                 "addressed by its own name only"
             )
 
-    for router in LITELLM_ROUTERS + tuple(LITELLM_MEDIA_ROUTERS) + tuple(LITELLM_KEPT_APART_ROUTERS):
+    for router in (LITELLM_ROUTERS + tuple(LITELLM_MEDIA_ROUTERS) + tuple(LITELLM_KEPT_APART_ROUTERS)
+                   + tuple(LITELLM_PRIVATE_TWINS.values())):
         is_entry, is_alias, has_cascade = router in declared, router in aliases, router in cascades
         if is_entry:
             failures.append(
@@ -4883,7 +4897,136 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
                 f"'code' without {sorted(left_out)} is {wanted!r}: the two lists are written by hand "
                 "side by side and have drifted apart"
             )
+    check_litellm_private_twins(entries, orders, state, failures)
     check_litellm_reasoning_efforts(entries, state, failures)
+
+
+def check_litellm_private_twins(entries, orders, state, failures):
+    """Hold each private twin to its router: its order, head first, is the router's members that are in "Private-Data"
+    (every entry of the name, where a name is declared twice), in the router's order, and it holds no other entry. The one
+    key that may reach private data alone holds the twin and never the router, so a twin's head is what keeps that key
+    on private entries: LiteLLM checks a key before each fallback, but not the head of a router the key names. A twin with
+    no such member is not served, and one whose router is not served is not either."""
+    private = {}
+    for entry in entries:
+        groups = mapping(entry, "model_info").get("access_groups") or []
+        private[entry.get("model_name")] = private.get(entry.get("model_name"), True) and LITELLM_DATA_PRIVATE in groups
+    for router, twin in LITELLM_PRIVATE_TWINS.items():
+        wanted = [member for member in orders.get(router, []) if private.get(member)]
+        found = orders.get(twin, [])
+        public = [member for member in found if not private.get(member)]
+        if public:
+            failures.append(
+                f"[{state}] the cascade of {twin!r}, head first, names {', '.join(map(repr, public))}, which "
+                f"{'is' if len(public) == 1 else 'are'} not in {LITELLM_DATA_PRIVATE!r}: a private twin holds its router's "
+                f"{LITELLM_DATA_PRIVATE!r} members alone, since the key that holds it may reach private data alone and "
+                "LiteLLM calls a router's head whatever its group"
+            )
+        elif found != wanted:
+            failures.append(
+                f"[{state}] the order of {twin!r}, head first, is {found!r}, where the {LITELLM_DATA_PRIVATE!r} members of "
+                f"{router!r}, in its order, are {wanted!r}: \"generate_cascade_order.py\" writes a twin from its router, so "
+                "run it and commit what it writes"
+            )
+
+
+def check_private_twin_routers(defaults, role_vars, failures):
+    """Hold the role's list of the routers that have a private twin, and the default of the routers of Open WebUI's second
+    connection, to the twins the template writes: the role refuses to deploy a router of that connection with no twin, and
+    a twin the role does not know of is one no connection can offer."""
+    wanted = [LITELLM_ROUTER_PUBLIC_NAMES[router] for router in LITELLM_PRIVATE_TWINS]
+    for source, variable, values in (("vars/main.yml", LITELLM_PRIVATE_TWIN_ROUTERS_VARIABLE, role_vars),
+                                     ("defaults/main.yml", OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE, defaults)):
+        value = values.get(variable) if isinstance(values, dict) else None
+        if value != wanted:
+            failures.append(
+                f"{variable} in {source} is {value!r}, where the routers whose private twin the template writes are "
+                f"{wanted!r} (PRIVATE_TWINS of check_LiteLLM_model_drift.py): the role refuses a router of Open WebUI's "
+                "Private-Data connection that has no twin, so the three say the same routers, in the same order"
+            )
+
+
+def load_role_vars():
+    """The role's vars/main.yml, parsed and not rendered: what is read of it is literal. {} when it cannot be read."""
+    try:
+        document = yaml.safe_load((ROLE / "vars" / "main.yml").read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return {}
+    return document if isinstance(document, dict) else {}
+
+
+OPEN_WEBUI_PRIVATE_KEY_TASK_NAME = "Register Open WebUI's Private-Data LiteLLM virtual key"
+
+
+def check_private_key_registration(task_vars, failures):
+    """Hold the key of Open WebUI's second connection to the "Private-Data" group and the private twins of its routers:
+    the models expression of the task that registers it names that group and each router of its list followed by
+    "-private", and the task gives the key no alias, since a name of its own that pointed at a router would reach that
+    router's head whatever its group. `task_vars` is the task's "vars", None when no task is found."""
+    if not isinstance(task_vars, dict):
+        failures.append(f"tasks/main.yml has no task {OPEN_WEBUI_PRIVATE_KEY_TASK_NAME!r} to hold the private key to")
+        return
+    expression = task_vars.get("Artificial_Intelligence_gateway_key_models")
+    twins = re.compile(r"{}\s*\|\s*map\('regex_replace',\s*'\$',\s*'-private'\)".format(OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE))
+    if not isinstance(expression, str) or "'Private-Data'" not in expression or not twins.search(expression):
+        failures.append(
+            f"the task {OPEN_WEBUI_PRIVATE_KEY_TASK_NAME!r} does not register the key with 'Private-Data' and each router of "
+            f"{OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE} as its twin, \"<router>-private\": the key would hold the router "
+            "itself, whose head LiteLLM calls whatever its group, or a name nothing serves"
+        )
+    elif OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE in twins.sub("", expression):
+        failures.append(
+            f"the task {OPEN_WEBUI_PRIVATE_KEY_TASK_NAME!r} registers the key with the routers of "
+            f"{OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE} themselves: LiteLLM calls a router's head whatever its group"
+        )
+    if "Artificial_Intelligence_gateway_key_aliases" in task_vars:
+        failures.append(
+            f"the task {OPEN_WEBUI_PRIVATE_KEY_TASK_NAME!r} gives the key aliases: a name of its own that points at a router "
+            "reaches that router's head whatever its group, which is what the private twins are there to prevent"
+        )
+
+
+def task_vars_named(name):
+    """The "vars" of the task of tasks/main.yml named `name`, or None."""
+    try:
+        tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    for task in tasks or []:
+        if isinstance(task, dict) and task.get("name") == name:
+            return mapping(task, "vars")
+    return None
+
+
+_PRIVATE_KEY_MODELS = ("{{ (['Private-Data'] + Artificial_Intelligence_Open_WebUI_private_data_routers "
+                       "| map('regex_replace', '$', '-private')) | unique | list }}")
+# (what it is, the task's vars, a fragment the check must report -- None when it must pass)
+PRIVATE_KEY_REGISTRATION_CASES = [
+    ("the group and the twins of the routers", {"Artificial_Intelligence_gateway_key_models": _PRIVATE_KEY_MODELS}, None),
+    ("the routers themselves", {"Artificial_Intelligence_gateway_key_models":
+                                "{{ (['Private-Data'] + Artificial_Intelligence_Open_WebUI_private_data_routers) | unique | list }}"},
+     "as its twin"),
+    ("the twins and the routers", {"Artificial_Intelligence_gateway_key_models": _PRIVATE_KEY_MODELS.replace(
+        "| unique", "+ Artificial_Intelligence_Open_WebUI_private_data_routers | unique")}, "the routers of"),
+    ("the twins without the group", {"Artificial_Intelligence_gateway_key_models": _PRIVATE_KEY_MODELS.replace(
+        "['Private-Data'] + ", "")}, "as its twin"),
+    ("the twins and aliases to the routers", {"Artificial_Intelligence_gateway_key_models": _PRIVATE_KEY_MODELS,
+                                              "Artificial_Intelligence_gateway_key_aliases": "{{ {} }}"}, "gives the key aliases"),
+    ("no task", None, "has no task"),
+]
+PRIVATE_TWIN_ROUTERS_CASES = [
+    ("the role's list and the default are the twins",
+     {OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE: ["Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code"]},
+     {LITELLM_PRIVATE_TWIN_ROUTERS_VARIABLE: ["Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code"]}, None),
+    ("the default names a router with no twin",
+     {OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE: ["Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code", "Auto-Fiction"]},
+     {LITELLM_PRIVATE_TWIN_ROUTERS_VARIABLE: ["Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code"]},
+     f"{OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE} in defaults/main.yml"),
+    ("the role's list leaves a twin out",
+     {OPEN_WEBUI_PRIVATE_DATA_ROUTERS_VARIABLE: ["Auto-Pro", "Auto-Flash", "Auto-Flash-Lite", "Auto-Code"]},
+     {LITELLM_PRIVATE_TWIN_ROUTERS_VARIABLE: ["Auto-Pro", "Auto-Flash", "Auto-Code"]},
+     f"{LITELLM_PRIVATE_TWIN_ROUTERS_VARIABLE} in vars/main.yml"),
+]
 
 
 def litellm_kind_notices(entries, free_tier=None, without_router=None):
@@ -5251,6 +5394,30 @@ def _with_served_image_router(document, case_name):
     return document
 
 
+def _with_private_twins(document, case_name):
+    """A synthetic rendering with the private twin of each of its routers that has a "Private-Data" member, as the
+    generator writes them, so that a case written about something else is not refused for lacking one. A case about
+    the twins themselves, one whose name says "twin", is left as written."""
+    if "twin" in case_name or not isinstance(document, dict):
+        return document
+    import copy
+    document = copy.deepcopy(document)
+    settings = document.get("router_settings") if isinstance(document.get("router_settings"), dict) else {}
+    aliases = settings.get("model_group_alias") if isinstance(settings.get("model_group_alias"), dict) else {}
+    private = {entry.get("model_name") for entry in document.get("model_list") or [] if isinstance(entry, dict)
+               and LITELLM_DATA_PRIVATE in (mapping(entry, "model_info").get("access_groups") or [])}
+    for item in list(settings.get("fallbacks") or []):
+        for router, members in (item.items() if isinstance(item, dict) else []):
+            if router not in LITELLM_PRIVATE_TWINS or not isinstance(members, list):
+                continue
+            order = ([aliases[router]] if isinstance(aliases.get(router), str) and members[:1] != [aliases[router]] else []) + members
+            twin = [member for member in order if member in private]
+            if twin:
+                settings["fallbacks"].append({LITELLM_PRIVATE_TWINS[router]: twin[1:]})
+                aliases[LITELLM_PRIVATE_TWINS[router]] = twin[0]
+    return document
+
+
 def _litellm_document(entries, cascades, aliases):
     """An entry is (name, key), or (name, key, mode) for one that carries a "model_info.mode". A text entry declares a
     window, as the template's do. A cascade is given head first, the way the template writes it, and kept the way it
@@ -5392,6 +5559,16 @@ def _with_stt(document, variable="GROQ_API_KEY", **faults):
 def _with_tts(document, variable="GEMINI_API_KEY", entries=("a-tts",), **faults):
     """The speech router added over entries read from the Gemini key."""
     return _with_media(document, "tts", variable, entries, **faults)
+
+
+def _twin_document(twin, pro=("gemini-3-8-flash", "g", "h")):
+    """"pro" over two Gemini entries, "Private-Data", and a Groq one, "Public-Data-Only", with "twin" as the cascade of its
+    private twin, head first, or no twin when it is None."""
+    cascades = [("pro", list(pro)), ("code-agent", ["gemini-3-8-flash"])] + ([("pro-private", list(twin))] if twin else [])
+    aliases = {"pro": pro[0], "code-agent": "gemini-3-8-flash", **({"pro-private": twin[0]} if twin else {})}
+    return _with_tts(_with_stt(_litellm_document(
+        [("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"), ("g", "os.environ/GROQ_API_KEY"), ("h", "os.environ/GEMINI_API_KEY")],
+        cascades, aliases), "GEMINI_API_KEY"))
 
 
 def _cloudflare_document(decision=True, extraction=True, **faults):
@@ -5963,6 +6140,16 @@ LITELLM_CONFIG_CASES = [
                                         ("code-agent", ["a", "omniroute-free-code"])],
                                        {"code": "a", "code-agent": "a"}), "omniroute-free-code"),
      {"Groq"}, "have drifted apart"),
+    ("a private twin holding its router's Private-Data members, in its order", _twin_document(("gemini-3-8-flash", "h")),
+     {"Gemini", "Groq"}, None),
+    ("a private twin holding a Public-Data-Only entry", _twin_document(("gemini-3-8-flash", "g", "h")),
+     {"Gemini", "Groq"}, "which is not in 'Private-Data'"),
+    ("a private twin headed by a Public-Data-Only entry", _twin_document(("g", "gemini-3-8-flash", "h"), ("g", "gemini-3-8-flash", "h")),
+     {"Gemini", "Groq"}, "names 'g', which is not in 'Private-Data'"),
+    ("a private twin in another order than its router", _twin_document(("h", "gemini-3-8-flash")),
+     {"Gemini", "Groq"}, "where the 'Private-Data' members of 'pro', in its order, are ['gemini-3-8-flash', 'h']"),
+    ("a private twin missing, its router holding Private-Data members", _twin_document(None),
+     {"Gemini", "Groq"}, "the order of 'pro-private', head first, is []"),
     ("a router served as an alias by its cascade's head, Gemini having a key",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY")],
                                            [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
@@ -6572,7 +6759,7 @@ def selftest():
     for name, document, keys, expected in LITELLM_CONFIG_CASES:
         failures = []
         try:
-            check_litellm_config(_with_served_image_router(document, name), frozenset(keys), failures)
+            check_litellm_config(_with_private_twins(_with_served_image_router(document, name), name), frozenset(keys), failures)
         except Exception as error:  # noqa: BLE001 - a crash IS the finding here
             problems.append(f"{name!r}: raised {type(error).__name__}: {error}")
             continue
@@ -6817,6 +7004,16 @@ def selftest():
         check_open_webui_key_expression(expression, failures)
         problems.extend(_verdict(name, failures, expected))
 
+    for name, task_vars, expected in PRIVATE_KEY_REGISTRATION_CASES:
+        failures = []
+        check_private_key_registration(task_vars, failures)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, defaults, role_vars, expected in PRIVATE_TWIN_ROUTERS_CASES:
+        failures = []
+        check_private_twin_routers(defaults, role_vars, failures)
+        problems.extend(_verdict(name, failures, expected))
+
     for name, defaults, expected in OPEN_WEBUI_MODEL_DEFAULT_CASES:
         failures = []
         if name == "the router of speech, a member in the public group":
@@ -6935,7 +7132,9 @@ def selftest():
         f"{len(LITELLM_DATA_TABLE_CASES)} data group table case(s), "
         f"{len(LITELLM_EFFORT_CASES)} reasoning-effort case(s), "
         f"{len(LITELLM_CREDENTIAL_CASES)} LiteLLM credential case(s), "
-        f"{len(LITELLM_PUBLIC_NAME_CASES)} LiteLLM public-name case(s) and "
+        f"{len(LITELLM_PUBLIC_NAME_CASES)} LiteLLM public-name case(s), "
+        f"{len(PRIVATE_KEY_REGISTRATION_CASES)} private key registration case(s), "
+        f"{len(PRIVATE_TWIN_ROUTERS_CASES)} private twin routers case(s) and "
         f"{len(LITELLM_LOGIN_SWITCH_CASES)} login switch case(s) all judged as expected."
     )
     return 0
@@ -7084,6 +7283,8 @@ def main():
         defaults, failures, OPEN_WEBUI_GATEWAY_KEY_MODELS_VARIABLE, images_required=False)
     check_librechat_voice_key_models_default(defaults, failures)
     check_open_webui_key_expression(open_webui_key_expression(), failures)
+    check_private_key_registration(task_vars_named(OPEN_WEBUI_PRIVATE_KEY_TASK_NAME), failures)
+    check_private_twin_routers(defaults, load_role_vars(), failures)
     try:
         librechat_config = yaml.safe_load(LIBRECHAT_CONFIG_FILE.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:
