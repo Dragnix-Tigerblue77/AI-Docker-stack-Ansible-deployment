@@ -1559,7 +1559,7 @@
     },
     "Auto-Code-Agent": {
      "best": 12.79,
-     "median": 56.42,
+     "median": 57.18,
      "members": 17
     },
     "Auto-Code-private": {
@@ -1584,7 +1584,7 @@
     "Auto-Flash-Lite": {
      "best": 31.0,
      "median": 6.0,
-     "members": 104
+     "members": 102
     },
     "Auto-Flash-Lite-private": {
      "best": 20.0,
@@ -1637,10 +1637,10 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 605,
+   "models": 603,
    "providers": 22,
    "routers": 19,
-   "scores": 193,
+   "scores": 191,
    "unfigured": 1
   }
  }
