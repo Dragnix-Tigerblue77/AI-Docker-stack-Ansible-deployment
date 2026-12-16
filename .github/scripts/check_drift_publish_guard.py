@@ -1455,6 +1455,10 @@ def links_scenarios():
     case("two links under the same row", written(lm, {"entry": row, "key": "eci", "value": "Some Model"}), None)
     case("a new row at the end of the models", written({"entry": fresh, "key": "lmarena", "value": "Some Model"}), None)
     case("a link of speech at the end of its section", written({"entry": row, "key": "speech", "kind": "stt", "value": "whisper-large-v3"}), None)
+    # Every kind the writer links in that section, so that a kind added to the writer and not to the guard fails here and not on
+    # the day the daily run first writes one.
+    for kind in drift.SPEECH_KINDS:
+        case("a link of the %s kind in the speech section" % kind, written({"entry": row, "key": "speech", "kind": kind, "value": "Some Model"}), None)
     case("several links of every kind together", written(lm, {"entry": fresh, "key": "eci", "value": "Other"},
                                                        {"entry": other, "key": "speech", "kind": "tts", "value": "x"}), None)
     record = {"entry": dated, "key": "slug", "value": "some-model-high", "level": "high", "level_source": drift.slug_level_source("high")}
