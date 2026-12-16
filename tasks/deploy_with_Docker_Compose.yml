@@ -9,7 +9,7 @@
 # The parameters it reads are the ones "main.yml" hands every deployer, which is where the checksums of the mounted
 # configurations arrive: the template names the Docker config that carries each file after them, and a new name is
 # what makes Compose recreate the container that reads it.
-- name: "Render the {{ Artificial_Intelligence_Docker_stack_name }} compose file"
+- name: "Render the {{ Artificial_Intelligence_deployed_Docker_stack_name }} compose file"
   ansible.builtin.template:
     src: "{{ Artificial_Intelligence_Docker_compose_file_name }}.j2"
     dest: "{{ Artificial_Intelligence_Docker_compose_file_destination_path }}"
@@ -22,9 +22,9 @@
 # "pull: always" because most images float, and Compose pulls an image only when it is missing locally. The project
 # name is lowercased, which Compose requires and the stack's default name is not. "remove_orphans" removes what the
 # template no longer declares, such as the agent once it is switched off.
-- name: "Deploy the {{ Artificial_Intelligence_Docker_stack_name }} stack with Docker Compose"
+- name: "Deploy the {{ Artificial_Intelligence_deployed_Docker_stack_name }} stack with Docker Compose"
   community.docker.docker_compose_v2:
-    project_name: "{{ Artificial_Intelligence_Docker_stack_name | lower }}"
+    project_name: "{{ Artificial_Intelligence_deployed_Docker_stack_name | lower }}"
     project_src: "{{ Artificial_Intelligence_Docker_compose_file_destination_path | dirname }}"
     files:
       - "{{ Artificial_Intelligence_Docker_compose_file_destination_path | basename }}"

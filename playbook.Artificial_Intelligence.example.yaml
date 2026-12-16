@@ -240,3 +240,28 @@
         # Artificial_Intelligence_SearXNG_enabled: true
         # Artificial_Intelligence_SearXNG_secret_key: "{{ vault_Artificial_Intelligence_SearXNG_secret_key }}"
         # Artificial_Intelligence_Docling_enabled: true
+
+        # OPTIONAL: more public addresses for the keyless sources whose free limit is counted per address
+        # (OVHcloud AI Endpoints, Kilo Gateway, OmniRoute's), tried one after the other once this host's own is
+        # refused for quota. Each entry is a secondary egress node deployed by the play below: the address, IP or
+        # name, at which this host reaches it over a private network, and, when the node publishes other ports than
+        # the defaults, the same "relay_port" and "OmniRoute_port" as there. See RELAIS_DE_SORTIE.md.
+        #
+        # Artificial_Intelligence_secondary_egresses:
+        #   - address: "{{ secondary_egress_address }}"
+
+# OPTIONAL, with the list above: a secondary egress node, on each other machine with a public address of its own.
+# It deploys only OmniRoute and the relay, publishing ports 20128 and 8080 by default, which ask for no key: open
+# them to the stack's host alone (a "DOCKER-USER" rule, which a host firewall such as ufw does not see, or the
+# provider's own firewall).
+#
+# - name: "Deploy the secondary egress node of the Artificial Intelligence stack"
+#   hosts: Artificial_Intelligence_secondary_egress_servers
+#   become: true
+#
+#   roles:
+#     - role: deploy_Artificial_Intelligence_Docker_stack
+#       vars:
+#         Artificial_Intelligence_secondary_egress_node: true
+#         Artificial_Intelligence_server_time_zone: "{{ server_time_zone | default('Etc/UTC') }}"
+#         Artificial_Intelligence_OmniRoute_dashboard_password: "{{ vault_Artificial_Intelligence_secondary_egress_OmniRoute_dashboard_password }}"

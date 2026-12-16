@@ -169,8 +169,8 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 "gemini/<id>", "groq/<id>", "mistral/<id>", "deepseek/<id>", "cerebras/<id>", "openrouter/<id>",
 "cloudflare/<id>" (whose id starts with "@cf/"), "zai/<id>", "nvidia_nim/<id>", "vercel_ai_gateway/<id>", "anthropic/<id>",
 and, as "openai/<id>" with
-an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
-OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
+an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway and OVHcloud AI Endpoints (both
+through the relay of the compose file, "egress_relay:8080/kilo/" and "egress_relay:8080/ovhcloud/"), Requesty ("requesty.ai"), Cent AI
 ("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Synap ("synap402.com") and BazaarLink ("api.bazaarlink.ai") and MegaNova ("api.meganova.ai") and Typhoon ("api.opentyphoon.ai") and Moondream ("api.moondream.ai") and SEA-LION ("api.sea-lion.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
@@ -1812,10 +1812,11 @@ LITELLM_PREFIXES = {"nvidia": "nvidia_nim", "vercel": "vercel_ai_gateway", "voya
 NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openrouter", "cloudflare", "nvidia", "zai",
                     "vercel", "anthropic", "voyageai")
 # The providers LiteLLM has no provider of its own for, reached as "openai/<id>" on the host their "api_base" names.
-# OVHcloud's entries name the relay in front of its endpoint, which drops the Authorization header the endpoint refuses;
-# its catalogue is read at the endpoint's own address, below.
-OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
-                "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
+# Kilo's and OVHcloud's entries name the relay of the compose file, under the prefix of each, which sends a request one
+# of them refused for quota again from a secondary egress, and drops the Authorization header OVHcloud refuses; their
+# catalogues are read at their own addresses, below.
+OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "egress_relay:8080/kilo/",
+                "ovhcloud": "egress_relay:8080/ovhcloud/", "requesty": "requesty.ai",
                 "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai",
                 "synap": "synap402.com", "bazaarlink": "api.bazaarlink.ai", "meganova": "api.meganova.ai", "typhoon": "api.opentyphoon.ai", "moondream": "api.moondream.ai", "sealion": "api.sea-lion.ai", "inpherio": "inpherio.co.uk", "vercel": "ai-gateway.vercel.sh"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
@@ -1844,7 +1845,8 @@ COHERE_RERANK_ROUTES = {"vercel": "https://ai-gateway.vercel.sh"}
 # provider speaks, and "cohere/" for the rerankers of COHERE_RERANK_ROUTES. The workflow's builder of additions reads
 # "jina_ai/" as no provider's, so an entry of that kind is never the one a new model is written after.
 OPENAI_PREFIXES = ("openai", "jina_ai", "cohere")
-OMNIROUTE_BASE = re.compile(r"https?://omniroute[:/]")
+# OmniRoute's entries reach it through the same relay, under its own prefix.
+OMNIROUTE_BASE = re.compile(r"http://egress_relay:8080/omniroute/")
 
 
 def attribute(model, api_base):
@@ -9985,8 +9987,8 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
                  "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge", "synap": "-synap",
                  "bazaarlink": "-bazaarlink", "meganova": "-meganova", "typhoon": "-typhoon", "moondream": "-moondream", "sealion": "-sea-lion", "inpherio": "-inpherio"}
-DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
-                 "ovhcloud": "http://ovhcloud_relay:8080/v1",
+DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "http://egress_relay:8080/kilo/api/v1",
+                 "ovhcloud": "http://egress_relay:8080/ovhcloud/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
                  "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1",
                  "synap": "https://synap402.com/v1", "bazaarlink": "https://api.bazaarlink.ai/v1",
@@ -10810,10 +10812,10 @@ ADDITION_ID = re.compile(r"(?!.*(?:::|//))(?:@cf/|~)?[A-Za-z0-9][A-Za-z0-9._:/+~
 ADDITION_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ADDITION_NAME_LIMIT = 80
 ADDITION_CREDENTIAL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
-# An address a new entry may copy: a plain https one, or the relay of the compose file in front of OVHcloud, which is
-# reached over the stack's own network and so over plain http.
+# An address a new entry may copy: a plain https one, or the relay of the compose file in front of Kilo and OVHcloud,
+# which is reached over the stack's own network and so over plain http.
 ADDITION_BASE = re.compile(r"https://[a-z0-9.-]+(?::[0-9]{1,5})?(?:/[A-Za-z0-9._-]+)*/?"
-                           r"|http://ovhcloud_relay:8080(?:/[A-Za-z0-9._-]+)*/?")
+                           r"|http://egress_relay:8080(?:/[A-Za-z0-9._-]+)*/?")
 ADDITION_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # The reason written in the comment above the entry of a paid model: one line of printable ASCII, with no brace, since
 # the template is Jinja and a comment of it is read as such.

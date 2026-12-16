@@ -46,6 +46,72 @@
   loop_control:
     label: "{{ item }}"
 
+# A secondary egress node is checked here as much as the full stack is, before either changes anything. Each address
+# and port is written into the relay's nginx configuration, and so is held to what a host name, an address or a port
+# can hold; the conditions run in order, so that each reads only what the ones before it let through.
+- name: "Check the secondary egress parameters"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_secondary_egress_node is boolean
+      - Artificial_Intelligence_secondary_egresses is sequence
+      - Artificial_Intelligence_secondary_egresses is not string
+      - Artificial_Intelligence_secondary_egresses is not mapping
+      - Artificial_Intelligence_secondary_egresses | reject('mapping') | list | length == 0
+      - >-
+        Artificial_Intelligence_secondary_egresses | map('dict2items') | flatten | map(attribute='key')
+        | difference(['address', 'relay_port', 'OmniRoute_port']) | length == 0
+      - Artificial_Intelligence_secondary_egresses | map(attribute='address', default=false) | reject('string') | list | length == 0
+      - >-
+        Artificial_Intelligence_secondary_egresses | map(attribute='address')
+        | reject('match', '^([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?|[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*)$') | list | length == 0
+      - Artificial_Intelligence_secondary_egress_given_ports | reject('integer') | list | length == 0
+      - Artificial_Intelligence_secondary_egress_given_ports | select('le', 0) | list | length == 0
+      - Artificial_Intelligence_secondary_egress_given_ports | select('ge', 65536) | list | length == 0
+      - Artificial_Intelligence_secondary_egress_relay_port is integer
+      - Artificial_Intelligence_secondary_egress_relay_port > 0
+      - Artificial_Intelligence_secondary_egress_relay_port < 65536
+      - Artificial_Intelligence_secondary_egress_OmniRoute_port is integer
+      - Artificial_Intelligence_secondary_egress_OmniRoute_port > 0
+      - Artificial_Intelligence_secondary_egress_OmniRoute_port < 65536
+      - Artificial_Intelligence_secondary_egress_node_Docker_stack_name is string
+      - Artificial_Intelligence_secondary_egress_node_Docker_stack_name | length > 0
+      - not (Artificial_Intelligence_secondary_egress_node and Artificial_Intelligence_secondary_egresses | length > 0)
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_secondary_egresses" is a list of mappings, each with an "address", the host
+      name or IP address at which the gateway's host reaches a secondary egress node, with no scheme, port or path, and
+      optionally a "relay_port" and an "OmniRoute_port", and no other key. Every port is an integer between 1 and 65535,
+      "Artificial_Intelligence_secondary_egress_node" is a boolean, and the node's stack name a non-empty string. A
+      secondary egress node has no secondary egress of its own: give the list on the full stack only. See the
+      "Adresses de sortie secondaires" section of docs/VARIABLES.md.
+  vars:
+    # Every port an entry of the list names, once the keys are known to be these three.
+    Artificial_Intelligence_secondary_egress_given_ports: >-
+      {{ Artificial_Intelligence_secondary_egresses | map('dict2items') | flatten
+      | rejectattr('key', 'eq', 'address') | map(attribute='value') | list }}
+
+- name: "Check the OmniRoute dashboard password is provided"
+  ansible.builtin.assert:
+    that:
+      - Artificial_Intelligence_OmniRoute_dashboard_password is defined
+      - Artificial_Intelligence_OmniRoute_dashboard_password is string
+      - Artificial_Intelligence_OmniRoute_dashboard_password | length > 0
+    quiet: true
+    fail_msg: >-
+      "Artificial_Intelligence_OmniRoute_dashboard_password" is mandatory and has no default: the image ships "CHANGEME"
+      otherwise, documented upstream as deliberately weak. Its port is published for the dashboard to
+      be reachable from the LAN (#73), so this password is the one thing standing in front of it.
+
+# A secondary egress node is an OmniRoute and the relay, and none of what the full stack checks, generates, renders or
+# calls below: it is deployed by a file of its own, and the role ends there for that host.
+- name: "Deploy the secondary egress node"
+  ansible.builtin.include_tasks: secondary_egress_node.yml
+  when: Artificial_Intelligence_secondary_egress_node
+
+- name: "End the role on a secondary egress node"
+  ansible.builtin.meta: end_role
+  when: Artificial_Intelligence_secondary_egress_node
+
 - name: "Check the Artificial Intelligence stack secrets are provided"
   ansible.builtin.assert:
     that:
@@ -378,18 +444,6 @@
   when:
     - Artificial_Intelligence_Claude_code_enabled
     - Artificial_Intelligence_Claude_code_workspace_directory is string
-
-- name: "Check the OmniRoute dashboard password is provided"
-  ansible.builtin.assert:
-    that:
-      - Artificial_Intelligence_OmniRoute_dashboard_password is defined
-      - Artificial_Intelligence_OmniRoute_dashboard_password is string
-      - Artificial_Intelligence_OmniRoute_dashboard_password | length > 0
-    quiet: true
-    fail_msg: >-
-      "Artificial_Intelligence_OmniRoute_dashboard_password" is mandatory and has no default: the image ships "CHANGEME"
-      otherwise, documented upstream as deliberately weak. Its port is published for the dashboard to
-      be reachable from the LAN (#73), so this password is the one thing standing in front of it.
 
 - name: "Check the Qdrant API key is provided"
   ansible.builtin.assert:
@@ -921,16 +975,8 @@
 # No secret in this one either -- the gateway reads the master key and the database URL from its
 # own container environment, not from here -- so it is neither "no_log" nor undiffable. It is
 # mounted read-only: the gateway reads its routing configuration, it does not rewrite it.
-# The built-in Compose deployer is the only one that needs the directory, since it owns where the compose file
-# lives: a caller that names its own deployment role has always been left to provide it.
 - name: "Create the directory the stack's files are written in"
-  ansible.builtin.file:
-    path: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}"
-    state: directory
-    owner: "root"
-    group: "root"
-    mode: "0755"
-  when: Artificial_Intelligence_Docker_stack_deployment_role_name is sameas false
+  ansible.builtin.include_tasks: stack_directory.yml
 
 # LiteLLM checks a key before each fallback of a router, but lets any key that holds the router reach its head,
 # whatever group the head is in. So Open WebUI's Private-Data connection holds the private twin "<router>-private" of
@@ -1000,17 +1046,6 @@
   register: Artificial_Intelligence_LibreChat_config_deployment
   when: Artificial_Intelligence_LibreChat_enabled
 
-# The relay's nginx configuration: copied as it is, since nothing in it varies. Its "checksum" is what
-# gets a changed file applied, as for the two configurations above.
-- name: "Deploy the OVHcloud relay configuration"
-  ansible.builtin.copy:
-    src: "ovhcloud_relay/nginx.conf"
-    dest: "{{ Artificial_Intelligence_OVHcloud_relay_config_file_destination_path }}"
-    owner: "root"
-    group: "root"
-    mode: "0644"
-  register: Artificial_Intelligence_OVHcloud_relay_config_deployment
-
 # SearXNG's two files, copied as they are for the same reason, and only while SearXNG is deployed.
 - name: "Deploy the SearXNG configurations"
   ansible.builtin.copy:
@@ -1029,48 +1064,8 @@
   register: Artificial_Intelligence_SearXNG_config_deployment
   when: Artificial_Intelligence_SearXNG_enabled
 
-# The caller's deployment role when it names one, and this very role's own Compose deployer when it does not:
-# the same call, the same parameters and the same wait either way, so that what the role does after it cannot
-# tell which one ran. "role_path" and not the role's name, since a caller that vendors this repository may
-# call it by any name, or by a path.
 - name: "Deploy the {{ Artificial_Intelligence_Docker_stack_name }} Docker stack"
-  ansible.builtin.include_role:
-    name: "{{ Artificial_Intelligence_Docker_stack_deployment_role_name if Artificial_Intelligence_Docker_stack_deployment_role_name is string else role_path }}"
-    tasks_from: "{{ 'main' if Artificial_Intelligence_Docker_stack_deployment_role_name is string else 'deploy_with_Docker_Compose' }}"
-  vars:
-    Docker_stack_name: "{{ Artificial_Intelligence_Docker_stack_name }}"
-    Docker_compose_file_name: "{{ Artificial_Intelligence_Docker_compose_file_name }}"
-    Docker_compose_file_destination_directory: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}"
-    Docker_compose_file_destination_path: "{{ Artificial_Intelligence_Docker_compose_file_destination_path }}"
-    # Not part of that contract: the deployment role does nothing with these three but render
-    # the compose template in their scope, which it does anyway. The template names the Docker
-    # config that carries each file after its checksum, and a new name is the only thing that changes
-    # the compose file when only the configuration changed -- without it neither Compose nor Swarm
-    # sees a difference, and the container keeps running on the old file. See
-    # "Artificial_Intelligence_LiteLLM_config_Docker_name" in defaults/main.yml.
-    #
-    # "default(false)" is for "--check": a template or copy about to change its file returns no
-    # "checksum" in check mode -- the copy action returns before adding it to its result -- and
-    # "false" leaves the config's bare name in that dry run's compose file rather than failing on an
-    # undefined attribute.
-    Artificial_Intelligence_LiteLLM_config_checksum: "{{ Artificial_Intelligence_LiteLLM_config_rendering.checksum | default(false) }}"
-    Artificial_Intelligence_LibreChat_config_checksum: "{{ Artificial_Intelligence_LibreChat_config_deployment.checksum | default(false) }}"
-    Artificial_Intelligence_OVHcloud_relay_config_checksum: "{{ Artificial_Intelligence_OVHcloud_relay_config_deployment.checksum | default(false) }}"
-    # A loop's results, in the order it copies them; a skipped one has no "checksum" either.
-    Artificial_Intelligence_SearXNG_settings_checksum: "{{ (Artificial_Intelligence_SearXNG_config_deployment.results | default([{}, {}]))[0].checksum | default(false) }}"
-    Artificial_Intelligence_SearXNG_limiter_checksum: "{{ (Artificial_Intelligence_SearXNG_config_deployment.results | default([{}, {}]))[1].checksum | default(false) }}"
-
-    # Back only once the stack has CONVERGED, for a deployer that can wait: every service running, and
-    # healthy where a healthcheck says so. Everything below talks to what this has just deployed --
-    # LiteLLM's admin API, then "docker exec" into LibreChat and its MongoDB. A Swarm deployer detached
-    # by default returns the moment Swarm holds the new specification, so on a first deployment the API
-    # calls below would race images still being pulled and a LiteLLM still running its migrations, and
-    # the LibreChat lookup would find no container and skip both accounts without a word. These two are
-    # the parameters such a deployer takes to wait; one that does not know them ignores them, and the
-    # wait below is then the only line of defence. Thirty minutes because a first deployment pulls
-    # every image first.
-    Docker_stack_deployment_detached: false
-    Docker_stack_deployment_timeout_in_seconds: "{{ Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds }}"
+  ansible.builtin.include_tasks: deploy_stack.yml
 
 # The one wait for the gateway, before the tasks that call its admin API: the creation of the
 # internal users and the administrators, and the registration of the virtual keys. "/health/readiness" tests the

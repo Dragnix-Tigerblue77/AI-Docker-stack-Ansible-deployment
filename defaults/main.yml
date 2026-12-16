@@ -588,28 +588,64 @@ Artificial_Intelligence_OmniRoute_memory_limit: false
 # Artificial_Intelligence_OmniRoute_dashboard_password:
 
 # --------------------------------------------------------------------------------------------------
-# The OVHcloud relay -- what lets the gateway reach OVHcloud AI Endpoints without a key
+# The egress relay -- what the gateway reaches OVHcloud AI Endpoints, Kilo Gateway and OmniRoute through
 # --------------------------------------------------------------------------------------------------
 
-# The nginx configuration of the relay, copied from "files/ovhcloud_relay/nginx.conf" and mounted
-# read-only over the image's "default.conf". Nothing in it varies from one deployment to another, so
-# it is copied and not rendered, and neither the service's name nor its port is a variable: the
-# OVHcloud entries of the routing configuration name both.
-Artificial_Intelligence_OVHcloud_relay_config_file_name: "OVHcloud_relay.conf"
-Artificial_Intelligence_OVHcloud_relay_config_file_destination_path: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}{{ Artificial_Intelligence_OVHcloud_relay_config_file_name }}"
+# The nginx configuration of the relay, rendered from "templates/egress_relay.conf.j2" and mounted
+# read-only over the image's "default.conf". Neither the service's name nor its port is a variable: the
+# entries of the routing configuration name both, in their "api_base".
+Artificial_Intelligence_egress_relay_config_file_name: "egress_relay.conf"
+Artificial_Intelligence_egress_relay_config_file_destination_path: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}{{ Artificial_Intelligence_egress_relay_config_file_name }}"
 
-# NOT a setting either: the SHA-1 of the file above as this run copied it, which the name of its
+# NOT a setting either: the SHA-1 of the file above as this run rendered it, which the name of its
 # Docker config is derived from -- nginx reads its configuration only at start. The reasoning is the
 # one on "Artificial_Intelligence_LiteLLM_config_Docker_name" above, not repeated here.
-Artificial_Intelligence_OVHcloud_relay_config_checksum: false
+Artificial_Intelligence_egress_relay_config_checksum: false
 
-# The Docker config that carries the file above into the "ovhcloud_relay" container, named after its
+# The Docker config that carries the file above into the "egress_relay" container, named after its
 # content as the gateway's is. Derived; not a setting.
-Artificial_Intelligence_OVHcloud_relay_config_Docker_name: "OVHcloud_relay_config{{ ('-' ~ Artificial_Intelligence_OVHcloud_relay_config_checksum[:8]) if Artificial_Intelligence_OVHcloud_relay_config_checksum is string else '' }}"
+Artificial_Intelligence_egress_relay_config_Docker_name: "egress_relay_config{{ ('-' ~ Artificial_Intelligence_egress_relay_config_checksum[:8]) if Artificial_Intelligence_egress_relay_config_checksum is string else '' }}"
 
 # Unlimited by default. The relay passes bytes through and holds no state, so a limit, if set, can be
-# small (for example "128m").
-Artificial_Intelligence_OVHcloud_relay_memory_limit: false
+# small (for example "128m"); with secondary egresses, its "/tmp" holds the bodies of the requests in
+# flight, which count against it.
+Artificial_Intelligence_egress_relay_memory_limit: false
+
+# --------------------------------------------------------------------------------------------------
+# The secondary egresses -- further public addresses for the sources whose free limit is counted per address
+# --------------------------------------------------------------------------------------------------
+
+# OVHcloud AI Endpoints, Kilo Gateway and the keyless providers of OmniRoute count their free limit per
+# public address. Each further machine with a public address of its own, which the gateway's host reaches
+# over a private network, can run a secondary egress node (below) and adds that address's quota. This lists
+# them: a request one of those sources refused for quota (HTTP 429) from the gateway's own address is sent
+# again, the same, through one of them; refused for quota there too, or that node unreachable, through
+# another; and so on, each at most once. Which one comes first turns from one request to the next. The
+# answer of the last one tried, whatever it is, is the one the gateway gets.
+# Each entry is a mapping:
+#   address:        the host name or IP address at which the gateway's host reaches the node, with no
+#                   scheme, port or path (mandatory);
+#   relay_port:     the host port its relay is published on (optional, default the relay port below);
+#   OmniRoute_port: the host port its OmniRoute is published on (optional, default the OmniRoute port below).
+# "[]": no second attempt, and the relay passes every answer on as it comes. A host name is resolved by
+# Docker's DNS while the relay runs, IPv4 only; one that does not resolve is skipped, and the relay starts.
+Artificial_Intelligence_secondary_egresses: []
+
+# The host ports a secondary egress node publishes its relay and its OmniRoute on, read by the node, which
+# publishes them; on the full stack, the ports an entry of the list above that names none is called on, so
+# the two plays give the same values. The defaults are each service's own port. The node's services ask for
+# no key, so the caller opens the two ports to the gateway's host alone.
+Artificial_Intelligence_secondary_egress_relay_port: 8080
+Artificial_Intelligence_secondary_egress_OmniRoute_port: 20128
+
+# "true" makes the role deploy, on the host it runs on, the secondary egress node and nothing else: an OmniRoute and
+# the relay, publishing the two ports above, under the stack name below. It renders no gateway configuration,
+# generates no secret but OmniRoute's dashboard password, and calls no API after the deployment.
+Artificial_Intelligence_secondary_egress_node: false
+
+# The node's stack name, apart from the full stack's, so that neither deployment takes the other's services for its
+# own.
+Artificial_Intelligence_secondary_egress_node_Docker_stack_name: "Artificial_Intelligence_secondary_egress"
 
 # --------------------------------------------------------------------------------------------------
 # Qdrant -- the Artificial Intelligence stack's vector engine (#3)

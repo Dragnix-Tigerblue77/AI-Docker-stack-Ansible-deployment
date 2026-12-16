@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+# tasks file for the last two steps the full stack and a secondary egress node share: the relay's configuration, and
+# the deployment itself. On a secondary egress node, the full stack's configurations were never written, and their
+# checksums below fall back to "false" as in "--check".
+
+# The relay's nginx configuration, rendered for the shape this host runs: the full stack's relay, with or without a
+# secondary egress, or a secondary egress node's. Its "checksum" is what gets a changed file applied, as for the
+# gateway's configuration.
+- name: "Render the egress relay configuration"
+  ansible.builtin.template:
+    src: "egress_relay.conf.j2"
+    dest: "{{ Artificial_Intelligence_egress_relay_config_file_destination_path }}"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  register: Artificial_Intelligence_egress_relay_config_rendering
+
+# The caller's deployment role when it names one, and this very role's own Compose deployer when it does not:
+# the same call, the same parameters and the same wait either way, so that what the role does after it cannot
+# tell which one ran. "role_path" and not the role's name, since a caller that vendors this repository may
+# call it by any name, or by a path.
+- name: "Deploy the {{ Artificial_Intelligence_deployed_Docker_stack_name }} Docker stack"
+  ansible.builtin.include_role:
+    name: "{{ Artificial_Intelligence_Docker_stack_deployment_role_name if Artificial_Intelligence_Docker_stack_deployment_role_name is string else role_path }}"
+    tasks_from: "{{ 'main' if Artificial_Intelligence_Docker_stack_deployment_role_name is string else 'deploy_with_Docker_Compose' }}"
+  vars:
+    Docker_stack_name: "{{ Artificial_Intelligence_deployed_Docker_stack_name }}"
+    Docker_compose_file_name: "{{ Artificial_Intelligence_Docker_compose_file_name }}"
+    Docker_compose_file_destination_directory: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}"
+    Docker_compose_file_destination_path: "{{ Artificial_Intelligence_Docker_compose_file_destination_path }}"
+    # Not part of that contract: the deployment role does nothing with these but render
+    # the compose template in their scope, which it does anyway. The template names the Docker
+    # config that carries each file after its checksum, and a new name is the only thing that changes
+    # the compose file when only the configuration changed -- without it neither Compose nor Swarm
+    # sees a difference, and the container keeps running on the old file. See
+    # "Artificial_Intelligence_LiteLLM_config_Docker_name" in defaults/main.yml.
+    #
+    # "default(false)" is for "--check": a template or copy about to change its file returns no
+    # "checksum" in check mode -- the copy action returns before adding it to its result -- and
+    # "false" leaves the config's bare name in that dry run's compose file rather than failing on an
+    # undefined attribute.
+    Artificial_Intelligence_LiteLLM_config_checksum: "{{ Artificial_Intelligence_LiteLLM_config_rendering.checksum | default(false) }}"
+    Artificial_Intelligence_LibreChat_config_checksum: "{{ Artificial_Intelligence_LibreChat_config_deployment.checksum | default(false) }}"
+    Artificial_Intelligence_egress_relay_config_checksum: "{{ Artificial_Intelligence_egress_relay_config_rendering.checksum | default(false) }}"
+    # A loop's results, in the order it copies them; a skipped one has no "checksum" either.
+    Artificial_Intelligence_SearXNG_settings_checksum: "{{ (Artificial_Intelligence_SearXNG_config_deployment.results | default([{}, {}]))[0].checksum | default(false) }}"
+    Artificial_Intelligence_SearXNG_limiter_checksum: "{{ (Artificial_Intelligence_SearXNG_config_deployment.results | default([{}, {}]))[1].checksum | default(false) }}"
+
+    # Back only once the stack has CONVERGED, for a deployer that can wait: every service running, and
+    # healthy where a healthcheck says so. Everything below talks to what this has just deployed --
+    # LiteLLM's admin API, then "docker exec" into LibreChat and its MongoDB. A Swarm deployer detached
+    # by default returns the moment Swarm holds the new specification, so on a first deployment the API
+    # calls below would race images still being pulled and a LiteLLM still running its migrations, and
+    # the LibreChat lookup would find no container and skip both accounts without a word. These two are
+    # the parameters such a deployer takes to wait; one that does not know them ignores them, and the
+    # wait below is then the only line of defence. Thirty minutes because a first deployment pulls
+    # every image first.
+    Docker_stack_deployment_detached: false
+    Docker_stack_deployment_timeout_in_seconds: "{{ Artificial_Intelligence_Docker_stack_deployment_timeout_in_seconds }}"
