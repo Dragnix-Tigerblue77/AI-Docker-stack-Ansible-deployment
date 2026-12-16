@@ -50,9 +50,6 @@
    "epoch_eci": 146.24,
    "lmarena_rating": 1420.24
   },
-  "deepseek-v4-1-flash-axforge": {
-   "epoch_eci": 156.84
-  },
   "deepseek-v4-1-flash-ovh": {
    "epoch_eci": 158.81
   },
