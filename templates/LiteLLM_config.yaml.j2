@@ -4259,16 +4259,6 @@ model_list:
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
 
-  # Verified by tigerblue77 on 2026-12-05: axforge/deepseek-v4.1-flash.
-  - model_name: deepseek-v4-1-flash-axforge
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-    litellm_params:
-      model: openai/deepseek-v4.1-flash
-      max_retries: 0
-      api_base: "https://api.axforge.ai/v1"
-      litellm_credential_name: "axforge"
-
   # Verified by tigerblue77 on 2026-12-06: axforge/gemma-4-26b-a4b.
   - model_name: gemma-4-26b-a4b-axforge
     model_info:
@@ -11172,6 +11162,7 @@ router_settings:
 {% if has.BazaarLink %}
         - nemotron-lightning-bazaarlink
 {% endif %}
+        - solar-mini-4-5-kilo
 {% if has.NVIDIA %}
         - inkling-2-small-nvidia
 {% endif %}
@@ -11297,7 +11288,6 @@ router_settings:
 {% endif %}
         - flint-v1-1-kilo
 {% if has.AxForge %}
-        - deepseek-v4-1-flash-axforge
         - gemma-4-26b-a4b-axforge
         - phi-4-axforge
         - qwen4-35b-a3b-axforge
@@ -11338,7 +11328,6 @@ router_settings:
         - glm-5-3-free
         - glm-latest-free
 {% endif %}
-        - solar-mini-4-5-kilo
         - glm-5-3-kilo
         - omniroute-free-fast
 {% endfilter %}
@@ -11673,6 +11662,7 @@ router_settings:
     - Auto-Image:
 {% if has.Vercel_AI_Gateway %}
         - mai-image-2-7-vercel
+        - kling-image-4-0-vercel
         - mai-image-2-6-vercel
         - mai-image-2-7-flash-vercel
         - mai-image-2-6-flash-vercel
@@ -11818,9 +11808,6 @@ router_settings:
         - omniroute-aihorde-lawlas-s-yiff-mix
         - omniroute-aihorde-pony-diffusion-xl
         - omniroute-aihorde-yiffy
-{% if has.Vercel_AI_Gateway %}
-        - kling-image-4-0-vercel
-{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -11953,7 +11940,6 @@ router_settings:
         - gemini-3-7-flash
 {% endif %}
 {% if has.AxForge %}
-        - deepseek-v4-1-flash-axforge
         - gemma-4-26b-a4b-axforge
         - phi-4-axforge
         - qwen4-35b-a3b-axforge
