@@ -3765,6 +3765,10 @@ LITELLM_CALLED_BY_NAME = {
     "nemotron-sea-lion-v4-8-120b-a12b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-27b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
+    "toolcall-fast-free": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
+    "toolcall-fast-kilo": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
+    "arrow-2-5-vercel": "an SVG or image-description generator, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
+    "arrow-2-5-telos-vercel": "an SVG or image-description generator, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
 }
 # The egress relay: the compose service every source whose free limit is counted per public address is reached
 # through, the port its configuration listens on, and the base the entries of each source name, a prefix per source.
@@ -3830,6 +3834,8 @@ LITELLM_WINDOW_UNPUBLISHED = {
     "phi-4-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "qwen4-35b-a3b-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "inkling-2-mini-nvidia": "the catalogue of NVIDIA, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "qwen4-35b-a3b-nvidia": "the catalogue of NVIDIA, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "deepseek-v4-1-flash-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
 }
 
 
