@@ -2803,6 +2803,21 @@ model_list:
       extra_headers:
         Authorization: ""
 
+  # Proposed by the drift run on 2026-12-17: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: flint-latest-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      max_output_tokens: 235929
+      supports_vision: false
+    litellm_params:
+      model: openai/~recursive/flint-latest:free
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
   # ============================================================================
   # OVHcloud AI Endpoints -- anonymous, keyless, rate limited per model (see the note at the top of this file).
   #
@@ -5564,6 +5579,58 @@ model_list:
       api_base: "https://inpherio.co.uk/v1"
       litellm_credential_name: "inpherio"
 
+  # Proposed by the drift run on 2026-12-17: listed free by "inpherio.co.uk/free-models" that day.
+  - model_name: deepseek-coder-1-3b-inpherio
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 16384
+      max_output_tokens: 400
+      supports_vision: false
+    litellm_params:
+      model: openai/deepseek-coder:1.3b
+      max_retries: 0
+      api_base: "https://inpherio.co.uk/v1"
+      litellm_credential_name: "inpherio"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "inpherio.co.uk/free-models" that day.
+  - model_name: gemma3-1b-inpherio
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 32768
+      max_output_tokens: 400
+      supports_vision: false
+    litellm_params:
+      model: openai/gemma3:1b
+      max_retries: 0
+      api_base: "https://inpherio.co.uk/v1"
+      litellm_credential_name: "inpherio"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "inpherio.co.uk/free-models" that day.
+  - model_name: qwen2-5-coder-1-5b-inpherio
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 32768
+      max_output_tokens: 400
+      supports_vision: false
+    litellm_params:
+      model: openai/qwen2.5-coder:1.5b
+      max_retries: 0
+      api_base: "https://inpherio.co.uk/v1"
+      litellm_credential_name: "inpherio"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "inpherio.co.uk/free-models" that day.
+  - model_name: qwen3-1-7b-inpherio
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 40960
+      max_output_tokens: 400
+      supports_vision: false
+    litellm_params:
+      model: openai/qwen3:1.7b
+      max_retries: 0
+      api_base: "https://inpherio.co.uk/v1"
+      litellm_credential_name: "inpherio"
+
   # Served, but not routed to: free only for an account in credit, which this one is not given. The public marketplace listing, "inpherio.co.uk/api/public/marketplace", read 2026-12-13, marks its "free_tier" "credit_only": "Free within limits for accounts in credit (your credit isn't spent on it); otherwise billed at the listed price". A function-calling model that the listing tags "tools" and "router", with a context of 32768 tokens and a longest
   # answer of 400 tokens per call: it returns tool calls and is not a model for conversation.
   # - model_name: functiongemma-inpherio
@@ -5703,6 +5770,28 @@ model_list:
       access_groups: ["Embeddings", "Public-Data-Only"]
     litellm_params:
       model: openai/granite-embedding:30m
+      max_retries: 0
+      api_base: "https://inpherio.co.uk/v1"
+      litellm_credential_name: "inpherio"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "inpherio.co.uk/free-models" that day.
+  - model_name: bge-m3-latest-inpherio
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/bge-m3:latest
+      max_retries: 0
+      api_base: "https://inpherio.co.uk/v1"
+      litellm_credential_name: "inpherio"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "inpherio.co.uk/free-models" that day.
+  - model_name: mxbai-embed-large-latest-inpherio
+    model_info:
+      mode: embedding
+      access_groups: ["Embeddings", "Public-Data-Only"]
+    litellm_params:
+      model: openai/mxbai-embed-large:latest
       max_retries: 0
       api_base: "https://inpherio.co.uk/v1"
       litellm_credential_name: "inpherio"
@@ -7591,6 +7680,17 @@ model_list:
       supports_vision: true
     litellm_params:
       model: vercel_ai_gateway/quiverai/arrow-2.5-telos
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: mistral-5-nano-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 262144
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/mistral/mistral-5-nano
       litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-14, paid: Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its monthly free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15).
@@ -11433,6 +11533,16 @@ router_settings:
 {% endif %}
 {% if has.Inpherio %}
         - gemma4-e4b-inpherio
+{% endif %}
+        - flint-latest-kilo
+{% if has.Vercel_AI_Gateway %}
+        - mistral-5-nano-vercel
+{% endif %}
+{% if has.Inpherio %}
+        - deepseek-coder-1-3b-inpherio
+        - gemma3-1b-inpherio
+        - qwen2-5-coder-1-5b-inpherio
+        - qwen3-1-7b-inpherio
 {% endif %}
         - omniroute-free-fast
 {% endfilter %}
