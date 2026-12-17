@@ -122,6 +122,7 @@ ALLOWED_HOSTS = {
     "router.eu.requesty.ai": "Requesty's own European OpenAI-compatible endpoint, the api_base of its entries in the model list: a public service address, not the caller's",
     "api.cent-ai.dev": "Cent AI's own OpenAI-compatible endpoint, the api_base of its entry in the model list: a public service address, not the caller's",
     "api.z.ai": "Z AI's own model catalogue, read by check_LiteLLM_model_drift.py when its key is set",
+    "z.ai": "Z AI's own name as Artificial Analysis writes the creator of its models, which check_LiteLLM_model_drift.py copies into the creators of docs/catalog_scores.json and docs/ladder.json, and Z AI's own domain",
     "aistudio.google.com": "Google's own terms and abuse-monitoring pages for the Gemini API, which the old developer-site addresses redirect to, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
     "legal.mistral.ai": "Mistral AI's own commercial terms and data processing addendum, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
     "cdn.deepseek.com": "DeepSeek's own privacy policy, cited in the table of data groups of docs/GATEWAY.md and in LITELLM_DATA_GROUPS",
