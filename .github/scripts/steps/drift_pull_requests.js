@@ -414,7 +414,7 @@ const ADDITION_ID = /^(?!.*(?:::|\/\/))(?:@cf\/|~)?[A-Za-z0-9][A-Za-z0-9._:\/+~-
 const ADDITION_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ADDITION_CREDENTIAL = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const ADDITION_MARKER = /^[a-z][a-z0-9-]{0,63}$/;
-const ADDITION_BASE = /^(?:https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?|http:\/\/ovhcloud_relay:8080)(?:\/[A-Za-z0-9._-]+)*\/?$/;
+const ADDITION_BASE = /^(?:https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?|http:\/\/egress_relay:8080)(?:\/[A-Za-z0-9._-]+)*\/?$/;
 const ADDITION_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 // The reason an item of a provider recorded as paid carries, written in a comment: one line of printable ASCII
 // with no brace, since the template is Jinja and a comment of it is read as such.
@@ -432,8 +432,8 @@ const providerOf = (model, apiBase) => {
   if (prefix === 'openai' && typeof apiBase === 'string' && Object.hasOwn(ADDITION_ENV_BASES, apiBase)) return ADDITION_ENV_BASES[apiBase];
   if (prefix === 'voyage') return 'voyageai';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.sambanova.ai')) return 'sambanova';
-  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ai-gateway.kilo.ai')) return 'kilo';
-  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('ovhcloud_relay')) return 'ovhcloud';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('egress_relay:8080/kilo/')) return 'kilo';
+  if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('egress_relay:8080/ovhcloud/')) return 'ovhcloud';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('requesty.ai')) return 'requesty';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.cent-ai.dev')) return 'centai';
   if (prefix === 'openai' && typeof apiBase === 'string' && apiBase.includes('api.aionlabs.ai')) return 'aionlabs';

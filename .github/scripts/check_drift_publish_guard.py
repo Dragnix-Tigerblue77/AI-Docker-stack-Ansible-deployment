@@ -2643,10 +2643,10 @@ def builder_scenarios(real, drift):
         base=miniature)
     kilo_commented = miniature.replace(
         "  - model_name: gw-one\n    litellm_params:\n      model: openai/vendor/gw-one:free\n"
-        '      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "gw-no-key"\n'
+        '      api_base: "http://egress_relay:8080/kilo/api/v1"\n      api_key: "gw-no-key"\n'
         '      extra_headers:\n        Authorization: ""\n',
         "  # Served, but not routed to: a test.\n  # - model_name: gw-one\n  #   litellm_params:\n"
-        '  #     model: openai/vendor/gw-one:free\n  #     api_base: "https://ai-gateway.kilo.ai/api/v1"\n'
+        '  #     model: openai/vendor/gw-one:free\n  #     api_base: "http://egress_relay:8080/kilo/api/v1"\n'
         '  #     api_key: "gw-no-key"\n  #     extra_headers:\n  #       Authorization: ""\n')
     assert kilo_commented != miniature
     add("miniature: a keyless gateway with a commented-out entry only is followed commented out, header and all",
@@ -4207,11 +4207,11 @@ ADDITION_MUTATIONS = [
     ("blank the Authorization header of a gateway that refuses a placeholder token", "if (spec.blanksAuthorization) block.push(",
      "if (false) block.push("),
     ("blank the Authorization header of Kilo's entries", "keyless: true, blanksAuthorization: true", "keyless: true"),
-    ("attribute the entries served through Kilo's gateway to it", "apiBase.includes('ai-gateway.kilo.ai')) return 'kilo';",
-     "apiBase.includes('ai-gateway.kilo.ai')) return null;"),
+    ("attribute the entries served through Kilo's gateway to it", "apiBase.includes('egress_relay:8080/kilo/')) return 'kilo';",
+     "apiBase.includes('egress_relay:8080/kilo/')) return null;"),
     ("attribute the entries served through OVHcloud to it",
-     "apiBase.includes('ovhcloud_relay')) return 'ovhcloud';",
-     "apiBase.includes('ovhcloud_relay')) return null;"),
+     "apiBase.includes('egress_relay:8080/ovhcloud/')) return 'ovhcloud';",
+     "apiBase.includes('egress_relay:8080/ovhcloud/')) return null;"),
     ("attribute the entries served through Requesty to it", "apiBase.includes('requesty.ai')) return 'requesty';",
      "apiBase.includes('requesty.ai')) return null;"),
     ("model OVHcloud's entries on a plain marker", "label: 'OVHcloud', keyless: true", "label: 'OVHcloud'"),

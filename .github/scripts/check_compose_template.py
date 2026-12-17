@@ -201,7 +201,7 @@ LITELLM_CLIENTS_STATE = "gateway clients network set"
 MOUNTED_CONFIG_CHECKSUMS = {
     "Artificial_Intelligence_LiteLLM_config_checksum": "0123456789abcdef0123456789abcdef01234567",
     "Artificial_Intelligence_LibreChat_config_checksum": "fedcba9876543210fedcba9876543210fedcba98",
-    "Artificial_Intelligence_OVHcloud_relay_config_checksum": "89abcdef0123456789abcdef0123456789abcdef",
+    "Artificial_Intelligence_egress_relay_config_checksum": "89abcdef0123456789abcdef0123456789abcdef",
     "Artificial_Intelligence_SearXNG_settings_checksum": "456789abcdef0123456789abcdef0123456789ab",
     "Artificial_Intelligence_SearXNG_limiter_checksum": "cdef0123456789abcdef0123456789abcdef0123",
 }
@@ -210,8 +210,8 @@ MOUNTED_CONFIG_CHECKSUMS = {
 MOUNTED_CONFIGS = {
     "Artificial_Intelligence_LiteLLM_config_checksum": ("litellm", "LiteLLM_config", "/app/config.yaml"),
     "Artificial_Intelligence_LibreChat_config_checksum": ("librechat", "LibreChat_config", "/app/librechat.yaml"),
-    "Artificial_Intelligence_OVHcloud_relay_config_checksum": (
-        "ovhcloud_relay", "OVHcloud_relay_config", "/etc/nginx/conf.d/default.conf"),
+    "Artificial_Intelligence_egress_relay_config_checksum": (
+        "egress_relay", "egress_relay_config", "/etc/nginx/conf.d/default.conf"),
     "Artificial_Intelligence_SearXNG_settings_checksum": ("searxng", "SearXNG_settings", "/etc/searxng/settings.yml"),
     "Artificial_Intelligence_SearXNG_limiter_checksum": ("searxng", "SearXNG_limiter", "/etc/searxng/limiter.toml"),
 }
@@ -400,7 +400,7 @@ FREE_FORM_WITH_A_DEFAULT = (
     "Artificial_Intelligence_PostgreSQL_database",
     "Artificial_Intelligence_LiteLLM_config_file_destination_path",
     "Artificial_Intelligence_LibreChat_config_file_destination_path",
-    "Artificial_Intelligence_OVHcloud_relay_config_file_destination_path",
+    "Artificial_Intelligence_egress_relay_config_file_destination_path",
     CLAUDE_CODE_MODEL_VARIABLE,
     CLAUDE_CODE_AUTO_MODE_MODEL_VARIABLE,
     "Artificial_Intelligence_Claude_code_workspace_directory",
@@ -2341,14 +2341,14 @@ LIMITS_SET_CASES = [
 # declared at the top level with the path of the file on the host.
 _LITELLM = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_LiteLLM_config_checksum"][:8]
 _LIBRECHAT = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_LibreChat_config_checksum"][:8]
-_RELAY = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_OVHcloud_relay_config_checksum"][:8]
+_RELAY = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_egress_relay_config_checksum"][:8]
 
 
 _SETTINGS = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_SearXNG_settings_checksum"][:8]
 _LIMITER = MOUNTED_CONFIG_CHECKSUMS["Artificial_Intelligence_SearXNG_limiter_checksum"][:8]
 
 
-def mounted(litellm_name, librechat_name, relay_name="OVHcloud_relay_config", settings_name="SearXNG_settings",
+def mounted(litellm_name, librechat_name, relay_name="egress_relay_config", settings_name="SearXNG_settings",
             limiter_name="SearXNG_limiter", **changes):
     """The consuming services as rendered, with the Docker config named as given."""
     document = {
@@ -2359,12 +2359,12 @@ def mounted(litellm_name, librechat_name, relay_name="OVHcloud_relay_config", se
             "litellm": service(configs=[{"source": litellm_name, "target": "/app/config.yaml"}]),
             "librechat": service(configs=[{"source": librechat_name, "target": "/app/librechat.yaml"}],
                                  volumes=["uploads:/app/uploads:rw"]),
-            "ovhcloud_relay": service(configs=[{"source": relay_name, "target": "/etc/nginx/conf.d/default.conf"}],
+            "egress_relay": service(configs=[{"source": relay_name, "target": "/etc/nginx/conf.d/default.conf"}],
                                       volumes=[{"type": "tmpfs", "target": "/tmp"}]),
         },
         "configs": {litellm_name: {"file": "/srv/LiteLLM_config.yaml"},
                     librechat_name: {"file": "/srv/librechat.yaml"},
-                    relay_name: {"file": "/srv/OVHcloud_relay.conf"},
+                    relay_name: {"file": "/srv/egress_relay.conf"},
                     settings_name: {"file": "/srv/SearXNG_settings.yml"},
                     limiter_name: {"file": "/srv/SearXNG_limiter.toml"}},
     }
@@ -2373,7 +2373,7 @@ def mounted(litellm_name, librechat_name, relay_name="OVHcloud_relay_config", se
 
 
 _UNSET = mounted("LiteLLM_config", "LibreChat_config")
-_SET = mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}",
+_SET = mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"egress_relay_config-{_RELAY}",
                f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}")
 CONFIG_CHECKSUM_CASES = [
     ("each file named after its content", _UNSET, _SET, None),
@@ -2387,48 +2387,48 @@ CONFIG_CHECKSUM_CASES = [
     ("file bind mounted instead, long syntax",
      {"services": {"litellm": service(volumes=[{"type": "bind", "source": "/srv/c.yaml", "target": "/app/config.yaml"}]),
                    "librechat": _UNSET["services"]["librechat"],
-                   "ovhcloud_relay": _UNSET["services"]["ovhcloud_relay"]},
+                   "egress_relay": _UNSET["services"]["egress_relay"]},
       "configs": _UNSET["configs"]},
      _SET,
      "mounts '/app/config.yaml' as a bind mount"),
     ("name that does not move with the content",
      _UNSET,
-     mounted("LiteLLM_config", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}",
+     mounted("LiteLLM_config", f"LibreChat_config-{_LIBRECHAT}", f"egress_relay_config-{_RELAY}",
              f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}"),
      "its config is named 'LiteLLM_config', expected"),
     ("the relay's name that does not move with the content",
      _UNSET,
-     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", "OVHcloud_relay_config",
+     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", "egress_relay_config",
              f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}"),
-     "[checksums set] service 'ovhcloud_relay': its config is named 'OVHcloud_relay_config', expected"),
+     "[checksums set] service 'egress_relay': its config is named 'egress_relay_config', expected"),
     ("the two suffixes swapped",
      _UNSET,
-     mounted(f"LiteLLM_config-{_LIBRECHAT}", f"LibreChat_config-{_LITELLM}", f"OVHcloud_relay_config-{_RELAY}",
+     mounted(f"LiteLLM_config-{_LIBRECHAT}", f"LibreChat_config-{_LITELLM}", f"egress_relay_config-{_RELAY}",
              f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}"),
      "the name must carry"),
     ("the relay's suffix swapped with the gateway's",
      _UNSET,
-     mounted(f"LiteLLM_config-{_RELAY}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_LITELLM}",
+     mounted(f"LiteLLM_config-{_RELAY}", f"LibreChat_config-{_LIBRECHAT}", f"egress_relay_config-{_LITELLM}",
              f"SearXNG_settings-{_SETTINGS}", f"SearXNG_limiter-{_LIMITER}"),
      "the name must carry"),
     ("a relay mounting nothing at the path of its configuration",
      _UNSET,
-     dict(_SET, services=dict(_SET["services"], ovhcloud_relay=service())),
+     dict(_SET, services=dict(_SET["services"], egress_relay=service())),
      "mounts no Docker config at '/etc/nginx/conf.d/default.conf'"),
     ("the relay's configuration bind mounted as well",
      _UNSET,
-     dict(_SET, services=dict(_SET["services"], ovhcloud_relay=service(
-         configs=[{"source": f"OVHcloud_relay_config-{_RELAY}", "target": "/etc/nginx/conf.d/default.conf"}],
-         volumes=["/srv/OVHcloud_relay.conf:/etc/nginx/conf.d/default.conf:ro"]))),
+     dict(_SET, services=dict(_SET["services"], egress_relay=service(
+         configs=[{"source": f"egress_relay_config-{_RELAY}", "target": "/etc/nginx/conf.d/default.conf"}],
+         volumes=["/srv/egress_relay.conf:/etc/nginx/conf.d/default.conf:ro"]))),
      "mounts '/etc/nginx/conf.d/default.conf' as a bind mount"),
     ("SearXNG's settings named without their content",
      _UNSET,
-     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}",
+     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"egress_relay_config-{_RELAY}",
              "SearXNG_settings", f"SearXNG_limiter-{_LIMITER}"),
      "[checksums set] service 'searxng': its config is named 'SearXNG_settings', expected"),
     ("SearXNG's two suffixes swapped",
      _UNSET,
-     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"OVHcloud_relay_config-{_RELAY}",
+     mounted(f"LiteLLM_config-{_LITELLM}", f"LibreChat_config-{_LIBRECHAT}", f"egress_relay_config-{_RELAY}",
              f"SearXNG_settings-{_LIMITER}", f"SearXNG_limiter-{_SETTINGS}"),
      "the name must carry"),
     ("SearXNG's limiter bind mounted instead",
@@ -3766,18 +3766,31 @@ LITELLM_CALLED_BY_NAME = {
     "qwen-sea-lion-v5-27b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
 }
-# The relay in front of OVHcloud AI Endpoints: the compose service that drops the Authorization header, the port
-# its configuration listens on, and the base the entries name. OVHcloud serves its free models only to a request
-# with no such header, which LiteLLM cannot omit and an empty value does not do.
-OVHCLOUD_RELAY_SERVICE = "ovhcloud_relay"
-OVHCLOUD_RELAY_PORT = 8080
-OVHCLOUD_RELAY_BASE = f"http://{OVHCLOUD_RELAY_SERVICE}:{OVHCLOUD_RELAY_PORT}/v1"
+# The egress relay: the compose service every source whose free limit is counted per public address is reached
+# through, the port its configuration listens on, and the base the entries of each source name, a prefix per source.
+# It drops the Authorization header OVHcloud refuses, which LiteLLM cannot omit and an empty value does not do, and,
+# with a secondary egress, sends a request one of them refused for quota again from another address.
+EGRESS_RELAY_SERVICE = "egress_relay"
+EGRESS_RELAY_PORT = 8080
+EGRESS_RELAY_BASES = {
+    "OVHcloud": f"http://{EGRESS_RELAY_SERVICE}:{EGRESS_RELAY_PORT}/ovhcloud/v1",
+    "Kilo": f"http://{EGRESS_RELAY_SERVICE}:{EGRESS_RELAY_PORT}/kilo/api/v1",
+    "OmniRoute": f"http://{EGRESS_RELAY_SERVICE}:{EGRESS_RELAY_PORT}/omniroute/v1",
+}
+OVHCLOUD_RELAY_BASE = EGRESS_RELAY_BASES["OVHcloud"]
+# The addresses an entry would reach each source at without the relay, which it must not: past the relay, a request
+# never fails over to the secondary egress, and OVHcloud refuses it outright.
+EGRESS_RELAY_BYPASSED_BASES = {
+    "OVHcloud": "https://oai.endpoints.kepler.ai.cloud.ovh.net/",
+    "Kilo": "https://ai-gateway.kilo.ai/",
+    "OmniRoute": "http://omniroute:",
+}
 OVHCLOUD_DIRECT_BASE = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
-# The bases of the keyless gateways, which an entry reaches with a literal marker as its key. OVHcloud's is the
-# relay's, and the entry never names the endpoint itself.
+# The bases of the keyless gateways, which an entry reaches with a literal marker as its key: the relay's, and the
+# entry never names the endpoint itself.
 LITELLM_KEYLESS_BASES = {
-    "Kilo": "https://ai-gateway.kilo.ai/api/v1",
-    "OVHcloud": OVHCLOUD_RELAY_BASE,
+    "Kilo": EGRESS_RELAY_BASES["Kilo"],
+    "OVHcloud": EGRESS_RELAY_BASES["OVHcloud"],
 }
 # The gateways among them whose entry blanks the Authorization header: Kilo's answered 401 to the placeholder sent as
 # a bearer token and serves a call whose header is empty or absent. The others carry no header of their own.
@@ -3798,7 +3811,7 @@ LITELLM_RETRIES_FILTERED_PREFIXES = ("nvidia_nim/", "zai/")
 # none. The entries that pick their model at run time have no window of their own: OmniRoute's routes and
 # OpenRouter's free router, told apart by their model or their base.
 LITELLM_RUN_TIME_ROUTER_MODELS = ("openrouter/openrouter/",)
-LITELLM_RUN_TIME_ROUTER_BASES = ("http://omniroute:",)
+LITELLM_RUN_TIME_ROUTER_BASES = (EGRESS_RELAY_BASES["OmniRoute"],)
 # The members whose provider publishes no window, each with where it was looked for. A row whose entry is gone is
 # refused, and the drift run's deletion takes it out with the entry. The pull requests of additions write a row for a
 # member whose catalogue states none, for a person to replace by the window the provider's page gives; they find the
@@ -4209,7 +4222,7 @@ LITELLM_FREE_API_TIER = {
 # The gateways with no key, which the table above is read for by their address.
 LITELLM_DATA_GATEWAY_BASES = {
     **LITELLM_KEYLESS_BASES,
-    "OmniRoute": "http://omniroute:20128/v1",
+    "OmniRoute": EGRESS_RELAY_BASES["OmniRoute"],
 }
 
 
@@ -4675,9 +4688,18 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
             failures.append(
                 f"[{state}] the entry {entry.get('model_name')!r} is on OVHcloud's own address: LiteLLM always sends an "
                 "Authorization header there, which OVHcloud refuses (400 when empty, 403 for any token) where a request "
-                f"with none is served. Set its api_base to {OVHCLOUD_RELAY_BASE!r}, the {OVHCLOUD_RELAY_SERVICE} relay "
+                f"with none is served. Set its api_base to {OVHCLOUD_RELAY_BASE!r}, the {EGRESS_RELAY_SERVICE} relay "
                 "of the compose file, which drops it"
             )
+        else:
+            for source, bypassed in EGRESS_RELAY_BYPASSED_BASES.items():
+                if str(parameters.get("api_base", "")).startswith(bypassed):
+                    failures.append(
+                        f"[{state}] the entry {entry.get('model_name')!r} reaches {source} at its own address, past the "
+                        f"{EGRESS_RELAY_SERVICE} relay: its free limit is counted per public address, and a request "
+                        "refused for quota there is never sent again through the secondary egress. Set its api_base to "
+                        f"{EGRESS_RELAY_BASES[source]!r}"
+                    )
         gateway = next((name for name, base in LITELLM_KEYLESS_BASES.items() if parameters.get("api_base") == base), None)
         if gateway is None:
             continue
@@ -4699,7 +4721,7 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
                 )
         elif any(str(name).lower() == "authorization" for name in headers):
             failures.append(
-                f"[{state}] the entry {entry.get('model_name')!r} is on the {OVHCLOUD_RELAY_SERVICE} relay and sets an "
+                f"[{state}] the entry {entry.get('model_name')!r} is on the {EGRESS_RELAY_SERVICE} relay and sets an "
                 "Authorization header of its own (extra_headers): the relay drops that header whatever it holds, since "
                 "OVHcloud serves only a request with none, and an empty one sent direct is refused with a 400. Remove it"
             )
@@ -5192,10 +5214,55 @@ def check_litellm_login_switch(document, switch, failures):
         )
 
 
-RELAY_CONFIG_PATH = ROLE / "files" / "ovhcloud_relay" / "nginx.conf"
+EGRESS_RELAY_TEMPLATE = "egress_relay.conf.j2"
 # The intermediate certificates between OVHcloud's and an authority of the relay's bundle, read on 2026-12-07:
 # Let's Encrypt's YR1, then its Root YR cross-signed by ISRG Root X1.
-OVHCLOUD_RELAY_MIN_VERIFY_DEPTH = 2
+EGRESS_RELAY_MIN_VERIFY_DEPTH = 2
+# The location of each source in the relay's configuration: the path its base names after the prefix, with the "/"
+# that ends it. OmniRoute has none on a secondary egress node, whose OmniRoute is published on a port of its own.
+EGRESS_RELAY_LOCATIONS = {"OVHcloud": "/ovhcloud/v1/", "Kilo": "/kilo/api/v1/", "OmniRoute": "/omniroute/v1/"}
+EGRESS_RELAY_HEADER_DROPPED = frozenset({"OVHcloud"})
+# The secondary egresses the checks render the relay with: bare names, not addresses, which this repository writes
+# nowhere, the first with ports other than the defaults and the second with none, so that a port carried is told
+# apart from one left at its default, and two of them, so that their order in a group is read.
+SECONDARY_EGRESS = {
+    "Artificial_Intelligence_secondary_egresses": [
+        {"address": "secondary-egress-1", "relay_port": 18080, "OmniRoute_port": 30128},
+        {"address": "secondary-egress-2"},
+    ],
+}
+SECONDARY_EGRESS_STATE = "secondary egresses set"
+SECONDARY_EGRESS_NODE = {"Artificial_Intelligence_secondary_egress_node": True}
+SECONDARY_EGRESS_NODE_STATE = "secondary egress node"
+# The upstream group each source's refusals are sent to, and the URI they are sent with: the nodes' relays, with the
+# prefix kept, for the sources a node relays too, and the nodes' OmniRoutes, without it.
+EGRESS_RELAY_GROUPS = {
+    "OVHcloud": ("egress_relays", "$request_uri"),
+    "Kilo": ("egress_relays", "$request_uri"),
+    "OmniRoute": ("egress_omniroutes", "$source_uri"),
+}
+# The servers each group must list, in the order of the secondary egresses above: the second node on the default
+# ports.
+SECONDARY_EGRESS_TARGETS = {
+    "OVHcloud": ["secondary-egress-1:18080", "secondary-egress-2:8080"],
+    "Kilo": ["secondary-egress-1:18080", "secondary-egress-2:8080"],
+    "OmniRoute": ["secondary-egress-1:30128", "secondary-egress-2:20128"],
+}
+
+
+def egress_relay_states():
+    """(state, what the caller passes, the servers of the group each source's refusals go to, in order, or None,
+    whether it is a node)."""
+    return (
+        ("no secondary egress", {}, None, False),
+        ("one secondary egress",
+         {"Artificial_Intelligence_secondary_egresses": SECONDARY_EGRESS["Artificial_Intelligence_secondary_egresses"][:1]},
+         {source: hops[:1] for source, hops in SECONDARY_EGRESS_TARGETS.items()}, False),
+        (SECONDARY_EGRESS_STATE, SECONDARY_EGRESS, SECONDARY_EGRESS_TARGETS, False),
+        (SECONDARY_EGRESS_NODE_STATE, SECONDARY_EGRESS_NODE, None, True),
+    )
+
+
 # nginx's time units, in seconds.
 NGINX_TIME_UNITS = {"ms": 0.001, "s": 1, "m": 60, "h": 3600}
 
@@ -5206,37 +5273,75 @@ def nginx_seconds(value):
     return int(match.group(1)) * NGINX_TIME_UNITS[match.group(2) or "s"] if match else None
 
 
-def check_ovhcloud_relay_configuration(text, router_settings, failures):
-    """Hold the relay's nginx configuration to what makes it the relay the OVHcloud entries need.
+def render_egress_relay(context):
+    """The relay's nginx configuration as the role renders it from `context`. Plain Jinja2 set as Ansible's "template"
+    module sets it: the file uses no Ansible filter, and "generate_catalog.py" imports this module without Ansible."""
+    environment = Environment(loader=FileSystemLoader(str(ROLE / "templates")), trim_blocks=True,
+                              lstrip_blocks=False, keep_trailing_newline=True, undefined=jinja2.StrictUndefined)
+    return environment.get_template(EGRESS_RELAY_TEMPLATE).render(**context)
+
+
+def check_egress_relay_configuration(text, router_settings, failures, where=None, secondary=None, node=False):
+    """Hold the relay's nginx configuration to what makes it the relay the model list needs.
 
     The file is read as text, its comments removed, since a directive that only a comment mentions does
-    nothing. It must drop the Authorization header by setting it to the empty string, which nginx does not
-    pass on: that is the whole job, and the one thing that cannot be read off any rendering of the compose file.
-    It must verify the certificate of the upstream it calls over TLS, deep enough for the intermediates OVHcloud's
-    chain carries, name the upstream through a variable
-    and a resolver so that it starts while OVHcloud is unreachable, listen on the port the entries' base names,
-    and wait for an answer at least as long as the router's own timeouts: a relay that gives up first turns
-    a slow model into an error the router would not have raised.
+    nothing. It must have a location for each source the entries' bases name under their prefix, OmniRoute's
+    excepted on a secondary egress node, and drop the Authorization header on OVHcloud's by setting it to the empty
+    string, which nginx does not pass on: OVHcloud refuses a request carrying one, and that cannot be read off any
+    rendering of the compose file. It must verify the certificate of an upstream it calls over TLS, deep enough for
+    the intermediates the chains carry, name every upstream in a proxy_pass that carries a variable, so that it is
+    resolved at each request and the relay starts while a source is unreachable, listen on the port the bases name,
+    and wait for an answer at least as long as the router's own timeouts: a relay that gives up first turns a slow
+    model into an error the router would not have raised.
+
+    `secondary` maps each source to the servers, in order, of the upstream group a request it refused for quota is
+    sent again through: then the body must be read whole before it goes on, or it cannot be sent again, and the
+    source's location must send a 429 to the named location "@<source>_egress" with one "error_page", the one internal
+    redirect a request takes whatever the number of secondary egresses. That location passes the request to the
+    group, dropping the header again wherever the first attempt drops it, intercepts nothing, and has the group try
+    its next server on an error, a timeout and every status the source's location sent on, a POST included
+    ("non_idempotent"), as many times as the group has servers. The group lists each secondary egress once, in order,
+    on its port, never marked down ("max_fails=0") and resolved while nginx runs ("resolve", in a "zone"), so that a
+    name that does not resolve keeps neither the relay from starting nor the other secondary egresses from being
+    tried. Without `secondary`, nothing may be intercepted.
     """
-    where = f"[{OVHCLOUD_RELAY_SERVICE} configuration]"
+    where = where or f"[{EGRESS_RELAY_SERVICE} configuration]"
     code = "\n".join(line.split("#", 1)[0] for line in (text or "").splitlines())
 
-    def directive(name):
-        return re.findall(rf"(?:^|[;{{}}\s])\s*{name}\s+([^;]*?)\s*;", code)
+    def directive(name, within=None):
+        return re.findall(rf"(?:^|[;{{}}\s])\s*{name}\s+([^;]*?)\s*;", code if within is None else within)
 
-    if not any(value == '""' for value in directive(r"proxy_set_header\s+Authorization")):
-        failures.append(
-            f"{where} does not set 'proxy_set_header Authorization \"\";': it is the directive that drops the header "
-            "OVHcloud refuses, and without it the relay passes LiteLLM's placeholder token on, answered 403"
-        )
+    locations = {}
+    for target, body in re.findall(r"location\s+([^{]*?)\s*\{([^{}]*)\}", code):
+        locations[target.strip()] = body
+
+    expected = {source: path for source, path in EGRESS_RELAY_LOCATIONS.items() if not (node and source == "OmniRoute")}
+    for source, path in EGRESS_RELAY_LOCATIONS.items():
+        if source in expected and path not in locations:
+            failures.append(f"{where} has no location {path!r}: the base of the {source} entries names it, and every "
+                            "request of theirs would be answered 404")
+        elif source not in expected and path in locations:
+            failures.append(f"{where} has a location {path!r} on a secondary egress node, whose OmniRoute is published "
+                            "on a port of its own")
+    for source in EGRESS_RELAY_HEADER_DROPPED & set(expected):
+        bodies = [locations.get(expected[source], "")]
+        if secondary:
+            bodies.append(locations.get(f"@{source.lower()}_egress", ""))
+        if not all(any(value == '""' for value in directive(r"proxy_set_header\s+Authorization", body))
+                   for body in bodies):
+            failures.append(
+                f"{where} does not set 'proxy_set_header Authorization \"\";' wherever it passes a request to {source}: "
+                "it is the directive that drops the header OVHcloud refuses, and without it the relay passes "
+                "LiteLLM's placeholder token on, answered 403"
+            )
     if "on" not in directive("proxy_ssl_verify"):
-        failures.append(f"{where} does not set 'proxy_ssl_verify on;': the relay would call OVHcloud over TLS without "
+        failures.append(f"{where} does not set 'proxy_ssl_verify on;': the relay would call a source over TLS without "
                         "checking whom it talks to")
     depths = [int(value) for value in directive("proxy_ssl_verify_depth") if value.isdigit()]
-    if not depths or min(depths) < OVHCLOUD_RELAY_MIN_VERIFY_DEPTH:
+    if not depths or min(depths) < EGRESS_RELAY_MIN_VERIFY_DEPTH:
         failures.append(
             f"{where} sets {f'proxy_ssl_verify_depth {min(depths)}' if depths else 'no proxy_ssl_verify_depth'}: "
-            f"OVHcloud's certificate reaches a trusted authority through {OVHCLOUD_RELAY_MIN_VERIFY_DEPTH} "
+            f"OVHcloud's certificate reaches a trusted authority through {EGRESS_RELAY_MIN_VERIFY_DEPTH} "
             "intermediates, and nginx refuses a longer chain than its depth, 1 by default, with 'unable to get local "
             "issuer certificate': every call would fail"
         )
@@ -5244,14 +5349,14 @@ def check_ovhcloud_relay_configuration(text, router_settings, failures):
         failures.append(f"{where} names no resolver: a proxy_pass through a variable needs one, and Docker's own "
                         "DNS is the one the container has")
     targets = directive("proxy_pass")
-    if not targets or not all(re.fullmatch(r"https://\$\w+", target) for target in targets):
+    if not targets or not all(re.fullmatch(r"https?://\S*\$\w+\S*", target) for target in targets):
         failures.append(
-            f"{where} has a proxy_pass that is not 'https://$<variable>': nginx resolves a name written out once, at "
-            "start, and refuses to start when OVHcloud cannot be reached"
+            f"{where} has a proxy_pass that carries no variable: nginx resolves a name written out alone once, at "
+            "start, and refuses to start when a source cannot be reached"
         )
     ports = [int(port) for port in directive("listen") if port.isdigit()]
-    if ports != [OVHCLOUD_RELAY_PORT]:
-        failures.append(f"{where} listens on {ports or 'no port'}, where the entries' base names {OVHCLOUD_RELAY_PORT}")
+    if ports != [EGRESS_RELAY_PORT]:
+        failures.append(f"{where} listens on {ports or 'no port'}, where the entries' base names {EGRESS_RELAY_PORT}")
     waits = [nginx_seconds(value) for value in directive("proxy_read_timeout")]
     asked = [value for value in (router_settings.get("timeout"), router_settings.get("stream_timeout"))
              if isinstance(value, (int, float)) and not isinstance(value, bool)]
@@ -5263,18 +5368,115 @@ def check_ovhcloud_relay_configuration(text, router_settings, failures):
             "up on a slow model before the router does"
         )
 
+    buffering = directive("proxy_request_buffering")
+    if secondary:
+        if "on" not in buffering or "off" in buffering:
+            failures.append(
+                f"{where} has a secondary egress and does not set 'proxy_request_buffering on;' alone: a body passed on "
+                "as it arrives is spent on the first attempt, and the request refused for quota cannot be sent again"
+            )
+        groups = {name: body for name, body in re.findall(r"upstream\s+(\S+)\s*\{([^{}]*)\}", code)}
+        for source, path in expected.items():
+            body = locations.get(path)
+            if body is None:
+                continue
+            named = f"@{source.lower()}_egress"
+            pages = [value.split() for value in directive("error_page", body)]
+            sending = [page for page in pages if page[-2:] == ["=", named] and "429" in page[:-2]]
+            if "on" not in directive("proxy_intercept_errors", body) or len(sending) != 1:
+                failures.append(
+                    f"{where} does not send a 429 of {source} from {path!r} to {named} with one error_page "
+                    f"('proxy_intercept_errors on;' and 'error_page 429 = {named};'): a request refused for quota is "
+                    "passed back, not sent again from a secondary egress"
+                )
+                continue
+            codes = sending[0][:-2]
+            within = locations.get(named)
+            if within is None:
+                failures.append(f"{where} has no location {named!r}: a request {source} refused for quota is sent "
+                                "to a location nginx does not have, and answered 500")
+                continue
+            group, uri = EGRESS_RELAY_GROUPS[source]
+            if directive("proxy_pass", within) != [f"http://{group}{uri}"]:
+                failures.append(
+                    f"{where} passes a request {source} refused for quota to "
+                    f"{directive('proxy_pass', within) or 'nowhere'} in {named!r}, expected "
+                    f"{[f'http://{group}{uri}']}: the group of the secondary egresses' "
+                    f"{'relays' if uri == '$request_uri' else 'OmniRoutes'}, with the path they serve"
+                )
+            if directive("error_page", within) or "on" in directive("proxy_intercept_errors", within):
+                failures.append(
+                    f"{where} intercepts an answer in {named!r}: the group has tried every secondary egress by then, "
+                    "and the answer of the last one, whatever it is, is the one the gateway reads to move on"
+                )
+            retried = " ".join(directive("proxy_next_upstream", within)).split()
+            missing = [value for value in ["error", "non_idempotent"] + [f"http_{code}" for code in codes]
+                       if value not in retried]
+            if missing:
+                failures.append(
+                    f"{where} does not try the next secondary egress of {source} on {', '.join(missing)} "
+                    f"(proxy_next_upstream in {named!r}): a request refused for quota, or sent to a node that cannot "
+                    "be reached, is passed back after the first secondary egress"
+                    + (", and a POST is never sent twice without 'non_idempotent'"
+                       if "non_idempotent" in missing else "")
+                )
+            tries = [int(value) for value in directive("proxy_next_upstream_tries", within) if value.isdigit()]
+            if len(tries) != 1 or (tries[0] and tries[0] < len(secondary[source])):
+                failures.append(
+                    f"{where} sets {f'proxy_next_upstream_tries {tries[0]}' if len(tries) == 1 else 'no single proxy_next_upstream_tries'} "
+                    f"in {named!r}, where {source} has {len(secondary[source])} secondary egresses: 0, or at least "
+                    "their number, lets the group try each of them"
+                )
+            members = groups.get(group)
+            if members is None:
+                failures.append(f"{where} has no upstream {group!r}, the group the secondary egresses of {source} "
+                                "are tried through")
+                continue
+            if not directive("zone", members):
+                failures.append(f"{where} gives the upstream {group!r} no zone: nginx refuses 'resolve' without one")
+            servers = [value.split() for value in directive("server", members)]
+            if [server[0] for server in servers] != secondary[source]:
+                failures.append(
+                    f"{where} lists {[server[0] for server in servers]} in the upstream {group!r}, expected "
+                    f"{secondary[source]}: every secondary egress once, in order, on the port {source} is reached on "
+                    "there"
+                )
+            for server in servers:
+                if "max_fails=0" not in server[1:]:
+                    failures.append(
+                        f"{where} lets nginx mark {server[0]} of the upstream {group!r} down ('max_fails=0' missing): "
+                        "a node that refused one request for quota would be skipped for the next ones it could serve"
+                    )
+                if "resolve" not in server[1:]:
+                    failures.append(
+                        f"{where} resolves {server[0]} of the upstream {group!r} once, at start ('resolve' missing): "
+                        "a name that does not resolve then keeps the relay from starting"
+                    )
+    else:
+        if "on" in buffering:
+            failures.append(f"{where} reads request bodies whole with no secondary egress to send them to twice: the "
+                            "body goes through the container's small tmpfs for nothing")
+        if directive("error_page") or directive("proxy_intercept_errors"):
+            failures.append(f"{where} intercepts an answer with no secondary egress: a source's own refusal is what "
+                            "the gateway reads to move on")
 
-def check_ovhcloud_relay_service(document, state, internal_network, failures):
-    """Hold the relay's service to being what the model list reaches and nothing more: present, reached over the
-    internal network alone, publishing no port, not writing to its root filesystem, and probing only itself."""
-    where = f"[{state}] service {OVHCLOUD_RELAY_SERVICE!r}"
-    block = mapping(document, "services").get(OVHCLOUD_RELAY_SERVICE)
+
+def check_egress_relay_service(document, state, internal_network, failures, published_port=None):
+    """Hold the relay's service to being what the model list reaches and nothing more: present, on the internal
+    network alone, publishing no port but on a secondary egress node, where it publishes the one port the other
+    machine's relay reaches it on, not writing to its root filesystem, and probing only itself."""
+    where = f"[{state}] service {EGRESS_RELAY_SERVICE!r}"
+    block = mapping(document, "services").get(EGRESS_RELAY_SERVICE)
     if not isinstance(block, dict):
-        failures.append(f"[{state}] the compose file has no service {OVHCLOUD_RELAY_SERVICE!r}, which the OVHcloud entries "
-                        f"of the routing configuration name as their api_base ({OVHCLOUD_RELAY_BASE})")
+        failures.append(f"[{state}] the compose file has no service {EGRESS_RELAY_SERVICE!r}, which the entries of the "
+                        f"keyless sources name as their api_base ({', '.join(EGRESS_RELAY_BASES.values())})")
         return
-    if "ports" in block:
-        failures.append(f"{where} publishes a port: only the gateway reaches it, over the internal network")
+    if published_port is None:
+        if "ports" in block:
+            failures.append(f"{where} publishes a port: only the gateway reaches it, over the internal network")
+    elif [str(port) for port in block.get("ports") or []] != [f"{published_port}:{EGRESS_RELAY_PORT}"]:
+        failures.append(f"{where} publishes {block.get('ports')!r}, expected only "
+                        f"'{published_port}:{EGRESS_RELAY_PORT}': the port the other machine's relay reaches it on")
     if list(block.get("networks") or []) != [internal_network]:
         failures.append(f"{where} is on {block.get('networks')!r}, expected the internal network alone ({internal_network!r})")
     if block.get("labels") or mapping(block, "deploy").get("labels"):
@@ -5282,9 +5484,42 @@ def check_ovhcloud_relay_service(document, state, internal_network, failures):
     if block.get("read_only") is not True:
         failures.append(f"{where} does not set read_only: true, and nothing it runs needs to write to its root filesystem")
     probe = " ".join(str(part) for part in mapping(block, "healthcheck").get("test") or [])
-    if f"127.0.0.1:{OVHCLOUD_RELAY_PORT}/healthz" not in probe:
-        failures.append(f"{where} has a healthcheck that is not a request to its own /healthz on port {OVHCLOUD_RELAY_PORT}: "
-                        "a probe that reaches OVHcloud spends its free quota and fails with it")
+    if f"127.0.0.1:{EGRESS_RELAY_PORT}/healthz" not in probe:
+        failures.append(f"{where} has a healthcheck that is not a request to its own /healthz on port {EGRESS_RELAY_PORT}: "
+                        "a probe that reaches a source spends its free quota and fails with it")
+
+
+def check_secondary_egress_node(document, state, relay_port, omniroute_port, failures):
+    """A secondary egress node renders OmniRoute and the relay, each published on the port the other machine's relay
+    reaches it on, and nothing else: the rest of the stack runs on the main machine, and a second copy of it here
+    would be a second gateway nobody configured."""
+    services = mapping(document, "services")
+    if set(services) != {"omniroute", EGRESS_RELAY_SERVICE}:
+        failures.append(f"[{state}] renders the services {sorted(services)}, expected only "
+                        f"{sorted({'omniroute', EGRESS_RELAY_SERVICE})}")
+    ports = [str(port) for port in mapping(services, "omniroute").get("ports") or []]
+    if ports != [f"{omniroute_port}:20128"]:
+        failures.append(f"[{state}] service 'omniroute' publishes {ports!r}, expected only '{omniroute_port}:20128': "
+                        "the port the other machine's relay reaches its API on")
+
+
+def check_secondary_egress_set(off, on, failures):
+    """With a secondary egress, the compose file changes only in the relay's tmpfs, which then holds bodies read whole:
+    everything else of the stack is the one rendered without it."""
+    off_services, on_services = mapping(off, "services"), mapping(on, "services")
+    if set(off_services) != set(on_services):
+        failures.append(f"[{SECONDARY_EGRESS_STATE}] the services differ from the default state's")
+        return
+    for name in off_services:
+        left, right = off_services[name], on_services[name]
+        if name == EGRESS_RELAY_SERVICE:
+            left, right = dict(left, volumes=None), dict(right, volumes=None)
+        if left != right:
+            failures.append(f"[{SECONDARY_EGRESS_STATE}] service {name!r} differs from the default state's, where only "
+                            f"the {EGRESS_RELAY_SERVICE!r} tmpfs should")
+    for key in ("configs", "volumes", "networks"):
+        if off.get(key) != on.get(key):
+            failures.append(f"[{SECONDARY_EGRESS_STATE}] the top-level {key!r} differ from the default state's")
 
 
 def check_litellm_configs(failures):
@@ -5338,12 +5573,16 @@ def check_litellm_configs(failures):
             failures.append(
                 f"[LiteLLM config] LITELLM_KINDS_WITHOUT_ROUTER lists {mode!r}, a kind that has a router: take it out"
             )
-    try:
-        relay_text = RELAY_CONFIG_PATH.read_text(encoding="utf-8")
-    except OSError as error:
-        failures.append(f"[LiteLLM config] the relay's configuration cannot be read: {error}")
-    else:
-        check_ovhcloud_relay_configuration(relay_text, router_settings, failures)
+    relay_failures = []
+    defaults = load_defaults(relay_failures)
+    for state, extra, secondary, node in egress_relay_states():
+        try:
+            relay_text = render_egress_relay({**defaults, **extra})
+        except Exception as error:  # noqa: BLE001 - the message is the whole point
+            failures.append(f"[{EGRESS_RELAY_SERVICE} configuration, {state}] does not render: {error}")
+        else:
+            check_egress_relay_configuration(relay_text, router_settings, failures,
+                                             f"[{EGRESS_RELAY_SERVICE} configuration, {state}]", secondary, node)
     failures.extend(orphan_table_rows(named, LITELLM_CALLED_BY_NAME, LITELLM_WINDOW_UNPUBLISHED))
     failures.extend(duplicate_table_keys(Path(__file__).read_text(encoding="utf-8")))
     for switch in (False, True):
@@ -5870,7 +6109,7 @@ def _with_omniroute(document, name):
 
 def _omniroute_document(**overrides):
     """One entry on OmniRoute as the template writes it: a literal marker, its address, no header to blank."""
-    return _keyless_document("Kilo", api_base="http://omniroute:20128/v1", api_key="omniroute-no-key-needed",
+    return _keyless_document("Kilo", api_base=EGRESS_RELAY_BASES["OmniRoute"], api_key="omniroute-no-key-needed",
                              extra_headers=None, **overrides)
 
 
@@ -6291,7 +6530,7 @@ LITELLM_CONFIG_CASES = [
      _window_document(info={"max_input_tokens": None}, parameters={"model": "openrouter/openrouter/free"}), set(), None),
     ("an OmniRoute route needs no window",
      _window_document(info={"max_input_tokens": None},
-                      parameters={"api_base": "http://omniroute:20128/v1", "api_key": "omniroute-no-key-needed",
+                      parameters={"api_base": EGRESS_RELAY_BASES["OmniRoute"], "api_key": "omniroute-no-key-needed",
                                   "extra_headers": None}), set(),
      None),
     ("a length under the maximum output", _window_document(info={"max_output_tokens": 65536},
@@ -6633,62 +6872,168 @@ def check_litellm_key_environment(document, state, failures):
             )
 
 
-_RELAY_CONFIGURATION = RELAY_CONFIG_PATH.read_text(encoding="utf-8") if RELAY_CONFIG_PATH.exists() else ""
 _ROUTER_SETTINGS = {"timeout": 120, "stream_timeout": 90}
 
 
-def _relay_without(pattern, replacement=""):
-    """The relay's configuration as it is, with the text matching `pattern` replaced; it must change something."""
-    changed = re.sub(pattern, replacement, _RELAY_CONFIGURATION, count=1)
-    assert changed != _RELAY_CONFIGURATION, f"the relay's configuration has nothing matching {pattern!r}"
-    return changed
+def egress_relay_configuration_cases():
+    """(name, the configuration, the router's settings, where refusals go, node, expected substring or None).
 
+    Built from the template rendered with the defaults, on demand: "generate_catalog.py" imports this module's
+    tables, and has no reason to render anything."""
+    defaults = load_defaults([])
+    plain = render_egress_relay(defaults)
+    failover = render_egress_relay({**defaults, **SECONDARY_EGRESS})
+    single = render_egress_relay({**defaults, "Artificial_Intelligence_secondary_egresses":
+                                  SECONDARY_EGRESS["Artificial_Intelligence_secondary_egresses"][:1]})
+    single_targets = {source: hops[:1] for source, hops in SECONDARY_EGRESS_TARGETS.items()}
+    node = render_egress_relay({**defaults, **SECONDARY_EGRESS_NODE})
 
-# (name, the configuration, the router's settings, expected substring or None)
-OVHCLOUD_RELAY_CONFIGURATION_CASES = [
-    ("the relay's configuration as it is", _RELAY_CONFIGURATION, _ROUTER_SETTINGS, None),
-    ("no configuration at all", "", _ROUTER_SETTINGS, "does not set 'proxy_set_header Authorization"),
-    ("the header no longer dropped",
-     _relay_without(r"proxy_set_header Authorization \"\";"), _ROUTER_SETTINGS,
-     "does not set 'proxy_set_header Authorization"),
-    ("the header set to a token", _relay_without(r"proxy_set_header Authorization \"\";",
-                                                 'proxy_set_header Authorization "Bearer x";'),
-     _ROUTER_SETTINGS, "does not set 'proxy_set_header Authorization"),
-    ("the header dropped in a comment alone",
-     _relay_without(r"proxy_set_header Authorization \"\";", '# proxy_set_header Authorization "";'),
-     _ROUTER_SETTINGS, "does not set 'proxy_set_header Authorization"),
-    ("the certificate no longer verified", _relay_without(r"proxy_ssl_verify on;", "proxy_ssl_verify off;"),
-     _ROUTER_SETTINGS, "does not set 'proxy_ssl_verify on;'"),
-    ("no verification depth, nginx's default of 1", _relay_without(r"proxy_ssl_verify_depth \d+;"),
-     _ROUTER_SETTINGS, "sets no proxy_ssl_verify_depth"),
-    ("a verification depth of one intermediate", _relay_without(r"proxy_ssl_verify_depth \d+;",
-                                                                "proxy_ssl_verify_depth 1;"),
-     _ROUTER_SETTINGS, "sets proxy_ssl_verify_depth 1"),
-    ("the verification depth in a comment alone", _relay_without(r"proxy_ssl_verify_depth \d+;",
-                                                                 "# proxy_ssl_verify_depth 3;"),
-     _ROUTER_SETTINGS, "sets no proxy_ssl_verify_depth"),
-    ("a verification depth of exactly the chain's two intermediates",
-     _relay_without(r"proxy_ssl_verify_depth \d+;", "proxy_ssl_verify_depth 2;"), _ROUTER_SETTINGS, None),
-    ("no resolver", _relay_without(r"resolver [^;]*;"), _ROUTER_SETTINGS, "names no resolver"),
-    ("the upstream written out", _relay_without(r"proxy_pass https://\$ovh;",
-                                                "proxy_pass https://oai.example.test;"),
-     _ROUTER_SETTINGS, "not 'https://$<variable>'"),
-    ("another port", _relay_without(r"listen 8080;", "listen 9090;"), _ROUTER_SETTINGS, "listens on [9090]"),
-    ("no port at all", _relay_without(r"listen 8080;"), _ROUTER_SETTINGS, "listens on no port"),
-    ("a read timeout shorter than the router's",
-     _relay_without(r"proxy_read_timeout 300s;", "proxy_read_timeout 60s;"), _ROUTER_SETTINGS,
-     "give up on a slow model before the router does"),
-    ("a read timeout in minutes, as long as the router's",
-     _relay_without(r"proxy_read_timeout 300s;", "proxy_read_timeout 2m;"), _ROUTER_SETTINGS, None),
-    ("no read timeout", _relay_without(r"proxy_read_timeout 300s;"), _ROUTER_SETTINGS, "sets no proxy_read_timeout"),
-    ("a router that waits longer than the relay",
-     _RELAY_CONFIGURATION, {"timeout": 600, "stream_timeout": 90}, "give up on a slow model before the router does"),
-    ("a router that states no timeout", _RELAY_CONFIGURATION, {}, None),
-]
+    def without(pattern, replacement="", text=None, count=1):
+        """The configuration with the text matching `pattern` replaced; it must change something."""
+        text = failover if text is None else text
+        changed = re.sub(pattern, replacement, text, count=count)
+        assert changed != text, f"the relay's configuration has nothing matching {pattern!r}"
+        return changed
+
+    targets = SECONDARY_EGRESS_TARGETS
+    return [
+        ("the relay as the template writes it, no secondary egress", plain, _ROUTER_SETTINGS, None, False, None),
+        ("the relay as the template writes it, two secondary egresses", failover, _ROUTER_SETTINGS, targets, False, None),
+        ("the relay as the template writes it, one secondary egress", single, _ROUTER_SETTINGS, single_targets, False,
+         None),
+        ("the relay as the template writes it, on a node", node, _ROUTER_SETTINGS, None, True, None),
+        ("no configuration at all", "", _ROUTER_SETTINGS, None, False, "has no location '/ovhcloud/v1/'"),
+        ("the header no longer dropped", without(r"proxy_set_header Authorization \"\";", text=plain),
+         _ROUTER_SETTINGS, None, False, "does not set 'proxy_set_header Authorization"),
+        ("the header set to a token", without(r"proxy_set_header Authorization \"\";",
+                                              'proxy_set_header Authorization "Bearer x";', text=plain),
+         _ROUTER_SETTINGS, None, False, "does not set 'proxy_set_header Authorization"),
+        ("the header dropped in a comment alone",
+         without(r"proxy_set_header Authorization \"\";", '# proxy_set_header Authorization "";', text=plain),
+         _ROUTER_SETTINGS, None, False, "does not set 'proxy_set_header Authorization"),
+        ("Kilo's location gone", without(r"location /kilo/api/v1/ \{[^}]*\}", text=plain),
+         _ROUTER_SETTINGS, None, False, "has no location '/kilo/api/v1/'"),
+        ("OmniRoute's location gone", without(r"location /omniroute/v1/ \{[^}]*\}", text=plain),
+         _ROUTER_SETTINGS, None, False, "has no location '/omniroute/v1/'"),
+        ("the full relay read as a node's", plain, _ROUTER_SETTINGS, None, True,
+         "has a location '/omniroute/v1/' on a secondary egress node"),
+        ("the certificate no longer verified", without(r"proxy_ssl_verify on;", "proxy_ssl_verify off;"),
+         _ROUTER_SETTINGS, targets, False, "does not set 'proxy_ssl_verify on;'"),
+        ("no verification depth, nginx's default of 1", without(r"proxy_ssl_verify_depth \d+;"),
+         _ROUTER_SETTINGS, targets, False, "sets no proxy_ssl_verify_depth"),
+        ("a verification depth of one intermediate", without(r"proxy_ssl_verify_depth \d+;", "proxy_ssl_verify_depth 1;"),
+         _ROUTER_SETTINGS, targets, False, "sets proxy_ssl_verify_depth 1"),
+        ("the verification depth in a comment alone",
+         without(r"proxy_ssl_verify_depth \d+;", "# proxy_ssl_verify_depth 3;"),
+         _ROUTER_SETTINGS, targets, False, "sets no proxy_ssl_verify_depth"),
+        ("a verification depth of exactly the chain's two intermediates",
+         without(r"proxy_ssl_verify_depth \d+;", "proxy_ssl_verify_depth 2;"), _ROUTER_SETTINGS, targets, False, None),
+        ("no resolver", without(r"resolver [^;]*;"), _ROUTER_SETTINGS, targets, False, "names no resolver"),
+        ("an upstream written out", without(r"proxy_pass https://oai\.endpoints\.kepler\.ai\.cloud\.ovh\.net\$source_uri;",
+                                            "proxy_pass https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/;"),
+         _ROUTER_SETTINGS, targets, False, "carries no variable"),
+        ("another port", without(r"listen 8080;", "listen 9090;"), _ROUTER_SETTINGS, targets, False, "listens on [9090]"),
+        ("no port at all", without(r"listen 8080;"), _ROUTER_SETTINGS, targets, False, "listens on no port"),
+        ("a read timeout shorter than the router's",
+         without(r"proxy_read_timeout 300s;", "proxy_read_timeout 60s;"), _ROUTER_SETTINGS, targets, False,
+         "give up on a slow model before the router does"),
+        ("a read timeout in minutes, as long as the router's",
+         without(r"proxy_read_timeout 300s;", "proxy_read_timeout 2m;"), _ROUTER_SETTINGS, targets, False, None),
+        ("no read timeout", without(r"proxy_read_timeout 300s;"), _ROUTER_SETTINGS, targets, False,
+         "sets no proxy_read_timeout"),
+        ("a router that waits longer than the relay",
+         failover, {"timeout": 600, "stream_timeout": 90}, targets, False, "give up on a slow model before the router does"),
+        ("a router that states no timeout", failover, {}, targets, False, None),
+        # The failover itself.
+        ("secondary egresses with bodies passed on as they arrive",
+         without(r"proxy_request_buffering on;", "proxy_request_buffering off;"), _ROUTER_SETTINGS, targets, False,
+         "does not set 'proxy_request_buffering on;'"),
+        ("a source whose refusals are passed back",
+         without(r"error_page 429 = @kilo_egress;"), _ROUTER_SETTINGS, targets, False,
+         "does not send a 429 of Kilo from '/kilo/api/v1/' to @kilo_egress"),
+        ("a source whose answers are not intercepted",
+         without(r"(location /omniroute/v1/ \{[^}]*?)proxy_intercept_errors on;", r"\1"), _ROUTER_SETTINGS, targets,
+         False, "does not send a 429 of OmniRoute"),
+        ("a refusal sent to a location that does not exist",
+         without(r"error_page 429 = @kilo_egress;", "error_page 429 = @kilo_egress_1;"), _ROUTER_SETTINGS, targets,
+         False, "does not send a 429 of Kilo from '/kilo/api/v1/' to @kilo_egress"),
+        ("the egress location missing",
+         without(r"location @ovhcloud_egress \{[^}]*\}"), _ROUTER_SETTINGS, targets, False,
+         "has no location '@ovhcloud_egress'"),
+        ("the egress location intercepting its answer",
+         without(r"(location @kilo_egress \{[^}]*?)\n  \}", r"\1\n    proxy_intercept_errors on;\n"
+                 r"    error_page 429 = @kilo_egress;\n  }"), _ROUTER_SETTINGS, targets, False,
+         "intercepts an answer in '@kilo_egress'"),
+        ("a refusal of Kilo sent to the nodes' OmniRoutes",
+         without(r"(location @kilo_egress \{\s*proxy_pass )http://egress_relays\$request_uri",
+                 r"\1http://egress_omniroutes$request_uri"), _ROUTER_SETTINGS, targets, False,
+         "passes a request Kilo refused for quota to"),
+        ("a refusal sent to the nodes' relays without its prefix",
+         without(r"(location @ovhcloud_egress \{\s*proxy_pass [^;]*)\$request_uri", r"\1$source_uri"),
+         _ROUTER_SETTINGS, targets, False, "passes a request OVHcloud refused for quota to"),
+        ("a refusal for quota not sent on to the next secondary egress",
+         without(r"(location @kilo_egress \{[^}]*proxy_next_upstream error timeout) http_429", r"\1"), _ROUTER_SETTINGS,
+         targets, False, "does not try the next secondary egress of Kilo on http_429"),
+        ("a POST never sent to a second secondary egress",
+         without(r"(location @ovhcloud_egress \{[^}]*http_429) non_idempotent", r"\1"), _ROUTER_SETTINGS, targets,
+         False, "does not try the next secondary egress of OVHcloud on non_idempotent"),
+        ("an unreachable secondary egress that stops the attempts",
+         without(r"(location @kilo_egress \{[^}]*proxy_next_upstream) error timeout", r"\1 timeout"), _ROUTER_SETTINGS,
+         targets, False, "does not try the next secondary egress of Kilo on error"),
+        ("a 502 of OmniRoute sent on from the source alone",
+         without(r" http_502 non_idempotent", " non_idempotent"), _ROUTER_SETTINGS, targets, False,
+         "does not try the next secondary egress of OmniRoute on http_502"),
+        ("no further attempt within the group",
+         without(r"(location @omniroute_egress \{[^}]*)proxy_next_upstream_tries 0;", r"\1proxy_next_upstream_tries 1;"),
+         _ROUTER_SETTINGS, targets, False, "sets proxy_next_upstream_tries 1 in '@omniroute_egress'"),
+        ("no limit on the attempts set at all",
+         without(r"(location @omniroute_egress \{[^}]*)proxy_next_upstream_tries 0;", r"\1"), _ROUTER_SETTINGS, targets,
+         False, "sets no single proxy_next_upstream_tries in '@omniroute_egress'"),
+        ("as many attempts as secondary egresses",
+         without(r"(location @omniroute_egress \{[^}]*)proxy_next_upstream_tries 0;", r"\1proxy_next_upstream_tries 2;"),
+         _ROUTER_SETTINGS, targets, False, None),
+        ("the group of the relays missing", without(r"upstream egress_relays \{[^}]*\}"), _ROUTER_SETTINGS, targets,
+         False, "has no upstream 'egress_relays'"),
+        ("a secondary egress missing from a group",
+         without(r"\n  server secondary-egress-2:20128 [^;]*;"), _ROUTER_SETTINGS, targets, False,
+         "lists ['secondary-egress-1:30128'] in the upstream 'egress_omniroutes'"),
+        ("a secondary egress called on another port than its default",
+         without(r"secondary-egress-2:20128", "secondary-egress-2:30128"), _ROUTER_SETTINGS, targets, False,
+         "in the upstream 'egress_omniroutes', expected"),
+        ("a relay's port given to OmniRoute",
+         without(r"secondary-egress-1:30128", "secondary-egress-1:18080"), _ROUTER_SETTINGS, targets, False,
+         "in the upstream 'egress_omniroutes', expected"),
+        ("the secondary egresses in the wrong order",
+         without(r"server secondary-egress-1:18080 (.*?)\n  server secondary-egress-2:8080 ",
+                 r"server secondary-egress-2:8080 \1\n  server secondary-egress-1:18080 "),
+         _ROUTER_SETTINGS, targets, False, "in the upstream 'egress_relays', expected"),
+        ("a secondary egress marked down after a refusal",
+         without(r"(server secondary-egress-2:8080) max_fails=0", r"\1"), _ROUTER_SETTINGS, targets, False,
+         "lets nginx mark secondary-egress-2:8080 of the upstream 'egress_relays' down"),
+        ("a secondary egress resolved once, at start",
+         without(r"(server secondary-egress-1:30128 max_fails=0) resolve", r"\1"), _ROUTER_SETTINGS, targets, False,
+         "resolves secondary-egress-1:30128 of the upstream 'egress_omniroutes' once"),
+        ("a group with no zone",
+         without(r"zone egress_relays [^;]*;"), _ROUTER_SETTINGS, targets, False,
+         "gives the upstream 'egress_relays' no zone"),
+        ("the header kept on the attempts through the secondary egresses",
+         without(r"(location @ovhcloud_egress \{[^}]*?)proxy_set_header Authorization \"\";", r"\1"),
+         _ROUTER_SETTINGS, targets, False, "does not set 'proxy_set_header Authorization"),
+        ("one secondary egress read as two", single, _ROUTER_SETTINGS, targets, False,
+         "lists ['secondary-egress-1:18080'] in the upstream 'egress_relays'"),
+        ("the configuration without a secondary egress, read as one with two", plain, _ROUTER_SETTINGS, targets, False,
+         "does not set 'proxy_request_buffering on;'"),
+        ("the configuration with two secondary egresses, read as one without any", failover, _ROUTER_SETTINGS, None, False,
+         "reads request bodies whole with no secondary egress"),
+        ("a node that fails over", without(r"location / \{", "location /x/ { proxy_intercept_errors on; error_page 429 = @x; }\n  location / {",
+                                           text=node),
+         _ROUTER_SETTINGS, None, True, "intercepts an answer with no secondary egress"),
+    ]
+
 
 _RELAY_SERVICE = {
     "image": "nginx/nginx-unprivileged", "read_only": True,
-    "healthcheck": {"test": ["CMD", "curl", "-fsS", "-o", "/dev/null", f"http://127.0.0.1:{OVHCLOUD_RELAY_PORT}/healthz"]},
+    "healthcheck": {"test": ["CMD", "curl", "-fsS", "-o", "/dev/null", f"http://127.0.0.1:{EGRESS_RELAY_PORT}/healthz"]},
     "networks": ["internal"],
 }
 
@@ -6700,23 +7045,36 @@ def _relay_document(**overrides):
             block.pop(key, None)
         else:
             block[key] = value
-    return {"services": {OVHCLOUD_RELAY_SERVICE: block}}
+    return {"services": {EGRESS_RELAY_SERVICE: block}}
 
 
-# (name, the compose document, expected substring or None)
-OVHCLOUD_RELAY_SERVICE_CASES = [
-    ("the relay as the template writes it", _relay_document(), None),
-    ("no relay", {"services": {}}, "has no service 'ovhcloud_relay'"),
-    ("a published port", _relay_document(ports=["8080:8080"]), "publishes a port"),
-    ("another network as well", _relay_document(networks=["internal", "DMZ"]), "expected the internal network alone"),
-    ("another network instead", _relay_document(networks=["DMZ"]), "expected the internal network alone"),
-    ("no network", _relay_document(networks=_ABSENT), "expected the internal network alone"),
-    ("reverse-proxy labels", _relay_document(labels=["traefik.enable=true"]), "carries labels"),
-    ("a writable root filesystem", _relay_document(read_only=_ABSENT), "does not set read_only: true"),
-    ("a healthcheck that reaches OVHcloud",
-     _relay_document(healthcheck={"test": ["CMD", "curl", "-fsS", "https://oai.example.test/v1/models"]}),
+# (name, the compose document, the port published on a node or None, expected substring or None)
+EGRESS_RELAY_SERVICE_CASES = [
+    ("the relay as the template writes it", _relay_document(), None, None),
+    ("no relay", {"services": {}}, None, "has no service 'egress_relay'"),
+    ("a published port", _relay_document(ports=["8080:8080"]), None, "publishes a port"),
+    ("the relay of a node, published", _relay_document(ports=["18080:8080"]), 18080, None),
+    ("the relay of a node, not published", _relay_document(), 18080, "expected only '18080:8080'"),
+    ("the relay of a node, on another port", _relay_document(ports=["8080:8080"]), 18080, "expected only '18080:8080'"),
+    ("another network as well", _relay_document(networks=["internal", "DMZ"]), None, "expected the internal network alone"),
+    ("another network instead", _relay_document(networks=["DMZ"]), None, "expected the internal network alone"),
+    ("no network", _relay_document(networks=_ABSENT), None, "expected the internal network alone"),
+    ("reverse-proxy labels", _relay_document(labels=["traefik.enable=true"]), None, "carries labels"),
+    ("a writable root filesystem", _relay_document(read_only=_ABSENT), None, "does not set read_only: true"),
+    ("a healthcheck that reaches a source",
+     _relay_document(healthcheck={"test": ["CMD", "curl", "-fsS", "https://oai.example.test/v1/models"]}), None,
      "not a request to its own /healthz"),
-    ("no healthcheck", _relay_document(healthcheck=_ABSENT), "not a request to its own /healthz"),
+    ("no healthcheck", _relay_document(healthcheck=_ABSENT), None, "not a request to its own /healthz"),
+]
+
+_NODE_SERVICES = {"omniroute": {"ports": ["30128:20128"]}, EGRESS_RELAY_SERVICE: {"ports": ["18080:8080"]}}
+# (name, the compose document, expected substring or None)
+SECONDARY_EGRESS_NODE_CASES = [
+    ("a node as the template writes it", {"services": _NODE_SERVICES}, None),
+    ("a node that renders the gateway too", {"services": {**_NODE_SERVICES, "litellm": {}}}, "expected only"),
+    ("a node without OmniRoute", {"services": {EGRESS_RELAY_SERVICE: {}}}, "expected only"),
+    ("a node whose OmniRoute is on its default port",
+     {"services": {**_NODE_SERVICES, "omniroute": {"ports": ["20128:20128"]}}}, "expected only '30128:20128'"),
 ]
 
 _LITELLM_ENVIRONMENT = {variable: "key" for variable in LITELLM_PROVIDERS.values()}
@@ -6861,14 +7219,20 @@ def selftest():
         check_litellm_login_switch(document, switch, failures)
         problems.extend(_verdict(name, failures, expected))
 
-    for name, text, settings, expected in OVHCLOUD_RELAY_CONFIGURATION_CASES:
+    relay_configuration_cases = egress_relay_configuration_cases()
+    for name, text, settings, secondary, node, expected in relay_configuration_cases:
         failures = []
-        check_ovhcloud_relay_configuration(text, settings, failures)
+        check_egress_relay_configuration(text, settings, failures, None, secondary, node)
         problems.extend(_verdict(name, failures, expected))
 
-    for name, document, expected in OVHCLOUD_RELAY_SERVICE_CASES:
+    for name, document, published, expected in EGRESS_RELAY_SERVICE_CASES:
         failures = []
-        check_ovhcloud_relay_service(document, "selftest", "internal", failures)
+        check_egress_relay_service(document, "selftest", "internal", failures, published)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, document, expected in SECONDARY_EGRESS_NODE_CASES:
+        failures = []
+        check_secondary_egress_node(document, "selftest", 18080, 30128, failures)
         problems.extend(_verdict(name, failures, expected))
 
     for name, document, expected in LITELLM_KEY_ENVIRONMENT_CASES:
@@ -7164,8 +7528,9 @@ def selftest():
         f"{len(NO_HEALTHCHECK_TABLE_CASES)} healthcheck table case(s), "
         f"{len(STATE_CASES)} two-state case(s), {len(CLIENTS_NETWORK_CASES)} gateway clients network case(s), "
         f"{len(LITELLM_KEY_ENVIRONMENT_CASES)} LiteLLM key environment case(s), "
-        f"{len(OVHCLOUD_RELAY_CONFIGURATION_CASES)} relay configuration case(s), "
-        f"{len(OVHCLOUD_RELAY_SERVICE_CASES)} relay service case(s), "
+        f"{len(relay_configuration_cases)} relay configuration case(s), "
+        f"{len(EGRESS_RELAY_SERVICE_CASES)} relay service case(s), "
+        f"{len(SECONDARY_EGRESS_NODE_CASES)} secondary egress node case(s), "
         f"{len(AGENT_WORKSPACE_CASES)} agent workspace case(s), {len(DOLLAR_CASES)} '$' case(s), "
         f"{len(DOLLAR_VARIABLE_CASES)} '$' selection case(s), "
         f"{len(INTACT_CASES)} intact-value case(s), {len(TEMPLATE_LINE_CASES)} template-line case(s), "
@@ -7246,6 +7611,8 @@ def main():
         # With the services that mount the two SearXNG files rendered, so that every mounted file is judged.
         ("mounted configuration checksums set", {**FEATURES_ENABLED, **MOUNTED_CONFIG_CHECKSUMS}),
         (FOLDER_SYNC_STATE, {**FEATURES_ENABLED, **FOLDER_SYNC}),
+        (SECONDARY_EGRESS_STATE, SECONDARY_EGRESS),
+        (SECONDARY_EGRESS_NODE_STATE, SECONDARY_EGRESS_NODE),
     ):
         # The agent is on by default and its virtual key has no default: every state is given it.
         extra = {**CLAUDE_CODE_ENABLED, **extra}
@@ -7475,9 +7842,23 @@ def main():
         print(notice)
     if "published network unset" in documents:
         check_litellm_key_environment(documents["published network unset"], "published network unset", failures)
-        check_ovhcloud_relay_service(
+        check_egress_relay_service(
             documents["published network unset"], "published network unset",
             defaults["Artificial_Intelligence_internal_Docker_network_name"], failures)
+        if SECONDARY_EGRESS_STATE in documents:
+            check_egress_relay_service(
+                documents[SECONDARY_EGRESS_STATE], SECONDARY_EGRESS_STATE,
+                defaults["Artificial_Intelligence_internal_Docker_network_name"], failures)
+            check_secondary_egress_set(documents["published network unset"], documents[SECONDARY_EGRESS_STATE], failures)
+    if SECONDARY_EGRESS_NODE_STATE in documents:
+        check_egress_relay_service(
+            documents[SECONDARY_EGRESS_NODE_STATE], SECONDARY_EGRESS_NODE_STATE,
+            defaults["Artificial_Intelligence_internal_Docker_network_name"], failures,
+            defaults["Artificial_Intelligence_secondary_egress_relay_port"])
+        check_secondary_egress_node(
+            documents[SECONDARY_EGRESS_NODE_STATE], SECONDARY_EGRESS_NODE_STATE,
+            defaults["Artificial_Intelligence_secondary_egress_relay_port"],
+            defaults["Artificial_Intelligence_secondary_egress_OmniRoute_port"], failures)
 
     if failures:
         print(f"{len(failures)} problem(s) in the Artificial Intelligence compose template:\n")

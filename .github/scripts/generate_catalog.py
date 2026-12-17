@@ -2162,7 +2162,7 @@ model_list:
     litellm_params: {model: gemini/alpha, litellm_credential_name: gemini, reasoning_effort: high, rpm: 5, tpm: 250000, rpd: 20}
   - model_name: bravo
     model_info: {access_groups: ["LLM", "Code-Agent"], max_input_tokens: 131072}
-    litellm_params: {model: openai/bravo, api_base: "https://ai-gateway.kilo.ai/api/v1", api_key: kilo-no-key-needed}
+    litellm_params: {model: openai/bravo, api_base: "http://egress_relay:8080/kilo/api/v1", api_key: kilo-no-key-needed}
   - model_name: whisper
     model_info: {mode: audio_transcription, access_groups: ["STT"]}
     litellm_params: {model: groq/whisper, litellm_credential_name: groq}
@@ -2734,7 +2734,7 @@ def ladder_cases():
         ("a vendor is the part of the id in front of the model, past the prefix, a provider's own route and an alias mark",
          lambda: None if ([vendor_of(fake_entry("Groq", model)) for model in ("openai/gpt-oss-120b", "@cf/meta/llama-3", "gemma")]
                           == ["openai", "meta", None]
-                          and [vendor_of({"litellm_params": {"model": "openai/" + model, "api_base": "http://omniroute:20128/v1"}})
+                          and [vendor_of({"litellm_params": {"model": "openai/" + model, "api_base": "http://egress_relay:8080/omniroute/v1"}})
                                for model in ("ddgw/gpt-5", "cfp/aisingapore/m", "auto/best-free")] == [None, "aisingapore", None]
                           and vendor_of(fake_entry("OpenRouter", "~z-ai/glm-latest:free")) == "z-ai")
          else "the vendors are wrong"),

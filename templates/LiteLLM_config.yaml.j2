@@ -2551,7 +2551,9 @@ model_list:
   # header with "extra_headers", and the proxy then sends an empty one, which the gateway answers 200.
   # "check_compose_template.py" holds every entry on the gateway's base to that, since the 401 would
   # otherwise only show up at run time. "openai/" is cut once by LiteLLM, so the id after it, slash and
-  # ":free" included, reaches the gateway whole.
+  # ":free" included, reaches the gateway whole. The entries reach the gateway through the "egress_relay"
+  # service of the compose file, which passes the empty header on and, with a secondary egress, sends a
+  # request refused for quota again from a second address (RELAIS_DE_SORTIE.md).
   #
   # Requests are counted, so an entry thinks at the highest level its model takes: the catalogue gives the
   # levels under "opencode.reasoning_options" (read 2026-11-24), and an entry sets one only where
@@ -2570,7 +2572,7 @@ model_list:
     litellm_params:
       model: openai/nvidia/nemotron-3-ultra-550b-a55b:free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       reasoning_effort: high
       extra_headers:
@@ -2585,7 +2587,7 @@ model_list:
     litellm_params:
       model: openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2599,7 +2601,7 @@ model_list:
     litellm_params:
       model: openai/nvidia/nemotron-3.5-lightning:free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2613,7 +2615,7 @@ model_list:
     litellm_params:
       model: openai/nvidia/nemotron-3.5-super-vl:free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2634,7 +2636,7 @@ model_list:
     litellm_params:
       model: openai/stealth/glyph-cluster
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2653,7 +2655,7 @@ model_list:
     litellm_params:
       model: openai/kilo-auto/free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2670,7 +2672,7 @@ model_list:
     litellm_params:
       model: openai/openrouter/free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2685,7 +2687,7 @@ model_list:
     litellm_params:
       model: openai/recursive/flint-v1.1:free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2700,7 +2702,7 @@ model_list:
     litellm_params:
       model: openai/scaledown/toolcall:free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2715,7 +2717,7 @@ model_list:
     litellm_params:
       model: openai/upstage/solar-mini-4-5-free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2730,7 +2732,7 @@ model_list:
     litellm_params:
       model: openai/z-ai/glm-5.3:free
       max_retries: 0
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
       extra_headers:
         Authorization: ""
@@ -2750,9 +2752,9 @@ model_list:
   # OVHcloud keeps "only the data required for billing"; that page describes the paid service, and that the
   # anonymous one is held to the same is UNVERIFIED. No entry reads a key, so none belongs to an account.
   #
-  # The entries reach OVHcloud through the "ovhcloud_relay" service of the compose file: the endpoint answers
+  # The entries reach OVHcloud through the "egress_relay" service of the compose file: the endpoint answers
   # a request with no Authorization header at all and refuses an empty one (400) or any bearer token (403),
-  # and LiteLLM always sends one, so the relay drops it (RELAIS_OVHCLOUD.md). The "api_key" is a literal marker,
+  # and LiteLLM always sends one, so the relay drops it (RELAIS_DE_SORTIE.md). The "api_key" is a literal marker,
   # which LiteLLM requires and the relay discards; "check_compose_template.py" holds every entry to the relay's
   # base. "openai/" is cut once by LiteLLM, so the id after it reaches the endpoint whole.
   #
@@ -2775,7 +2777,7 @@ model_list:
     litellm_params:
       model: openai/DeepSeek-V4.1-Flash-1017
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: qwen3-5-397b-ovh
@@ -2787,7 +2789,7 @@ model_list:
     litellm_params:
       model: openai/Qwen3.5-397B-A17B
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: gpt-oss-120b-ovh
@@ -2799,7 +2801,7 @@ model_list:
     litellm_params:
       model: openai/gpt-oss-120b
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: qwen3-8-27b-ovh
@@ -2811,7 +2813,7 @@ model_list:
     litellm_params:
       model: openai/Qwen3.8-27B
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: qwen3-6-35b-ovh
@@ -2823,7 +2825,7 @@ model_list:
     litellm_params:
       model: openai/qwen3.6-35b-a3b
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: nemotron3-omni-30b-ovh
@@ -2835,7 +2837,7 @@ model_list:
     litellm_params:
       model: openai/nemotron3-omni-30b
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: mistral-small-3-2-ovh
@@ -2847,7 +2849,7 @@ model_list:
     litellm_params:
       model: openai/Mistral-Small-3.2-24B-Instruct-2506
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: gpt-oss-20b-ovh
@@ -2859,7 +2861,7 @@ model_list:
     litellm_params:
       model: openai/gpt-oss-20b
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: gemma-4-26b-ovh
@@ -2871,7 +2873,7 @@ model_list:
     litellm_params:
       model: openai/gemma-4-26b-a4b
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: nemotron3-nano-30b-ovh
@@ -2883,7 +2885,7 @@ model_list:
     litellm_params:
       model: openai/nemotron3-nano-30b
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: qwen3-5-9b-ovh
@@ -2895,7 +2897,7 @@ model_list:
     litellm_params:
       model: openai/Qwen3.5-9B
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: olala-mini-ovh
@@ -2907,7 +2909,7 @@ model_list:
     litellm_params:
       model: openai/Olala-v1.0-mini-7A1B
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: laguna-xs-2-1-ovh
@@ -2919,7 +2921,7 @@ model_list:
     litellm_params:
       model: openai/laguna-xs-2.1
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # Marked "Being retired" on the catalogue page of OVHcloud (read 2026-11-22), with an end of life of 2027-02-10:
@@ -2934,7 +2936,7 @@ model_list:
     litellm_params:
       model: openai/Meta-Llama-3_3-70B-Instruct
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # Marked "Being retired" on the catalogue page of OVHcloud (read 2026-11-22), with an end of life of 2027-02-10, and
@@ -2950,7 +2952,7 @@ model_list:
     litellm_params:
       model: openai/Qwen3.6-27B
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # Called by name only, no cascade holding a model of this kind. It answered a keyless chat call on 2026-11-24.
@@ -2963,7 +2965,7 @@ model_list:
     litellm_params:
       model: openai/Olala-v1.0-summarise
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # Called by name only, no cascade holding a model of this kind. Olala translate: a task-specific model, which asks
@@ -2978,7 +2980,7 @@ model_list:
     litellm_params:
       model: openai/Olala-v1.0-translate
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # A vision model: Qwen3-VL 30B with 32K tokens of context. It reads images (the "Vision" tag of the catalogue page,
@@ -2992,7 +2994,7 @@ model_list:
     litellm_params:
       model: openai/qwen3-vl-30b-a3b
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # A vision model: Qwen2.5-VL 72B, which the earlier reading of the catalogue marked retired and without tool calls
@@ -3007,7 +3009,7 @@ model_list:
     litellm_params:
       model: openai/Qwen2.5-VL-72B-Instruct
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # A guard model: it answered a chat call with a verdict ("Safety: Safe", "Categories: ..."), which is how it is used.
@@ -3019,7 +3021,7 @@ model_list:
     litellm_params:
       model: openai/Qwen3Guard-Gen-0.6B
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # A guard model: it answered a chat call with a verdict ("Safety: Safe", "Categories: ..."), which is how it is used.
@@ -3031,7 +3033,7 @@ model_list:
     litellm_params:
       model: openai/Qwen3Guard-Gen-8B
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   # It answered "model_not_found" on the chat and transcription routes on 2026-11-24.
@@ -3043,7 +3045,7 @@ model_list:
   #   litellm_params:
   #     model: openai/clef-flash
   #     max_retries: 0
-  #     api_base: "http://ovhcloud_relay:8080/v1"
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
   #     api_key: "ovh-no-key-needed"
 
   # An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable, so a fallback
@@ -3053,7 +3055,7 @@ model_list:
     litellm_params:
       model: openai/bge-m3
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: embedding
@@ -3066,7 +3068,7 @@ model_list:
     litellm_params:
       model: openai/bge-multilingual-gemma2
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: embedding
@@ -3079,7 +3081,7 @@ model_list:
     litellm_params:
       model: openai/Qwen3-Embedding-8B
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: embedding
@@ -3092,7 +3094,7 @@ model_list:
     litellm_params:
       model: openai/whisper-large-v3
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: audio_transcription
@@ -3105,7 +3107,7 @@ model_list:
     litellm_params:
       model: openai/whisper-large-v3-turbo
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: audio_transcription
@@ -3120,7 +3122,7 @@ model_list:
   #   litellm_params:
   #     model: openai/solaria-3
   #     max_retries: 0
-  #     api_base: "http://ovhcloud_relay:8080/v1"
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
   #     api_key: "ovh-no-key-needed"
 
   # Speech, untried (see the header of this section): an NVIDIA Riva voice of the catalogue, in English, through
@@ -3130,7 +3132,7 @@ model_list:
     litellm_params:
       model: openai/nvr-tts-en-us
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: audio_speech
@@ -3143,7 +3145,7 @@ model_list:
     litellm_params:
       model: openai/nvr-tts-es-es
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: audio_speech
@@ -3156,7 +3158,7 @@ model_list:
     litellm_params:
       model: openai/nvr-tts-it-it
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: audio_speech
@@ -3169,7 +3171,7 @@ model_list:
     litellm_params:
       model: openai/nvr-tts-de-de
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: audio_speech
@@ -3186,7 +3188,7 @@ model_list:
     litellm_params:
       model: openai/stable-diffusion-xl-base-v10
       max_retries: 0
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
     model_info:
       mode: image_generation
@@ -8906,7 +8908,9 @@ model_list:
   # Beyond its routes that close the cascades, the entries below call by name the other routes of OmniRoute and
   # the models of its keyless providers, those a few of the cascades also hold. The weekly model-drift run cannot
   # read any of it: OmniRoute runs on the owner's host, so no catalogue of it is reachable from the run, and a model
-  # its provider retires stays in this file until a person deletes it.
+  # its provider retires stays in this file until a person deletes it. Every entry reaches OmniRoute through the
+  # "egress_relay" service of the compose file, which, with a secondary egress, sends a request refused for quota
+  # again to the OmniRoute of a second address (RELAIS_DE_SORTIE.md).
   # ============================================================================
   - model_name: omniroute-free-auto
     model_info:
@@ -8914,7 +8918,7 @@ model_list:
     litellm_params:
       model: openai/auto/best-free
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-free-code
@@ -8923,7 +8927,7 @@ model_list:
     litellm_params:
       model: openai/auto/best-coding
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-free-reasoning
@@ -8932,7 +8936,7 @@ model_list:
     litellm_params:
       model: openai/auto/best-reasoning
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-free-fast
@@ -8941,7 +8945,7 @@ model_list:
     litellm_params:
       model: openai/auto/best-fast
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Three vision routes of OmniRoute, read in its source ("open-sse/services/autoCombo/builtinCatalog.ts") and its
@@ -8959,7 +8963,7 @@ model_list:
   #   litellm_params:
   #     model: openai/auto/best-vision
   #     max_retries: 0
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
 
   # Served, but not routed to: the same 400 as "omniroute-free-vision" above.
@@ -8970,7 +8974,7 @@ model_list:
   #   litellm_params:
   #     model: openai/auto/vision
   #     max_retries: 0
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
 
   # Served, but not routed to: the same 400 as "omniroute-free-vision" above.
@@ -8981,7 +8985,7 @@ model_list:
   #   litellm_params:
   #     model: openai/auto/multimodal
   #     max_retries: 0
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
 
   # The other routes of OmniRoute's "auto" catalogue, each in no cascade and behind no alias, called by name alone.
@@ -8999,7 +9003,7 @@ model_list:
     litellm_params:
       model: openai/auto
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The last-known-good-provider strategy written out, the same as the bare id.
@@ -9009,7 +9013,7 @@ model_list:
     litellm_params:
       model: openai/auto/lkgp
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # No weight profile of its own in OmniRoute's catalogue: every connected provider with the default weights.
@@ -9019,7 +9023,7 @@ model_list:
     litellm_params:
       model: openai/auto/chat
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Like "omniroute-chat": no weight profile of its own in OmniRoute's catalogue.
@@ -9029,7 +9033,7 @@ model_list:
     litellm_params:
       model: openai/auto/best-chat
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The cost-optimised profile: the cheapest model first.
@@ -9039,7 +9043,7 @@ model_list:
     litellm_params:
       model: openai/auto/cheap
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The cost-optimised profile with a tier overlay of its own, "thrifty".
@@ -9049,7 +9053,7 @@ model_list:
     litellm_params:
       model: openai/auto/thrifty
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The latency-first profile, which OmniRoute's catalogue gives "auto/best-fast" too.
@@ -9059,7 +9063,7 @@ model_list:
     litellm_params:
       model: openai/auto/fast
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The latency-first profile again: OmniRoute's catalogue maps this id to the same one as "auto/best-fast".
@@ -9069,7 +9073,7 @@ model_list:
     litellm_params:
       model: openai/auto/best-coding-fast
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The coding profile, which OmniRoute's catalogue gives "auto/best-coding" too.
@@ -9079,7 +9083,7 @@ model_list:
     litellm_params:
       model: openai/auto/coding
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The coding category with the "fast" tier.
@@ -9089,7 +9093,7 @@ model_list:
     litellm_params:
       model: "openai/auto/coding:fast"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The coding category with the "cheap" tier.
@@ -9099,7 +9103,7 @@ model_list:
     litellm_params:
       model: "openai/auto/coding:cheap"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The coding category with the "free" tier.
@@ -9109,7 +9113,7 @@ model_list:
     litellm_params:
       model: "openai/auto/coding:free"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The coding category with the "reliable" tier.
@@ -9119,7 +9123,7 @@ model_list:
     litellm_params:
       model: "openai/auto/coding:reliable"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The reasoning category, with no tier.
@@ -9129,7 +9133,7 @@ model_list:
     litellm_params:
       model: openai/auto/reasoning
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The quality-first profile with a higher exploration rate, which OmniRoute's catalogue gives "auto/best-reasoning" too.
@@ -9139,7 +9143,7 @@ model_list:
     litellm_params:
       model: openai/auto/smart
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Parallel fan-out: one request goes to several models at once, one per provider, so it spends the allowance of each.
@@ -9149,7 +9153,7 @@ model_list:
     litellm_params:
       model: openai/auto/chaos
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The same parallel fan-out under the other name OmniRoute's catalogue gives it: one request goes to several models at once.
@@ -9159,7 +9163,7 @@ model_list:
     litellm_params:
       model: openai/auto/best-chaos
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # The model family selectors: the request goes to a model of that family among the connected providers, the family
@@ -9171,7 +9175,7 @@ model_list:
     litellm_params:
       model: openai/auto/deepseek
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-family-gemini
@@ -9180,7 +9184,7 @@ model_list:
     litellm_params:
       model: openai/auto/gemini
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-family-gemma
@@ -9189,7 +9193,7 @@ model_list:
     litellm_params:
       model: openai/auto/gemma
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-family-glm
@@ -9198,7 +9202,7 @@ model_list:
     litellm_params:
       model: openai/auto/glm
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-family-gpt
@@ -9207,7 +9211,7 @@ model_list:
     litellm_params:
       model: openai/auto/gpt
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-family-kimi
@@ -9216,7 +9220,7 @@ model_list:
     litellm_params:
       model: openai/auto/kimi
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-family-llama
@@ -9225,7 +9229,7 @@ model_list:
     litellm_params:
       model: openai/auto/llama
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-family-minimax
@@ -9234,7 +9238,7 @@ model_list:
     litellm_params:
       model: openai/auto/minimax
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-family-qwen
@@ -9243,7 +9247,7 @@ model_list:
     litellm_params:
       model: openai/auto/qwen
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Served by OmniRoute, but not routed to: "auto/pro-chat", "auto/pro-coding", "auto/pro-fast" and
@@ -9254,7 +9258,7 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/auto/pro-chat
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
   #
   # - model_name: omniroute-pro-coding
@@ -9262,7 +9266,7 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/auto/pro-coding
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
   #
   # - model_name: omniroute-pro-fast
@@ -9270,7 +9274,7 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/auto/pro-fast
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
   #
   # - model_name: omniroute-pro-reasoning
@@ -9278,7 +9282,7 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/auto/pro-reasoning
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
 
   # Served by OmniRoute, but not routed to: "auto/offline" is for local models, and none runs behind this OmniRoute,
@@ -9289,7 +9293,7 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/auto/offline
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
 
   # Cloudflare's AI Playground ("cfp/"), anonymous: OmniRoute drives the playground with no account, a second way to
@@ -9314,7 +9318,7 @@ model_list:
     litellm_params:
       model: openai/cfp/openai/gpt-oss-120b
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # gpt-oss 20B, 128,000 tokens of context and function calling (its model page, read 2026-11-24). In
@@ -9327,7 +9331,7 @@ model_list:
     litellm_params:
       model: openai/cfp/openai/gpt-oss-20b
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Gemma 4 26B, 256,000 tokens of context, function calling and vision (its model page, read 2026-11-24). In
@@ -9340,7 +9344,7 @@ model_list:
     litellm_params:
       model: openai/cfp/google/gemma-4-26b-a4b-it
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Llama 3.3 70B, 24,000 tokens of context and function calling (its model page, read 2026-11-24). In
@@ -9353,7 +9357,7 @@ model_list:
     litellm_params:
       model: openai/cfp/meta-llama/llama-3.3-70b-instruct-fp8-fast
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Llama 4 Scout, 131,000 tokens of context, function calling and vision (its model page, read 2026-11-24). In
@@ -9366,7 +9370,7 @@ model_list:
     litellm_params:
       model: openai/cfp/meta/llama-4-scout-17b-16e-instruct
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Qwen2.5 Coder 32B, 32,768 tokens of context and no function calling listed (its model page, read 2026-11-24). In
@@ -9379,7 +9383,7 @@ model_list:
     litellm_params:
       model: openai/cfp/qwen/qwen2.5-coder-32b-instruct
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # SEA-LION v4, 128,000 tokens of context and no function calling listed (its model page, read 2026-11-24). In
@@ -9392,7 +9396,7 @@ model_list:
     litellm_params:
       model: openai/cfp/aisingapore/gemma-sea-lion-v4-27b-it
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Mistral Small 3.1 24B, 128,000 tokens of context and function calling (its model page, read 2026-11-24). In
@@ -9404,7 +9408,7 @@ model_list:
     litellm_params:
       model: openai/cfp/mistralai/mistral-small-3.1-24b-instruct
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # Granite 4.0 H Micro, 131,000 tokens of context and function calling (its model page, read 2026-11-24). In
@@ -9417,7 +9421,7 @@ model_list:
     litellm_params:
       model: openai/cfp/ibm-granite/granite-4.0-h-micro
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # GLM 4.7 Flash, 131,072 tokens of context and function calling (its model page, read 2026-11-24). In "Auto-Code",
@@ -9431,7 +9435,7 @@ model_list:
     litellm_params:
       model: openai/cfp/zai-org/glm-4.7-flash
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # DuckDuckGo AI Chat ("ddgw/"), anonymous, its models called by name and in no cascade: OmniRoute's registry lists
@@ -9449,7 +9453,7 @@ model_list:
     litellm_params:
       model: openai/ddgw/claude-haiku-4-5
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-ddgw-gpt-5-4-mini
@@ -9459,7 +9463,7 @@ model_list:
     litellm_params:
       model: openai/ddgw/gpt-5.4-mini
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-ddgw-gpt-5-6-luna
@@ -9469,7 +9473,7 @@ model_list:
     litellm_params:
       model: openai/ddgw/gpt-5.6-luna
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-ddgw-mistral-small-2603
@@ -9479,7 +9483,7 @@ model_list:
     litellm_params:
       model: openai/ddgw/mistral-small-2603
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-ddgw-tinfoil-gemma4-31b
@@ -9489,7 +9493,7 @@ model_list:
     litellm_params:
       model: openai/ddgw/tinfoil/gemma4-31b
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-ddgw-tinfoil-gpt-oss-120b
@@ -9499,7 +9503,7 @@ model_list:
     litellm_params:
       model: openai/ddgw/tinfoil/gpt-oss-120b
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   # UncloseAI ("unc/"), one model, not routed to: the two chat endpoints its page "uncloseai.com" names answer every
@@ -9511,7 +9515,7 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/unc/turboderp/Qwen3.8-27B-exl3
-  #     api_base: "http://omniroute:20128/v1"
+  #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
 
   # AI Horde image models ("aihorde/"), members of "Auto-Image" with the OVHcloud one above, except the models that edit
@@ -9534,7 +9538,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/526Mix-Animated
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-a-zovya-rpg-inpainting
@@ -9544,7 +9548,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/A-Zovya RPG Inpainting"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-acertainthing
@@ -9554,7 +9558,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/ACertainThing
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-aio-pixel-art
@@ -9564,7 +9568,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/AIO Pixel Art"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-absolutereality
@@ -9574,7 +9578,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/AbsoluteReality
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-abyss-orangemix
@@ -9584,7 +9588,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Abyss OrangeMix"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-abyssorangemix-afterdark
@@ -9594,7 +9598,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/AbyssOrangeMix-AfterDark
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-albedobase-xl-sdxl
@@ -9604,7 +9608,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/AlbedoBase XL (SDXL)"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-albedobase-xl-3-1
@@ -9614,7 +9618,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/AlbedoBase XL 3.1"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-analog-diffusion
@@ -9624,7 +9628,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Analog Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-analog-madness
@@ -9634,7 +9638,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Analog Madness"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-anima-turbo-v1-1
@@ -9644,7 +9648,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Anima-Turbo-v1.1
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-anime-pencil-diffusion
@@ -9654,7 +9658,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Anime Pencil Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-anylora
@@ -9664,7 +9668,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/AnyLoRA
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-anything-diffusion
@@ -9674,7 +9678,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Anything Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-anything-diffusion-inpainting
@@ -9684,7 +9688,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Anything Diffusion Inpainting"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-anything-v3
@@ -9694,7 +9698,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Anything v3"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-anything-v5
@@ -9704,7 +9708,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Anything v5"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-app-icon-diffusion
@@ -9714,7 +9718,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/App Icon Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-art-of-mtg
@@ -9724,7 +9728,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Art Of Mtg"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-aurora
@@ -9734,7 +9738,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Aurora
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-bb95-furry-mix
@@ -9744,7 +9748,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/BB95 Furry Mix"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-bb95-furry-mix-v14
@@ -9754,7 +9758,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/BB95 Furry Mix v14"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-babes
@@ -9764,7 +9768,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Babes
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-bweshmix
@@ -9774,7 +9778,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/BweshMix
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-camelliamix-2-5d
@@ -9784,7 +9788,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/CamelliaMix 2.5D"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-cetus-mix
@@ -9794,7 +9798,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Cetus-Mix
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-cheese-daddys-landscape-mix
@@ -9804,7 +9808,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Cheese Daddys Landscape Mix"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-comic-diffusion
@@ -9814,7 +9818,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Comic-Diffusion
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-counterfeit
@@ -9824,7 +9828,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Counterfeit
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-cyriousmix
@@ -9834,7 +9838,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/CyriousMix
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-dan-mumford-style
@@ -9844,7 +9848,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Dan Mumford Style"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-deliberate
@@ -9854,7 +9858,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Deliberate
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-deliberate-3-0
@@ -9864,7 +9868,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Deliberate 3.0"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-deliberate-inpainting
@@ -9874,7 +9878,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Deliberate Inpainting"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-double-exposure-diffusion
@@ -9884,7 +9888,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Double Exposure Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-dreamlikesamkuvshinov
@@ -9894,7 +9898,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/DreamLikeSamKuvshinov
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-dreamshaper-inpainting
@@ -9904,7 +9908,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/DreamShaper Inpainting"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-dreamlike-diffusion
@@ -9914,7 +9918,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Dreamlike Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-dreamshaper
@@ -9924,7 +9928,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Dreamshaper
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-duchaiten
@@ -9934,7 +9938,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/DucHaiten
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-duchaiten-classic-anime
@@ -9944,7 +9948,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/DucHaiten Classic Anime"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-dungeons-and-diffusion
@@ -9954,7 +9958,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Dungeons and Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-dungeons-n-waifus
@@ -9964,7 +9968,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Dungeons n Waifus"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-edge-of-realism
@@ -9974,7 +9978,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Edge Of Realism"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-eimis-anime-diffusion
@@ -9984,7 +9988,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Eimis Anime Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-elysium-anime
@@ -9994,7 +9998,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Elysium Anime"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-epic-diffusion
@@ -10004,7 +10008,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Epic Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-epic-diffusion-inpainting
@@ -10014,7 +10018,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Epic Diffusion Inpainting"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-ether-real-mix
@@ -10024,7 +10028,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Ether Real Mix"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-expmix-line
@@ -10034,7 +10038,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/ExpMix Line"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-experience
@@ -10044,7 +10048,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Experience
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-faetastic
@@ -10054,7 +10058,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/FaeTastic
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-fantasy-card-diffusion
@@ -10064,7 +10068,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Fantasy Card Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-flat-2d-animerge
@@ -10074,7 +10078,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Flat-2D Animerge"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-flux-1-schnell-fp8-compact
@@ -10084,7 +10088,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Flux.1-Schnell fp8 (Compact)"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-gta5-artwork-diffusion
@@ -10094,7 +10098,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/GTA5 Artwork Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-galena-redux
@@ -10104,7 +10108,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Galena Redux"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-ghibli-diffusion
@@ -10114,7 +10118,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Ghibli Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-ghostmix
@@ -10124,7 +10128,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/GhostMix
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-grapefruit-hentai
@@ -10134,7 +10138,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Grapefruit Hentai"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-hrl
@@ -10144,7 +10148,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/HRL
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-healy-s-anime-blend
@@ -10154,7 +10158,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Healy's Anime Blend"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-hentai-diffusion
@@ -10164,7 +10168,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Hentai Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-icbinp-i-can-t-believe-it-s-not-photography
@@ -10174,7 +10178,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/ICBINP - I Can't Believe It's Not Photography"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-inkpunk-diffusion
@@ -10184,7 +10188,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Inkpunk Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-jim-eidomode
@@ -10194,7 +10198,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Jim Eidomode"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-juggernaut-xl
@@ -10204,7 +10208,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Juggernaut XL"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-krea2-turbo-fp8
@@ -10214,7 +10218,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Krea2-Turbo_fp8
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-lawlas-s-yiff-mix
@@ -10224,7 +10228,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Lawlas's yiff mix"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-liberty
@@ -10234,7 +10238,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Liberty
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-lyriel
@@ -10244,7 +10248,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Lyriel
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-moss-image-sft
@@ -10254,7 +10258,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/MOSS-Image-SFT
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-meinamix
@@ -10264,7 +10268,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/MeinaMix
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-midjourney-paintart
@@ -10274,7 +10278,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Midjourney PaintArt"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-modernart-diffusion
@@ -10284,7 +10288,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/ModernArt Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-moonmix-fantasy
@@ -10294,7 +10298,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/MoonMix Fantasy"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-moss-image-base
@@ -10304,7 +10308,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Moss-Image-Base
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-movie-diffusion
@@ -10314,7 +10318,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Movie Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-neurogen
@@ -10324,7 +10328,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Neurogen
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-neverending-dream
@@ -10334,7 +10338,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/NeverEnding Dream"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-nova-anime-xl
@@ -10344,7 +10348,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Nova Anime XL"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-nova-flat-xl
@@ -10354,7 +10358,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Nova Flat XL"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-ppp
@@ -10364,7 +10368,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/PPP
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-pastel-mix
@@ -10374,7 +10378,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Pastel Mix"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-perfect-world
@@ -10384,7 +10388,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Perfect World"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-photon
@@ -10394,7 +10398,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Photon
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-pony-diffusion-xl
@@ -10404,7 +10408,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Pony Diffusion XL"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-pretty-2-5d
@@ -10414,7 +10418,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Pretty 2.5D"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-project-unreal-engine-5
@@ -10424,7 +10428,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Project Unreal Engine 5"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-rpg
@@ -10434,7 +10438,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/RPG
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-rag-illustrious-mix
@@ -10444,7 +10448,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Rag Illustrious Mix"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-real-dos-mix
@@ -10454,7 +10458,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Real Dos Mix"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-realbiter
@@ -10464,7 +10468,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/RealBiter
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-realistic-vision
@@ -10474,7 +10478,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Realistic Vision"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-realistic-vision-inpainting
@@ -10484,7 +10488,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Realistic Vision Inpainting"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-reliberate
@@ -10494,7 +10498,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Reliberate
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-rev-animated
@@ -10504,7 +10508,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Rev Animated"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-sd-silicon
@@ -10514,7 +10518,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/SD-Silicon
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-sci-fi-diffusion
@@ -10524,7 +10528,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Sci-Fi Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-something
@@ -10534,7 +10538,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Something
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-toonyou
@@ -10544,7 +10548,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/ToonYou
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-urpm
@@ -10554,7 +10558,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/URPM
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-uhmami
@@ -10564,7 +10568,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Uhmami
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-unstable-ink-dream
@@ -10574,7 +10578,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Unstable Ink Dream"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-wai-ani-nsfw-ponyxl
@@ -10584,7 +10588,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/WAI-ANI-NSFW-PONYXL
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-wai-cute-pony
@@ -10594,7 +10598,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/WAI-CUTE Pony"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-wai-nsfw-illustrious-sdxl
@@ -10604,7 +10608,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/WAI-NSFW-illustrious-SDXL
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-western-animation-diffusion
@@ -10614,7 +10618,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Western Animation Diffusion"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-woop-woop-photo
@@ -10624,7 +10628,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Woop-Woop Photo"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-yiffy
@@ -10634,7 +10638,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Yiffy
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-z-image-turbo
@@ -10644,7 +10648,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/Z-Image-Turbo
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-zeipher-female-model
@@ -10654,7 +10658,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/Zeipher Female Model"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-icomix
@@ -10664,7 +10668,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/iCoMix
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-icomix-inpainting
@@ -10674,7 +10678,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/iCoMix Inpainting"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-majicmix-realistic
@@ -10684,7 +10688,7 @@ model_list:
     litellm_params:
       model: "openai/aihorde/majicMIX realistic"
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-stable-diffusion
@@ -10694,7 +10698,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/stable_diffusion
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
   - model_name: omniroute-aihorde-waifu-diffusion
@@ -10704,7 +10708,7 @@ model_list:
     litellm_params:
       model: openai/aihorde/waifu_diffusion
       max_retries: 0
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
 {% if head['pro'] and head['flash'] and head['flash-lite'] %}

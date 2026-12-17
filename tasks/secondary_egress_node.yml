@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+# tasks file for a secondary egress node: an OmniRoute and the egress relay, deployed on a second machine with a public
+# address of its own, which the full stack's relay sends a request to once a source has refused it for quota. The
+# checks it shares with the full stack have run in "main.yml" before this file; it renders the relay's configuration
+# and the compose file, deploys them under the node's stack name, and calls nothing afterwards.
+- name: "Create the directory the secondary egress node's files are written in"
+  ansible.builtin.include_tasks: stack_directory.yml
+
+- name: "Deploy the secondary egress node"
+  ansible.builtin.include_tasks: deploy_stack.yml
