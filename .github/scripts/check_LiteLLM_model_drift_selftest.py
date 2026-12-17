@@ -8506,7 +8506,7 @@ def contract_document():
     """The contracts the cases read: a fresh one at every call, since a case edits it."""
     return {
         "status": "provisional", "index_version": 5,
-        "levels": {"tokens": {"providers": ["groq"], "reason": "selftest"}},
+        "levels": {"tokens": {"providers": ["groq"], "reason": "selftest"}}, "level_step_seconds": 5,
         "fallback_index": {"source": "Epoch selftest", "status": "not read yet", "method": "selftest",
                            "uncertainty": "selftest", "points": [[140, 4], [150, 20], [160, 20], [170, 50]]},
         "code_fallback": {"source": "Epoch selftest code", "status": "not read yet", "method": "selftest",
@@ -8659,13 +8659,21 @@ def run_contract_cases():
         timed_model("zed-low", "Zed (Low)", None, 1), timed_model("zed-medium", "Zed (Medium)", 10, 2),
         timed_model("nil-low", "Nil (Low)", None, None),
         timed_model("flat-low", "Flat (Low)", 9, 5), timed_model("flat-medium", "Flat (Medium)", 20, 9),
-        timed_model("flat-high", "Flat (High)", 22, 40))))[1]
+        timed_model("flat-high", "Flat (High)", 22, 40),
+        timed_model("neon-low", "Neon (Low)", 44, 13), timed_model("neon-medium", "Neon (Medium)", 55, 19.4),
+        timed_model("neon-high", "Neon (High)", 60, 25), timed_model("neon-xhigh", "Neon (Xhigh)", 62, 53),
+        timed_model("gain-low", "Gain (Low)", 30, 10), timed_model("gain-medium", "Gain (Medium)", 35, 10),
+        timed_model("gain-high", "Gain (High)", 35, 20),
+        timed_model("stall-low", "Stall (Low)", 30, 10), timed_model("stall-medium", "Stall (Medium)", 30, 12),
+        timed_model("gap-low", "Gap (Low)", 30, 10), timed_model("gap-medium", "Gap (Medium)", 40, None),
+        timed_model("gap-high", "Gap (High)", 50, 12),
+        timed_model("blind-low", "Blind (Low)", 30, None), timed_model("blind-medium", "Blind (Medium)", 40, 5))))[1]
     ladder = {"flash-lite": {"intelligence_threshold": {"none": True, "value": None}, "time_limit": {"seconds": 15, "next": "flash"}},
               "flash": {"intelligence_threshold": {"value": 10, "margin": 2}, "time_limit": {"seconds": 30, "next": "pro"}},
               "pro": {"intelligence_threshold": {"value": 25, "margin": 2}, "time_limit": {"none": True}}}
 
-    def ruled(name, counter="requests", router="pro"):
-        return level_rule({"state": "resolved", "family": hydra[name]}, counter, router, ladder)
+    def ruled(name, counter="requests", router="pro", step=5):
+        return level_rule({"state": "resolved", "family": hydra[name]}, counter, router, ladder, step)
 
     judged("a member enters a router of the ladder when its index is no further under the threshold than the margin and its time is within the limit, a time not measured being within any",
            first_wrong(
@@ -8685,15 +8693,26 @@ def run_contract_cases():
                (ladder_home(15, 31, ladder) == "pro", "a member over the limit of flash, under the threshold of pro"),
                (ladder_home(None, None, ladder) == "flash-lite", "a member no figure measures"),
                (ladder_home(30, None, ladder) == "pro", "a member whose time is not measured")))
-    judged("a model's level is the highest of its levels whose home is the highest home any of them has",
+    judged("a model's level is the one the climb reaches among the levels that belong in the highest home any of them has",
            first_wrong(
-               (ruled("hy").startswith("xhigh (indice 53") and ruled("hy").endswith("dans `Auto-Pro`"), "Hy: %r" % ruled("hy")),
-               (ruled("sun").startswith("high (indice 30.8") and ruled("sun").endswith("dans `Auto-Pro`"),
-                "Sun, whose lowest level belongs in flash: %r" % ruled("sun")),
+               (ruled("hy").startswith("high (indice 50") and ruled("hy").endswith("dans `Auto-Pro`"),
+                "Hy, whose last step costs 6.7 s a point over the 5 s: %r" % ruled("hy")),
+               (ruled("hy", step=7).startswith("xhigh (indice 53"), "the same step under a price of 7 s a point: %r" % ruled("hy", step=7)),
+               (ruled("sun").startswith("medium (indice 30") and ruled("sun").endswith("dans `Auto-Pro`"),
+                "Sun, whose lowest level belongs in flash and whose last step costs 7.5 s a point: %r" % ruled("sun")),
                (ruled("zed").startswith("medium (indice 10") and ruled("zed").endswith("dans `Auto-Flash`"),
                 "Zed, whose level with no index belongs in flash-lite: %r" % ruled("zed")),
                (ruled("flat").startswith("high (indice 22") and ruled("flat").endswith("dans `Auto-Pro`"),
                 "Flat, whose highest level is over the limit of flash and so belongs in pro: %r" % ruled("flat")),
+               (ruled("neon").startswith("high (indice 60, 25.0 s)") or ruled("neon").startswith("high (indice 60.0, 25.0 s)"),
+                "Neon takes cheap steps and refuses the one costing 14 s a point: %r" % ruled("neon")),
+               (ruled("gain").startswith("medium (indice 35"),
+                "a step that gains without costing time is taken, one that gains nothing is refused: %r" % ruled("gain")),
+               (ruled("stall").startswith("low (indice 30"), "a step with no gain is refused: %r" % ruled("stall")),
+               (ruled("gap").startswith("low (indice 30"), "a level with no time ends the climb: %r" % ruled("gap")),
+               (ruled("blind").startswith("medium (indice 40"),
+                "a lowest level with no time gives the highest one: %r" % ruled("blind")),
+               (ruled("hy", step=None).startswith("xhigh (indice 53"), "no price per point gives the highest level"),
                (ruled("hy", counter="tokens") == ruled("hy"), "a provider that counts tokens was given another level"),
                (ruled("hy", counter="none") == "non transmis au fournisseur", "a level LiteLLM does not send"),
                (ruled("hy", counter=None).startswith("aucune règle"), "a provider no list names"),
@@ -9003,6 +9022,10 @@ def run_contract_cases():
         ("a quota shared with a router of the ladder, which one home replaced", set_in(("routers", "flash-lite", "ranking", "shared_quota_with"), ["pro"]),
          'has a "shared_quota_with", a rule that is gone'),
         ("levels that are no mapping", set_in(("levels",), ["groq"]), '"levels" must be a mapping whose keys are among'),
+        ("a price per index point that is zero", set_in(("level_step_seconds",), 0), '"level_step_seconds" must be a positive number'),
+        ("a price per index point that is negative", set_in(("level_step_seconds",), -5), '"level_step_seconds" must be a positive number'),
+        ("a price per index point that is a string", set_in(("level_step_seconds",), "5"), '"level_step_seconds" must be a positive number'),
+        ("a price per index point that is a boolean", set_in(("level_step_seconds",), True), '"level_step_seconds" must be a positive number'),
         ("levels of a counter nobody knows", set_in(("levels", "credits"), {"providers": ["groq"], "reason": "x"}),
          '"levels" must be a mapping whose keys are among'),
         ("code quality with no source", drop("routers", "code", "ranking", "source"), 'must say its "source", its "source_status"'),

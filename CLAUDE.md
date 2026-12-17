@@ -577,6 +577,9 @@ never left out. `pro`, `flash` and `flash-lite` are a ladder: each names the rou
 its own members and before its last resort, instead of copying its list, and a model (one model id at one base
 address) is written in one of the three only, the highest whose threshold and limit it meets, at one level; the
 generator names an entry that another level of its model displaced, for a person to delete or to call by name.
+The level the drift summary reports for a model ("Niveau selon le quota") is only reported: among the levels that
+belong in its home it climbs from the lowest while each index point a level adds costs at most `level_step_seconds` of
+mean time to the first answer token, a price the maintainer chose on 2026-12-17, and stops at the first step that costs more.
 LiteLLM walks a router a cascade names only below `max_fallbacks`, which the template sets to the largest value it
 holds and `check_compose_template.py` holds above the longest chain. The maintainer set it on 2026-12-14. Their
 `status` says whether the maintainer has validated them, and they are **enforced**, since the maintainer decided on

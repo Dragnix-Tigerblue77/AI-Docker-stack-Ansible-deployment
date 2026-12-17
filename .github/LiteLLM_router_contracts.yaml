@@ -241,8 +241,9 @@ inputs:
 # and "flash-lite" is chosen at all (the maintainer's rule of 2026-12-14). A provider is named as the drift script names
 # it (the provider of an entry is read from its "model:" and "api_base"). Where the quota counts REQUESTS, every level of
 # a model spends the same request; where it counts TOKENS, thinking more spends more of it. Either way a model has one
-# home among the three routers at one level (see ONE HOME above): the highest level that belongs in the highest router
-# one of its levels belongs in. Where LiteLLM sends the provider no level, NONE, the entry keeps the provider's default.
+# home among the three routers at one level (see ONE HOME above): in the highest router one of its levels belongs in, the
+# level the climb of "level_step_seconds" below reaches among those that belong there. Where LiteLLM sends the provider no
+# level, NONE, the entry keeps the provider's default.
 # The drift run reports, for each member, the level this rule gives against the one the template calls; changing a
 # level, or adding an entry for one, stays a person's, since it changes what a provider is sent. A provider no list
 # names gets no level from the rule, and the report says so.
@@ -256,6 +257,11 @@ levels:
   none:
     providers: [nvidia, cloudflare, zai, ovhcloud, centai]
     reason: "LiteLLM forwards no reasoning level to NVIDIA or Z AI, and to Cloudflare only where an entry names it in allowed_openai_params, which none does since Cloudflare counts neurons; no page gives the values OVHcloud's and Cent AI's models take (read 2026-12-13): their entries keep the provider's default."
+
+# The price of one index point in waiting, which stops the climb up the levels of a model that belong in its home: a level
+# more is reported while each index point it adds costs at most this many seconds of mean time to the first answer token
+# (the maintainer's choice of 2026-12-17). It must be a positive number.
+level_step_seconds: 5
 
 routers:
   pro:

@@ -980,8 +980,9 @@ the router's "tie_margin_points" apart.
 
 The unit of routing is model plus level: Artificial Analysis has one record per level, told apart by the
 suffix of its name. The report gives, for each member of the ladder, the level the quota rule gives it: the
-highest router of the ladder one of the model's levels belongs in, at the highest level that belongs there, since a
-model has one home among those routers at one level; where LiteLLM sends the provider no level, none. The rule is reported and never applied: changing the level of an entry, or
+highest router of the ladder one of the model's levels belongs in, at the level the climb reaches among those that belong
+there (one more index point may cost at most "level_step_seconds" of waiting), since a model has one home among those
+routers at one level; where LiteLLM sends the provider no level, none. The rule is reported and never applied: changing the level of an entry, or
 adding an entry for another level, changes what a provider is sent and stays a person's. "code-agent" derives from "code": it is ranked as
 "code" is, and its cascade is the cascade of "code" without the members that cannot take tools, which the
 report checks and whose differences it lists. The file carries a "status", provisional until the
@@ -6231,13 +6232,37 @@ def ladder_home(intelligence, delay, ladder):
     return routers[-1]
 
 
-def level_rule(found, counter, router, ladder):
+def level_climb(levels, step_seconds):
+    """The level the report gives among "levels", the records of one model that belong in its home, in order from the
+    lowest. The climb starts at the lowest and takes the next level while each index point it adds costs at most
+    "step_seconds" of mean time to the first answer token, and stops at the first step that costs more. A step that
+    adds no index is never taken, a step that adds index without adding time always is, and a level with no index or
+    no time ends the climb at the last level that has both. A lowest level with neither figure, or no price per point
+    in the contracts, gives the highest level."""
+    current = levels[0]
+    if step_seconds is None or current["intelligence"] is None or current["first_answer"] is None:
+        return levels[-1]
+    for following in levels[1:]:
+        if following["intelligence"] is None or following["first_answer"] is None:
+            break
+        gain = following["intelligence"] - current["intelligence"]
+        if gain <= 0:
+            break
+        cost = following["first_answer"] - current["first_answer"]
+        if cost > 0 and cost / gain > step_seconds:
+            break
+        current = following
+    return current
+
+
+def level_rule(found, counter, router, ladder, step_seconds=None):
     """What the quota rule gives a member of a router of the ladder ("ladder" being {router: resolved contract}, from the
     shortest limit up), as the report writes it. A model has ONE home among the routers of the ladder, at one level: the
-    highest router one of its levels belongs in (see ladder_home), at the highest level that belongs there, whether its
-    provider counts requests (a level more costs only time) or tokens (it costs quota, but a model is never in two of
-    those routers at two levels any more); one LiteLLM sends no level to keeps the level it is called at. Only a person
-    changes a level: this is said, and nothing is written."""
+    highest router one of its levels belongs in (see ladder_home), and in that router the level that "level_climb"
+    reaches among the levels that belong there, going up while one more index point costs at most "step_seconds" of
+    waiting, whether its provider counts requests (a level more costs only time) or tokens (it costs quota, but a model
+    is never in two of those routers at two levels any more); one LiteLLM sends no level to keeps the level it is called
+    at. Only a person changes a level: this is said, and nothing is written."""
     if router not in ladder:
         return "—"
     if counter is None:
@@ -6247,13 +6272,13 @@ def level_rule(found, counter, router, ladder):
     if found["state"] != "resolved":
         return "—"
     records = sorted((record for record in found["family"] if record["level"] in LEVEL_ORDER or len(found["family"]) == 1),
-                     key=lambda record: level_rank(record["level"]), reverse=True)
+                     key=lambda record: level_rank(record["level"]))
     if not records:
         return "—"
     routers = list(ladder)
     homes = [(record, ladder_home(record["intelligence"], record["first_answer"], ladder)) for record in records]
     best = max(routers.index(home) for _, home in homes)
-    chosen = next(record for record, home in homes if routers.index(home) == best)
+    chosen = level_climb([record for record, home in homes if routers.index(home) == best], step_seconds)
     return "%s (%s%s), dans `%s`" % (
         level_text(chosen), "sans indice" if chosen["intelligence"] is None else "indice %s" % figure_text(chosen["intelligence"]),
         "" if chosen["first_answer"] is None else ", %s s" % figure_text(chosen["first_answer"]),
@@ -6351,7 +6376,7 @@ def contracts_report(template, ranking, contracts, epoch=None):
     for router in routers:
         for row in router["rows"]:
             row["level_rule"] = level_rule(row["found"], level_counter(entries.get(row["name"]), contracts.get("levels")),
-                                           router["name"], ladder)
+                                           router["name"], ladder, contracts.get("level_step_seconds"))
     described = {name: describe_entry(mappings[name], by_slug, families) for name in names
                  if name in mappings}
     version, wanted = ranking.get("index_version"), figure(contracts.get("index_version"))
@@ -6423,6 +6448,9 @@ def contracts_problems(contracts, template):
             full_contract_problems(contract, where, problems)
     time_limit_problems(routers, problems)
     levels_problems(contracts.get("levels"), problems)
+    step = contracts.get("level_step_seconds")
+    if step is not None and (isinstance(step, bool) or not isinstance(step, (int, float)) or not step > 0):
+        problems.append('"level_step_seconds" must be a positive number of seconds')
     mappings = contracts.get("models")
     if not isinstance(mappings, dict):
         problems.append('"models" is missing or is not a mapping')
