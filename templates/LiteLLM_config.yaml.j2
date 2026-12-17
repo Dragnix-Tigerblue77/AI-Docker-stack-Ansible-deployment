@@ -690,6 +690,15 @@ model_list:
       model: gemini/gemini-transcribe-live-1
       litellm_credential_name: "gemini"
 
+  # Proposed by the drift run on 2026-12-17: its free tier on Gemini is not verified yet.
+  - model_name: gemini-live-duplex-1
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-live-duplex-1
+      litellm_credential_name: "gemini"
+
   # An embedding model, added 2026-11-22, in no cascade and behind no alias, reached by its own name
   # alone: the vectors of two models are not comparable, so a fallback or an alias that followed the
   # keys given would silently change the vector space of a collection that is already filled.
@@ -11153,8 +11162,8 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
-        - llama-4-maverick-vercel
         - qwen3-next-80b-a3b-instruct-vercel
+        - llama-4-maverick-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
@@ -11170,6 +11179,9 @@ router_settings:
 {% if has.NVIDIA %}
         - gemma-3-4b-nvidia
 {% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nova-lite-vercel
+{% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
 {% endif %}
@@ -11177,19 +11189,16 @@ router_settings:
         - llama-3-3-70b-vercel
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
-{% if has.Vercel_AI_Gateway %}
-        - nova-lite-vercel
-{% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
         - nova-pro-vercel
@@ -11199,9 +11208,9 @@ router_settings:
         - deepseek-r1-vercel
         - gpt-5-1-codex-mini-vercel
         - glm-4-5-air-vercel
-        - gpt-5-1-codex-vercel
         - step-3-7-flash-vercel
         - minimax-m2-5-vercel
+        - gpt-5-1-codex-vercel
         - hy3-vercel
 {% endif %}
 {% if has.Groq %}
