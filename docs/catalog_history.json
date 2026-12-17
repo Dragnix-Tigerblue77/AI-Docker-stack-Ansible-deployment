@@ -1652,17 +1652,17 @@
    },
    "cascades": {
     "Auto-Code": {
-     "best": 12.79,
+     "best": 13.08,
      "median": 62.45,
      "members": 25
     },
     "Auto-Code-Agent": {
-     "best": 12.79,
+     "best": 13.08,
      "median": 57.18,
      "members": 17
     },
     "Auto-Code-private": {
-     "best": 12.79,
+     "best": 13.08,
      "median": 62.45,
      "members": 14
     },
@@ -1683,7 +1683,7 @@
     "Auto-Flash-Lite": {
      "best": 2.43,
      "median": 0.0,
-     "members": 105
+     "members": 111
     },
     "Auto-Flash-Lite-private": {
      "best": 0.0,
@@ -1736,7 +1736,7 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 621,
+   "models": 629,
    "providers": 22,
    "routers": 19,
    "scores": 191,

@@ -424,7 +424,13 @@ Demandes simples et courtes : le premier mot en 15 s au plus, le meilleur score 
 | 102 | `glm-latest-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 103 | `deepseek-v4-1-flash-axforge` | ![AxForge][badge-AxForge] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 104 | `gemma4-e4b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 105 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 105 | `flint-latest-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 106 | `mistral-5-nano-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 107 | `deepseek-coder-1-3b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 108 | `gemma3-1b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 109 | `qwen2-5-coder-1-5b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 110 | `qwen3-1-7b-inpherio` | ![Inpherio][badge-Inpherio] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 111 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -484,7 +490,7 @@ Classé par position de code (Epoch AI, plus petite = meilleure).
 | 16 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 10,0 | 71 % (estimé) | 4,69 s | position de code estimée 71 % d'après l'indice 10,0, 4,69 s avant le premier mot |
 | 17 | `qwen3-8-27b-groq` | ![Groq][badge-Groq] | au jeton | défaut du fournisseur : ne réfléchit pas par défaut, et Groq compte des jetons | 10,0 | 71 % (estimé) | 4,69 s | position de code estimée 71 % d'après l'indice 10,0, 4,69 s avant le premier mot |
 | 18 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 8,8 (estimé) | 74 % (estimé) | — | position de code estimée 74 % d'après l'indice 8,8 |
-| 19 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | 84 % | — | sous le seuil de 83,0 : après ceux qui le respectent ; position de code Epoch 84 % |
+| 19 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | 84 % | — | sous le seuil de 83,1 : après ceux qui le respectent ; position de code Epoch 84 % |
 | 20 | `laguna-xs-2-1-nvidia` | ![NVIDIA][badge-NVIDIA] | à la requête, 40 par minute | non fixé : LiteLLM ne le transmet pas à ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
 | 21 | `omniroute-cfp-glm-4-7-flash` | ![OmniRoute][badge-OmniRoute] (Cloudflare AI Playground) | gratuit, sans compte, limite non lue | défaut du fournisseur | — | — | — | non mesuré : en queue des gratuits |
 | 22 | `glm-4-5-flash-zai` | ![Z AI][badge-Zai] | à la requête, limite non publiée | non fixé : non vérifié chez ce fournisseur | — | — | — | non mesuré : en queue des gratuits |
@@ -515,7 +521,7 @@ Les membres `Private-Data` de `Auto-Code`, dans son ordre et sous les mêmes cl�
 | 10 | `gemini-3-6-flash` | Google AI Studio | à la requête, quota par modèle | `high` | 25,4 (estimé) | 72 % | 15,86 s | position de code Epoch 72 %, 15,86 s avant le premier mot |
 | 11 | `qwen3-8-27b-axforge` | ![AxForge][badge-AxForge] | allocation du compte, 3 millions de jetons par 30 jours | non fixé : valeurs acceptées non publiées | 10,0 | 71 % (estimé) | 4,69 s | position de code estimée 71 % d'après l'indice 10,0, 4,69 s avant le premier mot |
 | 12 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 8,8 (estimé) | 74 % (estimé) | — | position de code estimée 74 % d'après l'indice 8,8 |
-| 13 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | 84 % | — | sous le seuil de 83,0 : après ceux qui le respectent ; position de code Epoch 84 % |
+| 13 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | 4,3 (estimé) | 84 % | — | sous le seuil de 83,1 : après ceux qui le respectent ; position de code Epoch 84 % |
 | 14 | `laguna-xs-2-1-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | — | non mesuré : en queue des gratuits |
 
 </details>
