@@ -254,7 +254,8 @@ last in USAGE_MARKERS, are the fallback where a catalogue has no card:
                     of "generateContent", decides otherwise ("native-audio"
                     and "-live" name a Live API family, "antigravity" and "deep-research" an agent of the Interactions
                     API, whatever the methods), and a model with none of those methods the id does not name is
-                    unclassified
+                    unclassified; a Live API family without "bidiGenerateContent" is served by the Live Interactions
+                    API alone, which LiteLLM does not open -> live-interactions
   mistral           "completion_chat" true -> the id decides, a chat model if it names nothing;
                     false -> the id decides, unclassified if it names nothing
   cloudflare        the "task": "Automatic Speech Recognition" -> transcription, "Text-to-Speech" ->
@@ -279,9 +280,10 @@ where it has one. A text entry is written with the sheet its catalogue states (T
 window, which check_compose_template.py requires of a cascade member, its pull request declares the entry in
 LITELLM_WINDOW_UNPUBLISHED of that check, for a person to replace by the window the provider's page gives. A Live
 API model ("realtime") is written in LiteLLM's mode for a session and in the group of the text models, as the
-template's own Live entries are, and in no cascade. An agent ("agent"), a music model ("music") and a detector that
-reads a video, an image or a sound ("media-detector") have no mode of LiteLLM's that fits and do not answer the chat
-route: they are report lines with what they are (UNWRITTEN_USAGES). Cloudflare's Clef and Clairic families are
+template's own Live entries are, and in no cascade. An agent ("agent"), a Live API model Gemini serves through its Live
+Interactions API alone ("live-interactions"), a music model ("music") and a detector that reads a video, an image or a
+sound ("media-detector") have no mode of LiteLLM's that fits and do not answer the chat route: they are report lines
+with what they are (UNWRITTEN_USAGES). Cloudflare's Clef and Clairic families are
 read as "decision" and "extraction" by their id (CLOUDFLARE_FAMILY_USAGES), since their task is not
 documented. Only a model of which the run cannot tell the kind (a usage it did not classify, a Cloudflare
 task it does not know) has no mode to write, and is a report line with that reason. The filters narrow
@@ -1508,6 +1510,9 @@ CHAT_LIKE_USAGES = {"audio"}
 UNWRITTEN_USAGES = {
     "agent": "un agent (Gemini le sert par l'API Interactions, et « You cannot access it through generate_content » : "
              "ni la route de chat des cascades ni aucun `model_info.mode` de LiteLLM ne l'atteignent)",
+    "live-interactions": "un modèle de l'API Live que Gemini ne sert que par son API Live Interactions : son catalogue ne lui "
+                         "donne pas `bidiGenerateContent`, la seule session Live de Gemini que LiteLLM sait ouvrir, et ni la "
+                         "route de chat des cascades ni aucun `model_info.mode` de LiteLLM ne l'atteignent",
     "music": "un modèle de musique ou d'effets sonores, qui ne répond pas en texte et pour lequel LiteLLM n'a aucun `model_info.mode`",
     "media-detector": "un détecteur qui lit une vidéo, une image ou un son et non du texte, et que ni la route de chat des "
                       "cascades ni aucun `model_info.mode` de LiteLLM n'atteignent",
@@ -3564,6 +3569,9 @@ def read_gemini(pages):
                 usage = "realtime"
             else:
                 usage = usage_of_id(identifier, UNCLASSIFIED)
+            if usage == "realtime" and "bidiGenerateContent" not in methods:
+                # LiteLLM opens a Gemini Live session on BidiGenerateContent and nowhere else.
+                usage = "live-interactions"
             offer(catalogue, identifier, model.get("displayName") or "", usage)
     return catalogue
 

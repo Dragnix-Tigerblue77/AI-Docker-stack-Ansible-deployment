@@ -12771,21 +12771,29 @@ def run_addition_companion_cases():
         {"name": "models/session-9", "supportedGenerationMethods": ["bidiGenerateContent", "countTokens"]},
         {"name": "models/gemini-9-native-audio-latest", "supportedGenerationMethods": ["generateContent", "bidiGenerateContent"]},
         {"name": "models/antigravity-preview-latest", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/gemini-live-duplex-9", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/gemini-9-native-audio-duplex", "supportedGenerationMethods": []},
         {"name": "models/plain-9", "supportedGenerationMethods": ["generateContent"]}]}])
-    judged("a Gemini model that opens a Live API session alone is one, and a family that the documentation calls one or an "
-           "agent is so whatever its methods",
+    judged("a Gemini model that opens a Live API session alone is one, a family that the documentation calls one or an "
+           "agent is so whatever its methods, and a Live family that cannot open a BidiGenerateContent session is served by "
+           "the Live Interactions API alone",
            first_wrong(*[(gemini["usages"].get(identifier) == usage, "%s: %r" % (identifier, gemini["usages"].get(identifier)))
                          for identifier, usage in (("session-9", "realtime"), ("gemini-9-native-audio-latest", "realtime"),
-                                                   ("antigravity-preview-latest", "agent"), ("plain-9", "chat"))]))
+                                                   ("antigravity-preview-latest", "agent"),
+                                                   ("gemini-live-duplex-9", "live-interactions"),
+                                                   ("gemini-9-native-audio-duplex", "live-interactions"),
+                                                   ("plain-9", "chat"))]))
     judged("a Live API session is written in its mode and the text models' group, served by name and in no router; an "
            "agent, a music model or a detector of a video, an image or a sound is written nowhere, with what it is",
            first_wrong((drift.servable("gemini", "realtime") and drift.USAGE_MODES["realtime"] == "realtime"
                         and drift.addition_group("gemini", "realtime") == "LLM" and "realtime" in drift.SERVED_USAGES
                         and drift.slot_router("gemini", "realtime") is None, "the session"),
-                       (not drift.servable("gemini", "agent") and not drift.servable("gemini", "music"), "an agent is written"),
+                       (not drift.servable("gemini", "agent") and not drift.servable("gemini", "music")
+                        and not drift.servable("gemini", "live-interactions"), "an agent is written"),
                        (not drift.servable("nvidia", "media-detector") and "media-detector" not in drift.SPECIALISED_USAGES,
                         "a media detector is written"),
                        ("API Interactions" in drift.by_hand_reason("agent") and "musique" in drift.by_hand_reason("music")
+                        and "Live Interactions" in drift.by_hand_reason("live-interactions")
                         and "une vidéo, une image ou un son" in drift.by_hand_reason("media-detector"), "the reasons")))
 
     # Vercel's sheet is read from its API, as the template's Vercel entries hold it.
