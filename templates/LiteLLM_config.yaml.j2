@@ -579,6 +579,15 @@ model_list:
       model: gemini/gemini-decision-1
       litellm_credential_name: "gemini"
 
+  # Verified by tigerblue77 on 2026-12-16: gemini/gemini-decision-2.
+  - model_name: gemini-decision-2
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-decision-2
+      litellm_credential_name: "gemini"
+
   # Live API models: in no cascade and behind no alias, since a live session is a socket held open, not a request a
   # cascade could replay on another member. LiteLLM's documentation lists Google AI Studio for "/realtime" with "mode:
   # realtime" in "model_info", and its "gemini/" provider has a realtime configuration that opens the Live socket for
@@ -1670,6 +1679,17 @@ model_list:
       model: openrouter/~z-ai/glm-latest:free
       litellm_credential_name: "openrouter"
 
+  # Verified by tigerblue77 on 2026-12-16: openrouter/scaledown/toolcall-fast:free.
+  - model_name: toolcall-fast-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 100000
+      max_output_tokens: 90000
+      supports_vision: false
+    litellm_params:
+      model: openrouter/scaledown/toolcall-fast:free
+      litellm_credential_name: "openrouter"
+
   # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: lingdt-decision-fast-1-0-free
     model_info:
@@ -1722,6 +1742,24 @@ model_list:
       access_groups: ["Decisions", "Public-Data-Only"]
     litellm_params:
       model: openrouter/~perplexity/pplx-decider-latest:free
+      litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: raven-1-free
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: openrouter/langchain/raven-1:free
+      litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: nemotron-3-5-decision-8b-free
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3.5-decision-8b:free
       litellm_credential_name: "openrouter"
 
   # Served, but not routed to: LiteLLM cannot call it. "openrouter.ai/api/v1/models" (read 2026-11-29) lists
@@ -2093,6 +2131,60 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_completion_tokens: 32768
 
+  # Proposed by the drift run on 2026-12-17: listed free by "developers.cloudflare.com/workers-ai/platform/pricing/" that day.
+  - model_name: flux-1-schnell-cloudflare
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Private-Data"]
+    litellm_params:
+      model: cloudflare/@cf/black-forest-labs/flux-1-schnell
+      litellm_credential_name: "cloudflare"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "developers.cloudflare.com/workers-ai/platform/pricing/" that day.
+  - model_name: flux-2-dev-cloudflare
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Private-Data"]
+    litellm_params:
+      model: cloudflare/@cf/black-forest-labs/flux-2-dev
+      litellm_credential_name: "cloudflare"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "developers.cloudflare.com/workers-ai/platform/pricing/" that day.
+  - model_name: flux-2-klein-4b-cloudflare
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Private-Data"]
+    litellm_params:
+      model: cloudflare/@cf/black-forest-labs/flux-2-klein-4b
+      litellm_credential_name: "cloudflare"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "developers.cloudflare.com/workers-ai/platform/pricing/" that day.
+  - model_name: flux-2-klein-9b-cloudflare
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Private-Data"]
+    litellm_params:
+      model: cloudflare/@cf/black-forest-labs/flux-2-klein-9b
+      litellm_credential_name: "cloudflare"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "developers.cloudflare.com/workers-ai/platform/pricing/" that day.
+  - model_name: lucid-origin-cloudflare
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Private-Data"]
+    litellm_params:
+      model: cloudflare/@cf/leonardo/lucid-origin
+      litellm_credential_name: "cloudflare"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "developers.cloudflare.com/workers-ai/platform/pricing/" that day.
+  - model_name: phoenix-1-0-cloudflare
+    model_info:
+      mode: image_generation
+      access_groups: ["Images", "Private-Data"]
+    litellm_params:
+      model: cloudflare/@cf/leonardo/phoenix-1.0
+      litellm_credential_name: "cloudflare"
+
   # Not routed to: proposed by the drift run on 2026-12-14, paid: Cloudflare prices it on its pricing page (developers.cloudflare.com/workers-ai/platform/pricing/, 2026-12-14).
   # - model_name: deepseek-v4-1-flash-1214-cloudflare
   #   model_info:
@@ -2101,42 +2193,6 @@ model_list:
   #     supports_vision: true
   #   litellm_params:
   #     model: cloudflare/@cf/deepseek-ai/deepseek-v4.1-flash-1214
-  #     litellm_credential_name: "cloudflare"
-
-  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
-  # - model_name: flux-1-schnell-cloudflare
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Private-Data"]
-  #   litellm_params:
-  #     model: cloudflare/@cf/black-forest-labs/flux-1-schnell
-  #     litellm_credential_name: "cloudflare"
-
-  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
-  # - model_name: flux-2-dev-cloudflare
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Private-Data"]
-  #   litellm_params:
-  #     model: cloudflare/@cf/black-forest-labs/flux-2-dev
-  #     litellm_credential_name: "cloudflare"
-
-  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
-  # - model_name: flux-2-klein-4b-cloudflare
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Private-Data"]
-  #   litellm_params:
-  #     model: cloudflare/@cf/black-forest-labs/flux-2-klein-4b
-  #     litellm_credential_name: "cloudflare"
-
-  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
-  # - model_name: flux-2-klein-9b-cloudflare
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Private-Data"]
-  #   litellm_params:
-  #     model: cloudflare/@cf/black-forest-labs/flux-2-klein-9b
   #     litellm_credential_name: "cloudflare"
 
   # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.speech refuses the cloudflare prefix (read 2026-12-04).
@@ -2182,24 +2238,6 @@ model_list:
   #     access_groups: ["STT", "Private-Data"]
   #   litellm_params:
   #     model: cloudflare/@cf/deepgram/nova-3
-  #     litellm_credential_name: "cloudflare"
-
-  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
-  # - model_name: lucid-origin-cloudflare
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Private-Data"]
-  #   litellm_params:
-  #     model: cloudflare/@cf/leonardo/lucid-origin
-  #     litellm_credential_name: "cloudflare"
-
-  # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.image_generation refuses the cloudflare prefix (read 2026-12-04).
-  # - model_name: phoenix-1-0-cloudflare
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Private-Data"]
-  #   litellm_params:
-  #     model: cloudflare/@cf/leonardo/phoenix-1.0
   #     litellm_credential_name: "cloudflare"
 
   # Not routed to: proposed by the drift run on 2026-12-04, LiteLLM cannot call it: litellm.transcription refuses the cloudflare prefix (read 2026-12-04).
@@ -2731,6 +2769,36 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/z-ai/glm-5.3:free
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Verified by tigerblue77 on 2026-12-16: kilo/scaledown/toolcall-fast:free.
+  - model_name: toolcall-fast-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 100000
+      max_output_tokens: 90000
+      supports_vision: false
+    litellm_params:
+      model: openai/scaledown/toolcall-fast:free
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-17: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: glm-latest-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: false
+    litellm_params:
+      model: openai/~z-ai/glm-latest:free
       max_retries: 0
       api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
@@ -3563,6 +3631,27 @@ model_list:
       allowed_openai_params: ["max_retries"]
       litellm_credential_name: "nvidia-nim"
 
+  # Verified by tigerblue77 on 2026-12-16: nvidia/qwen/qwen4-35b-a3b.
+  - model_name: qwen4-35b-a3b-nvidia
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+    litellm_params:
+      model: nvidia_nim/qwen/qwen4-35b-a3b
+      max_retries: 0
+      allowed_openai_params: ["max_retries"]
+      litellm_credential_name: "nvidia-nim"
+
+  # Not routed to: proposed by the drift run on 2026-12-17, LiteLLM cannot call it: litellm.decisions refuses the nvidia_nim prefix (read 2026-12-17).
+  # - model_name: nemotron-3-5-decision-8b-nvidia
+  #   model_info:
+  #     mode: evaluation
+  #     access_groups: ["Decisions", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: nvidia_nim/nvidia/nemotron-3.5-decision-8b
+  #     max_retries: 0
+  #     allowed_openai_params: ["max_retries"]
+  #     litellm_credential_name: "nvidia-nim"
+
   # drift-ignore: nvidia/nvidia/ai-synthetic-video-detector -- set aside by tigerblue77 on 2026-12-09
 
   # Not routed to: proposed by the drift run on 2026-12-06, LiteLLM cannot call it: litellm.decisions refuses the nvidia_nim prefix (read 2026-12-06).
@@ -4306,6 +4395,16 @@ model_list:
       api_base: "https://api.axforge.ai/v1"
       litellm_credential_name: "axforge"
 
+  # Proposed by the drift run on 2026-12-17: listed free by "axforge.ai/pricing/" that day.
+  - model_name: deepseek-v4-1-flash-axforge
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: openai/deepseek-v4.1-flash
+      max_retries: 0
+      api_base: "https://api.axforge.ai/v1"
+      litellm_credential_name: "axforge"
+
   # Not routed to: proposed by the drift run on 2026-12-10, paid: AxForge prices it on its pricing page (axforge.ai/pricing/, 2026-12-10).
   # - model_name: piper-ljspeech-axforge
   #   model_info:
@@ -4422,6 +4521,16 @@ model_list:
       max_retries: 0
       api_base: "https://synap402.com/v1"
       litellm_credential_name: "synap"
+
+  # Not routed to: proposed by the drift run on 2026-12-17, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-17).
+  # - model_name: deepseek-v4-1-flash-1214-synap
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/deepseek/deepseek-v4.1-flash-1214
+  #     max_retries: 0
+  #     api_base: "https://synap402.com/v1"
+  #     litellm_credential_name: "synap"
 
   # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
   # - model_name: muse-glimmer-30b-synap
@@ -5441,6 +5550,19 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/smollm2:360m
+      max_retries: 0
+      api_base: "https://inpherio.co.uk/v1"
+      litellm_credential_name: "inpherio"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "inpherio.co.uk/free-models" that day.
+  - model_name: gemma4-e4b-inpherio
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      max_output_tokens: 1000
+      supports_vision: true
+    litellm_params:
+      model: openai/gemma4:e4b
       max_retries: 0
       api_base: "https://inpherio.co.uk/v1"
       litellm_credential_name: "inpherio"
@@ -7452,6 +7574,28 @@ model_list:
       model: vercel_ai_gateway/scaledown/toolcall
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Verified by tigerblue77 on 2026-12-16: vercel/quiverai/arrow-2.5.
+  - model_name: arrow-2-5-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      max_output_tokens: 65536
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/quiverai/arrow-2.5
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Verified by tigerblue77 on 2026-12-16: vercel/quiverai/arrow-2.5-telos.
+  - model_name: arrow-2-5-telos-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 131072
+      max_output_tokens: 125000
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/quiverai/arrow-2.5-telos
+      litellm_credential_name: "vercel-ai-gateway"
+
   # Not routed to: proposed by the drift run on 2026-12-14, paid: Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its monthly free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15).
   # - model_name: kling-4-0-vercel
   #   model_info:
@@ -8175,6 +8319,15 @@ model_list:
       access_groups: ["Decisions", "Public-Data-Only"]
     litellm_params:
       model: vercel_ai_gateway/nace-ai/drex-max-v2
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-17: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: subq-snap-1-3-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/subquadratic/subq-snap-1.3
       litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
@@ -11153,8 +11306,8 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
-        - llama-4-maverick-vercel
         - qwen3-next-80b-a3b-instruct-vercel
+        - llama-4-maverick-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
@@ -11170,6 +11323,9 @@ router_settings:
 {% if has.NVIDIA %}
         - gemma-3-4b-nvidia
 {% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nova-lite-vercel
+{% endif %}
 {% if has.Cloudflare %}
         - llama-3-3-70b-cloudflare
 {% endif %}
@@ -11177,19 +11333,16 @@ router_settings:
         - llama-3-3-70b-vercel
 {% endif %}
         - omniroute-cfp-llama-3-3-70b
-{% if has.Vercel_AI_Gateway %}
-        - nova-lite-vercel
-{% endif %}
 {% if has.NVIDIA %}
         - gemma-3-12b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - gpt-4o-mini-fast-vercel
         - gpt-4o-mini-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
         - gpt-4-1-mini-fast-vercel
         - gpt-4-1-mini-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
         - gpt-4o-fast-vercel
         - gpt-4o-vercel
         - nova-pro-vercel
@@ -11199,9 +11352,9 @@ router_settings:
         - deepseek-r1-vercel
         - gpt-5-1-codex-mini-vercel
         - glm-4-5-air-vercel
-        - gpt-5-1-codex-vercel
         - step-3-7-flash-vercel
         - minimax-m2-5-vercel
+        - gpt-5-1-codex-vercel
         - hy3-vercel
 {% endif %}
 {% if has.Groq %}
@@ -11301,6 +11454,16 @@ router_settings:
         - glm-latest-free
 {% endif %}
         - glm-5-3-kilo
+{% if has.NVIDIA %}
+        - qwen4-35b-a3b-nvidia
+{% endif %}
+        - glm-latest-kilo
+{% if has.AxForge %}
+        - deepseek-v4-1-flash-axforge
+{% endif %}
+{% if has.Inpherio %}
+        - gemma4-e4b-inpherio
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -11536,6 +11699,16 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - drex-max-v2-vercel
+{% endif %}
+{% if has.Gemini %}
+        - gemini-decision-2
+{% endif %}
+{% if has.OpenRouter %}
+        - raven-1-free
+        - nemotron-3-5-decision-8b-free
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - subq-snap-1-3-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
@@ -11782,6 +11955,14 @@ router_settings:
         - omniroute-aihorde-lawlas-s-yiff-mix
         - omniroute-aihorde-pony-diffusion-xl
         - omniroute-aihorde-yiffy
+{% if has.Cloudflare %}
+        - flux-1-schnell-cloudflare
+        - flux-2-dev-cloudflare
+        - flux-2-klein-4b-cloudflare
+        - flux-2-klein-9b-cloudflare
+        - lucid-origin-cloudflare
+        - phoenix-1-0-cloudflare
+{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -11917,6 +12098,7 @@ router_settings:
         - gemma-4-26b-a4b-axforge
         - phi-4-axforge
         - qwen4-35b-a3b-axforge
+        - deepseek-v4-1-flash-axforge
 {% endif %}
 {% endfilter %}
 {% endif %}
