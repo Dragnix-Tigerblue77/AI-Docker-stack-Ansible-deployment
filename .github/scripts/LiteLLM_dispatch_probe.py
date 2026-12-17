@@ -15,8 +15,11 @@ provider for that call, and "unknown" for anything else, which is never read as 
 
 How a verdict is made: the public function of the call type (litellm.rerank, litellm.embedding, ...) is called
 with a model of the provider, a made-up key and an empty-handed request, while every way out of the process is
-shut. LiteLLM's table is what answers, and no request leaves. A provider with a configuration of its own reaches
-its handler, which fails with the marker of the shut socket in its own message: supported. A provider LiteLLM does
+shut. LiteLLM's table is what answers, and no request leaves. The process is given, made up, the variables the gateway's
+container is given that hold no secret and that a handler reads before it sends anything (GATEWAY_ENVIRONMENT): a handler
+that builds its address from one would otherwise stop short of the socket, where the gateway's reaches the provider. A
+provider with a configuration of its own reaches its handler, which fails with the marker of the shut socket in its own
+message: supported. A provider LiteLLM does
 not route for that call is refused before any handler, with a message that says so: unsupported. A provider LiteLLM
 falls back to its generic OpenAI-compatible client for fails inside that client, whose message hides the cause: that
 shows neither a route nor the lack of one (the generic client works for a provider that has the endpoint), so it is
@@ -46,6 +49,7 @@ run.
 import ast
 import json
 import os
+import re
 import socket
 import sys
 
@@ -53,6 +57,15 @@ import sys
 SHUT = "LITELLM-PROBE-NO-NETWORK"
 # What call() answers when the dispatch returned without raising: no handler was reached, or the socket would have failed.
 RETURNED = "LITELLM-PROBE-RETURNED-WITHOUT-A-REQUEST"
+
+# The variables of GATEWAY_ENVIRONMENT, in the docstring: Cloudflare's handlers build the endpoint's address from the
+# account. The values are made up and never leave the process; the selftest holds each name to one the compose template
+# gives the gateway's service, so that the probe never has what the gateway lacks.
+GATEWAY_ENVIRONMENT = {"CLOUDFLARE_ACCOUNT_ID": "litellm-probe"}
+# The compose template, read by the selftest, and the service in it that runs the gateway.
+COMPOSE_TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "templates",
+                                "Artificial_Intelligence.docker-compose.yml.j2")
+GATEWAY_SERVICE = "litellm"
 
 # What LiteLLM says when it has no route for the provider and the call, read in the version this was written for.
 REFUSALS = (
@@ -262,13 +275,41 @@ def selftest():
         if classify(message) != verdict:
             failed += 1
             print("LiteLLM_dispatch_probe selftest: %r is not %s" % (message, verdict))
+    given = gateway_variables(open(COMPOSE_TEMPLATE, encoding="utf-8").read(), GATEWAY_SERVICE)
+    for name in sorted(GATEWAY_ENVIRONMENT):
+        if name not in given:
+            failed += 1
+            print("LiteLLM_dispatch_probe selftest: %s is set for the probe and not given to the %r service of the compose "
+                  "template" % (name, GATEWAY_SERVICE))
+    shaped_services = ("services:\n  gateway:\n    environment:\n      KNOWN: {{ x }}\n      # A comment\n"
+                       "{% if y %}\n      LATER: \"a\"\n{% endif %}\n  other:\n    environment:\n      ELSEWHERE: b\n")
+    for name, service, expected in (("the variables of one service, under a condition too", "gateway", {"KNOWN", "LATER"}),
+                                    ("no variable of another service", "other", {"ELSEWHERE"}),
+                                    ("no service of that name", "missing", set())):
+        if gateway_variables(shaped_services, service) != expected:
+            failed += 1
+            print("LiteLLM_dispatch_probe selftest: %s: read %r" % (name, gateway_variables(shaped_services, service)))
     stand_in_cases = stand_in_selftest()
     failed += sum(1 for _, ok in stand_in_cases if not ok)
     for name, ok in stand_in_cases:
         if not ok:
             print("LiteLLM_dispatch_probe selftest: %s" % name)
-    print("LiteLLM_dispatch_probe selftest: %d of %d cases failed" % (failed, len(cases) + 4 + len(stand_in_cases)))
+    print("LiteLLM_dispatch_probe selftest: %d of %d cases failed" % (failed, len(cases) + 4 + len(GATEWAY_ENVIRONMENT) + 3 + len(stand_in_cases)))
     return 1 if failed else 0
+
+
+def gateway_variables(template, service):
+    """The names of the environment variables the compose template gives a service, whatever condition encloses them: the
+    keys at the indentation of a service's environment, from the line that opens the service to the next service."""
+    names, inside = set(), False
+    for line in template.split("\n"):
+        if re.fullmatch(r"  [A-Za-z0-9_.-]+:", line):
+            inside = line == "  %s:" % service
+        elif inside:
+            found = re.match(r"      ([A-Z][A-Z0-9_]*):", line)
+            if found:
+                names.add(found.group(1))
+    return names
 
 
 def stand_in_selftest():
@@ -368,6 +409,7 @@ def main():
         return selftest()
     pairs = json.load(sys.stdin)
     shut_every_way_out()
+    os.environ.update(GATEWAY_ENVIRONMENT)
     import importlib.metadata
     import litellm
     litellm.num_retries = 0

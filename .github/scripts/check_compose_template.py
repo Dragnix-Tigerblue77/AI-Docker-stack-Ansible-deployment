@@ -156,6 +156,7 @@ Jinja2 does not have. It is Ansible's own, not an imitation of it, so what this 
 another script can read the tables of this one with Jinja2 and PyYAML alone.
 """
 
+import ast
 import copy
 import json
 import os
@@ -3764,6 +3765,10 @@ LITELLM_CALLED_BY_NAME = {
     "nemotron-sea-lion-v4-8-120b-a12b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-27b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
+    "toolcall-fast-free": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
+    "toolcall-fast-kilo": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
+    "arrow-2-5-vercel": "an SVG or image-description generator, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
+    "arrow-2-5-telos-vercel": "an SVG or image-description generator, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
 }
 # The egress relay: the compose service every source whose free limit is counted per public address is reached
 # through, the port its configuration listens on, and the base the entries of each source name, a prefix per source.
@@ -3812,23 +3817,63 @@ LITELLM_RETRIES_FILTERED_PREFIXES = ("nvidia_nim/", "zai/")
 LITELLM_RUN_TIME_ROUTER_MODELS = ("openrouter/openrouter/",)
 LITELLM_RUN_TIME_ROUTER_BASES = (EGRESS_RELAY_BASES["OmniRoute"],)
 # The members whose provider publishes no window, each with where it was looked for. A row whose entry is gone is
-# ignored, so that a deletion needs no edit here. The drift run's pull requests of additions write a row for a member
-# whose catalogue states none, for a person to replace by the window the provider's page gives; they find the table
-# by its first line and its last, a line "}" alone, which have to stay written so.
+# refused, and the drift run's deletion takes it out with the entry. The pull requests of additions write a row for a
+# member whose catalogue states none, for a person to replace by the window the provider's page gives; they find the
+# table by its first line and its last, a line "}" alone, which have to stay written so.
 LITELLM_WINDOW_UNPUBLISHED = {
     "glm-5-3-flash-nvidia": "NVIDIA's model card is drawn in the browser and its API's model list carries no limit "
                             "(read 2026-11-24)",
-    "gemma-3-4b-nvidia": "same as glm-5-3-flash-nvidia",
-    "gemma-3-12b-nvidia": "same as glm-5-3-flash-nvidia",
+    "gemma-3-4b-nvidia": "NVIDIA's model card is drawn in the browser and its API's model list carries no limit "
+                         "(read 2026-11-24)",
+    "gemma-3-12b-nvidia": "NVIDIA's model card is drawn in the browser and its API's model list carries no limit "
+                          "(read 2026-11-24)",
     "inkling-2-small-nvidia": "the catalogue of NVIDIA, read by the drift run that proposed it, states no window: to be read on the provider's page",
-    "deepseek-v4-1-flash-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "gemma-4-26b-a4b-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "inkling-2-mini-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "nemotron-3-5-lightning-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "phi-4-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "qwen4-35b-a3b-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
     "inkling-2-mini-nvidia": "the catalogue of NVIDIA, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "qwen4-35b-a3b-nvidia": "the catalogue of NVIDIA, read by the drift run that proposed it, states no window: to be read on the provider's page",
+    "deepseek-v4-1-flash-axforge": "the catalogue of AxForge, read by the drift run that proposed it, states no window: to be read on the provider's page",
 }
+
+
+def orphan_table_rows(named, declared, windows):
+    """[failure] for each key of "declared" (LITELLM_CALLED_BY_NAME) and of "windows" (LITELLM_WINDOW_UNPUBLISHED) that
+    is no entry of "named", the names the renderings have: a row left behind by a deletion, which the next addition of
+    the same model would write a second time."""
+    failures = []
+    for table, label, advice in (
+            (declared, "LITELLM_CALLED_BY_NAME",
+             "drop it from the set, and from the section of docs/ROUTING.md that lists the entries called by name"),
+            (windows, "LITELLM_WINDOW_UNPUBLISHED", "drop its row")):
+        for name in table:
+            if name not in named:
+                failures.append(f"[LiteLLM config] {label} declares {name!r}, which no rendering has as an entry: {advice}")
+    return failures
+
+
+# The tables the drift run edits by line, which a duplicate key would silently collapse in the dict literal.
+LITELLM_ROW_TABLES = ("LITELLM_CALLED_BY_NAME", "LITELLM_WINDOW_UNPUBLISHED")
+
+
+def duplicate_table_keys(source):
+    """[failure] for each key written twice in the dict literal of one of LITELLM_ROW_TABLES, read from the script's own
+    source: Python keeps the last and says nothing, so a row a pull request wrote again would pass unseen."""
+    failures = []
+    for node in ast.parse(source).body:
+        targets = [node.target] if isinstance(node, ast.AnnAssign) else getattr(node, "targets", [])
+        if not isinstance(getattr(node, "value", None), ast.Dict):
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id in LITELLM_ROW_TABLES:
+                seen = set()
+                for key in node.value.keys:
+                    if isinstance(key, ast.Constant) and key.value in seen:
+                        failures.append(f"[LiteLLM config] {target.id} writes {key.value!r} twice: drop the second row")
+                    seen.add(key.value if isinstance(key, ast.Constant) else None)
+    return failures
 
 
 def positive_int(value):
@@ -5630,12 +5675,8 @@ def check_litellm_configs(failures):
         else:
             check_egress_relay_configuration(relay_text, router_settings, failures,
                                              f"[{EGRESS_RELAY_SERVICE} configuration, {state}]", secondary, node)
-    for name in LITELLM_CALLED_BY_NAME:
-        if name not in named:
-            failures.append(
-                f"[LiteLLM config] LITELLM_CALLED_BY_NAME declares {name!r}, which no rendering has as an entry: "
-                "drop it from the set, and from the section of docs/ROUTING.md that lists the entries called by name"
-            )
+    failures.extend(orphan_table_rows(named, LITELLM_CALLED_BY_NAME, LITELLM_WINDOW_UNPUBLISHED))
+    failures.extend(duplicate_table_keys(Path(__file__).read_text(encoding="utf-8")))
     for switch in (False, True):
         try:
             document = yaml.safe_load(render_litellm_config(frozenset({"Gemini"}), switch))
@@ -7204,6 +7245,23 @@ LITELLM_KEY_ENVIRONMENT_CASES = [
 ]
 
 
+DUPLICATE_KEY_CASES = [
+    ("a row of LITELLM_WINDOW_UNPUBLISHED written twice",
+     'LITELLM_WINDOW_UNPUBLISHED = {\n    "a": "x",\n    "b": "y",\n    "a": "z",\n}\n', "writes 'a' twice"),
+    ("a declaration of LITELLM_CALLED_BY_NAME written twice",
+     'LITELLM_CALLED_BY_NAME = {\n    "a": "x",\n    "a": "y",\n}\n', "writes 'a' twice"),
+    ("the same key in two different tables",
+     'LITELLM_CALLED_BY_NAME = {\n    "a": "x",\n}\nLITELLM_WINDOW_UNPUBLISHED = {\n    "a": "y",\n}\n', None),
+    ("a duplicate in a table that is none of the two", 'OTHER = {\n    "a": 1,\n    "a": 2,\n}\n', None),
+]
+
+ORPHAN_ROW_CASES = [
+    ("a window row of an entry the renderings have", {"a"}, {}, {"a": "x"}, None),
+    ("a window row of an entry no rendering has", {"a"}, {}, {"a": "x", "gone": "y"}, "LITELLM_WINDOW_UNPUBLISHED declares 'gone'"),
+    ("a declaration of an entry no rendering has", {"a"}, {"gone": "y"}, {}, "LITELLM_CALLED_BY_NAME declares 'gone'"),
+]
+
+
 def selftest():
     """Confront the checks with cases whose verdict is known, and report every disagreement."""
     problems = []
@@ -7231,6 +7289,12 @@ def selftest():
         for key, value in (values or {}).items():
             if resolved.get(key) != value:
                 problems.append(f"{name!r}: {key} resolved to {resolved.get(key)!r}, expected {value!r}")
+
+    for name, named, declared, windows, expected in ORPHAN_ROW_CASES:
+        problems.extend(_verdict(name, orphan_table_rows(named, declared, windows), expected))
+
+    for name, source, expected in DUPLICATE_KEY_CASES:
+        problems.extend(_verdict(name, duplicate_table_keys(source), expected))
 
     for name, source, providers, expected in LITELLM_VARIABLE_CASES:
         found = litellm_unsupplied_variables(source, providers)

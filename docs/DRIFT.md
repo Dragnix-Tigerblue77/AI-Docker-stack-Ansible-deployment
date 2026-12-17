@@ -196,14 +196,14 @@ qui ne nomme que des entrées supprimées (celle de chaque routeur dont elle ét
 entrées appelées par leur nom) ; dans `.github/LiteLLM_router_contracts.yaml`, sa correspondance sous `models:` ou
 `speech:` avec les lignes en dessous, son élément d'une liste de `routers:` (un dernier recours, un candidat, en bloc
 ou en ligne `{entry: ...}`) et son placement avec ses lignes, ainsi que la clé d'un routeur de `placements:` dont elle
-était le seul élément ; dans `check_compose_template.py`, sa déclaration de `LITELLM_CALLED_BY_NAME`, sur une ligne ou
-plus. Chaque fichier est relu comme lui-même moins ces lignes, ou garde toutes les siennes ; un élément qui viderait sa
-liste reste. Un nom se lit comme partout ailleurs dans la veille : seul, pas dans un identifiant plus long, pas dans
-l'adresse d'une page, et, pour un nom qui est un mot ordinaire (`Auto`), entre guillemets ou entre accents graves
-seulement. Le job qui pousse ne pousse ces trois fichiers que s'ils sont ceux de `main` avec des lignes entières en
-moins, chacune nommant une entrée que le modèle perd, rien d'ajouté, de changé ou de déplacé, et la fusion automatique
-ne les accepte qu'ainsi (le « companion guard » que portent les deux workflows, que `check_drift_publish_guard.py`
-tient identiques et que `check_auto_merge_gate.py` joue, une condition à la fois).
+était le seul élément ; dans `check_compose_template.py`, sa déclaration de `LITELLM_CALLED_BY_NAME` et sa ligne de
+`LITELLM_WINDOW_UNPUBLISHED`, sur une ligne ou plus. Chaque fichier est relu comme lui-même moins ces lignes, ou garde
+toutes les siennes ; un élément qui viderait sa liste reste. Un nom se lit comme partout ailleurs dans la veille : seul,
+pas dans un identifiant plus long, pas dans l'adresse d'une page, et, pour un nom qui est un mot ordinaire (`Auto`),
+entre guillemets ou entre accents graves seulement. Le job qui pousse ne pousse ces trois fichiers que s'ils sont ceux
+de `main` avec des lignes entières en moins, chacune nommant une entrée que le modèle perd, rien d'ajouté, de changé ou
+de déplacé, et la fusion automatique ne les accepte qu'ainsi (le « companion guard » que portent les deux workflows, que
+`check_drift_publish_guard.py` tient identiques et que `check_auto_merge_gate.py` joue, une condition à la fois).
 
 Aucun commentaire n'est réécrit, et la relecture du résultat porte sur la structure du fichier, pas
 sur sa prose. Un commentaire qui ne peut décrire que l'entrée supprimée part avec elle : le bloc collé juste au-dessus
@@ -301,15 +301,17 @@ modalités de sortie chez OpenRouter et Kilo Gateway, dont `speech`, `transcript
 méthodes chez Gemini, où `bidiGenerateContent` seul est une session de l'API Live, `completion_chat` chez
 Mistral) et de la fin de l'identifiant sinon (`USAGE_MARKERS` dans `check_LiteLLM_model_drift.py` ; le nom du
 vendeur, comme `fish-audio/`, ne compte pas) ; un modèle que ni l'un ni l'autre ne classe est dit « unclassified ».
-Un agent (Deep Research, Antigravity, qu'on n'atteint que par l'API Interactions de Gemini), un modèle de musique
-et un détecteur qui lit une vidéo, une image ou un son (le détecteur de vidéos synthétiques de NVIDIA) n'ont aucun
+Un agent (Deep Research, Antigravity, qu'on n'atteint que par l'API Interactions de Gemini), un modèle de l'API Live
+que Gemini ne sert que par son API Live Interactions (son catalogue ne lui donne pas `bidiGenerateContent`, la seule
+session Live de Gemini que LiteLLM sait ouvrir), un modèle de musique et un détecteur qui lit une vidéo, une image ou un son (le détecteur de vidéos synthétiques de NVIDIA) n'ont aucun
 `model_info.mode` de LiteLLM qui leur convienne : ils restent des lignes du rapport, qui disent ce qu'ils sont ; un
 détecteur de texte généré, lui, est un modèle spécialisé, appelé par son nom. Seul un modèle de chat va plus loin : le
 classement d'Artificial Analysis et l'entrée à coller ne portent que lui. Les pull requests d'ajout
 ci-dessous écrivent, elles, l'entrée de **tous** les usages, avec le `model_info.mode` de leur usage et
 le groupe d'accès qui va avec (voir [« Les groupes d'accès »](GATEWAY.md#les-groupes-daccès--limiter-une-clé-à-un-type-de-modèles)) ; seul un modèle dont l'exécution ne sait
 pas dire le type (un usage qu'elle ne classe pas, une tâche Cloudflare qu'elle ne connaît pas), ou dont le type n'a
-pas de `mode` (un agent, un modèle de musique, un détecteur de vidéos, d'images ou de sons), reste une ligne du
+pas de `mode` (un agent, un modèle de l'API Live Interactions seule, un modèle de musique, un détecteur de vidéos,
+d'images ou de sons), reste une ligne du
 rapport, son entrée s'écrivant alors à la main.
 
 **Les ajouts arrivent en deux pull requests : celle des modèles prêts se fusionne seule, à des conditions strictes, celle des modèles à vérifier reste à une personne.** Le workflow les
@@ -875,8 +877,12 @@ fournisseur : elle le lui demande, **sans IA**. Un travail à part du workflow, 
 version de LiteLLM publiée sur PyPI (celle que la passerelle tire, son image n'ayant pas d'étiquette), dans un
 environnement virtuel, et lance `.github/scripts/LiteLLM_dispatch_probe.py` : la sonde appelle la fonction
 publique de LiteLLM de chaque type de modèle avec un modèle du préfixe du fournisseur, toutes les connexions
-refusées, et lit comment son aiguillage répond. Ce travail **ne tient aucun secret** et n'a qu'un jeton en lecture ;
-il remet ses réponses dans un petit fichier JSON, un artefact.
+refusées, et lit comment son aiguillage répond. La sonde reçoit, avec une valeur inventée, les variables sans secret
+que la passerelle reçoit et qu'un gestionnaire de LiteLLM lit avant d'envoyer quoi que ce soit : l'identifiant de
+compte Cloudflare, sans lequel la génération d'images de Cloudflare s'arrête avant la connexion et la réponse reste
+« inconnue ». Ses propres cas vérifient que chacune est bien donnée au service de la passerelle dans le modèle Compose.
+Ce travail **ne tient aucun secret** et n'a qu'un jeton en lecture ; il remet ses réponses dans un petit fichier JSON,
+un artefact.
 
 Le travail de lecture, qui tient les clés, **n'installe ni n'exécute jamais LiteLLM** : il télécharge ce fichier et le
 prend pour une donnée venue d'un travail qui a exécuté un paquet que personne n'a relu (une version piégée de LiteLLM

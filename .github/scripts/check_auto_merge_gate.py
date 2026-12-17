@@ -52,16 +52,16 @@ WHAT IT RUNS
   two beside the generated files, a row of a table that is no router's, a row that names the entry at the end of a
   clause, a mapping of the speech section, a member of a list in block form that keeps another, a candidate in
   flow form, a placement with the lines under it, the key of a router of placements whose every item goes, a
-  declaration of LITELLM_CALLED_BY_NAME over two lines, and all of them at once merge; a row of an entry that
-  stays, a line of prose, a row that also names an entry that stays, a row of a name that only starts, ends or
-  holds like the entry's, a mapping cut short or of an entry that stays, lines taken while the template keeps
-  their entry (a row, a declaration, a placement), the placement of an entry that stays written after the one
-  deleted or its one line that names it, a placement cut short, the key of a router of placements without its
-  item or holding none, the only member of a list, the last router of placements, a flow list cut in its line,
-  an item or a mapping outside the sections that hold them, the declaration of an entry that stays or cut short,
-  a line of another table of the compose check or the comment above LITELLM_CALLED_BY_NAME, a line added to any
-  of the three, a file added rather than modified or listed twice, the rows with no template, and a row taken
-  beside sheet values wait for a human;
+  declaration of LITELLM_CALLED_BY_NAME over two lines, the row of LITELLM_WINDOW_UNPUBLISHED, and all of them at once
+  merge; a row of an entry that stays, a line of prose, a row that also names an entry that stays, a row of a name that
+  only starts, ends or holds like the entry's, a mapping cut short or of an entry that stays, lines taken while the
+  template keeps their entry (a row, a declaration, a placement), the placement of an entry that stays written after the
+  one deleted or its one line that names it, a placement cut short, the key of a router of placements without its item
+  or holding none, the only member of a list, the last router of placements, a flow list cut in its line, an item or a
+  mapping outside the sections that hold them, the declaration of an entry that stays or cut short, the window row of an
+  entry that stays, a line of another table of the compose check or the comment above LITELLM_CALLED_BY_NAME, a line
+  added to any of the three, a file added rather than modified or listed twice, the rows with no template, and a row
+  taken beside sheet values wait for a human;
 * the sheet corrections, which merge themselves, alone or with the two generated files beside the template: one value rewritten, an image flag turned over, a value
   before its comment, as many values as the cap allows, and, opened by the workflow's GitHub App as by the
   Actions bot, every shape that must not: a pull request opened by a person or on another branch, in a fork
@@ -1403,7 +1403,8 @@ def scenarios():
                        "    - entry: m1", "      after: m0", '      reason: "r"', "  flash:", "    - entry: m2",
                        "      after: m1", '      reason: "r"', "  code:", "    - entry: m1", "      rank: 1",
                        '      reason: "r"', '    - {entry: m3, rank: 2, reason: "r"}', "  fiction:", ""]
-    compose_lines = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", '    "m1": "Gemini",', "}",
+    compose_lines = ["import sys", "", "LITELLM_WINDOW_UNPUBLISHED = {", '    "m1": "Gemini",',
+                     '    "m2": "Gemini",', "}",
                      "# The entries called by name.", "LITELLM_CALLED_BY_NAME = {",
                      '    "m1": "a translation model that asks for a field of its own, "',
                      '          "which no cascade holds",', '    "m4": "a summary model, which no cascade holds",', "}",
@@ -1434,7 +1435,7 @@ def scenarios():
                         '          "which no cascade holds",')
     m1_all = {routing_name: m1_row + m1_named,
               contracts_name: m1_candidate + m1_member + m1_mapping + m1_speech + m1_router + m1_placement,
-              compose_name: m1_declaration}
+              compose_name: m1_declaration + at(compose_lines, '    "m1": "Gemini",')}
 
     def taking(*taken, template_new=None, extra=(), listed=None, contracts=None):
         """A deletion of "m1" (of the entry "template_new" leaves, when it is given) whose companions are, for each
@@ -1530,8 +1531,12 @@ def scenarios():
     add("deletion, lines: the declaration of an entry that stays", "not merged",
         taking((compose_name, at(compose_lines, '    "m4": "a summary model, which no cascade holds",'))), needle=lines_of)
     add("deletion, lines: a declaration cut short", "not merged", taking((compose_name, m1_declaration[:1])), needle=lines_of)
-    add("deletion, lines: a line of a table of the compose check before LITELLM_CALLED_BY_NAME", "not merged",
-        taking((compose_name, at(compose_lines, '    "m1": "Gemini",'))), needle=lines_of)
+    add("deletion, lines: the window row of the entry deleted", "merged",
+        taking((compose_name, at(compose_lines, '    "m1": "Gemini",'))))
+    add("deletion, lines: the window row of an entry that stays", "not merged",
+        taking((compose_name, at(compose_lines, '    "m2": "Gemini",'))), needle=lines_of)
+    add("deletion, lines: a line of a table of the compose check before LITELLM_WINDOW_UNPUBLISHED", "not merged",
+        taking((compose_name, at(compose_lines, "import sys"))), needle=lines_of)
     add("deletion, lines: a line of a table of the compose check after LITELLM_CALLED_BY_NAME", "not merged",
         taking((compose_name, at(compose_lines, '    "m1": 1,'))), needle=lines_of)
     add("deletion, lines: the comment above LITELLM_CALLED_BY_NAME", "not merged",
@@ -3153,9 +3158,10 @@ MUTATIONS = [
         ("[...read.routers].every((index) => removed.has(index))", "false")]),
     ("a mapping read outside the models and the speech section", [("['models', 'speech'].includes(section)", "true")]),
     ("an item read outside the routers and the placements", [("['routers', 'placements'].includes(section)", "true")]),
-    ("a declaration read before LITELLM_CALLED_BY_NAME", [
-        ("const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');", "const open = 0;")]),
-    ("a declaration read after LITELLM_CALLED_BY_NAME", [("lines.indexOf('}', open + 1)", "lines.length")]),
+    ("a declaration read before its table", [("const open = lines.indexOf(opening);", "const open = 0;")]),
+    ("the rows of LITELLM_WINDOW_UNPUBLISHED not read",
+     [("['LITELLM_CALLED_BY_NAME = {', 'LITELLM_WINDOW_UNPUBLISHED = {']", "['LITELLM_CALLED_BY_NAME = {']")]),
+    ("a declaration read after its table", [("lines.indexOf('}', open + 1)", "lines.length")]),
     ("the lines under a mapping not held to it", [
         ("lines[last + 1].startsWith('    ')) last += 1;", "lines[last + 1].startsWith('      ')) last += 1;")]),
     ("the lines under an item not held to it", [("companionIndent(lines[last + 1]) > dash) last += 1;", "false) last += 1;")]),

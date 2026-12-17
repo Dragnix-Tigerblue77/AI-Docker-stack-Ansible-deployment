@@ -3470,6 +3470,9 @@ LITELLM_CALLED_BY_NAME = {
     "gamma-groq": "a model kept "
                   "for whoever names it",
 }
+LITELLM_WINDOW_UNPUBLISHED = {
+    "beta-groq": "its provider states no window",
+}
 """
 # (what the case proves, (file, old, new) changes made to the three, a piece of each problem lone_deletion_problems must
 # give, in its order). A line that names a deleted entry and is none of its own is left for a person, bar the "after:"
@@ -3507,9 +3510,15 @@ LONE_COMPANION_CASES = (
      [".github/LiteLLM_router_contracts.yaml, line 14 once the deletion has taken the lines of its entries: deleting "
       "gamma-groq (groq/vendor/gamma), the line there names gamma-groq: - entry: gamma-groq"]),
     ("a declaration of LITELLM_CALLED_BY_NAME that names another entry is left to read",
-     (("compose", "}\n", '    "alpha-groq": "the same as gamma-groq",\n}\n'),),
+     (("compose", '                  "for whoever names it",\n}\n',
+       '                  "for whoever names it",\n    "alpha-groq": "the same as gamma-groq",\n}\n'),),
      [".github/scripts/check_compose_template.py, line 3 once the deletion has taken the lines of its entries: deleting "
       "gamma-groq (groq/vendor/gamma), the line there names gamma-groq"]),
+    ("a row of LITELLM_WINDOW_UNPUBLISHED that names another entry is left to read",
+     (("compose", '    "beta-groq": "its provider states no window",\n',
+       '    "beta-groq": "its provider states no window",\n    "alpha-groq": "the same as beta-groq",\n'),),
+     [".github/scripts/check_compose_template.py, line 7 once the deletion has taken the lines of its entries: deleting "
+      "beta-groq (groq/vendor/beta), the line there names beta-groq: \"alpha-groq\": \"the same as beta-groq\","]),
 )
 
 
@@ -12759,21 +12768,29 @@ def run_addition_companion_cases():
         {"name": "models/session-9", "supportedGenerationMethods": ["bidiGenerateContent", "countTokens"]},
         {"name": "models/gemini-9-native-audio-latest", "supportedGenerationMethods": ["generateContent", "bidiGenerateContent"]},
         {"name": "models/antigravity-preview-latest", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/gemini-live-duplex-9", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/gemini-9-native-audio-duplex", "supportedGenerationMethods": []},
         {"name": "models/plain-9", "supportedGenerationMethods": ["generateContent"]}]}])
-    judged("a Gemini model that opens a Live API session alone is one, and a family that the documentation calls one or an "
-           "agent is so whatever its methods",
+    judged("a Gemini model that opens a Live API session alone is one, a family that the documentation calls one or an "
+           "agent is so whatever its methods, and a Live family that cannot open a BidiGenerateContent session is served by "
+           "the Live Interactions API alone",
            first_wrong(*[(gemini["usages"].get(identifier) == usage, "%s: %r" % (identifier, gemini["usages"].get(identifier)))
                          for identifier, usage in (("session-9", "realtime"), ("gemini-9-native-audio-latest", "realtime"),
-                                                   ("antigravity-preview-latest", "agent"), ("plain-9", "chat"))]))
+                                                   ("antigravity-preview-latest", "agent"),
+                                                   ("gemini-live-duplex-9", "live-interactions"),
+                                                   ("gemini-9-native-audio-duplex", "live-interactions"),
+                                                   ("plain-9", "chat"))]))
     judged("a Live API session is written in its mode and the text models' group, served by name and in no router; an "
            "agent, a music model or a detector of a video, an image or a sound is written nowhere, with what it is",
            first_wrong((drift.servable("gemini", "realtime") and drift.USAGE_MODES["realtime"] == "realtime"
                         and drift.addition_group("gemini", "realtime") == "LLM" and "realtime" in drift.SERVED_USAGES
                         and drift.slot_router("gemini", "realtime") is None, "the session"),
-                       (not drift.servable("gemini", "agent") and not drift.servable("gemini", "music"), "an agent is written"),
+                       (not drift.servable("gemini", "agent") and not drift.servable("gemini", "music")
+                        and not drift.servable("gemini", "live-interactions"), "an agent is written"),
                        (not drift.servable("nvidia", "media-detector") and "media-detector" not in drift.SPECIALISED_USAGES,
                         "a media detector is written"),
                        ("API Interactions" in drift.by_hand_reason("agent") and "musique" in drift.by_hand_reason("music")
+                        and "Live Interactions" in drift.by_hand_reason("live-interactions")
                         and "une vidéo, une image ou un son" in drift.by_hand_reason("media-detector"), "the reasons")))
 
     # Vercel's sheet is read from its API, as the template's Vercel entries hold it.
@@ -12918,6 +12935,26 @@ placements:
     broken = declared.replace('    "free-one": "a model "\n                "kept by name",\n', '    "free-one": (\n    "a model"),\n')
     judged("a compose check that does not read back as itself less the declaration loses none",
            first_wrong((drift.deletion_companions(before, after, None, None, broken)["compose"] == broken, "lines were taken")))
+    # The row of an entry in LITELLM_WINDOW_UNPUBLISHED goes the same way, whole, from a table of its own.
+    windows = ('LITELLM_CALLED_BY_NAME = {\n    "gem-one": "kept by name",\n}\nLITELLM_WINDOW_UNPUBLISHED = {\n'
+               '    "free-one": "its provider "\n                "states no window",\n    "gem-one": "same as free-one",\n}\n')
+    dropped = drift.deletion_companions(before, after, None, None, windows)
+    judged("a deletion takes the row of the entry it takes in LITELLM_WINDOW_UNPUBLISHED, and lists the one that names it",
+           first_wrong((dropped["compose"] == windows.replace('    "free-one": "its provider "\n                "states no window",\n', ""),
+                        dropped["compose"]),
+                       (dropped["removed"]["compose"] == ["free-one"], dropped["removed"]),
+                       ([(item["file"], item["line"]) for item in dropped["mentions"]]
+                        == [(".github/scripts/check_compose_template.py", 5)], dropped["mentions"])))
+    unreadable = windows.replace('    "free-one": "its provider "\n                "states no window",\n',
+                                 '    "free-one": (\n    "no window"),\n')
+    judged("a window table that does not read back as itself less the row loses none, and the other table still loses its own",
+           first_wrong((drift.deletion_companions(before, after, None, None, unreadable)["compose"] == unreadable,
+                        "lines were taken")))
+    both = ('LITELLM_CALLED_BY_NAME = {\n    "free-one": "kept by name",\n}\nLITELLM_WINDOW_UNPUBLISHED = {\n'
+            '    "free-one": (\n    "no window"),\n}\n')
+    judged("the table that cannot be read back keeps its row while the other one gives up its own",
+           first_wrong((drift.deletion_companions(before, after, None, None, both)["compose"]
+                        == both.replace('    "free-one": "kept by name",\n', ""), "the tables were not judged apart")))
     result = {"date": "2026-01-01", "providers": [], "removals": {"mentions": taken["mentions"]}}
     body = drift.render_pr_body(dict(result, removals=dict(result["removals"], outcomes=[], changed=True, heads=[])))
     judged("the deletion's body lists those lines under the heading that keeps it for a person",

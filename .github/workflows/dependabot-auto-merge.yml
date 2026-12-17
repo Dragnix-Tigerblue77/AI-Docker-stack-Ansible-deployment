@@ -125,13 +125,13 @@ name: Dependabot auto-merge
 #     is the whole mapping of such an entry under "models:" or "speech:", its whole item in a list of
 #     "routers:" or "placements:" as long as the list keeps one, and the key of a router of "placements:"
 #     with every item under it when all of them go and another router stays; in the compose check, its whole
-#     declaration in LITELLM_CALLED_BY_NAME. The placement of an entry that stays, written after the one
-#     deleted, is that entry's line and is refused. The routing document is the one companion the rules also
-#     write the order of: its rows may stand in another order, with another rank, each otherwise the base's
-#     row whole ("routingOrderProblem" of the order guard), and, put back in the base's order, it loses
-#     nothing but table rows that name entries the template lost and no entry it keeps, a name read as the
-#     drift script reads one (alone, outside a page address, a plain word only quoted). The function that
-#     asks it is the "companion guard", which "LiteLLM_model_drift.yml" loads from the same file
+#     declaration in LITELLM_CALLED_BY_NAME and its whole row of LITELLM_WINDOW_UNPUBLISHED. The placement of an entry
+#     that stays, written after the one deleted, is that entry's line and is refused. The routing document is the one
+#     companion the rules also write the order of: its rows may stand in another order, with another rank, each
+#     otherwise the base's row whole ("routingOrderProblem" of the order guard), and, put back in the base's order, it
+#     loses nothing but table rows that name entries the template lost and no entry it keeps, a name read as the drift
+#     script reads one (alone, outside a page address, a plain word only quoted). The function that asks it is the
+#     "companion guard", which "LiteLLM_model_drift.yml" loads from the same file
 #     (".github/scripts/steps/drift_guards.js");
 #   * what it takes away is read line by line, not counted, in the patch of the two whole files rather
 #     than GitHub's, whose context may stop short of the line that tells an entry cut short: whole
@@ -346,7 +346,8 @@ jobs:
           SHEETS_MAX_LINKS: '80'
           # What a ready addition may write beside the template. The routing document is the one the deletions take rows
           # out of too; the compose check holds the table of windows the catalogue of a provider does not state, and
-          # LITELLM_CALLED_BY_NAME, which an addition writes into and a deletion takes the declaration of its entry out of.
+          # LITELLM_CALLED_BY_NAME, which an addition writes into; a deletion takes the rows of its entry out of both
+          # tables.
           DRIFT_COMPOSE_FILE: .github/scripts/check_compose_template.py
           # The title of the section of the body of each that asks a person to read.
           # "check_auto_merge_gate.py" reads the script that writes them, and fails if it stops
